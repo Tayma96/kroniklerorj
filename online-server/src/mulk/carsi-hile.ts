@@ -131,7 +131,8 @@ export function tartiGorunumu(k: Kasaba, md: MulkDefteri, isletme: string, t: Te
     acik: !!t.ht,
     yuzde: HILELI_TARTI_YUZDE,
     adetEnCok: HILELI_TARTI_ADET_EN_COK,
-    yakalanma: { taban: HILELI_TARTI_YAKALANMA, denetciyle: HILELI_TARTI_YAKALANMA_DENETCI },
+    // Denetim eki: `uygulanan` bu yerleşimde şu an geçerli olasılık (çarşı denetçisi yaşıyorsa denetçili oran).
+    yakalanma: { taban: HILELI_TARTI_YAKALANMA, denetciyle: HILELI_TARTI_YAKALANMA_DENETCI, uygulanan: denetciVar(k) ? HILELI_TARTI_YAKALANMA_DENETCI : HILELI_TARTI_YAKALANMA },
     leke: { itibar: LEKE_ITIBAR, sure: LEKE_SURE_AY, nam: HILE_NAM_KAYBI },
   };
 }

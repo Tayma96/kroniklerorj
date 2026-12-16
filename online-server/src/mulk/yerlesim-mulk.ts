@@ -215,6 +215,8 @@ export async function mulkIsle(motor: MulkMotoru, ileti: MulkIletisi, an: number
             ? [tapu.s, ...(tapu.y?.po ?? [])]
             : []),
         ...kancaYuklenecekler(k, [isletme]),
+        // Denetim eki: sahibin konsinye iadesinde emanetçi (sakinse) yüklenir; mal doğrudan envanterine yazılır.
+        ...(alt === "raf" ? konsinyeEmanetcisi(k, isletme, govde) : []),
       ]),
     ];
     const r = await motor.mulkAdimi(hesapId, govde, yukle, (kar, ek) => {
@@ -320,3 +322,11 @@ export async function mulkIsle(motor: MulkMotoru, ileti: MulkIletisi, an: number
 }
 
 export { mulkDefteri };
+
+/** `{islem: "konsinyeIade", satir}` gövdesinin satırındaki emanetçi (yerleşim sakiniyse); yoksa boş. */
+function konsinyeEmanetcisi(k: Kasaba, isletme: string, govde: unknown): string[] {
+  if (typeof govde !== "object" || govde === null || (govde as { islem?: unknown }).islem !== "konsinyeIade") return [];
+  const n = (govde as { satir?: unknown }).satir;
+  const o = k.mk?.tz?.[isletme]?.r.find((x) => x.n === n)?.ko?.o;
+  return o && k.sakin.some((x) => x.o === o) ? [o] : [];
+}

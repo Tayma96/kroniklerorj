@@ -215,3 +215,13 @@ export type DegerliKanal = keyof typeof KANCA_TAVAN;
  */
 export const KOMISYON_VARSAYILAN = 10;
 export const KOMISYON_EN_COK = 20;
+/**
+ * [PARAMETRE] Kanca partisi 2 denetimi (raf işgali): konsinye satırları dükkânın raf satır sınırının (seviye + kanca
+ * eki) en çok bu yüzdesi kadar olur (aşağı yuvarlanır); kalan raf her zaman sahibe kalır.
+ */
+export const KONSINYE_RAF_YUZDE = 50;
+/**
+ * [PARAMETRE] Üst üste bu kadar dönüm hiç satmayan konsinye satırı emanetçisine kendiliğinden iade edilir (iade yolu;
+ * kayıp yok). Sahip de satırı istediği an iade edebilir.
+ */
+export const KONSINYE_SATISSIZ_AY = 2;

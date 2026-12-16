@@ -109,6 +109,21 @@ export const DERT_HAK_EKI: Readonly<Record<string, { dert: DertTuru; katki: Katk
  * ölçü). Akçe hazineden dünyaya çıkar (NPC pazarı); kimseye geçmez. Hazine yetmezse alım olmaz.
  */
 export const ZAHIRE_ALIM_AKCE = 30;
+/**
+ * [PARAMETRE] Denetim eki: NPC halkı (hancı çağrısı dahil) ve hazine zahiresinin derde toplam katkısı eşiğin en çok bu
+ * yüzdesi (aşağı yuvarlanır); dert en az bir oyuncu katkısı olmadan başarılamaz (kendiliğinden başarı yok).
+ */
+export const ORTAK_DERT_KAMU_YUZDE = 50;
+
+/** Derdin NPC + hazine katkısı için kalan pay (puan). */
+export function kamuPayiKalan(d: Pick<OrtakDert, "es" | "np" | "za">): number {
+  return Math.max(0, Math.floor((d.es * ORTAK_DERT_KAMU_YUZDE) / 100) - d.np - (d.za ?? 0));
+}
+
+/** Dert başarılı sayılır mı: eşik doldu ve en az bir oyuncu katkısı var. */
+export function dertBasarili(d: Pick<OrtakDert, "pu" | "es" | "k" | "ks">): boolean {
+  return d.pu >= d.es && (d.k.length > 0 || Object.keys(d.ks ?? {}).length > 0);
+}
 export const ORTAK_DERT_GONUL = 3;
 export const ORTAK_DERT_NAM = 1;
 export const DERT_NAM: Readonly<Record<DertTuru, Nam>> = { kitlik: "comertlik", hasat: "caliskanlik", haydut: "mertlik", salgin: "dindarlik" };
@@ -255,7 +270,7 @@ export function etkinlikDertleri(k: Kasaba, ay: number, etkin: readonly { id: st
   const tl = toplulukAl(k);
   const idler = new Set(etkin.map((e) => e.id));
   for (const d of tl.od) {
-    if (d.d === "acik" && d.e && !idler.has(d.e)) olaylar.push(kapat(k, tl, d, ay, d.pu >= d.es));
+    if (d.d === "acik" && d.e && !idler.has(d.e)) olaylar.push(kapat(k, tl, d, ay, dertBasarili(d)));
   }
   const iz = (tl.ea ??= []);
   for (const e of etkin) {
@@ -294,11 +309,15 @@ export function ortakDertDonumu(k: Kasaba, ay: number): OlayTaslagi[] {
     const z = zahireAlimi(k, d);
     if (z) olaylar.push(z);
     if (d.ac < ay) {
-      d.np += ORTAK_DERT_NPC_AYLIK + cagri;
-      d.pu += ORTAK_DERT_NPC_AYLIK + cagri;
-      if (cagri) d.nc = (d.nc ?? 0) + cagri;
+      // Denetim eki: NPC halkı + çağrı kamu payına sığan kadar (önce halkın tabanı, sonra çağrı eki).
+      const oda = kamuPayiKalan(d);
+      const halk = Math.min(ORTAK_DERT_NPC_AYLIK, oda);
+      const ekCagri = Math.min(cagri, oda - halk);
+      d.np += halk + ekCagri;
+      d.pu += halk + ekCagri;
+      if (ekCagri) d.nc = (d.nc ?? 0) + ekCagri;
     }
-    if (d.pu >= d.es) olaylar.push(kapat(k, tl, d, ay, true));
+    if (dertBasarili(d)) olaylar.push(kapat(k, tl, d, ay, true));
     else if (ay > d.bt) olaylar.push(kapat(k, tl, d, ay, false));
   }
   const kapali = tl.od.filter((d) => d.d !== "acik");
@@ -323,10 +342,13 @@ function zahireAlimi(k: Kasaba, d: OrtakDert): OlayTaslagi | undefined {
   if (!kasabadaHakVar(k, "zahireAlimi")) return undefined;
   const hazine = hanedanKasabasi(k);
   if (hazine.hz < ZAHIRE_ALIM_AKCE) return undefined;
-  hazine.hz -= ZAHIRE_ALIM_AKCE;
-  d.za = ZAHIRE_ALIM_AKCE;
-  d.pu += ZAHIRE_ALIM_AKCE;
-  return { t: "ortakDert", w: "", h: "", g: "", n: 4, k: "olay.ortakDert.zahireAlimi", p: { dert: d.t, akce: ZAHIRE_ALIM_AKCE, puan: ZAHIRE_ALIM_AKCE } };
+  // Denetim eki: zahire kamu payına sığan kadar alınır (puan = akçe); pay doluysa hazineden akçe çıkmaz.
+  const akce = Math.min(ZAHIRE_ALIM_AKCE, kamuPayiKalan(d));
+  if (akce <= 0) return undefined;
+  hazine.hz -= akce;
+  d.za = akce;
+  d.pu += akce;
+  return { t: "ortakDert", w: "", h: "", g: "", n: 4, k: "olay.ortakDert.zahireAlimi", p: { dert: d.t, akce, puan: akce } };
 }
 
 /** Oyuncunun ana mesleği ve o meslekteki kademesi. */
@@ -471,6 +493,8 @@ export const ORTAK_DERT_KURALLARI = {
   esik: { taban: ORTAK_DERT_ESIK_TABAN, kisi: ORTAK_DERT_ESIK_KISI, tavan: ORTAK_DERT_ESIK_TAVAN },
   halkAylik: ORTAK_DERT_NPC_AYLIK,
   halkCagriEk: ORTAK_DERT_CAGRI_EK,
+  // Denetim eki: NPC + hazine katkısı eşiğin en çok bu yüzdesi; başarı için en az bir oyuncu katkısı şart.
+  kamuYuzde: ORTAK_DERT_KAMU_YUZDE,
   pencereEnAz: ORTAK_DERT_PENCERE_EN_AZ,
   emek: { taban: EMEK_PUAN_TABAN, kademe: EMEK_PUAN_KADEME, elEmegi: EL_EMEGI_PUAN },
   digerCarpani: ORTAK_DERT_DIGER_CARPANI,

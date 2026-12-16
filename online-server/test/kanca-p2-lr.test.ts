@@ -123,7 +123,7 @@ test("hak:hileliTarti: hakkı olmayan kuramaz; yönetici olmayan kuramaz; kurulu
   const tarti = g.deger.tarti as { acik: boolean; yuzde: number; yakalanma: { taban: number; denetciyle: number } };
   assert.equal(tarti.acik, true);
   assert.equal(tarti.yuzde, HILELI_TARTI_YUZDE);
-  assert.deepEqual(tarti.yakalanma, { taban: HILELI_TARTI_YAKALANMA, denetciyle: HILELI_TARTI_YAKALANMA_DENETCI });
+  assert.deepEqual(tarti.yakalanma, { taban: HILELI_TARTI_YAKALANMA, denetciyle: HILELI_TARTI_YAKALANMA_DENETCI, uygulanan: HILELI_TARTI_YAKALANMA });
   // Yabancı tartıyı görmez.
   const gy = tezgahGorunumu(k, yabanci, ID);
   assert.ok(gy.ok && gy.deger.tarti === undefined);

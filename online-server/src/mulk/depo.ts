@@ -17,8 +17,11 @@ export interface RafSatiri {
   q: Kalite;
   p: KaliteParti[];
   f: number;
-  /** Kanca partisi 2: konsinye satırı — emanetçi (yerel kimlik, ad) ve konduğu andaki komisyon yüzdesi. */
-  ko?: { o: string; ad: string; y: number };
+  /**
+   * Kanca partisi 2: konsinye satırı — emanetçi (yerel kimlik, ad), konduğu andaki komisyon yüzdesi; denetim ekleri:
+   * emanetçinin hesap/hane/küme izi (emanetçiler arası küme denetimi; eski kayıtta yok) ve satışsız dönüm sayacı.
+   */
+  ko?: { o: string; ad: string; y: number; h?: string; e?: number; kk?: string[]; s?: number };
 }
 
 /** Bir işletmenin tezgâhı: depo (Envanterli), raf, sayaçlar ve son gün sonu dökümü. */
@@ -55,6 +58,8 @@ export interface Tezgah extends Envanterli {
   // ── Kanca partisi 2 ──
   /** Dükkân: konsinye komisyon yüzdesi (yoksa KOMISYON_VARSAYILAN). */
   kom?: number;
+  /** Dükkân: sahip yeni konsinyeyi kapattı (denetim eki; mevcut satırlar iade edilene ya da satılana dek durur). */
+  kok?: true;
   // ── Kanca partisi 2 (hak l–r, mulk/carsi-hile.ts) ──
   /** Dükkân: hileli tartıyı kuranın kimliği (kuruluyken). */
   ht?: string;
