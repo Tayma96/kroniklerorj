@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { View, Text } from "react-native";
 import Animated from "react-native-reanimated";
-import { useI18n, applyParams } from "../i18n";
+import { useI18n, applyParams, yuzdeL } from "../i18n";
 import { C, F } from "../theme";
 import { GameIcon } from "../icons";
 import { hap } from "../haptics";
@@ -190,6 +190,7 @@ export function DukkanKancaPaneli({ g, ist, musteri, yonetici, onYenile, rtl, t 
 
 /** Gün sonu ekleri (yalnız yetkiliye): emanet satışları, hileli tartı sonucu ve bakım indirimi. */
 export function GunSonuEkleri({ gs, t, rtl }: { gs: GunSonu | null | undefined; t: Ceviri; rtl: boolean }) {
+  const { lang } = useI18n();
   if (!gs || (!gs.konsinye?.length && !gs.konsinyeIade?.length && !gs.hileliTarti && !gs.bakimIndirimi)) return null;
   const h = gs.hileliTarti;
   return <Cerceve ic={{ padding: 12, gap: 6 }}>
@@ -197,7 +198,7 @@ export function GunSonuEkleri({ gs, t, rtl }: { gs: GunSonu | null | undefined; 
     {gs.konsinyeIade?.map((x, i) => <Not key={"i" + i} metin={applyParams(t("onl.k4.gs.iade"), [x.adet, malAdi(t, x.mal), x.ad])} rtl={rtl} icon="scroll-open" />)}
     {h ? <Not metin={h.yakalandi ? applyParams(t("onl.k4.gs.yakalandi"), [h.lekeBitis ?? 0, h.nam ?? 0]) : applyParams(t("onl.k4.gs.tarti"), [h.kazanc, h.yakalanmaYuzde])}
       rtl={rtl} renk={h.yakalandi ? C.ember : C.parchmentDim} icon="scales" /> : null}
-    {gs.bakimIndirimi ? <Satir etiket={t("onl.k4.gs.bakim")} deger={`−%${gs.bakimIndirimi}`} renk={C.sage} rtl={rtl} /> : null}
+    {gs.bakimIndirimi ? <Satir etiket={t("onl.k4.gs.bakim")} deger={"−" + yuzdeL(gs.bakimIndirimi, lang)} renk={C.sage} rtl={rtl} /> : null}
   </Cerceve>;
 }
 
@@ -329,7 +330,7 @@ export function DertEkleri({ d, t, rtl }: { d: ToplulukDert; t: Ceviri; rtl: boo
       {d.esikDokum.kalemler.map((x, i) => {
         const pencere = x.kanca.endsWith("hazirlikPenceresi");
         return <Satir key={x.kanca + i} etiket={`${t("onl.k4.esik." + x.kanca.replace(/^hak:/, ""))} · ${x.kisiAd}`}
-          deger={pencere ? applyParams(t("onl.k4.dert.pencere"), [x.d]) : `−%${Math.abs(x.d)}`} renk={C.sage} rtl={rtl} />;
+          deger={pencere ? applyParams(t("onl.k4.dert.pencere"), [x.d]) : isaretli(x.d)} renk={C.sage} rtl={rtl} />;
       })}
       <Satir etiket={t("onl.k4.dert.esikSimdi")} deger={String(d.esik)} renk={C.goldBright} rtl={rtl} />
     </> : null}
