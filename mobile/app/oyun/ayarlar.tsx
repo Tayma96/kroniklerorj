@@ -10,6 +10,7 @@ import { useI18n } from "../../lib/i18n";
 import { LANGS } from "../../lib/locale-data";
 import { isSoundEnabled, setSoundEnabled, isMusicEnabled, setMusicEnabled, isAmbianceEnabled, setAmbianceEnabled, subscribeAudioPreferences, playTap } from "../../lib/sound";
 import { isHapticsEnabled, setHapticsEnabled, hap } from "../../lib/haptics";
+import { isOgreticiEnabled, setOgreticiEnabled, loadOgreticiSetting } from "../../lib/ogretici";
 import { ScreenFresk } from "../../lib/ui";
 import { isReduceMotion, setReduceMotion } from "../../lib/perf";
 import { C, F } from "../../lib/theme";
@@ -36,6 +37,9 @@ export default function Ayarlar() {
   const [haptics, setHaptics] = useState(isHapticsEnabled());
   const toggleHaptics = async (v: boolean) => { setHaptics(v); await setHapticsEnabled(v); if (v) hap("selection"); };
   const [reduceM, setReduceM] = useState(isReduceMotion());
+  const [ogretici, setOgretici] = useState(isOgreticiEnabled());
+  useEffect(() => { let on = true; loadOgreticiSetting().then((v) => { if (on) setOgretici(v); }).catch(() => {}); return () => { on = false; }; }, []);
+  const toggleOgretici = async (v: boolean) => { setOgretici(v); await setOgreticiEnabled(v); };
   const [restoreOpen, setRestoreOpen] = useState(false);
   const [oturum, setOturum] = useState<OturumOzeti | null>(null);
   useEffect(() => { oturumOzeti().then(setOturum).catch(() => {}); }, []);
@@ -153,6 +157,13 @@ export default function Ayarlar() {
             <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 3 }}>{t("settings.perfDesc")}</Text>
           </View>
           <Switch accessibilityLabel={t("settings.perf")} value={reduceM} onValueChange={toggleReduceM} trackColor={{ false: "#3a2f1c", true: "rgba(201,168,76,0.6)" }} thumbColor={reduceM ? C.gold : "#8a7a55"} />
+        </View>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 16 }}>
+          <View style={{ flex: 1, paddingHorizontal: 8 }}>
+            <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.parchment }}>{t("settings.tutorial")}</Text>
+            <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 3 }}>{t("settings.tutorialDesc")}</Text>
+          </View>
+          <Switch accessibilityLabel={t("settings.tutorial")} value={ogretici} onValueChange={toggleOgretici} trackColor={{ false: "#3a2f1c", true: "rgba(201,168,76,0.6)" }} thumbColor={ogretici ? C.gold : "#8a7a55"} />
         </View>
         {/* Kayıt yedeği: ham kayıt JSON'unu paylaş — tek offline kayıt cihazla birlikte kaybolmasın */}
         <Pressable onPress={async () => { hap("tap"); const j = await exportSaveText(); if (j) Share.share({ message: j }).catch(() => {}); else Alert.alert(t("settings.backup"), t("settings.backupNone")); }} style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 16 }}>

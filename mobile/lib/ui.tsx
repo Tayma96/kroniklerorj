@@ -230,6 +230,7 @@ export function MilestoneModal({ visible, type, text, onClose, kok, etkiler }: {
 
 // Başarım açılış bildirimi (küçük, üstten).
 export function AchievementToast({ name, icon, onClose }: { name: string | null; icon: string; onClose: () => void }) {
+  const { t } = useI18n();
   return (
     <Modal visible={!!name} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable onPress={onClose} style={{ flex: 1, justifyContent: "flex-start", paddingTop: 90, alignItems: "center" }}>
@@ -238,7 +239,7 @@ export function AchievementToast({ name, icon, onClose }: { name: string | null;
             <GameIcon name={icon} size={20} color={C.gold} />
           </View>
           <View>
-            <Text style={{ fontFamily: F.display, fontSize: 9, letterSpacing: 2, color: C.goldDim }}>BAŞARIM AÇILDI</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 9, letterSpacing: 2, color: C.goldDim }}>{t("ach.unlocked")}</Text>
             <Text style={{ fontFamily: F.display, fontSize: 14, color: C.gold, marginTop: 2 }}>{name}</Text>
           </View>
         </Animated.View>
@@ -329,7 +330,7 @@ export function OpportunityModal({ opp, statVal = 5, onResolve, onPass, progress
 }
 
 // Bilgilendirici tutorial — ilk oyunda bir kez (madde madde temel oynanış). Genel; SP ve başka yerde de kullanılabilir.
-export function TutorialModal({ visible, title, bullets, gotLabel, onClose }: { visible: boolean; title: string; bullets: string[]; gotLabel: string; onClose: () => void }) {
+export function TutorialModal({ visible, title, bullets, gotLabel, onClose, skipLabel, onSkip }: { visible: boolean; title: string; bullets: string[]; gotLabel: string; onClose: () => void; skipLabel?: string; onSkip?: () => void }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: "rgba(6,4,2,0.92)", alignItems: "center", justifyContent: "center", padding: 24 }}>
@@ -342,9 +343,12 @@ export function TutorialModal({ visible, title, bullets, gotLabel, onClose }: { 
               <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 13.5, color: C.parchment, lineHeight: 19 }}>{b}</Text>
             </View>
           ))}
-          <Pressable onPress={onClose} style={{ marginTop: 8, paddingVertical: 13, borderRadius: 9, borderWidth: 1.5, borderColor: "rgba(201,168,76,0.6)", backgroundColor: C.gold, alignItems: "center" }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={gotLabel} onPress={onClose} style={{ marginTop: 8, paddingVertical: 13, borderRadius: 9, borderWidth: 1.5, borderColor: "rgba(201,168,76,0.6)", backgroundColor: C.gold, alignItems: "center" }}>
             <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.inkOnGold }}>{gotLabel}</Text>
           </Pressable>
+          {!!skipLabel && !!onSkip && <Pressable accessibilityRole="button" accessibilityLabel={skipLabel} onPress={onSkip} style={{ marginTop: 6, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+            <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentMuted, textDecorationLine: "underline" }}>{skipLabel}</Text>
+          </Pressable>}
         </Animated.View>
       </View>
     </Modal>

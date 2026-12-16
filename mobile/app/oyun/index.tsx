@@ -27,8 +27,8 @@ import { AnaZemin } from "../../lib/sayfa/ana/zemin";
 import { AyOzeti, useAyFarki, sayi } from "../../lib/sayfa/ana/ay-ozeti";
 import { useSadeMod } from "../../lib/use-sade-mod";
 import { heroImage } from "../../lib/assets";
-import { MilestoneModal, DilemmaModal, OpportunityModal, AchievementToast, EulogyModal, GameButton, Portre } from "../../lib/ui";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { MilestoneModal, DilemmaModal, OpportunityModal, AchievementToast, EulogyModal, GameButton, Portre, TutorialModal } from "../../lib/ui";
+import { loadOgreticiSetting, ogreticiGoruldu, ogreticiIsaretle, setOgreticiEnabled } from "../../lib/ogretici";
 import { GameIcon } from "../../lib/icons";
 import { useI18n, yuzdeL, applyParams, renderEvt, lakapliAd } from "../../lib/i18n";
 import { playTap, playChime, playSaz } from "../../lib/sound";
@@ -36,7 +36,7 @@ import { hap } from "../../lib/haptics";
 import { C, F, T } from "../../lib/theme";
 import { SoylentiIzi, soylentiLead } from "../../lib/rumor-ui";
 import { AileHaberi } from "../../lib/evlat-ui";
-import { aileHaberiniOku, varisAdaylari, aileHaberi, effStat, effEtki } from "../../lib/game";
+import { aileHaberiniOku, varisAdaylari, aileHaberi, effStat, effEtki, NIYET_YAS } from "../../lib/game";
 import { ITEMS } from "../../lib/world";
 
 const SEASON_KEY: Record<string, string> = { "Kış": "kis", "İlkbahar": "ilkbahar", "Yaz": "yaz", "Sonbahar": "sonbahar" };
@@ -103,7 +103,7 @@ export default function Dashboard() {
   const [yarisK, setYarisK] = useState<SinavKartiVeri | null>(null);
   const yarisAcilan = useRef<number | null>(null);
   const [ach, setAch] = useState<{ name: string; icon: string } | null>(null);
-  const [showTut, setShowTut] = useState(false);
+  const [showTut, setShowTut] = useState<0 | 1 | 2>(0);
   const seenSeq = useRef<number | null>(state ? state.hseq ?? 0 : null); // görülen son olay sırası (null: kayıt henüz yüklenmedi)
   const [showEulogy, setShowEulogy] = useState(false);
   const [echoParked, setEchoParked] = useState<string | null>(null);
@@ -161,13 +161,24 @@ export default function Dashboard() {
     }
   }, [state]);
 
-  // İlk oyunda bir kez bilgilendirici tutorial (kalıcı bayrak ile tekrar açılmaz).
+  // Öğretici: ilk oyunun ilk ayında b1–b3, 13 yaşında (meslek/niyet açılınca) b4–b6; her biri bir kez (cihaz + kayıt işareti), ayarlardan kapatılabilir.
+  const tutYas = state && !state.player.dead ? (state.player.age >= NIYET_YAS ? 2 : 1) : 0;
+  const tutKayit = state?.ogretici || 0;
   useEffect(() => {
     let on = true;
-    AsyncStorage.getItem("kronikler_sp_tut").then((v) => { if (on && v !== "1") setShowTut(true); }).catch(() => {});
+    if (!tutYas || (tutKayit & tutYas)) { setShowTut(0); return; }
+    (async () => {
+      const acik = await loadOgreticiSetting(); if (!acik || !on) return;
+      if (await ogreticiGoruldu(tutYas as 1 | 2)) return;
+      if (on && (tutYas === 2 || (state?.player.generation || 1) === 1)) setShowTut(tutYas as 1 | 2);
+    })().catch(() => {});
     return () => { on = false; };
-  }, []);
-  const closeTut = () => { setShowTut(false); AsyncStorage.setItem("kronikler_sp_tut", "1").catch(() => {}); };
+  }, [tutYas, tutKayit]);
+  const closeTut = (kapat = false) => {
+    const bit = showTut; if (!bit) return;
+    setShowTut(0); ogreticiIsaretle(bit); if (kapat) setOgreticiEnabled(false).catch(() => {});
+    apply((s) => ({ ...s, ogretici: (s.ogretici || 0) | bit }));
+  };
 
   useEffect(() => {
     const r = state?.player.rakip; const y = r && !r.bitti && r.prof === state?.player.profession ? r.yaris : undefined;
@@ -427,16 +438,8 @@ export default function Dashboard() {
         </View>
         );
       })()}
-      {/* İlk açılış: metin duvarı yerine tek cümlelik, akışı kesmeyen şerit — oyuncu hemen ilk kararını verir (TASARIM_PUSULASI 2.5) */}
-      {showTut && !p.dead && (
-        <View style={{ marginBottom: 10, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 10, paddingVertical: 4, paddingLeft: rtl ? 4 : 12, paddingRight: rtl ? 12 : 4, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.5)", backgroundColor: "rgba(22,16,10,0.82)" }}>
-          <GameIcon name="scroll" size={16} color={C.gold} />
-          <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 15, color: C.parchment, lineHeight: 22, textAlign: rtl ? "right" : "left" }}>{t(p.age < 13 ? "sp.tut.kisa" : "sp.tut.b1")}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={t("cine.close")} onPress={() => { hap("tap"); playTap(); closeTut(); }} hitSlop={6} style={{ width: 44, height: 44, alignItems: "center" }}>
-            <Text style={{ fontFamily: F.display, fontSize: 18, color: C.goldDim }}>×</Text>
-          </Pressable>
-        </View>
-      )}
+      <TutorialModal visible={!!showTut && !p.dead} title={t(showTut === 2 ? "tut.yas.title" : "sp.tut.title")} bullets={(showTut === 2 ? ["sp.tut.b4", "sp.tut.b5", "sp.tut.b6"] : ["sp.tut.b1", "sp.tut.b2", "sp.tut.b3"]).map((k) => t(k))}
+        gotLabel={t(showTut === 2 ? "tut.yas.got" : "sp.tut.got")} onClose={() => { hap("tap"); playTap(); closeTut(); }} skipLabel={t("tut.dahaGosterme")} onSkip={() => { hap("tap"); closeTut(true); }} />
 
         </View>
         <Animated.View entering={gir(2)}><MkHal /><MkKirilma /><MkMektep /><MkUstaKapisi /><MkHusumet /><MkKanca /><MkDecision /></Animated.View>

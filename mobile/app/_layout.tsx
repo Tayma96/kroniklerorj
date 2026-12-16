@@ -6,7 +6,9 @@ import { NavigationBar } from "expo-navigation-bar";
 import { View, ActivityIndicator, Text, Pressable } from "react-native";
 import { useEffect, useState } from "react";
 import { GameProvider } from "../lib/store";
-import { LanguageProvider } from "../lib/i18n";
+import { LanguageProvider, tFor } from "../lib/i18n";
+import type { Lang } from "../lib/locale-data";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LoadingScreen } from "../lib/fx";
 import { initializeAudio } from "../lib/sound";
 import { SesYonetmen } from "../lib/ses-yonetmen";
@@ -66,12 +68,15 @@ export default function RootLayout() {
 
 // Beklenmedik bir JS hatasında oyuncu siyah ekranda mahsur kalmasın: hata + yeniden dene.
 export function ErrorBoundary({ error, retry }: { error: Error; retry: () => void }) {
+  const [lang, setLang] = useState<Lang | null>(null); // dil sağlayıcısının dışında: kayıtlı dil doğrudan okunur
+  useEffect(() => { AsyncStorage.getItem("kronikler_lang_v1").then((v) => setLang((["tr", "en", "es", "pt", "ar", "ru"].includes(v || "") ? v : "tr") as Lang)).catch(() => setLang("tr")); }, []);
+  const l = lang || "tr";
   return (
     <View style={{ flex: 1, backgroundColor: "#14100C", alignItems: "center", justifyContent: "center", padding: 24 }}>
-      <Text style={{ color: "#E8DCC0", fontSize: 16, textAlign: "center", marginBottom: 6 }}>Bir aksilik oldu / Something went wrong</Text>
+      <Text style={{ color: "#E8DCC0", fontSize: 16, textAlign: "center", marginBottom: 6 }}>{tFor(l, "err.title")}</Text>
       <Text style={{ color: "#8A7E68", fontSize: 11, textAlign: "center", marginBottom: 18 }} numberOfLines={3}>{String(error?.message || error)}</Text>
-      <Pressable onPress={retry} style={{ borderWidth: 1, borderColor: C.gold, borderRadius: 8, paddingVertical: 10, paddingHorizontal: 22 }}>
-        <Text style={{ color: C.gold, fontSize: 13, letterSpacing: 1 }}>YENİDEN DENE / RETRY</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={tFor(l, "err.retry")} onPress={retry} style={{ borderWidth: 1, borderColor: C.gold, borderRadius: 8, paddingVertical: 10, paddingHorizontal: 22 }}>
+        <Text style={{ color: C.gold, fontSize: 13, letterSpacing: 1 }}>{tFor(l, "err.retry")}</Text>
       </Pressable>
     </View>
   );

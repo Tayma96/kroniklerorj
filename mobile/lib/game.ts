@@ -3414,6 +3414,7 @@ export interface GameState {
   hatir?: Hatir[]; // Kan Hafızası: oyuncuya (ya da atasına) kin ya da minnet besleyen kişiler
   hafiza?: Iz[]; // Yankı: oyuncunun büyük seçimlerinin kalıcı kaydı — sonraki olaylar, yaylar ve vâris bunu okur
   hafiza_seq?: number;
+  ogretici?: number; // öğretici görüldü bit alanı (1: ilk ay b1–b3, 2: 13 yaş b4–b6); vârise geçer, yoksa hiç görülmedi
 }
 // Dost bir hanedanın oyuncuya teklifi (ittifak veya evlilik).
 export interface DynastyOffer { id: string; houseId: string; nameIdx: number; type: "ittifak" | "evlilik"; }
@@ -10689,13 +10690,13 @@ export function continueAsHeir(prev: GameState, willId = "esit", heirName?: stri
   if (saheserIz.has("saglik")) startPoints += 1; // şifa/direnç mirası vârisin kendi bedenini kurmasına alan açar
   if (saheserIz.has("sosyal")) startRep += 3; // adı bilinen eser hane adına kapı açar
   if (p.dowry_chest) startMoney += p.dowry_chest; // açılmamış çeyiz sandığı vasiyet oranından muaf, olduğu gibi vârise geçer (heirPreview paritesi)
-  const investNotes: string[] = [];
+  const investNotes: string[] = [], investKeys: string[] = []; let eduNot: { track: string; lvl: number } | null = null;
   for (const inv of invests) {
-    if (inv === "egitim") { startPoints += 1; investNotes.push("eğitimli"); }
-    if (inv === "savas") investNotes.push("savaş görmüş");
-    if (inv === "zanaat") { startMoney += 30; investNotes.push("zanaat öğrenmiş"); }
-    if (inv === "sosyal") investNotes.push("terbiyeli");
-    if (inv === "saglik") { startHealth = 100; startRep += 6; investNotes.push("dinç"); }
+    if (inv === "egitim") { startPoints += 1; investNotes.push("eğitimli"); investKeys.push("vr.not.egitim"); }
+    if (inv === "savas") { investNotes.push("savaş görmüş"); investKeys.push("vr.not.savas"); }
+    if (inv === "zanaat") { startMoney += 30; investNotes.push("zanaat öğrenmiş"); investKeys.push("vr.not.zanaat"); }
+    if (inv === "sosyal") { investNotes.push("terbiyeli"); investKeys.push("vr.not.sosyal"); }
+    if (inv === "saglik") { startHealth = 100; startRep += 6; investNotes.push("dinç"); investKeys.push("vr.not.saglik"); }
   }
   // Vârisin doğuştan tabiatı küçük bir başlangıç eğilimi katar (yatırımlardan bağımsız).
   const nat = childName ? childNature(childName, p.generation, s) : null;
@@ -10708,7 +10709,7 @@ export function continueAsHeir(prev: GameState, willId = "esit", heirName?: stri
     const lvl = eduLevel(edu.weeks);
     if (tr && lvl > 0) {
       startRep += lvl; // köklü eğitim saygınlık katar
-      investNotes.push(`${tr.label.toLowerCase()}nda yetişmiş (${lvl}. kademe)`);
+      investNotes.push(`${tr.label.toLowerCase()}nda yetişmiş (${lvl}. kademe)`); eduNot = { track: tr.id, lvl };
     }
   }
   // İlgiyle büyüyen evlat: ata bağı vârisin adını ve özgüvenini besler (heirPreview ile birebir aynı eşikler).
@@ -10765,6 +10766,7 @@ export function continueAsHeir(prev: GameState, willId = "esit", heirName?: stri
   const ataIyi = Object.values(ataHatira).filter((v) => v >= 15).length, ataKotu = Object.values(ataHatira).filter((v) => v <= -15).length;
   const nesilSeed = Math.floor(gameRandom(s) * 1e9);
   const ns: GameState = {
+    ...(prev.ogretici ? { ogretici: prev.ogretici } : {}), // öğretici bir kez görülür; vâris yeniden görmez
     turn: 0, seed: nesilSeed, rng_state: rngBaslangici(nesilSeed, 0, gen), world: { ready: true, npcYears: (prev.world?.npcYears || 0) + Math.floor(prev.turn / 12), inflation: prev.world?.inflation || 1 }, pop: heirPop, relationships: Object.fromEntries([...kardesIds, ...Object.keys(ataHatira).filter((id) => Math.abs(ataHatira[id]) >= 15)].map((id) => [id, 0])), dynasty, // atasını güçlü hatırlayan seni de tanır
     diplomacy: s.diplomacy ? { ...s.diplomacy, actionTurn: undefined, lastTurn: 0, accords: s.diplomacy.accords.map(t => ({ ...t, signed: t.signed - prev.turn, until: t.until - prev.turn })), offers: [] } : undefined,
     warWorld: s.warWorld ? { ...s.warWorld, lastTurn: (s.warWorld.lastTurn ?? prev.turn) - prev.turn, aidTurn: undefined, migrationTurn: undefined, truces: s.warWorld.truces ? Object.fromEntries(Object.entries(s.warWorld.truces).map(([key, until]) => [key, until - prev.turn])) : undefined } : undefined,
@@ -10818,6 +10820,9 @@ export function continueAsHeir(prev: GameState, willId = "esit", heirName?: stri
     },
     history: [{ day: 0, type: "nesil_devri", text: `${gen}. nesil: ${heir}, ${will.label.toLowerCase()} vasiyetiyle mirası devraldı (${inheritMoney} akçe, ${props.length} mülk).${noteStr}`, scope: "kişisel", landmark: true, k: "evj.genHandover", p: [gen, heir, inheritMoney, props.length] }],
   };
+  // Vârisin yetişme notu: çevrilebilir anahtarlarla ayrı satır (ana devir satırının TR yedeğinde de durur).
+  if (childName && investKeys.length) ns.history.push({ day: 0, type: "nesil_devri", text: `${heir}, ${investNotes.filter((x) => !x.includes("kademe")).join(", ")} olarak yetişti.`, scope: "kişisel", landmark: false, k: "vr.yetisti", p: [heir, { tkl: investKeys }] });
+  if (childName && eduNot) ns.history.push({ day: 0, type: "nesil_devri", text: `${heir}, ${investNotes.find((x) => x.includes("kademe")) || ""}.`, scope: "kişisel", landmark: false, k: "vr.yetistiYol", p: [heir, { edul: eduNot.track }, eduNot.lvl] });
   if (heirCandidate.tur !== "evlat") ns.history.push({ day: 0, type: "nesil_devri", text: `${heir}, hanenin ${heirCandidate.tur === "torun" ? "torunu" : heirCandidate.tur === "yegen" ? "yeğeni" : "yetişmiş çırağı"} olarak ocağı devraldı.`, scope: "kişisel", landmark: false, k: "varis.source." + heirCandidate.tur, p: [heir] });
   // Atanın son sözü vârise iz bırakır: küçük, temalı bir başlangıç avantajı + kroniğe düşen yankı.
   if (lastWordsId && LW_ECHO_TR[lastWordsId]) {
@@ -14799,6 +14804,7 @@ export function migrate(s: GameState): GameState {
     s.hafiza = Array.isArray(s.hafiza) ? s.hafiza.filter((x) => x && typeof x === "object" && Number.isFinite(x.n) && typeof x.k === "string" && Number.isFinite(x.t) && IZ_ETLERI.includes(x.et)).map((x) => ({ ...x, ref: Number.isFinite(x.ref) ? x.ref : undefined, ata: typeof x.ata === "string" ? x.ata : undefined, kisi: typeof x.kisi === "string" ? x.kisi : undefined, kisiId: typeof x.kisiId === "string" ? x.kisiId : undefined })).slice(-HAFIZA_EN_COK) : undefined;
   }
   if (s.hafiza_seq != null && !Number.isFinite(s.hafiza_seq)) s.hafiza_seq = undefined;
+  if (s.ogretici != null && !(Number.isInteger(s.ogretici) && s.ogretici >= 0 && s.ogretici <= 3)) delete s.ogretici; // öğretici bit alanı
   if (s.asabiye != null && !Number.isFinite(s.asabiye)) s.asabiye = undefined; else if (s.asabiye != null) s.asabiye = Math.max(0, Math.min(100, s.asabiye));
   if (s.hatir != null) { // Kan Hafızası: bozuk kayıt ayıklanır
     s.hatir = Array.isArray(s.hatir) ? s.hatir.filter((x) => x && typeof x === "object" && typeof x.id === "string" && (x.yon === "kin" || x.yon === "minnet") && Number.isFinite(x.guc) && x.guc > 0 && Number.isFinite(x.t)).slice(-HATIR_EN_COK).map((x) => ({ id: x.id, yon: x.yon, guc: Math.min(5, Math.max(1, Math.floor(x.guc))), t: x.t, son: Number.isFinite(x.son) ? x.son : undefined, don: Number.isFinite(x.don) ? Math.max(0, x.don) : 0, nesil: Number.isFinite(x.nesil) ? Math.max(0, x.nesil) : 0, ata: typeof x.ata === "string" && x.ata ? x.ata : undefined, kay: typeof x.kay === "string" ? x.kay : "" })) : undefined;
