@@ -25,7 +25,8 @@ export interface Zincir {
   baslangic: number;
   asama: ZincirAsamasi;
   sonraki: { asama: ZincirAsamasi; an: number } | null;
-  etkiler: { kondisyonAylik: number; gonulAylik: number; canAylik: number; canTaban: number; olum: boolean };
+  /** Kanca partisi 2: `yoksulCorbasi` açıksa can düşmez (hazine öder; `canAylik` 0 gelir). */
+  etkiler: { kondisyonAylik: number; gonulAylik: number; canAylik: number; canTaban: number; olum: boolean; yoksulCorbasi?: boolean };
   esikler: { evsizMs: number; canKaybiMs: number };
 }
 export interface OdaTeklifi { oda: OdaId; aylik: number; nitelik: OdaNiteligi; fiyatlar: Record<"1" | "3" | "12", number>; yeterli: boolean }
@@ -39,7 +40,8 @@ export interface BarinmaGorunumu {
   zincir: Zincir | null;
   misafirhane: { ilkYerlesim: string; hakMs: number; buSehir: { baslangic?: number; bitis?: number; kullanildi: boolean } };
   odalar: OdaTeklifi[];
-  tesis: { tur: TesisTuru; acik: boolean; uygun: boolean; kalanHak?: number; neden?: string; sureMs: number };
+  /** `zaviyeEk` (kanca partisi 2): zaviye hakkı sahibi yaşıyorsa pencereye +1. */
+  tesis: { tur: TesisTuru; acik: boolean; uygun: boolean; kalanHak?: number; neden?: string; sureMs: number; zaviyeEk?: number };
   otomatik: { mod: OtomatikMod; modlar: OtomatikMod[] };
   uyku: boolean;
   mola: number | null;

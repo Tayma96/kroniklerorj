@@ -8,7 +8,13 @@ export const KERVAN_KAPILARI = ["olu", "dugum", "yuk", "mal", "bedel", "takat", 
 export interface Doku { toplam: number }
 export interface KervanYolda { id: string; hedef: string; mallar: Record<string, number>; kalkisAyi: number; varisAyi: number }
 export interface PahaliMal { mal: string; alis: Doku; npcSatis: Doku }
-export interface FiyatOzeti { yerlesim: string; ay: number; pahali: PahaliMal[] }
+/** Kanca partisi 2 `fiyatDongusu`: kıtlık primi sürüyor mu ve hangi aya dek, Erzak göstergesi, kıtlık olasılığı çarpanı. */
+export interface FiyatDongusu { kitlik: boolean; kitlikBitis: number | null; arz: number; kitlikCarpani: number }
+export interface FiyatOzeti { yerlesim: string; ay: number; pahali: PahaliMal[]; dongu?: FiyatDongusu }
+/** Kanca partisi 2: kervanda bir kullanım aşınan araç (koşum her kervanda, taşıt toplu yükte, çizme yolda). */
+export interface KervanAsinma { mal: string; kullanim: number; omur: number; asindi: boolean; kalite: number; yipranmaz?: true }
+/** Haber kalitesi (bilgi): yüzde, eşik aşılınca geçerlilik eki (ay) ve kalemler. */
+export interface HaberKalitesi { yuzde: number; ekAy: number; kalemler: { kanca: string; d: number }[] }
 export interface KervanHaberi { ay: number; gecerli: number; yerlesimler: FiyatOzeti[] }
 export interface KervanTahmin { hasilat: number; satilan: number; kalan: number; satirlar: { mal: string; adet: number; satilan: number; kalan: number; tutar: number }[] }
 export interface KervanOnizleme {
@@ -17,18 +23,26 @@ export interface KervanOnizleme {
   kapilar?: Partial<Record<(typeof KERVAN_KAPILARI)[number], boolean | null>>;
   engel?: string | null; uygun?: boolean;
   bedel?: { nal: number; kosum: number; takat: number };
-  yuk?: { tavan: number; topluYuk: boolean; araba: boolean; adet: number };
+  /**
+   * Yük tavanı dökümü. Kanca partisi 2 (eklemeli): kağnı, kullanılan taşıt ve kalitesinin yük eki, kervan kalitesi (yüzde),
+   * taban ve uzak kervan eki (başka beyliğe). Hepsi sunucunun hesabıdır.
+   */
+  yuk?: { tavan: number; topluYuk: boolean; araba: boolean; adet: number | null; kagni?: boolean; tasit?: "araba" | "kagni" | null; tasitKalite?: number; kalite?: number; taban?: number; uzakEk?: number };
+  /** Yolda giyilecek çizme (takat indirimi) ya da null. */
+  cizme?: { mal: string; kalite: number; takat: number } | null;
+  /** Başka beyliğe mi ve uzak anlaşmanın varış kotası eki (mal başına). */
+  uzak?: { baskaBeylik: boolean; kotaEk: number };
   aylik?: { kullanilan: number; tavan: number };
   tahmin?: KervanTahmin | null;
 }
 const onizlemeMi = (v: unknown): v is KervanOnizleme => nesneMi(v) && Array.isArray(v.yolda);
-const kalkisMi = (v: unknown): v is { kervan: KervanYolda } => nesneMi(v) && nesneMi(v.kervan) && sayiMi(v.kervan.varisAyi);
-const haberMi = (v: unknown): v is { haber: KervanHaberi } => nesneMi(v) && nesneMi(v.haber) && Array.isArray(v.haber.yerlesimler);
+const kalkisMi = (v: unknown): v is { kervan: KervanYolda; asinma?: KervanAsinma[] } => nesneMi(v) && nesneMi(v.kervan) && sayiMi(v.kervan.varisAyi);
+const haberMi = (v: unknown): v is { haber: KervanHaberi; kalite?: HaberKalitesi } => nesneMi(v) && nesneMi(v.haber) && Array.isArray(v.haber.yerlesimler);
 
 export interface KervanIstemci {
   onizle(hedef?: string, mallar?: Record<string, number>): Promise<EkSonuc<KervanOnizleme>>;
-  yolla(g: { hedef: string; mallar: Record<string, number>; istekNo: string }): Promise<EkSonuc<{ kervan: KervanYolda }>>;
-  haber(g: { istekNo: string }): Promise<EkSonuc<{ haber: KervanHaberi }>>;
+  yolla(g: { hedef: string; mallar: Record<string, number>; istekNo: string }): Promise<EkSonuc<{ kervan: KervanYolda; asinma?: KervanAsinma[] }>>;
+  haber(g: { istekNo: string }): Promise<EkSonuc<{ haber: KervanHaberi; kalite?: HaberKalitesi }>>;
   sahte?: boolean;
 }
 
@@ -45,7 +59,12 @@ const httpKervan: KervanIstemci = {
 };
 const sahteKervan: KervanIstemci = {
   sahte: true,
-  onizle: async (hedef) => ekBasarili({ kaynak: "develi", ay: 0, yolda: [], haber: null, ...(hedef ? { hedef, uygun: false, engel: "dugum_kapali", kapilar: { dugum: false } } : {}) }),
+  // Kanca partisi 2 örneği: kağnı + kalite, uzak beylik eki, çizme (gösterim; kalkış sahtede kapalı).
+  onizle: async (hedef) => ekBasarili({ kaynak: "develi", ay: 0, yolda: [], haber: null, ...(hedef ? {
+    hedef, uygun: false, engel: "dugum_kapali", kapilar: { dugum: false },
+    yuk: { tavan: 46, topluYuk: true, araba: false, kagni: true, tasit: "kagni" as const, tasitKalite: 3, kalite: 10, taban: 36, uzakEk: 4, adet: null },
+    uzak: { baskaBeylik: true, kotaEk: 2 }, cizme: { mal: "cizme", kalite: 2, takat: 1 }, bedel: { nal: 1, kosum: 1, takat: 1 },
+  } : {}) }),
   yolla: async () => ekBasarisiz("sunucu_yok"),
   haber: async () => ekBasarisiz("sunucu_yok"),
 };

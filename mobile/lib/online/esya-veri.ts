@@ -17,7 +17,9 @@ export const kademeBul = (v: unknown): Kademe7 => (typeof v === "string" ? kadem
  * esya.ts ozellikDokumu: gösterilen = gerçek. Bağlı etki gerçek değeriyle gelir (alet `verim` +N adet, `omur` +N kullanım
  * ya da `yipranmaz`); bağlı olmayan etki/hüner "yakında". Çarpan alanı yok (sunucu kaldırdı; hiçbir mantık okumuyordu).
  */
-export interface OzellikEtkisi { id: string; bagli: boolean; deger?: number; birim?: "adet" | "kullanim"; yipranmaz?: boolean }
+/** Bağlı etkinin birimi (sunucu esya.ts AileEtkiDegeri); metin anahtarı `onl.k4.birim.<birim>`. */
+export type EtkiBirimi = "adet" | "kullanim" | "duello" | "yuk" | "takat" | "yuzde" | "gonul" | "carpan";
+export interface OzellikEtkisi { id: string; bagli: boolean; deger?: number; birim?: EtkiBirimi | string; yipranmaz?: boolean }
 export interface OzellikDokumu {
   aile: string; kademe: number; kalite: string;
   etkiler: OzellikEtkisi[]; eksik: { id: string; kademe: number }[];

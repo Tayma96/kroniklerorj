@@ -5,25 +5,44 @@ import { useOnline } from "./durum";
 import { ekCagir, nesneMi, sayiMi, metinMi, type EkSonuc } from "./ek-istemci";
 import { istekNoUret } from "./depo";
 
+/** Hizmet etkisi: `hal` (can/gönül/kondisyon), kanca partisi 2 `onarim` (aşınmış aracı geri alır), `isleme` (malı işler). */
+export interface HizmetEtkisi { tur: string; alan: string; deger?: number; taban?: number; girdi?: string; girdiAdet?: number }
+/** Kanca partisi 2: oyuncunun bu hizmetteki kalitesi (yüzde, tavan ve kalemler). */
+export interface HizmetKalitesi { yuzde: number; tavan: number; kalemler: { kanca: string; d: number }[] }
 export interface HizmetTarifSatiri {
   id: string; meslek: string; dugum: string; seviye: number;
   girdi: Record<string, number>; takat: number; aylikTavan: number;
-  hedef: string; etki: { tur: string; alan: string; deger?: number }[];
+  hedef: string; etki: HizmetEtkisi[];
   hazir: { adet: number; gecerlilikAy: number }; fiyatTaban: number; npcOdul?: number | null; acik: boolean;
+  /** Kanca partisi 2 (eklemeli): hizmet grupları, aracı ({hedef, birim}) ve oyuncunun kalitesi. */
+  grup?: string[]; arac?: { hedef: string; birim: number } | null; kalite?: HizmetKalitesi;
 }
 export interface HizmetStokSatiri {
   id: string; hizmet: string; ad: string; adet: number;
   hazirlandigiAy: number; sonAy: number; kalanAy: number; fiyatTaban: number | null;
+  /** Kanca partisi 2: kalite (yüzde), araç eki ve alıcıya giden gerçek etki ({tur, alan, deger, taban}). */
+  kalite?: number; aracEki?: number; etki?: HizmetEtkisi[];
 }
 export interface HizmetIlanSatiri {
   id: string; hizmet: string; ad: string; adet: number; birimFiyat: number;
   toplamFiyat: number; acilisAy: number; sonAy: number; kalanAy: number;
   benim: boolean; fiyatTaban: number | null;
+  kalite?: number; aracEki?: number; etki?: HizmetEtkisi[];
 }
 export interface HizmetNpcTalepSatiri {
   id: string; hizmet: string; hedef: string; acilisAy: number; sonAy: number; odul: number;
+  /** Kanca partisi 2: açılış ayında öncelikli bir hizmetçiye (ebe, yas evi) ayrıldı. */
+  oncelik?: boolean;
 }
-export interface HizmetGorevSatiri { id: string; tur: string; acilisAy: number; sonAy: number; odul: number; takat: number; arac: string | null; }
+export interface HizmetGorevSatiri {
+  id: string; tur: string; acilisAy: number; sonAy: number; odul: number; takat: number; arac: string | null;
+  /** Kanca partisi 2: görevi yapabilen meslek ve katkının gittiği gösterge. */
+  meslek?: string; gosterge?: "asayis" | "moral" | "arz" | string;
+}
+/** Kanca partisi 2: görev tesliminde göstergeye katkı dökümü. */
+export interface GorevKatkisi { gosterge: number; aracEk: number; ekAracEk?: number; kalite: number; kaliteEk: number; tavan?: number; gencTalimi?: boolean }
+/** Aşınan araç (alet, silah, zırh, taşıt): kullanım sayacı ve ömür. */
+export interface AracAsinmasi { mal: string; kullanim: number; omur: number; asindi: boolean; kalite?: number; yipranmaz?: true }
 export interface HizmetDurumu {
   katalog: HizmetTarifSatiri[]; stok: HizmetStokSatiri[];
   ilanlar: HizmetIlanSatiri[]; benimIlanlar: HizmetIlanSatiri[];
@@ -31,11 +50,14 @@ export interface HizmetDurumu {
   kurallar: { tekHazirlamaEnCok: number; hizmetStokEnCok: number; acikIlanEnCok: number; alimAdetEnCok: number };
 }
 export interface HizmetIslemYaniti {
-  hazirlama?: { stok: HizmetStokSatiri; harcanan: { girdiler: Record<string, number>; takat: number } };
+  hazirlama?: { stok: HizmetStokSatiri; harcanan: { girdiler: Record<string, number>; takat: number }; kalite?: HizmetKalitesi; arac?: (AracAsinmasi & { ek?: number; keyif?: number }) | null };
   stok?: HizmetStokSatiri;
   ilan?: HizmetIlanSatiri;
   iade?: number;
-  islem?: { ilan: HizmetIlanSatiri; adet: number; tutar: number; etki: Record<string, number>; hizmetPuani: number; odul: number };
+  islem?: { ilan: HizmetIlanSatiri; adet: number; tutar: number; etki: Record<string, number>; hizmetPuani: number; odul: number; onarim?: Record<string, number>; isleme?: Record<string, number> };
+  /** Kasaba görevi teslimi (kanca partisi 2): katkı dökümü, ana ve ikinci araç aşınması. */
+  gorev?: { id: string; tur: string; durum: string }; katki?: GorevKatkisi; arac?: AracAsinmasi | null; ekArac?: AracAsinmasi | null;
+  odul?: number; hizmetPuani?: number;
 }
 
 const stokMu = (v: unknown): v is HizmetStokSatiri => nesneMi(v) && metinMi(v.id) && metinMi(v.hizmet) && metinMi(v.ad) && sayiMi(v.adet) && sayiMi(v.sonAy);

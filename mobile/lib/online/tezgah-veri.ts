@@ -20,7 +20,22 @@ export interface RafSatiri {
   npcTavan: number; adil: number; yapan?: string; cekicilik?: Carpanlar & { a: number };
   /** Satırdaki adlı eşyalar (herkese açık) ve kimliksiz alınabilen adet (raf.ts rafEsyaAlanlari); yoksa alan yok. */
   esyalar?: EsyaKamu[]; satilabilir?: number;
+  /** Kanca partisi 2: emanet (konsinye) satırı — yalnız NPC'ye satılır; emanetçinin adı ve komisyon yüzdesi. */
+  konsinye?: { ad: string; komisyon: number };
 }
+/** Kanca partisi 2 (hak l–r): hileli tartıda yakalanan dükkânın lekesi (herkese açık; bitiş dönümü, itibar düşüşü). */
+export interface DukkanLekesi { bitis: number; itibar: number }
+/** Bu ayki ozan övgüsü (herkese açık). */
+export interface DukkanOvgusu { ad: string; deger: number }
+/** Konsinye görünümü (dükkânda herkese): açık mı, komisyon yüzdesi, rafta emanet satır sayısı, bakanın kendi emanet satırı. */
+export interface KomisyonGorunumu { acik: boolean; oran: number; enCok: number; satir: number; benimSatir?: number | null }
+/** Yöneticiye hileli tartı görünümü (sayılar açık: gizli olasılık yok). */
+export interface TartiGorunumu {
+  hak: boolean; acik: boolean; yuzde: number; adetEnCok: number;
+  yakalanma: { taban: number; denetciyle: number }; leke: { itibar: number; sure: number; nam: number };
+}
+/** Bakan ozanın övgü hakkı: değer, döküm, bu ay kalan övgü ve takat bedeli. */
+export interface NamYaymaGorunumu { d: number; kalemler: { kanca: string; d: number }[]; kalan: number; takat: number }
 /** Depo satırı; adlı eşya varsa `esyalar[]` (herkese açık, kimlikli; depo.ts depoGorunumu), yoksa alan yok. */
 export interface DepoSatiri { mal: string; kalite: Kademe; adet: number; esyalar?: EsyaKamu[] }
 /**
@@ -44,6 +59,10 @@ export interface GunSonu {
   npc?: NpcDokumu; emirler?: EmirDokumu[];
   /** Dilim 3 (dükkân): rafta mesleğin malına H çarpanını veren kanca dökümü (yalnız toplam). Eski sunucuda yok. */
   hKanca?: Record<string, KancaDokumu>;
+  /** Kanca partisi 2: emanet satışları (emanetçiye düşen pay ve komisyon), hileli tartı sonucu, bakım indirimi (yüzde). */
+  konsinye?: { ad: string; hasilat: number; pay: number; komisyon: number; emanetciye: number }[];
+  hileliTarti?: { yakalanmaYuzde: number; yakalandi: boolean; kazanc: number; lekeBitis?: number; nam?: number };
+  bakimIndirimi?: number;
 }
 /** Atölyenin NPC emek dökümü: sözleşmeli, emek veren (maaşı emanetten karşılanan), maaşsız ve nedeni. */
 export interface NpcDokumu { sozlesme: number; emekVeren: number; maassiz: number; neden: "emanet_maas_yetmez" | string | null }
@@ -51,6 +70,8 @@ export type EmirNedeni = "emek_yok" | "girdi_yok" | "arac_yok" | "depo_dolu" | "
 /** Ay dönümünde bir üretim emrinin dökümü (sunucu uretim-emri.ts EmirDokumu). */
 export interface EmirDokumu {
   emir: number; tarif: string; kez: number; yapilan: number; buAy: number; cikti: { mal: string; adet: number };
+  /** Kanca partisi 2: bu ay aletten gelen fazladan adet (`cikti.adet` içinde; yalnız oyuncu emeği payıyla). */
+  aletVerim?: number;
   /** Bu ay çıkan adet kalite kademesine göre [sade, iyi, üstün, şaheser]. */
   kalite: [number, number, number, number]; usta: { id: string; ad: string } | null; emek: { oyuncu: number; npc: number };
   neden: EmirNedeni | string | null;
@@ -86,6 +107,12 @@ export interface TezgahGorunumu {
    */
   kanca?: Record<string, KancaDokumu>;
   fiyatTablosu?: FiyatTablosuSatiri[];
+  /** Kanca partisi 2 (dükkânda): konsinye (herkese), leke ve övgü (herkese), bakan ozanın övgü hakkı, yöneticiye tartı. */
+  komisyon?: KomisyonGorunumu;
+  leke?: DukkanLekesi | null;
+  ovgu?: DukkanOvgusu | null;
+  namYayma?: NamYaymaGorunumu;
+  tarti?: TartiGorunumu;
 }
 export interface DepoDefterSatiri { ay: number; kim: string; kimAd?: string; mal: string; kalite: Kademe; adet: number }
 /** Bir açık üretim emri (tezgâhta). */
@@ -116,6 +143,8 @@ export interface AtolyeBolumu {
 export interface DukkanKarti {
   isletme: string; no: number; ad: string; sahip: { id: string; ad: string }; seviye: number; itibar: number; kepenk: boolean;
   satir: number; mallar: string[]; benim: boolean; devralinabilir: boolean;
+  /** Kanca partisi 2: leke ve bu ayki övgü (herkese açık). Eski sunucuda yok. */
+  leke?: DukkanLekesi | null; ovgu?: DukkanOvgusu | null;
 }
 /** GET /v1/dukkanlar */
 export interface DukkanListesi {
@@ -134,7 +163,13 @@ export interface DepoYaniti {
   depo: { yon: "koy" | "al"; mal: string; kalite: Kademe; adet: number; icerik: DepoSatiri[]; dolu: number; kapasite: number };
   envanter?: Record<string, number>; para?: number;
 }
-export interface RafYaniti { raf?: RafSatiri[]; satir?: RafSatiri; depoDolu?: number }
+export interface RafYaniti {
+  raf?: RafSatiri[]; satir?: RafSatiri; depoDolu?: number;
+  /** Kanca partisi 2 yanıtları: komisyon/konsinye, tartı, övgü (takat kalan), emanet geri alma. */
+  komisyon?: KomisyonGorunumu; tarti?: TartiGorunumu;
+  ovgu?: { ad: string; deger: number; kalemler: { kanca: string; d: number }[]; ay: number }; takat?: number;
+  geri?: { mal: string; kalite: Kademe; adet: number };
+}
 export interface SatisYaniti {
   satis: { isletme: string; satir: number; mal: string; kalite: Kademe; adet: number; birim: number; tutar: number; vergi: { oran: number; tutar: number }; kasaya: number; yapan: string | null };
   envanter?: Record<string, number>; para?: number;
@@ -146,7 +181,13 @@ export interface YolcuKarti { ay: number; payYuzde: number; tutar: number; tavan
 export type RafKomutu =
   | { islem: "koy"; mal: string; kalite?: Kademe; adet: number; fiyat?: number; esya?: string }
   | { islem: "al"; satir: number; adet: number; esya?: string }
-  | { islem: "fiyat"; satir: number; fiyat: number };
+  | { islem: "fiyat"; satir: number; fiyat: number }
+  // Kanca partisi 2: emanet koy/geri al (emanetçi), komisyon (yönetici, 0–enCok), hileli tartı (yönetici), ozan övgüsü.
+  | { islem: "konsinye"; mal: string; kalite?: Kademe; adet: number; fiyat: number }
+  | { islem: "konsinyeGeri"; satir: number }
+  | { islem: "komisyon"; oran: number }
+  | { islem: "tarti"; hile: boolean }
+  | { islem: "namYay" };
 
 export interface TezgahIstemci {
   dukkanlar(): Promise<EkSonuc<DukkanListesi>>;

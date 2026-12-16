@@ -156,7 +156,10 @@ export interface GelenYaniti {
   husumetler: (AyliKisi & { yon: "ilanEttim" | "ilanEdildi" })[];
   soylentiler: SoylentiGorunumu[];
   engellenenler: KisiAdi[];
+  /** Kanca partisi 2 `husumetListesi` (ihtiyar heyeti): kasabadaki açık husumetler (yalnız hakkı olana). */
+  husumetListesi?: HusumetSatiri[];
 }
+export interface HusumetSatiri { ilanEden: KisiAdi; hedef: KisiAdi; ay: number; arabulucu: KisiAdi | null }
 export interface DuzenGorunumu {
   gelen: Record<TeklifTuru, GelenCevap>;
   borcCevap: GelenCevap;
@@ -262,10 +265,23 @@ export interface ToplulukDert {
   id: string; tur: string; durum: string; acilis: number; bitis: number; esik: number; puan: number; halk: number;
   defter: { id: string; ad: string; katkilar: string[] }[];
   benim?: { sayi: number; kalan: number; puan: number };
+  /** Kanca partisi 2: hancı çağrısıyla gelen halk puanı ve eşik dökümü (önderlik/buyruk indirimi, hazırlık penceresi). */
+  halkCagri?: number;
+  esikDokum?: { ham: number; kalemler: { kanca: string; d: number; kisiAd: string }[] };
 }
+/** POST /v1/ortak-dert yanıtı (eklemeli alanlar dahil): katkı dökümü, buyruk ve kıtlık bağışı. */
+export interface OrtakDertYaniti {
+  dert?: ToplulukDert; katki?: { tur: string; puan: number; dokum?: { toplam: number; kalemler: { k: string; d: number; p?: Record<string, string | number> }[] } };
+  odul?: unknown; basardi?: boolean; buyruk?: { hak: string; esik: number }; bagis?: { arz: number };
+}
+/** Kanca partisi 2: hazine defteri (defter tutucu yaşarken son 12 ay) ve koru (son dikim, sonraki açılış). */
+export interface HazineDefteri { satirlar: { ay: number; bakiye: number; fark: number | null; tutanAd: string }[] }
+export interface KoruGorunumu { sonDikim: number | null; sonraki: number | null; kurallar: { aralikAy: number; takat: number; odun: number; is?: string; pay?: { sertOdun: number } } }
 export interface ToplulukSenlik {
   id: string; tur: string; durum: "ilan" | "acik"; acilis: number; bitis: number;
   levha: { id: string; ad: string; katkilar: string[] }[]; benim: { sayi: number; kalan: number };
+  /** Kanca partisi 2: nakkaş süsledi mi (kapanışta moral eki). */
+  susleme?: boolean;
 }
 export interface HamiBagGorunumu { hami: KisiAdi & { meslek: string | null }; cirak: KisiAdi & { meslek: string | null }; gonderen: string; rolum: "hami" | "cirak" | null; durum: string; acilis: number; asamalar: { asama: string; durum: string; nam: number }[] }
 export interface HamiIstegi { islem: "teklif" | "iste" | "kabul" | "ret" | "birak"; hedef: string; istekNo: string }
@@ -291,6 +307,8 @@ export interface ToplulukDurumu {
   mudavim: { rozet: string | null; ziyaret: number; sonraki: { rozet: string; gereken: number } | null; indirim?: { deger: number; tavan: number } };
   zaviye: { benim: ZaviyeGorunumu | null; davetler: { id: string; ad: string; uyeSayisi: number }[]; kasabada: { id: string; ad: string; arma: { sekil: string; renk: string }; uyeSayisi: number; durum: string; ahiBasi: string | null }[]; ahiSarti: { teveccuhKademe: number; benimKademem: number; adayim: boolean } };
   gostergeler: { arz: number; moral: number; asayis: number; denge: number; taban: number; tavan: number };
+  hazineDefteri?: HazineDefteri;
+  koru?: KoruGorunumu;
 }
 export interface MesrepIstegi { el: "comert" | "hesapli" | "orta"; cesaret: "temkinli" | "gozupek" | "orta"; gurur: "mutevazi" | "gururlu" | "orta"; istekNo: string }
 export interface OrtakDertIstegi { dert: string; katki: string; mal?: MalId; adet?: number; istekNo: string }

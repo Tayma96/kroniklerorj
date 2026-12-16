@@ -564,6 +564,9 @@ export interface TarifSatiri {
   acik: boolean;
   eksik: Envanter;
   yapilabilir: boolean;
+  /** Kanca partisi 2: tarifin kendi kalite puanı (+/−) ve aylık tavanı (damar arama ayda bir; yoksa null). */
+  kaliteEk?: number;
+  aylik?: { tavan: number; kalan: number } | null;
 }
 /** POST /v1/tarif gövdesi ve yanıtı. */
 export interface TarifIstegi { tarif: string; istekNo: string }
