@@ -169,3 +169,22 @@ Hepsi eklemeli; alan yoksa eski davranış. Metinler istemcide (6 dil).
 - **Yeni uç `POST /v1/koru {istekNo}`** → `{koru:{sonDikim, sonraki, yenilenen, pay?:{sertOdun}, kurallar}}`. Oduncu
   (`koruDikimi`) 2 takat + 2 odunla kasabadaki herkesin "odun kes" azalan getirisini sıfırlar; kasaba başına 6 ayda bir.
   `koruBakimi`: dikimciye 1 sert odun. Hatalar: `dugum_kapali`, `aralik_dolu`, `mal_yok`, `takat_yok`.
+
+## Kanca partisi 2 denetim ekleri (16 Aralık; hepsi eklemeli)
+- **Konsinye görünümü** (`tezgah.komisyon` ve `komisyon` yanıtları): yeni alanlar `hak` (dükkânda `hak:komisyon` var mı),
+  `kapali` (sahip yeni konsinyeyi kapattı), `satirEnCok` (konsinye satır sınırı = raf satır sınırının yarısı), `satissizAy`
+  (2: bu kadar dönüm satmayan satır emanetçiye döner), `fiyatTavani: "npcTavan"`. `acik` artık hak var VE kapalı değil VE
+  iflas değil demektir.
+- **`POST .../raf {islem: "komisyon", oran?, acik?}`**: en az biri zorunlu; `acik: false` yeni konsinyeyi kapatır (mevcut
+  satırlar durur), `acik: true` açar. Yalnız yönetici.
+- **Yeni `POST .../raf {islem: "konsinyeIade", satir}`** (yönetici): satır emanetçiye döner → `{iade:{satir, mal, kalite, adet,
+  emanetci, yer: "envanter"|"bekliyor"}, komisyon}`. Hatalar: `yetki_yok`, `satir_yok`.
+- **Konsinye koyma** yeni red nedenleri (yeni kod yok): fiyat NPC tavanının üstünde → `fiyat_bant_disi`; konsinye satırları
+  sınırda → `raf_dolu`; aynı kümeden başka emanetçinin satırı var → `teklif_var`; dükkân iflas → `isletme_kapali`.
+- **Dükkân gün sonu** (`gs`): `konsinyeIade? [{ad, mal, kalite, adet}]` (kendiliğinden iade edilen konsinye satırları).
+- **Tartı görünümü**: `yakalanma.uygulanan` (bu yerleşimde şu an geçerli olasılık).
+- **`GET /v1/hizmet` `npcTalepleri[]`**: `oncelikBitis` (ms | null); `oncelik` yalnız ilk 6 saat true.
+- **`GET /v1/topluluk` `ortakDert.kurallar`**: `kamuYuzde` (50: NPC + hazine katkısının eşikteki en çok payı; başarı için en az
+  bir oyuncu katkısı şart).
+- **Görev teslimi** (`POST /v1/hizmet/gorev`): kalite hakkı olan görevde sunucu zar sırrı yoksa `yapilandirma_eksik` (mevcut kod).
+

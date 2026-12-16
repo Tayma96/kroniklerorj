@@ -210,6 +210,18 @@ henüz tanımlı değil (Berkay ile birlikte).
   B9 mirasta devir soğuması taşınır; B10 `kn`,`tz`,`ai`,`ef`,`hk`,`hsg`,`kk` ve zaviye/teveccüh yerel kimlikli sayaçları vârise geçer;
   B11 stok tavanını aşan sahipsiz mal yok olur, hazineye akçe yazılmaz (E8'in yerine).
 
+### 4.13 Kanca partisi 2 denetimi (16 Aralık; test `test/kanca-p2-denetim.test.ts`)
+1. Konsinye raf işgali: konsinye satırları rafın en çok %50'si, fiyat ≤ NPC tavanı, sahip `konsinyeIade` ile geri gönderir ve `komisyon {acik}` ile kapatır, 2 dönüm satmayan satır emanetçiye kendiliğinden döner, aynı kümeden emanetçiler tek sayılır.
+2. Hileli tartı raftan düşürmediği adedi en ucuz satırdan seçer (hasılat aynı); bileşik dükkân sim kilidi: bütün haklar açıkken aylık net ≤ 90.
+3. Ay dönümünde görev ulufesi rezervi yoksul çorbası ve zahireden sonra açılır (`hizmetGorevAcilisi`), en çok hazinenin %50'si.
+4. Ortak dertte NPC + hazine katkısı eşiğin en çok %50'si; başarı için en az bir oyuncu katkısı şart.
+5. Onarım hizmeti `deger × adet` havuzu ailenin aşınmış araçları arasında bölünür.
+6. `dogumTalebi`/`yasliHane` önceliği açılış dönümünden sonraki 6 saatle sınırlı; sonra talep herkese açık.
+7. `kronikNami` aynı kümeden (hesap/hane/küme izi) özneye nam vermez.
+8. Görev kalite zarı sırlı (`sirliZar`; sır yoksa `yapilandirma_eksik`); tartı görünümünde `yakalanma.uygulanan`.
+9. İflas etmiş dükkân konsinye almaz (`isletme_kapali`).
+10. `POST /v1/koru` hak ve aralığı bütün sakinler yüklenmeden önce denetler.
+
 ## 5. Berkay'ın kararına bağlı gerilimler
 - **Süre kısaltma satışı:** 17 Kasım denetimiyle kaldırıldı (E5); geri getirmek Berkay kararı.
 - **Debdebe armağanı teveccühü:** görünen kademeye tam sayılır; 17 Kasım'dan beri ekonomik etkilere (sipariş önceliği,
