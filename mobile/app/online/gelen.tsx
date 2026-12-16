@@ -2,6 +2,7 @@
 // anlaşmalar, dostlar ve husumetler; hakkındaki söylentiler (bir kez yalanla, 1 takat); kapananlar ve engellediklerin.
 // Her teklifte şartlar, emanet, son cevap ayı ve "cevapsız kalırsa ne olur" yazılı; kabul/ret/geri/bitir/öde.
 // Bekleme ekranı kilitlemez: veri gelene dek sekmeler ve geri düğmesi çalışır.
+import { HusumetListesiKarti } from "../../lib/online/k4-ui";
 import { useEffect, useState, type ReactNode } from "react";
 import { View, Text, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
@@ -128,6 +129,7 @@ function GelenEkran() {
             </View>)}
           </Cerceve>
         </> : null}
+        {g.husumetListesi ? <View style={{ marginTop: 14 }}><HusumetListesiKarti l={g.husumetListesi} onKisi={git} /></View> : null}
       </>;
       case "arabuluculuk": return <>
         <Baslik2 metin={t("onl.tp.arb.baslik")} rtl={rtl} ust={14} />

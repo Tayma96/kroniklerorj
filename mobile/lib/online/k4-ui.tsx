@@ -200,7 +200,10 @@ export function KronikKalemPaneli({ onYazildi }: { onYazildi: () => void }) {
   const [bilgi, setBilgi] = useState<string | null>(null);
   const y = o.yerlesim;
   const sahte = o.oturum?.tur === "gelistirici";
-  if (!y || (!sahte && !hakGorunur(y.ben, "hak:kasabaKronigi"))) return null;
+  const hak = !!y && (sahte || hakGorunur(y.ben, "hak:kasabaKronigi"));
+  // Olay defteri bu ekranda yüklenmemiş olabilir: hakkı olana bir kez istenir.
+  useEffect(() => { if (hak && !o.defter.length) void o.olaylarYukle(); }, [hak]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!y || !hak) return null;
   const kural = KRONIK_KALEM_VARSAYILAN;
   const ay = y.saat.oyunAyi;
   const adaylar = o.defter.filter((x: Olay) => x.gorunurluk === "herkes" && x.ay <= ay && ay - x.ay <= kural.geriAy).slice(0, 8);

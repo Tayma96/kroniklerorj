@@ -165,6 +165,9 @@ export function sahteToplumKur(kasabaAl: () => SahteKasaba | null, meslekAl: () 
       ]),
       soylentiler,
       engellenenler: [...engel].map(kisi),
+      // Kanca partisi 2 örneği: ihtiyar heyetinin husumet listesi.
+      husumetListesi: [{ ilanEden: { id: "o4", ad: "Zeynep" }, hedef: { id: "o9", ad: "Hasan Bey" }, ay: ay() - 2, arabulucu: { id: "o7", ad: "Usta Kerem" } },
+        { ilanEden: { id: "o5", ad: "Ahmet Ağa" }, hedef: { id: "o4", ad: "Zeynep" }, ay: ay() - 1, arabulucu: null }],
     };
   }
 
@@ -194,11 +197,14 @@ export function sahteToplumKur(kasabaAl: () => SahteKasaba | null, meslekAl: () 
         eksen, secili: secim[eksen], uclar: [{ uc: "comert", etkiler: [] }, { uc: "hesapli", etkiler: [] }, { uc: "temkinli", etkiler: [] }, { uc: "gozupek", etkiler: [] }, { uc: "mutevazi", etkiler: [] }, { uc: "gururlu", etkiler: [] }],
       })) },
     hami: { hamiOlabilir: true, yeniGelen: false, suren: hamiSuren ? [{ hami: { id: "o1", ad: "Ayşe", meslek: "demirci" }, cirak: { id: benId(), ad: benAd().ad, meslek: null }, gonderen: "o1", rolum: "cirak", durum: "surer", acilis: ay(), asamalar: [] }] : [], gelen: hamiGelen ? [{ hami: { id: "o1", ad: "Ayşe", meslek: "demirci" }, cirak: { id: benId(), ad: benAd().ad, meslek: null }, gonderen: "o1", rolum: "cirak", durum: "acik", acilis: ay(), asamalar: [] }] : [], giden: hamiGiden ? [{ hami: { id: benId(), ad: benAd().ad, meslek: null }, cirak: { id: "o2", ad: "Kerem", meslek: "marangoz" }, gonderen: benId(), rolum: "hami", durum: "acik", acilis: ay(), asamalar: [] }] : [], biten: [], buAyHamiNami: 0 },
-    ortakDert: { acik: [{ id: "d1", tur: "haydut", durum: "acik", acilis: ay() - 1, bitis: ay() + 3, esik: 60, puan: dertPuan, halk: 8, defter: [], benim: { sayi: 0, kalan: 3, puan: 0 } }], son: [], uygunKatkilarim: ["elEmegi", "nobet", "moral"], kurallar: {} },
-    senlik: { simdiki: { id: "nevruz-1252", tur: "nevruz", durum: "acik", acilis: ay() - 1, bitis: ay() + 2, levha: [], benim: { sayi: senlikSayi, kalan: 3 - senlikSayi } }, sonKapanan: null, kurallar: {} },
+    ortakDert: { acik: [{ id: "d1", tur: "haydut", durum: "acik", acilis: ay() - 1, bitis: ay() + 3, esik: 60, puan: dertPuan, halk: 8, defter: [], benim: { sayi: 0, kalan: 3, puan: 0 },
+      halkCagri: 4, esikDokum: { ham: 80, kalemler: [{ kanca: "hak:haydutOnderligi", d: -16, kisiAd: "Usta Kerem" }, { kanca: "hak:hazirlikPenceresi", d: 1, kisiAd: "Zeynep" }] } }], son: [], uygunKatkilarim: ["elEmegi", "nobet", "moral"], kurallar: {} },
+    senlik: { simdiki: { id: "nevruz-1252", tur: "nevruz", durum: "acik", acilis: ay() - 1, bitis: ay() + 2, levha: [], benim: { sayi: senlikSayi, kalan: 3 - senlikSayi }, susleme: true }, sonKapanan: null, kurallar: { suslemeMoral: 2 } },
     mudavim: { rozet: "mudavim", ziyaret: 4, sonraki: { rozet: "hanDemirbasi", gereken: 6 }, indirim: { deger: 2, tavan: 5 } },
     zaviye: { benim: zaviyeBen, davetler: [...zaviyeDavetler], kasabada: [...zaviyeKasabada], ahiSarti: { teveccuhKademe: 2, benimKademem: 1, adayim: false } },
     gostergeler: { arz: 56, moral: 61, asayis: 48, denge: 50, taban: 0, tavan: 100 },
+    hazineDefteri: { satirlar: [{ ay: ay() - 2, bakiye: 410, fark: null, tutanAd: "Kâtip Selim" }, { ay: ay() - 1, bakiye: 385, fark: -25, tutanAd: "Kâtip Selim" }, { ay: ay(), bakiye: 402, fark: 17, tutanAd: "Kâtip Selim" }] },
+    koru: { sonDikim: ay() - 7, sonraki: ay() - 1, kurallar: { aralikAy: 6, takat: 2, odun: 2, pay: { sertOdun: 1 } } },
   });
   return {
     async toplulukOku() { await bekle(); return basarili(pano()); },

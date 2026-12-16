@@ -14,12 +14,20 @@ import { Bant, Cerceve, CizgiDugme, GeriDugme, geriGit, giris, hiza, yon } from 
 import { BosKart, OnlineSayfa, SayfaBasi, YerlesimBekle, Yukleniyor, useYerlesimEkrani } from "../../lib/online/yasam-ui";
 import { ayTakvimi, ekHataAnahtari, type EkHata } from "../../lib/online/ek-istemci";
 import { ozetYaz } from "../../lib/online/metin";
+import { KronikKalemPaneli } from "../../lib/online/k4-ui";
 import { useHanedanIstemci, type KronikSatiri } from "../../lib/online/hanedan-veri";
 import type { Dil } from "../../lib/online/protokol";
 import type { Lang } from "../../lib/locale-data";
 
 const GORSEL = require("../../assets/arka/medrese.jpg");
-const TUR_IKON: Record<string, string> = { olum: "tombstone", devir: "banner", evlilik: "ring", dogum: "baby", esya: "crown" };
+const TUR_IKON: Record<string, string> = { olum: "tombstone", devir: "banner", evlilik: "ring", dogum: "baby", esya: "crown", kalem: "lyre" };
+/** Kanca partisi 2: ozanın kroniğe yazdığı olay satırı (`p.kalem` yazan, `p.olayAyi` olayın ayı). */
+function kalemNotu(s: KronikSatiri, t: (k: string) => string, saat: { oyunAyi: number; yil: number; ay: number }): string | null {
+  if (s.tur !== "kalem") return null;
+  const yazan = (s.ozet.p.kalem as { ad?: unknown } | undefined)?.ad;
+  const oa = typeof s.ozet.p.olayAyi === "number" ? ayTakvimi(s.ozet.p.olayAyi, saat) : null;
+  return applyParams(t(oa ? "onl.k4.kk.satir" : "onl.k4.kk.satirKisa"), [typeof yazan === "string" ? yazan : t("onl.k4.kk.ozan"), oa?.yil ?? 0, oa?.ay ?? 0]);
+}
 
 function KronikEkran() {
   const router = useRouter();
@@ -54,6 +62,7 @@ function KronikEkran() {
       <SayfaBasi ust={y.yerlesim.ad} baslik={t("onl.kr.baslik")} alt={t("onl.kr.alt")} rtl={rtl} />
     </View>
     <View style={{ marginTop: 14 }}>
+      <View style={{ marginBottom: 12 }}><KronikKalemPaneli onYazildi={() => { void yukle(false); }} /></View>
       {hata && !satirlar ? <Bant metin={t(ekHataAnahtari(hata))} rtl={rtl} eylem={t("onl.yenidenDene")} onEylem={() => { void yukle(false); }} />
         : !satirlar ? <Yukleniyor metin={t("onl.kr.yukleniyor")} />
         : !satirlar.length ? <BosKart icon="book" metin={t("onl.kr.bos")} rtl={rtl} />
@@ -61,7 +70,8 @@ function KronikEkran() {
           {satirlar.map((s, i) => {
             const tk = ayTakvimi(s.ay, y.saat);
             const metin = ozetYaz(s.ozet, t, lang as Lang);
-            return <Animated.View key={s.sira} entering={giris(Math.min(i, 10) * 25)} accessible accessibilityLabel={`${applyParams(t("onl.kr.tarih"), [tk.yil, tk.ay])}. ${metin}`}
+            const kn = kalemNotu(s, t, y.saat);
+            return <Animated.View key={s.sira} entering={giris(Math.min(i, 10) * 25)} accessible accessibilityLabel={`${applyParams(t("onl.kr.tarih"), [tk.yil, tk.ay])}. ${metin}${kn ? ". " + kn : ""}`}
               style={{ flexDirection: yon(rtl), gap: 10, alignItems: "flex-start", paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderColor: "rgba(201,162,78,0.14)", backgroundColor: s.tur === "esya" ? "rgba(243,210,122,0.08)" : undefined }}>
               <View style={{ width: 30, height: 30, borderRadius: 15, borderWidth: s.tur === "esya" ? 1.5 : 1, borderColor: s.tur === "esya" ? C.goldBright : "rgba(201,162,78,0.5)", alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.3)" }}>
                 <GameIcon name={TUR_IKON[s.tur] ?? "scroll"} size={15} color={s.tur === "olum" ? C.parchmentMuted : C.goldBright} />
@@ -69,6 +79,7 @@ function KronikEkran() {
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{applyParams(t("onl.kr.tarih"), [tk.yil, tk.ay])}</Text>
                 <Text style={{ fontFamily: s.tur === "esya" ? F.serifItalic : F.serif, fontSize: 15, lineHeight: 21, color: s.tur === "esya" ? C.goldBright : C.parchment, textAlign: hiza(rtl) }}>{metin}</Text>
+                {kn ? <Text style={{ fontFamily: F.serifItalic, fontSize: 12.5, lineHeight: 17, color: C.gold, textAlign: hiza(rtl) }}>{kn}</Text> : null}
               </View>
             </Animated.View>;
           })}

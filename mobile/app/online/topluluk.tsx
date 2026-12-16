@@ -10,6 +10,7 @@ import { OnlineKapisi, useOnline } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { Bant, Cerceve, CizgiDugme, GeriDugme, Madalyon, geriGit, hiza, yon } from "../../lib/online/ui";
 import { Baslik2, SayfaBasi, Yukleniyor } from "../../lib/online/yasam-ui";
+import { DertEkleri, HazineDefteriKarti, KoruKarti, dertSonucMetni } from "../../lib/online/k4-ui";
 import { hataAnahtari } from "../../lib/online/hata";
 import { istekNoUret } from "../../lib/online/depo";
 import type { ToplulukDurumu, ZaviyeIstegi } from "../../lib/online/toplum-veri";
@@ -59,12 +60,12 @@ function ToplulukEkran() {
 
   useEffect(() => { void yukle(); }, [yukle]);
 
-  const gonder = async (yap: () => Promise<{ ok: boolean; hata?: string }>, mesaj: string) => {
+  const gonder = async (yap: () => Promise<{ ok: boolean; hata?: string; deger?: unknown }>, mesaj: string | ((v: Record<string, unknown>) => string)) => {
     setHata(null); setBilgi(null); setYukleniyor(true);
     const r = await yap();
     setYukleniyor(false);
     if (!r.ok) { hap("error"); setHata(t(hataAnahtari(r.hata as never))); return; }
-    hap("success"); setBilgi(mesaj);
+    hap("success"); setBilgi(typeof mesaj === "string" ? mesaj : `${t("onl.topluluk.katkiYapildi")} ${mesaj((r.deger ?? {}) as Record<string, unknown>)}`);
     await online.yerlesimYukle(true);
     await yukle();
   };
@@ -135,8 +136,9 @@ function ToplulukEkran() {
       {d.defter.length ? <Text style={{ fontFamily: F.serif, fontSize: 12.5, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t("onl.topluluk.dert.katilanlar"), [d.defter.slice(0, 5).map((x) => x.ad).join(" · ")])}</Text> : null}
       <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 6 }}>
         {dertKatilari.map((katki) => <CizgiDugme key={katki} etiket={t("onl.topluluk.katki." + katki)} icon="hand-heart" rtl={rtl} kucuk kapali={yukleniyor || (d.benim?.kalan ?? 0) <= 0}
-          onPress={() => void gonder(() => istemci.ortakDert({ dert: d.id, katki, istekNo: istekNoUret() }), t("onl.topluluk.katkiYapildi"))} />)}
+          onPress={() => void gonder(() => istemci.ortakDert({ dert: d.id, katki, istekNo: istekNoUret() }), (v) => dertSonucMetni(t, v))} />)}
       </View>
+      <DertEkleri d={d} t={t} rtl={rtl} />
     </Cerceve>) : <Text style={{ fontFamily: F.serif, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.topluluk.dert.bos")}</Text>}
 
     <Baslik2 metin={t("onl.topluluk.senlik")} rtl={rtl} />
@@ -155,9 +157,15 @@ function ToplulukEkran() {
           {durum.senlik.simdiki.levha.length ? durum.senlik.simdiki.levha.slice(0, 8).map((x) => x.ad).join(" · ") : t("onl.topluluk.senlik.levhaBos")}
         </Text>
       </View>
+      {durum.senlik.simdiki.susleme ? <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.sage, textAlign: hiza(rtl) }}>{applyParams(t("onl.k4.senlik.susleme"), [typeof durum.senlik.kurallar.suslemeMoral === "number" ? durum.senlik.kurallar.suslemeMoral : 2])}</Text> : null}
       {durum.senlik.simdiki.durum === "acik" ? <CizgiDugme etiket={t("onl.topluluk.senlik.hayir")} icon="coins" rtl={rtl} kucuk kapali={yukleniyor || durum.senlik.simdiki.benim.kalan <= 0}
         onPress={() => void gonder(() => istemci.senlik({ katki: "hayir", tutar: 1, istekNo: istekNoUret() }), t("onl.topluluk.senlik.katildi"))} /> : null}
     </Cerceve> : <Text style={{ fontFamily: F.serif, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.topluluk.senlik.yok")}</Text>}
+
+    {durum && (durum.hazineDefteri || durum.koru || online.yerlesim) ? <>
+      <HazineDefteriKarti d={durum.hazineDefteri} />
+      <KoruKarti koru={durum.koru} onBitti={() => { void yukle(); }} />
+    </> : null}
 
     <Baslik2 metin={t("onl.topluluk.hami.baslik")} rtl={rtl} />
     {durum?.hami.gelen.map((b) => <Cerceve key={b.gonderen + b.acilis} ic={{ padding: 11, gap: 8 }}>
