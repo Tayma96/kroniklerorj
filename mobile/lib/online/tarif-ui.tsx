@@ -34,7 +34,8 @@ export function TarifKarti({ tf, ev, rtl, t, bekliyor, hata, onYap }: {
 }) {
   const dar = useWindowDimensions().width < 360;
   const girdiler = Object.entries(tf.girdi).filter(([, n]) => (n ?? 0) > 0);
-  const ad = t("onl.tarif." + tf.id);
+  const adAnahtar = "onl.tarif." + tf.id;
+  const ad = t(adAnahtar) !== adAnahtar ? t(adAnahtar) : malAdi(t, tf.cikti.mal);
   const kapali = !tf.yapilabilir;
   return <Cerceve aktif={tf.yapilabilir} ic={{ padding: 12, gap: 10 }}>
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10 }}>
@@ -44,6 +45,8 @@ export function TarifKarti({ tf, ev, rtl, t, bekliyor, hata, onYap }: {
         <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 6 }}>
           <Rozet icon={tf.acik ? "star" : "hourglass"} metin={t(tf.acik ? "onl.tf.acik" : "onl.tf.kapali")} renk={tf.acik ? C.sage : C.parchmentMuted} dolu={tf.acik} />
           <Rozet icon="star" metin={applyParams(t("onl.is.hizmet"), [tf.hizmet])} renk={C.gold} />
+          {tf.kaliteEk ? <Rozet icon="medal" metin={applyParams(t("onl.k4.tf.kalite"), [(tf.kaliteEk > 0 ? "+" : "−") + Math.abs(tf.kaliteEk)])} renk={tf.kaliteEk > 0 ? C.sage : C.ember} /> : null}
+          {tf.aylik ? <Rozet icon="hourglass" metin={applyParams(t("onl.k4.tf.aylik"), [tf.aylik.kalan, tf.aylik.tavan])} renk={tf.aylik.kalan > 0 ? C.gold : C.parchmentMuted} /> : null}
         </View>
       </View>
       <View style={{ width: dar ? 84 : 96 }}>

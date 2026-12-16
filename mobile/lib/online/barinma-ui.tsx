@@ -62,6 +62,7 @@ export function ZincirGostergesi({ z, simdi, rtl, t, toparlanmaNotu = true }: { 
       </View>)}
     </View>
     {simdiki ? <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t("onl.br.simdiki"), [simdiki])}</Text> : null}
+    {e.yoksulCorbasi ? <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, color: C.sage, textAlign: hiza(rtl) }}>{t("onl.k4.br.corba")}</Text> : null}
     {z.sonraki ? <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>
       {applyParams(t("onl.br.sonraki." + z.sonraki.asama), [sureYaz(z.sonraki.an - simdi, t), e.canTaban])}
     </Text> : <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t("onl.br.taban"), [e.canTaban])}</Text>}
@@ -338,6 +339,7 @@ export function BarinmaKarti() {
             <CizgiDugme kucuk icon="bread" etiket={applyParams(t("onl.br.tesisGir"), [t("onl.br.tesis." + g.tesis.tur)])} rtl={rtl} kapali={!g.tesis.uygun || bekliyor} onPress={() => { void tesis(); }} />
           </View> : null}
         </View>
+        {tesisGoster && g.tesis.zaviyeEk ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13.5, lineHeight: 18, color: C.sage, textAlign: hiza(rtl) }}>{applyParams(t("onl.k4.br.zaviye"), [g.tesis.zaviyeEk])}</Text> : null}
         {tesisGoster && !g.tesis.uygun && g.tesis.neden ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13.5, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t(ekHataAnahtari(g.tesis.neden as EkHata))}</Text> : null}
         <Pressable accessibilityRole="button" accessibilityLabel={`${t("onl.br.otomatik")}: ${t("onl.br.mod." + g.otomatik.mod)}`} onPress={() => { void panelAc(); }}
           style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, minHeight: 44 }}>

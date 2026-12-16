@@ -55,7 +55,7 @@ export function sahteAtolyeDurumu(yer: string): SahteAtolye {
       ay: AY - 1, kepenk: false, anlik: false, yapim: 3, emek: { oyuncuOnce: 10, oyuncuSonra: 7, npcVerilen: 2, npcKullanilan: 2 },
       npc: { sozlesme: 2, emekVeren: 1, maassiz: 1, neden: "emanet_maas_yetmez" },
       emirler: [{
-        emir: 1, tarif: "alet", kez: 6, yapilan: 2, buAy: 2, cikti: { mal: "alet", adet: 2 }, kalite: [0, 1, 1, 0], usta: BEN, emek: { oyuncu: 3, npc: 1 }, neden: "girdi_yok",
+        emir: 1, tarif: "alet", kez: 6, yapilan: 2, buAy: 2, cikti: { mal: "alet", adet: 2 }, aletVerim: 1, kalite: [0, 1, 1, 0], usta: BEN, emek: { oyuncu: 3, npc: 1 }, neden: "girdi_yok",
         kaliteDokum: { kalemler: [kk("atolye", 5, 5), kk("kanca", 8, 8), kk("npcEmegi", -30, 0), kk("zar", -10, 10)], toplam: { enAz: -27, enCok: 23 } },
       }],
     },

@@ -44,6 +44,7 @@ const adetMal = (t: Ceviri, n: number, ad: string) => applyParams(t("onl.atl.ade
 /** Kalite kalemi adı ("kalite.atolye" → onl.atl.kk.atolye); bilinmeyen kalem sakin genel adla. */
 function kalemAdi(t: Ceviri, k: string): string {
   if (k === "kalite.kanca") return t("onl.k3.kk.kanca");
+  if (k === "kalite.tarif") return t("onl.k4.kk.tarif");
   const a = "onl.atl.kk." + k.replace(/^kalite\./, "");
   const v = t(a);
   return v !== a ? v : t("onl.atl.kk.diger");
@@ -168,6 +169,7 @@ function EmirDokumSatiri({ x, t, rtl }: { x: EmirDokumu; t: Ceviri; rtl: boolean
       <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 18, color: C.parchmentDim, textAlign: hiza(rtl) }}>
         {applyParams(t("onl.atl.gs.emirSatir"), [x.buAy, x.yapilan, x.kez, x.cikti.adet, malAdi(t, x.cikti.mal)])}
       </Text>
+      {x.aletVerim ? <Text style={{ fontFamily: F.serif, fontSize: 12.5, lineHeight: 17, color: C.sage, textAlign: hiza(rtl) }}>{applyParams(t("onl.k4.atl.aletVerim"), [x.aletVerim])}</Text> : null}
       {kaliteVar ? <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", alignItems: "center", gap: 6 }}>
         <Text style={{ fontFamily: F.serif, fontSize: 12.5, lineHeight: 17, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.tz.kalite")}</Text>
         <KademeAdetleri adetler={x.kalite} />

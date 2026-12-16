@@ -131,7 +131,12 @@ function Yakinda({ t }: { t: Ceviri }) {
 function etkiDegeri(t: Ceviri, x: OzellikEtkisi): string {
   if (x.yipranmaz) return t("onl.es.deger.yipranmaz");
   if (typeof x.deger !== "number") return "";
-  return applyParams(t(x.birim === "kullanim" ? "onl.es.deger.kullanim" : "onl.es.deger.adet"), [x.deger]);
+  if (x.birim === "kullanim" || x.birim === "adet" || !x.birim) return applyParams(t(x.birim === "kullanim" ? "onl.es.deger.kullanim" : "onl.es.deger.adet"), [x.deger]);
+  // Kanca partisi 2 birimleri: düello, yük, takat, yüzde, gönül, çarpan ("×2,5" gerçek çarpan). Sade 0 kusurdur, ceza değil.
+  const k = "onl.k4.birim." + x.birim;
+  const deger = x.birim === "carpan" ? String(x.deger).replace(".", t("onl.k4.ondalik")) : String(x.deger);
+  const v = t(k);
+  return v !== k ? applyParams(v, [deger]) : deger;
 }
 
 /** Yadigâr geçmişi: elden ele, en çok 8 satır; ilk satır hep yapım. Zaman çizgisi gibi. */
