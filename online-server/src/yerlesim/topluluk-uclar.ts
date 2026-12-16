@@ -14,7 +14,9 @@ import { dertGorunumu, ortakDertKatki, ORTAK_DERT_KURALLARI, uygunKatkilar } fro
 import { senlikGorunumu, senlikKatki } from "./senlik.ts";
 import { gostergeGorunumu } from "./topluluk-kayit.ts";
 import { hazineDefteriGorunumu } from "./topluluk.ts";
-import { koruDik, koruGorunumu } from "./koru.ts";
+import { koruDik, koruGorunumu, koruOnDenetim } from "./koru.ts";
+import { istekBul } from "./istek-defteri.ts";
+import { istekNoCoz } from "../mantik.ts";
 
 function nesneMi(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -46,8 +48,16 @@ export function toplulukOku(m: YerlesimMotoru, hesapId: string): Promise<Sonuc<u
 }
 
 /** POST /v1/koru {istekNo}: koru dikimi (koru.ts); bütün sakinler yüklenir (azalan getiri sayaçları sıfırlanır). */
-export function koruUc(m: YerlesimMotoru, hesapId: string, govde: unknown): Promise<Sonuc<unknown>> {
-  if (!nesneMi(govde)) return Promise.resolve(hata("gecersiz_istek"));
+export async function koruUc(m: YerlesimMotoru, hesapId: string, govde: unknown): Promise<Sonuc<unknown>> {
+  if (!nesneMi(govde)) return hata("gecersiz_istek");
+  // Denetim eki: hak ve aralık, bütün sakinler yüklenmeden önce (yalnız oyuncunun karakteriyle). Aynı istekNo'nun
+  // tekrarı ön denetime takılmaz: kayıtlı yanıt kabuktan döner.
+  const on = await m.toplulukOku(hesapId, (kar, ay) => {
+    const no = istekNoCoz(govde);
+    if (no.ok && istekBul(kar, no.deger)) return basarili(null);
+    return koruOnDenetim(m.kasaba, kar, ay);
+  });
+  if (!on.ok) return on;
   return m.toplulukYaz(hesapId, govde, m.kasaba.sakin.map((s) => s.o), (kar, ay, ek) => {
     const r = koruDik(m.kasaba, kar, ay);
     if (!r.ok) return r;

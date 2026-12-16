@@ -19,7 +19,7 @@ import { efsaneviKaydet } from "../yerlesim/esya-kayit.ts";
 import { akceIade, iadeTeslim, malIade, konsinyeIade } from "./iade.ts";
 import type { Karakter, Kasaba } from "../yerlesim/tipler.ts";
 import { basarili, hata, type Sonuc } from "../tipler.ts";
-import { bosTezgah, depoAdedi, depoGorunumu, depoKapasitesi, depodanAl, depoyaKoy, tasimaCoz, tezgahBosalt, type Tezgah } from "./depo.ts";
+import { bosTezgah, depoAdedi, depoGorunumu, depoKapasitesi, depodanAl, depoyaKoy, tasimaCoz, tezgahBosalt, type RafSatiri, type Tezgah } from "./depo.ts";
 import { adil, npcTavani, talepCoz, type Dukkan, type TalepSatiri } from "./hane-butcesi.ts";
 import type { Kisi } from "./isletme.ts";
 import { EDINIM_FIYATI, ITIBAR_BASLANGIC, KISI_MULK_EN_COK, MULK_YUVA, isletmeCoz, type MulkTuru, type Yetki } from "./kurallar.ts";
@@ -59,6 +59,8 @@ import {
   ZANAAT_UCRETSIZ_DEGISIM,
   KOMISYON_EN_COK,
   KOMISYON_VARSAYILAN,
+  KONSINYE_RAF_YUZDE,
+  KONSINYE_SATISSIZ_AY,
 } from "./tezgah-kurallar.ts";
 
 function nesneMi(v: unknown): v is Record<string, unknown> {
@@ -462,14 +464,42 @@ export function depoTasi(k: Kasaba, kar: Karakter, isletme: string, govde: unkno
   return basarili({ depo: { yon: govde.yon, mal: g.deger.mal, kalite: g.deger.q, adet: g.deger.adet, icerik: depoGorunumu(t), dolu: depoAdedi(t), kapasite: depoKap(k, md, isletme, tur, seviye) } });
 }
 
-/** Konsinye açık mı: dükkânın kanca kişilerinden (sahip + kuralı dolduran çalışan) birinde `hak:komisyon` var. */
-export function konsinyeAcik(k: Kasaba, md: MulkDefteri, isletme: string): boolean {
+/** Konsinye hakkı: dükkânın kanca kişilerinden (sahip + kuralı dolduran çalışan) birinde `hak:komisyon` var. */
+export function konsinyeHakki(k: Kasaba, md: MulkDefteri, isletme: string): boolean {
   return kancaAdaylari(k, md, isletme).some((c) => hakAcik(c, "komisyon"));
 }
 
-/** Konsinye görünümü: açık mı, komisyon yüzdesi ve rafta konsinye satır sayısı. */
+/** Konsinye açık mı: hak var, dükkân iflas etmemiş ve sahip yeni konsinyeyi kapatmamış. */
+export function konsinyeAcik(k: Kasaba, md: MulkDefteri, isletme: string): boolean {
+  if (md.t[isletme]?.y?.durum === "iflas" || md.tz?.[isletme]?.kok) return false;
+  return konsinyeHakki(k, md, isletme);
+}
+
+/** Konsinye satırlarının en çok sayısı: raf satır sınırının (seviye + kanca eki) KONSINYE_RAF_YUZDE'si. */
+export function konsinyeSatirSiniri(k: Kasaba, md: MulkDefteri, isletme: string, seviye: number): number {
+  return Math.floor(((rafSatirSiniri(seviye) + rafEki(k, md, isletme).satir) * KONSINYE_RAF_YUZDE) / 100);
+}
+
+/** Konsinye görünümü: açık mı, komisyon yüzdesi ve rafta konsinye satır sayısı (denetim ekleri: hak, kapalı, sınırlar). */
 export function komisyonGorunumu(k: Kasaba, md: MulkDefteri, isletme: string, t: Tezgah) {
-  return { acik: konsinyeAcik(k, md, isletme), oran: t.kom ?? KOMISYON_VARSAYILAN, enCok: KOMISYON_EN_COK, satir: t.r.filter((x) => x.ko).length };
+  const seviye = etkinSeviye(t, md.t[isletme]?.y?.seviye ?? 0);
+  return {
+    acik: konsinyeAcik(k, md, isletme),
+    oran: t.kom ?? KOMISYON_VARSAYILAN,
+    enCok: KOMISYON_EN_COK,
+    satir: t.r.filter((x) => x.ko).length,
+    hak: konsinyeHakki(k, md, isletme),
+    kapali: !!t.kok,
+    satirEnCok: konsinyeSatirSiniri(k, md, isletme, seviye),
+    satissizAy: KONSINYE_SATISSIZ_AY,
+    fiyatTavani: "npcTavan",
+  };
+}
+
+/** Emanetçi kümesi: satırın kayıtlı hesap/hane/küme izi; eski kayıtta yüklü karakterden. */
+function emanetciKumesi(k: Kasaba, ko: NonNullable<RafSatiri["ko"]>): Parameters<typeof ayniKume>[0] | undefined {
+  if (ko.h !== undefined) return { o: ko.o, h: ko.h, e: ko.e ?? 0, ...(ko.kk ? { kk: ko.kk } : {}) };
+  return k.kar.get(ko.o);
 }
 
 /** POST .../raf {islem: koy, mal, kalite?, adet, fiyat?} | {islem: al, satir, adet} | {islem: fiyat, satir, fiyat}. */
@@ -495,10 +525,16 @@ export function rafIslem(k: Kasaba, kar: Karakter, isletme: string, govde: unkno
   }
   // ── Kanca partisi 2: konsinye (hak:komisyon) ──
   if (islem === "komisyon") {
+    // {oran?, acik?}: en az biri. `acik: false` yeni konsinyeyi kapatır (mevcut satırlar durur; sahip iade edebilir).
     if (!iz.yonetici) return hata("yetki_yok");
     const oran = govde.oran;
-    if (!Number.isInteger(oran) || (oran as number) < 0 || (oran as number) > KOMISYON_EN_COK) return hata("gecersiz_istek");
-    t.kom = oran as number;
+    const acik = govde.acik;
+    if (oran === undefined && acik === undefined) return hata("gecersiz_istek");
+    if (oran !== undefined && (!Number.isInteger(oran) || (oran as number) < 0 || (oran as number) > KOMISYON_EN_COK)) return hata("gecersiz_istek");
+    if (acik !== undefined && typeof acik !== "boolean") return hata("gecersiz_istek");
+    if (oran !== undefined) t.kom = oran as number;
+    if (acik === false) t.kok = true;
+    else if (acik === true) delete t.kok;
     etkinlik(k, t);
     return basarili({ komisyon: komisyonGorunumu(k, md, isletme, t) });
   }
@@ -538,6 +574,8 @@ export function rafIslem(k: Kasaba, kar: Karakter, isletme: string, govde: unkno
     const tapu = md.t[isletme]!;
     // Emanetçi dükkânın sahibi ya da çalışanı olamaz; aynı hesap/hane kümesi konsinye yapamaz (gelir pompası yok).
     if (tapu.s === kar.o || tapu.y?.py?.some(([o]) => o === kar.o)) return hata("kendine");
+    // Denetim eki: iflas etmiş dükkâna konsinye konmaz.
+    if (tapu.y?.durum === "iflas") return hata("isletme_kapali");
     if (!konsinyeAcik(k, md, isletme)) return hata("dugum_kapali");
     const sahip = k.kar.get(tapu.s);
     if (!sahip || ayniKume(kar, sahip)) return hata("ayni_kume");
@@ -546,13 +584,21 @@ export function rafIslem(k: Kasaba, kar: Karakter, isletme: string, govde: unkno
     if (g.deger.esya) return hata("esya_kilitli");
     const { mal, q, adet } = g.deger;
     if (adet > RAF_SATIR_ADET) return hata("adet_gecersiz");
-    if (t.r.some((x) => x.ko?.o === kar.o)) return hata("teklif_var");
+    // Denetim eki: aynı kümeden (hesap/hane/küme izi) çok hesap tek emanetçi sayılır: kümede tek satır.
+    if (t.r.some((x) => x.ko && (x.ko.o === kar.o || (() => { const e = emanetciKumesi(k, x.ko); return !!e && ayniKume(kar, e); })()))) return hata("teklif_var");
     if (t.r.length >= rafSatirSiniri(seviye) + rafEki(k, md, isletme).satir) return hata("raf_dolu");
+    // Denetim eki: konsinye satırları rafın en çok yarısı (raf işgali yok).
+    if (t.r.filter((x) => x.ko).length >= konsinyeSatirSiniri(k, md, isletme, seviye)) return hata("raf_dolu");
     if (!fiyatGecerli(mal, q, govde.fiyat)) return hata("fiyat_bant_disi");
+    // Denetim eki: konsinye yalnız NPC'ye satılır; NPC tavanının üstündeki fiyat hiç satmaz, rafı boşuna işgal eder.
+    if ((govde.fiyat as number) > npcTavani(mal, q)) return hata("fiyat_bant_disi");
     const eksik = secimEksigi(kar, mal, q, adet);
     if (eksik) return hata(eksik);
     const p = kaliteliCikar(kar, mal, adet, q)!;
-    const satir = { n: ++t.n, m: mal, q, p, f: govde.fiyat as number, ko: { o: kar.o, ad: kar.ad, y: t.kom ?? KOMISYON_VARSAYILAN } };
+    const satir: RafSatiri = {
+      n: ++t.n, m: mal, q, p, f: govde.fiyat as number,
+      ko: { o: kar.o, ad: kar.ad, y: t.kom ?? KOMISYON_VARSAYILAN, h: kar.h, e: kar.e, ...(kar.kk?.length ? { kk: [...kar.kk] } : {}), s: 0 },
+    };
     t.r.push(satir);
     return basarili({ satir: satirGorunumu(satir), komisyon: komisyonGorunumu(k, md, isletme, t) });
   }
@@ -564,6 +610,19 @@ export function rafIslem(k: Kasaba, kar: Karakter, isletme: string, govde: unkno
     kaliteliEkle(kar, s.m, s.p);
     t.r = t.r.filter((x) => x !== s);
     return basarili({ geri: { mal: s.m, kalite: s.q, adet: rafAdedi({ ...s }) } });
+  }
+  if (islem === "konsinyeIade") {
+    // Denetim eki: sahip/yönetici konsinye satırını emanetçisine geri gönderir (iade yolu: envanter ya da bekleyen;
+    // kayıp yok). Rafın sahibi kendi rafını her zaman geri alabilir.
+    if (!iz.yonetici) return hata("yetki_yok");
+    if (!s.ko) return hata("satir_yok");
+    const ko = s.ko;
+    const adet = rafAdedi({ ...s });
+    const p = s.p;
+    const yer = malIade(k, ko.o, (h) => kaliteliEkle(h, s.m, p));
+    t.r = t.r.filter((x) => x !== s);
+    etkinlik(k, t);
+    return basarili({ iade: { satir: s.n, mal: s.m, kalite: s.q, adet, emanetci: ko.ad, yer }, komisyon: komisyonGorunumu(k, md, isletme, t) });
   }
   if (s.ko) return hata("yetki_yok");
   if (islem === "al") {

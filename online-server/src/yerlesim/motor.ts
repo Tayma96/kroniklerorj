@@ -101,6 +101,7 @@ import { kasabaKur } from "./uret.ts";
 import { defterGorunumu, defterYaz } from "./defter.ts";
 import { GANIMET_AKCE_YUZDE, GANIMET_IZ_EN_COK, GANIMET_PAY_EN_COK, ganimetKesinti } from "../siyaset/ganimet.ts";
 import { ekonomiDonumu } from "./ekonomi-donum.ts";
+import { hizmetGorevAcilisi } from "./hizmet-gorev.ts";
 import { hizmetNpcTalebiAc } from "./hizmet-pazari.ts";
 import { ismarlamaSicili } from "./ismarlama.ts";
 import { kaliteGorunumu } from "./kalite.ts";
@@ -297,6 +298,10 @@ export class YerlesimMotoru {
   readonly #silinecek = new Set<string>();
   /** Son isteğin gerçek zamanı (ms; `yetistir` yazar): beceri öğrenme süreleri buna göre işler. */
   #simdi = 0;
+  /** Son bilinen gerçek zaman (ms; yetiştirme ve oyuncu girişinde ilerler). */
+  get simdi(): number {
+    return this.#simdi;
+  }
 
   private constructor(depo: Depo, meta: Meta, kasaba: Kasaba) {
     this.#depo = depo;
@@ -553,6 +558,8 @@ export class YerlesimMotoru {
       for (const t of barinmaDonumu(k, ay)) await this.#olayEkle(t, ay);
       for (const t of ucgenDonumu(k, ay)) await this.#olayEkle(t, ay);
       for (const t of toplulukDonumu(k, ay)) await this.#olayEkle(t, ay);
+      // Denetim eki: görev ulufesi rezervi çorba ve zahireden sonra (hazinenin en çok yarısı).
+      hizmetGorevAcilisi(k, ay);
       // Tezgâh modeli: dükkân raflarının NPC satışı (hane bütçesi) ve han yolcu payı.
       for (const t of tezgahDonumu(k, ay)) await this.#olayEkle(t, ay);
       islenen++;

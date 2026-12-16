@@ -1,6 +1,6 @@
 // E4.3-C: kasaba hazinesinden ulufesi ayrılan, aylık koltuklu hizmet görevleri.
 import { acikEtkiler, aracArtisi, hakAcik, hizmetAcik } from "./beceri-etki.ts";
-import { tohumlu } from "./rastgele.ts";
+import { sirliZar, zarHazir } from "./zar-sirri.ts";
 import { hanedanKasabasi, olduMu } from "./hanedan.ts";
 import { hizmetEkle } from "./meslek.ts";
 import { ekonomiAl, type HizmetGorevTuru, type HizmetKasabaGorevi } from "./pazar-tahta.ts";
@@ -109,8 +109,14 @@ export function gorevKalitesi(kar: Karakter, tur: HizmetGorevTuru): number {
 
 const GOREV_ADLARI = Object.keys(KURALLAR) as readonly HizmetGorevTuru[];
 
-/** Ay dönümünde eski açık görevlerin ayrılmış ulufesini iade eder ve yeni ayın koltuklarını açar. */
-export function hizmetGorevDonumu(kasaba: Kasaba, ay: number): void {
+/**
+ * [PARAMETRE] Denetim eki: ay dönümünde görev ulufesi rezervi açılış anındaki hazinenin en çok bu yüzdesi (aşağı
+ * yuvarlanır). Açılış, yoksul çorbası ve kıtlık zahiresinden SONRA yapılır (motor: hizmetGorevAcilisi).
+ */
+export const GOREV_REZERV_YUZDE = 50;
+
+/** Ay dönümünün ilk adımı: süresi dolan açık görevlerin ayrılmış ulufesi hazineye döner (akçe korunur). */
+export function hizmetGorevIadesi(kasaba: Kasaba, ay: number): void {
   const ek = ekonomiAl(kasaba);
   const hazine = hanedanKasabasi(kasaba);
   for (const gorev of ek.hg ?? []) {
@@ -119,16 +125,34 @@ export function hizmetGorevDonumu(kasaba: Kasaba, ay: number): void {
     hazine.hz += gorev.odul;
   }
   ek.hg = (ek.hg ?? []).filter((x) => x.d === "acik" || x.ac >= ay - 12);
+}
+
+/** Ay dönümünde eski açık görevlerin ayrılmış ulufesini iade eder ve yeni ayın koltuklarını açar (tek adım). */
+export function hizmetGorevDonumu(kasaba: Kasaba, ay: number): void {
+  hizmetGorevIadesi(kasaba, ay);
+  hizmetGorevAcilisi(kasaba, ay);
+}
+
+/**
+ * Yeni ayın koltuklarını açar; ulufe hazineden rezerve edilir, toplam rezerv hazinenin GOREV_REZERV_YUZDE'sini
+ * aşmaz. Motor bunu yoksul çorbası (barinma) ve zahire alımı (ortak dert) dönümlerinden sonra çağırır.
+ */
+export function hizmetGorevAcilisi(kasaba: Kasaba, ay: number): void {
+  const ek = ekonomiAl(kasaba);
+  const hazine = hanedanKasabasi(kasaba);
+  ek.hg ??= [];
   if (ek.hga === ay) return;
   ek.hga = ay;
+  let butce = Math.floor((Math.max(0, hazine.hz) * GOREV_REZERV_YUZDE) / 100);
   const sakinler = [...kasaba.kar.values()].filter((c) => !olduMu(c));
   for (const tur of GOREV_ADLARI) {
     if (KOSULLU_GOREVLER.has(tur) && !sakinler.some((c) => hizmetAcik(c, KURALLAR[tur].hizmet))) continue;
     const hak = KOLTUK_HAKLARI[tur];
     const ek1 = hak && sakinler.some((c) => hakAcik(c, hak)) ? (KOLTUK_HAK_SAYISI[tur] ?? 1) : 0;
     for (let sira = 0; sira < KASABA_GOREV_KOLTUKLARI[tur] + ek1; sira++) {
-      if (hazine.hz < KASABA_GOREV_ULUFESI) continue;
+      if (hazine.hz < KASABA_GOREV_ULUFESI || butce < KASABA_GOREV_ULUFESI) continue;
       hazine.hz -= KASABA_GOREV_ULUFESI;
+      butce -= KASABA_GOREV_ULUFESI;
       ek.hg!.push({
         i: ek.n++,
         tur,
@@ -182,6 +206,9 @@ export function hizmetGorevTeslim(
   );
   if (onceki) return hata("ayni_kume");
   if (kural.arac && (kar.ev?.[kural.arac] ?? 0) < 1) return hata("arac_yok");
+  // Denetim eki: kalite zarı sırlıdır (istemci önceden hesaplayamaz); sır yoksa hiçbir şey değişmeden reddedilir.
+  const kalite = gorevKalitesi(kar, gorev.tur);
+  if (kalite > 0 && !zarHazir()) return hata("yapilandirma_eksik");
   if (!takatHarca(kar, ay, kural.takat)) return hata("takat_yok");
 
   const arac = kural.arac ? aracAsindir(kar, kural.arac) : undefined;
@@ -189,8 +216,7 @@ export function hizmetGorevTeslim(
   // Kanca partisi 2: araç etkisi (mızrakla nöbet +1) ve görev kalitesi (yüzde şansla +1; tohum görev + kişi, tekrar
   // güvenli: koltuk bir kez dolar). Akçe ve hizmet puanı değişmez; yalnız göstergeye katkı.
   const aracEk = kural.arac ? (aracArtisi(kar, gorev.tur)?.mal === kural.arac ? aracArtisi(kar, gorev.tur)!.arti : 0) : 0;
-  const kalite = gorevKalitesi(kar, gorev.tur);
-  const kaliteEk = kalite > 0 && tohumlu("gorevKalite", gorev.i, kar.o)() * 100 < kalite ? 1 : 0;
+  const kaliteEk = kalite > 0 && sirliZar("gorevKalite", kasaba.y, gorev.i, kar.o)() * 100 < kalite ? 1 : 0;
   // İkinci araç (kılıçla devriye, kalkanla saf): etkisi açık ve elde varsa +arti, bir kullanım aşınır.
   const ea = kural.ekArac ? aracArtisi(kar, kural.ekArac.hedef) : undefined;
   const ekAracEk = ea && ea.mal === kural.ekArac!.mal && (kar.ev?.[ea.mal] ?? 0) >= 1 ? ea.arti : 0;

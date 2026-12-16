@@ -17,7 +17,7 @@ import { ITIBAR_BASLANGIC, NPC_HAN_NO, isletmeCoz, isletmeKimligi } from "./kura
 import { rafBos, rafSatilabilir, raftanSat } from "./raf.ts";
 import { hanNolari, mulkDefteri, vergiAyir } from "./tapu.ts";
 import { CIKIS_EN_COK, cikisAc } from "./transfer.ts";
-import { DUKKAN_NPC_TAVAN, NPC_EMEK_AY, PAY_YONTEMI, TEZGAH_KAYIT_PAYI, URETIM_DOKUM_EN_COK } from "./tezgah-kurallar.ts";
+import { DUKKAN_NPC_TAVAN, KONSINYE_SATISSIZ_AY, NPC_EMEK_AY, PAY_YONTEMI, TEZGAH_KAYIT_PAYI, URETIM_DOKUM_EN_COK } from "./tezgah-kurallar.ts";
 import { malIade } from "./iade.ts";
 import { kaliteliEkle } from "../yerlesim/kalite.ts";
 import { depoKapasitesi } from "./depo.ts";
@@ -170,7 +170,9 @@ export function tezgahDonumu(k: Kasaba, ay: number): OlayTaslagi[] {
     const hile: HileSonucu | undefined = hileDonumu(k, md, id, t, ay, hileAdet);
     let hileKalan = hile?.kazanc ?? 0;
     const hileSatir = new Map<string, number>();
-    for (const x of [...benim].sort((a, b) => b.adet - a.adet || (a.id < b.id ? -1 : 1))) {
+    // Denetim eki: raftan düşmeyen adet satılanların EN UCUZ (birim fiyat) satırlarından seçilir; pahalı malın
+    // kopyası olmaz. Hasılat aynıdır (akçe basılmaz).
+    for (const x of [...benim].sort((a, b) => a.fiyat - b.fiyat || (a.id < b.id ? -1 : 1))) {
       if (hileKalan <= 0 || x.adet <= 0 || t.r.find((y) => y.n === satirHaritasi.get(x.id)!.n)?.ko) continue;
       const kes = Math.min(hileKalan, x.adet);
       hileSatir.set(x.id, kes);
@@ -189,6 +191,20 @@ export function tezgahDonumu(k: Kasaba, ay: number): OlayTaslagi[] {
         else konsinye.push({ o: ko.o, ad: ko.ad, y: ko.y, hasilat: x.hasilat });
       }
     }
+    // Denetim eki: konsinye satışsız dönüm sayacı; KONSINYE_SATISSIZ_AY dönüm satmayan satır emanetçisine iade edilir.
+    const konsinyeIadeDokumu: { ad: string; mal: string; kalite: number; adet: number }[] = [];
+    for (const s of [...t.r]) {
+      if (!s.ko) continue;
+      const satti = benim.some((x) => x.adet > 0 && satirHaritasi.get(x.id)?.n === s.n);
+      s.ko.s = satti ? 0 : (s.ko.s ?? 0) + 1;
+      if (s.ko.s < KONSINYE_SATISSIZ_AY && partiToplam(s.p) > 0) continue;
+      const p = s.p;
+      const n = partiToplam(p);
+      if (n > 0) malIade(k, s.ko.o, (h) => kaliteliEkle(h, s.m, p));
+      t.r = t.r.filter((x) => x !== s);
+      if (n > 0) konsinyeIadeDokumu.push({ ad: s.ko.ad, mal: s.m, kalite: s.q, adet: n });
+    }
+    const iadeDokumu = konsinyeIadeDokumu.length ? { konsinyeIade: konsinyeIadeDokumu } : {};
     const adet = benim.reduce((a, x) => a + x.adet, 0);
     // Kepenk = biten ayda hiç satış yok (NPC'ye ya da oyuncuya): bakım, borç/iflas sayacı, itibar, faaliyet, maaş işlemez.
     const satisVar = adet > 0 || t.os === ay - 1;
@@ -212,7 +228,7 @@ export function tezgahDonumu(k: Kasaba, ay: number): OlayTaslagi[] {
     const hileDokumu = hile ? { hileliTarti: hile } : {};
     if (hile?.yakalandi) olaylar.push({ t: "tezgah", w: tapu.s, h: "", g: tapu.s, n: 2, k: "olay.tezgah.hileYakalandi", p: { isletme: id, ad: tapu.y?.ad ?? "", bitis: hile.lekeBitis ?? 0, nam: hile.nam ?? 0 } });
     if (!satisVar || !yerVar(k, id)) {
-      t.gs = { ay, kepenk: true, ...(satirDokumu.length ? { satirlar: satirDokumu } : {}), ...hileDokumu };
+      t.gs = { ay, kepenk: true, ...(satirDokumu.length ? { satirlar: satirDokumu } : {}), ...hileDokumu, ...iadeDokumu };
       continue;
     }
     const hasilat = benim.reduce((a, x) => a + x.hasilat, 0);
@@ -254,6 +270,7 @@ export function tezgahDonumu(k: Kasaba, ay: number): OlayTaslagi[] {
       ...(konsinyeDokumu.length ? { konsinye: konsinyeDokumu } : {}),
       ...(bi > 0 ? { bakimIndirimi: bi } : {}),
       ...hileDokumu,
+      ...iadeDokumu,
     };
   }
   if (vergiToplam > 0) (md.vergiGiden ??= []).push({ anahtar: `y:${k.y}:tz:vergi:${ay}`, tutar: vergiToplam, yerlesim: k.y });

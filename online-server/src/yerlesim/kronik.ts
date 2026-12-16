@@ -7,6 +7,7 @@ import { takvim } from "../saat.ts";
 import { basarili, hata, type Sonuc } from "../tipler.ts";
 import { hakAcik } from "./beceri-etki.ts";
 import { olduMu } from "./hanedan.ts";
+import { ayniKume } from "./teveccuh.ts";
 import { NAMLAR, namEkle, takatHarca, type Nam } from "./karakter.ts";
 import { oyuncuRef, paramYaz } from "./ortak.ts";
 import { toplulukAl } from "./topluluk-kayit.ts";
@@ -87,7 +88,7 @@ export function kronikKalemi(k: Kasaba, kar: Karakter, olay: Olay | undefined, a
   const digerleri: string[] = [];
   let nam: { kisi: string; nam: Nam; d: number } | undefined;
   const ozne = olay.w ? k.kar.get(olay.w) : undefined;
-  if (hakAcik(kar, "kronikNami") && ozne && !olduMu(ozne) && ozne.o !== kar.o && ozne.h !== kar.h && (kar.e === 0 || ozne.e !== kar.e) && iz.n[ozne.o] !== yil) {
+  if (hakAcik(kar, "kronikNami") && ozne && !olduMu(ozne) && !ayniKume(kar, ozne) && iz.n[ozne.o] !== yil) {
     const tur = enYuksekNam(ozne);
     const d = namEkle(ozne, ay, tur, KRONIK_NAM);
     iz.n[ozne.o] = yil;

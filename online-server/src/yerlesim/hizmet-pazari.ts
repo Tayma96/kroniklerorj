@@ -15,6 +15,7 @@ import { hanedanKasabasi, olduMu } from "./hanedan.ts";
 import { npcKimlik, npcRef, oyuncuRef } from "./ortak.ts";
 import type { Karakter, Kasaba, Npc, OlayTaslagi } from "./tipler.ts";
 import { basarili, hata, type Sonuc } from "../tipler.ts";
+import { AY_MS, DUNYA_BASLANGICI_MS } from "../saat.ts";
 
 /** [PARAMETRE] Tek hazırlamada en çok 5, oyuncu/hizmet başına süresi geçmemiş stokta en çok 20 adet. */
 export const HIZMET_HAZIR_ADET_EN_COK = 5;
@@ -435,9 +436,16 @@ export function hizmetIlanIsle(
   let islemeSonucu: Record<string, number> | null = null;
   if (onarim.length) {
     const geri: Record<string, number> = {};
-    for (const [m, n] of asinmis) {
-      const o = onarim.find((x) => x.aile === esyaAilesi(m))!;
-      const d = Math.min(n ?? 0, o.deger);
+    // Denetim eki: onarım `deger × adet` bir HAVUZdur; ailenin aşınmış araçları arasında (ad sırasıyla) bölünür,
+    // her araca ayrı ayrı tam değer verilmez.
+    const havuz = new Map<string, number>();
+    for (const o of onarim) havuz.set(o.aile, (havuz.get(o.aile) ?? 0) + o.deger);
+    for (const [m, n] of [...asinmis].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+      const aile = esyaAilesi(m);
+      const kalan = havuz.get(aile) ?? 0;
+      const d = Math.min(n ?? 0, kalan);
+      if (d <= 0) continue;
+      havuz.set(aile, kalan - d);
       alici.as![m] = (n ?? 0) - d;
       if (alici.as![m] === 0) delete alici.as![m];
       geri[m] = d;
@@ -476,6 +484,18 @@ export function hizmetIlanIsle(
 
 /** [PARAMETRE] NPC talebinde açılış ayı önceliği veren hak (hizmet → hak). */
 export const NPC_TALEP_ONCELIK: Readonly<Record<string, string>> = { lohusa: "dogumTalebi", teselli: "yasliHane" };
+/**
+ * [PARAMETRE] Denetim eki: öncelik yalnız talebin açıldığı ay dönümünden sonraki bu kadar gerçek saat sürer; sonra
+ * talep herkese açıktır (öncelikli oyuncu gelmezse talep boşa beklemez).
+ */
+export const NPC_TALEP_ONCELIK_SAAT = 6;
+
+/** Talebin önceliği `an` (gerçek ms) anında sürüyor mu: açılış ayı içinde ve dönümden sonraki ilk saatlerde. */
+export function talepOnceligiSurer(talep: Pick<HizmetNpcTalebi, "on" | "ac">, ay: number, an?: number): boolean {
+  if (!talep.on || talep.ac !== ay) return false;
+  if (an === undefined || an <= 0) return true;
+  return an < DUNYA_BASLANGICI_MS + talep.ac * AY_MS + NPC_TALEP_ONCELIK_SAAT * 60 * 60 * 1000;
+}
 
 /** Olaydan doğan NPC talepleri: doğum → lohusa bakımı, ölüm → yaşayan eşe teselli. */
 export function hizmetNpcTalebiAc(kasaba: Kasaba, ay: number, olaylar: OlayTaslagi[]): OlayTaslagi[] {
@@ -534,20 +554,22 @@ export function hizmetNpcTalebiAc(kasaba: Kasaba, ay: number, olaylar: OlayTasla
 }
 
 /** Açık, tek teslimlik NPC taleplerini istemciye okunur biçimde sunar. */
-export function hizmetNpcTalepleri(ek: EkonomiKaydi | undefined, ay: number) {
+export function hizmetNpcTalepleri(ek: EkonomiKaydi | undefined, ay: number, an?: number) {
   return (ek?.hn ?? [])
     .filter((x) => x.d === "acik" && x.sa >= ay)
     .map((x) => ({
       id: `hn${x.i}`, hizmet: x.h, hedef: x.hedef,
       acilisAy: x.ac, sonAy: x.sa, odul: x.odul,
       /** Açılış ayında öncelikli bir hizmetçiye ayrılmış mı (kimliği verilmez). */
-      oncelik: !!x.on && x.ac === ay,
+      oncelik: talepOnceligiSurer(x, ay, an),
+      // Denetim eki: önceliğin bittiği an (ms; öncelik yoksa null).
+      oncelikBitis: x.on && x.ac === ay ? DUNYA_BASLANGICI_MS + x.ac * AY_MS + NPC_TALEP_ONCELIK_SAAT * 60 * 60 * 1000 : null,
     }));
 }
 
 /** Hazır hizmet stoğunu yaşayan NPC talebine teslim eder; hazine ödülü açılışta rezerve edilmiştir. */
 export function hizmetNpcTalepTeslim(
-  ek: EkonomiKaydi, kasaba: Kasaba, satici: Karakter, id: unknown, ay: number,
+  ek: EkonomiKaydi, kasaba: Kasaba, satici: Karakter, id: unknown, ay: number, an?: number,
 ): Sonuc<{ talep: HizmetNpcTalebi; odul: number; olay: OlayTaslagi }> {
   if (typeof id !== "string") return hata("hedef_uygun_degil");
   const eslesme = /^hn([1-9][0-9]{0,8})$/.exec(id);
@@ -555,7 +577,7 @@ export function hizmetNpcTalepTeslim(
   const talep = ek.hn?.find((x) => x.i === Number(eslesme[1]));
   if (!talep || talep.d !== "acik" || talep.sa < ay) return hata("siparis_kapandi");
   if (satici.e !== 0 && satici.e === talep.hane) return hata("hedef_uygun_degil");
-  if (talep.on && talep.ac === ay && talep.on !== satici.o) return hata("hedef_uygun_degil");
+  if (talepOnceligiSurer(talep, ay, an) && talep.on !== satici.o) return hata("hedef_uygun_degil");
   const hedefNo = /^n([1-9][0-9]{0,8})$/.exec(talep.hedef);
   const hedef: Npc | undefined = hedefNo ? kasaba.dizin.get(Number(hedefNo[1])) : undefined;
   if (!hedef) return hata("hedef_uygun_degil");

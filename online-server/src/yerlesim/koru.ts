@@ -27,10 +27,21 @@ export function koruGorunumu(k: Pick<Kasaba, "tl">) {
 }
 
 /** POST /v1/koru {istekNo}: koru dikimi. Bütün sakinler yüklü olmalıdır (çağıran yükler). */
-export function koruDik(k: Kasaba, kar: Karakter, ay: number): Sonuc<{ yanit: Record<string, unknown>; digerleri: string[] }> {
+/**
+ * Denetim eki: ucuz ön denetim (hak ve aralık). Uç, bütün sakinleri yüklemeden ÖNCE bunu yalnız oyuncunun karakteriyle
+ * çalıştırır; reddedilen istek yükleme maliyeti doğurmaz. Saf; yazmaz.
+ */
+export function koruOnDenetim(k: Kasaba, kar: Karakter, ay: number): Sonuc<null> {
   if (!hakAcik(kar, "koruDikimi")) return hata("dugum_kapali");
+  const ko = k.tl?.ko;
+  if (ko !== undefined && ay - ko < KORU_ARALIK_AY) return hata("aralik_dolu");
+  return basarili(null);
+}
+
+export function koruDik(k: Kasaba, kar: Karakter, ay: number): Sonuc<{ yanit: Record<string, unknown>; digerleri: string[] }> {
+  const on = koruOnDenetim(k, kar, ay);
+  if (!on.ok) return on;
   const tl = toplulukAl(k);
-  if (tl.ko !== undefined && ay - tl.ko < KORU_ARALIK_AY) return hata("aralik_dolu");
   if ((kar.ev?.odun ?? 0) < KORU_ODUN) return hata("mal_yok");
   const kilit = esyaKilidi(kar, { odun: KORU_ODUN });
   if (kilit) return hata(kilit);

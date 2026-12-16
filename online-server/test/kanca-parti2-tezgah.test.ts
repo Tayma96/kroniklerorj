@@ -73,7 +73,7 @@ test("hak:komisyon: sahibinde hak yoksa konsinye kapalı; varsa emanetçi malın
   assert.equal(e.ev?.ekmek, 5);
   const t = mulkDefteri(k).tz![ID]!;
   const satir = t.r.find((x) => x.ko)!;
-  assert.deepEqual(satir.ko, { o: e.o, ad: e.ad, y: KOMISYON_VARSAYILAN });
+  assert.deepEqual(satir.ko, { o: e.o, ad: e.ad, y: KOMISYON_VARSAYILAN, h: e.h, e: e.e, s: 0 });
   // İkinci satır yok; sahip konsinye satırına dokunamaz; oyuncu konsinye satırından alamaz.
   assert.deepEqual(rafIslem(k, e, ID, { islem: "konsinye", mal: "ekmek", adet: 1, fiyat: MALLAR.ekmek.taban }), { ok: false, hata: "teklif_var" });
   assert.deepEqual(rafIslem(k, sahip, ID, { islem: "al", satir: satir.n, adet: 1 }), { ok: false, hata: "yetki_yok" });
