@@ -32,6 +32,7 @@ import {
 } from "../../../lib/online/tezgah-ui";
 import { AtolyeBolumu, GenisletmeKarti } from "../../../lib/online/atolye-ui";
 import { UstalikKarti } from "../../../lib/online/kanca-ui";
+import { DukkanKancaPaneli, GunSonuEkleri } from "../../../lib/online/k4-ui";
 import { atolyeHataMetni, useAtolyeIstemci, useTezgahOlayi } from "../../../lib/online/atolye-veri";
 import { hatirlananMulkListesi } from "../../../lib/online/simdi-rehber";
 import { kisiYolu } from "../../../lib/online/toplum-veri";
@@ -341,7 +342,8 @@ function IsletmeEkran() {
     </Pressable> : null}
     {tz.tur === "dukkan" ? <>
       <Baslik2 metin={t("onl.tz.raf")} rtl={rtl} ust={10} sag={!musteri ? <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentDim }}>{applyParams(t("onl.tz.rafSatir"), [tz.raf.length, tz.rafSiniri.satir])}</Text> : undefined} />
-      <RafIzgarasi g={tz} t={t} rtl={rtl} musteri={musteri} onSatir={(n) => ac(musteri ? "al" : "raf", n)} onBos={tz.izin.raf ? () => ac("raf", null) : undefined} />
+      <RafIzgarasi g={tz} t={t} rtl={rtl} musteri={musteri} onSatir={(n) => ac(musteri || tz.raf.find((x) => x.satir === n)?.konsinye ? "al" : "raf", n)} onBos={tz.izin.raf ? () => ac("raf", null) : undefined} />
+      <DukkanKancaPaneli g={tz} ist={tzi} musteri={musteri} yonetici={konum === "sahip" || konum === "vekil"} onYenile={tezgahTazele} rtl={rtl} t={t} />
     </> : null}
     {musteri && tz.devralinabilir ? <Cerceve ic={{ padding: 12, gap: 8 }}>
       <Not metin={devralmaAy ? applyParams(t("onl.tz.dv.kosul"), [devralmaAy]) : t("onl.tz.dv.kosulGenel")} rtl={rtl} />
@@ -358,6 +360,7 @@ function IsletmeEkran() {
       <DepoOzeti g={tz} t={t} rtl={rtl} onAc={() => ac("depo")} />
       <Baslik2 metin={t("onl.tz.gunSonu")} rtl={rtl} ust={10} />
       <GunSonuKarti gs={tz.gunSonu} ozet={tz.ozet} t={t} rtl={rtl} />
+      <GunSonuEkleri gs={tz.gunSonu} t={t} rtl={rtl} />
       {tz.genisletme ? <>
         <Baslik2 metin={t("onl.atl.genislet.baslik")} rtl={rtl} ust={10} />
         <GenisletmeKarti g={tz} gn={tz.genisletme} ist={ati} iflas={iflas} rtl={rtl} t={t} onYenile={tezgahTazele} />

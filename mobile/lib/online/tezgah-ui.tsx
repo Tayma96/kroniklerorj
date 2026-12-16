@@ -162,6 +162,8 @@ export function DukkanBasligi({ g, rtl, t, konum }: { g: TezgahGorunumu; rtl: bo
         <Rozet icon="star" metin={applyParams(t("onl.isl.itibarN"), [g.itibar])} />
         <Rozet icon={g.kepenk ? "shield" : "sun"} metin={t(g.kepenk ? "onl.tz.kepenk.kapali" : "onl.tz.kepenk.acik")} renk={g.kepenk ? C.parchmentMuted : C.sage} dolu={!g.kepenk} />
         {konum ? <Rozet icon="crown" metin={t("onl.isl.konum." + konum)} renk={C.gold} /> : null}
+        {g.leke ? <Rozet icon="scales" metin={applyParams(t("onl.k4.leke.rozet"), [g.leke.bitis])} renk={C.ember} dolu /> : null}
+        {g.ovgu ? <Rozet icon="lyre" metin={applyParams(t("onl.k4.ovgu.rozet"), [g.ovgu.ad])} renk={C.sage} /> : null}
       </View>
     </View>
   </View>;
@@ -180,6 +182,7 @@ function RafHucresi({ s, t, rtl, musteri, onPress }: { s: RafSatiri; t: Ceviri; 
     applyParams(t("onl.tz.birimFiyat"), [s.fiyat]),
     !musteri && yalnizOyuncu ? t("onl.tz.yalnizOyuncu") : null,
     s.yapan ? applyParams(t("onl.eko.yapan"), [s.yapan]) : null,
+    s.konsinye ? applyParams(t("onl.k4.ks.hucre"), [s.konsinye.ad, s.konsinye.komisyon]) : null,
   ].filter(Boolean).join(". ");
   return <Pressable accessibilityRole="button" accessibilityLabel={erisim} accessibilityHint={t(musteri ? "onl.tz.ipucu.al" : "onl.tz.ipucu.yonet")} onPress={() => { hap("tap"); onPress(); }}
     style={({ pressed }) => ({ width: "100%", transform: [{ scale: pressed ? BASMA_OLCEK : 1 }], opacity: bos ? 0.6 : 1 })}>
@@ -201,6 +204,10 @@ function RafHucresi({ s, t, rtl, musteri, onPress }: { s: RafSatiri; t: Ceviri; 
       </View> : null}
       {lakaplar ? <Text numberOfLines={2} style={{ fontFamily: F.serifItalic, fontSize: 12, lineHeight: 15, color: C.goldBright, textAlign: hiza(rtl) }}>{lakaplar}</Text> : null}
       {s.yapan ? <Text numberOfLines={1} style={{ fontFamily: F.serifItalic, fontSize: 11.5, color: C.gold, textAlign: hiza(rtl) }}>{applyParams(t("onl.eko.yapan"), [s.yapan])}</Text> : null}
+      {s.konsinye ? <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 5 }}>
+        <GameIcon name="scroll" size={12} color={C.sage} />
+        <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.serif, fontSize: 11.5, lineHeight: 14, color: C.sage, textAlign: hiza(rtl) }}>{applyParams(t("onl.k4.ks.hucre"), [s.konsinye.ad, s.konsinye.komisyon])}</Text>
+      </View> : null}
     </Cerceve>
   </Pressable>;
 }
@@ -735,7 +742,7 @@ export function SatinAlCekmecesi({ acik, oturum, g, satirNo, ist, para, onKapat,
   const n = secilen ? 1 : Math.min(adet, Math.max(1, enCok));
   const alinir = satir && satir.fiyat > 0 ? Math.max(1, Math.min(enCok, Math.floor(para / satir.fiyat))) : enCok;
   const toplam = satir ? satir.fiyat * n : 0;
-  const neden = !satir ? t("onl.tz.malBitti") : !g.izin.satinAl ? t("onl.hh.kendine")
+  const neden = !satir ? t("onl.tz.malBitti") : satir.konsinye ? t("onl.k4.ks.yalnizNpc") : !g.izin.satinAl ? t("onl.hh.kendine")
     : enCok <= 0 ? (satirEsyalari.length && satir.adet > 0 ? t("onl.es.sec.gerekli") : t("onl.tz.malBitti"))
     : para < toplam ? applyParams(t("onl.tz.akceYetmez"), [toplam, para]) : null;
   const al = async (onayFiyat?: number) => {

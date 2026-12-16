@@ -18,6 +18,7 @@ import { OnlineKapisi } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { BASMA_OLCEK, Bant, Cerceve, CizgiDugme, Doluluk, GeriDugme, Madalyon, ONL, belir, geriGit, giris, hiza, yon } from "../../lib/online/ui";
 import { BosKart, Hap, OnlineSayfa, Rozet, SayfaBasi, YerlesimBekle, useYerlesimEkrani } from "../../lib/online/yasam-ui";
+import { LekeOvguRozetleri } from "../../lib/online/k4-ui";
 import { malAdi, malIkonu } from "../../lib/online/ekonomi-ui";
 import { isletmeYolu, useMulkIstemci } from "../../lib/online/mulk-veri";
 import { hatirlananMulkListesi, mulkListesiniHatirla } from "../../lib/online/simdi-rehber";
@@ -36,8 +37,10 @@ function DukkanKartiGorunumu({ d, t, rtl, vurgu, onPress }: { d: DukkanKarti; t:
     ad, d.benim ? t("onl.tz.senin") : applyParams(t("onl.isl.sahibi"), [d.sahip.ad || t("onl.hs.sahipBilinmez")]),
     t(seviyeAnahtari(d.seviye)), applyParams(t("onl.isl.itibarN"), [d.itibar]),
     t(d.kepenk ? "onl.tz.kepenk.kapali" : "onl.tz.kepenk.acik"),
+    d.leke ? applyParams(t("onl.k4.leke.rozet"), [d.leke.bitis]) : null,
+    d.ovgu ? applyParams(t("onl.k4.ovgu.rozet"), [d.ovgu.ad]) : null,
     d.mallar.length ? applyParams(t("onl.tz.satiyor"), [d.mallar.map((m) => malAdi(t, m)).join(", ")]) : t("onl.tz.rafBosKisa"),
-  ].join(". ");
+  ].filter(Boolean).join(". ");
   return <Pressable accessibilityRole="button" accessibilityLabel={erisim} accessibilityHint={t(d.benim ? "onl.tz.ipucu.dukkanim" : "onl.tz.ipucu.gir")} onPress={() => { hap("tap"); onPress(); }}
     style={({ pressed }) => ({ transform: [{ scale: pressed ? BASMA_OLCEK : 1 }], opacity: d.kepenk ? 0.62 : 1 })}>
     <Cerceve aktif={d.benim} ic={{ padding: 12, gap: 8 }}>
@@ -55,6 +58,7 @@ function DukkanKartiGorunumu({ d, t, rtl, vurgu, onPress }: { d: DukkanKarti; t:
         <Rozet icon="trophy" metin={t(seviyeAnahtari(d.seviye))} />
         <Rozet icon="star" metin={applyParams(t("onl.isl.itibarN"), [d.itibar])} />
         <Rozet icon={d.kepenk ? "shield" : "sun"} metin={t(d.kepenk ? "onl.tz.kepenk.kapali" : "onl.tz.kepenk.acik")} renk={d.kepenk ? C.parchmentMuted : C.sage} />
+        <LekeOvguRozetleri leke={d.leke} ovgu={d.ovgu} t={t} />
       </View>
       {d.mallar.length ? <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 6 }}>
         {d.mallar.slice(0, 10).map((m) => <View key={m} accessible={false} style={{ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", borderWidth: 1,
