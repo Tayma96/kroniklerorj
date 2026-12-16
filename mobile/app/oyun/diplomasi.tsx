@@ -13,7 +13,7 @@ import { C, F } from "../../lib/theme";
 const body = { fontFamily: F.serif, fontSize: 15, lineHeight: 22, color: C.parchmentMuted, marginTop: 7 };
 const card = { backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 13, marginTop: 12 };
 function Action({ label, onPress, enabled = true, danger = false }: { label: string; onPress: () => void; enabled?: boolean; danger?: boolean }) {
-  return <Pressable accessibilityRole="button" accessibilityState={{ disabled: !enabled }} disabled={!enabled} onPress={onPress} style={{ minHeight: 48, justifyContent: "center", borderWidth: 1, borderColor: danger ? C.blood : C.goldDim, borderRadius: 5, padding: 11, marginTop: 9, opacity: enabled ? 1 : 0.45 }}>
+  return <Pressable accessibilityLabel={label} accessibilityRole="button" accessibilityState={{ disabled: !enabled }} disabled={!enabled} onPress={onPress} style={{ minHeight: 48, justifyContent: "center", borderWidth: 1, borderColor: danger ? C.blood : C.goldDim, borderRadius: 5, padding: 11, marginTop: 9, opacity: enabled ? 1 : 0.45 }}>
     <Text style={{ fontFamily: F.display, fontSize: 13, color: danger ? C.blood : C.gold }}>{label}</Text>
   </Pressable>;
 }
@@ -31,7 +31,7 @@ export default function Diplomasi() {
   const acted = state.diplomacy?.actionTurn === state.turn || p.crown_action_turn === state.turn || p.dead || inJail(p);
   const offers = state.diplomacy?.offers.filter(o => o.to === own && o.until > state.turn) || [];
   return <ScreenFresk style={{ paddingTop: insets.top }}>
-    <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 14 }}><BackLabel /></Pressable>
+    <Pressable accessibilityLabel={t("common.back")} accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 14 }}><BackLabel /></Pressable>
     <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: insets.bottom + 110 }}>
       <PageHeader kicker={t("scr.hanedan")} title={t("dp.title")} sub={t("dp.intro")} />
       {!available ? <Text style={body}>{t("dp.locked")}</Text> : <>
@@ -46,7 +46,7 @@ export default function Diplomasi() {
           </View>)}
         </View>}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 12 }}>
-          {targets.map(target => <Pressable key={target.id} accessibilityRole="button" accessibilityState={{ selected: target.id === id }} onPress={() => setSelected(target.id)} style={{ minHeight: 44, justifyContent: "center", padding: 10, borderWidth: 1, borderColor: target.id === id ? C.gold : C.border, borderRadius: 5, maxWidth: "100%" }}>
+          {targets.map(target => <Pressable key={target.id} accessibilityRole="button" accessibilityLabel={realm(target.id)} accessibilityState={{ selected: target.id === id }} onPress={() => setSelected(target.id)} style={{ minHeight: 44, justifyContent: "center", padding: 10, borderWidth: 1, borderColor: target.id === id ? C.gold : C.border, borderRadius: 5, maxWidth: "100%" }}>
             <Text style={{ fontFamily: F.display, fontSize: 13, color: target.id === id ? C.gold : C.parchment }}>{realm(target.id)}</Text>
           </Pressable>)}
         </View>
@@ -65,7 +65,7 @@ export default function Diplomasi() {
           </View>
           <View style={card}>
             <View style={{ gap: 6 }}>
-              {ACCORDS.map(k => <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: k === kind }} onPress={() => setKind(k)} style={{ minHeight: 44, padding: 10, justifyContent: "center", borderWidth: 1, borderColor: k === kind ? C.gold : C.border, borderRadius: 5 }}>
+              {ACCORDS.map(k => <Pressable accessibilityLabel={t("dp.kind." + k)} key={k} accessibilityRole="button" accessibilityState={{ selected: k === kind }} onPress={() => setKind(k)} style={{ minHeight: 44, padding: 10, justifyContent: "center", borderWidth: 1, borderColor: k === kind ? C.gold : C.border, borderRadius: 5 }}>
                 <Text style={{ fontFamily: F.display, fontSize: 13, color: k === kind ? C.gold : C.parchment }}>{t("dp.kind." + k)}</Text>
               </Pressable>)}
             </View>

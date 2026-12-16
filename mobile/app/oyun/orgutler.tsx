@@ -34,7 +34,7 @@ export default function Orgutler() {
   return (
     <ScreenFresk style={{ paddingTop: insets.top }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 }}>
-        <Pressable onPress={() => router.back()}><BackLabel /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()}><BackLabel /></Pressable>
         <View style={{ width: 40 }} />
         <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
           <GameIcon name="akce" size={12} color={C.gold} />
@@ -57,16 +57,16 @@ export default function Orgutler() {
             <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim, marginBottom: 6 }}>{t("fac.power").toUpperCase()}</Text>
             {canUseFactionPower(p) && p.faction_power_turn !== state.turn ? (
               <View style={{ flexDirection: "row", gap: 8 }}>
-                <Pressable onPress={() => { hap("success"); apply((s) => useFactionPower(s, "himaye")); }} style={{ flex: 1, paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.5)", backgroundColor: "rgba(201,168,76,0.12)", alignItems: "center" }}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t("fac.himaye")} onPress={() => { hap("success"); apply((s) => useFactionPower(s, "himaye")); }} style={{ flex: 1, paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.5)", backgroundColor: "rgba(201,168,76,0.12)", alignItems: "center" }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{t("fac.himaye")}</Text>
                   <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>−{FAC_POWER_COST} {t("fac.repute").toLowerCase()}</Text>
                 </Pressable>
-                <Pressable onPress={() => { hap("tap"); apply((s) => useFactionPower(s, "kese")); }} style={{ flex: 1, paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.5)", backgroundColor: "rgba(201,168,76,0.12)", alignItems: "center" }}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t("fac.kese")} onPress={() => { hap("tap"); apply((s) => useFactionPower(s, "kese")); }} style={{ flex: 1, paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.5)", backgroundColor: "rgba(201,168,76,0.12)", alignItems: "center" }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{t("fac.kese")}</Text>
                   <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>−{FAC_POWER_COST} {t("fac.repute").toLowerCase()}</Text>
                 </Pressable>
                 {p.health < 70 && (
-                  <Pressable onPress={() => { hap("tap"); apply((s) => useFactionPower(s, "sifa")); }} style={{ flex: 1, paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.5)", backgroundColor: "rgba(201,168,76,0.12)", alignItems: "center" }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("fac.sifa")} onPress={() => { hap("tap"); apply((s) => useFactionPower(s, "sifa")); }} style={{ flex: 1, paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.5)", backgroundColor: "rgba(201,168,76,0.12)", alignItems: "center" }}>
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{t("fac.sifa")}</Text>
                     <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>−{FAC_POWER_COST} {t("fac.repute").toLowerCase()}</Text>
                   </Pressable>
@@ -78,7 +78,7 @@ export default function Orgutler() {
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted }}>{applyParams(t("fac.powHint"), [FAC_POWER_COST])}</Text>
             )}
           </View>
-          <Pressable onPress={() => { hap("tap"); apply(leaveFaction); }} style={{ alignSelf: "flex-start", marginTop: 8 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("fac.leave")} onPress={() => { hap("tap"); apply(leaveFaction); }} style={{ alignSelf: "flex-start", marginTop: 8 }}>
             <Text style={{ fontFamily: F.display, fontSize: 13, color: C.blood, letterSpacing: 1 }}>{t("fac.leave")}</Text>
           </Pressable>
         </View>
@@ -93,7 +93,7 @@ export default function Orgutler() {
             </View>
           ))}
           {myWar && (() => { const fought = p.war_support_turn === state.turn; return (
-            <Pressable disabled={fought} onPress={() => { hap("advance"); apply(supportWar); }} style={{ marginTop: 6, alignSelf: "flex-start", paddingVertical: 8, paddingHorizontal: 16, borderRadius: 5, borderWidth: 1, borderColor: "rgba(168,52,52,0.55)", backgroundColor: "rgba(168,52,52,0.16)", opacity: fought ? 0.5 : 1 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={fought ? t("fac.frontDone") : t("fac.front")} accessibilityState={{ disabled: !!fought }} disabled={fought} onPress={() => { hap("advance"); apply(supportWar); }} style={{ marginTop: 6, alignSelf: "flex-start", paddingVertical: 8, paddingHorizontal: 16, borderRadius: 5, borderWidth: 1, borderColor: "rgba(168,52,52,0.55)", backgroundColor: "rgba(168,52,52,0.16)", opacity: fought ? 0.5 : 1 }}>
               <Text style={{ fontFamily: F.display, fontSize: 13, color: C.blood, letterSpacing: 1 }}>{fought ? t("fac.frontDone") : t("fac.front")}</Text>
             </Pressable>
           ); })()}
@@ -128,20 +128,20 @@ export default function Orgutler() {
                     <View style={{ width: `${fav}%`, height: 7, borderRadius: 4, backgroundColor: favCol }} />
                   </View>
                   <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
-                    <Pressable disabled={!canServeCourt(state)} onPress={() => { hap("success"); apply(serveCourt); }} style={{ flex: 1, paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: canServeCourt(state) ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: canServeCourt(state) ? "rgba(201,168,76,0.12)" : C.bg, alignItems: "center", opacity: canServeCourt(state) ? 1 : 0.55 }}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={cd > 0 ? t("court.serveWait").replace("%1", String(cd)) : t("court.serveBtn")} accessibilityState={{ disabled: !canServeCourt(state) }} disabled={!canServeCourt(state)} onPress={() => { hap("success"); apply(serveCourt); }} style={{ flex: 1, paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: canServeCourt(state) ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: canServeCourt(state) ? "rgba(201,168,76,0.12)" : C.bg, alignItems: "center", opacity: canServeCourt(state) ? 1 : 0.55 }}>
                       <Text style={{ fontFamily: F.display, fontSize: 13, color: canServeCourt(state) ? C.gold : C.parchmentMuted }}>{cd > 0 ? t("court.serveWait").replace("%1", String(cd)) : t("court.serveBtn")}</Text>
                     </Pressable>
-                    <Pressable disabled={!canCurryFavor(state)} onPress={() => { hap("tap"); apply(curryFavor); }} style={{ flex: 1, paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: canCurryFavor(state) ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: canCurryFavor(state) ? "rgba(201,168,76,0.12)" : C.bg, alignItems: "center", opacity: canCurryFavor(state) ? 1 : 0.55 }}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t("court.curryBtn")} accessibilityState={{ disabled: !!(!canCurryFavor(state)) }} disabled={!canCurryFavor(state)} onPress={() => { hap("tap"); apply(curryFavor); }} style={{ flex: 1, paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: canCurryFavor(state) ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: canCurryFavor(state) ? "rgba(201,168,76,0.12)" : C.bg, alignItems: "center", opacity: canCurryFavor(state) ? 1 : 0.55 }}>
                       <Text style={{ fontFamily: F.display, fontSize: 13, color: canCurryFavor(state) ? C.gold : C.parchmentMuted }}>{t("court.curryBtn")}</Text>
                       <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>−{COURT_FAVOR_GIFT_COST} ⚜</Text>
                     </Pressable>
                   </View>
-                  <Pressable onPress={() => { hap("tap"); apply(leaveCourt); }} style={{ alignSelf: "flex-start", marginTop: 8 }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("court.leaveBtn")} onPress={() => { hap("tap"); apply(leaveCourt); }} style={{ alignSelf: "flex-start", marginTop: 8 }}>
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: C.blood, letterSpacing: 1 }}>{t("court.leaveBtn")}</Text>
                   </Pressable>
                 </>
               ) : canEnterCourt(state) ? (
-                <Pressable onPress={() => { hap("success"); apply(enterCourt); }} style={{ paddingVertical: 11, borderRadius: 5, borderWidth: 1.5, borderColor: "rgba(201,168,76,0.6)", backgroundColor: "rgba(201,168,76,0.14)", alignItems: "center" }}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t("court.enterBtn")} onPress={() => { hap("success"); apply(enterCourt); }} style={{ paddingVertical: 11, borderRadius: 5, borderWidth: 1.5, borderColor: "rgba(201,168,76,0.6)", backgroundColor: "rgba(201,168,76,0.14)", alignItems: "center" }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.gold }}>{t("court.enterBtn")}</Text>
                 </Pressable>
               ) : (
@@ -224,7 +224,7 @@ export default function Orgutler() {
               })()}
 
               <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
-                <Pressable disabled={!canAct || taskDone} onPress={() => { hap("tap"); apply((s) => doFactionTask(s, f.id)); }} style={{ flex: 1, paddingVertical: 10, borderRadius: 5, borderWidth: 1, borderColor: C.borderHi, backgroundColor: C.bg, alignItems: "center", opacity: taskDone ? 0.5 : 1 }}>
+                <Pressable accessibilityRole="button" accessibilityLabel={taskDone ? t("fac.taskDone") : t("fac."+f.id+".tl")} accessibilityState={{ disabled: !canAct || !!taskDone }} disabled={!canAct || taskDone} onPress={() => { hap("tap"); apply((s) => doFactionTask(s, f.id)); }} style={{ flex: 1, paddingVertical: 10, borderRadius: 5, borderWidth: 1, borderColor: C.borderHi, backgroundColor: C.bg, alignItems: "center", opacity: taskDone ? 0.5 : 1 }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: (canAct && !taskDone) ? C.parchment : C.parchmentMuted }}>{taskDone ? t("fac.taskDone") : t("fac."+f.id+".tl").toUpperCase()}</Text>
                   <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.goldDim, marginTop: 2 }}>+{f.task.reward}⚜ · +{f.task.standing} {t("fac.repute").toLowerCase()}</Text>
                 </Pressable>
@@ -233,7 +233,7 @@ export default function Orgutler() {
                     <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.blood, letterSpacing: 0.5 }}>{applyParams(t("fac.banLeft"), [banLeft])}</Text>
                   </View>
                 ) : !isMember && (
-                  <Pressable disabled={!canJoin || !canAct} onPress={() => { hap("success"); apply((s) => joinFaction(s, f.id)); }} style={{ paddingVertical: 10, paddingHorizontal: 16, borderRadius: 5, borderWidth: 1, borderColor: canJoin ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: canJoin ? "rgba(201,168,76,0.12)" : C.bg, alignItems: "center", justifyContent: "center" }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("misc.join")} accessibilityState={{ disabled: !!(!canJoin || !canAct) }} disabled={!canJoin || !canAct} onPress={() => { hap("success"); apply((s) => joinFaction(s, f.id)); }} style={{ paddingVertical: 10, paddingHorizontal: 16, borderRadius: 5, borderWidth: 1, borderColor: canJoin ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: canJoin ? "rgba(201,168,76,0.12)" : C.bg, alignItems: "center", justifyContent: "center" }}>
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: canJoin ? C.gold : C.parchmentMuted, letterSpacing: 1 }}>{t("misc.join")}</Text>
                   </Pressable>
                 )}

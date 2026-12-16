@@ -19,7 +19,7 @@ const BASE_HEIR_STATS = { strength: 1, intelligence: 1, charisma: 1, stamina: 2 
 export default function Nesil() {
   const insets = useSafeAreaInsets(); const router = useRouter();
   const { state, apply, varisleDevam } = useGame();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [heir, setHeir] = useState<string | null>(null);
   const [will, setWill] = useState<string>(state?.player.will_pref || "esit"); // hanedanda önceden seçilen vasiyet burada varsayılan olur
   const [lw, setLw] = useState<string>("helalles"); // son söz — devir anında bir kez seçilir, vârise temalı iz bırakır
@@ -31,7 +31,7 @@ export default function Nesil() {
   return (
     <ScreenFresk style={{ paddingTop: insets.top }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 }}>
-        <Pressable onPress={() => router.back()}><BackLabel /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()}><BackLabel /></Pressable>
         <View style={{ width: 40 }} />
         <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{p.money} ⚜</Text>
       </View>
@@ -77,14 +77,14 @@ export default function Nesil() {
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginBottom: 8 }}>{applyParams(t("nes.tapu"), [gecen.length, p.properties.length, (net >= 0 ? "+" : "") + net])}</Text>
             ); })()}
             {WILL_STYLES.map((w) => (
-              <Pressable key={w.id} onPress={() => setWill(w.id)} style={{ padding: 12, borderRadius: 5, borderWidth: 1, marginBottom: 7, borderColor: will === w.id ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: will === w.id ? "rgba(201,168,76,0.12)" : C.card }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t("will." + w.id + ".l")} accessibilityState={{ selected: will === w.id }} key={w.id} onPress={() => setWill(w.id)} style={{ padding: 12, borderRadius: 5, borderWidth: 1, marginBottom: 7, borderColor: will === w.id ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: will === w.id ? "rgba(201,168,76,0.12)" : C.card }}>
                 <Text style={{ fontFamily: F.display, fontSize: 13, color: will === w.id ? C.gold : C.parchment }}>{t("will." + w.id + ".l")}</Text>
                 <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, marginTop: 2 }}>{t("will." + w.id + ".d")}</Text>
               </Pressable>
             ))}
             <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginTop: 12, marginBottom: 8 }}>{t("nes.lastWords")}</Text>
             {LAST_WORDS.map((w) => (
-              <Pressable key={w.id} onPress={() => setLw(w.id)} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 5, borderWidth: 1, marginBottom: 7, borderColor: lw === w.id ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: lw === w.id ? "rgba(201,168,76,0.12)" : C.card }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t("lw." + w.id + ".l")} accessibilityState={{ selected: lw === w.id }} key={w.id} onPress={() => setLw(w.id)} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 5, borderWidth: 1, marginBottom: 7, borderColor: lw === w.id ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: lw === w.id ? "rgba(201,168,76,0.12)" : C.card }}>
                 <GameIcon name={w.icon} size={16} color={lw === w.id ? C.gold : C.parchmentDim} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: lw === w.id ? C.gold : C.parchment }}>{t("lw." + w.id + ".l")}</Text>
@@ -110,7 +110,7 @@ export default function Nesil() {
                 {[25, 100].map((amt) => {
                   const can = p.money >= amt && !p.dead && livingChildren.length > 0;
                   return (
-                    <Pressable key={amt} disabled={!can} onPress={() => { hap("tap"); apply((s) => addDowry(s, amt)); }} style={{ paddingVertical: 7, paddingHorizontal: 14, borderRadius: 5, borderWidth: 1, borderColor: can ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: can ? "rgba(201,168,76,0.1)" : "transparent", opacity: can ? 1 : 0.4 }}>
+                    <Pressable key={amt} accessibilityRole="button" accessibilityLabel={applyParams(t("dice.btn"), [amt], lang)} accessibilityState={{ disabled: !can }} disabled={!can} onPress={() => { hap("tap"); apply((s) => addDowry(s, amt)); }} style={{ paddingVertical: 7, paddingHorizontal: 14, borderRadius: 5, borderWidth: 1, borderColor: can ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: can ? "rgba(201,168,76,0.1)" : "transparent", opacity: can ? 1 : 0.4 }}>
                       <Text style={{ fontFamily: F.display, fontSize: 13, color: can ? C.gold : C.parchmentMuted }}>+{amt} ⚜</Text>
                     </Pressable>
                   );
@@ -124,7 +124,7 @@ export default function Nesil() {
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 }}>
                     <Text style={{ flex: 1, fontFamily: F.display, fontSize: 14, color: C.gold }}>{c}{state.succession?.favored === c ? " ❧" : ""}</Text>
                     {p.age >= 35 && livingChildren.length >= 2 && state.succession?.favored !== c && (
-                      <Pressable onPress={() => { hap("tap"); apply((s) => favorChild(s, c)); }} style={{ paddingVertical: 5, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.5)" }}>
+                      <Pressable accessibilityRole="button" accessibilityLabel={t("succ.favorBtn")} onPress={() => { hap("tap"); apply((s) => favorChild(s, c)); }} style={{ paddingVertical: 5, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.5)" }}>
                         <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{t("succ.favorBtn")}</Text>
                       </Pressable>
                     )}
@@ -134,7 +134,7 @@ export default function Nesil() {
                     const done = invs.includes(inv.id);
                     const afford = p.money >= inv.cost;
                     return (
-                      <Pressable key={inv.id} disabled={done || !afford} onPress={() => { hap("tap"); apply((s) => investInChild(s, c, inv.id)); }} style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: C.border, opacity: done ? 0.6 : afford ? 1 : 0.5 }}>
+                      <Pressable accessibilityRole="button" accessibilityLabel={t("inv." + inv.id + ".l")} accessibilityState={{ disabled: !!(done || !afford) }} key={inv.id} disabled={done || !afford} onPress={() => { hap("tap"); apply((s) => investInChild(s, c, inv.id)); }} style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: C.border, opacity: done ? 0.6 : afford ? 1 : 0.5 }}>
                         <GameIcon name={inv.icon} size={15} color={done ? C.gold : C.goldDim} />
                         <View style={{ flex: 1 }}>
                           <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchment }}>{t("inv." + inv.id + ".l")}</Text>
@@ -152,7 +152,7 @@ export default function Nesil() {
                       const on = p.child_edu?.[c]?.track === tr.id;
                       const afford = p.money >= tr.weekly;
                       return (
-                        <Pressable key={tr.id} disabled={!on && !afford} onPress={() => { hap("tap"); apply((s) => setChildEducation(s, c, on ? null : tr.id)); }} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 7, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: on ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: on ? "rgba(201,168,76,0.12)" : C.card, opacity: !on && !afford ? 0.5 : 1 }}>
+                        <Pressable accessibilityRole="button" accessibilityLabel={t("edu.track." + tr.id)} accessibilityState={{ disabled: !!(!on && !afford), selected: !!on }} key={tr.id} disabled={!on && !afford} onPress={() => { hap("tap"); apply((s) => setChildEducation(s, c, on ? null : tr.id)); }} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 7, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: on ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: on ? "rgba(201,168,76,0.12)" : C.card, opacity: !on && !afford ? 0.5 : 1 }}>
                           <GameIcon name={tr.icon} size={13} color={on ? C.gold : C.goldDim} />
                           <Text style={{ fontFamily: F.display, fontSize: 13, color: on ? C.gold : C.parchment }}>{t("edu.track." + tr.id)}</Text>
                           <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>{t("edu.cost").replace("%1", String(tr.weekly))}</Text>

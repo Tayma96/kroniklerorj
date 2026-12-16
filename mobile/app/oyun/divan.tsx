@@ -45,7 +45,7 @@ export default function Divan() {
   return (
     <ScreenFresk style={{ paddingTop: insets.top }}>
       <View style={{ paddingHorizontal: 14, paddingVertical: 12 }}>
-        <Pressable onPress={() => router.back()}><BackLabel /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()}><BackLabel /></Pressable>
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: insets.bottom + 90 }}>
         <DivanOyunPanel />
@@ -57,7 +57,7 @@ export default function Divan() {
             {DIVAN_YOLLAR.map((y) => {
               const sec = hukum === y;
               return (
-                <Pressable key={y} disabled={hukum != null} onPress={() => hukmet(y)}
+                <Pressable key={y} accessibilityRole="button" accessibilityLabel={`${yolAdi(y)}. ${t("divan." + id + ".c" + y)}`} accessibilityState={{ disabled: hukum != null, selected: !!sec }} disabled={hukum != null} onPress={() => hukmet(y)}
                   style={{ borderWidth: 1, borderColor: sec ? YOL_RENK[y] : C.border, borderRadius: 5, padding: 10, backgroundColor: sec ? "rgba(201,168,76,0.10)" : "transparent", opacity: hukum != null && !sec ? 0.75 : 1 }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: YOL_RENK[y] }}>{yolAdi(y).toLocaleUpperCase(lang)}</Text>
                   <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, marginTop: 2 }}>{t("divan." + id + ".c" + y)}</Text>
@@ -76,10 +76,10 @@ export default function Divan() {
               <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim }}>{t("divan.oy")}</Text>
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, textAlign: "center", marginTop: 4 }}>{applyParams(t("divan.sen"), [yolAdi(hukum)])}</Text>
               <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, textAlign: "center", marginTop: 2 }}>{applyParams(t("divan.ayni"), [yuzdeL(yuzde[hukum], lang)])}</Text>
-              <Pressable onPress={paylas} style={{ marginTop: 10, paddingVertical: 8, paddingHorizontal: 18, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.5)", backgroundColor: "rgba(201,168,76,0.10)" }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t("divan.share")} onPress={paylas} style={{ marginTop: 10, paddingVertical: 8, paddingHorizontal: 18, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.5)", backgroundColor: "rgba(201,168,76,0.10)" }}>
                 <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.gold }}>{t("divan.share")}</Text>
               </Pressable>
-              <Pressable onPress={paylasMetin} hitSlop={8} style={{ marginTop: 6 }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t("paylas.metin")} onPress={paylasMetin} hitSlop={8} style={{ marginTop: 6 }}>
                 <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted }}>{t("paylas.metin")}</Text>
               </Pressable>
             </View>
@@ -101,7 +101,7 @@ export default function Divan() {
             {[bugun, ...arsiv].map((n) => {
               const h = kayit.k[String(n)];
               return (
-                <Pressable key={n} onPress={() => setNo(n)} style={{ flexDirection: "row", paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border, opacity: n === no ? 1 : 0.85 }}>
+                <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n}. ${t("divan." + divanDavasi(n) + ".t")}`} accessibilityState={{ selected: n === no }} onPress={() => setNo(n)} style={{ flexDirection: "row", paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border, opacity: n === no ? 1 : 0.85 }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: n === no ? C.gold : C.goldDim, width: 52 }}>No. {n}</Text>
                   <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 15, color: C.parchment }}>{t("divan." + divanDavasi(n) + ".t")}</Text>
                   <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: h != null ? YOL_RENK[h] : C.parchmentMuted }}>{h != null ? yolAdi(h) : t("divan.bekliyor")}</Text>

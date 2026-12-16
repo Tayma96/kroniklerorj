@@ -180,7 +180,7 @@ export default function Savas() {
                   ))}
                 </View>
               )}
-              <Pressable onPress={yzBitir} style={{ marginTop: 16, minHeight: 48, justifyContent: "center", borderRadius: 5, borderWidth: 1.5, borderColor: yzC.kavga ? "rgba(168,52,52,0.7)" : "rgba(201,168,76,0.55)", backgroundColor: yzC.kavga ? "rgba(168,52,52,0.2)" : C.gold, alignItems: "center" }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={yzC.kavga ? t("yz.kavgaya") : t("yz.devam")} onPress={yzBitir} style={{ marginTop: 16, minHeight: 48, justifyContent: "center", borderRadius: 5, borderWidth: 1.5, borderColor: yzC.kavga ? "rgba(168,52,52,0.7)" : "rgba(201,168,76,0.55)", backgroundColor: yzC.kavga ? "rgba(168,52,52,0.2)" : C.gold, alignItems: "center" }}>
                 <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: yzC.kavga ? C.blood : C.inkOnGold }}>{yzC.kavga ? t("yz.kavgaya") : t("yz.devam")}</Text>
               </Pressable>
             </View>
@@ -229,7 +229,7 @@ export default function Savas() {
         </ScrollView>
         <View style={{ padding: 16, borderTopWidth: 1, borderTopColor: C.border, paddingBottom: 34 }}>
           {bs.over ? (
-            <Pressable onPress={finish} style={{ paddingVertical: 15, borderRadius: 5, borderWidth: 1.5, borderColor: "rgba(201,168,76,0.55)", backgroundColor: C.gold, alignItems: "center" }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={bs.won ? t("cb.claim") : t("cb.retreat")} onPress={finish} style={{ paddingVertical: 15, borderRadius: 5, borderWidth: 1.5, borderColor: "rgba(201,168,76,0.55)", backgroundColor: C.gold, alignItems: "center" }}>
               <Text style={{ fontFamily: F.display, fontSize: 13, color: C.inkOnGold, letterSpacing: 1.5 }}>{bs.won ? t("cb.claim") : t("cb.retreat")}</Text>
             </Pressable>
           ) : (
@@ -240,7 +240,7 @@ export default function Savas() {
                 {STANCES.map((s) => {
                   const on = stance === s.id;
                   return (
-                    <Pressable key={s.id} onPress={() => { hap("tap"); setStance(s.id); }} style={{ flex: 1, minHeight: 44, justifyContent: "center", alignItems: "center", paddingVertical: 7, borderRadius: 5, borderWidth: 1, borderColor: on ? "rgba(201,168,76,0.7)" : C.border, backgroundColor: on ? "rgba(201,168,76,0.15)" : C.bg }}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t("cb.stance." + s.id)} accessibilityState={{ selected: on }} key={s.id} onPress={() => { hap("tap"); setStance(s.id); }} style={{ flex: 1, minHeight: 44, justifyContent: "center", alignItems: "center", paddingVertical: 7, borderRadius: 5, borderWidth: 1, borderColor: on ? "rgba(201,168,76,0.7)" : C.border, backgroundColor: on ? "rgba(201,168,76,0.15)" : C.bg }}>
                       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: F.display, fontSize: 13, color: on ? C.gold : C.parchmentMuted }}>{t("cb.stance." + s.id)}</Text>
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 }}>
                         <GameIcon name="crossed-swords" size={8} color={C.parchmentDim} />
@@ -254,7 +254,7 @@ export default function Savas() {
               </View>
               <View style={{ flexDirection: "row", gap: 8 }}>
                 {MOVES.map((m) => (
-                  <Pressable key={m.id} disabled={m.id === "toparlan" && (bs.breath ?? 100) >= (bs.breathMax ?? 100)} onPress={() => play(m.id)} style={{ opacity: m.id === "toparlan" && (bs.breath ?? 100) >= (bs.breathMax ?? 100) ? 0.45 : 1, flex: 1, alignItems: "center", paddingVertical: 12, borderRadius: 5, borderWidth: 1, borderColor: C.borderHi, backgroundColor: C.card }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("cb." + m.id)} accessibilityState={{ disabled: !!(m.id === "toparlan" && (bs.breath ?? 100) >= (bs.breathMax ?? 100)) }} key={m.id} disabled={m.id === "toparlan" && (bs.breath ?? 100) >= (bs.breathMax ?? 100)} onPress={() => play(m.id)} style={{ opacity: m.id === "toparlan" && (bs.breath ?? 100) >= (bs.breathMax ?? 100) ? 0.45 : 1, flex: 1, alignItems: "center", paddingVertical: 12, borderRadius: 5, borderWidth: 1, borderColor: C.borderHi, backgroundColor: C.card }}>
                     <GameIcon name={m.icon} size={20} color={C.gold} />
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchment, marginTop: 5 }}>{t("cb." + m.id)}</Text>
                     {/* Nefes bedeli: ikon + sayı (her dilde dar ekrana sığar); tam metin erişilebilirlik etiketinde */}
@@ -277,7 +277,7 @@ export default function Savas() {
     <ScreenFresk style={{ paddingTop: insets.top }}>
 
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 }}>
-        <Pressable onPress={() => router.back()}><BackLabel /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()}><BackLabel /></Pressable>
         <View style={{ width: 40 }} />
         <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
           {weaponClass(p) ? <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: C.ember, textTransform: "uppercase" }}>{t("wc." + weaponClass(p))}</Text> : null}
@@ -289,7 +289,7 @@ export default function Savas() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 80 }}>
         <PageHeader kicker={t("scr.savas")} title={t("scr.savas")} />
         <ArmyFront />
-      <Pressable onPress={() => router.push("/oyun/meslek")} style={{ paddingHorizontal: 16, paddingVertical: 12, minHeight: 44 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("war.soldier")} onPress={() => router.push("/oyun/meslek")} style={{ paddingHorizontal: 16, paddingVertical: 12, minHeight: 44 }}>
         <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, lineHeight: 22 }}>{t("war.soldier")}</Text>
       </Pressable>
       <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, paddingHorizontal: 16, marginBottom: 10 }}>
@@ -329,13 +329,13 @@ export default function Savas() {
               if (kanli) return (
                 <View style={{ marginTop: 10 }}>
                   <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-                    <Pressable disabled={!canFight} onPress={beginNemesis} style={{ paddingVertical: 8, paddingHorizontal: 18, borderRadius: 5, borderWidth: 1, borderColor: "rgba(200,60,60,0.7)", backgroundColor: "rgba(200,60,60,0.2)", opacity: canFight ? 1 : 0.4 }}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t("cb.settle")} accessibilityState={{ disabled: !!(!canFight) }} disabled={!canFight} onPress={beginNemesis} style={{ paddingVertical: 8, paddingHorizontal: 18, borderRadius: 5, borderWidth: 1, borderColor: "rgba(200,60,60,0.7)", backgroundColor: "rgba(200,60,60,0.2)", opacity: canFight ? 1 : 0.4 }}>
                       <Text style={{ fontFamily: F.display, fontSize: 13, color: C.blood, letterSpacing: 1 }}>{t("cb.settle")}</Text>
                     </Pressable>
-                    <Pressable disabled={!canPeace} onPress={() => { hap("tap"); apply((s) => diyetOde(s)); }} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 5, borderWidth: 1, borderColor: canPeace ? "rgba(127,166,106,0.6)" : C.border, backgroundColor: canPeace ? "rgba(127,166,106,0.12)" : "transparent", opacity: canPeace ? 1 : 0.4 }}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={applyParams(t("cb.diyet"), [pcost])} accessibilityState={{ disabled: !!(!canPeace) }} disabled={!canPeace} onPress={() => { hap("tap"); apply((s) => diyetOde(s)); }} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 5, borderWidth: 1, borderColor: canPeace ? "rgba(127,166,106,0.6)" : C.border, backgroundColor: canPeace ? "rgba(127,166,106,0.12)" : "transparent", opacity: canPeace ? 1 : 0.4 }}>
                       <Text style={{ fontFamily: F.display, fontSize: 13, color: canPeace ? C.sage : C.parchmentMuted, letterSpacing: 1 }}>{applyParams(t("cb.diyet"), [pcost])}</Text>
                     </Pressable>
-                    <Pressable onPress={() => setDiyetAcik(!diyetAcik)} hitSlop={8} style={{ alignSelf: "center", paddingVertical: 3, paddingHorizontal: 8, borderRadius: 5, borderWidth: 1, borderColor: (diyetAcik ? C.gold : C.goldDim) + "88", backgroundColor: diyetAcik ? "rgba(201,168,76,0.14)" : "transparent" }}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`${t("sans.title")}: ${yuzdeL(ds!.yuzde, lang)}`} accessibilityState={{ expanded: diyetAcik }} onPress={() => setDiyetAcik(!diyetAcik)} hitSlop={8} style={{ alignSelf: "center", paddingVertical: 3, paddingHorizontal: 8, borderRadius: 5, borderWidth: 1, borderColor: (diyetAcik ? C.gold : C.goldDim) + "88", backgroundColor: diyetAcik ? "rgba(201,168,76,0.14)" : "transparent" }}>
                       <Text style={{ fontFamily: F.display, fontSize: 13, color: ds!.yuzde >= 60 ? C.sage : ds!.yuzde <= 25 ? C.blood : C.gold }}>{yuzdeL(ds!.yuzde, lang)}</Text>
                     </Pressable>
                   </View>
@@ -346,10 +346,10 @@ export default function Savas() {
               );
               return (
                 <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
-                  <Pressable disabled={!canFight} onPress={beginNemesis} style={{ paddingVertical: 8, paddingHorizontal: 18, borderRadius: 5, borderWidth: 1, borderColor: "rgba(200,60,60,0.7)", backgroundColor: "rgba(200,60,60,0.2)", opacity: canFight ? 1 : 0.4 }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("cb.settle")} accessibilityState={{ disabled: !!(!canFight) }} disabled={!canFight} onPress={beginNemesis} style={{ paddingVertical: 8, paddingHorizontal: 18, borderRadius: 5, borderWidth: 1, borderColor: "rgba(200,60,60,0.7)", backgroundColor: "rgba(200,60,60,0.2)", opacity: canFight ? 1 : 0.4 }}>
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: C.blood, letterSpacing: 1 }}>{t("cb.settle")}</Text>
                   </Pressable>
-                  <Pressable disabled={!canPeace} onPress={() => { hap("tap"); apply((s) => reconcileNemesis(s)); }} style={{ paddingVertical: 8, paddingHorizontal: 18, borderRadius: 5, borderWidth: 1, borderColor: canPeace ? "rgba(127,166,106,0.6)" : C.border, backgroundColor: canPeace ? "rgba(127,166,106,0.12)" : "transparent", opacity: canPeace ? 1 : 0.4 }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={applyParams(t("cb.peaceOffer"), [pcost])} accessibilityState={{ disabled: !!(!canPeace) }} disabled={!canPeace} onPress={() => { hap("tap"); apply((s) => reconcileNemesis(s)); }} style={{ paddingVertical: 8, paddingHorizontal: 18, borderRadius: 5, borderWidth: 1, borderColor: canPeace ? "rgba(127,166,106,0.6)" : C.border, backgroundColor: canPeace ? "rgba(127,166,106,0.12)" : "transparent", opacity: canPeace ? 1 : 0.4 }}>
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: canPeace ? C.sage : C.parchmentMuted, letterSpacing: 1 }}>{applyParams(t("cb.peaceOffer"), [pcost])}</Text>
                   </Pressable>
                 </View>
@@ -385,7 +385,7 @@ export default function Savas() {
             <View style={{ backgroundColor: "rgba(224,188,90,0.05)", borderWidth: 1, borderColor: "rgba(224,188,90,0.3)", borderRadius: 5, padding: 13, marginBottom: 12 }}>
               <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim }}>{t("cb.trainTitle").toUpperCase()}</Text>
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 3 }}>{t("cb.trainDesc")}</Text>
-              <Pressable disabled={!canTrain} onPress={() => { hap("tap"); apply((s) => trainCombat(s)); }} style={{ alignSelf: "flex-start", marginTop: 9, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 5, borderWidth: 1, borderColor: canTrain ? "rgba(224,188,90,0.5)" : C.border, backgroundColor: canTrain ? "rgba(224,188,90,0.12)" : "transparent", opacity: canTrain ? 1 : 0.4 }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={applyParams(t("cb.train"), [tcost])} accessibilityState={{ disabled: !!(!canTrain) }} disabled={!canTrain} onPress={() => { hap("tap"); apply((s) => trainCombat(s)); }} style={{ alignSelf: "flex-start", marginTop: 9, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 5, borderWidth: 1, borderColor: canTrain ? "rgba(224,188,90,0.5)" : C.border, backgroundColor: canTrain ? "rgba(224,188,90,0.12)" : "transparent", opacity: canTrain ? 1 : 0.4 }}>
                 <Text style={{ fontFamily: F.display, fontSize: 13, color: canTrain ? C.gold : C.parchmentMuted }}>{applyParams(t("cb.train"), [tcost])}</Text>
               </Pressable>
             </View>
@@ -402,11 +402,11 @@ export default function Savas() {
               <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, marginTop: 4 }}>{applyParams(t("ret.status"), [n, RETINUE_MAX])}{n > 0 ? " · " + applyParams(t("ret.wage"), [wage]) : ""}</Text>
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 2 }}>{t("ret.desc")}</Text>
               <View style={{ flexDirection: "row", gap: 8, marginTop: 9 }}>
-                <Pressable disabled={!canHire} onPress={() => { hap("tap"); apply((s) => hireGuard(s)); }} style={{ flex: 1, paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: canHire ? "rgba(127,166,106,0.5)" : C.border, alignItems: "center", opacity: canHire ? 1 : 0.4 }}>
+                <Pressable accessibilityRole="button" accessibilityLabel={applyParams(t("ret.hire"), [hcost])} accessibilityState={{ disabled: !!(!canHire) }} disabled={!canHire} onPress={() => { hap("tap"); apply((s) => hireGuard(s)); }} style={{ flex: 1, paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: canHire ? "rgba(127,166,106,0.5)" : C.border, alignItems: "center", opacity: canHire ? 1 : 0.4 }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: canHire ? C.sage : C.parchmentMuted }}>{applyParams(t("ret.hire"), [hcost])}</Text>
                 </Pressable>
                 {n > 0 && (
-                  <Pressable onPress={() => { hap("tap"); apply((s) => dismissGuards(s)); }} style={{ flex: 1, paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: C.border, alignItems: "center" }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("ret.dismiss")} onPress={() => { hap("tap"); apply((s) => dismissGuards(s)); }} style={{ flex: 1, paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: C.border, alignItems: "center" }}>
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchmentMuted }}>{t("ret.dismiss")}</Text>
                   </Pressable>
                 )}
@@ -437,7 +437,7 @@ export default function Savas() {
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 5, lineHeight: 22 }}>{gt("enc." + e.id + ".d", e.desc)}</Text>
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 10 }}>
                 <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.goldDim }}>{t("cb.reward")} +{Math.round(e.reward * inflationFactor(state))}⚜ · {t("cb.fame")} +{e.fame}</Text>
-                <Pressable disabled={!canFight} onPress={() => begin(e.id)} style={{ paddingVertical: 8, paddingHorizontal: 16, borderRadius: 5, borderWidth: 1, borderColor: "rgba(168,52,52,0.55)", backgroundColor: canFight ? "rgba(168,52,52,0.14)" : C.card }}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t("cb.fight")} accessibilityState={{ disabled: !!(!canFight) }} disabled={!canFight} onPress={() => begin(e.id)} style={{ paddingVertical: 8, paddingHorizontal: 16, borderRadius: 5, borderWidth: 1, borderColor: "rgba(168,52,52,0.55)", backgroundColor: canFight ? "rgba(168,52,52,0.14)" : C.card }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: canFight ? C.blood : C.parchmentMuted, letterSpacing: 1 }}>{t("cb.fight")}</Text>
                 </Pressable>
               </View>

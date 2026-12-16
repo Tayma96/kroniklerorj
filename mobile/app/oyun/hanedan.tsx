@@ -72,7 +72,7 @@ export default function Hanedan() {
   return (
     <ScreenFresk style={{ paddingTop: insets.top }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12 }}>
-        <Pressable onPress={() => router.back()}><BackLabel /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()}><BackLabel /></Pressable>
         <Text style={{ fontFamily: F.display, fontSize: 15, color: C.parchment, letterSpacing: 1 }}>{t("scr.hanedan")}</Text>
         <View style={{ width: 44 }} />
       </View>
@@ -124,7 +124,7 @@ export default function Hanedan() {
               <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><GameIcon name="family" size={12} color={C.goldDim} /><Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentDim }}>{p.grandchildren!.length}</Text></View>
             )}
           </View>
-          <Pressable onPress={() => { hap("tap"); router.push("/oyun/nesil"); }} style={{ marginTop: 10 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.manageHeirs")} onPress={() => { hap("tap"); router.push("/oyun/nesil"); }} style={{ marginTop: 10 }}>
             <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: C.gold }}>{t("dyn.manageHeirs")} ›</Text>
           </Pressable>
         </View>
@@ -154,7 +154,7 @@ export default function Hanedan() {
         {WILL_STYLES.map((w) => {
           const sel = (p.will_pref || "esit") === w.id;
           return (
-            <Pressable key={w.id} onPress={() => setWill(w.id)} style={{ padding: 12, borderRadius: 5, borderWidth: 1, marginBottom: 7, borderColor: sel ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: sel ? "rgba(201,168,76,0.12)" : C.card }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("will." + w.id + ".l")} accessibilityState={{ selected: sel }} key={w.id} onPress={() => setWill(w.id)} style={{ padding: 12, borderRadius: 5, borderWidth: 1, marginBottom: 7, borderColor: sel ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: sel ? "rgba(201,168,76,0.12)" : C.card }}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                 <Text style={{ fontFamily: F.display, fontSize: 13, color: sel ? C.gold : C.parchment }}>{t("will." + w.id + ".l")}</Text>
                 {sel && <Text style={{ color: C.gold, fontSize: 13 }}>✓</Text>}
@@ -216,10 +216,10 @@ export default function Hanedan() {
                     <View style={{ width: `${str}%`, height: "100%", backgroundColor: C.blood }} />
                   </View>
                   <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
-                    <Pressable disabled={acted || p.money < PRETENDER_SUPPRESS_COST} onPress={() => { hap("advance"); apply((x) => suppressPretender(x)); }} style={{ flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(200,64,64,0.6)", backgroundColor: "rgba(200,64,64,0.14)", opacity: (acted || p.money < PRETENDER_SUPPRESS_COST) ? 0.45 : 1 }}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.pret.suppress")} accessibilityState={{ disabled: !!(acted || p.money < PRETENDER_SUPPRESS_COST) }} disabled={acted || p.money < PRETENDER_SUPPRESS_COST} onPress={() => { hap("advance"); apply((x) => suppressPretender(x)); }} style={{ flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(200,64,64,0.6)", backgroundColor: "rgba(200,64,64,0.14)", opacity: (acted || p.money < PRETENDER_SUPPRESS_COST) ? 0.45 : 1 }}>
                       <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: C.blood }}>{t("dyn.pret.suppress")} · {PRETENDER_SUPPRESS_COST}⚜</Text>
                     </Pressable>
-                    <Pressable disabled={acted || p.money < PRETENDER_RECONCILE_COST} onPress={() => { hap("success"); apply((x) => reconcilePretender(x)); }} style={{ flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.55)", backgroundColor: "rgba(201,168,76,0.12)", opacity: (acted || p.money < PRETENDER_RECONCILE_COST) ? 0.45 : 1 }}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.pret.reconcile")} accessibilityState={{ disabled: !!(acted || p.money < PRETENDER_RECONCILE_COST) }} disabled={acted || p.money < PRETENDER_RECONCILE_COST} onPress={() => { hap("success"); apply((x) => reconcilePretender(x)); }} style={{ flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.55)", backgroundColor: "rgba(201,168,76,0.12)", opacity: (acted || p.money < PRETENDER_RECONCILE_COST) ? 0.45 : 1 }}>
                       <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: C.gold }}>{t("dyn.pret.reconcile")} · {PRETENDER_RECONCILE_COST}⚜</Text>
                     </Pressable>
                   </View>
@@ -241,7 +241,7 @@ export default function Hanedan() {
               </View>
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.ember, lineHeight: 22, marginTop: 9 }}>{"\u26A0\uFE0E "}{t("thr.risk")}</Text>
               {claimable && <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold, marginTop: 8 }}>{t("thr.odds")}: {yuzdeL(Math.round(throneOdds(state) * 100), lang)} · {t("thr.cost")} {THRONE_COST} ⚜</Text>}
-              <Pressable onPress={doClaim} disabled={!claimable} style={{ marginTop: 10, paddingVertical: 13, borderRadius: 5, alignItems: "center", borderWidth: 1.5, borderColor: claimable ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: claimable ? C.gold : C.bg }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={claimable ? t("thr.claim") : t("thr.need")} accessibilityState={{ disabled: !claimable }} onPress={doClaim} disabled={!claimable} style={{ marginTop: 10, paddingVertical: 13, borderRadius: 5, alignItems: "center", borderWidth: 1.5, borderColor: claimable ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: claimable ? C.gold : C.bg }}>
                 <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: claimable ? C.inkOnGold : C.parchmentMuted }}>{claimable ? t("thr.claim") : t("thr.need")}</Text>
               </Pressable>
             </>
@@ -279,7 +279,7 @@ export default function Hanedan() {
                 <View style={{ flexDirection: "row", gap: 6 }}>
                   {CROWN_POLICIES.map((policy) => {
                     const selected = crownPolicyOf(p).id === policy.id;
-                    return <Pressable key={policy.id} disabled={selected || p.crown_action_turn === state.turn} onPress={() => apply((x) => setCrownPolicy(x, policy.id))} style={{ flex: 1, minHeight: 44, justifyContent: "center", alignItems: "center", padding: 7, borderWidth: 1, borderColor: selected ? C.gold : C.border, borderRadius: 5 }}>
+                    return <Pressable accessibilityRole="button" accessibilityLabel={t("war.policy." + policy.id)} accessibilityState={{ disabled: !!(selected || p.crown_action_turn === state.turn), selected }} key={policy.id} disabled={selected || p.crown_action_turn === state.turn} onPress={() => apply((x) => setCrownPolicy(x, policy.id))} style={{ flex: 1, minHeight: 44, justifyContent: "center", alignItems: "center", padding: 7, borderWidth: 1, borderColor: selected ? C.gold : C.border, borderRadius: 5 }}>
                       <Text style={{ fontFamily: F.display, fontSize: 13, color: selected ? C.gold : C.parchmentMuted }}>{t("war.policy." + policy.id)}</Text>
                     </Pressable>;
                   })}
@@ -299,11 +299,11 @@ export default function Hanedan() {
                           <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted }}>{t("heyet.fx." + o)}</Text>
                         </View>
                         {holder ? (
-                          <Pressable onPress={() => { hap("tap"); apply((s) => dismissOfficer(s, o)); }} style={{ paddingVertical: 5, paddingHorizontal: 9, borderRadius: 6, borderWidth: 1, borderColor: C.border }}>
+                          <Pressable accessibilityRole="button" accessibilityLabel={t("heyet.dismiss")} onPress={() => { hap("tap"); apply((s) => dismissOfficer(s, o)); }} style={{ paddingVertical: 5, paddingHorizontal: 9, borderRadius: 6, borderWidth: 1, borderColor: C.border }}>
                             <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchmentMuted }}>{t("heyet.dismiss")}</Text>
                           </Pressable>
                         ) : (
-                          <Pressable disabled={!can} onPress={() => { hap("tap"); apply((s) => appointOfficer(s, o)); }} style={{ paddingVertical: 5, paddingHorizontal: 9, borderRadius: 6, borderWidth: 1, borderColor: can ? "rgba(201,168,76,0.5)" : C.border, opacity: can ? 1 : 0.4 }}>
+                          <Pressable accessibilityRole="button" accessibilityLabel={applyParams(t("heyet.appoint"), [acost])} accessibilityState={{ disabled: !!(!can) }} disabled={!can} onPress={() => { hap("tap"); apply((s) => appointOfficer(s, o)); }} style={{ paddingVertical: 5, paddingHorizontal: 9, borderRadius: 6, borderWidth: 1, borderColor: can ? "rgba(201,168,76,0.5)" : C.border, opacity: can ? 1 : 0.4 }}>
                             <Text style={{ fontFamily: F.display, fontSize: 13, color: can ? C.gold : C.parchmentMuted }}>{applyParams(t("heyet.appoint"), [acost])}</Text>
                           </Pressable>
                         )}
@@ -318,7 +318,7 @@ export default function Hanedan() {
                     const can = canIssueDecree(state, d.id);
                     const cost = d.gold < 0 ? `−${-d.gold} ⚜` : `+${d.gold} ⚜`;
                     return (
-                      <Pressable key={d.id} disabled={!can} onPress={() => { hap("tap"); apply((s) => issueDecree(s, d.id)); }} style={{ paddingVertical: 8, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: can ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: can ? "rgba(201,168,76,0.10)" : C.bg, opacity: can ? 1 : 0.5 }}>
+                      <Pressable accessibilityRole="button" accessibilityLabel={t("crown.dn." + d.id)} accessibilityState={{ disabled: !!(!can) }} key={d.id} disabled={!can} onPress={() => { hap("tap"); apply((s) => issueDecree(s, d.id)); }} style={{ paddingVertical: 8, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: can ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: can ? "rgba(201,168,76,0.10)" : C.bg, opacity: can ? 1 : 0.5 }}>
                         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                           <Text style={{ fontFamily: F.display, fontSize: 13, color: can ? C.gold : C.parchmentMuted }}>{t("crown.dn." + d.id)}</Text>
                           <Text style={{ fontFamily: F.serif, fontSize: 15, color: d.gold < 0 ? C.parchmentMuted : C.sage }}>{cost}</Text>
@@ -328,7 +328,7 @@ export default function Hanedan() {
                     );
                   })}
                 </View>
-                {!state.mpRealm && <Pressable accessibilityRole="button" onPress={() => router.push("/oyun/diplomasi")} style={{ minHeight: 52, justifyContent: "center", borderWidth: 1, borderColor: C.goldDim, borderRadius: 5, padding: 12, marginTop: 12 }}>
+                {!state.mpRealm && <Pressable accessibilityLabel={t("dp.title")} accessibilityRole="button" onPress={() => router.push("/oyun/diplomasi")} style={{ minHeight: 52, justifyContent: "center", borderWidth: 1, borderColor: C.goldDim, borderRadius: 5, padding: 12, marginTop: 12 }}>
                   <Text style={{ fontFamily: F.display, color: C.gold, fontSize: 13 }}>{t("dp.title")}</Text>
                   <Text style={{ fontFamily: F.serif, color: C.parchmentMuted, fontSize: 15, marginTop: 4 }}>{t("dp.intro")}</Text>
                 </Pressable>}
@@ -347,7 +347,7 @@ export default function Hanedan() {
                   {(["ikmal", "kesif", "hucum"] as CampaignOrder[]).map((order) => {
                     const c = state.crownCampaign!, supply = c.supplies ?? 65, cost = campaignOrderCost(state, order);
                     const can = c.order_turn !== state.turn && p.money >= cost && (order !== "ikmal" || supply < 100) && (order !== "hucum" || (supply >= 25 && p.health >= 8));
-                    return <Pressable key={order} disabled={!can} onPress={() => apply((x) => commandCampaign(x, order))} style={{ minHeight: 44, padding: 10, borderRadius: 5, borderWidth: 1, borderColor: C.border, opacity: can ? 1 : 0.45 }}>
+                    return <Pressable accessibilityRole="button" accessibilityLabel={t("war.order." + order)} accessibilityState={{ disabled: !!(!can) }} key={order} disabled={!can} onPress={() => apply((x) => commandCampaign(x, order))} style={{ minHeight: 44, padding: 10, borderRadius: 5, borderWidth: 1, borderColor: C.border, opacity: can ? 1 : 0.45 }}>
                       <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{t("war.order." + order)} · −{cost} ⚜</Text>
                       <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, lineHeight: 22, marginTop: 3 }}>{t("war.order.d." + order)}</Text>
                     </Pressable>;
@@ -360,11 +360,11 @@ export default function Hanedan() {
                       const can = canLaunchCampaign(state, tg.id);
                       return (
                         <View key={tg.id} style={{ gap: 4, width: "100%" }}>
-                        <Pressable disabled={!can} onPress={() => doCampaign(tg.id)} style={{ minHeight: 44, justifyContent: "center", paddingVertical: 8, paddingHorizontal: 11, borderRadius: 5, borderWidth: 1, borderColor: can ? "rgba(200,64,64,0.5)" : C.border, backgroundColor: can ? "rgba(200,64,64,0.10)" : C.bg, opacity: can ? 1 : 0.5 }}>
+                        <Pressable accessibilityRole="button" accessibilityLabel={t("crown.campaignBtn")} accessibilityState={{ disabled: !!(!can) }} disabled={!can} onPress={() => doCampaign(tg.id)} style={{ minHeight: 44, justifyContent: "center", paddingVertical: 8, paddingHorizontal: 11, borderRadius: 5, borderWidth: 1, borderColor: can ? "rgba(200,64,64,0.5)" : C.border, backgroundColor: can ? "rgba(200,64,64,0.10)" : C.bg, opacity: can ? 1 : 0.5 }}>
                           <Text style={{ fontFamily: F.display, fontSize: 13, color: can ? C.ember : C.parchmentMuted }}>{t("crown.campaignBtn")}: {t("beylik." + tg.id)} · {yuzdeL(Math.round(campaignOdds(state, tg.id) * 100), lang)}</Text>
                         </Pressable>
                         {(() => { const tcan = canDemandTribute(state, tg.id); return (
-                        <Pressable disabled={!tcan} onPress={() => { const r = demandTribute(state, tg.id); hap(r.success ? "success" : "warning"); if (r.success) playVictory(); apply(() => r.state); setCampMsg({ ok: r.success, tick: Date.now() }); }} style={{ minHeight: 44, justifyContent: "center", paddingVertical: 6, paddingHorizontal: 11, borderRadius: 5, borderWidth: 1, borderColor: tcan ? "rgba(201,168,76,0.45)" : C.border, backgroundColor: tcan ? "rgba(201,168,76,0.08)" : C.bg, opacity: tcan ? 1 : 0.5 }}>
+                        <Pressable accessibilityRole="button" accessibilityLabel={t("crown.tributeBtn")} accessibilityState={{ disabled: !!(!tcan) }} disabled={!tcan} onPress={() => { const r = demandTribute(state, tg.id); hap(r.success ? "success" : "warning"); if (r.success) playVictory(); apply(() => r.state); setCampMsg({ ok: r.success, tick: Date.now() }); }} style={{ minHeight: 44, justifyContent: "center", paddingVertical: 6, paddingHorizontal: 11, borderRadius: 5, borderWidth: 1, borderColor: tcan ? "rgba(201,168,76,0.45)" : C.border, backgroundColor: tcan ? "rgba(201,168,76,0.08)" : C.bg, opacity: tcan ? 1 : 0.5 }}>
                           <Text style={{ fontFamily: F.display, fontSize: 13, color: tcan ? C.gold : C.parchmentMuted }}>{t("crown.tributeBtn")}: {t("beylik." + tg.id)}</Text>
                         </Pressable>
                         ); })()}
@@ -385,7 +385,7 @@ export default function Hanedan() {
                   {appointable.map((loc) => {
                     const can = canAppointGovernor(state, loc);
                     return (
-                      <Pressable key={loc} disabled={!can} onPress={() => { hap("tap"); apply((s) => appointGovernor(s, loc)); }} style={{ paddingVertical: 7, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: can ? "rgba(201,168,76,0.4)" : C.border, backgroundColor: can ? "rgba(201,168,76,0.08)" : C.bg, opacity: can ? 1 : 0.5 }}>
+                      <Pressable accessibilityRole="button" accessibilityLabel={t("crown.appointBtn")} accessibilityState={{ disabled: !!(!can) }} key={loc} disabled={!can} onPress={() => { hap("tap"); apply((s) => appointGovernor(s, loc)); }} style={{ paddingVertical: 7, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: can ? "rgba(201,168,76,0.4)" : C.border, backgroundColor: can ? "rgba(201,168,76,0.08)" : C.bg, opacity: can ? 1 : 0.5 }}>
                         <Text style={{ fontFamily: F.serif, fontSize: 15, color: can ? C.gold : C.parchmentMuted }}>{t("crown.appointBtn")}: {placeName(loc, lang)}</Text>
                       </Pressable>
                     );
@@ -399,7 +399,7 @@ export default function Hanedan() {
                         <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment }}>{localFirstName(g.seed, g.gender, lang)} · {placeName(loc, lang)}</Text>
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                           <Text style={{ fontFamily: F.display, fontSize: 13, color: g.loyalty > 50 ? C.sage : g.loyalty > 28 ? C.gold : C.blood }}>{t("crown.loyalty")} {Math.round(g.loyalty)}</Text>
-                          <Pressable onPress={() => { hap("tap"); apply((s) => dismissGovernor(s, loc)); }} style={{ paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, borderWidth: 1, borderColor: "rgba(200,64,64,0.4)" }}>
+                          <Pressable accessibilityRole="button" accessibilityLabel={t("crown.dismissBtn")} onPress={() => { hap("tap"); apply((s) => dismissGovernor(s, loc)); }} style={{ paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, borderWidth: 1, borderColor: "rgba(200,64,64,0.4)" }}>
                             <Text style={{ fontFamily: F.display, fontSize: 13, color: C.blood }}>{t("crown.dismissBtn")}</Text>
                           </Pressable>
                         </View>
@@ -454,12 +454,12 @@ export default function Hanedan() {
             </View>
             <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap", marginTop: 9 }}>
               {st.dev < 100 && (() => { const dc = developSettlementCost(st); return (
-                <Pressable onPress={() => { hap("tap"); apply((s) => developSettlement(s, i)); }} disabled={p.money < dc} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 5, borderWidth: 1, borderColor: p.money < dc ? C.border : "rgba(127,166,106,0.5)", backgroundColor: p.money < dc ? C.bg : "rgba(127,166,106,0.12)" }}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t("set.develop")} accessibilityState={{ disabled: !!(p.money < dc) }} onPress={() => { hap("tap"); apply((s) => developSettlement(s, i)); }} disabled={p.money < dc} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 5, borderWidth: 1, borderColor: p.money < dc ? C.border : "rgba(127,166,106,0.5)", backgroundColor: p.money < dc ? C.bg : "rgba(127,166,106,0.12)" }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: p.money < dc ? C.parchmentMuted : C.sage }}>{t("set.develop")} {dc}⚜</Text>
                 </Pressable>
               ); })()}
               {up.next && (
-                <Pressable onPress={() => { if (!up.ok) return; hap("success"); apply((s) => upgradeSettleTier(s, i)); }} disabled={!up.ok} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 5, borderWidth: 1, borderColor: up.ok ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: up.ok ? "rgba(201,168,76,0.14)" : C.bg }}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t("set.toTier").replace("%1", t("stt." + up.next))} accessibilityState={{ disabled: !!(!up.ok) }} onPress={() => { if (!up.ok) return; hap("success"); apply((s) => upgradeSettleTier(s, i)); }} disabled={!up.ok} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 5, borderWidth: 1, borderColor: up.ok ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: up.ok ? "rgba(201,168,76,0.14)" : C.bg }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: up.ok ? C.gold : C.parchmentMuted }}>{t("set.toTier").replace("%1", t("stt." + up.next))} · {settleFee(state, up.next)}⚜</Text>
                 </Pressable>
               )}
@@ -487,7 +487,7 @@ export default function Hanedan() {
                 value={settleName} onChangeText={setSettleName} placeholder={t("set.name")} placeholderTextColor={C.parchmentMuted} maxLength={24}
                 style={{ flex: 1, fontFamily: F.serif, fontSize: 15, color: C.parchment, backgroundColor: C.bg, borderWidth: 1, borderColor: C.border, borderRadius: 5, paddingHorizontal: 12, paddingVertical: 9 }}
               />
-              <Pressable onPress={doFound} disabled={!settleChk.ok || !settleName.trim()} style={{ paddingVertical: 11, paddingHorizontal: 16, borderRadius: 5, borderWidth: 1, borderColor: settleChk.ok && settleName.trim() ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: settleChk.ok && settleName.trim() ? "rgba(201,168,76,0.16)" : C.bg }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t("set.found")} accessibilityState={{ disabled: !!(!settleChk.ok || !settleName.trim()) }} onPress={doFound} disabled={!settleChk.ok || !settleName.trim()} style={{ paddingVertical: 11, paddingHorizontal: 16, borderRadius: 5, borderWidth: 1, borderColor: settleChk.ok && settleName.trim() ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: settleChk.ok && settleName.trim() ? "rgba(201,168,76,0.16)" : C.bg }}>
                 <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: settleChk.ok && settleName.trim() ? C.gold : C.parchmentMuted }}>{t("set.found")}</Text>
               </Pressable>
             </View>
@@ -512,7 +512,7 @@ export default function Hanedan() {
               {done ? (
                 <Text style={{ fontFamily: F.display, fontSize: 13, color: C.sage }}>✓ {t("prx.done")}</Text>
               ) : (
-                <Pressable onPress={() => { if (!afford) return; hap("success"); apply((s) => fundPrestige(s, id)); }} disabled={!afford} style={{ paddingVertical: 8, paddingHorizontal: 13, borderRadius: 5, borderWidth: 1, borderColor: afford ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: afford ? "rgba(201,168,76,0.14)" : C.bg }}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`${t("prx." + id + ".n")}. ${applyParams(t("dice.btn"), [cost], lang)}`} accessibilityState={{ disabled: !!(!afford) }} onPress={() => { if (!afford) return; hap("success"); apply((s) => fundPrestige(s, id)); }} disabled={!afford} style={{ paddingVertical: 8, paddingHorizontal: 13, borderRadius: 5, borderWidth: 1, borderColor: afford ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: afford ? "rgba(201,168,76,0.14)" : C.bg }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: afford ? C.gold : C.parchmentMuted }}>{cost}⚜</Text>
                 </Pressable>
               )}
@@ -541,7 +541,7 @@ export default function Hanedan() {
               </View>
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 7, lineHeight: 22 }}>{t("est.hint")}</Text>
               {!full && (
-                <Pressable disabled={!afford} onPress={() => { hap("success"); apply((x) => upgradeEstate(x)); }} style={{ marginTop: 9, paddingVertical: 10, borderRadius: 5, alignItems: "center", borderWidth: 1, borderColor: afford ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: afford ? "rgba(201,168,76,0.14)" : C.bg }}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t("est.t." + ESTATE_TIERS[tier].id)} accessibilityState={{ disabled: !!(!afford) }} disabled={!afford} onPress={() => { hap("success"); apply((x) => upgradeEstate(x)); }} style={{ marginTop: 9, paddingVertical: 10, borderRadius: 5, alignItems: "center", borderWidth: 1, borderColor: afford ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: afford ? "rgba(201,168,76,0.14)" : C.bg }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: afford ? C.gold : C.parchmentMuted }}>{t("est.t." + ESTATE_TIERS[tier].id)} · {cost}⚜</Text>
                 </Pressable>
               )}
@@ -563,7 +563,7 @@ export default function Hanedan() {
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 5, lineHeight: 22 }}>{t("est.vakif.hint")}</Text>
               <View style={{ flexDirection: "row", gap: 8, marginTop: 9 }}>
                 {VAKIF_DONATE_AMOUNTS.map((amt) => (
-                  <Pressable key={amt} disabled={donated || p.money < amt} onPress={() => { hap("success"); apply((x) => donateVakif(x, amt)); }} style={{ flex: 1, alignItems: "center", paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: (donated || p.money < amt) ? C.border : "rgba(127,166,106,0.55)", backgroundColor: (donated || p.money < amt) ? C.bg : "rgba(127,166,106,0.12)", opacity: (donated || p.money < amt) ? 0.5 : 1 }}>
+                  <Pressable key={amt} accessibilityRole="button" accessibilityLabel={`${t("est.vakif.title")}. ${applyParams(t("dice.btn"), [amt], lang)}`} accessibilityState={{ disabled: donated || p.money < amt }} disabled={donated || p.money < amt} onPress={() => { hap("success"); apply((x) => donateVakif(x, amt)); }} style={{ flex: 1, alignItems: "center", paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: (donated || p.money < amt) ? C.border : "rgba(127,166,106,0.55)", backgroundColor: (donated || p.money < amt) ? C.bg : "rgba(127,166,106,0.12)", opacity: (donated || p.money < amt) ? 0.5 : 1 }}>
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: (donated || p.money < amt) ? C.parchmentMuted : C.sage }}>{amt.toLocaleString()}⚜</Text>
                   </Pressable>
                 ))}
@@ -591,10 +591,10 @@ export default function Hanedan() {
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginBottom: 9 }}>{t("mlev.hint")}</Text>
               <View style={{ backgroundColor: C.card, borderWidth: 1, borderColor: "rgba(201,168,76,0.35)", borderRadius: 5, padding: 12 }}>
                 <View style={{ flexDirection: "row", gap: 8 }}>
-                  <Pressable onPress={() => { if (!chk.ok) return; hap("success"); apply((s) => manipulateMarket(s, "pump")); }} disabled={!chk.ok} style={{ flex: 1, paddingVertical: 10, borderRadius: 5, borderWidth: 1, borderColor: chk.ok ? "rgba(200,64,64,0.5)" : C.border, backgroundColor: chk.ok ? "rgba(200,64,64,0.12)" : C.bg, alignItems: "center" }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("mlev.pump")} accessibilityState={{ disabled: !!(!chk.ok) }} onPress={() => { if (!chk.ok) return; hap("success"); apply((s) => manipulateMarket(s, "pump")); }} disabled={!chk.ok} style={{ flex: 1, paddingVertical: 10, borderRadius: 5, borderWidth: 1, borderColor: chk.ok ? "rgba(200,64,64,0.5)" : C.border, backgroundColor: chk.ok ? "rgba(200,64,64,0.12)" : C.bg, alignItems: "center" }}>
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: chk.ok ? C.ember : C.parchmentMuted }}>{t("mlev.pump")}</Text>
                   </Pressable>
-                  <Pressable onPress={() => { if (!chk.ok) return; hap("success"); apply((s) => manipulateMarket(s, "dump")); }} disabled={!chk.ok} style={{ flex: 1, paddingVertical: 10, borderRadius: 5, borderWidth: 1, borderColor: chk.ok ? "rgba(127,166,106,0.5)" : C.border, backgroundColor: chk.ok ? "rgba(127,166,106,0.12)" : C.bg, alignItems: "center" }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("mlev.dump")} accessibilityState={{ disabled: !!(!chk.ok) }} onPress={() => { if (!chk.ok) return; hap("success"); apply((s) => manipulateMarket(s, "dump")); }} disabled={!chk.ok} style={{ flex: 1, paddingVertical: 10, borderRadius: 5, borderWidth: 1, borderColor: chk.ok ? "rgba(127,166,106,0.5)" : C.border, backgroundColor: chk.ok ? "rgba(127,166,106,0.12)" : C.bg, alignItems: "center" }}>
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: chk.ok ? C.sage : C.parchmentMuted }}>{t("mlev.dump")}</Text>
                   </Pressable>
                 </View>
@@ -627,11 +627,11 @@ export default function Hanedan() {
               </View>
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 3 }}>{t("feud.heat")}: {f.heat}/100</Text>
               <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
-                <Pressable disabled={acted || p.money < cost} onPress={() => { hap("tap"); apply((s) => feudSuePeace(s)); }} style={{ flex: 1, paddingVertical: 11, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.45)", backgroundColor: "rgba(201,168,76,0.08)", alignItems: "center", opacity: acted || p.money < cost ? 0.4 : 1 }}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t("feud.sue")} accessibilityState={{ disabled: !!(acted || p.money < cost) }} disabled={acted || p.money < cost} onPress={() => { hap("tap"); apply((s) => feudSuePeace(s)); }} style={{ flex: 1, paddingVertical: 11, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.45)", backgroundColor: "rgba(201,168,76,0.08)", alignItems: "center", opacity: acted || p.money < cost ? 0.4 : 1 }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{t("feud.sue")}</Text>
                   <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, marginTop: 1 }}>{cost} ⚜</Text>
                 </Pressable>
-                <Pressable disabled={acted || p.age < 16} onPress={() => { hap("advance"); apply((s) => feudStrike(s)); }} style={{ flex: 1, paddingVertical: 11, borderRadius: 5, borderWidth: 1, borderColor: "rgba(160,48,42,0.55)", backgroundColor: "rgba(160,48,42,0.14)", alignItems: "center", opacity: acted || p.age < 16 ? 0.4 : 1 }}>
+                <Pressable accessibilityRole="button" accessibilityLabel={f.stage >= 3 ? t("feud.battle") : t("feud.strike")} accessibilityState={{ disabled: acted || p.age < 16 }} disabled={acted || p.age < 16} onPress={() => { hap("advance"); apply((s) => feudStrike(s)); }} style={{ flex: 1, paddingVertical: 11, borderRadius: 5, borderWidth: 1, borderColor: "rgba(160,48,42,0.55)", backgroundColor: "rgba(160,48,42,0.14)", alignItems: "center", opacity: acted || p.age < 16 ? 0.4 : 1 }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: C.blood }}>{f.stage >= 3 ? t("feud.battle") : t("feud.strike")}</Text>
                   <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, marginTop: 1 }}>{f.stage >= 3 ? t("feud.battleSub") : t("feud.strikeSub")}</Text>
                 </Pressable>
@@ -649,10 +649,10 @@ export default function Hanedan() {
               <View key={o.id} style={{ backgroundColor: "rgba(201,168,76,0.08)", borderWidth: 1, borderColor: "rgba(201,168,76,0.45)", borderRadius: 5, padding: 12, marginBottom: 8 }}>
                 <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchment }}>{rivalHouseName(o.nameIdx, lang)} {o.type === "evlilik" ? t("dyn.offerMarry") : t("dyn.offerAlly")}.</Text>
                 <View style={{ flexDirection: "row", gap: 8, marginTop: 9 }}>
-                  <Pressable onPress={() => apply((s) => acceptDynastyOffer(s, o.id))} style={{ flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 5, borderWidth: 1, borderColor: "rgba(124,160,90,0.5)", backgroundColor: "rgba(124,160,90,0.12)" }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.accept")} onPress={() => apply((s) => acceptDynastyOffer(s, o.id))} style={{ flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 5, borderWidth: 1, borderColor: "rgba(124,160,90,0.5)", backgroundColor: "rgba(124,160,90,0.12)" }}>
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: C.sage }}>{t("dyn.accept")}</Text>
                   </Pressable>
-                  <Pressable onPress={() => apply((s) => declineDynastyOffer(s, o.id))} style={{ flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 5, borderWidth: 1, borderColor: C.border, backgroundColor: C.bg }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.decline")} onPress={() => apply((s) => declineDynastyOffer(s, o.id))} style={{ flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 5, borderWidth: 1, borderColor: C.border, backgroundColor: C.bg }}>
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchmentMuted }}>{t("dyn.decline")}</Text>
                   </Pressable>
                 </View>
@@ -693,14 +693,14 @@ export default function Hanedan() {
                     <View style={{ backgroundColor: "rgba(200,64,64,0.08)", borderWidth: 1, borderColor: "rgba(200,64,64,0.5)", borderLeftWidth: 3, borderLeftColor: C.blood, borderRadius: 5, padding: 12, marginBottom: 10 }}>
                       <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.blood }}>{t("spy.threat").toUpperCase()}</Text>
                       <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, marginTop: 4 }}>{applyParams(t("spy.known"), [rivalHouseName(ep.nameIdx, lang)])}</Text>
-                      <Pressable disabled={p.money < ccost} onPress={() => { hap("advance"); apply((s) => cutThread(s)); }} style={{ marginTop: 8, paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: "rgba(200,64,64,0.6)", backgroundColor: "rgba(200,64,64,0.12)", alignItems: "center", opacity: p.money < ccost ? 0.4 : 1 }}>
+                      <Pressable accessibilityRole="button" accessibilityLabel={applyParams(t("spy.cut"), [ccost])} accessibilityState={{ disabled: !!(p.money < ccost) }} disabled={p.money < ccost} onPress={() => { hap("advance"); apply((s) => cutThread(s)); }} style={{ marginTop: 8, paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: "rgba(200,64,64,0.6)", backgroundColor: "rgba(200,64,64,0.12)", alignItems: "center", opacity: p.money < ccost ? 0.4 : 1 }}>
                         <Text style={{ fontFamily: F.display, fontSize: 13, color: C.blood }}>{applyParams(t("spy.cut"), [ccost])}</Text>
                       </Pressable>
                     </View>
                   );
                 }
                 return (
-                  <Pressable disabled={listened || p.money < lcost} onPress={() => { hap("tap"); apply((s) => listenWhispers(s)); }} style={{ flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 10, marginBottom: 10, opacity: listened || p.money < lcost ? 0.45 : 1 }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={applyParams(t(listened ? "spy.listened" : "spy.listen"), [lcost])} accessibilityState={{ disabled: !!(listened || p.money < lcost) }} disabled={listened || p.money < lcost} onPress={() => { hap("tap"); apply((s) => listenWhispers(s)); }} style={{ flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 10, marginBottom: 10, opacity: listened || p.money < lcost ? 0.45 : 1 }}>
                     <GameIcon name="hood" size={15} color={C.parchmentMuted} />
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchmentMuted, flex: 1 }}>{applyParams(t(listened ? "spy.listened" : "spy.listen"), [lcost])}</Text>
                   </Pressable>
@@ -716,7 +716,7 @@ export default function Hanedan() {
                     <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim }}>{t("plot.panel").toUpperCase()}</Text>
                     <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, marginTop: 4 }}>{t("plot.kind." + pl.kind)} — {hname}</Text>
                     <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, marginTop: 3 }}>{applyParams(t("plot.stage"), [pl.stage])} · {applyParams(t("plot.heat"), [pl.heat])} · {applyParams(t("plot.helpers"), [pl.helpers])}</Text>
-                    <Pressable disabled={!canHelp} onPress={() => { hap("tap"); apply((s) => hirePlotHelper(s)); }} style={{ marginTop: 8, paddingVertical: 8, borderRadius: 5, borderWidth: 1, borderColor: canHelp ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: "rgba(201,168,76,0.08)", alignItems: "center", opacity: canHelp ? 1 : 0.4 }}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={applyParams(t("plot.helper"), [hcost])} accessibilityState={{ disabled: !!(!canHelp) }} disabled={!canHelp} onPress={() => { hap("tap"); apply((s) => hirePlotHelper(s)); }} style={{ marginTop: 8, paddingVertical: 8, borderRadius: 5, borderWidth: 1, borderColor: canHelp ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: "rgba(201,168,76,0.08)", alignItems: "center", opacity: canHelp ? 1 : 0.4 }}>
                       <Text style={{ fontFamily: F.display, fontSize: 13, color: canHelp ? C.gold : C.parchmentMuted }}>{applyParams(t("plot.helper"), [hcost])}</Text>
                     </Pressable>
                   </View>
@@ -742,23 +742,23 @@ export default function Hanedan() {
                     const envoyOff = acted || p.money < envoyFee; // ücret yoksa kapalı — başarısız gönderime çıngırak çalınmaz
                     return (
                       <View style={{ gap: 4 }}>
-                        <Pressable disabled={envoyOff} onPress={() => { hap("selection"); playChime(); apply((s) => sendEnvoy(s, h.id)); }} style={{ paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, borderWidth: 1, borderColor: envoyOff ? C.border : "rgba(127,166,106,0.5)", opacity: envoyOff ? 0.4 : 1 }}>
+                        <Pressable accessibilityRole="button" accessibilityLabel={applyParams(t("dyn.envoy"), [envoyFee])} accessibilityState={{ disabled: !!(envoyOff) }} disabled={envoyOff} onPress={() => { hap("selection"); playChime(); apply((s) => sendEnvoy(s, h.id)); }} style={{ paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, borderWidth: 1, borderColor: envoyOff ? C.border : "rgba(127,166,106,0.5)", opacity: envoyOff ? 0.4 : 1 }}>
                           <Text style={{ fontFamily: F.display, fontSize: 13, color: envoyOff ? C.parchmentMuted : C.sage }}>{applyParams(t("dyn.envoy"), [envoyFee])}</Text>
                         </Pressable>
                         {h.attitude > -10 && (
-                        <Pressable disabled={acted} onPress={() => { hap("tap"); apply((s) => proposeToHouse(s, h.id, "ittifak")); }} style={{ paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, borderWidth: 1, borderColor: acted ? C.border : "rgba(111,160,192,0.5)", opacity: acted ? 0.4 : 1 }}>
+                        <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.propose.ally")} accessibilityState={{ disabled: !!(acted) }} disabled={acted} onPress={() => { hap("tap"); apply((s) => proposeToHouse(s, h.id, "ittifak")); }} style={{ paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, borderWidth: 1, borderColor: acted ? C.border : "rgba(111,160,192,0.5)", opacity: acted ? 0.4 : 1 }}>
                           <Text style={{ fontFamily: F.display, fontSize: 13, color: acted ? C.parchmentMuted : C.frost }}>{t("dyn.propose.ally")}</Text>
                         </Pressable>
                         )}
                         {!p.married && h.attitude > -10 && (
-                          <Pressable disabled={acted} onPress={() => { hap("tap"); apply((s) => proposeToHouse(s, h.id, "evlilik")); }} style={{ paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, borderWidth: 1, borderColor: acted ? C.border : "rgba(201,168,76,0.5)", opacity: acted ? 0.4 : 1 }}>
+                          <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.propose.marry")} accessibilityState={{ disabled: !!(acted) }} disabled={acted} onPress={() => { hap("tap"); apply((s) => proposeToHouse(s, h.id, "evlilik")); }} style={{ paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, borderWidth: 1, borderColor: acted ? C.border : "rgba(201,168,76,0.5)", opacity: acted ? 0.4 : 1 }}>
                             <Text style={{ fontFamily: F.display, fontSize: 13, color: acted ? C.parchmentMuted : C.gold }}>{t("dyn.propose.marry")}</Text>
                           </Pressable>
                         )}
                         {!state.plot && p.money >= plotCost(state) && (
                           <View style={{ flexDirection: "row", gap: 3 }}>
                             {(["leke", "sabotaj", "nifak"] as const).map((k) => (
-                              <Pressable key={k} onPress={() => { hap("tap"); apply((s) => startPlot(s, h.id, k)); }} style={{ flex: 1, paddingVertical: 4, paddingHorizontal: 4, borderRadius: 6, borderWidth: 1, borderColor: "rgba(123,79,175,0.5)", alignItems: "center" }}>
+                              <Pressable accessibilityRole="button" accessibilityLabel={t("plot.kind." + k)} key={k} onPress={() => { hap("tap"); apply((s) => startPlot(s, h.id, k)); }} style={{ flex: 1, paddingVertical: 4, paddingHorizontal: 4, borderRadius: 6, borderWidth: 1, borderColor: "rgba(123,79,175,0.5)", alignItems: "center" }}>
                                 <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchmentMuted }}>{t("plot.kind." + k)}</Text>
                               </Pressable>
                             ))}

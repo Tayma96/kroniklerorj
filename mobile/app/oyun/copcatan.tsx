@@ -32,7 +32,7 @@ export default function Copcatan() {
     { v: -1, label: t("cc.age.all") }, { v: 2, label: t("cc.wealth.2") }, { v: 1, label: t("cc.wealth.1") }, { v: 0, label: t("cc.wealth.0") },
   ];
   const Chip = ({ active, label, onPress }: { active: boolean; label: string; onPress: () => void }) => (
-    <Pressable onPress={() => { hap("tap"); onPress(); }} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 5, borderWidth: 1, borderColor: active ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: active ? "rgba(201,168,76,0.14)" : C.bg }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: active }} onPress={() => { hap("tap"); onPress(); }} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 5, borderWidth: 1, borderColor: active ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: active ? "rgba(201,168,76,0.14)" : C.bg }}>
       <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: active ? C.gold : C.parchmentMuted }}>{label}</Text>
     </Pressable>
   );
@@ -41,7 +41,7 @@ export default function Copcatan() {
   return (
     <ScreenFresk style={{ paddingTop: insets.top }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 }}>
-        <Pressable onPress={() => router.back()}><BackLabel /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()}><BackLabel /></Pressable>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
           <GameIcon name="akce" size={12} color={C.gold} /><Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{p.money}</Text>
         </View>
@@ -81,7 +81,7 @@ export default function Copcatan() {
                       <Text style={{ fontFamily: F.display, fontSize: 13, color: C.goldDim, marginLeft: 6 }}>{t("sans.toplam")} {yuzdeL(teklifSansi(state, n, "gorucu").yuzde, lang)}</Text>
                     </View>
                   </View>
-                  <Pressable disabled={!able} onPress={() => { hap("success"); apply((s) => proposeArranged(s, n)); }} style={{ paddingVertical: 9, paddingHorizontal: 14, borderRadius: 5, borderWidth: 1.5, borderColor: able ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: able ? C.gold : C.bg, opacity: able ? 1 : 0.5 }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("cc.propose")} accessibilityState={{ disabled: !!(!able) }} disabled={!able} onPress={() => { hap("success"); apply((s) => proposeArranged(s, n)); }} style={{ paddingVertical: 9, paddingHorizontal: 14, borderRadius: 5, borderWidth: 1.5, borderColor: able ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: able ? C.gold : C.bg, opacity: able ? 1 : 0.5 }}>
                     <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: able ? C.inkOnGold : C.parchmentMuted }}>{t("cc.propose")}</Text>
                   </Pressable>
                 </View>
