@@ -1,6 +1,6 @@
-import { GameState, advance, applyDilemma, resolveOpportunity, gameRandom, gunlukDuzen, duzenYemek, kirilmaSec, mektepKartSec, danisanSesleri, danisanEtkisi, husumetSec, kancaSec, kancaSecilebilir } from "./game";
+import { GameState, advance, applyDilemma, resolveOpportunity, gameRandom, gunlukDuzen, duzenYemek, kirilmaSec, mektepKartSec, ustaKapisiYenile, danisanSesleri, danisanEtkisi, husumetSec, kancaSec, kancaSecilebilir } from "./game";
 import { ayinSahnesi } from "./events";
-import { pendingMonthScene, repairMonthScene, MonthScene } from "./month-scene-state";
+import { pendingMonthScene, repairMonthScene, MonthScene, mektepSahneGecerli } from "./month-scene-state";
 import { tFor } from "./i18n";
 import type { Lang } from "./locale-data";
 export { pendingMonthScene } from "./month-scene-state";
@@ -44,6 +44,10 @@ export function chooseMonthKirilma(prev: GameState, id: string, index: number): 
 export function chooseMonthMektep(prev: GameState, id: string, index: number): GameState {
   const m = pendingMonthScene(prev), k = m?.mek;
   if (!m || m.id !== id || !k) return prev;
+  if (!mektepSahneGecerli(prev, k.id)) { // koşul ay içinde düştü (ör. usta adayı öldü): kart yenilenir ya da kapanır, ay kilitli kalmaz
+    const r = k.id === "usta" ? ustaKapisiYenile(prev) : prev;
+    return r !== prev && mektepSahneGecerli(r, k.id) ? r : finish(prev);
+  }
   const s0 = mektepKartSec(prev, k.id, index);
   if (s0 === prev) return prev;
   const s = finish(s0), etki: Record<string, number> = {};

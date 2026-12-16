@@ -59,7 +59,7 @@ export function repairMonthScene(raw: unknown, s: GameState): MonthScene | undef
   if (m.kind === "mektep") {
     const id = m.mek?.id;
     if (typeof id !== "string" || id.length > 32) return undefined;
-    return mektepSahneGecerli(s.player, id) ? { ...base, mek: { id } } : { ...base, done: true }; // koşul düştüyse ay kilitli kalmaz
+    return mektepSahneGecerli(s, id) ? { ...base, mek: { id } } : { ...base, done: true }; // koşul düştüyse ay kilitli kalmaz
   }
   if (m.kind === "firsat") {
     const o = m.opp;
@@ -71,9 +71,13 @@ export function repairMonthScene(raw: unknown, s: GameState): MonthScene | undef
 
 // F3 mektep sahnesinin hâlâ geçerli olup olmadığı (motor ve kayıt onarımı aynı kuralı kullanır).
 export const MEKTEP_KART_IDLERI = ["kopya", "kavga", "siir", "soru", "yaramazlik", "yardim", "hattat", "ezber", "bahce", "harita", "misafir"];
-export function mektepSahneGecerli(p: Player, id: string): boolean {
+// F4 usta kapısı: geçerlilik motordaki `ustaKapisiAcik` ile birebir aynıdır (adayların yaşaması dahil); motor yüklenirken kaydeder.
+let ustaKapisiGecerli: ((s: GameState) => boolean) | null = null;
+export function ustaKapisiGecerliKaydet(fn: (s: GameState) => boolean): void { ustaKapisiGecerli = fn; }
+export function mektepSahneGecerli(s: GameState, id: string): boolean {
+  const p = s.player;
   if (p.dead) return false;
-  if (id === "usta") return p.profession === "işsiz" && !!p.usta_kapisi?.adaylar?.length && (p.usta_kapisi.ert || 0) < 2; // F4 usta kapısı
+  if (id === "usta") return ustaKapisiGecerli ? ustaKapisiGecerli(s) : p.profession === "işsiz" && !!p.usta_kapisi?.adaylar?.length && (p.usta_kapisi.ert || 0) < 2;
   if (id === "yol") return p.age === 12 && !p.egitim_yolu;
   if (id === "kilic") return p.age === 17 && (p.egitim_yolu ?? "cirak") === "cirak" && !p.icazet && !(p.fates || []).includes("kilic17");
   return MEKTEP_KART_IDLERI.includes(id) && p.age >= 7 && p.age <= 12 && !(p.mektep_gorulen || []).includes(id);

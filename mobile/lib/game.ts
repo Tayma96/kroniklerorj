@@ -2,7 +2,7 @@
 import type { EvtParam } from "./i18n";
 import { AccordKind, RealmOffer, RealmRuler, DiplomacyState, ACCORDS, emptyDiplomacy, realmPair, realmBond, changeBond, findAccord, quoteAccord, signAccord, breakAccords, repairDiplomacy } from "./diplomacy";
 import { nextRandom } from "./random";
-import { MonthScene, pendingMonthScene, repairMonthScene, mektepSahneGecerli } from "./month-scene-state";
+import { MonthScene, pendingMonthScene, repairMonthScene, mektepSahneGecerli, ustaKapisiGecerliKaydet } from "./month-scene-state";
 import { ArmyWar, FrontMove, armyForecast, makeArmy, clashArmies, frontContact, nextEnemy, repairArmyWar } from "./army";
 import { WarWorld, WarRegion, CivilAid, peacefulRegion, emptyWarWorld, warRegion, warEffects, recordWar, tickWarWorld, repairWarWorld, aidNeeded, applyCivilAid, truceLeft } from "./war-world";
 import { currentCalendar, playerAge, CalendarInfo } from "./calendar";
@@ -8821,7 +8821,7 @@ const akranGorus = (s: GameState, d: number) => { for (const id of s.player.akra
 const hocaGorus = (s: GameState, d: number) => { const id = s.player.hoca_id; if (id && kisiYasiyor(s, id)) s.relationships[id] = Math.max(-100, Math.min(100, (s.relationships[id] || 0) + d)); };
 export function mektepKartSec(prev: GameState, id: string, index: number): GameState {
   if (id === "usta") return ustaKapisiSec(prev, index); // F4: dört seçenekli usta kapısı
-  if (index !== 0 && index !== 1 || !mektepSahneGecerli(prev.player, id)) return prev;
+  if (index !== 0 && index !== 1 || !mektepSahneGecerli(prev, id)) return prev;
   const s = clone(prev); const p = s.player;
   if (id === "yol") {
     p.egitim_yolu = index === 0 ? "cirak" : "medrese";
@@ -10194,6 +10194,14 @@ export function ustaKapisiAcik(s: GameState): boolean {
   const p = s.player, uk = p.usta_kapisi;
   return !p.dead && !inJail(p) && p.profession === "işsiz" && !!uk?.adaylar?.length && (uk.ert || 0) < USTA_KAPISI_ERTELEME && (uk.sonra ?? 0) <= s.turn
     && p.age >= ustaKapisiYasi(p) && mektepEvresi(p) !== "medrese" && uk.adaylar.every((a) => kisiYasiyor(s, a.id)); // aday ay içinde öldüyse kart gelecek ay yenilenmiş adaylarla gelir
+}
+ustaKapisiGecerliKaydet(ustaKapisiAcik); // ay sahnesi ve kayıt onarımı aynı kuralı kullanır
+// Kart açıkken bir aday öldüyse (ya da kapı başka nedenle düştüyse) aynı ay yeni adaylar kurulur; kapı artık hiç açılamıyorsa durum değişmez.
+export function ustaKapisiYenile(prev: GameState): GameState {
+  const p = prev.player, uk = p.usta_kapisi;
+  if (ustaKapisiAcik(prev) || !uk || p.dead || inJail(p) || p.profession !== "işsiz" || (uk.ert || 0) >= USTA_KAPISI_ERTELEME || (uk.sonra ?? 0) > prev.turn || p.age < ustaKapisiYasi(p) || mektepEvresi(p) === "medrese") return prev;
+  const s = clone(prev); s.player.usta_kapisi!.adaylar = ustaAdaylariKur(s);
+  return s;
 }
 const MEDRESE_MESLEK = ["katip", "şifacı", "tüccar"];
 // Belirli bir meslekte usta: aynı yerleşimde o mesleği yapan 25–70 yaş, akraba olmayan (aile adayında ana-baba olabilir); yoksa yeni gelen.
