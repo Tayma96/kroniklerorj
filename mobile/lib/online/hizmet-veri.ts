@@ -33,6 +33,8 @@ export interface HizmetNpcTalepSatiri {
   id: string; hizmet: string; hedef: string; acilisAy: number; sonAy: number; odul: number;
   /** Kanca partisi 2: açılış ayında öncelikli bir hizmetçiye (ebe, yas evi) ayrıldı. */
   oncelik?: boolean;
+  /** Denetim eki: önceliğin bittiği an (ms) ya da null. */
+  oncelikBitis?: number | null;
 }
 export interface HizmetGorevSatiri {
   id: string; tur: string; acilisAy: number; sonAy: number; odul: number; takat: number; arac: string | null;

@@ -97,7 +97,11 @@ export function DukkanKancaPaneli({ g, ist, musteri, yonetici, onYenile, rtl, t 
   const emanetAcik = musteri && !!k?.acik;
   const ovgu = musteri ? g.namYayma : undefined;
   const tarti = yonetici ? g.tarti : undefined;
-  if (!emanetAcik && !ovgu && !tarti && !(yonetici && k?.acik) && !(musteri && benimSatir !== null)) return null;
+  const komYonet = yonetici && !!(k?.hak || k?.acik);
+  const emanetKapali = musteri && !!k?.hak && !k.acik && benimSatir === null;
+  const emanetSatirlari = g.raf.filter((x) => x.konsinye);
+  const tavanAsar = !!bant && k?.fiyatTavani === "npcTavan" && fiyat > bant.npcTavan;
+  if (!emanetAcik && !emanetKapali && !ovgu && !tarti && !komYonet && !(musteri && benimSatir !== null)) return null;
 
   const gonder = async (imza: string, govde: RafKomutu, basari: (v: Record<string, unknown>) => string) => {
     setHata(null); setBilgi(null);
@@ -127,23 +131,42 @@ export function DukkanKancaPaneli({ g, ist, musteri, yonetici, onYenile, rtl, t 
           <AdetSecici etiket={t("onl.k4.ks.adet")} deger={adet} cok={Math.max(1, Math.min(sec.adet, g.rafSiniri.adet))} onDegis={setAdet} rtl={rtl} t={t} />
           <FiyatAdimlayici deger={fiyat} bant={bant.bant} adil={bant.adil} npcTavan={bant.npcTavan} onDegis={setFiyat} rtl={rtl} t={t} />
           <Not metin={applyParams(t("onl.k4.ks.hesap"), [k.oran])} rtl={rtl} icon="coins" />
+          {k.fiyatTavani === "npcTavan" ? <Not metin={applyParams(t("onl.k4.ks.tavan"), [bant.npcTavan])} rtl={rtl} renk={tavanAsar ? C.ember : C.parchmentMuted} icon="scales" /> : null}
         </> : null}
-        <AltinDugme etiket={t("onl.k4.ks.koy")} icon="scroll" rtl={rtl} bekliyor={yaz.bekliyor} kapali={!sec || !bant}
+        <AltinDugme etiket={t("onl.k4.ks.koy")} icon="scroll" rtl={rtl} bekliyor={yaz.bekliyor} kapali={!sec || !bant || tavanAsar}
           onPress={() => { if (sec) void gonder(`konsinye:${secim}:${adet}:${fiyat}`, { islem: "konsinye", mal: sec.mal, kalite: sec.kademe, adet, fiyat }, () => applyParams(t("onl.k4.ks.koyTamam"), [adet, malAdi(t, sec.mal)])); }} />
       </> : <BosKart icon="backpack" metin={t("onl.k4.ks.heybeBos")} rtl={rtl} />}
       <Not metin={t("onl.k4.ks.kural")} rtl={rtl} />
-    </Baslikli> : null}
+      {k.satissizAy ? <Not metin={applyParams(t("onl.k4.ks.satissiz"), [k.satissizAy])} rtl={rtl} icon="hourglass" /> : null}
+    </Baslikli> : emanetKapali ? <Baslikli icon="scroll" baslik={t("onl.k4.ks.baslik")} alt={t("onl.k4.ks.kapaliMusteri")} rtl={rtl} /> : null}
 
-    {yonetici && k?.acik ? <Baslikli icon="coins" baslik={t("onl.k4.kom.baslik")} alt={applyParams(t("onl.k4.kom.alt"), [k.satir])} rtl={rtl}>
+    {komYonet && k ? <Baslikli icon="coins" baslik={t("onl.k4.kom.baslik")} alt={applyParams(t(k.satirEnCok ? "onl.k4.kom.altSinir" : "onl.k4.kom.alt"), [k.satir, k.satirEnCok ?? 0])} rtl={rtl} aktif={k.acik}>
+      <Pressable accessibilityRole="switch" accessibilityState={{ checked: k.acik, disabled: yaz.bekliyor }} accessibilityLabel={t("onl.k4.kom.anahtar")} disabled={yaz.bekliyor}
+        onPress={() => { hap("selection"); void gonder(`komisyonAcik:${!k.acik}`, { islem: "komisyon", acik: !k.acik }, () => t(k.acik ? "onl.k4.kom.kapandi" : "onl.k4.kom.acildi")); }}
+        style={({ pressed }) => ({ minHeight: 44, flexDirection: yon(rtl), alignItems: "center", gap: 10, opacity: pressed ? 0.75 : 1 })}>
+        <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 14.5, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{t(k.acik ? "onl.k4.kom.acikDurum" : "onl.k4.kom.kapaliDurum")}</Text>
+        <View style={{ width: 46, height: 26, borderRadius: 13, padding: 3, borderWidth: 1, borderColor: k.acik ? C.sage : C.parchmentMuted, backgroundColor: k.acik ? "rgba(122,154,92,0.35)" : "rgba(0,0,0,0.3)", alignItems: k.acik === !rtl ? "flex-end" : "flex-start" }}>
+          <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: k.acik ? C.sage : C.parchmentMuted }} />
+        </View>
+      </Pressable>
       <Sayac etiket={t("onl.k4.kom.oran")} deger={oran} en={0} cok={k.enCok} onDegis={setOran} birim="%" />
       <CizgiDugme etiket={t("onl.k4.kom.kaydet")} icon="medal" rtl={rtl} kucuk kapali={yaz.bekliyor || oran === k.oran}
         onPress={() => { void gonder(`komisyon:${oran}`, { islem: "komisyon", oran }, () => applyParams(t("onl.k4.kom.tamam"), [oran])); }} />
       <Not metin={t("onl.k4.kom.not")} rtl={rtl} />
+      {emanetSatirlari.map((x) => <View key={x.satir} style={{ gap: 6, paddingTop: 8, borderTopWidth: 1, borderColor: "rgba(201,162,78,0.14)" }}>
+        <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>
+          {applyParams(t("onl.k4.kom.satir"), [x.konsinye!.ad, x.adet, malAdi(t, x.mal), kaliteAdi(t, x.kalite), x.fiyat])}
+        </Text>
+        <CizgiDugme etiket={t("onl.k4.kom.iade")} icon="scroll-open" rtl={rtl} kucuk kapali={yaz.bekliyor}
+          onPress={() => { void gonder(`konsinyeIade:${x.satir}`, { islem: "konsinyeIade", satir: x.satir }, (v) => { const i = v.iade as { emanetci?: string; yer?: string } | undefined; return applyParams(t(i?.yer === "bekliyor" ? "onl.k4.kom.iadeBekliyor" : "onl.k4.kom.iadeTamam"), [i?.emanetci ?? x.konsinye!.ad]); }); }} />
+      </View>)}
+      {k.satissizAy ? <Not metin={applyParams(t("onl.k4.ks.satissiz"), [k.satissizAy])} rtl={rtl} icon="hourglass" /> : null}
     </Baslikli> : null}
 
     {tarti ? <Baslikli icon="scales" baslik={t("onl.k4.tarti.baslik")} alt={t(tarti.acik ? "onl.k4.tarti.acik" : "onl.k4.tarti.kapali")} rtl={rtl} aktif={tarti.acik}>
       <View accessible style={{ gap: 6, padding: 10, borderRadius: 8, borderWidth: 1, borderColor: "rgba(200,64,64,0.5)", backgroundColor: "rgba(60,16,12,0.45)" }}>
         <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{applyParams(t("onl.k4.tarti.kazanc"), [tarti.yuzde, tarti.adetEnCok])}</Text>
+        {typeof tarti.yakalanma.uygulanan === "number" ? <Text style={{ fontFamily: F.display, fontSize: 14.5, lineHeight: 20, color: C.ember, textAlign: hiza(rtl) }}>{applyParams(t("onl.k4.tarti.uygulanan"), [tarti.yakalanma.uygulanan])}</Text> : null}
         <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 20, color: C.emberSoft, textAlign: hiza(rtl) }}>{applyParams(t("onl.k4.tarti.risk"), [tarti.yakalanma.taban, tarti.yakalanma.denetciyle])}</Text>
         <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 20, color: C.emberSoft, textAlign: hiza(rtl) }}>{applyParams(t("onl.k4.tarti.bedel"), [tarti.leke.sure, tarti.leke.itibar, tarti.leke.nam])}</Text>
       </View>
@@ -167,10 +190,11 @@ export function DukkanKancaPaneli({ g, ist, musteri, yonetici, onYenile, rtl, t 
 
 /** Gün sonu ekleri (yalnız yetkiliye): emanet satışları, hileli tartı sonucu ve bakım indirimi. */
 export function GunSonuEkleri({ gs, t, rtl }: { gs: GunSonu | null | undefined; t: Ceviri; rtl: boolean }) {
-  if (!gs || (!gs.konsinye?.length && !gs.hileliTarti && !gs.bakimIndirimi)) return null;
+  if (!gs || (!gs.konsinye?.length && !gs.konsinyeIade?.length && !gs.hileliTarti && !gs.bakimIndirimi)) return null;
   const h = gs.hileliTarti;
   return <Cerceve ic={{ padding: 12, gap: 6 }}>
     {gs.konsinye?.map((x, i) => <Satir key={x.ad + i} etiket={applyParams(t("onl.k4.gs.emanet"), [x.ad, ak(t, x.pay)])} deger={applyParams(t("onl.k4.gs.komisyon"), [x.komisyon])} renk={C.sage} rtl={rtl} />)}
+    {gs.konsinyeIade?.map((x, i) => <Not key={"i" + i} metin={applyParams(t("onl.k4.gs.iade"), [x.adet, malAdi(t, x.mal), x.ad])} rtl={rtl} icon="scroll-open" />)}
     {h ? <Not metin={h.yakalandi ? applyParams(t("onl.k4.gs.yakalandi"), [h.lekeBitis ?? 0, h.nam ?? 0]) : applyParams(t("onl.k4.gs.tarti"), [h.kazanc, h.yakalanmaYuzde])}
       rtl={rtl} renk={h.yakalandi ? C.ember : C.parchmentDim} icon="scales" /> : null}
     {gs.bakimIndirimi ? <Satir etiket={t("onl.k4.gs.bakim")} deger={`−%${gs.bakimIndirimi}`} renk={C.sage} rtl={rtl} /> : null}

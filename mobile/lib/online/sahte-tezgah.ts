@@ -21,14 +21,14 @@ interface Dukkan { id: string; ad: string; sahip: { id: string; ad: string }; se
 export function sahteTezgahIstemci(baslangicPara: number, yer: string): TezgahIstemci {
   const id = (tur: string, no: number) => `${yer}.${tur}.${no}`;
   // Kanca partisi 2 sahte durumu: komisyon, hileli tartı, bu ayki övgüler (dükkân kimliği → ozan), ozanın kalan övgüsü.
-  const s = { para: Math.max(160, baslangicPara), fiyatOyunu: true, sn: 10, kom: 10, tarti: false, ovgu: {} as Record<string, { ad: string; deger: number }>, ovguKalan: 1, takat: 6 };
+  const s = { para: Math.max(160, baslangicPara), fiyatOyunu: true, sn: 10, kom: 10, tarti: false, ovgu: {} as Record<string, { ad: string; deger: number }>, ovguKalan: 1, takat: 6, komKapali: false };
   const at = sahteAtolyeDurumu(yer);
   const dk: Dukkan[] = [
     { id: id("dukkan", 1), ad: "Zeynep'in Kumaş Dükkânı", sahip: { id: "o4", ad: "Zeynep" }, seviye: 1, itibar: 34, kk: 0, ben: false, gs: null, tur: "dukkan", depo: [],
       r: [{ n: 1, m: "inceYun", q: 1, adet: 9, f: 5, yapan: "Zeynep" }, { n: 2, m: "deri", q: 0, adet: 6, f: 4 }, { n: 3, m: "kagit", q: 0, adet: 4, f: 7 },
-        { n: 4, m: "peynir", q: 0, adet: 5, f: 3, ko: { ad: "Ahmet Ağa", komisyon: 10 } }] },
+        { n: 4, m: "ekmek", q: 0, adet: 5, f: 3, ko: { ad: "Ahmet Ağa", komisyon: 10 } }] },
     { id: id("dukkan", 2), ad: "", sahip: { id: "o1", ad: "Elif Nur" }, seviye: 0, itibar: 18, kk: 0, ben: true, tur: "dukkan",
-      r: [{ n: 1, m: "yun", q: 0, adet: 10, f: 3 }, { n: 2, m: "alet", q: 2, adet: 3, f: 40, yapan: "Elif Nur" }],
+      r: [{ n: 1, m: "yun", q: 0, adet: 10, f: 3 }, { n: 2, m: "alet", q: 2, adet: 3, f: 40, yapan: "Elif Nur" }, { n: 3, m: "tuz", q: 0, adet: 4, f: 3, ko: { ad: "Ayşe Hatun", komisyon: 10 } }],
       depo: [{ mal: "kereste", kalite: 0, adet: 12 }, { mal: "inceYun", kalite: 1, adet: 6 }, { mal: "tahil", kalite: 0, adet: 8 }],
       gs: { ay: AY - 1, kepenk: false, hasilat: 21, vergi: { oran: 2, tutar: 0 }, net: 21, tavan: { seviye: 30, kullanilan: 21 }, satirlar: [
         { satir: 1, mal: "yun", kalite: 0, fiyat: 3, satilan: 4, kalan: 10, hasilat: 12, payYuzde: 42.5, carpanlar: { F: 0.44, Q: 1, R: 0.68, H: 1 }, cekicilik: 0.3, bMal: 28, npcTavan: 3, neden: "rakip" },
@@ -71,12 +71,14 @@ export function sahteTezgahIstemci(baslangicPara: number, yer: string): TezgahIs
       genislet: d.ben && d.tur === "atolye", ...(d.tur === "atolye" ? { uret: d.ben, mesai: d.ben, emir: d.ben, toplu: d.ben, zanaat: d.ben } : {}) },
     ...(d.ben && d.tur === "atolye" ? sahteAtolyeGorunumu(at) : d.ben ? { kanca: dukkanKanca(d), fiyatTablosu: fiyatTablosu(d) } : {}),
     ...(d.tur === "dukkan" ? {
-      komisyon: { acik: d.ben || d.id === id("dukkan", 1), oran: d.ben ? s.kom : 10, enCok: 20, satir: d.r.filter((h) => h.ko).length, benimSatir: d.r.find((h) => h.ko?.ben)?.n ?? null },
+      komisyon: { acik: d.ben ? !s.komKapali : d.id === id("dukkan", 1), hak: d.ben || d.id === id("dukkan", 1), kapali: d.ben && s.komKapali, oran: d.ben ? s.kom : 10, enCok: 20,
+        satir: d.r.filter((h) => h.ko).length, satirEnCok: 2, satissizAy: 2, fiyatTavani: "npcTavan", benimSatir: d.r.find((h) => h.ko?.ben)?.n ?? null },
       leke: d.id === id("dukkan", 3) ? { bitis: AY + 2, itibar: 20 } : null,
       ovgu: s.ovgu[d.id] ?? null,
       ...(!d.ben ? { namYayma: { d: 8, kalemler: [{ kanca: "hak:namYayma", d: 5 }, { kanca: "hak:ovguTaslama", d: 3 }], kalan: s.ovguKalan, takat: 1 } } : {}),
       ...(d.ben ? { tarti: { hak: true, acik: s.tarti, yuzde: 15, adetEnCok: 2, yakalanma: { taban: 25, denetciyle: 50 }, leke: { itibar: 20, sure: 3, nam: 5 } } } : {}),
     } : {}),
+    ...(d.ben && d.tur === "dukkan" && d.gs ? { gunSonu: { ...d.gs, konsinyeIade: [{ ad: "Ahmet Ağa", mal: "un", kalite: 0 as Kademe, adet: 3 }] } } : {}),
     ...(d.ben ? { depo: d.depo.filter((x) => x.adet > 0), depoKapasite: kap(d), depoDolu: d.depo.reduce((t, x) => t + x.adet, 0), gunSonu: d.gs, depoDefteri: [{ ay: AY - 1, kim: "o5", mal: "kereste", kalite: 0, adet: 2 }],
       ozet: { ay: AY - 1, meslekler: [{ meslek: "demirci", neden: "kimseSatmadi" }, { meslek: "ciftci", neden: "satildi" }] } } : {}),
   });
@@ -171,9 +173,17 @@ export function sahteTezgahIstemci(baslangicPara: number, yer: string): TezgahIs
       }
       if (!d.ben) return ekBasarisiz("yetki_yok");
       if (g.islem === "komisyon") {
-        if (!Number.isInteger(g.oran) || g.oran < 0 || g.oran > 20) return ekBasarisiz("gecersiz_istek");
-        s.kom = g.oran;
-        return ekBasarili({ komisyon: { acik: true, oran: s.kom, enCok: 20, satir: 0 } });
+        if (g.oran === undefined && g.acik === undefined) return ekBasarisiz("gecersiz_istek");
+        if (g.oran !== undefined && (!Number.isInteger(g.oran) || g.oran < 0 || g.oran > 20)) return ekBasarisiz("gecersiz_istek");
+        if (g.oran !== undefined) s.kom = g.oran;
+        if (g.acik !== undefined) s.komKapali = !g.acik;
+        return ekBasarili({ komisyon: { acik: !s.komKapali, hak: true, kapali: s.komKapali, oran: s.kom, enCok: 20, satir: d.r.filter((h) => h.ko).length } });
+      }
+      if (g.islem === "konsinyeIade") {
+        const h = d.r.find((y) => y.n === g.satir && y.ko);
+        if (!h) return ekBasarisiz("satir_yok");
+        d.r = d.r.filter((y) => y !== h);
+        return ekBasarili({ iade: { satir: h.n, mal: h.m, kalite: h.q, adet: h.adet, emanetci: h.ko!.ad, yer: "envanter" } });
       }
       if (g.islem === "tarti") {
         s.tarti = g.hile;

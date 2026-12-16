@@ -28,11 +28,20 @@ export interface DukkanLekesi { bitis: number; itibar: number }
 /** Bu ayki ozan övgüsü (herkese açık). */
 export interface DukkanOvgusu { ad: string; deger: number }
 /** Konsinye görünümü (dükkânda herkese): açık mı, komisyon yüzdesi, rafta emanet satır sayısı, bakanın kendi emanet satırı. */
-export interface KomisyonGorunumu { acik: boolean; oran: number; enCok: number; satir: number; benimSatir?: number | null }
+/**
+ * Konsinye görunümü (dükkânda herkese): `acik` = hak var, sahip kapatmamış, iflas değil. Denetim ekleri: `hak`, `kapali`
+ * (sahip yeni emaneti kapattı), `satirEnCok` (emanet satır sınırı), `satissizAy` (bu kadar dönüm satmayan satır emanetçiye
+ * döner), `fiyatTavani` ("npcTavan": emanet fiyatı NPC tavanını aşamaz).
+ */
+export interface KomisyonGorunumu {
+  acik: boolean; oran: number; enCok: number; satir: number; benimSatir?: number | null;
+  hak?: boolean; kapali?: boolean; satirEnCok?: number; satissizAy?: number; fiyatTavani?: string;
+}
 /** Yöneticiye hileli tartı görünümü (sayılar açık: gizli olasılık yok). */
 export interface TartiGorunumu {
   hak: boolean; acik: boolean; yuzde: number; adetEnCok: number;
-  yakalanma: { taban: number; denetciyle: number }; leke: { itibar: number; sure: number; nam: number };
+  /** `uygulanan`: bu yerleşimde şu an geçerli yakalanma olasılığı (denetim eki). */
+  yakalanma: { taban: number; denetciyle: number; uygulanan?: number }; leke: { itibar: number; sure: number; nam: number };
 }
 /** Bakan ozanın övgü hakkı: değer, döküm, bu ay kalan övgü ve takat bedeli. */
 export interface NamYaymaGorunumu { d: number; kalemler: { kanca: string; d: number }[]; kalan: number; takat: number }
@@ -63,6 +72,8 @@ export interface GunSonu {
   konsinye?: { ad: string; hasilat: number; pay: number; komisyon: number; emanetciye: number }[];
   hileliTarti?: { yakalanmaYuzde: number; yakalandi: boolean; kazanc: number; lekeBitis?: number; nam?: number };
   bakimIndirimi?: number;
+  /** Denetim eki: satmadığı için kendiliğinden emanetçisine dönen konsinye satırları. */
+  konsinyeIade?: { ad: string; mal: string; kalite: Kademe; adet: number }[];
 }
 /** Atölyenin NPC emek dökümü: sözleşmeli, emek veren (maaşı emanetten karşılanan), maaşsız ve nedeni. */
 export interface NpcDokumu { sozlesme: number; emekVeren: number; maassiz: number; neden: "emanet_maas_yetmez" | string | null }
@@ -169,6 +180,7 @@ export interface RafYaniti {
   komisyon?: KomisyonGorunumu; tarti?: TartiGorunumu;
   ovgu?: { ad: string; deger: number; kalemler: { kanca: string; d: number }[]; ay: number }; takat?: number;
   geri?: { mal: string; kalite: Kademe; adet: number };
+  iade?: { satir: number; mal: string; kalite: Kademe; adet: number; emanetci: string; yer: "envanter" | "bekliyor" | string };
 }
 export interface SatisYaniti {
   satis: { isletme: string; satir: number; mal: string; kalite: Kademe; adet: number; birim: number; tutar: number; vergi: { oran: number; tutar: number }; kasaya: number; yapan: string | null };
@@ -185,7 +197,8 @@ export type RafKomutu =
   // Kanca partisi 2: emanet koy/geri al (emanetçi), komisyon (yönetici, 0–enCok), hileli tartı (yönetici), ozan övgüsü.
   | { islem: "konsinye"; mal: string; kalite?: Kademe; adet: number; fiyat: number }
   | { islem: "konsinyeGeri"; satir: number }
-  | { islem: "komisyon"; oran: number }
+  | { islem: "komisyon"; oran?: number; acik?: boolean }
+  | { islem: "konsinyeIade"; satir: number }
   | { islem: "tarti"; hile: boolean }
   | { islem: "namYay" };
 

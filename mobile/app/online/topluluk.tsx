@@ -140,6 +140,7 @@ function ToplulukEkran() {
       </View>
       <DertEkleri d={d} t={t} rtl={rtl} />
     </Cerceve>) : <Text style={{ fontFamily: F.serif, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.topluluk.dert.bos")}</Text>}
+    {durum?.ortakDert.acik.length && typeof durum.ortakDert.kurallar.kamuYuzde === "number" ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.k4.dert.kamu"), [durum.ortakDert.kurallar.kamuYuzde])}</Text> : null}
 
     <Baslik2 metin={t("onl.topluluk.senlik")} rtl={rtl} />
     {durum?.senlik.simdiki ? <Cerceve ic={{ padding: 12, gap: 8 }}>
