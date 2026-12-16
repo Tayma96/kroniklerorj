@@ -88,7 +88,10 @@ function IsmarlamaEkran() {
     const r = await ist.cevap(cevap === "teslim" && esya ? { ismarlama: id, cevap, kalite: esya.kademe as Kademe4, esya: esya.id, istekNo: istekNoUret() } : { ismarlama: id, cevap, istekNo: istekNoUret() });
     setYukleniyor(false);
     if (!r.ok) { hap("error"); setHata(t(ekHataAnahtari(r.hata))); return; }
-    hap("success"); setBilgi(t("onl.im.islemTamam"));
+    hap("success");
+    // Kanca partisi 2: ölçüye göre zırh teslimi fazladan tecrübe verir (sunucu `teslim.zirhEk`).
+    const zirhEk = (r.deger.teslim as { zirhEk?: unknown } | null)?.zirhEk;
+    setBilgi(typeof zirhEk === "number" && zirhEk > 0 ? `${t("onl.im.islemTamam")} ${applyParams(t("onl.k4.im.zirhEk"), [zirhEk])}` : t("onl.im.islemTamam"));
     await Promise.all([yukle(), o.yerlesimYukle(true)]);
   };
   const gonder = async () => {

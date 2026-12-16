@@ -23,23 +23,23 @@ type Ceviri = (k: string) => string;
 
 /** Kanalın taban adı ("dukkanH.demirci" → "dukkanH"). */
 const kok = (kanal: string) => kanal.split(".")[0] ?? kanal;
-const SIRA: Record<string, number> = { rafSatir: 0, rafAdet: 1, dukkanH: 2, atolyeKalite: 3, npcCeza: 4, topluIndirim: 5, depo: 6 };
-const IKON: Record<string, string> = { rafSatir: "scales", rafAdet: "backpack", dukkanH: "sun", atolyeKalite: "star", npcCeza: "hood", topluIndirim: "medal", depo: "amphora" };
+const SIRA: Record<string, number> = { rafSatir: 0, rafAdet: 1, dukkanH: 2, atolyeKalite: 3, npcCeza: 4, topluIndirim: 5, depo: 6, bakimIndirim: 7 };
+const IKON: Record<string, string> = { rafSatir: "scales", rafAdet: "backpack", dukkanH: "sun", atolyeKalite: "star", npcCeza: "hood", topluIndirim: "medal", depo: "amphora", bakimIndirim: "saw" };
 
 /** Kanal biriminde değer: "+%15", "+1 satır", "+6 adet", "+8 puan", "−10 puan", "−%10". `isaretsiz`: tavan için. */
 export function kancaBirimi(t: Ceviri, kanal: string, n: number, lang: Lang, isaretsiz = false): string {
   const k = kok(kanal);
-  const ic = k === "depo" || k === "dukkanH" || k === "topluIndirim" ? yuzdeL(n, lang)
+  const ic = k === "depo" || k === "dukkanH" || k === "topluIndirim" || k === "bakimIndirim" ? yuzdeL(n, lang)
     : applyParams(t(k === "rafSatir" ? "onl.k3.birim.satir" : k === "rafAdet" ? "onl.k3.birim.adet" : "onl.k3.birim.puan"), [n]);
   if (isaretsiz) return ic;
-  return (k === "npcCeza" || k === "topluIndirim" ? "−" : "+") + ic;
+  return (k === "npcCeza" || k === "topluIndirim" || k === "bakimIndirim" ? "−" : "+") + ic;
 }
 
 /** Kanal adı (dükkânda H kanalı mesleğe göre). */
 function kanalAdi(t: Ceviri, kanal: string, lang: Lang): string {
   const [k, m] = kanal.split(".");
   if (k === "dukkanH" && m) return applyParams(t("onl.k3.kanal.dukkanH"), [meslekYaz(m, lang)]);
-  const a = "onl.k3.kanal." + k;
+  const a = (k === "bakimIndirim" ? "onl.k4.kanal." : "onl.k3.kanal.") + k;
   const v = t(a);
   return v !== a ? v : t("onl.k3.kanal.diger");
 }
@@ -50,7 +50,7 @@ function kanalBagi(t: Ceviri, kanal: string, g: TezgahGorunumu): string {
   if (k === "depo" && g.depoKapasite !== undefined) return applyParams(t("onl.k3.bag.depo"), [g.depoKapasite]);
   if (k === "rafSatir") return applyParams(t("onl.k3.bag.rafSatir"), [g.rafSiniri.satir]);
   if (k === "rafAdet") return applyParams(t("onl.k3.bag.rafAdet"), [g.rafSiniri.adet]);
-  const a = "onl.k3.bag." + k;
+  const a = (k === "bakimIndirim" ? "onl.k4.bag." : "onl.k3.bag.") + k;
   const v = t(a);
   return v !== a ? v : "";
 }
