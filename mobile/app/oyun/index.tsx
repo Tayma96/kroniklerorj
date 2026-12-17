@@ -5,7 +5,7 @@ import { SAHNE_GORSEL } from "../../lib/sahne-tema";
 import { View, Text, ScrollView, Modal, Alert } from "react-native";
 import { LoadingScreen } from "../../lib/fx";
 import Animated, { FadeInDown } from "react-native-reanimated";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useSyncExternalStore } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useGame } from "../../lib/store";
@@ -28,7 +28,7 @@ import { AyOzeti, useAyFarki, sayi } from "../../lib/sayfa/ana/ay-ozeti";
 import { useSadeMod } from "../../lib/use-sade-mod";
 import { heroImage } from "../../lib/assets";
 import { MilestoneModal, DilemmaModal, OpportunityModal, AchievementToast, EulogyModal, GameButton, Portre, TutorialModal } from "../../lib/ui";
-import { loadOgreticiSetting, ogreticiGoruldu, ogreticiIsaretle, setOgreticiEnabled } from "../../lib/ogretici";
+import { loadOgreticiSetting, ogreticiGoruldu, ogreticiIsaretle, setOgreticiEnabled, isOgreticiEnabled, subscribeOgretici } from "../../lib/ogretici";
 import { GameIcon } from "../../lib/icons";
 import { useI18n, yuzdeL, applyParams, renderEvt, lakapliAd } from "../../lib/i18n";
 import { playTap, playChime, playSaz } from "../../lib/sound";
@@ -92,6 +92,7 @@ const DEFAULT_EVT = { c: "olay", col: C.gold, gi: "star" };
 // Panoda gösterilecek en yeni olay sayısı (tam geçmiş Tarih ekranında). Geç-oyun render kasması önlenir.
 const DASH_EVENTS = 3;
 
+const USTA_KART = "#usta-kapisi"; // reşit anı hedefi: başka ekran değil, ana ekrandaki usta kapısı kartı
 export default function Dashboard() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -103,12 +104,21 @@ export default function Dashboard() {
   const [viewH, setViewH] = useState(0); // kaydırma alanı yüksekliği: madalyonlar ekranın altına otursun
   const [freshMark, setFreshMark] = useState<null | { from: number; n: number }>(null); // "bu ay" özeti: son ilerlemede düşen olay sayısı + olay sırası eşiği (q > from)
   const [yearReport, setYearReport] = useState<GameEvent | null>(null); // yıl dönümü karnesi (yaş günü ritüeli)
-  const savedMonth = state ? pendingMonthScene(state) : undefined;
+  // Ana ekran türevleri: her çizimde değil, yalnız kayıt/dil/öğretici ayarı değişince hesaplanır.
+  const ogreticiAcik = useSyncExternalStore(subscribeOgretici, isOgreticiEnabled);
+  const ana = useMemo(() => {
+    if (!state) return null;
+    const not = state.player.dead ? null : ayNotu(state);
+    return { savedMonth: pendingMonthScene(state), not, ipucu: ipucuSec(state), adimlar: siradakiAdimlar(state, t, not?.k), niyet: niyetBekliyor(state) };
+  }, [state, lang, ogreticiAcik]); // t dile bağlı
+  const savedMonth = ana?.savedMonth;
   const opp = savedMonth?.opp || null;
+  const scrollRef = useRef<ScrollView>(null);
+  const ustaY = useRef({ blok: 0, kart: 0 }); // usta kapısı kartının kaydırma içindeki yeri (reşit anı "Usta kapısına bak")
   // Lonca bayrağı yarışı vakti gelince kart bir kez kendiliğinden açılır ("şimdi değil" denebilir; meslek ekranından da girilir).
   const [yarisK, setYarisK] = useState<SinavKartiVeri | null>(null);
   const yarisAcilan = useRef<number | null>(null);
-  const [ach, setAch] = useState<{ name: string; icon: string } | null>(null);
+  const [achQ, setAchQ] = useState<{ id: string; icon: string }[]>([]); // aynı turda açılan başarımlar sırayla gösterilir
   const [showTut, setShowTut] = useState<0 | 1 | 2>(0);
   const seenSeq = useRef<number | null>(state ? state.hseq ?? 0 : null); // görülen son olay sırası (null: kayıt henüz yüklenmedi)
   const [showEulogy, setShowEulogy] = useState(false);
@@ -163,10 +173,15 @@ export default function Dashboard() {
     if (!gor) { const ids = done.map((x) => x.a.id); apply((s) => s.ach_gor ? s : { ...s, ach_gor: ids }); return; }
     const yeni = done.filter((x) => !gor.includes(x.a.id));
     if (!yeni.length) return;
-    setAch({ name: t("ach." + yeni[0].a.id + ".l"), icon: yeni[0].a.icon }); hap("success");
-    const ids = yeni.map((x) => x.a.id);
-    apply((s) => ({ ...s, ach_gor: [...new Set([...(s.ach_gor || []), ...ids])] }));
+    setAchQ((q) => { const ek = yeni.filter((x) => !q.some((y) => y.id === x.a.id)).map((x) => ({ id: x.a.id, icon: x.a.icon })); return ek.length ? [...q, ...ek] : q; });
   }, [state]);
+  const ach = achQ[0] || null;
+  useEffect(() => { if (ach) hap("success"); }, [ach?.id]);
+  const achKapat = () => {
+    const id = ach?.id; if (!id) return;
+    setAchQ((q) => q.filter((x) => x.id !== id)); // kayda yalnız gösterilen başarım yazılır; kuyruktaki sıradaki gelir
+    apply((s) => (s.ach_gor || []).includes(id) ? s : { ...s, ach_gor: [...(s.ach_gor || []), id] });
+  };
 
   // Öğretici: ilk oyunun ilk ayında b1–b3, 13 yaşında (meslek/niyet açılınca) b4–b6; her biri bir kez (cihaz + kayıt işareti), ayarlardan kapatılabilir.
   const tutYas = state && !state.player.dead ? (state.player.age >= NIYET_YAS ? 2 : 1) : 0;
@@ -259,18 +274,24 @@ export default function Dashboard() {
   const alerts = [starving ? sofra : null, uyari, starving ? null : sofra, gundem].filter((a): a is Uyari => !!a);
   const alert = alerts[0] || null;
   // Sıradaki ayın notu (yaklaşan gerçek bir şey): Ayın Hesabı'nda görünür; gündem panelinde de durur.
-  const not = p.dead ? null : ayNotu(state);
+  const not = ana?.not ?? null;
   const notMetni = not ? renderEvt(not.k, "", not.p, lang, t, kad) : undefined;
-  const ipucu = ipucuSec(state);
-  const adimlar = siradakiAdimlar(state, t, not?.k);
+  const ipucu = ana?.ipucu ?? null;
+  const adimlar = ipucu ? [] : ana?.adimlar ?? []; // ipucu şeridi açıkken "Sıradaki adım" beklesin (ana ekranda tek rehber bloğu)
+  // Pencereler sırayla gelir, üst üste binmez: yarış > büyük an > ay fırsatı > tezgâh > yıl karnesi > hesap > NPC teklifi > başarım > reşit anı > öğretici.
+  const npcAcik = !!state.npcTeklif && !p.dead && !echoDeferred;
+  const hesapAcik = !!state.hesap && !p.dead;
+  const modalBos = !yearReport && !milestone && !yarisK && !opp && !tzDilemma && !hesapAcik && !npcAcik && !ach;
   // Reşit anı: 13 yaşında açılan menü kartları (12 yaşında kapalı, şimdi açık) ve tek önerilen adım.
-  const resitAcik = resitBekliyor && !yearReport && !milestone && !yarisK && !opp && !tzDilemma && !state.hesap && !state.npcTeklif && !ach;
+  const resitAcik = resitBekliyor && modalBos;
   const resitKartlar = resitAcik ? MENU_DESTS.filter((d) => d.acik && d.acik(state) && !d.acik({ ...state, player: { ...p, age: 12 } })) : [];
-  const resitGit = resitAcik ? (ustaKapisiAcik(state) ? { k: "resit.git.usta", to: "" } : niyetBekliyor(state) ? { k: "resit.git.niyet", to: "/oyun/karakter" } : { k: "resit.git.meslek", to: "/oyun/meslek" }) : null;
+  // Usta kapısı ana ekrandaki kendi kartındadır: düğme oraya kaydırır.
+  const resitGit = resitAcik ? (ustaKapisiAcik(state) ? { k: "resit.git.usta", to: USTA_KART } : ana?.niyet ? { k: "resit.git.niyet", to: "/oyun/karakter" } : { k: "resit.git.meslek", to: "/oyun/meslek" }) : null;
   const resitKapat = (to?: string) => {
     hap("tap"); const keys = resitKartlar.map((d) => d.key);
     apply((s) => ({ ...s, ipucu: (s.ipucu || 0) | IPUCU_BIT.resit, ...(keys.length ? { yeni_kart: keys } : {}) }));
-    if (to) router.push(to as never);
+    if (to === USTA_KART) { const y = ustaY.current.blok + ustaY.current.kart; setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: !sade }), 250); }
+    else if (to) router.push(to as never);
   };
 
   return (
@@ -290,9 +311,9 @@ export default function Dashboard() {
         <OpportunityModal opp={opp} statVal={opp ? effEtki(state.player, opp.stat) : 5} onResolve={onResolveOpp} progress={savedMonth} onProgress={!savedMonth ? undefined : (stage, success) => apply(s => progressMonthOpportunity(s, savedMonth.id, stage, success))} onPass={() => { hap("tap"); if (savedMonth) apply(s => resolveMonthOpportunity(s, savedMonth.id, true)); }} />
       ) : tzDilemma ? (
         <DilemmaModal dilemma={tzDilemma} onChoose={onTezgah} female={p.gender === "kadın"} />
-      ) : state.hesap && !p.dead && !yearReport ? ( // yıl karnesi kapanınca hesap anı gelir (iki pencere üst üste açılmaz)
+      ) : hesapAcik && !yearReport ? ( // yıl karnesi kapanınca hesap anı gelir (iki pencere üst üste açılmaz)
         <HesapModal />
-      ) : state.npcTeklif && !p.dead && !echoDeferred ? (() => {
+      ) : npcAcik && !yearReport ? (() => {
         // NPC'nin kendi kararıyla gelen teklifi: kim, ne istiyor, sana bakışı ve en büyük sebebi (döküm motorla aynı)
         const tk = state.npcTeklif!; const pr = kisiProfil(state, tk.id, lang);
         if (!pr) return null;
@@ -352,11 +373,11 @@ export default function Dashboard() {
             </View>
           </Modal>
         );
-      })() : ach ? (
-        <AchievementToast name={ach.name} icon={ach.icon} onClose={() => setAch(null)} />
+      })() : ach && !yearReport ? (
+        <AchievementToast key={ach.id} name={t("ach." + ach.id + ".l")} icon={ach.icon} onClose={achKapat} />
       ) : null}
       {/* Yıl karnesi: yaş günü ritüeli — yılın izleri + mevcut durum */}
-      {yearReport && !milestone && !yarisK && (() => {
+      {yearReport && !milestone && !yarisK && !opp && !tzDilemma && (() => {
         const yrEvents = state.history.filter((ev) => ev.day > turn - 12 && ev.day <= turn && ev.landmark && ev.type !== "yıl_dönümü").slice(-3);
         return (
           <Modal visible transparent animationType="fade" onRequestClose={() => setYearReport(null)}>
@@ -426,7 +447,7 @@ export default function Dashboard() {
         );
       })()}
 
-      <ScrollView style={{ flex: 1, backgroundColor: "transparent" }} onLayout={(e) => setViewH(e.nativeEvent.layout.height)} contentContainerStyle={{ flexGrow: 1, minHeight: viewH || undefined, paddingBottom: 8 }}>
+      <ScrollView ref={scrollRef} style={{ flex: 1, backgroundColor: "transparent" }} onLayout={(e) => setViewH(e.nativeEvent.layout.height)} contentContainerStyle={{ flexGrow: 1, minHeight: viewH || undefined, paddingBottom: 8 }}>
         <MkHero source={heroSrc} topInset={insets.top} seasonIcon={SEASON_ICON[cal.season] || "sun"} title={t("flow.anotherMonth")} sub={`${t("cal.month." + cal.month_no)} ${cal.year}  •  ${t("cal.season." + SEASON_KEY[cal.season])}`} rtl={rtl}
           onBook={() => router.push("/oyun/tarih")} onSettings={() => router.push("/oyun/ayarlar")} bookLabel={t("flow.lifeBook")} settingsLabel={t("scr.ayarlar")} />
         <Animated.View entering={gir(0)}>
@@ -472,13 +493,13 @@ export default function Dashboard() {
         </View>
         );
       })()}
-      {resitGit && <TutorialModal visible title={t("resit.title")} bullets={[t("resit.x"), ...(resitKartlar.length ? [`${t("resit.yeni")}: ${resitKartlar.map((d) => t("scr." + d.key)).join(", ")}`] : [])]}
+      {resitGit && <TutorialModal visible title={t("resit.title")} bullets={[t("resit.x"), ...(resitKartlar.length ? [`${t("resit.yeni")}: ${resitKartlar.map((d) => t("scr." + d.key)).join(lang === "ar" ? "، " : ", ")}`] : [])]}
         gotLabel={t(resitGit.k)} onClose={() => { playEffect("bolum_davul"); resitKapat(resitGit.to); }} skipLabel={t("resit.sonra")} onSkip={() => resitKapat()} />}
-      <TutorialModal visible={!!showTut && !p.dead && !resitAcik} title={t(showTut === 2 ? "tut.yas.title" : "sp.tut.title")} bullets={(showTut === 2 ? ["sp.tut.b4", "sp.tut.b5", "sp.tut.b6"] : ["sp.tut.b1", "sp.tut.b2", "sp.tut.b3"]).map((k) => t(k))}
+      <TutorialModal visible={!!showTut && !p.dead && modalBos && !resitAcik} title={t(showTut === 2 ? "tut.yas.title" : "sp.tut.title")} bullets={(showTut === 2 ? ["sp.tut.b4", "sp.tut.b5", "sp.tut.b6"] : ["sp.tut.b1", "sp.tut.b2", "sp.tut.b3"]).map((k) => t(k))}
         gotLabel={t(showTut === 2 ? "tut.yas.got" : "sp.tut.got")} onClose={() => { hap("tap"); playTap(); closeTut(); }} skipLabel={t("tut.dahaGosterme")} onSkip={() => { hap("tap"); closeTut(true); }} />
 
         </View>
-        <Animated.View entering={gir(2)}><MkHal /><MkKirilma /><MkMektep /><MkUstaKapisi /><MkHusumet /><MkKanca /><MkDecision /></Animated.View>
+        <Animated.View entering={gir(2)} onLayout={(e) => { ustaY.current.blok = e.nativeEvent.layout.y; }}><MkHal /><MkKirilma /><MkMektep /><View onLayout={(e) => { ustaY.current.kart = e.nativeEvent.layout.y; }}><MkUstaKapisi /></View><MkHusumet /><MkKanca /><MkDecision /></Animated.View>
         {!p.dead && alert && <Animated.View entering={gir(3)}>
           <MkAlert icon={alert.icon} title={alert.title} sub={alert.sub} red={alert.tone !== C.gold} rtl={rtl} onPress={() => setSheet(alert.id)} />
           <MkAlertChips rtl={rtl} items={alerts.slice(1).map((a) => ({ key: a.id, icon: a.icon, title: a.title, red: a.tone !== C.gold, onPress: () => setSheet(a.id) }))} />
@@ -603,7 +624,7 @@ export default function Dashboard() {
 
       {/* Ay sonu notu (pusula 2.4, çığır Sütun 1): oturumu kapatan tek satır — yaklaşan gerçek bir şey; kaçırılan bir şey yok */}
       {!p.dead && (() => {
-        const not = ayNotu(state); if (!not) return null;
+        if (!not) return null;
         return (
           <View style={{ marginHorizontal: 14, marginTop: 6, flexDirection: "row", alignItems: "center", gap: 7 }}>
             <GameIcon name="hourglass" size={11} color={C.goldDim} />

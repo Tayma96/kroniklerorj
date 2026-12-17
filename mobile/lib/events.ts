@@ -1650,6 +1650,7 @@ export const SON_YAS: Dilemma[] = [
 // Arayüz yalnız sonucu gösterir (index.tsx); oynanis.cjs aynı işlevi çağırır — ölçülen sıra oyuncunun gördüğü sıradır.
 export type SahneTur = "senlik" | "ikilem" | "orta" | "firsat" | "kapi" | "bos" | "kirilma" | "mektep" | "husumet" | "kanca";
 export interface AySahnesi { s: GameState; tur: SahneTur; dilemma?: Dilemma; opp?: Opportunity; kir?: { tip: KirSahne; kisi?: string }; mek?: { id: string }; hus?: { a: string; b: string }; kan?: { id: KancaId; h?: string } }
+const COCUK_BOS = 0.6; // 7–12 yaş: boş ağırlığı / kart ağırlıkları (dönüm ayı ve boşa düşen fırsat/ikilemle ölçülen boş ay ~0.34; eskiden ~0.58)
 export const ORTA_ARA = 18; // ay: orta yaşta iki soru arasındaki en uzun ara
 const SINIF: Record<string, string> = { ikilem: "ikilem", orta: "orta", firsat: "firsat", kapi: "kapi", senlik: "senlik" }; // orta yaş sorusu kendi destesidir
 // Son gösterilen kartlar (boş aylar atlanır) aynı sınıftan art arda kaç tane?
@@ -1710,6 +1711,7 @@ export function ayinSahnesi(prev: GameState, sonSeq?: number, random: () => numb
   for (const k of ["ikilem", "firsat", "kapi", "orta"]) { const n = izi.slice(-12).filter((x) => SINIF[x] === SINIF[k]).length; w[k] *= Math.max(0.4, 1 - 0.08 * n); }
   for (const k of ["ikilem", "firsat", "kapi", "orta"]) if (ayniTurSerisi(izi, SINIF[k]) >= 3) w[k] = 0; // nöbetçi: aynı tür art arda en çok 3
   if (ilkAylar && w.ikilem > 0) { w.firsat = 0; w.kapi = 0; w.ikilem = Math.max(w.ikilem, 0.28); w.bos = w.ikilem * 0.25; } // ilk altı ay: boş payı ~0.2
+  else if (p.age < 13 && !ilkAylar) { w.kapi = 0; const kart = w.ikilem + w.firsat; if (kart > 0) w.bos = Math.min(w.bos, kart * COCUK_BOS); } // çocukluğun geri kalanı: kapı 16 yaşından önce gelmez (eskiden gizli boştu); boş ay ~0.35, nöbetçi/tekrar kuralları yukarıda kaldı
   let r = random() * Object.values(w).reduce((a, b) => a + b, 0); let tur: SahneTur = "bos";
   for (const k of ["ikilem", "orta", "firsat", "kapi", "bos"] as SahneTur[]) { r -= w[k]; if (r <= 0) { tur = k; break; } }
   if (tur === "orta") { const o = ortaKart(); if (o) return o; tur = "ikilem"; }

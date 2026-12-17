@@ -169,11 +169,23 @@ function etkiCipleri(a: GameState, b: GameState, t: (k: string) => string): Cip[
 function Cipler({ items, rtl, center }: { items: Cip[]; rtl: boolean; center?: boolean }) {
   if (!items.length) return null;
   return <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", justifyContent: center ? "center" : "flex-start", gap: 5, marginTop: 7 }}>
-    {items.map((c) => <View key={c.icon + c.label} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, borderWidth: 1, borderColor: "rgba(201,162,78,0.4)", backgroundColor: "rgba(201,162,78,0.08)" }}>
+    {items.map((c) => <View key={c.icon + c.label} style={{ maxWidth: "100%", flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, borderWidth: 1, borderColor: "rgba(201,162,78,0.4)", backgroundColor: "rgba(201,162,78,0.08)" }}>
       <GameIcon name={c.icon} size={12} color={C.gold} />
-      <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 12.5, lineHeight: 16, color: C.parchment }}>{c.text} {c.label}</Text>
+      <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: F.serif, fontSize: 12.5, lineHeight: 16, color: C.parchment }}>{c.text} {c.label}</Text>
     </View>)}
   </View>;
+}
+// Ham çipler (etiket = i18n anahtarı) dilden bağımsızdır: modül düzeyinde bir kez hesaplanır, ilk çizimi bloklamaz.
+let ciplerHamOnbellek: Record<string, Cip[]> | null = null;
+function ciplerHamHesapla(): Record<string, Cip[]> {
+  if (ciplerHamOnbellek) return ciplerHamOnbellek;
+  const id_ = (k: string) => k, out: Record<string, Cip[]> = {};
+  try {
+    const base = newGame("A", "B", "erkek");
+    for (const id of TEMPERAMENTS) out["t:" + id] = etkiCipleri(base, applyTemperament(base, id), id_);
+    for (const id of BIRTH_HOUSES) out["h:" + id] = etkiCipleri(base, applyBirthHouse(base, id), id_);
+  } catch { return out; } // hata önbelleğe yazılmaz
+  return (ciplerHamOnbellek = out);
 }
 const cipMetni = (items: Cip[]) => items.map((c) => `${c.text} ${c.label}`).join(", ");
 
@@ -257,14 +269,19 @@ export default function YeniOyun() {
 
   const [cinematic, setCinematic] = useState<Cekim[] | null>(null);
   // Etki çipleri: boş bir hayata her seçimi uygulayıp farkı okur (motorla aynı sonuç; bir kez hesaplanır)
+  // İlk açılışta hesap ilk çizimden sonraya ertelenir; önbellek doluysa hemen gelir. Etiketler dile göre burada çevrilir.
+  const [ciplerHam, setCiplerHam] = useState<Record<string, Cip[]> | null>(ciplerHamOnbellek);
+  useEffect(() => {
+    if (ciplerHam) return;
+    let on = true;
+    const id = setTimeout(() => { const h = ciplerHamHesapla(); if (on) setCiplerHam(h); }, 0);
+    return () => { on = false; clearTimeout(id); };
+  }, []);
   const ciplerMap = useMemo(() => {
-    try {
-      const base = newGame("A", "B", "erkek"), out: Record<string, Cip[]> = {};
-      for (const id of TEMPERAMENTS) out["t:" + id] = etkiCipleri(base, applyTemperament(base, id), t);
-      for (const id of BIRTH_HOUSES) out["h:" + id] = etkiCipleri(base, applyBirthHouse(base, id), t);
-      return out;
-    } catch { return {} as Record<string, Cip[]>; }
-  }, [t]);
+    const out: Record<string, Cip[]> = {};
+    for (const [k, v] of Object.entries(ciplerHam || {})) out[k] = v.map((c) => ({ ...c, label: t(c.label) }));
+    return out;
+  }, [ciplerHam, t]);
 
   const runStart = async (first: string, surname: string, g: "erkek" | "kadın") => {
     startingRef.current = true;
