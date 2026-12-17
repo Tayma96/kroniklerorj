@@ -5,15 +5,14 @@ const root = path.resolve(__dirname, '../..'), copy = s => JSON.parse(JSON.strin
   const build = await esbuild.build({ entryPoints: [path.join(root, 'lib/game.ts')], bundle: true, platform: 'node', format: 'cjs', write: false });
   const module = { exports: {} }; new Function('module', 'exports', 'require', build.outputFiles[0].text)(module, module.exports, require); const g = module.exports;
   const base = g.newGame('Emek', 'Ocak', 'kadın'); let cases = 0;
-  // Ücret zarı Math.random; hırslının patlama zarı tohumlu (gameRandom) — istenen dal rng_state aranarak seçilir (F4).
+  // Ücret zarı, iş mini-olayı ve hırslının patlama zarı tohumlu (gameRandom) — istenen dal rng_state aranarak seçilir (F4, Ö5).
+  // Öngörü yalnız ücreti söyler; ay içi iş olayı (wevt) çıkan dallar burada atlanır.
+  const yeni = (c, out) => out.history.filter((e) => (e.q ?? 0) > (c.hseq ?? 0));
+  const olaysiz = (c, out) => !yeni(c, out).some((e) => e.p?.[0] && typeof e.p[0] === 'object' && 'wevt' in e.p[0]) && !out.player.tezgah;
   const rolled = (s, style, roll, failed = false) => {
-    const original = Math.random; let n = 0; Math.random = () => n++ === 0 ? (roll + .1) / 6 : .99;
-    try {
-      const fail = g.WORK_STYLES.find((w) => w.id === style).fail;
-      if (!fail) return g.work(s, style);
-      for (let r = 1; r < 5000; r++) { const c = copy(s); c.rng_state = (Math.imul(r, 2654435761) >>> 0) || 1; n = 0; const out = g.work(c, style); const hurt = out.player.health < c.player.health; if (hurt === failed) return out; }
-      throw Error('dal bulunamadı');
-    } finally { Math.random = original; }
+    const fail = g.WORK_STYLES.find((w) => w.id === style).fail;
+    for (let r = 1; r < 5000; r++) { const c = copy(s); c.rng_state = (Math.imul(r, 2654435761) >>> 0) || 1; const out = g.work(c, style); const hurt = out.player.health < c.player.health; if ((!fail || hurt === failed) && olaysiz(c, out)) return out; }
+    throw Error('dal bulunamadı');
   };
   for (const pr of g.PROFESSIONS) for (const variant of [0,1,2]) for (const ws of g.WORK_STYLES) for (let roll = 0; roll < 6; roll++) {
     const s = copy(base), p = s.player; p.age = p.base_age = 30; p.profession = pr.id; p.tezgah_turn = s.turn;

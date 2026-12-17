@@ -1,4 +1,5 @@
 const assert=require('node:assert/strict'),path=require('node:path'),esbuild=require('esbuild'),copy=x=>structuredClone(x);
+globalThis.__kronikTestZar=()=>Math.random(); // Ö5: motor zarı tohumlu; bu denetim Math.random taslaklarıyla dal seçer
 (async()=>{
  const built=await esbuild.build({stdin:{contents:'export * as g from "./lib/game";export * as b from "./lib/npc-bakis";export * as mind from "./lib/npc-mind";export {TRAITS} from "./lib/world";export {tFor,renderEvt} from "./lib/i18n";',resolveDir:path.resolve(__dirname,'../..'),loader:'ts'},bundle:true,platform:'node',format:'cjs',write:false});const box={exports:{}};new Function('module','exports','require',built.outputFiles[0].text)(box,box.exports,require);const {g,b,mind,TRAITS,tFor,renderEvt}=box.exports;const old=Math.random;let cases=0;
  const same=owner=>assert.deepEqual(b.bakisOku(owner),b.bakisOku({anilar:owner.anilar}),'Artımlı defter anılarıyla eşit');

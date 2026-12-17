@@ -1,4 +1,5 @@
 const assert=require('node:assert/strict'),path=require('node:path'),esbuild=require('esbuild');
+globalThis.__kronikTestZar=()=>Math.random(); // Ö5: motor zarı tohumlu; bu denetim Math.random taslaklarıyla dal seçer
 const copy=x=>JSON.parse(JSON.stringify(x));
 (async()=>{
  const b=await esbuild.build({stdin:{contents:'export * as g from "./lib/game"; export * as net from "./lib/soylenti-agi"; export {TRAITS} from "./lib/world"; export {renderEvt,tFor} from "./lib/i18n";',resolveDir:path.resolve(__dirname,'../..'),loader:'ts'},bundle:true,platform:'node',format:'cjs',write:false});const m={exports:{}};new Function('module','exports','require',b.outputFiles[0].text)(m,m.exports,require);const {g,net,TRAITS,renderEvt,tFor}=m.exports;

@@ -341,7 +341,7 @@ export function upgradeProperty(prev: GameState, index: number): GameState {
   if (p.dead || !pr || (pr.level || 1) >= PROP_MAX_LEVEL) return s;
   const cost = propUpgradeCost(pr); if (p.money < cost) return s;
   p.money -= cost; pr.level = (pr.level || 1) + 1;
-  { const uv = chance(0.5); push(s, "mülk", uv ? `İskele kuruldu, duvar yükseldi; ${pr.loc}'daki ${(PROPERTY_TYPES[pr.type]?.name || "mülk").toLowerCase()} artık ${pr.level}. kademede — komşular "maşallah" dedi (−${cost} akçe).` : `${PROPERTY_TYPES[pr.type]?.name || "Mülk"} (${pr.loc}) büyütüldü — kademe ${pr.level} (−${cost} akçe).`, "kişisel", true, { k: uv ? "evj.propUp2" : "evj.propUp", p: [{ pt2: pr.type }, { pl: pr.loc }, pr.level || 1, cost] }); }
+  { const uv = chance(s, 0.5); push(s, "mülk", uv ? `İskele kuruldu, duvar yükseldi; ${pr.loc}'daki ${(PROPERTY_TYPES[pr.type]?.name || "mülk").toLowerCase()} artık ${pr.level}. kademede — komşular "maşallah" dedi (−${cost} akçe).` : `${PROPERTY_TYPES[pr.type]?.name || "Mülk"} (${pr.loc}) büyütüldü — kademe ${pr.level} (−${cost} akçe).`, "kişisel", true, { k: uv ? "evj.propUp2" : "evj.propUp", p: [{ pt2: pr.type }, { pl: pr.loc }, pr.level || 1, cost] }); }
   return s;
 }
 // Gerçekçi fiyatlar: bir mülk yıllarca geri ödenen ciddi bir yatırımdır (en ucuzu ~2.000 akçe).
@@ -479,7 +479,7 @@ export function giveZekat(prev: GameState): GameState {
   const z = zekatDue(s); p.money -= z; p.last_zekat = s.turn;
   bumpNam(p, "dindar", 5); bumpNam(p, "comert", 5);
   unEkle(p, "reputation", 3); unEkle(p, "fame", 1);
-  { const zv2 = chance(0.5); push(s, "bagis", zv2 ? `Kesenin hakkı ayrıldı: ${z} akçe yoksulun avucuna aktı; dualar kapına birikti.` : `Malının zekâtını verdin (${z} akçe yoksula); gönlün ferahladı, eli açık diye anıldın.`, "kişisel", true, { k: zv2 ? "evj.zekat2" : "evj.zekat", p: [z] }); }
+  { const zv2 = chance(s, 0.5); push(s, "bagis", zv2 ? `Kesenin hakkı ayrıldı: ${z} akçe yoksulun avucuna aktı; dualar kapına birikti.` : `Malının zekâtını verdin (${z} akçe yoksula); gönlün ferahladı, eli açık diye anıldın.`, "kişisel", true, { k: zv2 ? "evj.zekat2" : "evj.zekat", p: [z] }); }
   return s;
 }
 // Eş mizacı (tohumdan, deterministik): evli hayat anlarının sıklığını/etkisini renklendirir, eşi birey yapar.
@@ -911,16 +911,16 @@ function ilkKardeslerKur(s: GameState) {
   const anne = p.mother_id ? pop.k[p.mother_id] : undefined, baba = p.father_id ? pop.k[p.father_id] : undefined;
   if (!anne || !baba || anne.ol != null || baba.ol != null) return;
   const wy = worldYears(s); const ay = yasOf(anne, wy), by = yasOf(baba, wy);
-  const u = Math.random(); const adet = u < 0.25 ? 0 : u < 0.6 ? 1 : u < 0.88 ? 2 : 3;
+  const u = gameRandom(s); const adet = u < 0.25 ? 0 : u < 0.6 ? 1 : u < 0.88 ? 2 : 3;
   const yaslar = Array.from({ length: 16 }, (_, i) => i + 1).filter((y) => y !== p.age && ay - y >= 16 && ay - y <= 44 && by - y >= 16);
   const ilk = oyuncuIlkAd(p); const ids: string[] = [];
   for (let i = 0; i < adet && yaslar.length; i++) {
-    const yas = yaslar.splice(Math.floor(Math.random() * yaslar.length), 1)[0];
-    const g: Cins = Math.random() < 0.5 ? "erkek" : "kadın";
+    const yas = yaslar.splice(Math.floor(gameRandom(s) * yaslar.length), 1)[0];
+    const g: Cins = gameRandom(s) < 0.5 ? "erkek" : "kadın";
     const k = yeniGelen(pop, wy, anne.loc, g, yas, Math.random);
     kardesAdiAyir(k, [...ids.map((x) => pop.k[x]), anne, baba], ilk); // kardeşler birbirinden, oyuncudan ve anne-babadan ayrı ad alır
     if (p.surname) k.sa = p.surname; else if (baba.sf != null) k.sf = baba.sf; else k.ss = baba.ss;
-    if (yas >= 14 && Math.random() < 0.5) k.prof = g === "erkek" ? baba.prof : anne.prof; // büyükler çoğu kez ocağın işine girmiştir
+    if (yas >= 14 && gameRandom(s) < 0.5) k.prof = g === "erkek" ? baba.prof : anne.prof; // büyükler çoğu kez ocağın işine girmiştir
     k.anne = anne.id; k.baba = baba.id; (anne.cocuk = anne.cocuk || []).push(k.id); (baba.cocuk = baba.cocuk || []).push(k.id);
     s.relationships[k.id] = 0; ids.push(k.id);
   }
@@ -961,10 +961,10 @@ function yasitlar(s: GameState): Kisi[] {
 }
 function yasitKur(s: GameState): Kisi {
   const pop = nufusHazirla(s); const p = s.player; const wy = worldYears(s);
-  const yas = Math.max(5, p.age + Math.floor(Math.random() * 3) - 1);
-  const k = yeniGelen(pop, wy, p.location_name, Math.random() < 0.6 ? p.gender : p.gender === "erkek" ? "kadın" : "erkek", yas, Math.random);
+  const yas = Math.max(5, p.age + Math.floor(gameRandom(s) * 3) - 1);
+  const k = yeniGelen(pop, wy, p.location_name, gameRandom(s) < 0.6 ? p.gender : p.gender === "erkek" ? "kadın" : "erkek", yas, Math.random);
   const ana = Object.values(pop.k).filter((a) => a.ol == null && a.g === "kadın" && a.loc === p.location_name && a.es && a.es !== OYUNCU && pop.k[a.es]?.ol == null && yasOf(a, wy) - yas >= 18 && yasOf(a, wy) - yas <= 40 && yasOf(pop.k[a.es]!, wy) - yas >= 18 && !oyuncuAkrabasi(p, a.id)); // iki ebeveyn de çocuğu doğuracak/büyütecek yaşta
-  if (ana.length) { const a = rnd(ana); const b = pop.k[a.es!]; k.anne = a.id; k.baba = b.id; (a.cocuk = a.cocuk || []).push(k.id); (b.cocuk = b.cocuk || []).push(k.id); delete k.ss; if (b.sa) k.sa = b.sa; else if (b.sf != null) k.sf = b.sf; else k.ss = b.ss; }
+  if (ana.length) { const a = rnd(s, ana); const b = pop.k[a.es!]; k.anne = a.id; k.baba = b.id; (a.cocuk = a.cocuk || []).push(k.id); (b.cocuk = b.cocuk || []).push(k.id); delete k.ss; if (b.sa) k.sa = b.sa; else if (b.sf != null) k.sf = b.sf; else k.ss = b.ss; }
   nufusDegisti(pop); return k;
 }
 // Olay parametresi: kişinin adı her dilde kendi kaydından çözülür (tam ad / yalnız ilk ad).
@@ -994,7 +994,7 @@ function evlatKisiKur(s: GameState, ad: string, digerId: string | undefined, yas
   const pop = nufusHazirla(s); const p = s.player; const wy = worldYears(s);
   const k = yeniGelen(pop, wy, p.home_name || p.location_name, CHILD_F.has(ad) ? "kadın" : "erkek", Math.max(0, yas), Math.random);
   k.ad = ad; if (p.surname) k.sa = p.surname;
-  if (NPC_PROFS.includes(p.profession) && p.profession !== "işsiz" && Math.random() < 0.5) k.prof = p.profession; // çoğu evlat ana-baba mesleğine yönelir
+  if (NPC_PROFS.includes(p.profession) && p.profession !== "işsiz" && gameRandom(s) < 0.5) k.prof = p.profession; // çoğu evlat ana-baba mesleğine yönelir
   const d = digerId ? pop.k[digerId] : undefined;
   if (d && k.dy - d.dy >= 16) { if (d.g === "kadın") k.anne = d.id; else k.baba = d.id; (d.cocuk = d.cocuk || []).push(k.id); }
   (p.child_ids = p.child_ids || {})[ad] = k.id;
@@ -1028,10 +1028,10 @@ export function torunDogumAdaylari(s: GameState): Kisi[] {
 }
 function torunDogur(s: GameState): Kisi | null {
   const parents = torunDogumAdaylari(s); if (!parents.length) return null;
-  const pop = nufusHazirla(s), p = s.player, parent = pop.k[rnd(parents).id], wy = worldYears(s);
+  const pop = nufusHazirla(s), p = s.player, parent = pop.k[rnd(s, parents).id], wy = worldYears(s);
   const forbidden = new Set([...p.children, ...(p.grandchildren || []), oyuncuIlkAd(p), kisiIlkAd(parent, (s.dil || "tr") as Lang)]);
   const names = evlatHavuzu(s).filter(n => !forbidden.has(n)); if (!names.length) return null;
-  const ad = rnd(names), k = yeniGelen(pop, wy, parent.loc, CHILD_F.has(ad) ? "kadın" : "erkek", 0, Math.random);
+  const ad = rnd(s, names), k = yeniGelen(pop, wy, parent.loc, CHILD_F.has(ad) ? "kadın" : "erkek", 0, Math.random);
   k.ad = ad; if (parent.sa || p.surname) k.sa = parent.sa || p.surname;
   if (parent.g === "kadın") k.anne = parent.id; else k.baba = parent.id;
   (parent.cocuk = parent.cocuk || []).push(k.id);
@@ -1165,9 +1165,9 @@ function esBulVeyaKur(s: GameState, uzaktan = false): Kisi {
     const hepsi = Object.values(pop.k).filter(uygun);
     const yerde = hepsi.filter((k) => k.loc === p.location_name);
     const havuz = yerde.length ? yerde : hepsi.filter((k) => regionOf(k.loc) === regionOf(p.location_name));
-    if (havuz.length) return rnd(havuz);
+    if (havuz.length) return rnd(s, havuz);
   }
-  const yas = g === "kadın" ? Math.max(16, p.age - 1 - Math.floor(Math.random() * 6)) : Math.max(18, p.age + Math.floor(Math.random() * 5));
+  const yas = g === "kadın" ? Math.max(16, p.age - 1 - Math.floor(gameRandom(s) * 6)) : Math.max(18, p.age + Math.floor(gameRandom(s) * 5));
   return yeniGelen(pop, wy, p.home_name || p.location_name, g, Math.min(80, yas), Math.random);
 }
 // Oyuncunun yaşayan eşi: dul kalır (oyuncu öldü), ayrılır (boşanma) ya da ölür (eşin ölümü oyuncu akışında).
@@ -1191,7 +1191,7 @@ function ebeveynVefat(s: GameState, rol: "anne" | "baba") {
     // Gözü mirasta kardeş: hırslı, kurnaz ya da kibirli bir kardeş bu paydan hakkını ister (yarısı) — verip vermemek senin.
     const pop = nufusOf(s); const wy = worldYears(s);
     const aci = (p.sibling_ids || []).map((id) => pop.k[id]).filter((k): k is Kisi => !!k && k.ol == null && wy - k.dy >= 16 && ["hırslı", "kurnaz", "kibirli"].includes(huyOf(k)));
-    if (aci.length && !p.dead) { p.miras_bekle = { id: rnd(aci).id, tutar: Math.max(1, Math.round(mir / 2)) }; mirasIstegi(s); } // başka teklif bekliyorsa sırası gelince
+    if (aci.length && !p.dead) { p.miras_bekle = { id: rnd(s, aci).id, tutar: Math.max(1, Math.round(mir / 2)) }; mirasIstegi(s); } // başka teklif bekliyorsa sırası gelince
   }
 }
 
@@ -1229,7 +1229,7 @@ function npcMeslekKararlari(s: GameState, pop: Nufus, wy: number, sabit: Set<str
       if (!best) continue;
       const huy = huyOf(k); const mod = huy === "hırslı" || huy === "kurnaz" ? 1.6 : huy === "dindar" || huy === "sabırlı" || huy === "ciddi" ? 0.6 : 1;
       const issiz = k.prof === "işsiz";
-      if (issiz ? Math.random() >= 0.5 : !(bv > cur.v * 1.3 && (counts[k.prof] || 0) > 2 && Math.random() < 0.06 * mod)) continue;
+      if (issiz ? gameRandom(s) >= 0.5 : !(bv > cur.v * 1.3 && (counts[k.prof] || 0) > 2 && gameRandom(s) < 0.06 * mod)) continue;
       const w = workerAgeProd(y); counts[k.prof] = (counts[k.prof] || 0) - w; counts[best] = (counts[best] || 0) + w; kazanc = {};
       out.push({ id: k.id, e: k.prof, y: best, m: bm });
       k.kr = { y: wy, e: k.prof, m: bm }; k.prof = best; hak--;
@@ -1302,7 +1302,7 @@ function npcLifeTick(s: GameState) {
     } else if (o.t === "dogum") {
       if (!p.dead && (evlatKimlikleri(p).includes(o.anne) || evlatKimlikleri(p).includes(o.baba))) {
         const baby = pop.k[o.id], used = new Set([...p.children, ...(p.grandchildren || []), kisiIlkAd(pop.k[o.anne], (s.dil || "tr") as Lang), kisiIlkAd(pop.k[o.baba], (s.dil || "tr") as Lang)]);
-        const names = evlatHavuzu(s).filter(n => !used.has(n)); baby.ad = names.length ? rnd(names) : kisiIlkAd(baby, (s.dil || "tr") as Lang);
+        const names = evlatHavuzu(s).filter(n => !used.has(n)); baby.ad = names.length ? rnd(s, names) : kisiIlkAd(baby, (s.dil || "tr") as Lang);
         (p.grandchild_ids = p.grandchild_ids || []).push(o.id); (p.grandchildren = p.grandchildren || []).push(baby.ad); s.relationships[o.id] = 0;
         const parent = evlatKimlikleri(p).includes(o.anne) ? o.anne : o.baba;
         push(s, "doğum", `Evladın ${ad(parent)} bir çocuk sahibi oldu: ${ad(o.id)}.`, "kişisel", true, { k: "torun.born", p: [prf(parent), prf(o.id), { pl: baby.loc }] });
@@ -1343,7 +1343,7 @@ function npcLifeTick(s: GameState) {
   const esK = nufusOyuncuEsi(s); if (esK && esK.loc !== (p.home_name || p.location_name)) { esK.loc = p.home_name || p.location_name; nufusDegisti(pop); }
   // Omuz verilen hayaller boşa gitmez: yılda bir, yardım görmüş biri muradına erebilir.
   for (const k of Object.values(pop.k)) {
-    if (!k.gh || k.gd || k.ol != null || Math.random() >= 0.35) continue;
+    if (!k.gh || k.gd || k.ol != null || gameRandom(s) >= 0.35) continue;
     k.gd = true;
     s.relationships[k.id] = Math.min(100, (s.relationships[k.id] || 0) + 10);
     unEkle(p, "reputation", 2);
@@ -1351,11 +1351,11 @@ function npcLifeTick(s: GameState) {
     break; // yılda en çok bir murat haberi
   }
   // NPC'ler kendi hayalini kendisi de kovalar: yılda ~yüzde 45 şansla bir yetişkin kendi emeğiyle muradına erer (dünya oyuncusuz da yaşar).
-  if (Math.random() < 0.45) {
-    const gloc = rnd(LOCATIONS);
+  if (gameRandom(s) < 0.45) {
+    const gloc = rnd(s, LOCATIONS);
     const cands = Object.values(pop.k).filter((k) => k.ol == null && k.loc === gloc && wy - k.dy >= 18 && !k.gd);
     if (cands.length) {
-      const k = rnd(cands);
+      const k = rnd(s, cands);
       k.gd = true;
       const hy = hayalOf(k);
       if (hy === "bir dükkân açmanın hayalini kuruyor" || hy === "kervan ticaretine atılmak istiyor") k.prof = "tüccar";
@@ -1408,7 +1408,7 @@ function esTepkisi(s: GameState, e: Kisi) {
   if (n.zalim >= 30) ad.push(grp === "cikarci" ? ["evj.esGuc", 1] : grp === "cekingen" ? ["evj.esKorku", -3] : ["evj.esZulum", -4]);
   if (n.comert >= 30) ad.push(grp === "cikarci" ? ["evj.esSavurgan", -2] : grp === "cekingen" ? ["evj.esComert", 2] : ["evj.esComert", 3]);
   if (n.dindar >= 30 && huy === "dindar") ad.push(["evj.esDindar", 3]);
-  if (!ad.length || Math.random() >= 0.6) return;
+  if (!ad.length || gameRandom(s) >= 0.6) return;
   ad.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
   // Aynı tepki iki yıl içinde yeniden söylenmez: bağ yine etkilenir ama kroniğe ancak yeni bir tepki düşer.
   const yakin = new Set(s.history.filter((x) => x.day >= s.turn - 24 && /^evj\.es/.test(x.k || "")).map((x) => (x.k || "").replace(/\.k$/, "")));
@@ -1417,7 +1417,7 @@ function esTepkisi(s: GameState, e: Kisi) {
   const kk = (k: string) => (e.g === "kadın" ? k + ".k" : k);
   if (!sessiz) push(s, "evlilik", `Eşin ${kisiAdi(e, "tr")} nâmına göre sana bakıyor.`, "kişisel", false, { k: kk(key), p: [kfParam(e)] });
   // Sevgisi tükenen eş (çıkarcı değilse) ocağı terk edebilir — yıllarca biriken soğukluğun son durağı.
-  if (d < 0 && (p.spouse_bond ?? 40) <= 8 && grp !== "cikarci" && Math.random() < 0.25) {
+  if (d < 0 && (p.spouse_bond ?? 40) <= 8 && grp !== "cikarci" && gameRandom(s) < 0.25) {
     nufusOyuncuEsiAyril(s); p.married = false; p.widowed = false; p.spouse_bond = undefined; p.spouse_mizac = undefined; p.spouse_name = null; p.spouse_seed = undefined; p.married_turn = undefined;
     p.reputation = Math.max(-100, p.reputation - 4);
     push(s, "evlilik", `Eşin ${kisiAdi(e, "tr")} ocağı terk etti: 'Bu evde artık yerim yok.'`, "kişisel", true, { k: kk("evj.esTerk"), p: [kfParam(e)] });
@@ -1484,7 +1484,7 @@ function ucretOdenemedi(s: GameState) {
   for (const pr of p.properties) for (const id of [...(pr.workers || [])]) {
     const k = pop.k[id]; if (!k || k.ol != null) continue;
     remember(s, { id, name: kisiAdi(k, "tr") }, "ucret_odenmedi");
-    if (relWith(s, id) <= -20 && Math.random() < 0.3) { pr.workers = (pr.workers || []).filter((w) => w !== id); biraktı++; push(s, "mülk", `${kisiAdi(k, "tr")} ücretini alamayınca işi bıraktı.`, "kişisel", false, { k: "evj.workerQuit", p: [knParam(k)] }); }
+    if (relWith(s, id) <= -20 && gameRandom(s) < 0.3) { pr.workers = (pr.workers || []).filter((w) => w !== id); biraktı++; push(s, "mülk", `${kisiAdi(k, "tr")} ücretini alamayınca işi bıraktı.`, "kişisel", false, { k: "evj.workerQuit", p: [knParam(k)] }); }
   }
   if (!biraktı && (p.ucret_turn == null || s.turn - p.ucret_turn >= 3)) { p.ucret_turn = s.turn; push(s, "mülk", `İşçilerinin ücretini ödeyemedin; tezgâhta homurtu var.`, "kişisel", false, { k: "evj.ucretOdenmedi" }); }
 }
@@ -1729,19 +1729,19 @@ function npcTeklifTiki(s: GameState) {
   if (s.npcTeklif || p.dead || p.age < 16) return;
   const wy = worldYears(s); const pop = nufusOf(s);
   // Darda kalan kardeş (işsiz ya da küçük çocuklarla bunalmış) yardım ister — nerede yaşarsa yaşasın haber gönderir; aynı kardeş dört yılda bir.
-  if (chance(0.02)) {
+  if (chance(s, 0.02)) {
     const ist = p.kardes_istek || {};
     const dar = (p.sibling_ids || []).map((id) => pop.k[id]).filter((k): k is Kisi => !!k && k.ol == null && wy - k.dy >= 18 && s.turn - (ist[k.id] ?? -999) >= 48
       && (k.prof === "işsiz" || (k.cocuk || []).filter((c) => pop.k[c] && pop.k[c].ol == null && wy - pop.k[c].dy < 14).length >= 3));
-    const tutar = Math.round((20 + Math.floor(Math.random() * 41)) * inflationFactor(s));
+    const tutar = Math.round((20 + Math.floor(gameRandom(s) * 41)) * inflationFactor(s));
     if (dar.length && p.money >= Math.round(tutar * 1.5)) {
-      const k = rnd(dar); (p.kardes_istek = { ...ist })[k.id] = s.turn;
+      const k = rnd(s, dar); (p.kardes_istek = { ...ist })[k.id] = s.turn;
       s.npcTeklif = { id: k.id, tur: "kardes", tutar, turn: s.turn };
       push(s, "sohbet", `Kardeşin ${kisiAdi(k, "tr")} darda: ${tutar} akçe yardım istiyor; geri ödeyecek hâli yok.`, "kişisel", true, { k: k.g === "kadın" ? "npct.kardes.k" : "npct.kardes", p: [kfParam(k), tutar] });
       return;
     }
   }
-  if (!chance(0.04)) return;
+  if (!chance(s, 0.04)) return;
   const yerde = Object.values(pop.k).filter((k) => k.ol == null && k.loc === p.location_name && wy - k.dy >= 18 && k.es !== OYUNCU);
   const secenek: { id: string; tur: "dunur" | "borc"; tutar?: number; ay?: number; sebep?: string }[] = [];
   if (!p.married && !p.betrothed && p.age >= 18 && p.age <= 50) {
@@ -1749,13 +1749,13 @@ function npcTeklifTiki(s: GameState) {
     for (const k of yerde) { const y = wy - k.dy; if (k.g === g && !k.es && !oyuncuAkrabasi(p, k.id) && Math.abs(y - p.age) <= 10 && relWith(s, k.id) >= 40) secenek.push({ id: k.id, tur: "dunur" }); }
   }
   const acik = new Set((p.alacaklar || []).map((a) => a.id));
-  const tutar = Math.round((15 + Math.floor(Math.random() * 36)) * inflationFactor(s));
+  const tutar = Math.round((15 + Math.floor(gameRandom(s) * 36)) * inflationFactor(s));
   // Borç: seveni ister; cömertliği dillere düşmüşe çıkarcı huylu da (sevmese bile) gelir — saf görünenin kapısı çok çalınır, ödenmeyen borç da çok olur.
   const safGorunur = (p.nam?.comert || 0) >= 25;
   if ((p.alacaklar || []).length < (hasPerk(p, "tefeci") ? 5 : 3) && p.money >= tutar * 2)
-    for (const k of yerde) { const r = relWith(s, k.id); if (!acik.has(k.id) && (r >= 15 || (safGorunur && huyGrubu(huyOf(k)) === "cikarci" && r >= 0))) secenek.push({ id: k.id, tur: "borc", tutar, ay: 12 + Math.floor(Math.random() * 13), sebep: borcSebebi(s, k) }); }
+    for (const k of yerde) { const r = relWith(s, k.id); if (!acik.has(k.id) && (r >= 15 || (safGorunur && huyGrubu(huyOf(k)) === "cikarci" && r >= 0))) secenek.push({ id: k.id, tur: "borc", tutar, ay: 12 + Math.floor(gameRandom(s) * 13), sebep: borcSebebi(s, k) }); }
   if (!secenek.length) return;
-  const sec = rnd(secenek); const k = pop.k[sec.id];
+  const sec = rnd(s, secenek); const k = pop.k[sec.id];
   s.npcTeklif = { ...sec, turn: s.turn };
   if (sec.tur === "dunur") push(s, "evlilik", `${kisiAdi(k, "tr")} ailesiyle dünürcü gönderdi: seninle evlenmek istiyor.`, "kişisel", true, { k: "npct.dunur", p: [knParam(k)] });
   else push(s, "sohbet", `${kisiAdi(k, "tr")} kapını çaldı: ${sec.tutar} akçe borç istiyor.`, "kişisel", false, { k: "npct.borc" + (sec.sebep ? "." + sec.sebep : ""), p: [knParam(k), sec.tutar!, sec.ay!] });
@@ -1765,7 +1765,7 @@ function npcTeklifTiki(s: GameState) {
 export const BORC_SEBEP_ETKI: Record<string, number> = { dukkan: 0.1, kumar: -0.25 };
 function borcSebebi(s: GameState, k: Kisi): string {
   const pop = nufusOf(s); const wy = worldYears(s); const huy = huyOf(k);
-  if ((huy === "kurnaz" || huy === "aceleci" || huy === "hırslı") && Math.random() < 0.35) return "kumar";
+  if ((huy === "kurnaz" || huy === "aceleci" || huy === "hırslı") && gameRandom(s) < 0.35) return "kumar";
   if ((k.cocuk || []).some((c) => pop.k[c] && pop.k[c].ol == null && pop.k[c].ey === wy)) return "dugun";
   if ([k.es, k.anne, k.baba, ...(k.cocuk || [])].some((id) => { const x = id && id !== OYUNCU ? pop.k[id] : undefined; return !!x && x.ol != null && wy - x.ol <= 1; })) return "cenaze";
   if (k.prof === "işsiz") return "darlik";
@@ -2390,12 +2390,12 @@ export function kapiyaGelen(prev: GameState): GameState {
   const infl = inflationFactor(s);
   const saygin = p.reputation >= 0 && (p.nam?.zalim || 0) < 40; // hakemlik ancak sözü dinlenen birine teklif edilir (iki taraf da sana küs değilse)
   for (const k of yerde) {
-    if (uygun(k) && k.ey === wy && k.es) aday.push({ w: 2 + Math.max(0, relWith(s, k.id)) / 30, t: { id: k.id, tur: "dugun", tutar: Math.round((8 + Math.floor(Math.random() * 9)) * infl), turn: s.turn } });
-    if (k.ol != null && wy - k.ol <= 1 && !oyuncuAkrabasi(p, k.id) && k.id !== p.spouse_id && taze(k.id) && !(s.kapi_cenaze || []).includes(k.id)) { const y = kanYakinlari(pop, k).map((x) => x.k).find(uygun); if (y) aday.push({ w: 2, t: { id: y.id, tur: "cenaze", tutar: Math.round((5 + Math.floor(Math.random() * 6)) * infl), turn: s.turn, ek: k.id } }); }
+    if (uygun(k) && k.ey === wy && k.es) aday.push({ w: 2 + Math.max(0, relWith(s, k.id)) / 30, t: { id: k.id, tur: "dugun", tutar: Math.round((8 + Math.floor(gameRandom(s) * 9)) * infl), turn: s.turn } });
+    if (k.ol != null && wy - k.ol <= 1 && !oyuncuAkrabasi(p, k.id) && k.id !== p.spouse_id && taze(k.id) && !(s.kapi_cenaze || []).includes(k.id)) { const y = kanYakinlari(pop, k).map((x) => x.k).find(uygun); if (y) aday.push({ w: 2, t: { id: y.id, tur: "cenaze", tutar: Math.round((5 + Math.floor(gameRandom(s) * 6)) * infl), turn: s.turn, ek: k.id } }); }
     const rel = relWith(s, k.id); const tanir = s.relationships[k.id] != null || !!s.npc_state?.[k.id];
-    if (uygun(k) && tanir && rel >= 0 && !p.kefaletler?.length) { const tutar = Math.round((30 + Math.floor(Math.random() * 41)) * infl); if (p.money >= tutar) aday.push({ w: 0.08 + Math.min(0.3, rel / 100), t: { id: k.id, tur: "kefil", tutar, turn: s.turn } }); } // süren kefaletin varken yenisi gelmez
+    if (uygun(k) && tanir && rel >= 0 && !p.kefaletler?.length) { const tutar = Math.round((30 + Math.floor(gameRandom(s) * 41)) * infl); if (p.money >= tutar) aday.push({ w: 0.08 + Math.min(0.3, rel / 100), t: { id: k.id, tur: "kefil", tutar, turn: s.turn } }); } // süren kefaletin varken yenisi gelmez
     if (uygun(k) && rel >= -10 && wy - k.dy <= 65) aday.push({ w: 0.12, t: { id: k.id, tur: "imece", turn: s.turn, sebep: IMECE_MEVSIM[currentCalendar(s.turn).season] } }); // imece: komşu harman/dam/duvar için el ister
-    if (uygun(k) && saygin) for (const h of k.hasim || []) { const o = pop.k[h]; if (o && h > k.id && uygun(o) && relWith(s, k.id) >= -10 && relWith(s, o.id) >= -10) aday.push({ w: 2, t: { id: k.id, tur: "hakem", turn: s.turn, ek: o.id, hakli: Math.random() < 0.5 ? 0 : 1 } }); }
+    if (uygun(k) && saygin) for (const h of k.hasim || []) { const o = pop.k[h]; if (o && h > k.id && uygun(o) && relWith(s, k.id) >= -10 && relWith(s, o.id) >= -10) aday.push({ w: 2, t: { id: k.id, tur: "hakem", turn: s.turn, ek: o.id, hakli: gameRandom(s) < 0.5 ? 0 : 1 } }); }
     // Helalleşme: aranızda kırgınlık olan biri kendisi gelir — yaşlıysa "kırgın gitmeyeyim" diye çağırtır; ilkeli/sıcak huyluysa
     // eski kırgınlığı (son kötü anı en az iki yıl önce) bayramda bitirmek ister.
     if (uygun(k) && helalUygun(s, k.id)) {
@@ -2423,11 +2423,11 @@ export function kapiyaGelen(prev: GameState): GameState {
   if (p.profession !== "işsiz" && p.profession !== "çocuk" && p.age >= 18) {
     const tanidiklar = Object.keys(s.relationships || {}).map((id) => pop.k[id]).filter((k): k is Kisi => !!k && k.ol == null && wy - k.dy >= 18 && !oyuncuAkrabasi(p, k.id) && k.id !== p.spouse_id && k.es !== OYUNCU && taze(k.id) && relWith(s, k.id) >= 5 && relWith(s, k.id) <= 45);
     if (tanidiklar.length) {
-      const k = rnd(tanidiklar); const haber = k.loc !== p.location_name && Math.random() < 0.5 ? pazarHaberi(s, k.loc) : null; // uzaktaki tanıdık kendi kasabasının kıtlığını bilir
+      const k = rnd(s, tanidiklar); const haber = k.loc !== p.location_name && gameRandom(s) < 0.5 ? pazarHaberi(s, k.loc) : null; // uzaktaki tanıdık kendi kasabasının kıtlığını bilir
       // bekâr oyuncuya tanıdık, kendi kasabasından yaşı denk bekâr birini tanıştırmayı önerir (evlilik yine olağan kur akışıyla)
-      const denk = !haber && !p.married && !p.betrothed && p.age >= 18 && p.age <= 45 && Math.random() < 0.4
+      const denk = !haber && !p.married && !p.betrothed && p.age >= 18 && p.age <= 45 && gameRandom(s) < 0.4
         ? Object.values(pop.k).filter((c) => c.ol == null && c.loc === k.loc && c.id !== k.id && c.g !== p.gender && !c.es && Math.abs(wy - c.dy - p.age) <= 8 && wy - c.dy >= 18 && !oyuncuAkrabasi(p, c.id) && relWith(s, c.id) > -10) : [];
-      const es = denk.length ? rnd(denk) : undefined;
+      const es = denk.length ? rnd(s, denk) : undefined;
       aday.push({ w: 0.12, t: haber ? { id: k.id, tur: "tanidik", alt: "haber", sebep: k.loc, mal: haber, turn: s.turn }
         : es ? { id: k.id, tur: "tanidik", alt: "tanistir", sebep: k.loc, ek: es.id, turn: s.turn }
         : { id: k.id, tur: "tanidik", tutar: Math.round((28 + 6 * kademeOf(p)) * infl), sebep: k.loc, turn: s.turn } });
@@ -2437,7 +2437,7 @@ export function kapiyaGelen(prev: GameState): GameState {
   const turSon = p.kapi_tur || {}; const ARA: Record<string, number> = { kefil: 24, imece: 12, helal: 12, araci: 24, tanidik: 36, mahkeme: 24 };
   for (const x of aday) { const g0 = s.turn - (turSon[x.t.tur] ?? -999); if (g0 < (ARA[x.t.tur] || 0)) x.w = 0; else if (g0 < 6) x.w *= 0.3; } // tür arası bekleme + aynı tür art arda gelmesin
   if (!aday.some((x) => x.w > 0)) return s;
-  let r = Math.random() * aday.reduce((a, x) => a + x.w, 0); let sec = aday[0];
+  let r = gameRandom(s) * aday.reduce((a, x) => a + x.w, 0); let sec = aday[0];
   for (const x of aday) { r -= x.w; if (r <= 0) { sec = x; break; } }
   const t = sec.t; s.npcTeklif = t;
   if (t.tur === "cenaze" && t.ek) s.kapi_cenaze = [...(s.kapi_cenaze || []), t.ek].slice(-30); // aynı ölü için başka bir yakın yeniden taziyeye çağırmaz
@@ -2516,7 +2516,7 @@ function kapiYaniti(s: GameState, t: NonNullable<GameState["npcTeklif"]>, k: Kis
     if (!kabul) { an(k, "rahatsizlik"); push(s, "kan_davası", `${nm} aracılığını geri çevirdin.`, "kişisel", false, { k: "npct.araciRed", p: [kp] }); return; }
     if (!n || !e || e.ol != null || n.id !== e.id || p.money < tutar) return; // hasım o arada değiştiyse ya da kese yetmiyorsa düşer
     p.reconcile_turn = s.turn;
-    if (Math.random() * 100 < araciSansi(s)) {
+    if (gameRandom(s) * 100 < araciSansi(s)) {
       p.money -= tutar; s.story!.nemesis = null; unEkle(p, "honor", 3); bumpNam(p, "dindar", 1);
       const ns = npcStateOf(s, e.id); aniHafiflet(ns, m => m.tur === "kan", .5);
       an(e, "diyet"); s.relationships[e.id] = Math.max(-20, s.relationships[e.id] || 0); an(k, "icten_sohbet");
@@ -2570,7 +2570,7 @@ function kapiYaniti(s: GameState, t: NonNullable<GameState["npcTeklif"]>, k: Kis
     return;
   }
   if (t.tur === "kefil") {
-    if (kabul) { an(k, "kefalet"); (p.kefaletler = p.kefaletler || []).push({ id: k.id, tutar, vade: s.turn + 6 + Math.floor(Math.random() * 13) }); push(s, "sohbet", `${nm} için kefil oldun.`, "kişisel", false, { k: "npct.kefilOl", p: [kp, tutar] }); }
+    if (kabul) { an(k, "kefalet"); (p.kefaletler = p.kefaletler || []).push({ id: k.id, tutar, vade: s.turn + 6 + Math.floor(gameRandom(s) * 13) }); push(s, "sohbet", `${nm} için kefil oldun.`, "kişisel", false, { k: "npct.kefilOl", p: [kp, tutar] }); }
     else { s.relationships[k.id] = Math.max(-100, (s.relationships[k.id] || 0) - 3); push(s, "sohbet", `${nm} için kefil olmadın.`, "kişisel", false, { k: "npct.kefilRed", p: [kp] }); }
     return;
   }
@@ -2592,7 +2592,7 @@ function kefaletTiki(s: GameState) {
     if (s.turn < a.vade) { kalan.push(a); continue; }
     const k = pop.k[a.id]; const kp: EvtParam = k ? knParam(k) : "";
     const huy = k ? huyOf(k) : ""; const sans = k && k.ol == null ? (["mert", "dindar", "sabırlı", "cömert", "ciddi"].includes(huy) ? 0.85 : ["kurnaz", "hırslı", "aceleci"].includes(huy) ? 0.5 : 0.7) : 0;
-    if (k && Math.random() < sans) { remember(s, { id: k.id, name: kisiAdi(k, "tr") }, "yardim"); unEkle(p, "reputation", 1); bumpNam(p, "comert", 1); push(s, "sohbet", `Kefil olduğun ${kisiAdi(k, "tr")} borcunu ödedi.`, "kişisel", false, { k: "npct.kefilOdedi", p: [kp, a.tutar] }); }
+    if (k && gameRandom(s) < sans) { remember(s, { id: k.id, name: kisiAdi(k, "tr") }, "yardim"); unEkle(p, "reputation", 1); bumpNam(p, "comert", 1); push(s, "sohbet", `Kefil olduğun ${kisiAdi(k, "tr")} borcunu ödedi.`, "kişisel", false, { k: "npct.kefilOdedi", p: [kp, a.tutar] }); }
     else if (p.money >= a.tutar) { p.money -= a.tutar; unEkle(p, "reputation", 1); push(s, "sohbet", `Kefil olduğun borç ödenmedi; ${a.tutar} akçeyi sen ödedin.`, "kişisel", true, { k: "npct.kefilOdemedi", p: [kp, a.tutar] }); }
     else { p.money = 0; p.reputation = Math.max(-100, p.reputation - 5); p.honor = Math.max(0, p.honor - 3); push(s, "sohbet", `Kefil olduğun borç ödenmedi; sen de ödeyemedin.`, "kişisel", true, { k: "npct.kefilBatti", p: [kp, a.tutar] }); }
   }
@@ -2609,7 +2609,7 @@ function alacakTiki(s: GameState) {
     const huy = huyOf(k);
     const tefeci = hasPerk(p, "tefeci"); // K3 Tefeci: senetli alacak — daha sık ve faiziyle döner
     const sans = (["mert", "dindar", "sabırlı", "cömert", "ciddi"].includes(huy) ? 0.9 : huy === "kurnaz" || huy === "hırslı" ? 0.55 : 0.75) + (BORC_SEBEP_ETKI[a.sebep || ""] || 0) + (tefeci ? 0.1 : 0);
-    if (Math.random() < sans) {
+    if (gameRandom(s) < sans) {
       const dukkan = a.sebep === "dukkan"; const geri = a.tutar + (huy === "cömert" || huy === "mert" || dukkan ? Math.round(a.tutar * 0.1) : 0) + (tefeci ? Math.round(a.tutar * 0.15) : 0); p.money += geri;
       s.relationships[a.id] = Math.min(100, (s.relationships[a.id] || 0) + 3);
       push(s, "sohbet", `${kisiAdi(k, "tr")} borcunu ödedi: ${geri} akçe kesene döndü.`, "kişisel", false, { k: dukkan ? "npct.borcOdendiDukkan" : "npct.borcOdendi", p: [knParam(k), geri] });
@@ -2668,11 +2668,11 @@ function seedKarari(s: GameState, t: Seed): "bic" | "sol" | { k: string; rep?: n
     if (!k || k.ol != null) return { k: "seed.velinimetOlu", rep: 1 }; // gitmişse ailesi dualarla anar
     if (!k.gd) return "sol"; // hiç belini doğrultamadı — geri dönecek bir şey yok
     const vefa = ({ ilkeli: 0.85, sicak: 0.8, cekingen: 0.6, cikarci: 0.3 } as const)[huyGrubu(huyOf(k))];
-    return Math.random() < vefa ? "bic" : { k: "seed.velinimetUnuttu" };
+    return gameRandom(s) < vefa ? "bic" : { k: "seed.velinimetUnuttu" };
   }
   if (t.kaynak === "somuru_intikam") {
     if (!k || k.ol != null) return "sol";
-    const h = huyOf(k); if ((h === "dindar" || h === "sabırlı" || h === "utangaç") && Math.random() < 0.5) return { k: "seed.somuruAffetti", rep: 1 };
+    const h = huyOf(k); if ((h === "dindar" || h === "sabırlı" || h === "utangaç") && gameRandom(s) < 0.5) return { k: "seed.somuruAffetti", rep: 1 };
     return "bic";
   }
   return "bic";
@@ -2713,7 +2713,7 @@ function seedTick(s: GameState) {
     const yas = turn - t.ekim;
     if (yas >= t.hmax) ready.push([t, true]); // vadesi doldu — zorla biçilir
     // Büyük tohumlar doruğu bekler (directorTick'te biçilir); küçük/orta tohumlar kendiliğinden filizlenir.
-    else if (yas >= t.hmin && seedKosulOk(s, t) && t.agirlik !== "buyuk" && Math.random() < 0.05) ready.push([t, false]);
+    else if (yas >= t.hmin && seedKosulOk(s, t) && t.agirlik !== "buyuk" && gameRandom(s) < 0.05) ready.push([t, false]);
   }
   if (!ready.length) return;
   ready.sort((a, b) => (a[1] === b[1] ? a[0].ekim - b[0].ekim : (a[1] ? -1 : 1)));
@@ -2843,16 +2843,16 @@ export function yankiTick(s: GameState) {
   const aday = s.hafiza.filter((x) => !x.ref && s.turn - x.t >= 8 && (!x.ata || p.age >= 12)); // ata izi çocuğa değil, kendini bilen gence döner
   if (!aday.length) return;
   const fisli = aday.find((x) => x.fis); // fısıltının haber verdiği iz: zar atılmadan gelir (söz verilen yankı boşa düşmez)
-  if (!fisli && Math.random() >= Math.min(0.55, 0.18 + 0.05 * aday.length)) return;
+  if (!fisli && gameRandom(s) >= Math.min(0.55, 0.18 + 0.05 * aday.length)) return;
   const iz = fisli || aday.sort((a, b) => (a.ata ? 0 : 1) - (b.ata ? 0 : 1) || a.t - b.t)[0]; // ata izi (en eski) önce: soy, torun kendini bilince konuşur
-  const v = Math.floor(Math.random() * (iz.ata ? 2 : 3));
+  const v = Math.floor(gameRandom(s) * (iz.ata ? 2 : 3));
   iz.ref = 1;
   if (iz.ata) { const b = izBaslik(iz); if (!b) return; YANKI_ETKI[iz.et](p); push(s, "yanki", `Atanın bir kararı hâlâ anılıyor.`, "kişisel", false, { k: "yanki.ata." + iz.et + "." + v, p: [iz.ata, b] }); return; }
   if (iz.k.startsWith("kapi:")) {
     const ki = izKisi(s, iz); if (!ki) return; const evet = iz.k.endsWith(":1"); const kd = iz.kisiId ? nufusOf(s).k[iz.kisiId] : undefined; const kk = kd?.g === "kadın" ? ".k" : "";
     if (!ki.canli) { push(s, "yanki", `Kapına gelen biri artık yok; ama o gün anılıyor.`, "kişisel", false, { k: "yanki.kapi.olu" + kk, p: [ki.p] }); return; }
     YANKI_ETKI[evet ? "comert" : "hirs"](p);
-    push(s, "yanki", `Bir gün kapına gelen biri o günü unutmadı.`, "kişisel", false, { k: "yanki.kapi." + (evet ? "evet" : "hayir") + "." + (Math.random() < 0.5 ? 0 : 1) + kk, p: [ki.p] });
+    push(s, "yanki", `Bir gün kapına gelen biri o günü unutmadı.`, "kişisel", false, { k: "yanki.kapi." + (evet ? "evet" : "hayir") + "." + (gameRandom(s) < 0.5 ? 0 : 1) + kk, p: [ki.p] });
     return;
   }
   const b = izBaslik(iz); if (!b) return;
@@ -2867,14 +2867,14 @@ function tutarlilik(s: GameState, et: IzEt, haric: number, yay?: string) {
   const p = s.player;
   if (ayni.length >= 2) {
     const eski = ayni.find((x) => !x.ref) || ayni[ayni.length - 1]; const b = izBaslik(eski); if (!b) return;
-    if (!yay && Math.random() >= 0.5) return;
+    if (!yay && gameRandom(s) >= 0.5) return;
     eski.ref = (eski.ref || 0) + 1;
     if (yay) { unEkle(p, "reputation", 3); push(s, "yanki", `Kasaba seni tanıdığı yoldan yürürken gördü.`, "kişisel", false, { k: "yanki.arc.tutarli", p: [{ sfx: "arc." + yay + ".t" }, b] }); }
     else { if (et === "cesur") p.fame = clampStat(p.fame + 1); else if (et === "hile" || et === "hirs") p.reputation = Math.max(-100, p.reputation - 1); else if (et === "temkin") p.health = clampStat(p.health + 1); else unEkle(p, "reputation", 1);
       push(s, "yanki", `Bu ilk değil; kasaba bu huyunu biliyor.`, "kişisel", false, { k: "yanki.tutarli." + et, p: [b] }); }
   } else if (zit.length >= 2 && !ayni.length) {
     const eski = zit.find((x) => !x.ref) || zit[zit.length - 1]; const b = izBaslik(eski); if (!b) return;
-    if (!yay && Math.random() >= 0.5) return;
+    if (!yay && gameRandom(s) >= 0.5) return;
     eski.ref = (eski.ref || 0) + 1;
     if (yay) { p.fame = clampStat(p.fame + 2); p.reputation = Math.max(-100, p.reputation - 1); push(s, "yanki", `Bu karar seni tanıyanları şaşırttı.`, "kişisel", false, { k: "yanki.arc.celiski", p: [{ sfx: "arc." + yay + ".t" }, b] }); }
     else { p.fame = clampStat(p.fame + 1); push(s, "yanki", `Bu karar seni tanıyanları şaşırttı.`, "kişisel", false, { k: "yanki.celiski", p: [b] }); }
@@ -2959,8 +2959,8 @@ export function hatirTick(s: GameState) {
       } else hatirSil(s, x);
       continue;
     }
-    if (x.yon === "kin" && x.guc < 5 && chance(0.2)) x.guc++; // kin tutan büyür: yeni dostlar, yeni kese, yeni öfke
-    if (x.yon === "kin" && x.guc >= 5 && x.don >= 1 && s.story && !s.story.nemesis && p.age >= 16 && !inJail(p) && chance(0.15)) { // büyüyen kin kanlı hasma döner
+    if (x.yon === "kin" && x.guc < 5 && chance(s, 0.2)) x.guc++; // kin tutan büyür: yeni dostlar, yeni kese, yeni öfke
+    if (x.yon === "kin" && x.guc >= 5 && x.don >= 1 && s.story && !s.story.nemesis && p.age >= 16 && !inJail(p) && chance(s, 0.15)) { // büyüyen kin kanlı hasma döner
       s.story.nemesis = { name: kisiAdi(k, "tr"), id: k.id, power: 16 + x.guc * 2 + x.nesil * 3 };
       s.relationships[k.id] = Math.min(s.relationships[k.id] ?? 0, -60);
       push(s, "nemesis", `${kisiAdi(k, "tr")} yıllardır biriktirdiği kinle artık açıkça karşında.`, "kişisel", true, { k: "hatir.hasim" + (x.ata ? ".ata" : "") + kk(k), p: x.ata ? [knParam(k), x.ata] : [knParam(k)] });
@@ -2969,7 +2969,7 @@ export function hatirTick(s: GameState) {
   }
   if (!s.hatir?.length || p.age < 14 || inJail(p)) return;
   const aday = s.hatir.filter((x) => s.turn - (x.son ?? x.t) >= 24 && pop.k[x.id] && pop.k[x.id].ol == null);
-  if (!aday.length || !chance(Math.min(0.25, 0.04 + 0.03 * aday.length))) return;
+  if (!aday.length || !chance(s, Math.min(0.25, 0.04 + 0.03 * aday.length))) return;
   const x = aday.sort((a, b) => (a.son ?? a.t) - (b.son ?? b.t))[0]; const k = pop.k[x.id]; const kp = knParam(k);
   x.son = s.turn; x.don++;
   const infl = inflationFactor(s); const yoksul = p.money < 80 * infl || p.hunger < 25 || p.health < 30;
@@ -2977,12 +2977,12 @@ export function hatirTick(s: GameState) {
   if (x.yon === "kin") {
     const eg = hafizaEgilimi(s.hafiza); const rel = s.relationships[x.id] ?? 0;
     if (yoksul) { push(s, "kan_hafiza", `${kisiAdi(k, "tr")} düşmüş hâlini görünce hesabını erteledi.`, "kişisel", false, { k: "hatir.kin.cekildi" + kk(k), p: [kp] }); return; }
-    if (rel > 30 || ((eg === "comert" || eg === "durust") && chance(0.35))) {
+    if (rel > 30 || ((eg === "comert" || eg === "durust") && chance(s, 0.35))) {
       hatirSil(s, x); s.relationships[x.id] = Math.max(rel, 10);
       push(s, "kan_hafiza", `${kisiAdi(k, "tr")} ile eski hesap kapandı; selam yeniden alındı.`, "kişisel", true, { k: "hatir.kin.baris" + ata + kk(k), p: [kp, ...ap] });
       return;
     }
-    if (chance(0.5)) {
+    if (chance(s, 0.5)) {
       const kayip = Math.max(1, Math.min(Math.round(x.guc * 10 * infl), Math.floor(p.money * 0.05))); p.money -= kayip;
       push(s, "kan_hafiza", `${kisiAdi(k, "tr")} eski hesabı unutmadı: işin ${kayip} akçe zarar gördü.`, "kişisel", false, { k: "hatir.kin.para." + (x.ata ? "ata" : String(x.don % 2)) + kk(k), p: [kp, kayip, ...ap] });
     } else {
@@ -3090,7 +3090,7 @@ function ipTick(s: GameState) {
   const vadesi = ipler.filter((t) => turn - t.ekim >= t.ip!.vade[1]).sort((a, b) => a.ekim + a.ip!.vade[1] - (b.ekim + b.ip!.vade[1]))[0];
   if (vadesi) { tohumSonucu(s, vadesi); return; }
   const olgun = ipler.filter((t) => turn - t.ekim >= t.ip!.vade[0]);
-  if (olgun.length && Math.random() < 0.06) tohumSonucu(s, olgun[0]);
+  if (olgun.length && gameRandom(s) < 0.06) tohumSonucu(s, olgun[0]);
 }
 // En olgun ip: vadesinin en ileri noktasında olan (doruğun yerini o alır).
 function enOlgunIp(s: GameState): Seed | undefined {
@@ -3124,20 +3124,20 @@ export function ipKisa(t: Seed): string { return t.ip?.ima ? t.ip.ima.replace(/\
 // ── Çağ olayları (Vercel legacy_system epoch_tick): her ~60-90 turda kalıcı dünya kırılması ──
 function epochTick(s: GameState) {
   if (s.player.dead) return;
-  if (s.epochNext == null) { s.epochNext = s.turn + 60 + Math.floor(Math.random() * 36); return; }
+  if (s.epochNext == null) { s.epochNext = s.turn + 60 + Math.floor(gameRandom(s) * 36); return; }
   if (s.turn < s.epochNext) return;
-  s.epochNext = s.turn + 60 + Math.floor(Math.random() * 36);
-  const k = rnd(["savas", "salgin", "taht", "altincag"]);
+  s.epochNext = s.turn + 60 + Math.floor(gameRandom(s) * 36);
+  const k = rnd(s, ["savas", "salgin", "taht", "altincag"]);
   if (k === "savas") {
     s.econ = Math.max(0.7, (s.econ || 1) - 0.2); unEkle(s.player, "fear", 2);
     if (s.realm) for (const sn of s.realm) sn.tension = Math.min(120, sn.tension + 15); // savaş sancakları kızıştırır
     push(s, "cag", `Çağın gölgesi: diyarı büyük bir savaş sardı; yollar tehlikeli, pazar daraldı.`, "makro", true, { k: "epoch.savas" });
   } else if (k === "salgin") {
     s.econ = Math.max(0.7, (s.econ || 1) - 0.15);
-    if (Math.random() < 0.3) s.player.health = Math.max(1, s.player.health - 10);
+    if (gameRandom(s) < 0.3) s.player.health = Math.max(1, s.player.health - 10);
     push(s, "cag", `Çağın gölgesi: bir salgın diyarı kırıp geçiyor; herkes kapısını sıkı tuttu.`, "makro", true, { k: "epoch.salgin" });
   } else if (k === "taht") {
-    if (s.realm && s.realm.length) { const sn = rnd(s.realm); sn.tension = Math.min(120, sn.tension + 25); }
+    if (s.realm && s.realm.length) { const sn = rnd(s, s.realm); sn.tension = Math.min(120, sn.tension + 25); }
     push(s, "cag", `Çağın gölgesi: tahtta el değişti; yeni efendiler, yeni dengeler.`, "makro", true, { k: "epoch.taht" });
   } else {
     s.econ = Math.min(1.5, (s.econ || 1) + 0.25);
@@ -3163,7 +3163,7 @@ function directorTick(s: GameState) {
   const ip = enOlgunIp(s);
   if (ip && tohumSonucu(s, ip)) {
   } else if (big && tohumSonucu(s, big)) { // doruk anı: kişiye bağlı tohum o kişinin hâline göre sonuçlanır (vefalıysa ödül, unuttuysa hayal kırıklığı)
-  } else if (st.nemesis && Math.random() < 0.6) {
+  } else if (st.nemesis && gameRandom(s) < 0.6) {
     push(s, "doruk", `Husumet doruğa çıktı: ${st.nemesis.name} gölgeden çıkıp üstüne geldi.`, "kişisel", true, { k: "dir.climaxNemesis", p: [nemAd(s, st.nemesis)] });
     unEkle(s.player, "fear", 4);
     st.nemesis.power += 3;
@@ -3174,7 +3174,7 @@ function directorTick(s: GameState) {
     const bos = YONETMEN_IPLERI.filter((x) => !acik.includes(x.kaynak));
     const taze = bos.filter((x) => !(st.flags || {})["ip:" + x.kaynak]); // bu hanede henüz sorulmamış soru önce gelir
     const havuz = taze.length ? taze : bos;
-    const sec = havuz.length ? havuz[Math.floor(Math.random() * havuz.length)] : undefined;
+    const sec = havuz.length ? havuz[Math.floor(gameRandom(s) * havuz.length)] : undefined;
     if (sec && ipAc(s, sec)) { st.flags = { ...(st.flags || {}), ["ip:" + sec.kaynak]: true }; st.tension = 55; st.lull = 0; return; }
     st.tension = 70; return;
   }
@@ -3219,9 +3219,9 @@ function gossipTick(s: GameState) {
     if (event && rumors.some(r => r.olay === event)) continue;
     const skandal = MEMORY_TYPES[m.tur]?.skandal || 0;
     const sans = Math.min(.9, (1 + new Set(m.taniklar).size) * skandal * .55);
-    if (Math.random() >= sans) continue;
+    if (gameRandom(s) >= sans) continue;
     rumors.push({
-      id: Math.random().toString(36).slice(2, 12), hafta: turn, tur: m.tur, vi: Math.floor(Math.random() * RUMOR_VARIANTS[m.tur]),
+      id: gameRandom(s).toString(36).slice(2, 12), hafta: turn, tur: m.tur, vi: Math.floor(gameRandom(s) * RUMOR_VARIANTS[m.tur]),
       nam: MEMORY_TYPES[m.tur]?.nam || null, yon: m.yuk > 0 ? 1 : -1,
       siddet: Math.min(3, Math.max(1, Math.round(Math.abs(m.yuk) / 12))), kaynak: m.kaynak || "",
       loc: nufusOf(s).k[id]?.loc || s.player.location_name, kaynakId: id, olay: event,
@@ -3266,11 +3266,11 @@ function makeMarketTip(turn: number): Tip | null {
 }
 function tipsTick(s: GameState) {
   let tips = (s.tips || []).filter((tp) => s.turn - tp.hafta <= 6); // ~6 ay sonra bayatlar
-  if (Math.random() < 0.22 && tips.length < 4) {
+  if (gameRandom(s) < 0.22 && tips.length < 4) {
     const war = (s.wars || [])[0];
-    if (war && Math.random() < 0.5) {
+    if (war && gameRandom(s) < 0.5) {
       if (!tips.some((tp) => tp.kind === "intel" && tp.fac === war.a && tp.vsFac === war.b))
-        tips.push({ id: Math.random().toString(36).slice(2, 10), kind: "intel", hafta: s.turn, fac: war.a, vsFac: war.b });
+        tips.push({ id: gameRandom(s).toString(36).slice(2, 10), kind: "intel", hafta: s.turn, fac: war.a, vsFac: war.b });
     } else {
       const mt = makeMarketTip(s.turn);
       if (mt && !tips.some((tp) => tp.kind === "market" && tp.good === mt.good && tp.cheap === mt.cheap)) tips.push(mt);
@@ -3315,7 +3315,7 @@ export function rumorAction(prev: GameState, rumorId: string, eylem: "yuzles" | 
   if (eylem === "yuzles") {
     r.islemTurn = s.turn;
     const sans = o.chance;
-    if (Math.random() < sans) {
+    if (gameRandom(s) < sans) {
       if (r.duyanlar) { const source = r.duyanlar.find(h => h.id === o.sourceId); if (source) source.sessiz = true; }
       else s.player_rumors = rumors.filter((x) => x.id !== rumorId);
       unEkle(p, "reputation", 2); bumpNam(p, "mert", 3);
@@ -3338,13 +3338,13 @@ export function rumorAction(prev: GameState, rumorId: string, eylem: "yuzles" | 
   const cost = o.cost;
   if (p.money < cost) return s;
   p.money -= cost; r.islemTurn = s.turn;
-  if (Math.random() < 0.70) {
+  if (gameRandom(s) < 0.70) {
     if (r.duyanlar) { const source = r.duyanlar.find(h => h.id === o.sourceId); if (source) source.sessiz = true; }
     else s.player_rumors = rumors.filter((x) => x.id !== rumorId);
     push(s, "söylenti", `Kaynağın dilini bağladın; duyanların hafızası yerinde.`, "kişisel", false, { k: r.duyanlar ? "rum.reply.silenced" : "rum.silence.win", p: [cost] });
   } else {
     bumpNam(p, "zalim", 3);
-    rumors.push({ id: Math.random().toString(36).slice(2, 12), hafta: s.turn, tur: "dolandiricilik", vi: 0, nam: "zalim", yon: -1, siddet: 2, kaynak: r.kaynak, loc: r.loc, kaynakId: r.kaynakId, duyanlar: r.kaynakId ? rumorOrigin(r.kaynakId, s.turn) : undefined });
+    rumors.push({ id: gameRandom(s).toString(36).slice(2, 12), hafta: s.turn, tur: "dolandiricilik", vi: 0, nam: "zalim", yon: -1, siddet: 2, kaynak: r.kaynak, loc: r.loc, kaynakId: r.kaynakId, duyanlar: r.kaynakId ? rumorOrigin(r.kaynakId, s.turn) : undefined });
     s.player_rumors = rumors.slice(-12);
     push(s, "söylenti", `Para el değiştirdi ama biri boşboğazlık etti: "Rüşvet dağıtıyor!" İş büyüdü.`, "kişisel", true, { k: "rum.bribe" });
   }
@@ -3667,15 +3667,15 @@ export function locEventsAt(s: GameState, loc: string): string[] {
 // Haftalık: eski olaylar söner, ara sıra yeni olay doğar (oyuncunun yeri + mülk şehirleri biraz daha olası).
 function locEventTick(s: GameState) {
   let evs = (s.locEvents || []).filter((e) => e.until > s.turn);
-  if (evs.length < 3 && Math.random() < 0.12) {
+  if (evs.length < 3 && gameRandom(s) < 0.12) {
     const types = Object.keys(LOC_EVENT_TYPES);
-    const type = types[Math.floor(Math.random() * types.length)];
-    const pool = [s.player.location_name, ...(s.player.properties || []).map((p) => p.loc), rnd(LOCATIONS)].filter(Boolean);
-    const loc = pool[Math.floor(Math.random() * pool.length)];
+    const type = types[Math.floor(gameRandom(s) * types.length)];
+    const pool = [s.player.location_name, ...(s.player.properties || []).map((p) => p.loc), rnd(s, LOCATIONS)].filter(Boolean);
+    const loc = pool[Math.floor(gameRandom(s) * pool.length)];
     if (loc && !evs.some((e) => e.loc === loc)) { // bir şehirde aynı anda tek olay
       const t = LOC_EVENT_TYPES[type];
-      const dur = t.months[0] + Math.floor(Math.random() * (t.months[1] - t.months[0] + 1));
-      evs.push({ id: Math.random().toString(36).slice(2, 10), loc, type, hafta: s.turn, until: s.turn + dur });
+      const dur = t.months[0] + Math.floor(gameRandom(s) * (t.months[1] - t.months[0] + 1));
+      evs.push({ id: gameRandom(s).toString(36).slice(2, 10), loc, type, hafta: s.turn, until: s.turn + dur });
       push(s, "dunya_olayi", `${loc}: ${LOC_EVENT_LABEL[type]} (${LOC_EVENT_TYPES[type].icon})`, "makro", true, { k: "lev." + type, p: [{ pl: loc }] });
     }
   }
@@ -3686,16 +3686,16 @@ function locEventPersonal(s: GameState) {
   if (s.player.dead) return;
   for (const e of s.locEvents || []) {
     if (e.loc !== s.player.location_name || e.until <= s.turn) continue;
-    if (e.type === "veba" && chance(0.15)) { const h = 6 + Math.floor(Math.random() * 8); s.player.health = Math.max(1, s.player.health - h); push(s, "saglik", `${e.loc}'deki veba sana da bulaştı; halsiz düştün (−${h} sağlık).`, "kişisel", false, { k: "lev.veba.hit", p: [h] }); }
-    else if (e.type === "panayir" && s.player.horse && chance(0.20)) {
+    if (e.type === "veba" && chance(s, 0.15)) { const h = 6 + Math.floor(gameRandom(s) * 8); s.player.health = Math.max(1, s.player.health - h); push(s, "saglik", `${e.loc}'deki veba sana da bulaştı; halsiz düştün (−${h} sağlık).`, "kişisel", false, { k: "lev.veba.hit", p: [h] }); }
+    else if (e.type === "panayir" && s.player.horse && chance(s, 0.20)) {
       const hn = s.player.horse_name || "";
-      if (Math.random() < Math.min(0.85, 0.4 + effEtki(s.player, "stamina") * 0.05)) { const prize = 20 + Math.floor(Math.random() * 21); s.player.money += prize; s.player.races_won = (s.player.races_won || 0) + 1; unEkle(s.player, "fame", 3); bumpNam(s.player, "mert", 1); push(s, "gunluk", `${e.loc} panayırında at yarışına girdin; ${hn} tozu dumana kattı, kese ve alkış senin (+${prize} akçe).`, "kişisel", true, { k: "horse.race.win", p: [{ pl: e.loc }, hn, prize] }); }
+      if (gameRandom(s) < Math.min(0.85, 0.4 + effEtki(s.player, "stamina") * 0.05)) { const prize = 20 + Math.floor(gameRandom(s) * 21); s.player.money += prize; s.player.races_won = (s.player.races_won || 0) + 1; unEkle(s.player, "fame", 3); bumpNam(s.player, "mert", 1); push(s, "gunluk", `${e.loc} panayırında at yarışına girdin; ${hn} tozu dumana kattı, kese ve alkış senin (+${prize} akçe).`, "kişisel", true, { k: "horse.race.win", p: [{ pl: e.loc }, hn, prize] }); }
       else { s.player.health = Math.max(1, s.player.health - 2); push(s, "gunluk", `${e.loc} panayırındaki yarışta ${hn} son düzlükte kaldı; toz yuttun ama meydan seni tanıdı.`, "kişisel", false, { k: "horse.race.lose", p: [{ pl: e.loc }, hn] }); }
     }
-    else if (e.type === "panayir" && chance(0.30)) { const g = 5 + Math.floor(Math.random() * 10); s.player.money += g; unEkle(s.player, "reputation", 1); push(s, "gunluk", `${e.loc} panayırında eğlendin, biraz da kazandın (+${g} akçe).`, "kişisel", false, { k: "lev.panayir.gain", p: [g] }); }
-    else if (e.type === "dugun" && chance(0.25)) { const g = 4 + Math.floor(Math.random() * 8); s.player.money += g; unEkle(s.player, "reputation", 1); push(s, "gunluk", `${e.loc}'deki düğün sofrasına oturdun; kesene de neşene de düştü (+${g} akçe).`, "kişisel", false, { k: "lev.dugun.gain", p: [g] }); }
-    else if (e.type === "kuraklik" && chance(0.25)) { s.player.hunger = Math.max(0, s.player.hunger - 6); push(s, "gunluk", `${e.loc}'de kuraklık; karın doyurmak zorlaştı.`, "kişisel", false, { k: "lev.kuraklik.hit" }); }
-    else if (e.type === "yangin" && chance(0.10)) { unEkle(s.player, "fear", 3); push(s, "gunluk", `${e.loc}'deki yangın korku saldı.`, "kişisel", false, { k: "lev.yangin.hit" }); }
+    else if (e.type === "panayir" && chance(s, 0.30)) { const g = 5 + Math.floor(gameRandom(s) * 10); s.player.money += g; unEkle(s.player, "reputation", 1); push(s, "gunluk", `${e.loc} panayırında eğlendin, biraz da kazandın (+${g} akçe).`, "kişisel", false, { k: "lev.panayir.gain", p: [g] }); }
+    else if (e.type === "dugun" && chance(s, 0.25)) { const g = 4 + Math.floor(gameRandom(s) * 8); s.player.money += g; unEkle(s.player, "reputation", 1); push(s, "gunluk", `${e.loc}'deki düğün sofrasına oturdun; kesene de neşene de düştü (+${g} akçe).`, "kişisel", false, { k: "lev.dugun.gain", p: [g] }); }
+    else if (e.type === "kuraklik" && chance(s, 0.25)) { s.player.hunger = Math.max(0, s.player.hunger - 6); push(s, "gunluk", `${e.loc}'de kuraklık; karın doyurmak zorlaştı.`, "kişisel", false, { k: "lev.kuraklik.hit" }); }
+    else if (e.type === "yangin" && chance(s, 0.10)) { unEkle(s.player, "fear", 3); push(s, "gunluk", `${e.loc}'deki yangın korku saldı.`, "kişisel", false, { k: "lev.yangin.hit" }); }
   }
 }
 export function econLabel(econ: number): string {
@@ -3970,8 +3970,9 @@ const evlatHavuzu = (s: GameState) => CHILD_I[s.dil || "tr"] || CHILD;
 const CHILD_F = new Set(Object.values(CHILD_I).flatMap((l) => [l[3], l[5], l[7], l[9]]));
 export const evlatKadinMi = (ad: string) => CHILD_F.has(ad); // evladın cinsiyeti adından (vâris ekranı dişil etiketler için) // kız adları — vâris cinsiyeti adından türetilir (portre/metin tutarlılığı)
 
-const rnd = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
-const chance = (p: number) => Math.random() < p;
+const rnd = <T,>(s: GameState, a: T[]): T => a[Math.floor(gameRandom(s) * a.length)]; // tohumlu seçim
+const rndYeni = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)]; // yalnız yeni oyun tohumu kurulmadan önce
+const chance = (s: GameState, p: number) => gameRandom(s) < p; // tohumlu: kayıt-yükle ile sonuç yeniden denenemez
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 // Oyun kararlarının zarı kaydın içinde ilerler: suç, yol, ticaret, savaş ve şehir yönetimi.
@@ -3983,6 +3984,8 @@ function rngBaslangici(seed: number, turn = 0, generation = 1): number {
   return (x ^ (x >>> 16)) >>> 0 || 0x6d2b79f5;
 }
 export function gameRandom(s: GameState): number {
+  const testZar = (globalThis as { __kronikTestZar?: () => number }).__kronikTestZar; // yalnız duman testleri: eski Math.random taslaklarını tohumlu zara bağlar
+  if (testZar) return testZar();
   return nextRandom(s, rngBaslangici(s.seed, s.turn, s.player?.generation || 1));
 }
 
@@ -3990,7 +3993,7 @@ export function gameRandom(s: GameState): number {
 export function npcsOf(s: GameState, lang: Lang = "tr"): NPC[] { return rosterAt(s, s.player.location_name, lang); }
 
 export function newGame(first: string, surname: string, gender: "erkek" | "kadın"): GameState {
-  const birthplace = rnd(LOCATIONS);
+  const birthplace = rndYeni(LOCATIONS);
   const seed = Math.floor(Math.random() * 1e9);
   // Doğuş kaderi: aynı toplam bütçeyle (5 puan) statlar seed'e göre dağılır — iki hayat aynı başlamaz (güçlenme değil, çeşitlilik).
   const fateKeys: (keyof Stats)[] = ["strength", "intelligence", "charisma", "stamina"];
@@ -4006,7 +4009,7 @@ export function newGame(first: string, surname: string, gender: "erkek" | "kadı
       reputation: 0, honor: 0, fear: 0, fame: 0,
       stats: birthStats,
       stat_points: 0, dead: false, location_name: birthplace, home_name: birthplace,
-      married: false, spouse_name: null, children: [], mother: rnd(SPOUSE_K), father: rnd(SPOUSE_E), mother_seed: Math.floor(Math.random() * 1e9), father_seed: Math.floor(Math.random() * 1e9), inventory: { ekmek: 2 },
+      married: false, spouse_name: null, children: [], mother: rndYeni(SPOUSE_K), father: rndYeni(SPOUSE_E), mother_seed: Math.floor(Math.random() * 1e9), father_seed: Math.floor(Math.random() * 1e9), inventory: { ekmek: 2 },
       properties: [], generation: 1,
       faction: null, faction_standing: {},
       skills: { combat: 0, trade: 0, crafting: 0, social: 0 },
@@ -4136,23 +4139,23 @@ function monthlyFlavor(s: GameState, cal: CalendarInfo): AySatiri {
   const kardesler = (p.sibling_ids || []).map((id) => yakin(id)).filter((k): k is Kisi => !!k);
   const meslek = (k: Kisi) => { const m = npcAgeProfession(k.prof, yasOf(k, wy)); return m && m !== "işsiz" && NPC_PROFS.includes(m) ? m : null; };
   if (child) {
-    const cv = (k: string, n: number) => { const v = Math.floor(Math.random() * n); return v ? k + ".v" + (v + 1) : k; }; // sahnenin çeşidi (tekrar önleme sahneye bakar, çeşit metni tazeler)
+    const cv = (k: string, n: number) => { const v = Math.floor(gameRandom(s) * n); return v ? k + ".v" + (v + 1) : k; }; // sahnenin çeşidi (tekrar önleme sahneye bakar, çeşit metni tazeler)
     if (anne) pool.push({ k: cv("flav.cTaleAnne", 3), text: `Annen ${kisiIlkAd(anne)} ocağın başında bir masal anlattı; sonunu duymadan uyuyakaldın.`, p: [kfParam(anne)] });
     else if (baba) pool.push({ k: cv("flav.cTaleBaba", 3), text: `Baban ${kisiIlkAd(baba)} akşam bir masal anlattı; gece devlerle perilerle doldu.`, p: [kfParam(baba)] });
-    else { const ih = Object.values(pop.k).filter((k) => k.ol == null && k.loc === p.location_name && yasOf(k, wy) >= 60); if (ih.length) { const k = rnd(ih); pool.push({ k: cins(k, "flav.cTaleNine"), text: `Mahallenin yaşlısı ${kisiIlkAd(k)} kapı önünde eski zaman masalları anlattı.`, p: [kfParam(k)] }); } }
+    else { const ih = Object.values(pop.k).filter((k) => k.ol == null && k.loc === p.location_name && yasOf(k, wy) >= 60); if (ih.length) { const k = rnd(s, ih); pool.push({ k: cins(k, "flav.cTaleNine"), text: `Mahallenin yaşlısı ${kisiIlkAd(k)} kapı önünde eski zaman masalları anlattı.`, p: [kfParam(k)] }); } }
     const isci = baba && meslek(baba) ? baba : anne && meslek(anne) ? anne : undefined;
     if (isci && p.age >= 8) pool.push({ k: cv(isci === baba ? "flav.cIsBaba" : "flav.cIsAnne", 2), text: `${isci === baba ? "Baban" : "Annen"} ${kisiIlkAd(isci)} seni işine götürdü; bir ${meslek(isci)} nasıl çalışır, gözünle gördün.`, p: [kfParam(isci), { prl: meslek(isci)! }] });
     const yol = p.child_friend ? yakin(p.child_friend.id) : undefined;
-    if (yol) { const v = Math.floor(Math.random() * 3); const YT = ["dere boyunda taş sektirdiniz", "bostandan erik aşırdınız; bekçi görmeden kaçtınız", "çatıya çıkıp yıldızları saydınız; ikiniz de sayıyı şaşırdınız"];
+    if (yol) { const v = Math.floor(gameRandom(s) * 3); const YT = ["dere boyunda taş sektirdiniz", "bostandan erik aşırdınız; bekçi görmeden kaçtınız", "çatıya çıkıp yıldızları saydınız; ikiniz de sayıyı şaşırdınız"];
       pool.push({ k: cins(yol, "flav.cYoldas" + (v ? ".v" + (v + 1) : "")), text: `Can yoldaşın ${kisiIlkAd(yol)} ile ${YT[v]}.`, p: [kfParam(yol)] }); }
     else {
-      const ys = yasitlar(s); const k = ys.length ? rnd(ys) : undefined;
+      const ys = yasitlar(s); const k = ys.length ? rnd(s, ys) : undefined;
       if (k && s.relationships[k.id] !== undefined) pool.push({ k: cins(k, "flav.cYasit"), text: `Mahallenin çocuklarından ${kisiIlkAd(k)} ile akşama dek koşturdunuz.`, p: [kfParam(k)] });
       else if (k) pool.push({ k: cins(k, "flav.cYasitYeni"), text: `Sokakta ${kisiIlkAd(k)} adında yaşıt bir çocukla tanıştın; ertesi gün yine kapına geldi.`, p: [kfParam(k)], tanis: k.id });
       else pool.push({ k: "flav.cFriend", text: "Bir arkadaşınla dere boyunda taş attınız." });
     }
     if (kardesler.length) {
-      const k = rnd(kardesler); const ky = yasOf(k, wy);
+      const k = rnd(s, kardesler); const ky = yasOf(k, wy);
       if (ky >= p.age + 3) pool.push({ k: cins(k, "flav.cKardesB"), text: `${k.g === "kadın" ? "Ablan" : "Ağabeyin"} ${kisiIlkAd(k)} seni çarşıya götürdü, bir avuç leblebi aldı.`, p: [kfParam(k)] });
       else if (ky <= p.age - 2 && ky >= 3) pool.push({ k: cins(k, "flav.cKardesKucuk"), text: `Küçük kardeşin ${kisiIlkAd(k)} peşinden hiç ayrılmadı; ona sapan atmayı öğrettin.`, p: [kfParam(k)] });
       else if (ky >= 4) pool.push({ k: cins(k, "flav.cKardesKavga"), text: `Kardeşin ${kisiIlkAd(k)} ile avluda kavga ettiniz; akşam sofrasında barıştınız.`, p: [kfParam(k)] });
@@ -4161,14 +4164,14 @@ function monthlyFlavor(s: GameState, cal: CalendarInfo): AySatiri {
   } else {
     pool.push({ k: "flav.aWork", text: "Gününü işinle geçirdin." }, { k: "flav.aMarket", text: "Çarşıda dolaştın." }, { k: "flav.aRest", text: "Bir gününü dinlenip dua ederek geçirdin." }, { k: "flav.aCoin", text: "Kesendeki akçeleri sayıp yarını düşündün." });
     const komsu = Object.keys(s.relationships).map((id) => pop.k[id]).filter((k): k is Kisi => !!k && k.ol == null && k.loc === p.location_name && yasOf(k, wy) >= 16 && s.relationships[k.id] !== undefined && !oyuncuAkrabasi(p, k.id) && k.id !== p.spouse_id && (s.relationships[k.id] ?? 0) > -20); // husumetli komşuyla kapı önü sohbeti olmaz (yalnız tanışılanlar taranır — bütün nüfus değil)
-    if (komsu.length) { const k = rnd(komsu); pool.push({ k: cins(k, "flav.aChatAd"), text: `Komşun ${kisiIlkAd(k)} ile kapı önünde uzun uzun sohbet ettin.`, p: [kfParam(k)] }); }
+    if (komsu.length) { const k = rnd(s, komsu); pool.push({ k: cins(k, "flav.aChatAd"), text: `Komşun ${kisiIlkAd(k)} ile kapı önünde uzun uzun sohbet ettin.`, p: [kfParam(k)] }); }
     else pool.push({ k: "flav.aChat", text: "Komşunla kapı önünde uzun uzun sohbet ettin." });
     const yk = kardesler.filter((k) => yasOf(k, wy) >= 13);
-    if (yk.length) { const k = rnd(yk); pool.push({ k: cins(k, "flav.aKardes"), text: `Kardeşin ${kisiIlkAd(k)} uğradı; çocukluğunuzu anıp güldünüz.`, p: [kfParam(k)] }); }
+    if (yk.length) { const k = rnd(s, yk); pool.push({ k: cins(k, "flav.aKardes"), text: `Kardeşin ${kisiIlkAd(k)} uğradı; çocukluğunuzu anıp güldünüz.`, p: [kfParam(k)] }); }
     if (anne) pool.push({ k: "flav.aAnne", text: `Annen ${kisiIlkAd(anne)} seni kapıda karşıladı; önüne sıcak bir çorba koydu.`, p: [kfParam(anne)] });
     else if (baba) pool.push({ k: "flav.aBaba", text: `Baban ${kisiIlkAd(baba)} ile akşamüstü avluda oturup dertleştiniz.`, p: [kfParam(baba)] });
     const ev = evlatKimlikleri(p).map((id) => yakin(id)).filter((k): k is Kisi => !!k && yasOf(k, wy) >= 3 && yasOf(k, wy) <= 10);
-    if (ev.length) { const k = rnd(ev); pool.push({ k: cins(k, "flav.aEvlat"), text: `Evladın ${kisiIlkAd(k)} dizine oturup bir masal istedi; sesin yetene dek anlattın.`, p: [kfParam(k)] }); }
+    if (ev.length) { const k = rnd(s, ev); pool.push({ k: cins(k, "flav.aEvlat"), text: `Evladın ${kisiIlkAd(k)} dizine oturup bir masal istedi; sesin yetene dek anlattın.`, p: [kfParam(k)] }); }
   }
   if (cal.season === "Kış") pool.push({ k: "flav.kis1", text: "Soğuk sert geçti; ocağın başında ısındın." }, { k: "flav.kis2", text: "Kar yolları kapadı, evde kaldın." }, { k: "flav.kis3", text: "Uzun kış gecesinde bir hikâye dinledin; soba çıtırdadı." });
   if (cal.season === "Kış" && (s.player.winter_stock_until ?? -1) >= s.turn) pool.push({ k: "flav.kis4", text: "Dışarıda tipi, içeride dolu kiler: kavurma tavada, odun sobada. Kış bu evden alacağını alamadı." });
@@ -4180,9 +4183,9 @@ function monthlyFlavor(s: GameState, cal: CalendarInfo): AySatiri {
   const sonGorulme: Record<string, number> = {};
   for (let i = s.history.length - 1; i >= 0 && s.history[i].day >= s.turn - 24; i--) { const k = s.history[i].k; if (k && k.startsWith("flav.") && sonGorulme[kok(k)] === undefined) sonGorulme[kok(k)] = s.history[i].day; }
   const taze = pool.filter((x) => (sonGorulme[kok(x.k)] ?? -1e9) < s.turn - 6);
-  if (taze.length) return rnd(taze);
+  if (taze.length) return rnd(s, taze);
   const enEski = Math.min(...pool.map((x) => sonGorulme[kok(x.k)] ?? -1e9));
-  return rnd(pool.filter((x) => (sonGorulme[kok(x.k)] ?? -1e9) === enEski));
+  return rnd(s, pool.filter((x) => (sonGorulme[kok(x.k)] ?? -1e9) === enEski));
 }
 
 // Yeni evladın adı: kardeşleriyle aynı ad konmaz (evlat bilgisi ada göre tutulur — iki 'Mert' karışır).
@@ -4190,7 +4193,7 @@ function cocukAdi(s: GameState): string {
   const p = s.player; const h = evlatHavuzu(s); const es = p.spouse_id ? s.pop?.k[p.spouse_id] : undefined;
   const yasak = new Set([...p.children, oyuncuIlkAd(p), ...(es ? [kisiIlkAd(es, (s.dil || "tr") as Lang)] : [])]); // kardeşinin, anne ya da babasının adı konmaz
   const bos = h.filter((n) => !yasak.has(n)); const bos2 = h.filter((n) => !p.children.includes(n));
-  return rnd(bos.length ? bos : bos2.length ? bos2 : h);
+  return rnd(s, bos.length ? bos : bos2.length ? bos2 : h);
 }
 // Evlilikte doğum: iki doğum arası en az bir yıl; doğurganlık yaşla (35'ten sonra) ve evlat sayısıyla azalır; eşle bağ güçlüyse
 // biraz artar, ihmal edilmiş evlilikte yarıya iner. Böylece her hayat aynı kalabalıkta bitmez ve ocağa gösterilen ilgi soya yansır.
@@ -4212,7 +4215,7 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
   if (!p.fates) p.fates = [];
   // Atanın çırağı vârisi bulur: geçmiş nesilde yetiştirilen usta (npcEvo.usta) yeni kuşağın kapısını çalar — hanedan mirasının yankısı.
   // Hayatta bir kez (fates), oyuncu tetiklemesiz ve düşük olasılıklı — farm değil, sürpriz vefa anı.
-  if (p.generation > 1 && !p.fates.includes("usta_ziyaret") && chance(0.02)) {
+  if (p.generation > 1 && !p.fates.includes("usta_ziyaret") && chance(s, 0.02)) {
     const ustaId = Object.values(nufusOf(s).k).find((k) => k.usta && k.ol == null)?.id;
     if (ustaId) {
       const who = rosterAt(s, p.location_name).find((n) => n.id === ustaId);
@@ -4221,7 +4224,7 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
         const gift = Math.round(25 * inflationFactor(s));
         p.money += gift;
         s.relationships[ustaId] = Math.max(-100, Math.min(100, (s.relationships[ustaId] || 0) + 20));
-        { const al2 = chance(0.5); push(s, "çıraklık", al2 ? `Çarşıda ${who.name} yolunu kesti: atanın çırağıymış. Elindeki hediye kendi tezgâhının ilk meyvesiydi — "İlk kazanç, ustamın ocağına" dedi (+${gift} akçe).` : `${who.name} kapını çaldı: atanın yetiştirdiği usta, "Ustamın ocağına borçluyum" deyip hediyesini bıraktı (+${gift} akçe).`, "kişisel", true, { k: al2 ? "evj.apr.legacy2" : "evj.apr.legacy", p: [npcP(s, who), gift] }); }
+        { const al2 = chance(s, 0.5); push(s, "çıraklık", al2 ? `Çarşıda ${who.name} yolunu kesti: atanın çırağıymış. Elindeki hediye kendi tezgâhının ilk meyvesiydi — "İlk kazanç, ustamın ocağına" dedi (+${gift} akçe).` : `${who.name} kapını çaldı: atanın yetiştirdiği usta, "Ustamın ocağına borçluyum" deyip hediyesini bıraktı (+${gift} akçe).`, "kişisel", true, { k: al2 ? "evj.apr.legacy2" : "evj.apr.legacy", p: [npcP(s, who), gift] }); }
       }
     }
   }
@@ -4242,7 +4245,7 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
   if (p.age >= 60 && fate("60")) { const w = whoAmIId(); push(s, "kader", `Altmışını devirdin. Saçlar ağardı, geçmişin gölgesi uzadı. Ömrün akşamında ${WHOAMI_TR[w]} olarak anılıyorsun — geriye ne bırakacaksın?`, "kişisel", true, { k: "evj.fate60", p: [{ wai: w }] }); }
   if (p.age >= 70 && fate("70")) { const w = whoAmIId(); unEkle(p, "reputation", 6); push(s, "kader", `Yetmişine vardın — az kimseye nasip olan bir ömür. Torunlar dizinin dibinde, diyar seni ${WHOAMI_TR[w]} olarak biliyor; yaşın sana hürmet getiriyor.`, "kişisel", true, { k: "evj.fate70", p: [{ wai: w }] }); }
   if (p.age >= 80 && fate("80")) { const w = whoAmIId(); unEkle(p, "fame", 8); push(s, "kader", `Sekseni devirdin. Çağın canlı tanığısın; senin gördüklerini gören kalmadı. Adın ${WHOAMI_TR[w]} olmanın ötesinde, bir efsane gibi anılıyor.`, "kişisel", true, { k: "evj.fate80", p: [{ wai: w }] }); }
-  if (p.age < 13 && chance(0.10)) { p.stat_points += 1; const son = [...s.history].reverse().find((e) => /^ev\.cocukluk/.test(e.k || ""))?.k?.replace(/\.f$/, ""); const ak = ["ev.cocukluk", "ev.cocukluk2", "ev.cocukluk3"].filter((k) => k !== son); push(s, "cocukluk", "Yeni bir şeyler öğrendin (özellik puanı kazandın).", "kişisel", false, { k: rnd(ak) }); } // üç ağız, bir öncekini tekrar etmez // %25→%10: mektep grinderi 18'inden önce dört statı da maxlayamasın (ihtiyaç ~34 puan, eski musluk 100+ veriyordu)
+  if (p.age < 13 && chance(s, 0.10)) { p.stat_points += 1; const son = [...s.history].reverse().find((e) => /^ev\.cocukluk/.test(e.k || ""))?.k?.replace(/\.f$/, ""); const ak = ["ev.cocukluk", "ev.cocukluk2", "ev.cocukluk3"].filter((k) => k !== son); push(s, "cocukluk", "Yeni bir şeyler öğrendin (özellik puanı kazandın).", "kişisel", false, { k: rnd(s, ak) }); } // üç ağız, bir öncekini tekrar etmez // %25→%10: mektep grinderi 18'inden önce dört statı da maxlayamasın (ihtiyaç ~34 puan, eski musluk 100+ veriyordu)
   // ── Çocukluk dönüm anıları: 8/10/12 yaşında bir kez tetiklenen, ize bırakan anlar (bazıları yoldaşı anar) ──
   if (p.age >= 8 && p.age < 13 && fate("child8")) {
     addStatXp(s, "intelligence", 8); p.health = Math.min(100, p.health + 4);
@@ -4277,7 +4280,7 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
     const c = p.child_acts || {};
     const domByAct: Record<string, string> = { oyun: "combat", yardim: "crafting", kesif: "trade", yaramazlik: "social" };
     const top = (Object.entries(c) as [string, number][]).sort((a, b) => b[1] - a[1])[0];
-    const dom = top && top[1] > 0 ? domByAct[top[0]] : rnd(["combat", "trade", "crafting", "social"]);
+    const dom = top && top[1] > 0 ? domByAct[top[0]] : rnd(s, ["combat", "trade", "crafting", "social"]);
     p.child_dream = dom;
     push(s, "cocukluk", "İçinde bir hayal filizlendi: büyüyünce ne olacağına dair bir tutku.", "kişisel", true, { k: "evj.dreamForm", p: [{ dreamk: dom }] });
   }
@@ -4291,8 +4294,8 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
   // Adı kötüye çıkmışa (itibar < 0) yakından görücü gelmez: çok seyrek ve uzak bir yerden gelir (radikal sonuçlar planı,
   // aşama 1). Evlilik gecikir ama soy kapanmaz; oyuncunun kendi teklifi her zaman açık.
   const lekeli = p.reputation < 0;
-  if (!p.married && !courting && p.age >= 24 && p.age < 55 && chance((0.035 + p.fame / 2000) * (lekeli ? 0.08 : 1))) { p.married = true; p.married_turn = s.turn; p.spouse_bond = 35; oyuncuEvlenKisi(s, esBulVeyaKur(s, lekeli)); const name = p.spouse_name!; p.widowed = false; unEkle(p, "reputation", 5); { const mv2 = chance(0.5); push(s, "evlilik", mv2 ? `Davul üç gün sustu susmadı; ${name} ile aynı ocağın başına oturdunuz. Evin eşiği o gün iki kez öpüldü.` : `Ailelerin görüşmesiyle ${name} ile evlendin — yeni bir ocak kuruldu.`, "kişisel", true, { k: mv2 ? "evj.marry2" : "evj.marry", p: [esParam(s)] }); } }
-  if (p.married && p.age >= 18 && p.age < 50 && p.children.length < 5 && chance(dogumOlasiligi(s))) { const c = cocukAdi(s); p.children.push(c); (p.child_meta = p.child_meta || []).push({ n: c, born: s.turn }); evlatKisiKur(s, c, p.spouse_id); { const bv2 = chance(0.5); push(s, "doğum", bv2 ? `Eve bir nefes daha katıldı: ${c}. Beşik baş köşeye kuruldu; o gece kimse erken uyumadı.` : `Bir evladın dünyaya geldi: ${c}.`, "kişisel", true, { k: bv2 ? "evj.childBorn2" : "evj.childBorn", p: [c] }); } }
+  if (!p.married && !courting && p.age >= 24 && p.age < 55 && chance(s, (0.035 + p.fame / 2000) * (lekeli ? 0.08 : 1))) { p.married = true; p.married_turn = s.turn; p.spouse_bond = 35; oyuncuEvlenKisi(s, esBulVeyaKur(s, lekeli)); const name = p.spouse_name!; p.widowed = false; unEkle(p, "reputation", 5); { const mv2 = chance(s, 0.5); push(s, "evlilik", mv2 ? `Davul üç gün sustu susmadı; ${name} ile aynı ocağın başına oturdunuz. Evin eşiği o gün iki kez öpüldü.` : `Ailelerin görüşmesiyle ${name} ile evlendin — yeni bir ocak kuruldu.`, "kişisel", true, { k: mv2 ? "evj.marry2" : "evj.marry", p: [esParam(s)] }); } }
+  if (p.married && p.age >= 18 && p.age < 50 && p.children.length < 5 && chance(s, dogumOlasiligi(s))) { const c = cocukAdi(s); p.children.push(c); (p.child_meta = p.child_meta || []).push({ n: c, born: s.turn }); evlatKisiKur(s, c, p.spouse_id); { const bv2 = chance(s, 0.5); push(s, "doğum", bv2 ? `Eve bir nefes daha katıldı: ${c}. Beşik baş köşeye kuruldu; o gece kimse erken uyumadı.` : `Bir evladın dünyaya geldi: ${c}.`, "kişisel", true, { k: bv2 ? "evj.childBorn2" : "evj.childBorn", p: [c] }); } }
   affairTick(s); // yasak ilişki: ateş soğur, piç doğabilir, ifşa yuvarlanır (evli/bekâr sonuçları exposeAffair'de)
   betrothalTick(s); // evli birine kesilen söz: aylar içinde boşanıp evlenir ya da vazgeçer
   // Evlilik yıldönümü: her 12 ayda bir ocak tazelenir — otomatik, küçük, farm'sız (eski kayıtta married_turn yoksa sessizce atlanır).
@@ -4337,7 +4340,7 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
     }
   }
   // Torun doğumu gerçek yaşayan yetişkin evlada, aynı dünya yılına ve kişinin yerleşimine bağlıdır.
-  if (p.age >= 52 && p.children.length >= 1 && torunlar(s).length < 8 && chance(0.06)) {
+  if (p.age >= 52 && p.children.length >= 1 && torunlar(s).length < 8 && chance(s, 0.06)) {
     const gc = torunDogur(s);
     if (gc) { unEkle(p, "reputation", 2);
       const parent = nufusOf(s).k[gc.anne && evlatKimlikleri(p).includes(gc.anne) ? gc.anne : gc.baba!];
@@ -4346,8 +4349,8 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
     }
   }
   const localGrandchildren = torunKimlikleri(s).map(id => nufusOf(s).k[id]).filter(k => k.ol == null && k.loc === p.location_name && yasOf(k, worldYears(s)) >= 4);
-  if (p.age >= 54 && localGrandchildren.length && chance(0.05)) {
-    const gc = rnd(localGrandchildren), age = yasOf(gc, worldYears(s)), r = Math.random(), gcK = gc.g === "kadın" ? ".k" : "";
+  if (p.age >= 54 && localGrandchildren.length && chance(s, 0.05)) {
+    const gc = rnd(s, localGrandchildren), age = yasOf(gc, worldYears(s)), r = gameRandom(s), gcK = gc.g === "kadın" ? ".k" : "";
     remember(s, { id: gc.id, name: kisiAdi(gc) }, "icten_sohbet", { yuk: 2 });
     if (age >= 18) push(s, "ihtiyarlik", `Yetişkin torunun ${kisiIlkAd(gc)} kendi yolunu seninle konuştu.`, "kişisel", false, { k: "torun.time.yetiskin", p: [kfParam(gc)] });
     else if (r < 0.22) { p.health = Math.min(100, p.health + 3); push(s, "ihtiyarlik", `Torunun ${kisiIlkAd(gc)} ile vakit geçirdin.`, "kişisel", false, { k: "evj.gcJoy" + gcK, p: [kfParam(gc)] }); }
@@ -4357,27 +4360,27 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
     else push(s, "ihtiyarlik", `Torunun ${kisiIlkAd(gc)} ile atını gezdirdiniz.`, "kişisel", false, { k: "evj.gcRide" + gcK, p: [kfParam(gc), p.horse_name] });
   }
   // ── Ömürlük çocukluk dostu: reşitlikte yanında kalan yoldaş, hayat boyu ara sıra ortaya çıkar (sadakat) ──
-  if (!p.dead && p.age >= 16 && yoldasDurumu(p) === "omurluk" && relWith(s, p.child_friend!.id) > 0 && chance(0.025)) {
+  if (!p.dead && p.age >= 16 && yoldasDurumu(p) === "omurluk" && relWith(s, p.child_friend!.id) > 0 && chance(s, 0.025)) {
     const cf = p.child_friend!;
     const alive = kisiYasiyor(s, cf.id);
     if (alive) {
-      const r = Math.random();
+      const r = gameRandom(s);
       if (r < 0.4) { p.health = Math.min(100, p.health + 4); s.relationships[cf.id] = Math.min(100, (s.relationships[cf.id] || 0) + 2); push(s, "gunluk", "Çocukluk dostun çıkageldi; eski günleri yâd ettiniz, içine bir ferahlık doldu.", "kişisel", false, { k: "evj.oldFriendVisit", p: [cfParam(s, cf)] }); }
-      else if ((p.money < 30 || (p.debt || 0) > 0) && r < 0.7) { const help = 20 + Math.floor(Math.random() * 30); p.money += help; push(s, "gunluk", "Çocukluk dostun darda olduğunu duydu; sessizce kesene biraz akçe bıraktı.", "kişisel", false, { k: "evj.oldFriendHelp", p: [cfParam(s, cf), help] }); }
+      else if ((p.money < 30 || (p.debt || 0) > 0) && r < 0.7) { const help = 20 + Math.floor(gameRandom(s) * 30); p.money += help; push(s, "gunluk", "Çocukluk dostun darda olduğunu duydu; sessizce kesene biraz akçe bıraktı.", "kişisel", false, { k: "evj.oldFriendHelp", p: [cfParam(s, cf), help] }); }
       else { unEkle(p, "reputation", 2); push(s, "gunluk", "Çocukluk dostun seni mecliste övdü; sözü itibarına itibar kattı.", "kişisel", false, { k: "evj.oldFriendVouch", p: [cfParam(s, cf)] }); }
     }
   }
   // ── NPC'nin başlattığı anlar (Aşama 3): dost sofraya çağırır, hasım dile düşürür ya da malına dokunur — her biri görüşünün
   // en ağır sebebiyle anılır (döküm motorla aynı). Oyuncu tetiklemez, farm edilemez.
-  if (!p.dead && p.age >= 13 && chance(0.05)) {
+  if (!p.dead && p.age >= 13 && chance(s, 0.05)) {
     const ocak = new Set<string>([...(p.married && p.spouse_id ? [p.spouse_id] : []), ...evlatKimlikleri(p).filter((x) => { const e = nufusOf(s).k[x]; return !!e && worldYears(s) - e.dy < 18; })]); // eş ve küçük evlat zaten aynı sofrada
     const ids = Object.keys(s.relationships || {}).filter((id) => Math.abs(relWith(s, id)) >= 30 && !ocak.has(id));
-    const id = ids.length ? rnd(ids) : null;
+    const id = ids.length ? rnd(s, ids) : null;
     const k = id ? nufusOf(s).k[id] : undefined;
     if (id && k && k.ol == null && k.loc === p.location_name && worldYears(s) - k.dy >= 13) { // yalnız aynı yerleşimdekiler kapına gelir
       const rel = relWith(s, id); const wns = npcStateOf(s, id); const nm = kisiAdi(k, "tr"); const kp = knParam(k);
       const kotuSoz = rel >= 50 ? (s.player_rumors || []).filter((r) => r.yon < 0 && (r.duyanlar ? r.duyanlar.some(h => h.id === id && h.chain.length > 1 && !h.sessiz) : (r.loc || p.location_name) === k.loc) && r.kaynak !== nm).sort((a, b) => b.siddet - a.siddet)[0] : undefined;
-      if (kotuSoz && Math.random() < 0.5) { // seveni hakkındaki kötü söze karşı çıkar: söylenti söner
+      if (kotuSoz && gameRandom(s) < 0.5) { // seveni hakkındaki kötü söze karşı çıkar: söylenti söner
         if (kotuSoz.duyanlar) { const h = kotuSoz.duyanlar.find(x => x.id === id)!; h.certainty = Math.round(h.certainty * .5 * 1000) / 1000; h.sessiz = true; }
         else s.player_rumors = (s.player_rumors || []).filter((r) => r.id !== kotuSoz.id);
         s.relationships[id] = Math.min(100, (s.relationships[id] || 0) + 1);
@@ -4392,17 +4395,17 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
         if (grp === "cekingen" && dread(s) >= 30) { // korkulan birine çekingen huy karşı duramaz: yolunu değiştirir (sevmez ama sesini çıkarmaz)
           wns.mood = Math.max(-100, wns.mood - 2);
           push(s, "sohbet", `${nm} seni görünce yolunu değiştirdi; senden korkuyor.`, "kişisel", false, { k: "npci.kacti", p: [kp, gorusSebebi(s, id, -1)] });
-        } else if (grp === "ilkeli" && (p.nam?.zalim || 0) >= 20 && Math.random() < 0.5) { // ilkeli huy zulmü herkesin önünde yüzüne vurur
+        } else if (grp === "ilkeli" && (p.nam?.zalim || 0) >= 20 && gameRandom(s) < 0.5) { // ilkeli huy zulmü herkesin önünde yüzüne vurur
           p.reputation = Math.max(-100, p.reputation - 2); bumpNam(p, "zalim", 1);
           push(s, "sohbet", `${nm} herkesin önünde zulmünü yüzüne vurdu; çarşı sustu.`, "kişisel", true, { k: "npci.yuzunevur", p: [kp, gorusSebebi(s, id, -1)] });
-        } else if (rel <= -50 && sinsi && mulk.length && Math.random() < 0.4) { // derin husumet + sinsi huy: malına zarar
-          const pr = rnd(mulk); pr.cond = Math.max(0, (pr.cond ?? 100) - 12);
+        } else if (rel <= -50 && sinsi && mulk.length && gameRandom(s) < 0.4) { // derin husumet + sinsi huy: malına zarar
+          const pr = rnd(s, mulk); pr.cond = Math.max(0, (pr.cond ?? 100) - 12);
           push(s, "mülk", `${nm} mülküne zarar vermiş.`, "kişisel", true, { k: "npci.sabotage", p: [kp, { pt2: pr.type }, gorusSebebi(s, id, -1)] });
-        } else if (Math.random() < 0.5) {
+        } else if (gameRandom(s) < 0.5) {
           p.reputation = Math.max(-100, p.reputation - 1);
           push(s, "sohbet", `${nm} çarşıda aleyhinde konuşmuş; lafı kulağına geldi.`, "kişisel", false, { k: "npci.badmouthWhy", p: [kp, gorusSebebi(s, id, -1)] });
           // Laf söylentiye döner: kasabada dolaşır, duyanın gözünü bulandırır (yüzleşip söndürebilirsin; dostların da karşı çıkabilir).
-          if (rel <= -40) { const rs = s.player_rumors || []; rs.push({ id: Math.random().toString(36).slice(2, 12), hafta: s.turn, tur: "kara_cal", vi: Math.floor(Math.random() * 2), nam: null, yon: -1, siddet: rel <= -70 ? 3 : 2, kaynak: nm, loc: k.loc, kaynakId: id, duyanlar: rumorOrigin(id, s.turn) }); s.player_rumors = rs.slice(-12); }
+          if (rel <= -40) { const rs = s.player_rumors || []; rs.push({ id: gameRandom(s).toString(36).slice(2, 12), hafta: s.turn, tur: "kara_cal", vi: Math.floor(gameRandom(s) * 2), nam: null, yon: -1, siddet: rel <= -70 ? 3 : 2, kaynak: nm, loc: k.loc, kaynakId: id, duyanlar: rumorOrigin(id, s.turn) }); s.player_rumors = rs.slice(-12); }
         } else {
           s.relationships[id] = Math.max(-100, (s.relationships[id] || 0) - 3); wns.mood = Math.max(-100, wns.mood - 5);
           push(s, "sohbet", `${nm} yolda önünü kesip laf soktu; dişini sıkıp geçtin.`, "kişisel", false, { k: "npci.tauntWhy", p: [kp, gorusSebebi(s, id, -1)] });
@@ -4413,7 +4416,7 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
   npcTeklifTiki(s);
   insanAyTiki(s); // F6a: savaş ayı sayacı + NPC'nin aylık küçük girişimi
   // ── Ocak imzaları: mensubu olduğun ocak kendini ara sıra hatırlatır — her ocağın kendine has dokusu (otomatik, farm edilemez) ──
-  if (!p.dead && p.faction && chance(0.04)) {
+  if (!p.dead && p.faction && chance(s, 0.04)) {
     if (p.faction === "tuccar") { gainSkill(s, "trade", 3); push(s, "gunluk", "Loncadan bir tüyo geldi: hangi malın nerede para ettiği kulağına fısıldandı.", "kişisel", false, { k: "fsig.tuccar" }); }
     else if (p.faction === "demirci") { gainSkill(s, "crafting", 3); push(s, "gunluk", "Ustalar seni ocağa çağırdı; körük başında geçen akşam eline hüner kattı.", "kişisel", false, { k: "fsig.demirci" }); }
     else if (p.faction === "asker") { gainSkill(s, "combat", 3); push(s, "gunluk", "Ocak talime çağırdı; kılıcınla ter döktün, bileğin sertleşti.", "kişisel", false, { k: "fsig.asker" }); }
@@ -4427,18 +4430,18 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
   if (!p.dead && p.married && p.spouse_seed != null && esYas >= 45 && !p.spouse_is_player) {
     // NOT: eş gerçek bir oyuncuysa (spouse_is_player) yerel sim onu öldürmez — ölümü kendi oynanışından/sunucudan gelir.
     const dc = (esK ? 1 - Math.pow(1 - olumOlasiligi(esYas), 1 / 12) : p.age < 55 ? 0.008 : p.age < 65 ? 0.02 : p.age < 75 ? 0.04 : 0.07) * (1 - MESLEK_YOLLARI.şifacı.oran * meslekYoluEtkiVar(p, "aile_saglik")); // F4: şifacının ocağı
-    if (chance(dc)) {
+    if (chance(s, dc)) {
       nufusOyuncuEsiOldu(s); p.married = false; p.widowed = true; p.spouse_mizac = undefined; p.health = Math.max(1, p.health - (4 + Math.round((p.spouse_bond ?? 40) / 12))); p.spouse_bond = undefined; bumpNam(p, "dindar", 2); // acı, bağın derinliğine oranlı
       push(s, "evlilik", `Ömür arkadaşın ${p.spouse_name} vefat etti; ocağın yarısı söndü. Diyar yasını paylaştı.`, "kişisel", true, { k: "evj.spouseDied", p: [esParam(s)] });
     }
   }
   // ── Anne-baba yaşlanır: göçüşten önce sessiz bir haber (yoldaşın "old" beati gibi) — veda birden gelmesin. ──
   if (!p.dead && p.age >= 38) {
-    if (!p.mother_dead && p.mother && !p.mother_frail && chance(0.05)) {
+    if (!p.mother_dead && p.mother && !p.mother_frail && chance(s, 0.05)) {
       p.mother_frail = true;
       push(s, "gunluk", `Annen ${p.mother} artık eskisi gibi değil; elleri işte ağırlaştı, sesi inceldi. Onu her görüşünde bir kez daha, biraz daha uzun sarılıyorsun.`, "kişisel", false, { k: "evj.motherFrail", p: [ebeveynParam(s, "anne")] });
     }
-    if (!p.father_dead && p.father && !p.father_frail && chance(0.05)) {
+    if (!p.father_dead && p.father && !p.father_frail && chance(s, 0.05)) {
       p.father_frail = true;
       push(s, "gunluk", `Baban ${p.father} bastonuna daha çok yükleniyor; anlattığı hikâyeler kısaldı ama gözündeki ışık aynı. Vakit hızlanıyor, sen onun yanında yavaşlıyorsun.`, "kişisel", false, { k: "evj.fatherFrail", p: [ebeveynParam(s, "baba")] });
     }
@@ -4446,18 +4449,18 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
   // ── Anne-baba da fanidir: çocukluğunun direkleri, sen olgunlaştıkça (onlar daha yaşlı) birer kez göçer. ──
   if (!p.dead && p.age >= 28) {
     const pdc = p.age < 40 ? 0.012 : p.age < 55 ? 0.03 : 0.06;
-    if (!p.mother_dead && p.mother && !(p.mother_id && nufusOf(s).k[p.mother_id]) && chance(pdc)) ebeveynVefat(s, "anne"); // gerçek kişi olan anneyi nüfus yaşatır/öldürür
-    if (!p.father_dead && p.father && !(p.father_id && nufusOf(s).k[p.father_id]) && chance(pdc)) ebeveynVefat(s, "baba");
+    if (!p.mother_dead && p.mother && !(p.mother_id && nufusOf(s).k[p.mother_id]) && chance(s, pdc)) ebeveynVefat(s, "anne"); // gerçek kişi olan anneyi nüfus yaşatır/öldürür
+    if (!p.father_dead && p.father && !(p.father_id && nufusOf(s).k[p.father_id]) && chance(s, pdc)) ebeveynVefat(s, "baba");
   }
   // ── Evli hayat anları: eşinle ocak tüten yıllar; ara sıra sıcak ya da sınanan anlar (sadık-dost'a paralel) ──
-  if (!p.dead && p.married && p.spouse_seed != null && p.age >= 16 && chance(0.03)) {
+  if (!p.dead && p.married && p.spouse_seed != null && p.age >= 16 && chance(s, 0.03)) {
     const sn: EvtParam = esParam(s);
     const miz = p.spouse_mizac || spouseMizac(p.spouse_seed); // eş mizacı anların rengini belirler (kur yapılan NPC'nin karakteri öncelikli)
     if (p.spouse_bond === undefined) p.spouse_bond = 40; // eski kayıt göçü: bağ orta noktadan başlar
     const bond = (d: number) => { p.spouse_bond = Math.max(0, Math.min(100, (p.spouse_bond || 0) + d)); };
     if (p.health < 45) { p.health = Math.min(100, p.health + (miz === "sefkatli" ? 9 : 6)); bond(2); push(s, "evlilik", `Hastalığında ${p.spouse_name} başucundan ayrılmadı; biraz toparlandın.`, "kişisel", false, { k: "evj.spouseCare", p: [sn] }); }
-    else if (p.money < 20 || (p.debt || 0) > 0) { const help = Math.round((15 + Math.floor(Math.random() * 20)) * (miz === "caliskan" ? 1.6 : 1)); p.money += help; bond(2); push(s, "evlilik", `Sıkışınca ${p.spouse_name} çeyizinden bir şey bozdurdu; eve biraz akçe girdi.`, "kişisel", false, { k: "evj.spouseHelp", p: [sn, help] }); }
-    else if (!ihmalDurumu(s).es) { let r = Math.random(); // ihmal edilen eşle "huzurlu akşam" anlatılmaz (ihmal satırıyla çelişmesin); başucunda durmak ve darlıkta el uzatmak sürer
+    else if (p.money < 20 || (p.debt || 0) > 0) { const help = Math.round((15 + Math.floor(gameRandom(s) * 20)) * (miz === "caliskan" ? 1.6 : 1)); p.money += help; bond(2); push(s, "evlilik", `Sıkışınca ${p.spouse_name} çeyizinden bir şey bozdurdu; eve biraz akçe girdi.`, "kişisel", false, { k: "evj.spouseHelp", p: [sn, help] }); }
+    else if (!ihmalDurumu(s).es) { let r = gameRandom(s); // ihmal edilen eşle "huzurlu akşam" anlatılmaz (ihmal satırıyla çelişmesin); başucunda durmak ve darlıkta el uzatmak sürer
       if (miz === "sefkatli") r *= 0.7;              // şefkatli → daha çok huzurlu akşam
       else if (miz === "dikbasli") r = 0.4 + r * 0.4; // dik başlı → daha çok atışma (sonra barışma)
       if (r < 0.4) { p.health = Math.min(100, p.health + (miz === "sefkatli" ? 5 : 3)); unEkle(p, "reputation", 1); bumpNam(p, "comert", 1); if (miz === "dindar") bumpNam(p, "dindar", 1); bond(2); push(s, "evlilik", `${p.spouse_name} ile sessiz, huzurlu bir akşam geçirdiniz; "iyi ki varsın" dedin.`, "kişisel", false, { k: "evj.spouseCalm", p: [sn] }); }
@@ -4467,7 +4470,7 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
     }
   }
   // ── Sadık dostun karşılığı: borç boğarken yıllarca kurulan bağ el uzatır — iyi niyet tükenir (ilişki düşer), farmlanamaz ──
-  if (!p.dead && (p.debt || 0) > 40 && chance(0.12)) {
+  if (!p.dead && (p.debt || 0) > 40 && chance(s, 0.12)) {
     const loyal = rosterAt(s, p.location_name).find((n) => relWith(s, n.id) >= 50);
     if (loyal) {
       const pay = Math.min(p.debt || 0, Math.round(50 * inflationFactor(s)));
@@ -4477,8 +4480,8 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
     }
   }
   // ── Yaşam-evresi anıları: her döneme doku katan küçük anlar (ara sıra; bazıları aileyi isimle anar) ──
-  if (!p.dead && chance(0.14)) {
-    const canliEvlat = yasayanEvlatAdlari(s), child = canliEvlat.length ? rnd(canliEvlat) : null;
+  if (!p.dead && chance(s, 0.14)) {
+    const canliEvlat = yasayanEvlatAdlari(s), child = canliEvlat.length ? rnd(s, canliEvlat) : null;
     const mem: { text: string; k: string; p?: EvtParam[]; fn?: () => void }[] = [];
     const ebP = (id: string | undefined, ad: string): EvtParam => { const k = id ? nufusOf(s).k[id] : undefined; return k ? kfParam(k) : ad; }; // anne-babanın adı dile göre
     if (p.age < 13) {
@@ -4557,37 +4560,37 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
     const son = new Set(s.history.filter((e) => e.day >= s.turn - 24 && e.k?.startsWith("mem.")).map((e) => e.k)); // iki yıl içinde aynı anı yinelenmez
     const tazeMem = mem.filter((x) => !son.has(x.k));
     if (tazeMem.length) { // hepsi yakın zamanda yaşandıysa bu ay anı gelmez (aynı anı iki yıl içinde yinelenmez)
-      const m = rnd(tazeMem); m.fn?.();
+      const m = rnd(s, tazeMem); m.fn?.();
       push(s, p.age < 13 ? "cocukluk" : "gunluk", m.text, "kişisel", false, { k: m.k, p: m.p });
     }
   }
-  if (chance(0.05)) { const g = 5 + Math.floor(Math.random() * 20); p.money += g; const fv = chance(0.5); push(s, "gunluk", fv ? `Heybenin dibinde unutulmuş ${g} akçe çıktı; ne zaman düştüğünü kimse bilmiyor.` : `Yolda ${g} akçe buldun.`, "kişisel", false, { k: fv ? "evj.foundCoin2" : "evj.foundCoin", p: [g] }); }
-  if (chance(0.04)) {
+  if (chance(s, 0.05)) { const g = 5 + Math.floor(gameRandom(s) * 20); p.money += g; const fv = chance(s, 0.5); push(s, "gunluk", fv ? `Heybenin dibinde unutulmuş ${g} akçe çıktı; ne zaman düştüğünü kimse bilmiyor.` : `Yolda ${g} akçe buldun.`, "kişisel", false, { k: fv ? "evj.foundCoin2" : "evj.foundCoin", p: [g] }); }
+  if (chance(s, 0.04)) {
     p.health = Math.max(0, p.health - 12);
     { const yine = s.history.some((e) => e.day >= s.turn - 12 && /^evj\.sick/.test(e.k || "")); const yakin = sonAnahtarlar(s, "evj.sick", 36); // bir yıl içinde ikinci kez: "yine" — ve yol göster
       // Sebebi söyleyen hastalık: mevsim, zanaat, açlık; son üç yılda anlatılan sebep yinelenmez (öğüt de iki kez söylendiyse susar).
       let k = yine && !s.history.some((e) => e.day >= s.turn - 24 && e.k === "evj.sickAgain") ? "evj.sickAgain" : yine && !s.history.some((e) => e.day >= s.turn - 24 && e.k === "evj.sickAgain2") ? "evj.sickAgain2" : "";
       if (!k) { const pr = SICK_PROF[p.profession]; const havuz = [p.hunger < 30 ? "evj.sick.aclik" : "", "evj.sick." + SICK_MEVSIM[currentCalendar(s.turn).season], pr ? "evj.sick.p." + pr : "", "evj.sick", "evj.sick2"].filter((x) => x && !yakin.has(x));
-        k = havuz[0] === "evj.sick.aclik" ? havuz[0] : havuz.length ? rnd(havuz) : "evj.sick"; }
+        k = havuz[0] === "evj.sick.aclik" ? havuz[0] : havuz.length ? rnd(s, havuz) : "evj.sick"; }
       push(s, "hastalik", SICK_TR[k] || "Hastalandın, birkaç gün yatakta kaldın.", "kişisel", false, { k }); }
     // Düşkün bünyede hastalık yerleşebilir: kronik öksürük — hekim tedavisi ister, kendiliğinden geçmez.
-    if (!p.chronic && p.age >= 35 && p.health < 45 && chance(0.25)) { p.chronic = { k: "oksuruk", since: s.turn }; push(s, "hastalik", "Öksürük yakanı bırakmadı; göğsüne yerleşti. Hekim yüzü görmeden geçmeyecek.", "kişisel", true, { k: "evj.chronicStart" }); }
+    if (!p.chronic && p.age >= 35 && p.health < 45 && chance(s, 0.25)) { p.chronic = { k: "oksuruk", since: s.turn }; push(s, "hastalik", "Öksürük yakanı bırakmadı; göğsüne yerleşti. Hekim yüzü görmeden geçmeyecek.", "kişisel", true, { k: "evj.chronicStart" }); }
   }
   // Kronik hastalık: sessiz aylık sızıntı + arada alevlenme (ölüm nedeni değil, ecele zemin — hekim döngüsüne itki).
   // At bakımı: nal düşer, nalbant ister — at sahipliğinin küçük ama gerçek bir bedeli var.
-  if (p.horse && !p.dead && chance(0.012)) {
+  if (p.horse && !p.dead && chance(s, 0.012)) {
     const shoeCost = Math.round(8 * inflationFactor(s));
     if (p.money >= shoeCost) { p.money -= shoeCost; push(s, "yolculuk", `${p.horse_name || "Atın"} nalını düşürdü; nalbant ${shoeCost} akçeye dört nalı tazeledi.`, "kişisel", false, { k: "horse.shoe", p: [p.horse_name || "", shoeCost] }); }
     else push(s, "yolculuk", `${p.horse_name || "Atın"} nalını düşürdü; kese boştu, nalbant hatırına nalladı — 'hayrına olsun' dedi.`, "kişisel", false, { k: "horse.shoe.poor", p: [p.horse_name || ""] });
   }
   if (p.chronic && !p.dead) {
     if (p.chronic.k === "eklem") {
-      if (chance(0.5)) p.health = Math.max(1, p.health - 1); // yarı sızıntı — ama alevlenme daha sık
-      if (chance(0.12)) { const w = 3 + Math.floor(Math.random() * 3); p.health = Math.max(1, p.health - w); const son = [...s.history].reverse().find((e) => /^evj\.eklemFlare/.test(e.k || ""))?.k; const ak = ["evj.eklemFlare", "evj.eklemFlare2", "evj.eklemFlare3"].filter((k) => k !== son); // üç ağız, bir öncekini tekrar etmez
-        push(s, "hastalik", `Eklemler tutuldu; birkaç gün merdiven düşman oldu (−${w} sağlık).`, "kişisel", false, { k: rnd(ak), p: [w] }); }
+      if (chance(s, 0.5)) p.health = Math.max(1, p.health - 1); // yarı sızıntı — ama alevlenme daha sık
+      if (chance(s, 0.12)) { const w = 3 + Math.floor(gameRandom(s) * 3); p.health = Math.max(1, p.health - w); const son = [...s.history].reverse().find((e) => /^evj\.eklemFlare/.test(e.k || ""))?.k; const ak = ["evj.eklemFlare", "evj.eklemFlare2", "evj.eklemFlare3"].filter((k) => k !== son); // üç ağız, bir öncekini tekrar etmez
+        push(s, "hastalik", `Eklemler tutuldu; birkaç gün merdiven düşman oldu (−${w} sağlık).`, "kişisel", false, { k: rnd(s, ak), p: [w] }); }
     } else {
       p.health = Math.max(1, p.health - 1);
-      if (chance(0.08)) { const w = 4 + Math.floor(Math.random() * 3); p.health = Math.max(1, p.health - w); push(s, "hastalik", `Eski öksürük alevlendi; birkaç gün nefessiz kaldın (−${w} sağlık).`, "kişisel", false, { k: "evj.chronicFlare", p: [w] }); }
+      if (chance(s, 0.08)) { const w = 4 + Math.floor(gameRandom(s) * 3); p.health = Math.max(1, p.health - w); push(s, "hastalik", `Eski öksürük alevlendi; birkaç gün nefessiz kaldın (−${w} sağlık).`, "kişisel", false, { k: "evj.chronicFlare", p: [w] }); }
     }
   }
   // ── Kâhya aylık turu: ücretini alır, yıpranan mülkü onartır; kese ücrete yetmezse helallik alıp gider ──
@@ -4626,7 +4629,7 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
   // ── Vergi iltizamı: tahsildarlar aylık pay getirir; kimi ay ahali diretir, tahsilat boşa çıkar ──
   if (!p.dead && (p.iltizam_until ?? 0) > s.turn) {
     const il = p.iltizam_loc || p.location_name;
-    if (chance(0.08)) { p.reputation = Math.max(-100, p.reputation - 2); push(s, "ticaret", `${il} ahalisi bu ay vergiye diretti; tahsildarların eli boş döndü, adın dilde dolaştı.`, "kişisel", false, { k: "evj.iltizamUnrest", p: [{ pl: il }] }); }
+    if (chance(s, 0.08)) { p.reputation = Math.max(-100, p.reputation - 2); push(s, "ticaret", `${il} ahalisi bu ay vergiye diretti; tahsildarların eli boş döndü, adın dilde dolaştı.`, "kişisel", false, { k: "evj.iltizamUnrest", p: [{ pl: il }] }); }
     else { const gelir = Math.round((22 + cityInfo(il, placeKind(il)).prosperity * 0.35) * inflationFactor(s)); p.money += gelir; push(s, "ticaret", `${il} iltizamından aylık tahsilat geldi (+${gelir} akçe).`, "kişisel", false, { k: "evj.iltizamPay", p: [{ pl: il }, gelir] }); }
   }
   if (!p.dead && p.iltizam_until === s.turn) {
@@ -4647,8 +4650,8 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
     push(s, "ticaret", `${sl} çarşısındaki tezgâhın kirası doldu; kepengi indirip anahtarı kâhyaya bıraktın.`, "kişisel", false, { k: "evj.stallOut", p: [{ pl: sl }] });
   }
   // ── Kadı terazisi: dükkân sahibine seyrek çarşı denetimi — şeref yüksekse alnının akıyla, düşükse ceza keserek ──
-  if (!p.dead && p.properties.some((pr2) => pr2.type === "dukkan") && chance(0.03)) {
-    if (p.honor >= 45 || chance(0.5)) {
+  if (!p.dead && p.properties.some((pr2) => pr2.type === "dukkan") && chance(s, 0.03)) {
+    if (p.honor >= 45 || chance(s, 0.5)) {
       unEkle(p, "reputation", 2);
       push(s, "ticaret", `Kadının adamları çarşıyı denetledi; senin terazin dirhemi dirhemine çıktı. Mübaşir defterine iki hoş satır yazdı.`, "kişisel", false, { k: "evj.tartiOk" });
     } else {
@@ -4659,14 +4662,14 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
     }
   }
   // ── Ocak kedisi: kapıya kendi gelen yoldaş — huyu, ömrü, işi ve vedası kendine özgü ──
-  if (!p.dead && !p.pet && p.age >= 10 && !inJail(p) && chance(0.015)) {
+  if (!p.dead && !p.pet && p.age >= 10 && !inJail(p) && chance(s, 0.015)) {
     const huylar = ["avci", "sokulgan", "tembel", "nazli"];
     const ad = evcilAd(s, "kedi");
-    p.pet = { n: ad, born: s.turn, bond: 10, huy: huylar[Math.floor(Math.random() * huylar.length)], span: 132 + Math.floor(Math.random() * 61) }; // ömür 11-16 yıl: her kedininki kendine
+    p.pet = { n: ad, born: s.turn, bond: 10, huy: huylar[Math.floor(gameRandom(s) * huylar.length)], span: 132 + Math.floor(gameRandom(s) * 61) }; // ömür 11-16 yıl: her kedininki kendine
     push(s, "gunluk", `Kapının önünde sırılsıklam bir kedi yavrusu duruyordu; bir tas süt koydun, sabah hâlâ oradaydı. Ocağın artık bir yoldaşı var: ${ad}.`, "kişisel", true, { k: "evj.catArrive", p: [ad] });
   } else if (!p.dead && p.pet) {
     const pet = p.pet;
-    if (pet.span === undefined) { pet.span = 132 + Math.floor(Math.random() * 61); pet.huy = ["avci", "sokulgan", "tembel", "nazli"][Math.floor(Math.random() * 4)]; } // eski kayıt: huy ve ömür sonradan bilinir
+    if (pet.span === undefined) { pet.span = 132 + Math.floor(gameRandom(s) * 61); pet.huy = ["avci", "sokulgan", "tembel", "nazli"][Math.floor(gameRandom(s) * 4)]; } // eski kayıt: huy ve ömür sonradan bilinir
     const yasAy = s.turn - pet.born;
     if (pet.away_until !== undefined) {
       // Kayıp kedi: vakti gelince döner — kediler gider ama ocağı unutmaz
@@ -4675,110 +4678,110 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
         pet.bond = Math.min(100, pet.bond + 2);
         push(s, "gunluk", `Kaç gündür görünmeyen ${pet.n} bir akşam hiçbir şey olmamış gibi eşikte belirdi; biraz kirli, biraz mağrur. Nerede olduğunu yalnız o biliyor.`, "kişisel", false, { k: "evj.catBack", p: [pet.n] });
       }
-    } else if (yasAy > pet.span && chance(0.08)) {
+    } else if (yasAy > pet.span && chance(s, 0.08)) {
       push(s, "gunluk", `${pet.n} sabah ocağın başındaki minderde kıvrılmış gibiydi; ama artık nefes almıyordu. Yıllarca dizin dibinden ayrılmayan yoldaş, bahçedeki badem ağacının altında uyuyor.`, "kişisel", true, { k: "evj.catGone", p: [pet.n] });
       p.pet = null; // ocak bir süre boş kalır; belki bir gün kapıya bir yavru daha gelir
     } else if (!pet.old && yasAy > pet.span - 24) {
       pet.old = true; // yaşlılık kapıyı bir kez çalar: veda sessizce haber verilir
       push(s, "gunluk", `${pet.n} eskisi gibi sıçrayamıyor; burnunun ucu ağardı, günün çoğu ocak başında geçiyor. Kedilerin de akşamı var.`, "kişisel", false, { k: "evj.catOld", p: [pet.n] });
-    } else if (chance(0.008)) {
-      pet.away_until = s.turn + 1 + Math.floor(Math.random() * 2); // 1-2 ay ortalıkta yok: kediler kimseye hesap vermez
+    } else if (chance(s, 0.008)) {
+      pet.away_until = s.turn + 1 + Math.floor(gameRandom(s) * 2); // 1-2 ay ortalıkta yok: kediler kimseye hesap vermez
       push(s, "gunluk", `${pet.n} iki gündür ortalarda yok; tası dolu, minderi boş. Kapı her gıcırdadığında dönüp bakıyorsun.`, "kişisel", false, { k: "evj.catLost", p: [pet.n] });
-    } else if (chance(pet.huy === "avci" ? 0.06 : 0.03)) {
+    } else if (chance(s, pet.huy === "avci" ? 0.06 : 0.03)) {
       p.hunger = Math.min(100, p.hunger + 2); // fare kilere inemedi: kışlık zahire yerinde
       push(s, "gunluk", `Kilerde fare izi yok; ${pet.n} gece nöbetini ciddiye alıyor. Zahire olduğu gibi duruyor, un çuvalları delinmedi.`, "kişisel", false, { k: "evj.catPantry", p: [pet.n] });
-    } else if (pet.huy === "tembel" && chance(0.04)) {
+    } else if (pet.huy === "tembel" && chance(s, 0.04)) {
       push(s, "gunluk", `Güneş sabahtan akşama minder değiştirdi; ${pet.n} de onunla birlikte. Bugünkü tek işi buydu ve hakkını sonuna dek verdi.`, "kişisel", false, { k: "evj.catLazy", p: [pet.n] });
-    } else if (pet.huy === "nazli" && chance(0.04)) {
+    } else if (pet.huy === "nazli" && chance(s, 0.04)) {
       push(s, "gunluk", `${pet.n} kapının önünde mırıldandı; açınca girmedi, üç kez çağrılmayı bekledi. Sonunda lütfeder gibi girdi — ev onun, sen misafirsin.`, "kişisel", false, { k: "evj.catCoy", p: [pet.n] });
-    } else if (p.health < 45 && chance(pet.huy === "sokulgan" ? 0.12 : 0.07)) {
+    } else if (p.health < 45 && chance(s, pet.huy === "sokulgan" ? 0.12 : 0.07)) {
       p.health = Math.min(100, p.health + 2);
       push(s, "gunluk", `Hasta yattığın günlerde ${pet.n} yorganın ucundan ayrılmadı; sıcaklığı ilaç gibi, mırıltısı dua gibi.`, "kişisel", false, { k: "evj.catComfort", p: [pet.n] });
-    } else if (yasayanEvlatAdlari(s).length > 0 && chance(0.04)) {
+    } else if (yasayanEvlatAdlari(s).length > 0 && chance(s, 0.04)) {
       const canli = yasayanEvlatAdlari(s), kucuk = canli[canli.length - 1];
       if (p.child_bond) p.child_bond[kucuk] = Math.min(100, (p.child_bond[kucuk] || 0) + 1);
       push(s, "gunluk", `Avludan kahkaha yükseldi: ${pet.n} bir ipin peşinde, çocuklar onun peşinde. Ev dediğin biraz da bu gürültü.`, "kişisel", false, { k: "evj.catKids", p: [pet.n] });
-    } else if (chance(0.03)) {
-      if (chance(0.5)) push(s, "gunluk", `${pet.n} sabah eşiğe bir fare bırakmıştı; hediyesini ciddiyetle sundu, ciddiyetle teşekkür edildi.`, "kişisel", false, { k: "evj.catMoment1", p: [pet.n] });
+    } else if (chance(s, 0.03)) {
+      if (chance(s, 0.5)) push(s, "gunluk", `${pet.n} sabah eşiğe bir fare bırakmıştı; hediyesini ciddiyetle sundu, ciddiyetle teşekkür edildi.`, "kişisel", false, { k: "evj.catMoment1", p: [pet.n] });
       else push(s, "gunluk", `Gece ocağın közü sönerken ${pet.n} dizlere kıvrıldı; mırıltı odayı doldurdu, dünyanın telaşı kapının dışında kaldı.`, "kişisel", false, { k: "evj.catMoment2", p: [pet.n] });
       pet.bond = Math.min(100, pet.bond + 1);
     }
   }
   // ── Çoban köpeği: bir komşu çoban yavru tutuşturur — yolun ve kapının bekçisi, ömrü kediden kısa, sadakati ondan gür ──
-  if (!p.dead && !p.dog && p.age >= 12 && !inJail(p) && chance(0.012)) {
+  if (!p.dead && !p.dog && p.age >= 12 && !inJail(p) && chance(s, 0.012)) {
     const ad = evcilAd(s, "kopek");
-    p.dog = { n: ad, born: s.turn, bond: 12, span: 120 + Math.floor(Math.random() * 37) }; // ömür 10-13 yıl
+    p.dog = { n: ad, born: s.turn, bond: 12, span: 120 + Math.floor(gameRandom(s) * 37) }; // ömür 10-13 yıl
     push(s, "gunluk", `Komşu çoban kucağına tombul bir yavru tutuşturdu: al, bu senin artık. Adını ${ad} koydun; ilk gece kapının dibinde yattı.`, "kişisel", true, { k: "evj.dogArrive", p: [ad] });
   } else if (!p.dead && p.dog) {
     const dog = p.dog;
-    if (dog.span === undefined) dog.span = 120 + Math.floor(Math.random() * 37);
+    if (dog.span === undefined) dog.span = 120 + Math.floor(gameRandom(s) * 37);
     const yasAy = s.turn - dog.born;
-    if (yasAy > dog.span && chance(0.08)) {
+    if (yasAy > dog.span && chance(s, 0.08)) {
       push(s, "gunluk", `${dog.n} son kez kuyruğunu yere vurdu, başını dizine koydu ve uyudu. Kapının bekçisi artık avlunun ucundaki taşın altında; kapı gıcırdadıkça kulağın onu arayacak.`, "kişisel", true, { k: "evj.dogGone", p: [dog.n] });
       p.dog = null;
     } else if (!dog.old && yasAy > dog.span - 24) {
       dog.old = true;
       push(s, "gunluk", `${dog.n} artık kervan geçse de yerinden güç kalkıyor; gözleri buğulu ama kulakları hâlâ kapıda. Sadık olan yaşlanır, vazgeçmez.`, "kişisel", false, { k: "evj.dogOld", p: [dog.n] });
-    } else if (chance(0.025)) {
-      if (chance(0.5)) push(s, "gunluk", `${dog.n} ocak başında uyurken patileri seğirdi, boğuk boğuk hırladı; rüyasında ya bir sürüyü topluyor ya bir kurdu kovalıyordu. Uyanınca mahcup esnedi.`, "kişisel", false, { k: "evj.dogDream", p: [dog.n] });
+    } else if (chance(s, 0.025)) {
+      if (chance(s, 0.5)) push(s, "gunluk", `${dog.n} ocak başında uyurken patileri seğirdi, boğuk boğuk hırladı; rüyasında ya bir sürüyü topluyor ya bir kurdu kovalıyordu. Uyanınca mahcup esnedi.`, "kişisel", false, { k: "evj.dogDream", p: [dog.n] });
       else push(s, "gunluk", `Sağanağın ortasında ${dog.n} eve dalıp silkelendi; yarısı duvara, yarısı sana. Islak köpek kokusu akşama dek ocak başından çıkmadı.`, "kişisel", false, { k: "evj.dogRain", p: [dog.n] });
-    } else if (chance(0.03)) {
+    } else if (chance(s, 0.03)) {
       push(s, "gunluk", `Gece yarısı ${dog.n} bir kez havladı, sonra sustu; sabah kapının önünde yabancı ayak izleri vardı — içeri girmemiş.`, "kişisel", false, { k: "evj.dogWatch", p: [dog.n] });
       dog.bond = Math.min(100, dog.bond + 1);
-    } else if (yasayanEvlatAdlari(s).length > 0 && chance(0.03)) {
+    } else if (yasayanEvlatAdlari(s).length > 0 && chance(s, 0.03)) {
       const canli = yasayanEvlatAdlari(s), kucuk = canli[canli.length - 1];
       if (p.child_bond) p.child_bond[kucuk] = Math.min(100, (p.child_bond[kucuk] || 0) + 1);
       push(s, "gunluk", `${dog.n} çocukları sırayla sırtına aldı, düşürmeden avluyu turladı; en çok da kendisi eğlendi.`, "kişisel", false, { k: "evj.dogKids", p: [dog.n] });
     }
   }
   // ── At kısmeti: yaralı/başıboş bir atı sırf gönlünle iyileştirip yoldaş edinirsin — atın da kapıya geleni olur (satın alma değil, nadir) ──
-  if (!p.dead && !p.horse && p.age >= 14 && !inJail(p) && chance(0.006)) {
+  if (!p.dead && !p.horse && p.age >= 14 && !inJail(p) && chance(s, 0.006)) {
     p.horse = true; p.horse_name = evcilAd(s, "at"); unEkle(p, "reputation", 1);
     push(s, "yolculuk", `Yol kenarında ayağı sakat, sahibi belirsiz bir at buldun; kimse sahiplenmedi. Haftalarca merhemle, sabırla iyileştirdin. Şimdi ${p.horse_name} adıyla senin peşinden geliyor — kimi yoldaş parayla değil, emekle kazanılır.`, "kişisel", true, { k: "evj.horseArrive", p: [p.horse_name] });
   }
   // ── İki yoldaş bir ocakta: kedi ile köpek aynı evde — biri içerinin, biri dışarının nöbetçisi ──
-  if (!p.dead && p.pet && p.dog && !inJail(p) && chance(0.03)) {
-    const dr = Math.random();
+  if (!p.dead && p.pet && p.dog && !inJail(p) && chance(s, 0.03)) {
+    const dr = gameRandom(s);
     if (dr < 0.34 && cal.season === "Kış") push(s, "gunluk", `Kış gecesi közün başında ${p.dog.n} boylu boyunca serildi; ${p.pet.n} hiç tereddüt etmeden sırtına kıvrıldı. Kapının bekçisiyle ocağın sultanı tek yürek gibi soluyor.`, "kişisel", false, { k: "evj.duo1", p: [p.pet.n, p.dog.n] });
     else if (dr < 0.34) push(s, "gunluk", `Öğle sıcağında ${p.dog.n} dut ağacının gölgesine serildi; ${p.pet.n} biraz ötede, gölgenin en serin karışını çoktan kapmıştı. İkisi de tek gözü açık uyuyor.`, "kişisel", false, { k: "evj.duo4", p: [p.pet.n, p.dog.n] });
     else if (dr < 0.67) push(s, "gunluk", `Çanak ${p.dog.n} için doluydu; ${p.pet.n} hiç acele etmeden gelip önce kendi payını yedi. Koca köpek homurdanmadan bekledi — evde taht kimin, ikisi de biliyor.`, "kişisel", false, { k: "evj.duo2", p: [p.pet.n, p.dog.n] });
     else { p.pet.bond = Math.min(100, p.pet.bond + 1); p.dog.bond = Math.min(100, p.dog.bond + 1); push(s, "gunluk", `Gece ${p.dog.n} avluda bir kez havladı; ${p.pet.n} pencere içinde kulaklarını dikti. Biri dışarının, biri içerinin nöbetçisi — ev iki yoldaşa emanet.`, "kişisel", false, { k: "evj.duo3", p: [p.pet.n, p.dog.n] }); }
   }
   // ── Atın yoldaşlığı: ahırdaki üçüncü yoldaş — yolda can, avluda dost ──
-  if (!p.dead && p.horse && p.horse_name && !inJail(p) && chance(0.03)) {
+  if (!p.dead && p.horse && p.horse_name && !inJail(p) && chance(s, 0.03)) {
     const hn = p.horse_name;
-    const hr = Math.random();
+    const hr = gameRandom(s);
     if (hr < 0.34) push(s, "gunluk", `Sabah tımarında ${hn} başını omzuna dayadı; sıcak nefesi ensende. Kelimesiz konuşan da var bu dünyada.`, "kişisel", false, { k: "horse.moment1", p: [hn] });
     else if (hr < 0.67 || !yasayanEvlatAdlari(s).length) push(s, "gunluk", `Avlunun taşında nal sesi: ${hn} seni kapıda görünce kişnedi, toprağı eşeledi. Yol arkadaşın yola çağırıyor.`, "kişisel", false, { k: "horse.moment2", p: [hn] });
     else { const canli = yasayanEvlatAdlari(s), kc = canli[canli.length - 1]; if (p.child_bond) p.child_bond[kc] = Math.min(100, (p.child_bond[kc] || 0) + 1); push(s, "gunluk", `Yele tarama nöbeti çocuklardaydı; ${hn} kımıldamadan bekledi, en küçüğü burnunu okşarken gözlerini kapadı.`, "kişisel", false, { k: "horse.moment3", p: [hn] }); }
   }
   // ── Tanrı misafiri: evi/konağı olanın kapısı ara sıra yolcuya açılır — hediye, övgü ya da uzak diyar hikâyesi kalır ──
-  if (!p.dead && p.age >= 18 && ((p.estate || 0) >= 1 || p.properties.some((pr2) => pr2.type === "ev")) && chance(0.045)) {
-    const gr = Math.random();
+  if (!p.dead && p.age >= 18 && ((p.estate || 0) >= 1 || p.properties.some((pr2) => pr2.type === "ev")) && chance(s, 0.045)) {
+    const gr = gameRandom(s);
     if (gr < 0.5) { const g2 = Math.round(8 * inflationFactor(s)); p.money += g2; unEkle(p, "honor", 1); push(s, "sohbet", `Bir yolcu gece kapını çaldı; sofranı açtın, sabah heybesinden bir kese çıkarıp bıraktı (+${g2} akçe). Tanrı misafiri eli boş çıkmaz.`, "kişisel", false, { k: "evj.guest1", p: [g2] }); }
     else if (gr < 0.8) { unEkle(p, "reputation", 2); push(s, "sohbet", `Geçen ay ağırladığın yolcu her konakta senin sofranı anlatmış; adın misafirperver diye yayıldı.`, "kişisel", false, { k: "evj.guest2" }); }
     else { gainSkill(s, "social", 5); push(s, "sohbet", `Konuğun uzak diyarlardan hikâyelerle geldi; ocak başında geceyi kısalttınız, dünyan bir karış genişledi.`, "kişisel", false, { k: "evj.guest3" }); }
   }
   // ── Dar günde dost eli: can dostun (ilişki 70+) yoksulluğu duyar; iki yılda bir kesesini açar ──
-  if (!p.dead && p.age >= 16 && p.money < 15 && Object.values(s.relationships || {}).some((v) => v >= 70) && (p.friend_aid_turn === undefined || s.turn - p.friend_aid_turn >= 24) && chance(0.25)) {
+  if (!p.dead && p.age >= 16 && p.money < 15 && Object.values(s.relationships || {}).some((v) => v >= 70) && (p.friend_aid_turn === undefined || s.turn - p.friend_aid_turn >= 24) && chance(s, 0.25)) {
     p.friend_aid_turn = s.turn;
     const aid = Math.round(30 * inflationFactor(s));
     p.money += aid;
     push(s, "sohbet", `Dar günün duyulmuş: bir can dostun kapına un çuvalı ve bir kese bıraktı (+${aid} akçe). "Dost dar günde belli olur" deyip oturmadı bile.`, "kişisel", true, { k: "evj.friendAid", p: [aid] });
   }
   // ── Can dost ocak başında: ilişki 70+ bir dostla sıradan ama besleyen anlar — servet değil, sohbet ──
-  if (!p.dead && p.age >= 16 && !inJail(p) && chance(0.05)) {
+  if (!p.dead && p.age >= 16 && !inJail(p) && chance(s, 0.05)) {
     const dostlar = rosterAt(s, p.location_name).filter((n2) => (s.relationships?.[n2.id] ?? 0) >= 70 && n2.alive !== false);
     if (dostlar.length) {
       const en = dostlar.map((n2) => ({ n2, r: s.relationships?.[n2.id] ?? 0 })).sort((a, b) => b.r - a.r)[0];
       const dn = en.n2.name; const dnP = npcP(s, en.n2); // ad dile göre çözülsün
       // Ömürlük dostluğun derin anı: ilişki 88+ ise ara sıra sözün bittiği yerdeki yoldaşlık
-      if (en.r >= 88 && Math.random() < 0.3) {
+      if (en.r >= 88 && gameRandom(s) < 0.3) {
         unEkle(p, "honor", 1);
         push(s, "sohbet", `${dn} ile öyle bir dostluğunuz var ki artık selam bile fazla; bir bakış, bir baş sallayış yetiyor. Kaç kışı birlikte devirdiniz — kimin sırtını kime yasladığınız belli değil, ama ikiniz de biliyorsunuz.`, "kişisel", false, { k: "evj.dostDeep", p: [dnP] });
         return s;
       }
-      const fr = Math.random();
+      const fr = gameRandom(s);
       if (fr < 0.34) { gainSkill(s, "social", 3); push(s, "sohbet", `Akşam kapı çalındı: ${dn}, koltuğunda bir testi, dilinde iki hikâye. Ocak başında gece kısaldı; dert bölüşüldü, yarı yarıya hafifledi.`, "kişisel", false, { k: "evj.dost1", p: [dnP] }); }
       else if (fr < 0.67) { unEkle(p, "honor", 1); push(s, "sohbet", `${dn} yataklara düşmüş diye duydun; bir tas sıcak çorbayla kapısını çaldın. Ayrılırken elini sıkı sıkı tuttu: dost dediğin, gelenmiş.`, "kişisel", false, { k: "evj.dost2", p: [dnP] }); }
       else push(s, "sohbet", `Çarşıda ${dn} ile göz göze geldiniz; eski bir şakaya ikiniz de aynı anda güldünüz. Etraftakiler anlamadı, ikiniz bildiniz — dostluk biraz da bu.`, "kişisel", false, { k: "evj.dost3", p: [dnP] });
@@ -4787,15 +4790,15 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
   // ── Nemesis dünyada yaşıyor: musallat olur; yoksa derin bir husumet amansız hasma dönüşebilir ──
   kanTiki(s);
   if (!p.dead && p.age >= 14 && s.story) {
-    if (s.story.nemesis?.olen && chance(0.05)) { // kanlı hasım: ölünün adıyla musallat olur
-      const n = s.story.nemesis; const ok = nufusOf(s).k[n.olen!]; const kz = Math.random() < 0.5;
+    if (s.story.nemesis?.olen && chance(s, 0.05)) { // kanlı hasım: ölünün adıyla musallat olur
+      const n = s.story.nemesis; const ok = nufusOf(s).k[n.olen!]; const kz = gameRandom(s) < 0.5;
       if (kz) p.reputation = Math.max(-100, p.reputation - 3); else unEkle(p, "fear", 2);
       s.story.tension = Math.min(100, s.story.tension + 3);
       push(s, "nemesis", kz ? `${n.name} çarşıda herkesin içinde seni kanlı diye andı.` : `${n.name} kapına bir kefen bıraktı; dökülen kan unutulmadı.`, "kişisel", false, { k: kz ? "kan.taciz1" : "kan.taciz0", p: [nemAd(s, n), ok ? knParam(ok) : ""] });
-    } else if (s.story.nemesis && chance(0.10)) {
+    } else if (s.story.nemesis && chance(s, 0.10)) {
       const n = s.story.nemesis; const na = nemAd(s, n);
       const yakinda = sonAnahtarlar(s, "evj.nem", 12); const bos = [0, 1, 2, 3, 4, 5].filter((i) => !yakinda.has("evj.nem" + i));
-      const nemIdx = bos.length ? rnd(bos) : Math.floor(Math.random() * 6); // aynı musallat satırı yılda bir kez
+      const nemIdx = bos.length ? rnd(s, bos) : Math.floor(gameRandom(s) * 6); // aynı musallat satırı yılda bir kez
       let txt: string; let nemP: EvtParam[];
       if (nemIdx === 0) { p.reputation = Math.max(-100, p.reputation - 4); txt = `${n.name} arkandan kuyunu kazıyor; itibarın sarsıldı.`; nemP = [na]; }
       else if (nemIdx === 1) { const loss = Math.min(p.money, 8); p.money -= loss; txt = `${n.name}'ın adamları malına dokundu (−${loss} akçe).`; nemP = [na, loss]; }
@@ -4805,13 +4808,13 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
       else { txt = `${n.name} pazarda yolunu kesti; tek söz etmeden yüzüne baktı ve geçti. Bütün gün o bakışı düşündün.`; nemP = [na]; }
       s.story.tension = Math.min(100, s.story.tension + 3);
       push(s, "nemesis", txt, "kişisel", false, { k: "evj.nem" + nemIdx, p: nemP });
-    } else if (!s.story.nemesis && chance(0.03)) {
+    } else if (!s.story.nemesis && chance(s, 0.03)) {
       const rivals = Object.entries(s.relationships || {}).filter(([, v]) => (v as number) <= -55);
       if (rivals.length) {
-        const rid = rnd(rivals)[0];
+        const rid = rnd(s, rivals)[0];
         const npc = npcsOf(s).find((x) => x.id === rid);
         const nk = npc ? nufusOf(s).k[npc.id] : undefined;
-        if (npc) { s.story.nemesis = { name: npc.name, power: 14 + Math.floor(Math.random() * 10), id: nk ? npc.id : undefined }; push(s, "nemesis", `${npc.name} ile husumetiniz kan davasına döndü; artık amansız bir hasımsın.`, "kişisel", true, { k: "evj.nemFeud", p: [nk ? knParam(nk) : npc.name] }); }
+        if (npc) { s.story.nemesis = { name: npc.name, power: 14 + Math.floor(gameRandom(s) * 10), id: nk ? npc.id : undefined }; push(s, "nemesis", `${npc.name} ile husumetiniz kan davasına döndü; artık amansız bir hasımsın.`, "kişisel", true, { k: "evj.nemFeud", p: [nk ? knParam(nk) : npc.name] }); }
       }
     }
   }
@@ -4820,13 +4823,13 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
   // Evde bakan el: gönlü bağlı eş (bağ ≥ 60) ya da altmışından sonra yanında evlat — aşınma biraz seyrekleşir (0.5 → 0.42).
   // Ceza değil ödül: yalnız kalan için hiçbir şey değişmez; aileye yatırılan yıllar yaşlılıkta geri döner.
   const bakanEl = (p.married && (p.spouse_bond ?? 40) >= 60) || (p.age >= 60 && yasayanEvlatAdlari(s).length > 0);
-  if (p.age >= 52 && chance(bakanEl ? 0.42 : 0.5)) p.health = Math.max(0, p.health - Math.floor((p.age - 48) / 7));
+  if (p.age >= 52 && chance(s, bakanEl ? 0.42 : 0.5)) p.health = Math.max(0, p.health - Math.floor((p.age - 48) / 7));
   // Eklem ağrısı: yaşla gelir (hastalıktan değil) — sağlıklı oyuncu da yakalanabilir; hekim kürü inatçıdır.
-  if (!p.dead && !p.chronic && p.age >= 48 && chance(0.003)) { p.chronic = { k: "eklem", since: s.turn }; push(s, "hastalik", "Dizlerindeki sızı bir gecede yerleşti; sabahları ilk adım eskisinden zor. Hekim görmeden yakanı bırakmayacak.", "kişisel", true, { k: "evj.eklemStart" }); }
+  if (!p.dead && !p.chronic && p.age >= 48 && chance(s, 0.003)) { p.chronic = { k: "eklem", since: s.turn }; push(s, "hastalik", "Dizlerindeki sızı bir gecede yerleşti; sabahları ilk adım eskisinden zor. Hekim görmeden yakanı bırakmayacak.", "kişisel", true, { k: "evj.eklemStart" }); }
   const accident = (p.age >= 25 ? (p.age < 40 ? 0.0003 : p.age < 55 ? 0.0006 : 0.0009) : 0) + (p.health < 25 ? 0.012 : 0); // kaza terimi yaş basamaklı: 40 öncesi ecel nadir, yaş ilerledikçe ağırlaşır
   const frail = p.health < 40 ? 0.008 : 0;
   const aging = p.age >= 62 ? (p.age - 62) * 0.0045 + frail : frail;
-  if (chance(accident + aging)) {
+  if (chance(s, accident + aging)) {
     const old = p.age >= 60;
     die(s, old ? `${p.name}, ${p.age} yaşında huzur içinde göçtü.` : `${p.name}, ${p.age} yaşında ${p.health < 25 ? "amansız bir hastalığa" : "ecel"} yenik düştü.`, old ? { k: "evj.dieOld", p: [p.name, p.age] } : (p.health < 25 ? { k: "evj.dieIll", p: [p.name, p.age] } : { k: "evj.dieAge", p: [p.name, p.age] }));
   }
@@ -4933,7 +4936,7 @@ export function advance(prev: GameState, n = 1): GameState {
     if (s.player.injuries?.length) {
       for (const inj of s.player.injuries) if (!inj.permanent) inj.weeks_left -= 1;
       const healed = s.player.injuries.filter((inj) => !inj.permanent && inj.weeks_left <= 0);
-      if (healed.length && i === n - 1) { const hv2 = chance(0.5); push(s, "iyilesme", hv2 ? `Sargılar çözüldü; ${healed.map((h) => h.label).join(", ")} artık yalnız hatıra. Beden unutur, defter unutmaz.` : `Yaraların iyileşti: ${healed.map((h) => h.label).join(", ")}.`, "kişisel", false, { k: hv2 ? "evj.heal2" : "evj.heal", p: [{ wds: healed.map((h) => Math.max(0, INJURY_POOL.findIndex((w) => w.label === h.label))) }] }); }
+      if (healed.length && i === n - 1) { const hv2 = chance(s, 0.5); push(s, "iyilesme", hv2 ? `Sargılar çözüldü; ${healed.map((h) => h.label).join(", ")} artık yalnız hatıra. Beden unutur, defter unutmaz.` : `Yaraların iyileşti: ${healed.map((h) => h.label).join(", ")}.`, "kişisel", false, { k: hv2 ? "evj.heal2" : "evj.heal", p: [{ wds: healed.map((h) => Math.max(0, INJURY_POOL.findIndex((w) => w.label === h.label))) }] }); }
       s.player.injuries = s.player.injuries.filter((inj) => inj.permanent || inj.weeks_left > 0);
     }
     // Mülk pasif geliri — KONUMA (şehir refahı) + KONDİSYONA göre; düşük güvenlikte yağma + aşınma
@@ -4973,9 +4976,9 @@ export function advance(prev: GameState, n = 1): GameState {
         if (i === n - 1) push(s, "mülk", `${pr.loc}'daki tarlanın nadası doldu; toprak dinlendi, kara toprak kokusu tarlaya bereket muştuluyor.`, "kişisel", false, { k: "evj.fallowEnd", p: [{ pl: pr.loc }] });
       }
       const nadasMult = pr.type === "tarla" ? (pr.fallow_until !== undefined ? 0 : (pr.fertile_until ?? 0) > s.turn ? 1.5 : 1) : 1;
-      const rentSkip = pr.type === "ev" && pr.tenant && chance(0.04); // kiracı ara sıra aksatır
+      const rentSkip = pr.type === "ev" && pr.tenant && chance(s, 0.04); // kiracı ara sıra aksatır
       if (rentSkip) { if (i === n - 1) push(s, "mülk", `${pr.loc}'daki evin kiracısı bu ay kirayı aksattı; "hasat gelince" dedi, kapıyı yavaş kapattı.`, "kişisel", false, { k: "evj.tenantSkip", p: [{ pl: pr.loc }] }); }
-      if (pr.type === "ev" && (pr.level || 1) >= 2 && chance(0.04)) unEkle(s.player, "reputation", 1); // köklü ev → itibar damlası
+      if (pr.type === "ev" && (pr.level || 1) >= 2 && chance(s, 0.04)) unEkle(s.player, "reputation", 1); // köklü ev → itibar damlası
       // İşçi ekonomisi: çalışan NPC'ler üretimi artırır ama ücret ister. İşletmede kalfalar kapasitedir (F5: isletmeHesap).
       const w = propWorkerStats(s, pr, base, condProspLevel);
       const isl = isletmeMi(pr) ? isletmeHesap(s, pr, base, condProspLevel, effProsp, effSec) : null;
@@ -4997,14 +5000,14 @@ export function advance(prev: GameState, n = 1): GameState {
         delete pr.ledger_accum;
       }
       const y = propYield(s, pr); if (y) { const sm = pr.type === "tarla" ? ({ "İlkbahar": 0.6, "Yaz": 1.0, "Sonbahar": 1.8, "Kış": 0.2 }[cal.season] ?? 1) : 1; const q = Math.round(y.qty * sm * nadasMult); if (q > 0) { const city = pr.loc || s.player.location_name; if (y.good === "un") millCapacityByCity[city] = (millCapacityByCity[city] || 0) + q; else { produced[y.good] = (produced[y.good] || 0) + q; if (y.good === "bugday") farmWheatByCity[city] = (farmWheatByCity[city] || 0) + q; } } } // işçi emeği → gerçek hammadde (tarla mevsimlik)
-      if (pr.cond > 40 && chance((pr.type === "ev" && pr.tenant ? 0.35 : 0.2) * (hasPerk(s.player, "tamirci") ? 0.5 : 1))) pr.cond -= 1; // zamanla aşınma (kiracılı ev daha hızlı yıpranır)
-      if (effSec < 30 && chance((0.02 + (effSec < 10 ? 0.03 : 0)) * (pr.guard ? 0.35 : 1))) { // düşük güvenlikte yağma (bekçili mülkte üçte bire iner)
+      if (pr.cond > 40 && chance(s, (pr.type === "ev" && pr.tenant ? 0.35 : 0.2) * (hasPerk(s.player, "tamirci") ? 0.5 : 1))) pr.cond -= 1; // zamanla aşınma (kiracılı ev daha hızlı yıpranır)
+      if (effSec < 30 && chance(s, (0.02 + (effSec < 10 ? 0.03 : 0)) * (pr.guard ? 0.35 : 1))) { // düşük güvenlikte yağma (bekçili mülkte üçte bire iner)
         pr.cond = Math.max(20, pr.cond - 15);
         if (i === n - 1) push(s, "mülk_yagma", `${PROPERTY_TYPES[pr.type]?.name || "Mülkün"} (${pr.loc}) yağmaya uğradı; onarım gerek.`, "kişisel", false, { k: "evj.propRaid", p: [{ pt2: pr.type }, { pl: pr.loc }] });
       }
       // Katastrofik kayıp: mahallede AKTİF yangın olayı varken çok düşük olasılıkla mülk tümüyle kül olur.
       // Diyardaki tek geri-alınamaz mülki kayıp: oyuncu düşük güvenlikli şehirde mülk tutmanın gerçek riskini hisseder.
-      if (!burnPr && !pr.vakif && i === n - 1 && locEventsAt(s, pr.loc || s.player.location_name).includes("yangin") && chance(pr.guard ? 0.005 : 0.012)) burnPr = pr; // bekçi kıvılcımı erken görür
+      if (!burnPr && !pr.vakif && i === n - 1 && locEventsAt(s, pr.loc || s.player.location_name).includes("yangin") && chance(s, pr.guard ? 0.005 : 0.012)) burnPr = pr; // bekçi kıvılcımı erken görür
     }
     if (burnPr) {
       const bi = s.player.properties.indexOf(burnPr);
@@ -5118,10 +5121,10 @@ export function advance(prev: GameState, n = 1): GameState {
       jp.hunger = Math.max(jp.hunger, 35); jp.health = Math.max(1, jp.health - 1);
       jp.jail!.left -= 1;
       if (jp.jail!.left <= 0) { jp.jail = null; jp.jail_freed = (jp.jail_freed || 0) + 1; jp.reputation = Math.max(-100, jp.reputation - 1); push(s, "suç", `Cezan doldu; zindan kapısı gün ışığına açıldı. Diyar seni unutmamış ama gözler bir süre üstünde.`, "kişisel", true, { k: "jail.released" }); }
-      else { const JAIL_M_TR = ["Zindanda bir ay daha geçti; duvara bir çentik daha.", "Mazgaldan bir güvercin süzüldü; kırıntını paylaştın, gün biraz kısaldı.", "Yan hücrenin ihtiyarı duvara vura vura eski bir türkü tıklattı; sen de tempo tuttun."]; const jmi = Math.floor(Math.random() * JAIL_M_TR.length); push(s, "suç", JAIL_M_TR[jmi], "kişisel", false, { k: jmi === 0 ? "jail.month" : "jail.month" + jmi, p: [jp.jail!.left] }); }
+      else { const JAIL_M_TR = ["Zindanda bir ay daha geçti; duvara bir çentik daha.", "Mazgaldan bir güvercin süzüldü; kırıntını paylaştın, gün biraz kısaldı.", "Yan hücrenin ihtiyarı duvara vura vura eski bir türkü tıklattı; sen de tempo tuttun."]; const jmi = Math.floor(gameRandom(s) * JAIL_M_TR.length); push(s, "suç", JAIL_M_TR[jmi], "kişisel", false, { k: jmi === 0 ? "jail.month" : "jail.month" + jmi, p: [jp.jail!.left] }); }
     }
     if (!s.player.dead && !inJail(s.player)) { const mf = monthlyFlavor(s, cal); if (mf.tanis && s.relationships[mf.tanis] === undefined) s.relationships[mf.tanis] = 0; push(s, s.player.age < 13 && !/^flav\.(kis|ilk|yaz|son)\d/.test(mf.k) ? "cocukluk" : "gunluk", mf.text, "kişisel", false, { k: mf.k, p: mf.p }); } // tanış: sokakta tanışılan yaşıt artık tanıdık · mevsim satırı çocuklukta da günlükte kalır (önemli değil)
-    if (i === n - 1) { s.micro = null; if (!s.player.dead && s.player.age >= 6 && chance(0.12)) { const mp = s.player.age >= 13 ? MICRO_IDS : MICRO_KID_IDS; s.micro = { id: mp[Math.floor(Math.random() * mp.length)] }; } } // mikro an: yok sayılırsa ertesi ay kaybolur (çocuğa çocuk anı)
+    if (i === n - 1) { s.micro = null; if (!s.player.dead && s.player.age >= 6 && chance(s, 0.12)) { const mp = s.player.age >= 13 ? MICRO_IDS : MICRO_KID_IDS; s.micro = { id: mp[Math.floor(gameRandom(s) * mp.length)] }; } } // mikro an: yok sayılırsa ertesi ay kaybolur (çocuğa çocuk anı)
     realmDiplomacyTick(s);
     realmArmyTick(s); // NPC hükümdarlarının orduları, oyuncudan bağımsız ilerler.
     crownCampaignTick(s); // Sefer 2.0: ordu her ay yol alır (yürüyüş → kuşatma → hüküm)
@@ -5131,14 +5134,14 @@ export function advance(prev: GameState, n = 1): GameState {
     if (i === n - 1) bloodlineTick(s); // Kan Defteri: nesil destanının sahne kapıları
     if (i === n - 1) successionTick(s); // Veraset: gözde ilanının kardeş sofrasındaki yankısı
     if (i === n - 1) lakapTick(s); // Yaşayan lakap: oynayış tarzı halkın diline düşer
-    if (i === n - 1) { s.divan = null; if (!s.player.dead && s.player.crowned && chance(0.10)) s.divan = { id: DIVAN_IDS[Math.floor(Math.random() * DIVAN_IDS.length)] }; } // divan arzuhali: yalnız taç sahibine, yok sayılırsa düşer
+    if (i === n - 1) { s.divan = null; if (!s.player.dead && s.player.crowned && chance(s, 0.10)) s.divan = { id: DIVAN_IDS[Math.floor(gameRandom(s) * DIVAN_IDS.length)] }; } // divan arzuhali: yalnız taç sahibine, yok sayılırsa düşer
     rollLifeEvents(s, cal);
     tickFactions(s, i === n - 1);
     tickDynasties(s, i === n - 1);
     tickWars(s, i === n - 1);
     tickCaravan(s);
     tickEconomy(s, i === n - 1);
-    if (i === n - 1 && !s.player.dead && chance(0.16)) worldNews(s);  // diyarın diline düşenler
+    if (i === n - 1 && !s.player.dead && chance(s, 0.16)) worldNews(s);  // diyarın diline düşenler
     if (i === n - 1) tipsTick(s); // eyleme dönük duyumlar (piyasa ipucu / fraksiyon istihbaratı)
     if (i === n - 1) { locEventTick(s); locEventPersonal(s); } // tipli lokasyon olayları (kuraklık/panayır/veba) + oradaysan hisset
     if (i === n - 1) factionAITick(s); // fraksiyonlar dünyada görünür eylemler yapar (bağış/sabotaj/nüfuz/suikast)
@@ -5167,24 +5170,24 @@ export function advance(prev: GameState, n = 1): GameState {
         a.id === "miras_kavgasi" ? livingChildren >= 2 : a.id === "torun_ocagi" ? livingGrandchildren >= 1 : true
       );
       const lullBoost = Math.max(0, (s.story.lull || 0) - 4) * 0.04;
-      if (avail.length && chance(0.09 + s.story.tension / 500 + lullBoost)) {
-        const a = rnd(avail);
+      if (avail.length && chance(s, 0.09 + s.story.tension / 500 + lullBoost)) {
+        const a = rnd(s, avail);
         s.story.active = { id: a.id, stage: a.start };
         s.story.tension = Math.max(0, s.story.tension - 4); s.story.lull = 0;
-        { const kv2 = chance(0.5); push(s, "hikaye_basladi", kv2 ? `Çarşıda bir söz kulağına takıldı; ucu sana çıkıyor: "${a.title}". (Hikâyelerim'den sürdür.)` : `Bir hikâye kapını çaldı: "${a.title}". (Hikâyelerim'den sürdür.)`, "kişisel", true, { k: kv2 ? "evj.arcKnock2" : "evj.arcKnock", p: [a.title] }); }
-      } else if ((s.story.lull || 0) >= 4 && chance(0.35)) { sparkCard(s); } // durgunlukta kıvılcım kartı (Vercel _draw_spark)
+        { const kv2 = chance(s, 0.5); push(s, "hikaye_basladi", kv2 ? `Çarşıda bir söz kulağına takıldı; ucu sana çıkıyor: "${a.title}". (Hikâyelerim'den sürdür.)` : `Bir hikâye kapını çaldı: "${a.title}". (Hikâyelerim'den sürdür.)`, "kişisel", true, { k: kv2 ? "evj.arcKnock2" : "evj.arcKnock", p: [a.title] }); }
+      } else if ((s.story.lull || 0) >= 4 && chance(s, 0.35)) { sparkCard(s); } // durgunlukta kıvılcım kartı (Vercel _draw_spark)
     }
     // İlk aylarda yeni oyuncuya garantili olumlu an (tempo: önce kazandır)
     if (s.turn <= 3 && !s.player.dead && i === n - 1) {
-      const g = 6 + Math.floor(Math.random() * 8); s.player.money += g;
+      const g = 6 + Math.floor(gameRandom(s) * 8); s.player.money += g;
       const NBR = ["Komşun sıcak bir çorba ikram etti.", "Pazarda biri eline birkaç akçe sıkıştırdı.", "Anlatılan bir masal yüreğini ısıttı.", "Fırıncı, günün son sıcak somununu eline tutuşturdu.", "İhtiyar bir komşu, kapının önünü süpürürken sana da dua etti.", "Bir kervancı yükünü indirirken yardımına karşılık avucuna bir şey bıraktı.", "Mahalle çocukları topladıkları cevizden bir avuç payına düşürdü.", "Hamamcı seni sırasız aldı: 'Bugün yorgunsun, belli.'", "Bostancı küfesinin dibindeki en olgun kavunu ayırmış: 'Bu senin, pazara değmez.'"];
       const verilen = new Set(s.history.filter((e) => e.k === "evj.nbrGift").map((e) => (e.p?.[0] as { sfx?: string } | undefined)?.sfx)); // ilk ayların iyilikleri birbirinin aynı olmaz
       const bos = NBR.map((_, i) => i).filter((i) => !verilen.has("nbr." + i));
-      const ni = bos.length ? rnd(bos) : Math.floor(Math.random() * NBR.length);
+      const ni = bos.length ? rnd(s, bos) : Math.floor(gameRandom(s) * NBR.length);
       push(s, "gunluk", NBR[ni] + ` (+${g} akçe)`, "kişisel", false, { k: "evj.nbrGift", p: [{ sfx: "nbr." + ni }, g] });
     }
     // Cliffhanger: ayın sonunda ara sıra bir sonraki ayı tease et
-    if (!s.player.dead && i === n - 1 && s.player.age >= 13 && chance(0.3)) {
+    if (!s.player.dead && i === n - 1 && s.player.age >= 13 && chance(s, 0.3)) {
       const FIS = [
         "Çarşıda bir fısıltı: önümüzdeki ay bir şeyler olacak gibi…",
         "Yolcular tuhaf haberler getiriyor; ay dönmeden öğrenirsin.",
@@ -5203,12 +5206,12 @@ export function advance(prev: GameState, n = 1): GameState {
       ];
       // Yankı fısıltısı: dönmeyi bekleyen eski bir karar varsa fısıltı onu haber verir; gelecek ay yankı onu öder.
       const fz = (s.hafiza || []).filter((x) => !x.ref && !x.fis && !x.k.startsWith("kapi:") && s.turn - x.t >= 8 && (!x.ata || s.player.age >= 12) && izBaslik(x));
-      if (fz.length && chance(0.5)) {
+      if (fz.length && chance(s, 0.5)) {
         const iz = fz.sort((a, b) => a.t - b.t)[0]; const b = izBaslik(iz)!; iz.fis = s.turn;
         if (iz.ata) push(s, "fisilti", `Yaşlılar atanın adını anıyor; eski bir mesele yeniden açılacak gibi.`, "kişisel", false, { k: "fis.yanki.ata", p: [iz.ata, b] });
-        else push(s, "fisilti", `Çarşıda eski bir kararının konuşulduğunu duydun.`, "kişisel", false, { k: "fis.yanki." + (Math.random() < 0.5 ? 0 : 1), p: [b] });
+        else push(s, "fisilti", `Çarşıda eski bir kararının konuşulduğunu duydun.`, "kişisel", false, { k: "fis.yanki." + (gameRandom(s) < 0.5 ? 0 : 1), p: [b] });
       } else {
-      const fi = Math.floor(Math.random() * FIS.length);
+      const fi = Math.floor(gameRandom(s) * FIS.length);
       push(s, "fisilti", FIS[fi], "kişisel", false, { k: "fis." + fi });
       }
     }
@@ -5245,7 +5248,7 @@ function tickFactions(s: GameState, announce: boolean) {
   for (const sn of realm) {
     // Bu sancak için zaten bir savaş varsa karışma.
     if (s.wars.some((w) => w.prize === sn.id)) continue;
-    sn.tension = Math.min(120, sn.tension + Math.floor(Math.random() * 5)); // 0-4 sürtüşme
+    sn.tension = Math.min(120, sn.tension + Math.floor(gameRandom(s) * 5)); // 0-4 sürtüşme
     // Rakip fraksiyon yoksa ve gerilim arttıysa, KARAKTERE UYGUN bir aday göz diker.
     // Müttefikler saldırmaz; iştahsız (şifacı gibi barışçıl) fraksiyonlar göz dikmez; düşmanlık iştahı katlar.
     if (!sn.contender && sn.tension > 40) {
@@ -5256,8 +5259,8 @@ function tickFactions(s: GameState, announce: boolean) {
         .map((id) => { let w = factionTrait(id).aggression; if (factionStance(id, sn.holder) < 0) w *= 2.2; return { id, w }; })
         .filter((x) => x.w > 0.12); // barışçıl fraksiyonlar (şifacı) hak iddia etmez
       const total = weighted.reduce((a, x) => a + x.w, 0);
-      if (total > 0 && Math.random() < 0.30 * Math.min(1, total)) {
-        let r = Math.random() * total; let pick = weighted[0].id;
+      if (total > 0 && gameRandom(s) < 0.30 * Math.min(1, total)) {
+        let r = gameRandom(s) * total; let pick = weighted[0].id;
         for (const x of weighted) { r -= x.w; if (r <= 0) { pick = x.id; break; } }
         sn.contender = pick;
         if (announce) push(s, "ocak_savasi", `${factionById(sn.contender)?.name}, ${beylikName(sn.id)} üzerinde hak iddia ediyor.`, "makro", true, { k: "evj.warClaim", p: [{ fc: sn.contender! }, { bl: sn.id }] });
@@ -5267,9 +5270,9 @@ function tickFactions(s: GameState, announce: boolean) {
     if (sn.tension >= 100 && sn.contender && onWarCooldown(s, sn.holder, sn.contender)) {
       sn.contender = null; sn.tension = 70; // ateşkes sürüyor: savaş ertelenir
     } else if (sn.tension >= 100 && sn.contender) {
-      s.wars.push({ a: sn.holder, b: sn.contender, turnsLeft: 4 + Math.floor(Math.random() * 4), aScore: 0, bScore: 0, prize: sn.id });
+      s.wars.push({ a: sn.holder, b: sn.contender, turnsLeft: 4 + Math.floor(gameRandom(s) * 4), aScore: 0, bScore: 0, prize: sn.id });
       sn.tension = 55;
-      if (announce) { const ws2 = chance(0.5); push(s, "ocak_savasi", ws2 ? `Tellal davulu üç kez vurdu: ${beylikName(sn.id)} toprağı için ${factionById(sn.holder)?.name} ile ${factionById(sn.contender)?.name} kılıç çekti. Analar kapı önünde sustu.` : `${factionById(sn.holder)?.name} ile ${factionById(sn.contender)?.name}, ${beylikName(sn.id)} için savaşa tutuştu!`, "makro", true, { k: ws2 ? "evj.warStart2" : "evj.warStart", p: [{ fc: sn.holder }, { fc: sn.contender! }, { bl: sn.id }] }); }
+      if (announce) { const ws2 = chance(s, 0.5); push(s, "ocak_savasi", ws2 ? `Tellal davulu üç kez vurdu: ${beylikName(sn.id)} toprağı için ${factionById(sn.holder)?.name} ile ${factionById(sn.contender)?.name} kılıç çekti. Analar kapı önünde sustu.` : `${factionById(sn.holder)?.name} ile ${factionById(sn.contender)?.name}, ${beylikName(sn.id)} için savaşa tutuştu!`, "makro", true, { k: ws2 ? "evj.warStart2" : "evj.warStart", p: [{ fc: sn.holder }, { fc: sn.contender! }, { bl: sn.id }] }); }
     } else if (!sn.contender) {
       sn.tension = Math.max(0, sn.tension - 2); // rakip yoksa gerilim yavaşça söner
     }
@@ -5278,7 +5281,7 @@ function tickFactions(s: GameState, announce: boolean) {
   const counts: Record<string, number> = {};
   for (const sn of realm) counts[sn.holder] = (counts[sn.holder] || 0) + 1;
   const dominant = ids.find((id) => (counts[id] || 0) >= 3);
-  if (dominant && Math.random() < 0.12) {
+  if (dominant && gameRandom(s) < 0.12) {
     const target = realm.find((sn) => sn.holder === dominant && !sn.contender && !s.wars.some((w) => w.prize === sn.id));
     const challenger = ids
       .filter((id) => id !== dominant && !factionTrait(dominant).allies.includes(id) && factionTrait(id).aggression > 0.12 && !onWarCooldown(s, dominant, id))
@@ -5352,9 +5355,9 @@ function tickDynasties(s: GameState, announce: boolean) {
   // Düşman hane sabotajı: tutumu çok düşük bir hane oyuncunun mülküne el uzatır (gerçek zarar).
   if (announce && p.properties.length) {
     const foes = rivals.filter((h) => (h.tutum ?? 0) <= -25 && h.id !== s.feud?.houseId); // dava hanesi ayrı işlenir (tickFeud) — çifte sabotaj olmasın
-    if (foes.length && Math.random() < 0.12) {
-      const h = foes[Math.floor(Math.random() * foes.length)];
-      const pr = p.properties[Math.floor(Math.random() * p.properties.length)];
+    if (foes.length && gameRandom(s) < 0.12) {
+      const h = foes[Math.floor(gameRandom(s) * foes.length)];
+      const pr = p.properties[Math.floor(gameRandom(s) * p.properties.length)];
       pr.cond = Math.max(15, pr.cond - 22);
       h.tutum = Math.max(-100, (h.tutum ?? 0) - 3);
       push(s, "hanedan_haber", `${h.name} adamları ${PROPERTY_TYPES[pr.type]?.name || "mülküne"} (${pr.loc}) zarar verdi; hesap büyüyor.`, "makro", true, { k: "evj.houseSabotage", p: [{ hn: h.nameIdx }, { pt2: pr.type }, { pl: pr.loc }] });
@@ -5375,17 +5378,17 @@ function tickDynasties(s: GameState, announce: boolean) {
     const offers = s.dynastyOffers || [];
     const allied = s.allied_houses || [];
     const friends = rivals.filter((h) => (h.tutum ?? 0) >= 35 && !offers.some((o) => o.houseId === h.id) && !allied.includes(h.id));
-    if (friends.length && p.age >= 16 && Math.random() < 0.08) { // çocuğa hane ittifakı önerilmez
-      const h = friends[Math.floor(Math.random() * friends.length)];
+    if (friends.length && p.age >= 16 && gameRandom(s) < 0.08) { // çocuğa hane ittifakı önerilmez
+      const h = friends[Math.floor(gameRandom(s) * friends.length)];
       const canMarry = !p.married && p.age >= 16 && p.age < 55;
-      const type: "ittifak" | "evlilik" = canMarry && Math.random() < 0.45 ? "evlilik" : "ittifak";
-      (s.dynastyOffers = offers).push({ id: "off_" + Math.random().toString(36).slice(2, 8), houseId: h.id, nameIdx: h.nameIdx, type });
+      const type: "ittifak" | "evlilik" = canMarry && gameRandom(s) < 0.45 ? "evlilik" : "ittifak";
+      (s.dynastyOffers = offers).push({ id: "off_" + gameRandom(s).toString(36).slice(2, 8), houseId: h.id, nameIdx: h.nameIdx, type });
       push(s, "hanedan_haber", type === "evlilik" ? `${h.name} hanedanı sana evlilik ittifakı teklif etti.` : `${h.name} hanedanı sana ittifak teklif etti.`, "makro", true, { k: type === "evlilik" ? "evj.houseMarryOffer" : "evj.houseAllyOffer", p: [{ hn: h.nameIdx }] });
     }
   }
   // Oyuncuyla doğrudan rakip hanedan ANI (olgun yaşta, otomatik çözümlü): husumette meydan okuma, dostlukta saygı, arada söz çekişmesi.
-  if (announce && p.age >= 25 && rivals.length && Math.random() < 0.07) {
-    const h = rivals[Math.floor(Math.random() * rivals.length)];
+  if (announce && p.age >= 25 && rivals.length && gameRandom(s) < 0.07) {
+    const h = rivals[Math.floor(gameRandom(s) * rivals.length)];
     const tu = h.tutum ?? 0;
     if (tu <= -20) {
       if (p.fame >= 55 || effStat(p, "charisma") >= 7 || p.fear >= 40) { // namın onları sindirir
@@ -5403,10 +5406,10 @@ function tickDynasties(s: GameState, announce: boolean) {
       push(s, "hanedan_haber", `${h.name} hanedanıyla bir mecliste söz dalaşına girdin; diller bilendi, bağlar gerildi.`, "makro", false, { k: "evj.houseFriction", p: [{ hn: h.nameIdx }] });
     }
   }
-  if (!announce || rivals.length < 2 || Math.random() >= 0.14) return;
-  const h = rivals[Math.floor(Math.random() * rivals.length)];
-  const other = rivals[(rivals.indexOf(h) + 1 + Math.floor(Math.random() * (rivals.length - 1))) % rivals.length];
-  const roll = Math.random();
+  if (!announce || rivals.length < 2 || gameRandom(s) >= 0.14) return;
+  const h = rivals[Math.floor(gameRandom(s) * rivals.length)];
+  const other = rivals[(rivals.indexOf(h) + 1 + Math.floor(gameRandom(s) * (rivals.length - 1))) % rivals.length];
+  const roll = gameRandom(s);
   if (h.trait === "ihtiraslı" || roll < 0.4) {
     h.power = Math.min(100, h.power + 4);
     push(s, "hanedan_haber", `${h.name} yeni bir kale ele geçirdi; gücü artıyor.`, "makro", true, { k: "evj.houseCastle", p: [{ hn: h.nameIdx }] });
@@ -5454,11 +5457,11 @@ function tickPlot(s: GameState, rivals: RivalHouse[]) {
   if (!h) { s.plot = null; return; }
   // İlerleme: zekâ, eller ve Gölge ağı
   const prog = 0.30 + effEtki(p, "intelligence") * 0.015 + pl.helpers * 0.12 + (p.faction === "golge" ? 0.08 : 0);
-  if (Math.random() < prog) pl.stage += 1;
+  if (gameRandom(s) < prog) pl.stage += 1;
   // Fısıltı: iş büyüdükçe ve eller çoğaldıkça artar; Gölge iz siler
   pl.heat += 3 + (pl.kind === "sabotaj" ? 3 : pl.kind === "nifak" ? 2 : 1) + pl.helpers - (p.faction === "golge" ? 1 : 0) - (s.court && s.court.casusbasi ? 1 : 0);
   // İfşa: fısıltı 40'ı aşınca her ay artan risk
-  if (pl.heat > 40 && Math.random() * 100 < pl.heat - 40) {
+  if (pl.heat > 40 && gameRandom(s) * 100 < pl.heat - 40) {
     s.plot = null;
     p.reputation = Math.max(-100, p.reputation - 10); p.honor = Math.max(0, p.honor - 6);
     h.tutum = Math.max(-100, (h.tutum ?? 0) - 30);
@@ -5476,7 +5479,7 @@ function tickPlot(s: GameState, rivals: RivalHouse[]) {
       push(s, "entrika", `Ektiğin söylentiler kök saldı: ${h.name} çarşıda lekelendi, gücü sarsıldı. Kimse senin parmağını görmedi.`, "makro", true, { k: "evj.plotDone.leke", p: [{ hn: h.nameIdx }] });
     } else if (pl.kind === "sabotaj") {
       h.power = Math.max(20, h.power - 8);
-      const loot = Math.round((50 + Math.floor(Math.random() * 40)) * inflationFactor(s));
+      const loot = Math.round((50 + Math.floor(gameRandom(s) * 40)) * inflationFactor(s));
       const hot = Math.round(loot * 0.4); const cash = loot - hot;
       p.money += cash; p.hotGoods = (p.hotGoods || 0) + hot;
       push(s, "entrika", `${h.name} kervanı gece pusuya düştü; mallar el değiştirdi (+${cash} akçe, ${hot} akçelik sıcak mal). Hane kayıplarını sayıyor.`, "makro", true, { k: "evj.plotDone.sabotaj", p: [{ hn: h.nameIdx }, cash, hot] });
@@ -5494,8 +5497,8 @@ function tickFeud(s: GameState, rivals: RivalHouse[]) {
     // Sıklık yerin asayişine bağlı (pusula 3.5): kadının sözü geçmeyen yerde şeref kendi hakkını arar, düzenli şehirde seyrek tutuşur.
     const bitter = rivals.filter((h) => (h.tutum ?? 0) <= -45);
     const asy = bitter.length ? asayisOf(s, p.location_name) : 50;
-    if (bitter.length && Math.random() < 0.08 * Math.max(0.5, Math.min(1.5, 1.6 - asy / 80))) {
-      const h = bitter[Math.floor(Math.random() * bitter.length)];
+    if (bitter.length && gameRandom(s) < 0.08 * Math.max(0.5, Math.min(1.5, 1.6 - asy / 80))) {
+      const h = bitter[Math.floor(gameRandom(s) * bitter.length)];
       s.feud = { houseId: h.id, nameIdx: h.nameIdx, stage: 1, heat: 0 };
       push(s, "kan_davası", `${h.name} ile aranızda kan davası başladı; iki ocak arasına ateş düştü.`, "makro", true, { k: asy < 40 ? "evj.feud.startSahipsiz" : "evj.feud.start", p: [{ hn: h.nameIdx }] });
     }
@@ -5515,28 +5518,28 @@ function tickFeud(s: GameState, rivals: RivalHouse[]) {
     }
   }
   // Aylık zarar: aşamaya göre sertleşir (olasılıklı — her ay değil).
-  if (f.stage === 1 && Math.random() < 0.14) {
+  if (f.stage === 1 && gameRandom(s) < 0.14) {
     p.reputation = Math.max(-100, p.reputation - 2);
     push(s, "kan_davası", `${h.name} çarşıda adını çamura buladı; dava sinsice işliyor.`, "makro", false, { k: "evj.feud.taunt", p: [{ hn: h.nameIdx }] });
-  } else if (f.stage === 2 && p.properties.length && Math.random() < 0.14) {
-    const pr = p.properties[Math.floor(Math.random() * p.properties.length)];
+  } else if (f.stage === 2 && p.properties.length && gameRandom(s) < 0.14) {
+    const pr = p.properties[Math.floor(gameRandom(s) * p.properties.length)];
     pr.cond = Math.max(15, pr.cond - 25);
     push(s, "kan_davası", `${h.name} adamları gece ${PROPERTY_TYPES[pr.type]?.name || "mülküne"} (${pr.loc}) dadandı; dava mala sıçradı.`, "makro", true, { k: "evj.feud.sabotage", p: [{ hn: h.nameIdx }, { pt2: pr.type }, { pl: pr.loc }] });
-  } else if (f.stage === 3 && Math.random() < 0.09) {
+  } else if (f.stage === 3 && gameRandom(s) < 0.09) {
     const guard = rosterAt(s, p.location_name).find((n) => relWith(s, n.id) >= 50);
-    if (guard && Math.random() < 0.4) {
+    if (guard && gameRandom(s) < 0.4) {
       // Sadık dost pusudan haber uçurur — kendini riske attığı için bağ hafif yıpranır (dostluk bedava kalkan değil).
       s.relationships[guard.id] = Math.max(-100, (s.relationships[guard.id] || 0) - 5);
       push(s, "kan_davası", `${h.name} pususunu ${guard.name} önceden haber verdi; kıl payı kurtuldun.`, "kişisel", true, { k: "evj.feud.friendWarn", p: [npcP(s, guard), { hn: h.nameIdx }] });
     } else {
-      const hurt = 6 + Math.floor(Math.random() * 6);
+      const hurt = 6 + Math.floor(gameRandom(s) * 6);
       p.health = Math.max(1, p.health - hurt); unEkle(p, "fear", 2); // pusu öldürmez ama iz bırakır — ölüm ancak meydan savaşında
       push(s, "kan_davası", `${h.name} pusu kurdu; canını zor kurtardın (sağlık -${hurt}).`, "kişisel", true, { k: "evj.feud.ambush", p: [{ hn: h.nameIdx }, hurt] });
     }
   }
   // Aksakallı sulhü: ateş tavana dayanıp iki taraf da yorulunca büyükler araya girebilir — dava kendiliğinden kapanır.
   // (İlgilenmeyen oyuncu için ömür boyu kan kaybı olmasın; ölçüldü — davasız medyan ömür 66, sonsuz davada 59'a düşüyordu.)
-  if (s.feud && f.heat >= 90 && Math.random() < 0.06) {
+  if (s.feud && f.heat >= 90 && gameRandom(s) < 0.06) {
     s.feud = null;
     h.tutum = -25;
     push(s, "kan_davası", `Aksakallılar araya girdi: ${h.name} ile dava yorgunluktan söndü; kor küllendi ama unutulmadı.`, "makro", true, { k: "evj.feud.elders", p: [{ hn: h.nameIdx }] });
@@ -5564,7 +5567,7 @@ export function feudSuePeace(prev: GameState): GameState {
   p.money -= cost;
   const h = ensureRivals(s).find((x) => x.id === f.houseId);
   const chance = Math.max(0.15, Math.min(0.85, 0.35 + effEtki(p, "charisma") * 0.03 + p.reputation * 0.002 - f.heat * 0.003));
-  if (Math.random() < chance) {
+  if (gameRandom(s) < chance) {
     s.feud = null;
     if (h) h.tutum = -10; // sulh: husumet küle döner ama kor hâlâ sıcak
     unEkle(p, "honor", 4);
@@ -5594,7 +5597,7 @@ export function feudStrike(prev: GameState): GameState {
   // Meydan savaşı: gücün + müttefiklerin hanenin gücüne karşı. Kazanan davayı bitirir.
   const allyBoost = (s.allied_houses?.length || 0) > 0 ? 0.1 : 0; // arkanı kollayan hane varsa terazi senden yana
   const chance = Math.max(0.15, Math.min(0.85, 0.25 + (combatPower(p) * 2 - h.power) * 0.008 + allyBoost));
-  if (Math.random() < chance) {
+  if (gameRandom(s) < chance) {
     const loot = Math.round(100 * inflationFactor(s)); // savaş tazminatı çağın parasıyla
     s.feud = null;
     h.power = Math.max(20, h.power - 20); h.tutum = -20;
@@ -5602,7 +5605,7 @@ export function feudStrike(prev: GameState): GameState {
     bumpNam(p, "mert", 6);
     push(s, "kan_davası", `Meydan savaşında ${h.name}'nı dize getirdin: dava bitti, tazminat kesildi (+${loot} akçe).`, "kişisel", true, { k: "evj.feud.win", p: [{ hn: h.nameIdx }, loot] });
   } else {
-    const hurt = 18 + Math.floor(Math.random() * 8);
+    const hurt = 18 + Math.floor(gameRandom(s) * 8);
     p.health = Math.max(0, p.health - hurt);
     if (p.health <= 0) { die(s, `${p.name}, ${h.name} ile meydan savaşında can verdi; dava vârise kaldı.`, { k: "evj.feud.die", p: [p.name, { hn: h.nameIdx }] }); return s; }
     maybeInjure(s, true);
@@ -5685,17 +5688,17 @@ export function proposeToHouse(prev: GameState, houseId: string, type: "ittifak"
   p.propose_turn = s.turn;
   const tutum = h.tutum ?? 0;
   const sans = Math.max(0.05, Math.min(0.9, 0.25 + tutum / 100 + esteem(s) / 60 + (type === "evlilik" ? p.fame / 300 : 0) + (hasPerk(p, "diplomat") ? 0.1 : 0)));
-  if (Math.random() < sans) {
+  if (gameRandom(s) < sans) {
     h.tutum = Math.min(100, tutum + (type === "evlilik" ? 40 : 30));
     if (!s.allied_houses) s.allied_houses = [];
     s.allied_houses.push(houseId);
     if (type === "evlilik" && !p.married) {
       p.married = true; p.married_turn = s.turn; p.spouse_bond = 40; p.widowed = false; oyuncuEvlenKisi(s, esBulVeyaKur(s, true));
       unEkle(p, "reputation", 8); unEkle(p, "fame", 6);
-      { const hm2 = chance(0.5); push(s, "evlilik", hm2 ? `Dünürcüler ${h.name} kapısında şerbet içti: söz kesildi, iki ocak bir soluk oldu.` : `Dünürcüler ${h.name} kapısından güler yüzle döndü: iki ocak birleşti.`, "kişisel", true, { k: hm2 ? "evj.houseMarryAccept2" : "evj.houseMarryAccept", p: [{ hn: h.nameIdx }, esParam(s)] }); }
+      { const hm2 = chance(s, 0.5); push(s, "evlilik", hm2 ? `Dünürcüler ${h.name} kapısında şerbet içti: söz kesildi, iki ocak bir soluk oldu.` : `Dünürcüler ${h.name} kapısından güler yüzle döndü: iki ocak birleşti.`, "kişisel", true, { k: hm2 ? "evj.houseMarryAccept2" : "evj.houseMarryAccept", p: [{ hn: h.nameIdx }, esParam(s)] }); }
     } else {
       unEkle(p, "reputation", 5);
-      { const ha2 = chance(0.5); push(s, "hanedan_haber", ha2 ? `${h.name} mührünü bastı: bundan böyle yolunuz bir; iki hanenin ocağı aynı rüzgârla yanacak.` : `${h.name} teklifini kabul etti; iki hane el sıkıştı.`, "makro", true, { k: ha2 ? "evj.houseAllyAccept2" : "evj.houseAllyAccept", p: [{ hn: h.nameIdx }] }); }
+      { const ha2 = chance(s, 0.5); push(s, "hanedan_haber", ha2 ? `${h.name} mührünü bastı: bundan böyle yolunuz bir; iki hanenin ocağı aynı rüzgârla yanacak.` : `${h.name} teklifini kabul etti; iki hane el sıkıştı.`, "makro", true, { k: ha2 ? "evj.houseAllyAccept2" : "evj.houseAllyAccept", p: [{ hn: h.nameIdx }] }); }
     }
   } else {
     if (!hasPerk(p, "diplomat")) { h.tutum = Math.max(-100, tutum - 8); p.reputation = Math.max(-100, p.reputation - 2); } // K3 Diplomat: ret küslük doğurmaz
@@ -5822,10 +5825,10 @@ const WORLD_NEWS: string[] = [
   "%b ile %b2 arasında bir köprü çöktü; iki beyliğin taşçıları ilk kez omuz omuza çalışıyor, kavga bir yana bırakıldı.",
 ];
 function worldNews(s: GameState) {
-  const i1 = Math.floor(Math.random() * BEYLIKS.length);
-  let i2 = Math.floor(Math.random() * BEYLIKS.length); if (i2 === i1) i2 = (i1 + 1) % BEYLIKS.length;
+  const i1 = Math.floor(gameRandom(s) * BEYLIKS.length);
+  let i2 = Math.floor(gameRandom(s) * BEYLIKS.length); if (i2 === i1) i2 = (i1 + 1) % BEYLIKS.length;
   const b1 = BEYLIKS[i1], b2 = BEYLIKS[i2];
-  const ni = Math.floor(Math.random() * WORLD_NEWS.length);
+  const ni = Math.floor(gameRandom(s) * WORLD_NEWS.length);
   const line = WORLD_NEWS[ni].replace("%b2", b2.name).replace("%b", b1.name);
   push(s, "dunya", line, "makro", false, { k: "wnews." + ni, p: [{ bl: b1.id }, { bl: b2.id }] });
 }
@@ -6080,7 +6083,7 @@ export function trainCombat(prev: GameState): GameState {
   p.money -= cost;
   gainSkill(s, "combat", 9);
   addStatXp(s, "strength", 2);
-  { const tv2 = chance(0.5); push(s, "talim", tv2 ? `İhtiyar sipahi kalkanı indirtene kadar vurdu; akşam kolun ağrıdı, kılıcın hafifledi (−${cost} akçe).` : `Talim meydanında emekli sipahiden ders aldın; bileğin sertleşti (−${cost} akçe).`, "kişisel", false, { k: tv2 ? "evj.trained2" : "evj.trained", p: [cost] }); }
+  { const tv2 = chance(s, 0.5); push(s, "talim", tv2 ? `İhtiyar sipahi kalkanı indirtene kadar vurdu; akşam kolun ağrıdı, kılıcın hafifledi (−${cost} akçe).` : `Talim meydanında emekli sipahiden ders aldın; bileğin sertleşti (−${cost} akçe).`, "kişisel", false, { k: tv2 ? "evj.trained2" : "evj.trained", p: [cost] }); }
   return s;
 }
 export function launchCaravan(prev: GameState, amount: number, insured = false, choice?: Pick<CaravanRouteOption, "dest" | "good">): GameState {
@@ -6698,7 +6701,7 @@ export function canWork(s: GameState): boolean {
 }
 export function work(prev: GameState, style: WorkStyle = "normal"): GameState {
   const s = clone(prev); const p = s.player;
-  if (p.dead || p.age < 13 || (p.profession === "işsiz" && !irgatMi(s))) return s;
+  if (p.dead || inJail(p) || p.age < 13 || (p.profession === "işsiz" && !irgatMi(s))) return prev; // zindanda iş yok (savunma: arayüz zaten kapatır)
   if (p.work_turn === s.turn) return s; // bu ay zaten çalıştın → tur başına tek maaşlı iş (farm önlenir)
   p.work_turn = s.turn;
   if (p.profession === "işsiz") { // ırgatlık: tarla-bağ, yük, harman — usta kapısı bir yıl sonra yeniden açılır
@@ -6708,7 +6711,7 @@ export function work(prev: GameState, style: WorkStyle = "normal"): GameState {
   }
   const pr = professionById(p.profession);
   const forecast = workForecast(s, style);
-  let earn = workWage(forecast, Math.floor(Math.random() * 6));
+  let earn = workWage(forecast, Math.floor(gameRandom(s) * 6));
   const xp0 = kariyerXp(p); // kazanılmış unvanın xp'si (mesajdaki unvan hizmet süresinden değil peştamaldan gelir)
   const yolXp0 = p.career_xp;
   p.career_xp += 1;
@@ -6726,12 +6729,12 @@ export function work(prev: GameState, style: WorkStyle = "normal"): GameState {
   } else {
     p.money += earn;
     if (forecast.health) p.health = Math.min(100, p.health + forecast.health);
-    { const wv2 = chance(0.5); push(s, "çalışma", wv2 ? `${careerTitle(p.profession, xp0)} olarak ter döktün; ay sonunda avucunda ${earn} akçe vardı.` : `${careerTitle(p.profession, xp0)} olarak çalıştın, ${earn} akçe kazandın.`, "kişisel", false, { k: wv2 ? "evj.work2" : "evj.work", p: [{ c: [p.profession, xp0] }, earn] }); }
+    { const wv2 = chance(s, 0.5); push(s, "çalışma", wv2 ? `${careerTitle(p.profession, xp0)} olarak ter döktün; ay sonunda avucunda ${earn} akçe vardı.` : `${careerTitle(p.profession, xp0)} olarak çalıştın, ${earn} akçe kazandın.`, "kişisel", false, { k: wv2 ? "evj.work2" : "evj.work", p: [{ c: [p.profession, xp0] }, earn] }); }
   }
   if (pr) sinavCagrisi(s); // Ahilik: hizmet dolunca lonca peştamal sınavına çağırır — kademe kendiliğinden yükselmez
   if (pr) meslekYoluEsikKontrol(s, yolXp0);
   if (pr) rakipDogum(s); // kalfalıkta çarşıda bir rakip belirir
-  if (!failed && !(pr && tezgahTetik(s)) && chance(0.3)) rollWorkEvent(s); // önce mesleğin kendi kararı (tezgâh), yoksa %30 mini-olay
+  if (!failed && !(pr && tezgahTetik(s)) && chance(s, 0.3)) rollWorkEvent(s); // önce mesleğin kendi kararı (tezgâh), yoksa %30 mini-olay
   return s;
 }
 
@@ -6762,7 +6765,7 @@ function rollWorkEvent(s: GameState) {
   const yakin = new Set<string>(); // son 4 ayda yaşanan iş olayı tekrar seçilmez (torbadan çeker gibi)
   for (let i = s.history.length - 1; i >= 0 && s.history[i].day >= s.turn - 4; i--) { const w = s.history[i].p?.[0]; if (w && typeof w === "object" && "wevt" in w) yakin.add(w.wevt); }
   const adaylar = pool.map((_, i) => i).filter((i) => !yakin.has(i > 0 ? profKey + "." + i : profKey));
-  const vi = adaylar.length ? rnd(adaylar) : Math.floor(Math.random() * pool.length);
+  const vi = adaylar.length ? rnd(s, adaylar) : Math.floor(gameRandom(s) * pool.length);
   const ev = pool[vi];
   const wevKey = vi > 0 ? profKey + "." + vi : profKey; // varyant 0 eski anahtarları kullanır — eski kayıt olayları çözülmeye devam eder
   const ok = zar(s, { stat: ev.stat, zorluk: IS_OLAYI_ZORLUK, ekKalemler: hunerKalemleri(p, "is") }).basari; // tek zar (eski 0.4+0.06×stat tavansızdı)
@@ -6830,10 +6833,10 @@ export function professionAction(prev: GameState): GameState {
   const yolXp0 = p.career_xp; const yolKademe = meslekYoluKademesi(p);
   const ok = zar(s, imzaZarGirdi(p)).basari; // tek zar: meslek statı + meslek yolu kademesi
   if (ok) {
-    let reward = Math.round((a.reward + effEtki(p, a.stat) * 3 + Math.floor(Math.random() * 12)) * titleMult * inflationFactor(s) * (yolKademe >= 3 ? 1.30 : yolKademe >= 2 ? 1.15 : 1));
+    let reward = Math.round((a.reward + effEtki(p, a.stat) * 3 + Math.floor(gameRandom(s) * 12)) * titleMult * inflationFactor(s) * (yolKademe >= 3 ? 1.30 : yolKademe >= 2 ? 1.15 : 1));
     // Ustalık eseri (büyük başarı): beceri/özellik ve kariyer kademesi yükseldikçe ihtimal artar (%5 → %30).
     // Her meslek için geçerli — efor ve ustalık ödüllendirilir: daha büyük kazanç, fazladan şöhret ve hızlı kariyer.
-    const crit = Math.random() < Math.min(0.30, 0.05 + effEtki(p, a.stat) * 0.02 + tier * 0.04);
+    const crit = gameRandom(s) < Math.min(0.30, 0.05 + effEtki(p, a.stat) * 0.02 + tier * 0.04);
     if (a.fame) unEkle(p, "fame", a.fame);
     if (a.rep) unEkle(p, "reputation", a.rep);
     if (a.honor) unEkle(p, "honor", a.honor);
@@ -6842,7 +6845,7 @@ export function professionAction(prev: GameState): GameState {
     if (crit) {
       reward = Math.round(reward * 1.8); unEkle(p, "fame", 3); p.career_xp += 1;
       p.money += reward;
-      { const cv = chance(0.5); push(s, "çalışma", cv ? `Elinden çıkan iş dilden dile gezdi; ustalar bile "kim yaptı" diye sordu (+${reward} akçe).` : `Mesleğinde bir ustalık eseri ortaya koydun; nâmın diyara yayıldı (+${reward} akçe).`, "kişisel", true, { k: cv ? "prof.actCrit2" : "prof.actCrit", p: [reward] }); }
+      { const cv = chance(s, 0.5); push(s, "çalışma", cv ? `Elinden çıkan iş dilden dile gezdi; ustalar bile "kim yaptı" diye sordu (+${reward} akçe).` : `Mesleğinde bir ustalık eseri ortaya koydun; nâmın diyara yayıldı (+${reward} akçe).`, "kişisel", true, { k: cv ? "prof.actCrit2" : "prof.actCrit", p: [reward] }); }
     } else {
       p.money += reward;
       push(s, "çalışma", `Mesleğinde göz dolduran bir iş başardın (+${reward} akçe).`, "kişisel", true, { k: "prof.act." + p.profession + ".win", p: [reward] });
@@ -6991,9 +6994,9 @@ function tezgahTetik(s: GameState): boolean {
   if (p.tezgah || (p.tezgah_turn != null && s.turn - p.tezgah_turn < TEZGAH_ARA)) return false;
   const gor = p.tezgah_gor || [];
   const havuz = TEZGAH.filter((k) => k.prof === p.profession && k.r <= kademeOf(p) && (!k.yas || p.age >= k.yas) && !gor.includes(k.id));
-  if (!havuz.length || !chance(0.3)) return false;
+  if (!havuz.length || !chance(s, 0.3)) return false;
   havuz.sort((a, b) => a.r - b.r); // önce kendi kademesinin altında kalan (henüz görülmemiş) kart
-  p.tezgah = havuz[0].id; p.tezgah_turn = s.turn; p.tezgah_zar = Math.random();
+  p.tezgah = havuz[0].id; p.tezgah_turn = s.turn; p.tezgah_zar = gameRandom(s);
   return true;
 }
 export function resolveTezgah(prev: GameState, i: number): GameState {
@@ -7052,13 +7055,13 @@ function rakipDogum(s: GameState) {
   const p = s.player; const r = p.rakip;
   if (kademeOf(p) < 1) return;
   const bos = !r || r.prof !== p.profession || (!!r.bitti && s.turn - (r.bittiTur ?? 0) >= (r.bitti === "yenik" ? 48 : r.bitti === "vefat" ? 24 : 84)); // rövanş 4 yıl, yeni meydan okuyan 7 yıl sonra
-  if (!bos || !chance(0.12)) return;
-  const g: "erkek" | "kadın" = chance(0.5) ? "erkek" : "kadın"; const seed = Math.floor(Math.random() * 1e9);
-  const u = Math.random(); const mizac: RakipMizac = u < 0.4 ? "durust" : u < 0.75 ? "kiskanc" : "hilebaz";
-  const huner = Math.max(20, Math.min(RAKIP_TAVAN, rakipPuan(p, PROF_STAT[p.profession] || "stamina") + Math.floor(Math.random() * 15) - 9));
+  if (!bos || !chance(s, 0.12)) return;
+  const g: "erkek" | "kadın" = chance(s, 0.5) ? "erkek" : "kadın"; const seed = Math.floor(gameRandom(s) * 1e9);
+  const u = gameRandom(s); const mizac: RakipMizac = u < 0.4 ? "durust" : u < 0.75 ? "kiskanc" : "hilebaz";
+  const huner = Math.max(20, Math.min(RAKIP_TAVAN, rakipPuan(p, PROF_STAT[p.profession] || "stamina") + Math.floor(gameRandom(s) * 15) - 9));
   const ilk = !r;
   p.rakip = { seed, g, prof: p.profession, huner, mizac, galip: 0, maglup: 0, dogum: s.turn, next: s.turn + 12 };
-  p.rakip.id = tohumKisiKur(s, seed, g, p.age + Math.floor(Math.random() * 9) - 3, p.profession).id; // çarşıda gerçekten yaşayan bir usta
+  p.rakip.id = tohumKisiKur(s, seed, g, p.age + Math.floor(gameRandom(s) * 9) - 3, p.profession).id; // çarşıda gerçekten yaşayan bir usta
   push(s, "rakip", "Çarşıda adın bir başkasınınkiyle anılmaya başladı.", "kişisel", true, { k: (ilk ? "evj.rakip.dogum" : "evj.rakip.yeni") + rkG(g), p: [rkAd(p.rakip), { pr: p.profession }] });
 }
 function rakipSonu(s: GameState) {
@@ -7085,7 +7088,7 @@ function rakipTick(s: GameState) {
     push(s, "rakip", "Yarışa çıkmadın; bayrak rakibine gitti.", "kişisel", false, { k: "evj.rakip.cekildi" + rkG(r.g), p: [rkAd(r)] });
     rakipSonu(s); if (r.bitti) return;
   }
-  if (!chance(0.035)) return;
+  if (!chance(s, 0.035)) return;
   r.bilinen = true;
   if (r.mizac === "kiskanc") { p.reputation = Math.max(-100, p.reputation - 2); push(s, "rakip", "Rakibin hakkında dedikodu yayıyor.", "kişisel", false, { k: "evj.rakip.dedikodu" + rkG(r.g), p: [rkAd(r)] }); }
   else if (r.mizac === "hilebaz") { const kayip = Math.min(25, Math.round(p.money * 0.05)); if (kayip > 0) { p.money -= kayip; push(s, "rakip", "Rakibin müşterini ayarttı.", "kişisel", false, { k: "evj.rakip.musteri" + rkG(r.g), p: [rkAd(r), kayip] }); } }
@@ -7107,7 +7110,7 @@ export function rakipMeydan(prev: GameState): GameState {
 export function rakipYarisi(prev: GameState, yol: number): { state: GameState; basari: boolean | null } {
   const s = clone(prev); const p = s.player; const r = rakipAktif(p);
   if (!r || r.yaris == null || yol < 0 || yol > 2 || inJail(p)) return { state: prev, basari: null };
-  const ok = Math.random() < rakipOranlari(p)[yol];
+  const ok = gameRandom(s) < rakipOranlari(p)[yol];
   r.yaris = undefined; r.next = s.turn + 12; r.bilinen = true;
   gainSkill(s, PROF_SKILL[r.prof] || "crafting", 5);
   if (ok) {
@@ -7175,7 +7178,7 @@ export function cirakAl(prev: GameState, i: number): GameState {
   const s = clone(prev); const p = s.player;
   p.money -= CIRAK_BEDEL;
   p.cirak = { seed: a.seed, g: a.g, huy: a.huy, ilerleme: 0, alis: s.turn, ihmal: 0, prof: p.profession };
-  p.cirak.id = tohumKisiKur(s, a.seed, a.g, 11 + Math.floor(Math.random() * 4), p.profession).id; // ocağında yetişen gerçek bir çocuk
+  p.cirak.id = tohumKisiKur(s, a.seed, a.g, 11 + Math.floor(gameRandom(s) * 4), p.profession).id; // ocağında yetişen gerçek bir çocuk
   push(s, "cirak", "Yanına bir çırak aldın.", "kişisel", false, { k: "evj.cirak.al" + ckG(a.g), p: [ckAd(a)] });
   return s;
 }
@@ -7189,7 +7192,7 @@ export function cirakDers(prev: GameState): GameState {
   c.ilerleme = Math.min(100, Math.round((c.ilerleme + kazanc) * 10) / 10); c.sonDers = s.turn; c.ihmal = 0;
   p.hunger = Math.max(0, p.hunger - 5);
   gainSkill(s, dom, 2); // öğretmek ustayı da biler
-  const v = Math.floor(Math.random() * 3);
+  const v = Math.floor(gameRandom(s) * 3);
   push(s, "cirak", "Çırağına ders verdin.", "kişisel", false, { k: "evj.cirak.ders" + v + ckG(c.g), p: [ckAd(c)] });
   cirakMezun(s);
   return s;
@@ -7220,8 +7223,8 @@ function cirakTick(s: GameState) {
     push(s, "cirak", "Çırağın ilgisizlikten kaçtı.", "kişisel", false, { k: "evj.cirak.kacti" + ckG(c.g), p: [ckAd(c)] });
     return;
   }
-  if (chance(0.06)) {
-    const iyi = chance(0.5);
+  if (chance(s, 0.06)) {
+    const iyi = chance(s, 0.5);
     if (c.huy === "hevesli") {
       if (iyi) { c.ilerleme = Math.min(100, c.ilerleme + 2); push(s, "cirak", "Çırağın gece sabahlara dek çalıştı.", "kişisel", false, { k: "evj.cirak.gayret" + ckG(c.g), p: [ckAd(c)] }); }
       else { const z = Math.min(p.money, 8); p.money -= z; push(s, "cirak", "Çırağın aceleyle bir aleti kırdı.", "kişisel", false, { k: "evj.cirak.sakar" + ckG(c.g), p: [ckAd(c), z] }); }
@@ -7244,7 +7247,7 @@ export function eat(prev: GameState, sessiz = false): GameState { // sessiz: dü
   const foodId = Object.keys(p.inventory).find((id) => p.inventory[id] > 0 && ITEMS[id]?.feed);
   if (foodId) { const it = ITEMS[foodId]; p.inventory[foodId] -= 1; if (p.inventory[foodId] <= 0) delete p.inventory[foodId]; p.hunger = Math.min(100, p.hunger + (it.feed || 20) + bonus); if (!sessiz) push(s, "gunluk", `${it.name} yedin.`, "kişisel", false, { k: "evj.eat", p: [{ i: foodId }] }); return s; }
   if (p.money < 2) { push(s, "gunluk", "Yemek alacak akçen yok.", "kişisel", false, { k: "evj.noFood" }); return s; }
-  p.money -= 2; p.hunger = Math.min(100, p.hunger + 25 + bonus); if (!sessiz) { const sv2 = chance(0.5); push(s, "gunluk", sv2 ? "İki akçeye tezgâhtan sıcak bir tas: kokusu sokağı, buğusu seni doyurdu." : "Sokaktan karnını doyurdun (2 akçe).", "kişisel", false, { k: sv2 ? "evj.eatStreet2" : "evj.eatStreet" }); }
+  p.money -= 2; p.hunger = Math.min(100, p.hunger + 25 + bonus); if (!sessiz) { const sv2 = chance(s, 0.5); push(s, "gunluk", sv2 ? "İki akçeye tezgâhtan sıcak bir tas: kokusu sokağı, buğusu seni doyurdu." : "Sokaktan karnını doyurdun (2 akçe).", "kişisel", false, { k: sv2 ? "evj.eatStreet2" : "evj.eatStreet" }); }
   return s;
 }
 
@@ -7508,10 +7511,10 @@ function gercekSatir(s: GameState, id: string, intent: string, lang: Lang): stri
   }
   if (intent === "dunya") {
     const yerde = Object.values(pop.k).filter((x) => x.loc === k.loc && x.id !== id);
-    const olen = yerde.filter((x) => x.ol != null && wy - x.ol <= 1); if (olen.length && Math.random() < 0.5) return T("f.dunya.olum", { x: tam(rnd(olen)) });
+    const olen = yerde.filter((x) => x.ol != null && wy - x.ol <= 1); if (olen.length && gameRandom(s) < 0.5) return T("f.dunya.olum", { x: tam(rnd(s, olen)) });
     const evli = yerde.filter((x) => x.ol == null && x.g === "erkek" && x.es && x.es !== OYUNCU && x.ey != null && wy - x.ey <= 1 && pop.k[x.es]);
-    if (evli.length && Math.random() < 0.6) { const a = rnd(evli); return T("f.dunya.dugun", { x: tam(a), z: tam(pop.k[a.es!]) }); }
-    if (olen.length) return T("f.dunya.olum", { x: tam(rnd(olen)) });
+    if (evli.length && gameRandom(s) < 0.6) { const a = rnd(s, evli); return T("f.dunya.dugun", { x: tam(a), z: tam(pop.k[a.es!]) }); }
+    if (olen.length) return T("f.dunya.olum", { x: tam(rnd(s, olen)) });
     return "";
   }
   if (intent === "hedef") { // hayal: erdiyse o, omuz verdiysen o, yoksa kendi ağzından (boş hayal uydurulmaz)
@@ -7744,14 +7747,14 @@ export function talkWith(prev: GameState, npc: NPC, intent: string, lang: string
   // Algı selamı: halk seni nasıl görüyorsa NPC de öyle karşılar (yalnız hoşbeşte, tanınıyorsan) — sınıf yolculuğu sohbette hissedilsin.
   if (intent === "hosbes") {
     const pp = publicPerception(s);
-    if (pp.key !== "unknown" && pp.key !== "neutral" && Math.random() < 0.35) {
+    if (pp.key !== "unknown" && pp.key !== "neutral" && gameRandom(s) < 0.35) {
       const g = perceptionGreeting(lang as any, pp.key, s.player.gender === "kadın");
       if (g) line = g + " " + line;
     }
   }
-  if (intent === "hosbes" && Math.random() < 0.3) { const sp = spontaneousLine(npc, ns.mood, lang as any); if (sp) line = sp + " " + line; }
+  if (intent === "hosbes" && gameRandom(s) < 0.3) { const sp = spontaneousLine(npc, ns.mood, lang as any); if (sp) line = sp + " " + line; }
   const lastAni = salientMemory(ns.anilar, s.turn);
-  if (lastAni && Math.random() < 0.3) { const cb = callbackLine(npc, lastAni.tur, lang as any, p.gender === "kadın", lastAni); if (cb) { line = line + " " + cb; lastAni.sonAnilma = s.turn; } }
+  if (lastAni && gameRandom(s) < 0.3) { const cb = callbackLine(npc, lastAni.tur, lang as any, p.gender === "kadın", lastAni); if (cb) { line = line + " " + cb; lastAni.sonAnilma = s.turn; } }
   // Yapısal ödül (anı + sosyal beceri) yalnız gerçek kazançta; tavan dolunca sonraki niyetler yalnız muhabbet olur (farm kapalı).
   if (applied > 0) {
     remember(s, npc, applied >= 8 ? "icten_sohbet" : "guzel_sohbet");
@@ -7781,7 +7784,7 @@ export function giftTo(prev: GameState, npc: NPC, itemId: string): GameState {
   remember(s, npc, (ITEMS[itemId]?.buy || 0) >= 25 ? "comert_hediye" : "hediye");
   karizmaXp(s, 2); // gönül almayı bilmek (hediye kanalı ayda bir)
   if (jewel) push(s, "sohbet", `${npc.name}'a ${ITEMS[itemId]?.name || "bir takı"} taktın; gözleri parladı, eli uzun süre üstünde gezindi.`, "kişisel", false, { k: "evj.giftJewel", p: [npcP(s, npc), { i: itemId }] });
-  else { const gv = chance(0.5); push(s, "sohbet", gv ? `${npc.name} hediyeni evirip çevirdi, sonra bağrına bastı: "Bunu hak edecek ne yaptım?"` : `${npc.name}'a ${ITEMS[itemId]?.name || "bir hediye"} verdin. Çok sevindi.`, "kişisel", false, { k: gv ? "evj.gift2" : "evj.gift", p: [npcP(s, npc), { i: itemId }] }); }
+  else { const gv = chance(s, 0.5); push(s, "sohbet", gv ? `${npc.name} hediyeni evirip çevirdi, sonra bağrına bastı: "Bunu hak edecek ne yaptım?"` : `${npc.name}'a ${ITEMS[itemId]?.name || "bir hediye"} verdin. Çok sevindi.`, "kişisel", false, { k: gv ? "evj.gift2" : "evj.gift", p: [npcP(s, npc), { i: itemId }] }); }
   return s;
 }
 
@@ -7880,7 +7883,7 @@ export function exploitNpcGoal(prev: GameState, npc: NPC): GameState {
   if (rel <= -25) { push(s, "sohbet", `${npc.name} sana zaten güvenmiyor; oyununa gelmez.`, "kişisel", false, { k: "evj.distrust", p: [npcP(s, npc)] }); return s; }
   p.exploit_turn = s.turn;
   // Kazanç güvene bağlı: ne kadar çok güveniyorsa o kadar koparırsın (ve o güveni yakarsın).
-  const gain = Math.round(8 + Math.max(0, rel) * 0.4 + Math.random() * 10);
+  const gain = Math.round(8 + Math.max(0, rel) * 0.4 + gameRandom(s) * 10);
   p.money += gain;
   const ns = npcStateOf(s, npc.id);
   s.relationships[npc.id] = Math.max(-100, (s.relationships[npc.id] || 0) - 22);
@@ -7933,13 +7936,13 @@ function betrothalTick(s: GameState) {
   const bk = nufusOf(s).k[b.id];
   if (bk && bk.ol != null) { p.betrothed = undefined; return; } // söz kesilen vefat etti (ölüm haberi nüfus tikinden gelir)
   const nameParam: EvtParam = bk ? kfParam(bk) : { fn: [b.seed, sg] };
-  if (chance(0.35)) {
+  if (chance(s, 0.35)) {
     // Boşandı ve seninle evlendi — dillere düşen bir evlilik.
     p.married = true; p.married_turn = s.turn; p.spouse_bond = 45; p.widowed = false; if (bk) oyuncuEvlenKisi(s, bk); else { p.spouse_name = b.name; p.spouse_seed = b.seed; p.spouse_mizac = undefined; } // eski eşiyle bağı nüfusta çözülür
     unEkle(p, "fame", 6); p.reputation = clampStat(p.reputation - 4); bumpNam(p, "capkin", 4);
     p.betrothed = undefined;
     push(s, "evlilik", `${b.name} sonunda kendi ocağını dağıttı ve seninle evlendi. Diyar bu evliliği uzun süre konuşacak — kimi kutladı, kimi kaş çattı.`, "kişisel", true, { k: "evj.betrothWed", p: [nameParam] });
-  } else if (chance(0.18) || b.months >= 10) {
+  } else if (chance(s, 0.18) || b.months >= 10) {
     // Vazgeçti / ocağını dağıtamadı — söz boşa çıktı.
     p.betrothed = undefined; p.reputation = clampStat(p.reputation - 3);
     push(s, "sohbet", `${b.name} sonunda kendi ocağını dağıtamadı; verdiğiniz söz sessizce boşa çıktı. Beklediğin bunca ay geride kaldı.`, "kişisel", true, { k: "evj.betrothFail", p: [npcP(s, b)] });
@@ -7987,7 +7990,7 @@ export function insultNpc(prev: GameState, npc: NPC): GameState {
   const s = clone(prev); const p = s.player; if (p.dead || p.age < 13) return s;
   const ns = npcStateOf(s, npc.id); const rel = s.relationships[npc.id] || 0;
   if (npcActUsed(ns, "insult", s.turn)) return s; markNpcAct(ns, "insult", s.turn); // hakaret kanalı ayda bir
-  let drop = 8 + Math.floor(Math.random() * 8);
+  let drop = 8 + Math.floor(gameRandom(s) * 8);
   if (npc.trait === "aceleci" || npc.trait === "kibirli" || npc.trait === "mert") { drop += 5; unEkle(p, "fear", 2); } // tez canlı, kibirli ya da mert olan sert karşılık verir
   s.relationships[npc.id] = Math.max(-100, rel - drop);
   ns.mood = Math.max(-100, ns.mood - 20);
@@ -8021,7 +8024,7 @@ export function flirtWith(prev: GameState, npc: NPC): GameState {
   if (npcActUsed(ns, "flirt", s.turn)) return s; markNpcAct(ns, "flirt", s.turn); // flört kanalı ayda bir — spam'le ilişki +100'e çıkarılamaz
   const ok = sansTut(s, npc, "flort");
   if (ok) {
-    const up = 6 + Math.floor(Math.random() * 8);
+    const up = 6 + Math.floor(gameRandom(s) * 8);
     s.relationships[npc.id] = Math.min(100, taban + up); ns.mood = Math.max(-100, Math.min(100, ns.mood + 12));
     remember(s, npc, "guzel_sohbet"); karizmaXp(s, 3); // karşılık bulan kur (flört kanalı ayda bir)
     if (flirtIsForbidden(p, npc)) {
@@ -8053,7 +8056,7 @@ function affairTick(s: GameState) {
   // 1) Piç çocuk — ateş yüksekse düşük aylık ihtimal; doğunca saklanamaz, ifşayı fırlatır.
   // Doğurganlık kapısı: kadın oyuncu kendisi doğurur (yaş < 48); erkek oyuncuda çocuğu metres taşır (daha geç yaşa dek mümkün).
   const fertile = p.gender === "erkek" ? p.age < 62 : p.age < 48;
-  if (a.heat >= 40 && fertile && (p.bastards || 0) < 3 && chance(0.02 + (a.heat / 100) * 0.03)) {
+  if (a.heat >= 40 && fertile && (p.bastards || 0) < 3 && chance(s, 0.02 + (a.heat / 100) * 0.03)) {
     p.bastards = (p.bastards || 0) + 1;
     const c = cocukAdi(s); p.children.push(c); (p.child_meta = p.child_meta || []).push({ n: c, born: s.turn, bastard: true }); evlatKisiKur(s, c, a.id);
     a.heat = Math.min(100, a.heat + 35);
@@ -8062,7 +8065,7 @@ function affairTick(s: GameState) {
   // 2) İfşa — ateş + şöhret oranında; karizma (ketumluk) düşürür. İfşa olunca ilişki biter, sonuçlar patlar.
   const exposeChance = Math.min(0.55, 0.04 + (a.heat / 100) * 0.22 + p.fame / 3000 - statEtki(p.stats.charisma || 0) * 0.004);
   if (p.affair_exposed_turn === undefined || s.turn - p.affair_exposed_turn >= 3) {
-    if (chance(Math.max(0.01, exposeChance))) { exposeAffair(s, a, sg); p.affair = undefined; p.affair_exposed_turn = s.turn; }
+    if (chance(s, Math.max(0.01, exposeChance))) { exposeAffair(s, a, sg); p.affair = undefined; p.affair_exposed_turn = s.turn; }
   }
 }
 // İfşanın sonuçları: evli oyuncu ihanetten yıkılır (ocak çöker, boşanma olası); bekâr oyuncu evli sevgilinin eşiyle belaya girer.
@@ -8079,7 +8082,7 @@ function exposeAffair(s: GameState, a: NonNullable<Player["affair"]>, _sg: "erke
     // Kendi eşin öğrendi — ocağın temeli sarsıldı.
     p.reputation = clampStat(p.reputation - 12); p.honor = clampStat(p.honor - 12); p.fear = clampStat(p.fear + 3);
     const spName = p.spouse_name || "Eşin";
-    if (chance(0.45)) {
+    if (chance(s, 0.45)) {
       // Boşanma: eş ocağı terk etti.
       nufusOyuncuEsiAyril(s); p.married = false; p.widowed = false; p.spouse_bond = undefined; p.spouse_mizac = undefined; p.spouse_name = null; p.spouse_seed = undefined; p.married_turn = undefined; // boşanma: eş kimliği tümüyle silinir (bayat ad/yıldönümü kalmasın)
       p.reputation = clampStat(p.reputation - 6);
@@ -8091,7 +8094,7 @@ function exposeAffair(s: GameState, a: NonNullable<Player["affair"]>, _sg: "erke
     }
   } else if (a.theirs) {
     // Sen bekârsın ama sevgilin evliydi — eşi/ailesi seni buldu.
-    p.reputation = clampStat(p.reputation - 8); p.health = Math.max(1, p.health - (3 + Math.floor(Math.random() * 5)));
+    p.reputation = clampStat(p.reputation - 8); p.health = Math.max(1, p.health - (3 + Math.floor(gameRandom(s) * 5)));
     s.relationships[a.id] = Math.max(-100, (s.relationships[a.id] || 0) - 30);
     push(s, "sohbet", `${a.name} ile yasak yakınlığın eşinin kulağına gitti. Bir gece kapında beklediler; morluklar ve utançla kaçtın.`, "kişisel", true, { k: "affair.caughtSingle", p: [npcP(s, a)] });
   } else {
@@ -8151,7 +8154,7 @@ export function helallikIste(prev: GameState, npc: NPC, bedel = false): GameStat
   const ns = npcStateOf(s, npc.id); if (npcActUsed(ns, "helal", s.turn) || !helalUygun(s, npc.id)) return s;
   const cost = helalBedeli(s, npc.id); if (bedel && p.money < cost) return s;
   const sans = helalSansi(s, npc, bedel).yuzde; markNpcAct(ns, "helal", s.turn);
-  if (Math.random() * 100 < sans) {
+  if (gameRandom(s) * 100 < sans) {
     aniHafiflet(ns, m => m.yuk < 0, .4); // kırgınlık solar (travma izi kalır ama hafifler)
     remember(s, npc, "helallik"); unEkle(p, "honor", 2); bumpNam(p, "dindar", 1);
     if (bedel) p.money -= cost;
@@ -8213,7 +8216,7 @@ const EVCIL_AD: Record<string, { kedi: string[]; kopek: string[]; at: string[] }
   ar: { kedi: ["مشمش", "سكّر", "زعفران", "نمّور", "لؤلؤة", "بندق", "زيتونة", "فحمة"], kopek: ["أسود", "حارس", "سبع", "نمر", "ذيب", "وفي"], at: ["أشقر", "أدهم", "أشهب", "برق", "نجمة", "صقر", "ريح", "سهم", "غيمة", "عاصفة"] },
   ru: { kedi: ["Дымок", "Пушок", "Рыжик", "Барсик", "Бусинка", "Орешек", "Мурзик", "Уголёк"], kopek: ["Полкан", "Шарик", "Барбос", "Дружок", "Серко", "Волчок"], at: ["Гнедко", "Буран", "Сивка", "Ветерок", "Звёздочка", "Сокол", "Вихрь", "Уголёк", "Туман", "Орлик"] },
 };
-const evcilAd = (s: GameState, tur: "kedi" | "kopek" | "at") => rnd((EVCIL_AD[s.dil || "tr"] || EVCIL_AD.tr)[tur]);
+const evcilAd = (s: GameState, tur: "kedi" | "kopek" | "at") => rnd(s, (EVCIL_AD[s.dil || "tr"] || EVCIL_AD.tr)[tur]);
 // At rehini: sarraf atı rehin alır — hızlı akçe; altı ay içinde %25 fazlasıyla kurtarılmazsa yular sarrafın olur.
 export function horsePawnValue(s: GameState): number { return Math.round(HORSE_COST * 0.6 * inflationFactor(s)); }
 export function horseRedeemCost(p: Player): number { return Math.round((p.horse_pawn?.amount || 0) * 1.25); }
@@ -8243,7 +8246,7 @@ export function buyHorse(prev: GameState): GameState {
   const s = clone(prev); const p = s.player;
   if (p.dead || p.age < 13 || p.horse || p.money < HORSE_COST) return s; // çocuğa at satılmaz
   p.money -= HORSE_COST; p.horse = true; p.horse_name = evcilAd(s, "at"); unEkle(p, "reputation", 2);
-  { const hv = chance(0.5); push(s, "yolculuk", hv ? `${p.horse_name} ilk gece tavlada huysuzlandı, sabaha avucundan yem yedi; yol arkadaşlığı böyle başlar.` : `${p.horse_name} adında sağlam bir at aldın; artık yollar daha kısa ve emniyetli.`, "kişisel", true, { k: hv ? "horse.named2" : "horse.named", p: [p.horse_name] }); }
+  { const hv = chance(s, 0.5); push(s, "yolculuk", hv ? `${p.horse_name} ilk gece tavlada huysuzlandı, sabaha avucundan yem yedi; yol arkadaşlığı böyle başlar.` : `${p.horse_name} adında sağlam bir at aldın; artık yollar daha kısa ve emniyetli.`, "kişisel", true, { k: hv ? "horse.named2" : "horse.named", p: [p.horse_name] }); }
   return s;
 }
 // ── Yol olayları (Vercel travel_rework.py portu) — otomatik stat-testli, mevcut akışa additif ──
@@ -8445,7 +8448,7 @@ export function changeProfession(prev: GameState, prof: string): GameState {
   if (p.usta_kapisi) { delete p.usta_kapisi.eksik; delete p.usta_kapisi.adaylar; delete p.usta_kapisi.sonra; } // kapı kapanır (ırgatlık da biter)
   if (!p.professions_tried.includes(prof)) p.professions_tried.push(prof);
   { const u = ustaBul(s, prof, new Set()); p.usta_id = u.id; if (s.relationships[u.id] === undefined) s.relationships[u.id] = 5; } // yeni tezgâhta yeni usta (çevreden, yoksa çarşıya gelen)
-  { const pv2 = chance(0.5); push(s, "meslek_değişimi", pv2 ? `Eski önlük çiviye asıldı; ${(professionById(prof)?.name || cap(prof)).toLowerCase()} tezgâhında ilk gün. Herkes bir zamanlar çıraktı.` : `${professionById(prof)?.name || cap(prof)} mesleğine geçtin — yeniden en alttan.`, "kişisel", true, { k: pv2 ? "evj.profSwitch2" : "evj.profSwitch", p: [{ pr: prof }] }); }
+  { const pv2 = chance(s, 0.5); push(s, "meslek_değişimi", pv2 ? `Eski önlük çiviye asıldı; ${(professionById(prof)?.name || cap(prof)).toLowerCase()} tezgâhında ilk gün. Herkes bir zamanlar çıraktı.` : `${professionById(prof)?.name || cap(prof)} mesleğine geçtin — yeniden en alttan.`, "kişisel", true, { k: pv2 ? "evj.profSwitch2" : "evj.profSwitch", p: [{ pr: prof }] }); }
   return s;
 }
 
@@ -8948,28 +8951,28 @@ export function clubPractice(prev: GameState): StudyResult {
   const chips: { label: string; col: string; k?: string; p?: (string | number)[] }[] = [];
   let gain = 1; let key = "";
   if (p.club === "gures") {
-    const win = Math.random() < Math.min(0.9, 0.4 + effEtki(p, "strength") * 0.05);
+    const win = gameRandom(s) < Math.min(0.9, 0.4 + effEtki(p, "strength") * 0.05);
     if (win) { gainSkill(s, "combat", 10); addStatXp(s, "strength", 4); unEkle(p, "fame", 2); gain = 2;
       chips.push({ label: "Dövüş +10", col: "#C9A84C", k: "chip.fight", p: ["+10"] }, { label: "Şöhret +2", col: "#7B4FAF", k: "chip.fame", p: ["+2"] }); key = "club.gures.win";
-      { const v2 = chance(0.5); push(s, "mektep", v2 ? "Kündeden kurtulup rakibini havada döndürdün; minder kenarında ıslıklar çaldı." : "Güreş minderinde rakibini yendin; adın delikanlılar arasında anıldı.", "kişisel", true, { k: v2 ? "club.gures.win2" : "club.gures.win" }); } }
+      { const v2 = chance(s, 0.5); push(s, "mektep", v2 ? "Kündeden kurtulup rakibini havada döndürdün; minder kenarında ıslıklar çaldı." : "Güreş minderinde rakibini yendin; adın delikanlılar arasında anıldı.", "kişisel", true, { k: v2 ? "club.gures.win2" : "club.gures.win" }); } }
     else { gainSkill(s, "combat", 4); p.health = Math.max(1, p.health - 3);
       chips.push({ label: "Dövüş +4", col: "#C9A84C", k: "chip.fight", p: ["+4"] }, { label: "Sağlık −3", col: "#C0556B", k: "chip.health", p: ["−3"] }); key = "club.gures.lose";
-      { const v2 = chance(0.5); push(s, "mektep", v2 ? "Ayak oyununa geldin, sırtın mindere yapıştı; kalkarken tozunu silkip güldün." : "Güreşte sırtın yere geldi; ama mindere her düşüş bir ders.", "kişisel", false, { k: v2 ? "club.gures.lose2" : "club.gures.lose" }); } }
+      { const v2 = chance(s, 0.5); push(s, "mektep", v2 ? "Ayak oyununa geldin, sırtın mindere yapıştı; kalkarken tozunu silkip güldün." : "Güreşte sırtın yere geldi; ama mindere her düşüş bir ders.", "kişisel", false, { k: v2 ? "club.gures.lose2" : "club.gures.lose" }); } }
   } else if (p.club === "cirak") {
     gainSkill(s, "crafting", 10); addStatXp(s, "intelligence", 2);
-    const pay = 5 + Math.floor(Math.random() * 12); p.money += pay;
+    const pay = 5 + Math.floor(gameRandom(s) * 12); p.money += pay;
     chips.push({ label: "Zanaat +10", col: "#C9A84C", k: "chip.craft", p: ["+10"] }, { label: `+${pay} akçe`, col: "#E0BC5A", k: "chip.coin", p: [pay] }); key = "club.cirak.win";
-    { const v2 = chance(0.5); push(s, "mektep", v2 ? "Ustanın verdiği işi vaktinden önce bitirdin; kalfalar ölçüp ölçüp bir daha baktı." : "Ustanın yanında bir işi bitirdin; emeğinin karşılığını cebine koydun.", "kişisel", true, { k: v2 ? "club.cirak.win2" : "club.cirak.win", p: [pay] }); }
+    { const v2 = chance(s, 0.5); push(s, "mektep", v2 ? "Ustanın verdiği işi vaktinden önce bitirdin; kalfalar ölçüp ölçüp bir daha baktı." : "Ustanın yanında bir işi bitirdin; emeğinin karşılığını cebine koydun.", "kişisel", true, { k: v2 ? "club.cirak.win2" : "club.cirak.win", p: [pay] }); }
   } else { // koro
-    const win = Math.random() < Math.min(0.9, 0.4 + effEtki(p, "charisma") * 0.05);
+    const win = gameRandom(s) < Math.min(0.9, 0.4 + effEtki(p, "charisma") * 0.05);
     if (win) { gainSkill(s, "social", 10); addStatXp(s, "charisma", 4); unEkle(p, "reputation", 1); gain = 2;
       chips.push({ label: "Sosyal +10", col: "#C9A84C", k: "chip.social", p: ["+10"] }, { label: "İtibar +1", col: "#7FA66A", k: "chip.rep", p: ["+1"] }); key = "club.koro.win";
-      { const v2 = chance(0.5); push(s, "mektep", v2 ? "Bugün nağmeyi sen yükselttin; hoca gözlerini kapadı, meclis nefesini tuttu." : "Koroda sesin meclisi büyüledi; el üstünde tutuldun.", "kişisel", true, { k: v2 ? "club.koro.win2" : "club.koro.win" }); } }
+      { const v2 = chance(s, 0.5); push(s, "mektep", v2 ? "Bugün nağmeyi sen yükselttin; hoca gözlerini kapadı, meclis nefesini tuttu." : "Koroda sesin meclisi büyüledi; el üstünde tutuldun.", "kişisel", true, { k: v2 ? "club.koro.win2" : "club.koro.win" }); } }
     else { gainSkill(s, "social", 4);
       chips.push({ label: "Sosyal +4", col: "#C9A84C", k: "chip.social", p: ["+4"] }); key = "club.koro.lose";
-      { const v2 = chance(0.5); push(s, "mektep", v2 ? "Ses bugün boğazına takıldı; hoca gülümsedi: bülbül de her gün ötmez." : "Koroda biraz tutuldun ama gayretten geri durmadın.", "kişisel", false, { k: v2 ? "club.koro.lose2" : "club.koro.lose" }); } }
+      { const v2 = chance(s, 0.5); push(s, "mektep", v2 ? "Ses bugün boğazına takıldı; hoca gülümsedi: bülbül de her gün ötmez." : "Koroda biraz tutuldun ama gayretten geri durmadın.", "kişisel", false, { k: v2 ? "club.koro.lose2" : "club.koro.lose" }); } }
   }
-  if (chance(0.3)) { // kulüp dokusu: meşk yalnız puan değil, insan demek — hoca ve akranlar da orada
+  if (chance(s, 0.3)) { // kulüp dokusu: meşk yalnız puan değil, insan demek — hoca ve akranlar da orada
     const CLUB_TEX_TR: Record<string, string> = {
       koro1: "Meşkten sonra sesi güzel bir arkadaşla avluda ikinci bir türkü tutturdunuz; hoca uzaktan dinledi, sesinizi kesmedi.",
       koro2: "Hoca bugün seni öne dizdi: sen başla, gerisi uysun. Yanağın kızardı ama sesin titremedi.",
@@ -8978,7 +8981,7 @@ export function clubPractice(prev: GameState): StudyResult {
       cirak1: "Usta bugün sana kendi keskisini emanet etti; çelik avucunda başka türlü durdu.",
       cirak2: "Tezgâh arkadaşınla iş bitince artık parçalardan küçük bir topaç yonttunuz; çırakların da çocukluğu var.",
     };
-    const tv = chance(0.5) ? 1 : 2;
+    const tv = chance(s, 0.5) ? 1 : 2;
     const cskill = (CLUBS.find((c) => c.id === p.club) || CLUBS[0]).skill;
     p.teacherBond = Math.min(100, (p.teacherBond || 0) + 1);
     gainSkill(s, cskill, 2);
@@ -9003,22 +9006,22 @@ export function childAction(prev: GameState, kind: ChildAct): StudyResult {
     chips.push({ label: "Sağlık +5", col: "#7FA66A" }, { label: "Dayanıklılık ↑", col: "#C9A84C" });
     if (!p.child_friend) { // ilk oyunda mahallenin yaşıt çocuklarından biri can yoldaşın olur (tanıdığın varsa önce o)
       const ys = yasitlar(s); const tanidik = ys.filter((k) => s.relationships[k.id] !== undefined);
-      const k = tanidik.length ? rnd(tanidik) : ys.length ? rnd(ys) : yasitKur(s);
+      const k = tanidik.length ? rnd(s, tanidik) : ys.length ? rnd(s, ys) : yasitKur(s);
       p.child_friend = { id: k.id, seed: k.ns ?? 0, gender: k.g, bond: 14 };
       if (s.relationships[k.id] === undefined) s.relationships[k.id] = 0;
       chips.push({ label: "Yeni yoldaş", col: "#C0556B" }); key = "child.friend.new";
       push(s, "cocukluk", "Oyun sırasında bir can yoldaşı edindin; günler artık daha şen.", "kişisel", true, { k: "child.friend.new", p: [cfParam(s, p.child_friend)] });
     } else { // her oyun bağı güçlendirir
       const before = p.child_friend.bond;
-      p.child_friend.bond = Math.min(100, before + 8 + Math.floor(Math.random() * 5));
+      p.child_friend.bond = Math.min(100, before + 8 + Math.floor(gameRandom(s) * 5));
       chips.push({ label: "Bağ ↑", col: "#C0556B" });
       const cf = p.child_friend;
       if (before < 50 && cf.bond >= 50) { key = "child.friend.close"; push(s, "cocukluk", "Yoldaşınla aranızdaki bağ pekişti; sırdaş oldunuz.", "kişisel", true, { k: "child.friend.close", p: [cfParam(s, cf)] }); }
-      else if (Math.random() < 0.35) { // küçük ortak macera (oyunu çeşitlendirir)
-        const adv = Math.floor(Math.random() * 6);
+      else if (gameRandom(s) < 0.35) { // küçük ortak macera (oyunu çeşitlendirir)
+        const adv = Math.floor(gameRandom(s) * 6);
         if (adv === 0) { addStatXp(s, "intelligence", 4); chips.push({ label: "Zekâ ↑", col: "#6FA0C0" }); key = "child.adv.nest"; push(s, "cocukluk", "Yoldaşınla bir kuş yuvası buldunuz; saatlerce izleyip merak ettiniz.", "kişisel", false, { k: "child.adv.nest", p: [cfParam(s, cf)] }); }
         else if (adv === 1) { addStatXp(s, "stamina", 4); p.health = Math.min(100, p.health + 3); chips.push({ label: "Dayanıklılık ↑", col: "#C9A84C" }); key = "child.adv.hide"; push(s, "cocukluk", "Saklambaçta sokağın bütün köşelerini avucunuzun içi gibi öğrendiniz.", "kişisel", false, { k: "child.adv.hide" }); }
-        else if (adv === 2) { const coin = 2 + Math.floor(Math.random() * 6); p.money += coin; chips.push({ label: `+${coin} akçe`, col: "#E0BC5A" }); key = "child.adv.find"; push(s, "cocukluk", "Yıkık bir duvarın dibinde eski bir akçe buldunuz; paylaştınız.", "kişisel", false, { k: "child.adv.find", p: [coin] }); }
+        else if (adv === 2) { const coin = 2 + Math.floor(gameRandom(s) * 6); p.money += coin; chips.push({ label: `+${coin} akçe`, col: "#E0BC5A" }); key = "child.adv.find"; push(s, "cocukluk", "Yıkık bir duvarın dibinde eski bir akçe buldunuz; paylaştınız.", "kişisel", false, { k: "child.adv.find", p: [coin] }); }
         else if (adv === 3) { cf.bond = Math.min(100, cf.bond + 5); bumpNam(p, "mert", 2); chips.push({ label: "Bağ ↑↑", col: "#C0556B" }); key = "child.adv.bully"; push(s, "cocukluk", "Bir kabadayı yolunuzu kesti; yoldaşınla sırt sırta verip göğüs gerdiniz, bağınız perçinlendi.", "kişisel", true, { k: "child.adv.bully", p: [cfParam(s, cf)] }); }
         else if (adv === 4) { addStatXp(s, "stamina", 3); gainSkill(s, "social", 3); chips.push({ label: "Dayanıklılık ↑", col: "#C9A84C" }); key = "child.adv.stone"; push(s, "cocukluk", "Dere kenarında taş sektirme yarışına tutuştunuz; senin taşın beş kere sekti, zafer nârası attınız.", "kişisel", false, { k: "child.adv.stone", p: [cfParam(s, cf)] }); }
         else { addStatXp(s, "intelligence", 4); chips.push({ label: "Zekâ ↑", col: "#6FA0C0" }); key = "child.adv.fountain"; push(s, "cocukluk", "Eski çeşmenin taşındaki silik yazıyı sökmeye çalıştınız; yarısını okudun, gerisini masal edip anlattın.", "kişisel", false, { k: "child.adv.fountain" }); }
@@ -9026,25 +9029,25 @@ export function childAction(prev: GameState, kind: ChildAct): StudyResult {
       else { key = "child.oyun"; push(s, "cocukluk", "Yoldaşınla sokakta oyun oynadınız; soluk soluğa ama mutlu.", "kişisel", false, { k: "child.oyun" }); }
     }
   } else if (kind === "yardim") {
-    const earn = 3 + Math.floor(Math.random() * 6); p.money += earn; unEkle(p, "reputation", 1); gainSkill(s, "crafting", 4);
+    const earn = 3 + Math.floor(gameRandom(s) * 6); p.money += earn; unEkle(p, "reputation", 1); gainSkill(s, "crafting", 4);
     chips.push({ label: `+${earn} akçe`, col: "#E0BC5A" }, { label: "İtibar +1", col: "#7FA66A", k: "chip.rep", p: ["+1"] }); key = "child.yardim";
     push(s, "cocukluk", "Ev işlerinde aileye el verdin; eline biraz harçlık geçti.", "kişisel", false, { k: "child.yardim", p: [earn] });
   } else if (kind === "yaramazlik") {
     // Yoldaşın varsa bazen yaramazlık onu da sırtından vurur → dargınlık birikir (rakipliğe giden yol).
-    if (p.child_friend && Math.random() < 0.25) {
+    if (p.child_friend && gameRandom(s) < 0.25) {
       p.child_friend.bond = Math.max(0, p.child_friend.bond - 10); p.child_friend.feud = (p.child_friend.feud || 0) + 1;
       chips.push({ label: "Dargınlık", col: "#C0556B" }); key = "child.feud";
       push(s, "cocukluk", "Yaramazlığın yoldaşına patladı; aranıza bir soğukluk girdi.", "kişisel", false, { k: "child.feud", p: [cfParam(s, p.child_friend)] });
-    } else if (Math.random() < 0.5) { bumpNam(p, "capkin", 2); gainSkill(s, "social", 5); p.health = Math.min(100, p.health + 2);
+    } else if (gameRandom(s) < 0.5) { bumpNam(p, "capkin", 2); gainSkill(s, "social", 5); p.health = Math.min(100, p.health + 2);
       chips.push({ label: "Sosyal +5", col: "#C9A84C", k: "chip.social", p: ["+5"] }); key = "child.yaramazlik.win";
       push(s, "cocukluk", "Bir yaramazlık çevirdin ve yakayı sıyırdın; akranların kıkırdadı.", "kişisel", false, { k: "child.yaramazlik.win" }); }
     else { p.reputation = Math.max(-100, p.reputation - 2); p.honor = Math.max(0, p.honor - 1);
       chips.push({ label: "İtibar −2", col: "#C0556B" }); key = "child.yaramazlik.lose";
       push(s, "cocukluk", "Yaramazlığın elinde patladı; yakalanıp azar işittin.", "kişisel", false, { k: "child.yaramazlik.lose" }); }
   } else { // kesif
-    const r = Math.random();
-    if (r < 0.4) { const coin = 2 + Math.floor(Math.random() * 8); p.money += coin; chips.push({ label: `+${coin} akçe`, col: "#E0BC5A" }); key = "child.kesif.coin"; push(s, "cocukluk", "Çarşıyı arşınlarken yerde birkaç akçe buldun.", "kişisel", false, { k: "child.kesif.coin", p: [coin] }); }
-    else if (r < 0.65) { const g = rnd(["ekmek", "bal", "sifa", "balik"]); p.inventory[g] = (p.inventory[g] || 0) + 1; chips.push({ label: `+${ITEMS[g]?.name || g}`, col: "#7FA66A" }); key = "child.kesif.item"; push(s, "cocukluk", "Keşfe çıktın; iyi kalpli biri eline bir şey tutuşturdu.", "kişisel", false, { k: "child.kesif.item", p: [{ i: g }] }); }
+    const r = gameRandom(s);
+    if (r < 0.4) { const coin = 2 + Math.floor(gameRandom(s) * 8); p.money += coin; chips.push({ label: `+${coin} akçe`, col: "#E0BC5A" }); key = "child.kesif.coin"; push(s, "cocukluk", "Çarşıyı arşınlarken yerde birkaç akçe buldun.", "kişisel", false, { k: "child.kesif.coin", p: [coin] }); }
+    else if (r < 0.65) { const g = rnd(s, ["ekmek", "bal", "sifa", "balik"]); p.inventory[g] = (p.inventory[g] || 0) + 1; chips.push({ label: `+${ITEMS[g]?.name || g}`, col: "#7FA66A" }); key = "child.kesif.item"; push(s, "cocukluk", "Keşfe çıktın; iyi kalpli biri eline bir şey tutuşturdu.", "kişisel", false, { k: "child.kesif.item", p: [{ i: g }] }); }
     else { addStatXp(s, "intelligence", 4); chips.push({ label: "Zekâ ↑", col: "#6FA0C0" }); key = "child.kesif.none"; push(s, "cocukluk", "Diyarı merakla gezdin; gördüklerin aklına kazındı.", "kişisel", false, { k: "child.kesif.none" }); }
   }
   return { state: s, key, chips };
@@ -9071,7 +9074,7 @@ export function gonulAdayi(s: GameState): Kisi | undefined {
   const p = s.player; const wy = worldYears(s); const pop = nufusOf(s);
   const uygun = (k?: Kisi) => !!k && k.ol == null && k.loc === p.location_name && k.g !== p.gender && !k.es && Math.abs(wy - k.dy - p.age) <= 3 && wy - k.dy >= 13 && !oyuncuAkrabasi(p, k.id);
   if (p.gonul && uygun(pop.k[p.gonul])) return pop.k[p.gonul];
-  const ad = Object.values(pop.k).filter((k) => uygun(k)); return ad.length ? rnd(ad) : undefined;
+  const ad = Object.values(pop.k).filter((k) => uygun(k)); return ad.length ? rnd(s, ad) : undefined;
 }
 export function youthAction(prev: GameState, kind: GencAct): StudyResult {
   const s = clone(prev); const p = s.player;
@@ -9087,7 +9090,7 @@ export function youthAction(prev: GameState, kind: GencAct): StudyResult {
     const u = gencUsta(s); const sk = PROF_SKILL[p.profession] || "crafting"; if (u) p.usta_id = u.id; // bu usta artık senin ustan
     if (!u) { gainSkill(s, sk, 4); key = "genc.usta0"; push(s, "olgunluk", "Tezgâhta kendi başına çalıştın; el alıştı.", "kişisel", false, { k: key }); }
     else {
-      const r = Math.random();
+      const r = gameRandom(s);
       if (r < 0.15) { gainSkill(s, sk, 2); key = gk(u, "genc.ustaAzar"); push(s, "olgunluk", `Bir işi aceleye getirdin; usta ${kisiAdi(u, "tr")} azarladı, baştan yaptırdı.`, "kişisel", false, { k: key, p: [kfParam(u)] }); }
       else if (r < 0.3) { gainSkill(s, sk, 6); unEkle(p, "reputation", 1); yakinlas(u.id, 3, 40); key = gk(u, "genc.ustaOver"); push(s, "olgunluk", `Usta ${kisiAdi(u, "tr")} işine baktı, bir şey demedi; ama akşam çarşıda adını övmüş.`, "kişisel", false, { k: key, p: [kfParam(u)] }); }
       else { gainSkill(s, sk, 5); yakinlas(u.id, 2, 40); key = gk(u, "genc.usta"); push(s, "olgunluk", `Usta ${kisiAdi(u, "tr")} yanında bir gün daha: ${p.profession} işinin bir inceliğini daha kaptın.`, "kişisel", false, { k: key, p: [kfParam(u), { prl: p.profession }] }); }
@@ -9096,9 +9099,9 @@ export function youthAction(prev: GameState, kind: GencAct): StudyResult {
   } else if (kind === "akran") {
     gainSkill(s, "social", 4); addStatXp(s, "charisma", 2);
     const cf = p.child_friend; const yol = cf ? nufusOf(s).k[cf.id] : undefined;
-    const ys = yasitlar(s); const k = yol && yol.ol == null && yol.loc === p.location_name ? yol : ys.length ? rnd(ys) : undefined;
+    const ys = yasitlar(s); const k = yol && yol.ol == null && yol.loc === p.location_name ? yol : ys.length ? rnd(s, ys) : undefined;
     if (k) { if (s.relationships[k.id] === undefined) s.relationships[k.id] = 0; yakinlas(k.id, 3, 60); }
-    if (k && Math.random() < 0.15) { p.health = Math.max(1, p.health - 3); bumpNam(p, "mert", 1); addStatXp(s, "strength", 2); key = gk(k, "genc.akranKavga"); push(s, "olgunluk", `Akranlarla laf dalaşı yumruğa döndü; ${kisiAdi(k, "tr")} araya girdi ama bir morluk kaptın.`, "kişisel", false, { k: key, p: [kfParam(k)] }); }
+    if (k && gameRandom(s) < 0.15) { p.health = Math.max(1, p.health - 3); bumpNam(p, "mert", 1); addStatXp(s, "strength", 2); key = gk(k, "genc.akranKavga"); push(s, "olgunluk", `Akranlarla laf dalaşı yumruğa döndü; ${kisiAdi(k, "tr")} araya girdi ama bir morluk kaptın.`, "kişisel", false, { k: key, p: [kfParam(k)] }); }
     else if (k) { key = "genc.akran"; push(s, "olgunluk", `${kisiAdi(k, "tr")} ve akranlarınla akşama dek meydanda vakit geçirdiniz; lafın, şakan pişti.`, "kişisel", false, { k: key, p: [kfParam(k)] }); }
     else { key = "genc.akran0"; push(s, "olgunluk", "Akranlarınla meydanda vakit geçirdin; lafın, şakan pişti.", "kişisel", false, { k: key }); }
     chips.push({ label: "Sosyal ↑", col: "#C9A84C" });
@@ -9107,15 +9110,15 @@ export function youthAction(prev: GameState, kind: GencAct): StudyResult {
     if (!k) { key = "genc.gonul0"; push(s, "olgunluk", "Gönlün kıpır kıpır ama mahallede gözüne kestirdiğin kimse yok.", "kişisel", false, { k: key }); }
     else {
       const ilk = p.gonul !== k.id; p.gonul = k.id; if (s.relationships[k.id] === undefined) s.relationships[k.id] = 0; yakinlas(k.id, 4, 45); addStatXp(s, "charisma", 2);
-      if (!ilk && Math.random() < 0.2) { bumpNam(p, "capkin", 1); p.reputation = Math.max(-100, p.reputation - 1); key = "genc.gonulDil"; push(s, "olgunluk", `${kisiAdi(k, "tr")} ile konuşurken görüldün; mahalle dedikodusu çabuk yayıldı.`, "kişisel", false, { k: key, p: [kfParam(k)] }); }
+      if (!ilk && gameRandom(s) < 0.2) { bumpNam(p, "capkin", 1); p.reputation = Math.max(-100, p.reputation - 1); key = "genc.gonulDil"; push(s, "olgunluk", `${kisiAdi(k, "tr")} ile konuşurken görüldün; mahalle dedikodusu çabuk yayıldı.`, "kişisel", false, { k: key, p: [kfParam(k)] }); }
       else { key = ilk ? "genc.gonul" : "genc.gonul2"; push(s, "olgunluk", ilk ? `Çeşme başında ${kisiAdi(k, "tr")} ile göz göze geldiniz; kalbin bir hoş oldu.` : `${kisiAdi(k, "tr")} ile çarşıda yine karşılaştınız; bu kez iki çift laf ettiniz, ikiniz de kızardınız.`, "kişisel", ilk, { k: key, p: [kfParam(k)] }); }
     }
     chips.push({ label: "Karizma ↑", col: "#C0556B" });
   } else {
     addStatXp(s, "strength", 3); addStatXp(s, "stamina", 3);
     const rakipler = yasitlar(s).filter((k) => k.g === p.gender);
-    if (rakipler.length && Math.random() < 0.4) {
-      const k = rnd(rakipler); const kaz = Math.random() < 0.35 + (statEtki(p.stats.strength) + statEtki(p.stats.stamina)) * 0.04;
+    if (rakipler.length && gameRandom(s) < 0.4) {
+      const k = rnd(s, rakipler); const kaz = gameRandom(s) < 0.35 + (statEtki(p.stats.strength) + statEtki(p.stats.stamina)) * 0.04;
       if (kaz) { unEkle(p, "reputation", 1); bumpNam(p, "mert", 1); key = "genc.huner"; push(s, "olgunluk", `Meydanda koşu yarışına girdin; son düzlükte ${kisiAdi(k, "tr")} geride kaldı, alkışlar senindi.`, "kişisel", false, { k: key, p: [kfParam(k)] }); }
       else { p.health = Math.max(1, p.health - 2); key = gk(k, "genc.hunerKayip"); push(s, "olgunluk", `Meydandaki yarışta ${kisiAdi(k, "tr")} seni geçti; dizlerin kanadı, hırsın bilendi.`, "kişisel", false, { k: key, p: [kfParam(k)] }); }
       if (s.relationships[k.id] === undefined) s.relationships[k.id] = 0;
@@ -9193,9 +9196,9 @@ export function adultAction(prev: GameState, kind: AdultAct): StudyResult {
     p.money -= ADULT_TRAINER_COST; p.hunger = Math.max(0, p.hunger - 6);
     addStatXp(s, "strength", 5); gainSkill(s, "combat", 4);
     key = "adult.talim";
-    const r = Math.random();
+    const r = gameRandom(s);
     if (r < Math.max(0.03, 0.10 - effEtki(p, "stamina") * 0.008)) { // acemilik sakatlar; dayanıklılık korur
-      const hurt = 3 + Math.floor(Math.random() * 4); p.health = Math.max(1, p.health - hurt);
+      const hurt = 3 + Math.floor(gameRandom(s) * 4); p.health = Math.max(1, p.health - hurt);
       chips.push({ label: `Sakatlık -${hurt}`, col: "#C0556B", k: "chip.talimHurt", p: [hurt] });
       push(s, "olgunluk", `Talimde ters düştün; bir yerini incittin (sağlık -${hurt}).`, "kişisel", false, { k: "adult.talimHurt", p: [hurt] });
     } else if (r > 0.88) { // parlak gün: hoca övdü
@@ -9207,7 +9210,7 @@ export function adultAction(prev: GameState, kind: AdultAct): StudyResult {
     p.hunger = Math.max(0, p.hunger - 4);
     addStatXp(s, "charisma", 5); gainSkill(s, "social", 4); unEkle(p, "reputation", 1);
     key = "adult.meclis";
-    const r = Math.random();
+    const r = gameRandom(s);
     if (r < Math.max(0.03, 0.09 - effEtki(p, "charisma") * 0.007)) { // yanlış söz: dedikodu tohumu
       p.reputation = Math.max(-100, p.reputation - 3); witnessScandal(s, "tatsiz_konu", 0.2);
       push(s, "olgunluk", "Mecliste ağzından yanlış bir laf kaçtı; kulaktan kulağa yayıldı.", "kişisel", false, { k: "adult.meclisSlip" });
@@ -9220,7 +9223,7 @@ export function adultAction(prev: GameState, kind: AdultAct): StudyResult {
     p.study_energy = studyEnergy(s) - STUDY_COST;
     addStatXp(s, "intelligence", 5); gainSkill(s, "trade", 3);
     key = "adult.tefekkur";
-    if (Math.random() > 0.86) { // hesap defterinde bir açık/fırsat gördün: ticaret sezgisi keskinleşir
+    if (gameRandom(s) > 0.86) { // hesap defterinde bir açık/fırsat gördün: ticaret sezgisi keskinleşir
       gainSkill(s, "trade", 5); addStatXp(s, "intelligence", 3);
       push(s, "olgunluk", "Hesapların arasında kimsenin görmediği bir düzen fark ettin; tüccar aklın keskinleşti.", "kişisel", false, { k: "adult.tefekkurInsight" });
     } else push(s, "olgunluk", "Kitap ve hesap başında bir akşam; zihin bilenmeden durmaz.", "kişisel", false, { k: "adult.tefekkur" });
@@ -9230,20 +9233,20 @@ export function adultAction(prev: GameState, kind: AdultAct): StudyResult {
     p.hunger = Math.max(0, p.hunger - 3);
     bumpNam(p, "dindar", 3); unEkle(p, "reputation", 1);
     key = "adult.ibadet";
-    if (Math.random() > 0.88) { // derviş sohbeti: parlak an
+    if (gameRandom(s) > 0.88) { // derviş sohbeti: parlak an
       bumpNam(p, "dindar", 2); gainSkill(s, "social", 3); p.health = Math.min(100, p.health + 3);
       chips.push({ label: "Dindar +5", col: "#9C7BC4" }, { label: "Sağlık +3", col: "#7FA66A" });
       push(s, "olgunluk", "Tekkede bir dervişle sohbete daldın; içindeki düğüm çözüldü.", "kişisel", false, { k: "adult.ibadetDervis" });
     } else {
       p.health = Math.min(100, p.health + 2);
       chips.push({ label: "Dindar +3", col: "#9C7BC4" }, { label: "Sağlık +2", col: "#7FA66A" });
-      { const iv = chance(0.5); push(s, "olgunluk", iv ? "Avluda ezan bitti, sen bir süre daha oturdun; acele eden dünyayı kapının dışında beklettin." : "İbadetini edip gönlünü topladın; için ferahladı.", "kişisel", false, { k: iv ? "adult.ibadet2" : "adult.ibadet" }); }
+      { const iv = chance(s, 0.5); push(s, "olgunluk", iv ? "Avluda ezan bitti, sen bir süre daha oturdun; acele eden dünyayı kapının dışında beklettin." : "İbadetini edip gönlünü topladın; için ferahladı.", "kişisel", false, { k: iv ? "adult.ibadet2" : "adult.ibadet" }); }
     }
   } else {
     p.study_energy = studyEnergy(s) - STUDY_COST;
     addStatXp(s, "stamina", 5); p.health = Math.min(100, p.health + 2);
     key = "adult.yuruyus";
-    const r = Math.random();
+    const r = gameRandom(s);
     if (r < 0.05) { // yolda aksilik: hava döndü, ıslandın
       p.health = Math.max(1, p.health - 2); p.hunger = Math.max(0, p.hunger - 4);
       push(s, "olgunluk", "Yürüyüşte hava birden döndü; sırılsıklam döndün, ertesi gün burnun aktı.", "kişisel", false, { k: "adult.yuruyusRain" });
@@ -9266,7 +9269,7 @@ export function elderAction(prev: GameState, kind: ElderAct): StudyResult {
     chips.push({ label: "İtibar +2", col: "#7FA66A" }, { label: "Şeref +1", col: "#6FA0C0" }); key = "elder.nasihat";
     push(s, "ihtiyarlik", "Gençlere ve torunlara akıl verdin; sözün hürmetle dinlendi.", "kişisel", false, { k: "elder.nasihat" });
   } else if (kind === "hayir") {
-    const cost = Math.min(p.money, 12 + Math.floor(Math.random() * 10));
+    const cost = Math.min(p.money, 12 + Math.floor(gameRandom(s) * 10));
     if (cost <= 0) { // verecek akçe yoksa itibar/comert kazanılmaz (bedava "−0 akçe" hayır saçmalığı önlenir)
       chips.push({ label: "Akçe yok", col: "#C0556B" }); key = "evj.noAlms";
       push(s, "ihtiyarlik", `Hayır dağıtmak istedin ama kesen boştu.`, "kişisel", false, { k: "evj.noAlms" });
@@ -9795,8 +9798,8 @@ export function appointOfficer(prev: GameState, office: CourtOffice): GameState 
   const cost = courtAppointCost(s);
   if (p.money < cost) return s;
   p.money -= cost;
-  const seed = (Math.floor(Math.random() * 1e9)) >>> 0;
-  const name = localFirstName(seed, Math.random() < 0.85 ? "erkek" : "kadın");
+  const seed = (Math.floor(gameRandom(s) * 1e9)) >>> 0;
+  const name = localFirstName(seed, gameRandom(s) < 0.85 ? "erkek" : "kadın");
   s.court = { ...(s.court || {}), [office]: name };
   push(s, "taht", `${name}, ${office === "vezir" ? "vezirlik" : office === "hazinedar" ? "hazinedarlık" : "casusbaşılık"} makamına getirildi; ulufesi ay be ay hazineden çıkacak.`, "kişisel", true, { k: "evj.courtAppoint." + office, p: [name] });
   return s;
@@ -9845,7 +9848,7 @@ export function listenWhispers(prev: GameState): GameState {
   p.listen_turn = s.turn; p.money -= cost;
   const ep = s.enemyPlot;
   if (ep && !ep.known) {
-    const found = Math.random() < 0.35 + effEtki(p, "intelligence") * 0.015 + (p.retinue || 0) * 0.05;
+    const found = gameRandom(s) < 0.35 + effEtki(p, "intelligence") * 0.015 + (p.retinue || 0) * 0.05;
     if (found) {
       ep.known = true;
       const h = ensureRivals(s).find((x) => x.id === ep.houseId);
@@ -9879,9 +9882,9 @@ function tickEnemyPlot(s: GameState, rivals: RivalHouse[]) {
     // doğum: kan davalı hane önce, yoksa tutumu ≤ −30 bir hane
     const feudH = s.feud ? rivals.find((x) => x.id === s.feud!.houseId) : null;
     const angry = rivals.filter((h) => (h.tutum ?? 0) <= -30);
-    const src = feudH && Math.random() < 0.10 ? feudH : (angry.length && Math.random() < 0.04 ? angry[Math.floor(Math.random() * angry.length)] : null);
+    const src = feudH && gameRandom(s) < 0.10 ? feudH : (angry.length && gameRandom(s) < 0.04 ? angry[Math.floor(gameRandom(s) * angry.length)] : null);
     if (!src) return;
-    s.enemyPlot = { houseId: src.id, nameIdx: src.nameIdx, kind: Math.random() < 0.5 ? "leke" : "sabotaj", stage: 0, known: false };
+    s.enemyPlot = { houseId: src.id, nameIdx: src.nameIdx, kind: gameRandom(s) < 0.5 ? "leke" : "sabotaj", stage: 0, known: false };
     if (s.court && s.court.casusbasi) { // casusbaşının kulağı her handa
       s.enemyPlot.known = true;
       push(s, "entrika", `Casusbaşın haber uçurdu: ${src.name} aleyhine iplik örmeye başladı!`, "kişisel", true, { k: "evj.courtSpyFound", p: [{ hn: src.nameIdx }] });
@@ -9966,13 +9969,13 @@ export function playDice(prev: GameState, bet: number, buyuk = false): GameState
   if (stake <= 0 || p.money < stake) return s;
   p.gamble_turn = s.turn;
   bumpNam(p, "dindar", -1); // zar meclisine dadanan, tekke kapısından uzaklaşır
-  const win = Math.random() < 0.46; // kasa avantajı: uzun vadede kaybettirir (farm kapalı)
+  const win = gameRandom(s) < 0.46; // kasa avantajı: uzun vadede kaybettirir (farm kapalı)
   if (win) {
     p.money += stake;
     push(s, "gunluk", `Han köşesinde zarlar senin için döndü (+${stake} akçe); kalk tam vaktidir.`, "kişisel", false, { k: "evj.diceWin", p: [stake] });
   } else {
     p.money -= stake;
-    if (chance(0.08)) { p.health = Math.max(1, p.health - 3); push(s, "gunluk", `Zarlar döndü, kese gitti (−${stake} akçe); üstüne hile lafı açılınca meclis karıştı, yumruk yedin (−3 sağlık).`, "kişisel", false, { k: "evj.diceBrawl", p: [stake] }); }
+    if (chance(s, 0.08)) { p.health = Math.max(1, p.health - 3); push(s, "gunluk", `Zarlar döndü, kese gitti (−${stake} akçe); üstüne hile lafı açılınca meclis karıştı, yumruk yedin (−3 sağlık).`, "kişisel", false, { k: "evj.diceBrawl", p: [stake] }); }
     else push(s, "gunluk", `Zarlar kasadan yana döndü (−${stake} akçe); zar meclisinin altın kuralı: kazanan hep han sahibi.`, "kişisel", false, { k: "evj.diceLose", p: [stake] });
   }
   return s;
@@ -9987,16 +9990,16 @@ export function resolveOpportunity(prev: GameState, opp: Opportunity, forced?: b
   // Tur başına tek fırsat çözümü (diğer gelir eylemleriyle tutarlı; çoklu-çözüm farmı kapatılır).
   if (p.opp_turn === s.turn) return s;
   p.opp_turn = s.turn;
-  const success = forced !== undefined ? forced : Math.random() < Math.min(0.9, Math.max(0.1, (1 - opp.risk) + effEtki(p, opp.stat) * 0.03)); // yedek yol (forced verilmezse): olasılık 0.1–0.9 kıskaçlı + effStat — hep-kazan/hep-kaybet kapatıldı
+  const success = forced !== undefined ? forced : gameRandom(s) < Math.min(0.9, Math.max(0.1, (1 - opp.risk) + effEtki(p, opp.stat) * 0.03)); // yedek yol (forced verilmezse): olasılık 0.1–0.9 kıskaçlı + effStat — hep-kazan/hep-kaybet kapatıldı
   p.hunger = Math.max(0, p.hunger - 5);
   if (success) {
     let reward = opp.reward;
     if (hasPerk(p, "keskin_goz")) reward = Math.round(reward * 1.1); // ikincil
     p.money += reward; unEkle(p, "reputation", 4);
     gainSkill(s, opp.stat === "strength" ? "combat" : opp.stat === "charisma" ? "social" : "trade", 7);
-    { const ov = chance(0.5); push(s, "görev_tamamlandı", ov ? `"${opp.title}" işi tamamlandı; alın teri keseye akçe oldu (+${reward}).` : `"${opp.title}" görevini başardın (+${reward} akçe).`, "kişisel", true, { k: ov ? "evj.oppWin2" : "evj.oppWin", p: [{ opp: opp.key }, reward] }); }
+    { const ov = chance(s, 0.5); push(s, "görev_tamamlandı", ov ? `"${opp.title}" işi tamamlandı; alın teri keseye akçe oldu (+${reward}).` : `"${opp.title}" görevini başardın (+${reward} akçe).`, "kişisel", true, { k: ov ? "evj.oppWin2" : "evj.oppWin", p: [{ opp: opp.key }, reward] }); }
   }
-  else { p.reputation = Math.max(-100, p.reputation - 3); const ol = chance(0.5); push(s, "görev_başarısız", ol ? `"${opp.title}" işi ters gitti; emek yandı, ders deftere yazıldı.` : `"${opp.title}" görevinde başarısız oldun.`, "kişisel", false, { k: ol ? "evj.oppLose2" : "evj.oppLose", p: [{ opp: opp.key }] }); }
+  else { p.reputation = Math.max(-100, p.reputation - 3); const ol = chance(s, 0.5); push(s, "görev_başarısız", ol ? `"${opp.title}" işi ters gitti; emek yandı, ders deftere yazıldı.` : `"${opp.title}" görevinde başarısız oldun.`, "kişisel", false, { k: ol ? "evj.oppLose2" : "evj.oppLose", p: [{ opp: opp.key }] }); }
   return s;
 }
 
@@ -10056,7 +10059,7 @@ export function buyProperty(prev: GameState, type: string): GameState {
   const cost = propBuyCost(s, type);
   if (!t || p.dead || p.age < MULK_YAS || p.money < cost || !mulkSarti(s, type).ok) return s;
   p.money -= cost; p.properties.push({ type, loc: p.location_name, cond: 100, ...((ISLETME_TIPLERI as readonly string[]).includes(type) ? { isl: { f: 1, q: 0, nam: 40 } } : {}) }); // F5: yeni işletme az tanınır (nam 40)
-  { const pv = chance(0.5); push(s, "mülk_alım", pv ? `Anahtar avucuna düştü; ${p.location_name}'deki ${t.name.toLowerCase()} artık senin. Eşik ilk kez senin adınla aşıldı.` : `${p.location_name}'de ${t.name} satın aldın. Adına bir tapu daha.`, "kişisel", true, { k: pv ? "evj.propBuy2" : "evj.propBuy", p: [{ pl: p.location_name }, { pt2: type }] }); }
+  { const pv = chance(s, 0.5); push(s, "mülk_alım", pv ? `Anahtar avucuna düştü; ${p.location_name}'deki ${t.name.toLowerCase()} artık senin. Eşik ilk kez senin adınla aşıldı.` : `${p.location_name}'de ${t.name} satın aldın. Adına bir tapu daha.`, "kişisel", true, { k: pv ? "evj.propBuy2" : "evj.propBuy", p: [{ pl: p.location_name }, { pt2: type }] }); }
   return s;
 }
 // Onarım bedeli (eksik kondisyonla orantılı).
@@ -10066,7 +10069,7 @@ export function repairProperty(prev: GameState, index: number): GameState {
   if (p.dead || !pr || pr.cond >= 100) return s;
   const cost = repairCost(pr, p); if (p.money < cost) return s;
   p.money -= cost; pr.cond = 100;
-  { const rv = chance(0.5); push(s, "mülk", rv ? `Usta kalfasıyla gelip ${pr.loc}'daki ${(PROPERTY_TYPES[pr.type]?.name || "mülk").toLowerCase()} damını, direğini elden geçirdi (−${cost} akçe); "on yıl daha gider" dedi.` : `${PROPERTY_TYPES[pr.type]?.name || "Mülk"} (${pr.loc}) onarıldı (−${cost} akçe).`, "kişisel", false, { k: rv ? "evj.propRepair2" : "evj.propRepair", p: [{ pt2: pr.type }, { pl: pr.loc }, cost] }); }
+  { const rv = chance(s, 0.5); push(s, "mülk", rv ? `Usta kalfasıyla gelip ${pr.loc}'daki ${(PROPERTY_TYPES[pr.type]?.name || "mülk").toLowerCase()} damını, direğini elden geçirdi (−${cost} akçe); "on yıl daha gider" dedi.` : `${PROPERTY_TYPES[pr.type]?.name || "Mülk"} (${pr.loc}) onarıldı (−${cost} akçe).`, "kişisel", false, { k: rv ? "evj.propRepair2" : "evj.propRepair", p: [{ pt2: pr.type }, { pl: pr.loc }, cost] }); }
   return s;
 }
 
@@ -10152,7 +10155,7 @@ export function ustalikSinavi(prev: GameState, _yol?: number): { state: GameStat
       (p.capstones = p.capstones || []).push(p.profession);
       unEkle(p, "fame", 6); unEkle(p, "honor", 4);
       const odul = Math.round(60 * inflationFactor(s)); p.money += odul;
-      { const cv2 = chance(0.5); push(s, "terfi", cv2 ? `Tezgâha girdiğinde bütün çıraklar ayağa kalktı: artık ${pr.tiers[d.hedef]} sensin. Lonca reisi keseyi uzatırken gözlerini kaçırdı — ustalık önünde herkes çıraktır (+${odul} akçe).` : `Mesleğinin zirvesine vardın: ${pr.tiers[d.hedef]} olarak adın diyarda anılıyor; lonca şerefine bir kese açtı (+${odul} akçe).`, "kişisel", true, { k: cv2 ? "evj.capstone2" : "evj.capstone", p: [{ c: [p.profession, d.hedef * 30] }, odul] }); }
+      { const cv2 = chance(s, 0.5); push(s, "terfi", cv2 ? `Tezgâha girdiğinde bütün çıraklar ayağa kalktı: artık ${pr.tiers[d.hedef]} sensin. Lonca reisi keseyi uzatırken gözlerini kaçırdı — ustalık önünde herkes çıraktır (+${odul} akçe).` : `Mesleğinin zirvesine vardın: ${pr.tiers[d.hedef]} olarak adın diyarda anılıyor; lonca şerefine bir kese açtı (+${odul} akçe).`, "kişisel", true, { k: cv2 ? "evj.capstone2" : "evj.capstone", p: [{ c: [p.profession, d.hedef * 30] }, odul] }); }
     }
     return { state: s, basari: true, asamalar };
   }
@@ -10255,7 +10258,7 @@ function meslekOtomatikAta(s: GameState) {
   const ehil = PROFS.filter((id) => meslekSermaye(s, id) === 0 && meslegeUygun(s, id));
   const havuz = ehil.length ? ehil : ACIK_MESLEK;
   const hayal = havuz.filter((id) => (PROF_SKILL[id] || "crafting") === p.child_dream);
-  meslegeBasla(s, p.child_dream && hayal.length && chance(0.6) ? rnd(hayal) : rnd(havuz));
+  meslegeBasla(s, p.child_dream && hayal.length && chance(s, 0.6) ? rnd(s, hayal) : rnd(s, havuz));
   push(s, "meslek_edinme", `Reşit oldun. ${cap(p.profession)} olarak hayata atıldın — dünya sana açıldı.`, "kişisel", true, { k: "evj.profGain", p: [{ pr: p.profession }] }); shapeChildhood(s);
 }
 // F4 pir kademesi: pirin yetiştirdiği her çırak çarşıda adını yaşatır — yılda bir, yetişen çırak sayısı kadar (en çok 3) itibar.
@@ -10911,7 +10914,7 @@ export function doFactionTask(prev: GameState, id: string): GameState {
   // Loncan bu sancağa hâkimse burada daha güçlüsün: görev daha çok kazandırır.
   const dom = factionHoldsHere(s, id) ? 1.25 : 1;
   // Taban %30 kısıldı (erken oyunda işin ~3 katıydı) ama işçi maaşı gibi enflasyona bağlandı (geç oyunda değersizleşmesin).
-  let reward = Math.round((f.task.reward * 0.7 + statBonus + Math.floor(Math.random() * 8)) * rank.mult * dom * inflationFactor(s));
+  let reward = Math.round((f.task.reward * 0.7 + statBonus + Math.floor(gameRandom(s) * 8)) * rank.mult * dom * inflationFactor(s));
   if (id === "tuccar" && hasPerk(p, "guvenli_kervan")) reward = Math.round(reward * 1.2); // ikincil
   p.money += reward; p.hunger = Math.max(0, p.hunger - 6);
   let standing = f.task.standing * factionStandingMod(s, id) * dom;
@@ -10931,7 +10934,7 @@ export function doFactionTask(prev: GameState, id: string): GameState {
   gainSkill(s, f.stat === "strength" ? "combat" : f.stat === "charisma" ? "social" : "trade", 6);
   const domNote = dom > 1 ? " Loncan bu sancağa hâkim — sözün daha çok geçti." : "";
   const alts = f.taskAlts || [];
-  const tvi = Math.floor(Math.random() * (1 + alts.length));
+  const tvi = Math.floor(gameRandom(s) * (1 + alts.length));
   const tlabel = tvi === 0 ? f.task.label : alts[tvi - 1];
   const ftlKey = tvi === 0 ? id : id + "." + tvi; // varyant 0 eski anahtarı kullanır
   push(s, "örgüt_görev", `${f.name} için "${tlabel}" görevini gördün (+${reward} akçe, itibar arttı).${domNote}`, "kişisel", false, { k: "evj.factionTask", p: [{ fc: id }, { ftl: ftlKey }, reward, dom > 1 ? { sfx: "sfx.factionDom" } : ""] });
@@ -10942,10 +10945,10 @@ export function doFactionTask(prev: GameState, id: string): GameState {
 // Kıvılcım kartları (Vercel story_director _draw_spark): durgunlukta küçük bir an dünyayı hatırlatır.
 function sparkCard(s: GameState) {
   const p = s.player;
-  const card = rnd(["yabanci", "eskidost", "kese", "yolcu", "firin", "serce", "ruya", "usta", "mektup", "cesme", "yildiz"]);
+  const card = rnd(s, ["yabanci", "eskidost", "kese", "yolcu", "firin", "serce", "ruya", "usta", "mektup", "cesme", "yildiz"]);
   if (card === "yabanci") { unEkle(p, "reputation", 1); push(s, "fisilti", "Bir yabancı yolda iki çift laf edip bir haber bıraktı.", "kişisel", false, { k: "spark.yabanci" }); }
   else if (card === "eskidost") { gainSkill(s, "social", 6); push(s, "sohbet", "Eski bir dost çıkageldi; hâl hatır sorup gönlünü ferahlattın.", "kişisel", false, { k: "spark.eskidost" }); }
-  else if (card === "kese") { const g = 5 + Math.floor(Math.random() * 9); p.money += g; push(s, "gunluk", `Yolda küçük bir kese buldun (+${g} akçe).`, "kişisel", false, { k: "spark.kese", p: [g] }); }
+  else if (card === "kese") { const g = 5 + Math.floor(gameRandom(s) * 9); p.money += g; push(s, "gunluk", `Yolda küçük bir kese buldun (+${g} akçe).`, "kişisel", false, { k: "spark.kese", p: [g] }); }
   else if (card === "yolcu") { unEkle(p, "fame", 1); push(s, "fisilti", "Bir yolcunun uzak diyar masalı dilden dile yayıldı; adın da geçti.", "kişisel", false, { k: "spark.yolcu" }); }
   else if (card === "firin") { p.hunger = Math.min(100, p.hunger + 2); push(s, "gunluk", "Fırının önünden geçerken taze ekmek kokusu sardı; fırıncı sıcak bir uç uzattı: tadına doyulmaz.", "kişisel", false, { k: "spark.firin" }); }
   else if (card === "serce") { p.health = Math.min(100, p.health + 1); push(s, "gunluk", "Duvar dibinde soluklanırken bir serçe yanı başına kondu; bir süre ikiniz de sessizce dünyayı seyrettiniz.", "kişisel", false, { k: "spark.serce" }); }
@@ -10957,31 +10960,31 @@ function sparkCard(s: GameState) {
   if (s.story) s.story.lull = 0;
 }
 function factionAITick(s: GameState) {
-  if (Math.random() >= 0.14) return;
-  const f = SIYASI_FACTIONS[Math.floor(Math.random() * SIYASI_FACTIONS.length)];
-  const act = rnd(factionTrait(f.id).acts); // eylem fraksiyonun karakterine göre (şifacı asla sabotaj/suikast/darbe yapmaz)
+  if (gameRandom(s) >= 0.14) return;
+  const f = SIYASI_FACTIONS[Math.floor(gameRandom(s) * SIYASI_FACTIONS.length)];
+  const act = rnd(s, factionTrait(f.id).acts); // eylem fraksiyonun karakterine göre (şifacı asla sabotaj/suikast/darbe yapmaz)
   // Çok oyuncuda beylik hakimiyeti sunucuda → yerel "nüfuz/darbe" beyliği oynatamaz (paralel gerçeklik olmaz).
   if (s.mpRealm && (act === "nufuz" || act === "darbe")) return;
   if (act === "bagis") {
-    if (s.player.faction === f.id) { s.player.faction_standing[f.id] = (s.player.faction_standing[f.id] || 0) + 4; const g = 6 + Math.floor(Math.random() * 10); s.player.money += g; push(s, "örgüt", `${f.name} kasasını açtı; üyelerine pay dağıttı (+${g} akçe).`, "makro", false, { k: "fai.bagis.member", p: [{ fc: f.id }, g] }); }
+    if (s.player.faction === f.id) { s.player.faction_standing[f.id] = (s.player.faction_standing[f.id] || 0) + 4; const g = 6 + Math.floor(gameRandom(s) * 10); s.player.money += g; push(s, "örgüt", `${f.name} kasasını açtı; üyelerine pay dağıttı (+${g} akçe).`, "makro", false, { k: "fai.bagis.member", p: [{ fc: f.id }, g] }); }
     else push(s, "örgüt", `${f.name} yoksullara sadaka dağıttı; halkın gözünde itibar kazandı.`, "makro", false, { k: "fai.bagis", p: [{ fc: f.id }] });
   } else if (act === "sabotaj") {
-    const loc = rnd(LOCATIONS);
-    if (!(s.locEvents || []).some((e) => e.loc === loc)) { if (!s.locEvents) s.locEvents = []; s.locEvents.push({ id: Math.random().toString(36).slice(2, 10), loc, type: "eskiya", hafta: s.turn, until: s.turn + 3 + Math.floor(Math.random() * 3) }); s.locEvents = s.locEvents.slice(-4); }
+    const loc = rnd(s, LOCATIONS);
+    if (!(s.locEvents || []).some((e) => e.loc === loc)) { if (!s.locEvents) s.locEvents = []; s.locEvents.push({ id: gameRandom(s).toString(36).slice(2, 10), loc, type: "eskiya", hafta: s.turn, until: s.turn + 3 + Math.floor(gameRandom(s) * 3) }); s.locEvents = s.locEvents.slice(-4); }
     push(s, "örgüt", `${f.name}'in eli olduğu söylenen bir karışıklık ${loc}'i sardı.`, "makro", true, { k: "fai.sabotaj", p: [{ fc: f.id }, { pl: loc }] });
   } else if (act === "nufuz") {
-    const realm = ensureRealm(s); const sn = realm[Math.floor(Math.random() * realm.length)];
+    const realm = ensureRealm(s); const sn = realm[Math.floor(gameRandom(s) * realm.length)];
     sn.tension = Math.min(120, sn.tension + 12);
     push(s, "örgüt", `${f.name}, ${beylikName(sn.id)} üzerinde nüfuzunu artırıyor.`, "makro", false, { k: "fai.nufuz", p: [{ fc: f.id }, { bl: sn.id }] });
   } else if (act === "suikast") {
-    const rivals = ensureRivals(s); if (rivals.length) { const rv = rivals[Math.floor(Math.random() * rivals.length)]; rv.power = Math.max(1, Math.round(rv.power * 0.85)); }
+    const rivals = ensureRivals(s); if (rivals.length) { const rv = rivals[Math.floor(gameRandom(s) * rivals.length)]; rv.power = Math.max(1, Math.round(rv.power * 0.85)); }
     push(s, "örgüt", `Karanlık bir suikast şehirleri çalkaladı; parmaklar ${f.name}'i gösteriyor.`, "makro", true, { k: "fai.suikast", p: [{ fc: f.id }] });
   } else if (act === "darbe") { // darbe: SALDIRGAN fraksiyon (f) sahibi olmadığı, müttefiki olmayan yüksek-gerilimli sancağı ele geçirmeye çalışır
     const realm = ensureRealm(s);
     const hot = realm.filter((sn) => sn.tension >= 45 && sn.holder !== f.id && factionStance(f.id, sn.holder) <= 0 && !s.wars.some((w) => w.prize === sn.id));
     if (hot.length) {
-      const sn = hot[Math.floor(Math.random() * hot.length)];
-      if (Math.random() < 0.5) {
+      const sn = hot[Math.floor(gameRandom(s) * hot.length)];
+      if (gameRandom(s) < 0.5) {
         const old = sn.holder; sn.holder = f.id; sn.contender = null; sn.tension = 40;
         if (f.id === s.player.faction) s.player.faction_standing[f.id] = (s.player.faction_standing[f.id] || 0) + 8;
         push(s, "ocak_savasi", `Darbe! ${f.name}, ${beylikName(sn.id)}'i ${factionById(old)?.name}'in elinden aldı.`, "makro", true, { k: "fai.darbe", p: [{ fc: f.id }, { bl: sn.id }, { fc: old }] });
@@ -11023,7 +11026,7 @@ export function useFactionPower(prev: GameState, kind: "himaye" | "kese" | "sifa
     const h = 14; p.health = Math.min(100, p.health + h);
     push(s, "örgüt", `${f?.name} ocağın hekimini gönderdi; kaynattığı otlar ve sardığı yara seni ayağa kaldırdı (+${h} sağlık).`, "kişisel", false, { k: "fac.powSifa", p: [{ fc: fid }, h] });
   } else { // örgüt kasası: para desteği
-    const g = 25 + Math.floor(Math.random() * 25); p.money += g;
+    const g = 25 + Math.floor(gameRandom(s) * 25); p.money += g;
     push(s, "örgüt", `${f?.name} kasasından destek aldın (+${g} akçe).`, "kişisel", false, { k: "fac.powKese", p: [{ fc: fid }, g] });
   }
   return s;
@@ -11153,10 +11156,10 @@ export function spendWithSpouse(prev: GameState): GameState {
   p.health = Math.min(100, p.health + 2); p.hunger = Math.max(0, p.hunger - 3);
   const sn: EvtParam = esParam(s);
   // Derin bağın kendi anı: yıllar geçmiş, bağ 85+ ise ara sıra mizaç ötesi bir sükût sahnesi (uzun evliliğin ödülü)
-  if ((p.spouse_bond || 0) >= 85 && Math.random() < 0.35 && !sonAnahtarlar(s, "evj.spouseDeep", 12).size) {
+  if ((p.spouse_bond || 0) >= 85 && gameRandom(s) < 0.35 && !sonAnahtarlar(s, "evj.spouseDeep", 12).size) {
     push(s, "evlilik", `${p.spouse_name || "Eşin"} ile söze gerek kalmadan bir öğle geçti; bir bakış bir cümleyi tamamladı. Yıllar iki nefesi tek nefes yapmış.`, "kişisel", false, { k: "evj.spouseDeep", p: [sn] });
   } else {
-    push(s, "evlilik", `${p.spouse_name || "Eşin"} ile baş başa bir gün geçirdiniz; bağınız pekişti.`, "kişisel", false, { k: (() => { const y = sonAnahtarlar(s, "evj.spouseTime", 8); const v2 = y.has("evj.spouseTime2." + miz), v3 = y.has("evj.spouseTime3." + miz); return (v2 && !v3 ? "evj.spouseTime3." : v3 && !v2 ? "evj.spouseTime2." : Math.random() < 0.5 ? "evj.spouseTime2." : "evj.spouseTime3.") + miz; })(), p: [sn] });
+    push(s, "evlilik", `${p.spouse_name || "Eşin"} ile baş başa bir gün geçirdiniz; bağınız pekişti.`, "kişisel", false, { k: (() => { const y = sonAnahtarlar(s, "evj.spouseTime", 8); const v2 = y.has("evj.spouseTime2." + miz), v3 = y.has("evj.spouseTime3." + miz); return (v2 && !v3 ? "evj.spouseTime3." : v3 && !v2 ? "evj.spouseTime2." : gameRandom(s) < 0.5 ? "evj.spouseTime2." : "evj.spouseTime3.") + miz; })(), p: [sn] });
   }
   return s;
 }
@@ -11176,7 +11179,7 @@ export function tendChild(prev: GameState, targetName?: string): GameState {
   else { bond(3); unEkle(p, "reputation", 1); push(s, "gunluk", `Yetişkin evladın ${name} ile oturup kararlarını ve derdini dinledin.`, "kişisel", false, { k: targetName ? "sohbet.adultChildTime" : "evj.childTend.yetiskin", p: [name] }); }
   if (targetName && p.child_ids?.[targetName]) remember(s, { id: p.child_ids[targetName], name: targetName }, "icten_sohbet", { yuk: 4 });
   // Derin evlat bağı: bağ 85+ ise ara sıra yaş bandı ötesi bir an — çocuk sana çekmiş, sen çocukta kendini görürsün
-  if ((p.child_bond[name] ?? 50) >= 85 && Math.random() < 0.3) {
+  if ((p.child_bond[name] ?? 50) >= 85 && gameRandom(s) < 0.3) {
     unEkle(p, "honor", 1);
     push(s, "gunluk", `${name} bir söz söyledi, bir baktı — bir an aynaya bakar gibi oldun: huyun, kaşının çatılışı, hatta sustuğun yer bile ona geçmiş. Soy dediğin, kan değil biraz da bu.`, "kişisel", false, { k: "evj.childDeep", p: [name] });
   }
@@ -11544,7 +11547,7 @@ function sagaTick(s: GameState) {
   if (p.dead || p.age < 13 || inJail(p)) return;
   if (s.saga && s.saga.scene) return; // bekleyen sahne varken yenisi düşmez
   if (!s.saga) {
-    if (chance(0.18)) {
+    if (chance(s, 0.18)) {
       s.saga = { act: 1, ch: 0, scene: "emanet_muhur", path: {}, lastTurn: s.turn };
       push(s, "destan", "Köyün en yaşlısı döşeğinden seni çağırttı; avucunda kül rengi bir mühür duruyor.", "kişisel", true, { k: "saga.start" });
     }
@@ -11554,7 +11557,7 @@ function sagaTick(s: GameState) {
   const gap = s.turn - (sg.lastTurn ?? 0);
   const seen = new Set([...(p.cities_visited || []), p.location_name]).size;
   if (sg.act === 1 && sg.ch >= 5) { // perde arası: yemin dinlenir, sonra ikinci perde çağrısı düşer
-    if (gap >= 15 && chance(0.25)) {
+    if (gap >= 15 && chance(s, 0.25)) {
       sg.act = 2; sg.ch = 0; sg.lastTurn = s.turn;
       if (sg.path["yemin_defteri"] === 1) {
         sg.scene = "d2_muhur_geri";
@@ -11569,7 +11572,7 @@ function sagaTick(s: GameState) {
   if (sg.act === 1) {
     if (sg.ch === 0) { // emanet reddedildi: 24 ay sonra son bir kez daha kapı çalar; ikinci ret bu ömürde kapatır (vâriste sayaç sıfırlanır)
       if ((sg.declined || 0) >= 2) return;
-      if (gap >= 24 && chance(0.3)) {
+      if (gap >= 24 && chance(s, 0.3)) {
         sg.scene = "emanet_muhur";
         push(s, "destan", "İhtiyarın torunu kapına geldi: 'Dedem son nefesinde yine seni söyledi.' Mühür yeniden önünde.", "kişisel", true, { k: "saga.reoffer" });
       }
@@ -11580,11 +11583,11 @@ function sagaTick(s: GameState) {
       sg.ch === 2 ? gap >= 8 && (seen >= 2 || gap >= 30) : // kervansaray yol üstünde — hiç gezmeyene de geç kapı açılır
       sg.ch === 3 ? gap >= 10 :
       gap >= 12 && p.age >= 21;
-    if (gate && chance(0.3)) sg.scene = SAGA1_IDS[sg.ch];
+    if (gate && chance(s, 0.3)) sg.scene = SAGA1_IDS[sg.ch];
     return;
   }
   if (sg.act === 2 && sg.ch >= 5) { // perde arası: son kapının çağrısı
-    if (gap >= 15 && chance(0.25)) {
+    if (gap >= 15 && chance(s, 0.25)) {
       sg.act = 3; sg.ch = 0; sg.lastTurn = s.turn; sg.scene = "d3_besinci_kapi";
       push(s, "destan", "Derviş kapında son kez durdu: 'Beşinci kapı bir türbenin altında. Gel — yeminin sonu, başından uzun sürmez.'", "kişisel", true, { k: "saga.act3Start" });
     }
@@ -11592,13 +11595,13 @@ function sagaTick(s: GameState) {
   }
   if (sg.act === 3) {
     if (sg.ch >= 5) { // destan tamam — yemin diyarın belleğine sızar (salt renk; ödül yok, farm yok)
-      if (chance(0.008)) {
+      if (chance(s, 0.008)) {
         const SAGA_ECHO_TR: Record<string, string> = {
           "saga.worldEcho0": "Bir ozan meydanda Kül Yemini'ni çalıp söylüyor: kül rengi mühür, beş taş kapı ve tutulan söz. Dinleyenler hikâyenin geçtiği haneyi fısıldaşıyor.",
           "saga.worldEcho1": "Çocuklar sokakta 'mühür kimde' oynuyor; biri ebe, dördü kapı. Yemin, oyun olup çocukların diline düşmüş.",
           "saga.worldEcho2": "Handa bir yolcu, sahiplerine kavuşan emanet defterinin hikâyesini anlatıyor; ad vermese de herkes kimden bahsettiğini biliyor.",
         };
-        const k = "saga.worldEcho" + Math.floor(Math.random() * 3);
+        const k = "saga.worldEcho" + Math.floor(gameRandom(s) * 3);
         push(s, "destan", SAGA_ECHO_TR[k], "makro", false, { k });
       }
       return;
@@ -11609,13 +11612,13 @@ function sagaTick(s: GameState) {
       sg.ch === 2 ? gap >= 9 :
       sg.ch === 3 ? gap >= 10 :
       gap >= 12;
-    if (gate3 && chance(0.3)) sg.scene = SAGA3_IDS[sg.ch];
+    if (gate3 && chance(s, 0.3)) sg.scene = SAGA3_IDS[sg.ch];
     return;
   }
   if (sg.act !== 2) return;
   if (sg.ch === 0) { // giriş: ihanet dalı önce mührü geri almalı; haberi satan bu ömürde düşmüştür (sentinel)
     if ((sg.declined || 0) >= 9) return;
-    if (gap >= 8 && chance(0.3)) sg.scene = sg.path["yemin_defteri"] === 1 && sg.path["d2_muhur_geri"] === undefined ? "d2_muhur_geri" : "d2_cagri";
+    if (gap >= 8 && chance(s, 0.3)) sg.scene = sg.path["yemin_defteri"] === 1 && sg.path["d2_muhur_geri"] === undefined ? "d2_muhur_geri" : "d2_cagri";
     return;
   }
   const gate2 =
@@ -11623,7 +11626,7 @@ function sagaTick(s: GameState) {
     sg.ch === 2 ? gap >= 10 :
     sg.ch === 3 ? gap >= 9 :
     gap >= 12;
-  if (gate2 && chance(0.3)) sg.scene = SAGA2_IDS[sg.ch];
+  if (gate2 && chance(s, 0.3)) sg.scene = SAGA2_IDS[sg.ch];
 }
 // ── KAN DEFTERİ (Kanlı Miras): kan davası kana bulanınca açılan, nesiller aşan destan. ──
 // Sahneler panoda bekler (destan acele ettirmez); defter vârise geçer, her kuşak bir perde.
@@ -11640,9 +11643,9 @@ const BL_R_TR: Record<string, string[]> = {
 function bloodlineTick(s: GameState) {
   const b = s.bloodline; if (!b || b.scene || s.player.dead) return;
   const gap = s.turn - (b.act_turn ?? b.opened);
-  if (b.gen === 1 && b.path.includes("yemin") && !b.path.some((x) => x.startsWith("bedel")) && gap >= 8 && chance(0.35)) b.scene = "bl_bedel";
-  else if (b.gen === 2 && b.path.some((x) => x.startsWith("devam")) && !b.path.some((x) => x.startsWith("golge")) && gap >= 10 && chance(0.3)) b.scene = "bl_golge";
-  else if (b.gen >= 3 && gap >= 10 && chance(0.3)) b.scene = "bl_hukum"; // üç kuşak doldu: hüküm vakti
+  if (b.gen === 1 && b.path.includes("yemin") && !b.path.some((x) => x.startsWith("bedel")) && gap >= 8 && chance(s, 0.35)) b.scene = "bl_bedel";
+  else if (b.gen === 2 && b.path.some((x) => x.startsWith("devam")) && !b.path.some((x) => x.startsWith("golge")) && gap >= 10 && chance(s, 0.3)) b.scene = "bl_golge";
+  else if (b.gen >= 3 && gap >= 10 && chance(s, 0.3)) b.scene = "bl_hukum"; // üç kuşak doldu: hüküm vakti
 }
 export function resolveBloodline(prev: GameState, choice: 0 | 1 | 2): GameState {
   const s = clone(prev); const p = s.player;
@@ -11656,7 +11659,7 @@ export function resolveBloodline(prev: GameState, choice: 0 | 1 | 2): GameState 
     if (choice === 0) { b.path.push("yemin"); unEkle(p, "fear", 3); if (s.feud && s.feud.houseId === b.houseId) s.feud.heat = Math.min(100, s.feud.heat + 10); bumpNam(p, "mert", 2); }
     else { b.path.push("sulh"); unEkle(p, "honor", 3); }
   } else if (sc === "bl_bedel") {
-    if (choice === 0) { p.money -= 120; const loot = 180 + Math.floor(Math.random() * 80); p.money += loot; b.path.push("bedel_kan"); bumpNam(p, "zalim", 2); unEkle(p, "fear", 4); if (s.feud && s.feud.houseId === b.houseId) s.feud.heat = Math.min(100, s.feud.heat + 12); if (h) h.tutum = Math.max(-100, (h.tutum ?? 0) - 15); }
+    if (choice === 0) { p.money -= 120; const loot = 180 + Math.floor(gameRandom(s) * 80); p.money += loot; b.path.push("bedel_kan"); bumpNam(p, "zalim", 2); unEkle(p, "fear", 4); if (s.feud && s.feud.houseId === b.houseId) s.feud.heat = Math.min(100, s.feud.heat + 12); if (h) h.tutum = Math.max(-100, (h.tutum ?? 0) - 15); }
     else { b.path.push("bedel_kadi"); unEkle(p, "reputation", 4); unEkle(p, "honor", 2); if (s.feud && s.feud.houseId === b.houseId) s.feud.heat = Math.max(0, s.feud.heat - 8); }
   } else if (sc === "bl_golge") {
     if (choice === 0) { b.path.push("golge_meydan"); unEkle(p, "fame", 4); unEkle(p, "fear", 3); p.health = Math.max(1, p.health - 5); if (s.feud && s.feud.houseId === b.houseId) s.feud.heat = Math.min(100, s.feud.heat + 8); }
@@ -11721,15 +11724,15 @@ function successionTick(s: GameState) {
   if (!su || !su.favored || p.dead || canli.length < 2 || !canli.includes(su.favored)) return;
   const others = canli.filter((c) => c !== su.favored);
   if (!others.length) return;
-  if (su.rift >= 60 && chance(0.05)) { // büyük kriz: pay davası kadıya taşınır
-    const c = others[Math.floor(Math.random() * others.length)];
-    const cost = 80 + Math.floor(Math.random() * 80);
+  if (su.rift >= 60 && chance(s, 0.05)) { // büyük kriz: pay davası kadıya taşınır
+    const c = others[Math.floor(gameRandom(s) * others.length)];
+    const cost = 80 + Math.floor(gameRandom(s) * 80);
     p.money = Math.max(0, p.money - cost); su.rift = 40;
     if (!p.child_bond) p.child_bond = {}; p.child_bond[c] = Math.max(0, (p.child_bond[c] ?? 50) - 8);
     p.reputation = Math.max(-100, p.reputation - 3);
     push(s, "veraset", `${c} pay davasını kadıya taşıdı; ${cost} akçe ve bir parça itibarla kapandı. Sofra ikiye bölündü.`, "kişisel", true, { k: "evj.succCrisis", p: [c, cost] });
-  } else if (su.rift >= 25 && chance(0.07)) { // sitem: küçük ama iz bırakan
-    const c = others[Math.floor(Math.random() * others.length)];
+  } else if (su.rift >= 25 && chance(s, 0.07)) { // sitem: küçük ama iz bırakan
+    const c = others[Math.floor(gameRandom(s) * others.length)];
     su.rift = Math.max(0, su.rift - 8);
     if (!p.child_bond) p.child_bond = {}; p.child_bond[c] = Math.max(0, (p.child_bond[c] ?? 50) - 4);
     push(s, "veraset", `${c} sitem etti: 'Ben bu ocağın evladı değil miyim?' Sözü kısa, izi uzun oldu.`, "kişisel", false, { k: "evj.succSulk", p: [c] });
@@ -11912,7 +11915,7 @@ export function hostFeast(prev: GameState): GameState {
   p.money -= cost; p.feast_turn = s.turn; unEkle(p, "fame", fame); unEkle(p, "reputation", rep);
   gainSkill(s, "social", 5); bumpNam(p, "comert", 8);
   const why = recognition(s) > 0.5 ? " Tanınan biri olduğundan ziyafetin çok konuşuldu." : "";
-  { const fv = chance(0.5); push(s, "sosyal", fv ? `Sofralar meydana kuruldu; kazanlar kaynadı, türküler gece yarısını buldu.${why}` : `Köye bir ziyafet verdin; adın dilden dile dolaştı.${why}`, "kişisel", true, { k: fv ? "evj.feast2" : "evj.feast", p: [recognition(s) > 0.5 ? { sfx: "sfx.feastWhy" } : ""] }); }
+  { const fv = chance(s, 0.5); push(s, "sosyal", fv ? `Sofralar meydana kuruldu; kazanlar kaynadı, türküler gece yarısını buldu.${why}` : `Köye bir ziyafet verdin; adın dilden dile dolaştı.${why}`, "kişisel", true, { k: fv ? "evj.feast2" : "evj.feast", p: [recognition(s) > 0.5 ? { sfx: "sfx.feastWhy" } : ""] }); }
   return s;
 }
 
@@ -11929,7 +11932,7 @@ export function sadakaTasi(prev: GameState): GameState {
   if (p.temperament === "merhametli") honor += 3;
   unEkle(p, "honor", honor);
   bumpNam(p, "comert", 4); bumpNam(p, "dindar", 4);
-  { const tv = chance(0.5); push(s, "sosyal", tv ? "Gece yarısı sadaka taşının oyuğuna keseni bıraktın; sabah taş boştu. Kimin aldığını bilmiyorsun — mesele de bu." : "Sadaka taşına akçe bıraktın; ne veren biliniyor ne alan. Hayrın en makbulü, adı olmayanı.", "kişisel", false, { k: tv ? "evj.tas2" : "evj.tas" }); }
+  { const tv = chance(s, 0.5); push(s, "sosyal", tv ? "Gece yarısı sadaka taşının oyuğuna keseni bıraktın; sabah taş boştu. Kimin aldığını bilmiyorsun — mesele de bu." : "Sadaka taşına akçe bıraktın; ne veren biliniyor ne alan. Hayrın en makbulü, adı olmayanı.", "kişisel", false, { k: tv ? "evj.tas2" : "evj.tas" }); }
   return s;
 }
 export function giveAlms(prev: GameState): GameState {
@@ -11944,7 +11947,7 @@ export function giveAlms(prev: GameState): GameState {
   p.money -= cost; p.alms_turn = s.turn; unEkle(p, "honor", honor); unEkle(p, "reputation", rep);
   gainSkill(s, "social", 5);
   bumpNam(p, "comert", 6); bumpNam(p, "dindar", 5);
-  { const av = chance(0.5); push(s, "sosyal", av ? "Kapı kapı dolaşmadın; çeşme başına oturdun, gelen aldı. Kimseyi eğdirmeden vermek de bir hünerdir." : "Yoksullara sadaka dağıttın; vicdanın hafifledi, şerefin yükseldi.", "kişisel", false, { k: av ? "evj.alms2" : "evj.alms" }); }
+  { const av = chance(s, 0.5); push(s, "sosyal", av ? "Kapı kapı dolaşmadın; çeşme başına oturdun, gelen aldı. Kimseyi eğdirmeden vermek de bir hünerdir." : "Yoksullara sadaka dağıttın; vicdanın hafifledi, şerefin yükseldi.", "kişisel", false, { k: av ? "evj.alms2" : "evj.alms" }); }
   const witnesses = witnessScandal(s, "sadaka", 1); // açık hayır görülür; adsız sadaka taşı ayrı ve gizlidir
   tehlikeEkle(p, "soz", -1); // F6b: açık hayır kötü sözü bastırır (ayda tek sadaka)
   if (p.age >= 18 && p.profession !== "işsiz" && !inJail(p) && s.turn - (p.sahit_yol_turn ?? -999) >= 24) {
@@ -11962,7 +11965,7 @@ export function intimidate(prev: GameState): GameState {
   if (p.dead || p.age < 13) return s;
   if (p.intimidate_turn === s.turn) return s; // ayda tek gözdağı — korku 0→100 spam'i kapatıldı
   p.intimidate_turn = s.turn;
-  const ok = Math.random() < Math.min(0.92, 0.5 + statEtki(p.stats.strength) * 0.04 + dread(s) / 300 + hunerOranEki(p, "gozdagi")); // K3: Kan Donduran/Gazi zar kalemi — garantiyi değil olasılığı artırır
+  const ok = gameRandom(s) < Math.min(0.92, 0.5 + statEtki(p.stats.strength) * 0.04 + dread(s) / 300 + hunerOranEki(p, "gozdagi")); // K3: Kan Donduran/Gazi zar kalemi — garantiyi değil olasılığı artırır
   if (ok) { const fear = hasPerk(p, "kan_donduran") ? 12 : 8; unEkle(p, "fear", fear); p.reputation = Math.max(-100, p.reputation - 3); bumpNam(p, "zalim", 7); witnessScandal(s, "tehdit", 0.5); const why = dread(s) > 30 ? " Zaten korkulan adın, bir bakışın yetti." : ""; push(s, "sosyal", `Birine gözdağı verdin; adın çekinilen biri oldu.${why}`, "kişisel", false, { k: "evj.intimWin", p: [dread(s) > 30 ? { sfx: "sfx.intimWinWhy" } : ""] }); }
   else { p.reputation = Math.max(-100, p.reputation - 5); p.honor = Math.max(0, p.honor - 3); const why = esteem(s) > 25 ? " Sevilen biri olduğundan kimse seni ciddiye almadı." : ""; push(s, "sosyal", `Gözdağın ters tepti; itibarın zarar gördü.${why}`, "kişisel", false, { k: "evj.intimLose", p: [esteem(s) > 25 ? { sfx: "sfx.intimLoseWhy" } : ""] }); }
   return s;
@@ -12199,7 +12202,7 @@ export function reconcileNemesis(prev: GameState): GameState {
   p.reconcile_turn = s.turn;
   p.money -= cost;
   const odds = Math.min(0.85, 0.35 + effEtki(p, "charisma") * 0.05 + Math.max(0, p.honor) / 200);
-  if (Math.random() < odds) {
+  if (gameRandom(s) < odds) {
     s.story.nemesis = null;
     p.peace_made = true;
     unEkle(p, "honor", 6); unEkle(p, "reputation", 4);
@@ -12252,11 +12255,11 @@ function kanDok(s: GameState, olen: Kisi, nesil: number) {
   for (const y of yak) {
     if (oyuncuAkrabasi(p, y.k.id) || y.k.id === p.spouse_id || y.k.es === OYUNCU) continue; // kendi ailen sana kan gütmez (yası yine de tutar)
     const yas = wy - y.k.dy; const pr = (INTIKAM[huyOf(y.k)] ?? 0.3) * YAK_AGIRLIK[y.yak] * (yas >= 60 ? 0.3 : 1);
-    if (Math.random() < pr && pr > best) { best = pr; sec = y; }
+    if (gameRandom(s) < pr && pr > best) { best = pr; sec = y; }
   }
   if (!sec) { push(s, "kan_davası", `${kisiAdi(olen, "tr")} için yas tutuldu; yemin eden çıkmadı ama bu kan unutulmayacak.`, "kişisel", false, { k: "kan.yeminYok", p: [op] }); return; }
   const yas = wy - sec.k.dy; const cocuk = yas < 16;
-  (s.kanDefteri = s.kanDefteri || []).push({ id: sec.k.id, tur: "kan", olen: olen.id, yak: sec.yak, turn: s.turn, vade: cocuk ? s.turn + (16 - yas) * 12 : s.turn + 3 + Math.floor(Math.random() * 10), nesil, cocuk: cocuk || undefined, kt: s.turn });
+  (s.kanDefteri = s.kanDefteri || []).push({ id: sec.k.id, tur: "kan", olen: olen.id, yak: sec.yak, turn: s.turn, vade: cocuk ? s.turn + (16 - yas) * 12 : s.turn + 3 + Math.floor(gameRandom(s) * 10), nesil, cocuk: cocuk || undefined, kt: s.turn });
   const key = (cocuk ? "kan.yeminCocuk" : "kan.yemin") + (sec.k.g === "kadın" ? ".k" : "");
   push(s, "kan_davası", `${kisiAdi(sec.k, "tr")} yemin etti: ${kisiAdi(olen, "tr")} için kan yerde kalmayacak.`, "kişisel", true, { k: key, p: [knParam(sec.k), yakParam(sec.yak, olen), op] });
 }
@@ -12274,11 +12277,11 @@ function hesapUygula(s: GameState, oldur: boolean) {
     k.ol = worldYears(s); if (k.es && k.es !== OYUNCU && pop.k[k.es]?.ol == null) delete pop.k[k.es].es; nufusDegisti(pop);
     p.honor = Math.max(0, p.honor - 10); bumpNam(p, "zalim", 8); unEkle(p, "fear", 8); p.reputation = Math.max(-100, p.reputation - 6);
     push(s, "kan_davası", `${nm} yerde yatarken canını aldın. Kan döküldü; bu hesap artık kapanmaz.`, "kişisel", true, { k: "kan.oldur", p: [kp] });
-    const tanik = npcsOf(s).filter((n) => n.id !== k.id).sort(() => Math.random() - 0.5).slice(0, 3);
+    const tanik = npcsOf(s).filter((n) => n.id !== k.id).sort(() => gameRandom(s) - 0.5).slice(0, 3);
     for (const t of tanik) remember(s, t, "suc_tanigi");
     kanDok(s, k, nesil + 1);
     // Meydanda dövüşmek suç değildir; yerdekini öldürmek kan suçudur. Korku kadıyı da susturabilir.
-    if (!p.crowned && !inJail(p) && Math.random() < Math.max(0.1, 0.4 - p.fear / 300)) {
+    if (!p.crowned && !inJail(p) && gameRandom(s) < Math.max(0.1, 0.4 - p.fear / 300)) {
       p.jail = { left: 3, kind: "katl" };
       push(s, "suç", `Kadı yerdekinin canını almayı kan suçu saydı: 3 ay zindan.`, "kişisel", true, { k: "kan.zindan", p: [3] });
     }
@@ -12289,19 +12292,19 @@ function hesapUygula(s: GameState, oldur: boolean) {
   if (g === "ilkeli" || g === "sicak") {
     aniHafiflet(ns, m => m.yuk < 0, g === "ilkeli" ? .3 : .4);
     remember(s, { id: k.id, name: nm }, "can_bagisi"); s.relationships[k.id] = Math.max(s.relationships[k.id] || 0, g === "ilkeli" ? 10 : 0);
-    (s.kanDefteri = s.kanDefteri || []).push({ id: k.id, tur: "canborcu", turn: s.turn, vade: s.turn + 12 + Math.floor(Math.random() * 37), nesil: 0 });
+    (s.kanDefteri = s.kanDefteri || []).push({ id: k.id, tur: "canborcu", turn: s.turn, vade: s.turn + 12 + Math.floor(gameRandom(s) * 37), nesil: 0 });
     push(s, "nemesis", `${nm} canını bağışlamanı unutmayacak.`, "kişisel", true, { k: g === "ilkeli" ? "kan.bagisIlkeli" : "kan.bagisSicak", p: [kp] });
     if (ok) push(s, "kan_davası", `${nm}, ${kisiAdi(ok, "tr")} için tuttuğu davayı senin bağışınla kapattı.`, "kişisel", true, { k: "kan.bagisKapandi", p: [kp, knParam(ok)] });
   } else if (g === "cekingen") {
     aniHafiflet(ns, m => m.yuk < 0, .6);
     s.relationships[k.id] = Math.max(s.relationships[k.id] || 0, -30);
     const yer = LOCATIONS.filter((l) => l !== k.loc && regionOf(l) === regionOf(k.loc));
-    if (!k.es && yer.length) { k.loc = rnd(yer); nufusDegisti(pop); push(s, "nemesis", `${nm} yenilginin utancıyla ${k.loc} yoluna düştü.`, "kişisel", true, { k: "kan.bagisCekingen", p: [kp, { pl: k.loc }] }); }
+    if (!k.es && yer.length) { k.loc = rnd(s, yer); nufusDegisti(pop); push(s, "nemesis", `${nm} yenilginin utancıyla ${k.loc} yoluna düştü.`, "kişisel", true, { k: "kan.bagisCekingen", p: [kp, { pl: k.loc }] }); }
     else push(s, "nemesis", `${nm} bağışlandı ama artık yolunu senden uzak tutuyor.`, "kişisel", true, { k: "kan.bagisCekingen2", p: [kp] });
     if (ok) push(s, "kan_davası", `${nm}, ${kisiAdi(ok, "tr")} için tuttuğu davayı senin bağışınla kapattı.`, "kişisel", true, { k: "kan.bagisKapandi", p: [kp, knParam(ok)] });
   } else {
     remember(s, { id: k.id, name: nm }, "yuz_karasi"); s.relationships[k.id] = -40; // hemen yeniden hasım olmaz; yüz karası yıllar içinde döner
-    (s.kanDefteri = s.kanDefteri || []).push({ id: k.id, tur: "yuzkarasi", olen: olenId, yak: olenYak, turn: s.turn, vade: s.turn + 24 + Math.floor(Math.random() * 49), nesil, kt: h.kt });
+    (s.kanDefteri = s.kanDefteri || []).push({ id: k.id, tur: "yuzkarasi", olen: olenId, yak: olenYak, turn: s.turn, vade: s.turn + 24 + Math.floor(gameRandom(s) * 49), nesil, kt: h.kt });
     push(s, "nemesis", `${nm} bağışını hakaret saydı; bu yüz karasını unutmayacak.`, "kişisel", true, { k: "kan.bagisCikarci", p: [kp] });
   }
 }
@@ -12317,8 +12320,8 @@ function kanTiki(s: GameState) {
   for (const x of d) {
     const k = pop.k[x.id];
     if (!k || k.ol != null) { if (k && x.tur === "kan") push(s, "kan_davası", `Kanlın ${kisiAdi(k, "tr")} öldü; dava onunla toprağa girdi.`, "kişisel", false, { k: "kan.davaciOldu", p: [knParam(k)] }); continue; }
-    if (x.tur === "canborcu" && s.turn >= x.vade && chance(0.2)) {
-      const para = Math.round((25 + Math.floor(Math.random() * 26)) * inflationFactor(s));
+    if (x.tur === "canborcu" && s.turn >= x.vade && chance(s, 0.2)) {
+      const para = Math.round((25 + Math.floor(gameRandom(s) * 26)) * inflationFactor(s));
       if (!s.npcTeklif && !s.hesap && !inJail(p)) { // kapında: keseyi alır ya da "borcun yok" dersin
         s.npcTeklif = { id: k.id, tur: "canborcu", tutar: para, turn: s.turn };
         push(s, "nemesis", `Canını bağışladığın ${kisiAdi(k, "tr")} kapında: ${para} akçe getirmiş.`, "kişisel", false, { k: "npct.canborcu", p: [knParam(k), para] });
@@ -12333,10 +12336,10 @@ function kanTiki(s: GameState) {
   s.kanDefteri = kalan.length ? kalan : undefined;
   if (st.nemesis || p.age < 14 || !kalan.length) return;
   const hazir = kalan.filter((x) => x.tur !== "canborcu" && s.turn >= x.vade && wy - pop.k[x.id].dy >= 16).sort((a, b) => a.vade - b.vade);
-  if (!hazir.length || !chance(0.25)) return;
+  if (!hazir.length || !chance(s, 0.25)) return;
   const x = hazir[0]; const k = pop.k[x.id]; const ok = x.olen ? pop.k[x.olen] : undefined;
   s.kanDefteri = kalan.filter((y) => y !== x); if (!s.kanDefteri.length) s.kanDefteri = undefined;
-  st.nemesis = { name: kisiAdi(k, "tr"), id: k.id, power: 16 + Math.floor(Math.random() * 8) + Math.min(9, x.nesil * 3) + (x.tur === "yuzkarasi" || x.cocuk ? 4 : 0), olen: x.olen, yak: x.yak, nesil: x.nesil, kt: x.kt ?? x.turn };
+  st.nemesis = { name: kisiAdi(k, "tr"), id: k.id, power: 16 + Math.floor(gameRandom(s) * 8) + Math.min(9, x.nesil * 3) + (x.tur === "yuzkarasi" || x.cocuk ? 4 : 0), olen: x.olen, yak: x.yak, nesil: x.nesil, kt: x.kt ?? x.turn };
   st.tension = Math.min(100, st.tension + 5);
   s.relationships[k.id] = Math.min(s.relationships[k.id] ?? 0, -60);
   if (x.tur === "yuzkarasi") push(s, "nemesis", `Bağışladığın ${kisiAdi(k, "tr")} yüz karasını unutmadı; yine karşına dikildi.`, "kişisel", true, { k: "kan.donus", p: [knParam(k)] });
@@ -12498,7 +12501,7 @@ export function diyetOde(prev: GameState): GameState {
   if (p.reconcile_turn === s.turn) return s; // ayda tek girişim (barış hediyesiyle ortak kilit)
   const cost = diyetBedeli(s); if (p.money < cost) return s;
   p.reconcile_turn = s.turn;
-  if (Math.random() * 100 < diyetSansi(s).yuzde) {
+  if (gameRandom(s) * 100 < diyetSansi(s).yuzde) {
     p.money -= cost; s.story.nemesis = null; unEkle(p, "honor", 3); bumpNam(p, "dindar", 1);
     const ns = npcStateOf(s, k.id); aniHafiflet(ns, m => m.tur === "kan", .5);
     remember(s, { id: k.id, name: n.name }, "diyet"); s.relationships[k.id] = Math.max(-20, s.relationships[k.id] || 0);
@@ -12742,7 +12745,7 @@ export function applyDilemma(prev: GameState, delta: Delta, resultText: string, 
   if (delta.asabiye || delta.rift || delta.veraset) asabiyeUygula(s, delta);
   // Yazgı payı (test bulgusu): aynı seçim herkeste aynı sonucu doğurmasın — sağlık/itibar bedeli ±%25 zarla oynar,
   // bedenî bedeli güç statı hafifletir (para metinde açıkça yazıldığı için zarsız kalır).
-  const jit = (v: number) => { const r = Math.round(v * (0.75 + Math.random() * 0.5)); return v > 0 ? Math.max(1, r) : Math.min(-1, r); };
+  const jit = (v: number) => { const r = Math.round(v * (0.75 + gameRandom(s) * 0.5)); return v > 0 ? Math.max(1, r) : Math.min(-1, r); };
   if (delta.health) { let hv = jit(delta.health); if (hv < 0) hv = Math.min(-1, hv + Math.floor(effEtki(p, "strength") / 4)); p.health = clampStat(p.health + hv); }
   if (delta.hunger) p.hunger = clampStat(p.hunger + delta.hunger);
   if (delta.reputation) unEkle(p, "reputation", jit(delta.reputation));
@@ -12778,7 +12781,7 @@ function ikilemRolKisisi(s: GameState, rol: IkilemRol): Kisi | undefined {
   const p = s.player; const pop = nufusOf(s); const wy = worldYears(s); const yas = (k: Kisi) => wy - k.dy;
   const aileDegil = (k: Kisi) => k.ol == null && !oyuncuAkrabasi(p, k.id) && k.id !== p.spouse_id && k.es !== OYUNCU;
   const yer = Object.values(pop.k).filter((k) => aileDegil(k) && k.loc === p.location_name);
-  const sec = (a: Kisi[]) => (a.length ? rnd(a) : undefined);
+  const sec = (a: Kisi[]) => (a.length ? rnd(s, a) : undefined);
   switch (rol) {
     case "komsu": return sec(yer.filter((k) => yas(k) >= 18));
     case "yoksul": { const y = yer.filter((k) => yas(k) >= 18 && (k.prof === "işsiz" || (k.cocuk || []).filter((c) => pop.k[c]?.ol == null && yas(pop.k[c]) < 14).length >= 3)); return sec(y.length ? y : yer.filter((k) => yas(k) >= 18)); }
@@ -13152,7 +13155,7 @@ export function mekanaGit(prev: GameState, mekan: Mekan): GameState {
   if (p0.dead || p0.age < MEKAN_YAS[mekan] || p0.mahalle_turn === prev.turn || inJail(p0)) return prev;
   const s = clone(prev); const p = s.player; p.mahalle_turn = s.turn;
   const burada = mahalle(s, "tr")[mekan].filter((n) => n.id !== p.spouse_id && !oyuncuAkrabasi(p, n.id));
-  const yeni = burada.filter((n) => s.relationships[n.id] === undefined).sort(() => Math.random() - 0.5).slice(0, mekan === "kahve" ? 3 : 2);
+  const yeni = burada.filter((n) => s.relationships[n.id] === undefined).sort(() => gameRandom(s) - 0.5).slice(0, mekan === "kahve" ? 3 : 2);
   for (const n of yeni) { s.relationships[n.id] = 2; remember(s, n, "guzel_sohbet"); } // tanışma: küçük ama gerçek bir iz
   const pop = nufusOf(s); const ilk = yeni[0] ? knParam(pop.k[yeni[0].id]) : null;
   const ad = yeni[0] ? yeni[0].name : "";
@@ -13160,7 +13163,7 @@ export function mekanaGit(prev: GameState, mekan: Mekan): GameState {
   else if (mekan === "cami") { bumpNam(p, "dindar", 1); p.health = Math.min(100, p.health + 1); push(s, "gunluk", `Camide saf tuttun; gönlün hafifledi.`, "kişisel", false, ilk ? { k: "mh.ev.cami", p: [ilk] } : { k: "mh.ev.cami0" }); }
   else if (mekan === "kahve") { gainSkill(s, "social", 2); push(s, "gunluk", `Kahvehanede lafladın.`, "kişisel", false, ilk ? { k: "mh.ev.kahve", p: [ilk] } : { k: "mh.ev.kahve0" }); }
   else if (mekan === "meydan") { if (p.age < 14) addStatXp(s, "strength", 2); else unEkle(p, "reputation", 1); push(s, "gunluk", `Meydanda vakit geçirdin.`, "kişisel", false, ilk ? { k: "mh.ev.meydan", p: [ilk] } : { k: "mh.ev.meydan0" }); }
-  else { const uzak = LOCATIONS.filter((l) => l !== p.location_name && regionOf(l) === regionOf(p.location_name)); const yer = uzak.length ? rnd(uzak) : rnd(LOCATIONS.filter((l) => l !== p.location_name)); const m = enKitMal(s, yer); gainSkill(s, "trade", 1);
+  else { const uzak = LOCATIONS.filter((l) => l !== p.location_name && regionOf(l) === regionOf(p.location_name)); const yer = uzak.length ? rnd(s, uzak) : rnd(s, LOCATIONS.filter((l) => l !== p.location_name)); const m = enKitMal(s, yer); gainSkill(s, "trade", 1);
     push(s, "gunluk", `Handa yolcularla oturdun. Bir kervancı anlattı: ${yer} çarşısında ${m} kıt.`, "kişisel", false, ilk ? { k: "mh.ev.han", p: [ilk, { pl: yer }, { il: m }] } : { k: "mh.ev.han0", p: [{ pl: yer }, { il: m }] }); }
   return s;
 }
@@ -13221,7 +13224,7 @@ export function teklifSansi(s: GameState, npc: NPC, tur: "kur" | "gorucu" | "flo
   if (c !== top) ks.push({ k: "sans.sinir", v: c - top });
   return { yuzde: c, kalemler: ks };
 }
-const sansTut = (s: GameState, npc: NPC, tur: "kur" | "gorucu" | "flort" | "dedikodu") => Math.random() * 100 < teklifSansi(s, npc, tur).yuzde;
+const sansTut = (s: GameState, npc: NPC, tur: "kur" | "gorucu" | "flort" | "dedikodu") => gameRandom(s) * 100 < teklifSansi(s, npc, tur).yuzde;
 export function courtBonus(s: GameState): number {
   const p = s.player; const n = p.nam || ({} as Nam);
   const trust = ((n.mert || 0) + p.honor * 0.6 + (n.dindar || 0) * 0.4) / 100;
@@ -13434,7 +13437,7 @@ export function visitHamam(prev: GameState): GameState {
   p.money -= cost;
   p.health = Math.min(100, p.health + 3); tehlikeEkle(p, "yara", -1); // F6b: dinlenme
   gainSkill(s, "social", 4);
-  if (chance(0.35)) { unEkle(p, "reputation", 1); push(s, "sohbet", `Hamamda keselendin (−${cost} akçe); kubbenin altında bir fısıltı da yakaladın — çarşıdan önce senin kulağında.`, "kişisel", false, { k: "evj.hamam2", p: [cost] }); }
+  if (chance(s, 0.35)) { unEkle(p, "reputation", 1); push(s, "sohbet", `Hamamda keselendin (−${cost} akçe); kubbenin altında bir fısıltı da yakaladın — çarşıdan önce senin kulağında.`, "kişisel", false, { k: "evj.hamam2", p: [cost] }); }
   else push(s, "gunluk", `Hamama gittin (−${cost} akçe); kese, buhar, iki tas su — beden gevşedi, gönül durulandı.`, "kişisel", false, { k: "evj.hamam", p: [cost] });
   return s;
 }
@@ -13449,7 +13452,7 @@ export function tendPet(prev: GameState): GameState {
   if (!p.cat_bff && p.pet.bond >= 80) {
     p.cat_bff = true;
     push(s, "gunluk", `${p.pet.n} artık kapıdan girilmeden ayak sesini tanıyor; bu evde kimin hane reisi olduğu ona sorulsa cevap belli.`, "kişisel", true, { k: "evj.catBff", p: [p.pet.n] });
-  } else if (chance(0.5)) push(s, "gunluk", `Kucağına aldın; ${p.pet.n} gözlerini kısıp mırladı — gün ne getirirse getirsin, bu ev iyi bir ev.`, "kişisel", false, { k: "evj.catTend", p: [p.pet.n] });
+  } else if (chance(s, 0.5)) push(s, "gunluk", `Kucağına aldın; ${p.pet.n} gözlerini kısıp mırladı — gün ne getirirse getirsin, bu ev iyi bir ev.`, "kişisel", false, { k: "evj.catTend", p: [p.pet.n] });
   else push(s, "gunluk", `Bir yün yumağı yuvarlandı; yarım saat boyunca evin en mühim meselesi o yumaktı. ${p.pet.n} sonunda muzaffer, yumak mağlup.`, "kişisel", false, { k: "evj.catTend2", p: [p.pet.n] });
   return s;
 }
@@ -13463,7 +13466,7 @@ export function tendDog(prev: GameState): GameState {
   if (!p.dog_bff && p.dog.bond >= 80) {
     p.dog_bff = true;
     push(s, "gunluk", `${p.dog.n} için dünyanın merkezi belli: sen. Sen yokken kapıyı, sen varken seni bekliyor — sadakatin böylesi akçeyle alınmaz.`, "kişisel", true, { k: "evj.dogBff", p: [p.dog.n] });
-  } else if (chance(0.5)) push(s, "gunluk", `Boynunu kaşıdın; ${p.dog.n} kuyruğuyla tozu süpürdü, koca gövdesiyle kucağına sığmaya çalıştı.`, "kişisel", false, { k: "evj.dogTend", p: [p.dog.n] });
+  } else if (chance(s, 0.5)) push(s, "gunluk", `Boynunu kaşıdın; ${p.dog.n} kuyruğuyla tozu süpürdü, koca gövdesiyle kucağına sığmaya çalıştı.`, "kişisel", false, { k: "evj.dogTend", p: [p.dog.n] });
   else push(s, "gunluk", `Bir değnek fırlattın; ${p.dog.n} rüzgâr gibi gidip getirdi, bir daha, bir daha. Akşam ikiniz de yorgun, ikiniz de memnundunuz.`, "kişisel", false, { k: "evj.dogTend2", p: [p.dog.n] });
   return s;
 }
@@ -13475,7 +13478,7 @@ export function visitHealer(prev: GameState): GameState {
   const cost = healerCost(s); if (p.money < cost) return s;
   p.healer_turn = s.turn; p.money -= cost;
   p.health = Math.min(100, p.health + 12); tehlikeEkle(p, "yara", -2); // F6b
-  if (p.chronic && chance(p.chronic.k === "eklem" ? 0.25 : 0.4)) {
+  if (p.chronic && chance(s, p.chronic.k === "eklem" ? 0.25 : 0.4)) {
     const curedKind = p.chronic.k; delete p.chronic;
     if (curedKind === "eklem") push(s, "saglik", `Hekimin yakıları işledi: eklemlerdeki sızı çekildi, adımların açıldı (−${cost} akçe).`, "kişisel", true, { k: "evj.eklemCured", p: [cost] });
     else push(s, "saglik", `Hekimin otları nihayet işledi: eski öksürük kesildi, göğsün açıldı (−${cost} akçe).`, "kişisel", true, { k: "evj.chronicCured", p: [cost] });
@@ -13483,7 +13486,7 @@ export function visitHealer(prev: GameState): GameState {
     if (p.chronic.k === "eklem") push(s, "saglik", `Hekime göründün; yakı iyi geldi ama sızı derinde (−${cost} akçe).`, "kişisel", false, { k: "evj.healerEklem", p: [cost] });
     else push(s, "saglik", `Hekime göründün; nefesin açıldı ama eski öksürük yerinde (−${cost} akçe).`, "kişisel", false, { k: "evj.healerChronic", p: [cost] });
   } else {
-    { const hv2 = chance(0.5); push(s, "saglik", hv2 ? `Hekim nabzını dinledi, diline baktı: "Bir şeyin yok, yorgunluk." Yine de üç günlük macun yazdı (−${cost} akçe).` : `Hekime göründün; şuruplar ve dinlenme iyi geldi (−${cost} akçe).`, "kişisel", false, { k: hv2 ? "evj.healerVisit2" : "evj.healerVisit", p: [cost] }); }
+    { const hv2 = chance(s, 0.5); push(s, "saglik", hv2 ? `Hekim nabzını dinledi, diline baktı: "Bir şeyin yok, yorgunluk." Yine de üç günlük macun yazdı (−${cost} akçe).` : `Hekime göründün; şuruplar ve dinlenme iyi geldi (−${cost} akçe).`, "kişisel", false, { k: hv2 ? "evj.healerVisit2" : "evj.healerVisit", p: [cost] }); }
   }
   return s;
 }
@@ -13529,11 +13532,11 @@ export function fundPrestige(prev: GameState, id: string): GameState {
   if (p.prestige_turn === s.turn) return s; // ayda tek hayrat işi — hekim/imaret aynı turda tavana pompalanamaz
   p.prestige_turn = s.turn;
   p.money -= cost; p.legacy = p.legacy || {};
-  if (id === "hekim") { p.health = Math.min(100, p.health + 16); { const hk2 = chance(0.5); push(s, "saglik", hk2 ? `Hekim nabzını defter gibi okudu, üç şişe ve bir perhiz bıraktı; bir haftada belin doğruldu (+16 sağlık).` : `Usta bir hekim tuttun; sağlığın tazelendi (+16 sağlık).`, "kişisel", false, { k: hk2 ? "ev.prestige.hekim2" : "ev.prestige.hekim" }); } }
-  else if (id === "imaret") { unEkle(p, "reputation", 9); unEkle(p, "fame", 3); p.legacy.imaret = true; { const im2 = chance(0.5); push(s, "bagis", im2 ? `İmaretin ilk kazanı şafakta kaynadı; kapıda kuyruk, kuyrukta dua vardı. Aş bitti, bereketi kaldı.` : `Bir imaret açtın; yoksullar adını hayırla anıyor (+itibar).`, "kişisel", true, { k: im2 ? "ev.prestige.imaret2" : "ev.prestige.imaret" }); } }
-  else if (id === "hac") { bumpNam(p, "dindar", 16); bumpNam(p, "comert", 6); unEkle(p, "reputation", 8); unEkle(p, "fame", 4); p.legacy.hac = true; { const hc2 = chance(0.5); push(s, "bagis", hc2 ? `Aylar süren yoldan döndüğünde kapının önü hurma ve zemzem bekleyenlerle doluydu; adının önüne bir hece eklendi: Hacı. O hece, akçeyle alınmayan tek pâyedir.` : `Hacca gidip döndün; artık Hacı diye anılıyorsun, sözün diyarda ağırlık taşıyor (büyük dindar nam + ömür boyu saygınlık).`, "kişisel", true, { k: hc2 ? "ev.prestige.hac2" : "ev.prestige.hac" }); } }
-  else if (id === "vakif") { unEkle(p, "reputation", 12); unEkle(p, "fame", 9); p.legacy.vakif = true; { const vk2 = chance(0.5); push(s, "bagis", vk2 ? `Vakfiye mühürlendi, şartları taşa yazıldı: çeşme akacak, kervan konaklayacak, yetim okuyacak. Sen gittikten sonra da imzan su verecek.` : `Adına bir vakıf kurdun; hayrın nesiller boyu sürecek (+itibar +şöhret).`, "kişisel", true, { k: vk2 ? "ev.prestige.vakif2" : "ev.prestige.vakif" }); } }
-  else if (id === "anit") { unEkle(p, "fame", 16); p.legacy.anit = true; { const an2 = chance(0.5); push(s, "bagis", an2 ? `Ustalar son taşı yerine koyduğunda meydan alkışla doldu; kaidede adın, tarihin ve tek satır: bu diyar gördü, bu taş unutmayacak.` : `Görkemli bir anıt diktirdin; diyar bu eseri asırlarca konuşacak (+şöhret).`, "kişisel", true, { k: an2 ? "ev.prestige.anit2" : "ev.prestige.anit" }); } }
+  if (id === "hekim") { p.health = Math.min(100, p.health + 16); { const hk2 = chance(s, 0.5); push(s, "saglik", hk2 ? `Hekim nabzını defter gibi okudu, üç şişe ve bir perhiz bıraktı; bir haftada belin doğruldu (+16 sağlık).` : `Usta bir hekim tuttun; sağlığın tazelendi (+16 sağlık).`, "kişisel", false, { k: hk2 ? "ev.prestige.hekim2" : "ev.prestige.hekim" }); } }
+  else if (id === "imaret") { unEkle(p, "reputation", 9); unEkle(p, "fame", 3); p.legacy.imaret = true; { const im2 = chance(s, 0.5); push(s, "bagis", im2 ? `İmaretin ilk kazanı şafakta kaynadı; kapıda kuyruk, kuyrukta dua vardı. Aş bitti, bereketi kaldı.` : `Bir imaret açtın; yoksullar adını hayırla anıyor (+itibar).`, "kişisel", true, { k: im2 ? "ev.prestige.imaret2" : "ev.prestige.imaret" }); } }
+  else if (id === "hac") { bumpNam(p, "dindar", 16); bumpNam(p, "comert", 6); unEkle(p, "reputation", 8); unEkle(p, "fame", 4); p.legacy.hac = true; { const hc2 = chance(s, 0.5); push(s, "bagis", hc2 ? `Aylar süren yoldan döndüğünde kapının önü hurma ve zemzem bekleyenlerle doluydu; adının önüne bir hece eklendi: Hacı. O hece, akçeyle alınmayan tek pâyedir.` : `Hacca gidip döndün; artık Hacı diye anılıyorsun, sözün diyarda ağırlık taşıyor (büyük dindar nam + ömür boyu saygınlık).`, "kişisel", true, { k: hc2 ? "ev.prestige.hac2" : "ev.prestige.hac" }); } }
+  else if (id === "vakif") { unEkle(p, "reputation", 12); unEkle(p, "fame", 9); p.legacy.vakif = true; { const vk2 = chance(s, 0.5); push(s, "bagis", vk2 ? `Vakfiye mühürlendi, şartları taşa yazıldı: çeşme akacak, kervan konaklayacak, yetim okuyacak. Sen gittikten sonra da imzan su verecek.` : `Adına bir vakıf kurdun; hayrın nesiller boyu sürecek (+itibar +şöhret).`, "kişisel", true, { k: vk2 ? "ev.prestige.vakif2" : "ev.prestige.vakif" }); } }
+  else if (id === "anit") { unEkle(p, "fame", 16); p.legacy.anit = true; { const an2 = chance(s, 0.5); push(s, "bagis", an2 ? `Ustalar son taşı yerine koyduğunda meydan alkışla doldu; kaidede adın, tarihin ve tek satır: bu diyar gördü, bu taş unutmayacak.` : `Görkemli bir anıt diktirdin; diyar bu eseri asırlarca konuşacak (+şöhret).`, "kişisel", true, { k: an2 ? "ev.prestige.anit2" : "ev.prestige.anit" }); } }
   return s;
 }
 
@@ -14168,13 +14171,13 @@ export function serveCourt(prev: GameState): GameState {
   if (!canServeCourt(s)) return s;
   p.court_action_turn = s.turn; p.hunger = Math.max(0, p.hunger - 6);
   const skill = (effEtki(p, "intelligence") + effEtki(p, "charisma")) / 2;
-  const ok = Math.random() < 0.45 + skill * 0.05 + meslekYoluZarKalemi(p, "divan_zar").reduce((a, k) => a + k.deger, 0) * 0.08; // F4: kâtip dilekçe/fermanda usta
+  const ok = gameRandom(s) < 0.45 + skill * 0.05 + meslekYoluZarKalemi(p, "divan_zar").reduce((a, k) => a + k.deger, 0) * 0.08; // F4: kâtip dilekçe/fermanda usta
   const rank = p.courtRank ?? 0;
   if (ok) {
     // Üstün hizmet (büyük başarı): zekâ+karizma ve divan rütbesi yükseldikçe ihtimal artar (%5 → %30).
     // Hükümdarın bizzat iltifatı: çift ikramiye, ekstra teveccüh/hizmet puanı ve şöhret → Vezir'e daha hızlı.
-    const crit = Math.random() < Math.min(0.30, 0.05 + skill * 0.025 + rank * 0.03);
-    p.courtXp = (p.courtXp ?? 0) + 6 + Math.floor(Math.random() * 3);
+    const crit = gameRandom(s) < Math.min(0.30, 0.05 + skill * 0.025 + rank * 0.03);
+    p.courtXp = (p.courtXp ?? 0) + 6 + Math.floor(gameRandom(s) * 3);
     p.courtFavor = Math.min(100, (p.courtFavor ?? 55) + 4);
     let bonus = Math.round((8 + rank * 4) * inflationFactor(s));
     gainSkill(s, "social", 8); addStatXp(s, "intelligence", 4);
@@ -14215,15 +14218,15 @@ function courtTick(s: GameState) {
   const target = 45 + (p.reputation - 50) * 0.25 + p.honor * 0.1 - p.fear * 0.05;
   fav = clamp100(fav + (target - fav) * 0.1 - 0.8); // hafif aşınma → ihmal edilirse düşer
   p.courtFavor = Math.round(fav);
-  if (Math.random() < 0.08) { // saray entrikası / olayları
-    const ev = COURT_EVENTS[Math.floor(Math.random() * COURT_EVENTS.length)];
+  if (gameRandom(s) < 0.08) { // saray entrikası / olayları
+    const ev = COURT_EVENTS[Math.floor(gameRandom(s) * COURT_EVENTS.length)];
     if (ev === "sultanLutuf") { p.courtFavor = clamp100((p.courtFavor ?? 55) + 5); const g = Math.round(10 * inflationFactor(s)); p.money += g; push(s, "saray", `Hükümdar bir lütufta bulundu; kesene ${g} akçe ve gönlüne sıcaklık düştü.`, "kişisel", false, { k: "court.ev.sultanLutuf", p: [g] }); }
     else if (ev === "rakip") { if (effStat(p, "charisma") >= 6 || fav > 55) { p.courtFavor = clamp100((p.courtFavor ?? 55) + 3); push(s, "saray", `Bir rakip saraylı kuyunu kazmak istedi; diliyle alt ettin, itibarın arttı.`, "kişisel", false, { k: "court.ev.rakipFoil" }); } else { p.courtFavor = clamp100((p.courtFavor ?? 55) - 7); push(s, "saray", `Bir rakip saraylı seni hükümdara çekiştirdi; itibarın sarsıldı.`, "kişisel", true, { k: "court.ev.rakipHit" }); } }
-    else if (ev === "sinav") { if (Math.random() < 0.4 + effEtki(p, "intelligence") * 0.05) { p.courtFavor = clamp100((p.courtFavor ?? 55) + 6); p.courtXp = (p.courtXp ?? 0) + 6; push(s, "saray", `Hükümdar bir mesele danıştı; isabetli görüşünle takdir topladın.`, "kişisel", false, { k: "court.ev.sinavWin" }); } else { p.courtFavor = clamp100((p.courtFavor ?? 55) - 4); push(s, "saray", `Hükümdarın danıştığı meselede şaşaladın; biraz gözden düştün.`, "kişisel", false, { k: "court.ev.sinavLose" }); } }
+    else if (ev === "sinav") { if (gameRandom(s) < 0.4 + effEtki(p, "intelligence") * 0.05) { p.courtFavor = clamp100((p.courtFavor ?? 55) + 6); p.courtXp = (p.courtXp ?? 0) + 6; push(s, "saray", `Hükümdar bir mesele danıştı; isabetli görüşünle takdir topladın.`, "kişisel", false, { k: "court.ev.sinavWin" }); } else { p.courtFavor = clamp100((p.courtFavor ?? 55) - 4); push(s, "saray", `Hükümdarın danıştığı meselede şaşaladın; biraz gözden düştün.`, "kişisel", false, { k: "court.ev.sinavLose" }); } }
     else { p.courtFavor = clamp100((p.courtFavor ?? 55) - 3); push(s, "saray", `Sarayda hakkında bir dedikodu dolaştı; gölgesi itibarına düştü.`, "kişisel", false, { k: "court.ev.dedikodu" }); }
     checkCourtPromotion(s);
   }
-  if ((p.courtFavor ?? 55) < 10 && Math.random() < 0.12) { // itibar dibe vurdu → azil
+  if ((p.courtFavor ?? 55) < 10 && gameRandom(s) < 0.12) { // itibar dibe vurdu → azil
     const lostRank = courtRankId(p);
     p.courtRank = undefined; p.courtXp = undefined; p.courtFavor = undefined; p.court_action_turn = undefined;
     p.reputation = Math.max(-100, p.reputation - 5);
@@ -14345,11 +14348,11 @@ export function slotOfKind(kind: string): EquipSlot | null { return EQUIP_KINDS.
 const QUALITY_GOODS = new Set(["bicak", "hancer", "kilic", "celik_kilic", "yatagan", "savas_balta", "gurz", "mizrak", "yay", "kalkan", "buyuk_kalkan", "deri_zirh", "pamuk_zirh", "zincir_zirh", "plaka_zirh", "demir_migfer", "tolga", "iksir"]);
 const Q_ORDER: QualityTier[] = ["usta_isi", "iyi", "siradan", "kusurlu"];
 // Zanaat becerisine göre üretilen kalite kademesini çek.
-function rollCraftQuality(skill: number): QualityTier {
+function rollCraftQuality(s: GameState, skill: number): QualityTier {
   const usta = Math.min(0.35, 0.02 + skill * 0.03);
   const iyi = Math.min(0.40, 0.10 + skill * 0.03);
   const kusurlu = Math.max(0.03, 0.20 - skill * 0.02);
-  const r = Math.random();
+  const r = gameRandom(s);
   if (r < usta) return "usta_isi";
   if (r < usta + iyi) return "iyi";
   if (r > 1 - kusurlu) return "kusurlu";
@@ -14393,7 +14396,7 @@ export function craft(prev: GameState, id: string): GameState {
   let qTier: QualityTier | "" = "";
   if (QUALITY_GOODS.has(r.out)) {
     for (let k = 0; k < r.outQty; k++) {
-      const tier = rollCraftQuality(becEtki(p, "crafting") + (hasPerk(p, "basyapit") ? 4 : 0) + (ITEMS[r.out] && ["silah", "zirh", "kalkan", "baslik"].includes(ITEMS[r.out].kind) ? MESLEK_YOLLARI.demirci.oran * meslekYoluEtkiVar(p, "silah_kalite") : 0)); // K3 Başyapıt: kalite zarında +4 · F4: demircinin silah/zırhı
+      const tier = rollCraftQuality(s, becEtki(p, "crafting") + (hasPerk(p, "basyapit") ? 4 : 0) + (ITEMS[r.out] && ["silah", "zirh", "kalkan", "baslik"].includes(ITEMS[r.out].kind) ? MESLEK_YOLLARI.demirci.oran * meslekYoluEtkiVar(p, "silah_kalite") : 0)); // K3 Başyapıt: kalite zarında +4 · F4: demircinin silah/zırhı
       addQuality(p, r.out, tier);
       if (k === 0 && tier !== "siradan") { qNote = ` — ${QUALITY_LABEL[tier]} işçilik!`; qTier = tier; }
     }

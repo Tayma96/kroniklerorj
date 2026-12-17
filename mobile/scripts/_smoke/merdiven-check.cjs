@@ -1,4 +1,5 @@
 // Meslek merdiveni bekçisi (ahilik): her kademe 30 ay hizmet + peştamal sınavı; para kademe atlatmaz; kalan 6 ay sonra
+globalThis.__kronikTestZar=()=>Math.random(); // Ö5: motor zarı tohumlu; bu denetim Math.random taslaklarıyla dal seçer
 // yeniden çağrılır; zirve bonusu (şöhret +6, şeref +4, 60×enflasyon akçe) yalnız son kademeye İLK varışta ve meslek
 // başına bir kez düşer. Eski kayıtlar migrate()'te rütbelerini korur (zirve zirvede kalır, kimse sınavsız atlamaz).
 // Kullanım: node scripts/_smoke/merdiven-check.cjs
