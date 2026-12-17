@@ -511,6 +511,8 @@ export interface Env {
   ISTEMCI_EN_AZ?: string;
   /** [vars] "1": profil kurulurken koşul onayı zorunlu (yaş sorulmaz). */
   ONAY_ZORUNLU?: string;
+  /** Web /hesap-sil sayfasının Google Identity Services istemci kimliği (Web application; virgülle birden çok). Boşsa Google bölümü yok. */
+  HESAP_SIL_GOOGLE_CLIENT_ID?: string;
   /** [vars] Gizlilik/koşul sayfalarındaki iletişim e-postası (yoksa yer tutucu kalır). */
   ILETISIM_EPOSTA?: string;
 }

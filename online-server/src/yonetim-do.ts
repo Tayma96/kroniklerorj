@@ -14,7 +14,7 @@ import { kurucuListesi } from "./yonetim/yetki.ts";
 import { masaAtmaKaydet } from "./han/y1-kayit.ts";
 import { etkinlikCalisma } from "./etkinlik/yonetim.ts";
 import { dunyaSurumu } from "./dunya-surumu.ts";
-import { kimliksizlestir, SILME_ISTEK_IP_GUNLUK } from "./yonetim/hesap-silme.ts";
+import { kimliksizlestir, silmeIpIzni } from "./yonetim/hesap-silme.ts";
 import { islerSurdur, SILME_TARAMA_ONEK } from "./hesap/silme-tarama.ts";
 
 /** [PARAMETRE] Yönetici (e-posta) başına dakikadaki istek sınırı. */
@@ -87,8 +87,6 @@ export class YonetimDO {
   #yetkisiz: HizDurumu | undefined;
   readonly #anahtar = anahtarSayaciYeni();
   readonly #depolama: DurableObjectStorage;
-  /** Web silme isteği: IP başına günlük sayaç (bellekte; tek örnek olduğu için DO tabanlı kovadır). */
-  readonly #silmeIp = new Map<string, { g: number; n: number }>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     this.#depolama = ctx.storage;
@@ -126,6 +124,10 @@ export class YonetimDO {
       if (!hizTablosuSay(this.#hiz, ileti.yonetici.eposta, simdi)) return jsonYanit(hata("hiz_siniri"));
     }
     const env = this.#env;
+    const depolama = this.#depolama;
+    const liste = depolama.list
+      ? <T,>(onek: string, sinir: number, sonra?: string) => depolama.list!<T>({ prefix: onek, limit: sinir, ...(sonra ? { startAfter: sonra } : {}) })
+      : undefined;
     const baglam: YonetimBaglami = {
       depo: this.#depo,
       simdi,
@@ -185,15 +187,7 @@ export class YonetimDO {
         liste: async <T,>(onek: string, sinir: number, sonra?: string) =>
           this.#depolama.list!<T>({ prefix: onek, limit: sinir, ...(sonra ? { startAfter: sonra } : {}) }),
       } : {}),
-      silmeIpIzni: (ip) => {
-        const g = Math.floor(simdi / 86_400_000);
-        if (this.#silmeIp.size > HIZ_TABLOSU_EN_COK) for (const [k, d] of this.#silmeIp) if (d.g < g) this.#silmeIp.delete(k);
-        const d = this.#silmeIp.get(ip);
-        const n = d && d.g === g ? d.n : 0;
-        if (n >= SILME_ISTEK_IP_GUNLUK) return false;
-        this.#silmeIp.set(ip, { g, n: n + 1 });
-        return true;
-      },
+      silmeIpIzni: (ip) => silmeIpIzni(this.#depo, liste, ip, simdi),
       taramaBirak: async (is) => {
         await this.#depo.koy({ [SILME_TARAMA_ONEK + is.anon]: is });
         await this.#depolama.setAlarm(Date.now());

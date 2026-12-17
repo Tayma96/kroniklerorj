@@ -1,6 +1,8 @@
 // Hesap silme: yönetim tarafı (Play "hesap silme" şartı; docs/yayin/denetim-online.md ENGEL 1).
 //   - Web silme isteği (`POST /hesap-sil/istek`, girişsiz): oyuncu numarası ve/veya e-posta ile kuyruğa girer. IP başına
-//     günlük ve genel günlük sınır vardır. Numara tek başına sahipliği kanıtlamaz: yönetici doğrular (gerekirse yazışır).
+//     günlük ve genel günlük sınır vardır (ikisi de depoda). Numara tek başına sahipliği kanıtlamaz: e-postasız istek
+//     `dogrulanamaz` işaretlenir, panel yöneticiyi uyarır. Sahipliği kanıtlanabilen yol Google ile web silmedir
+//     (src/index.ts webGoogleGiris; kuyruğa girmez, doğrudan silinir).
 //   - Yönetici ucu `GET /yonetim/silme-istekleri`, `POST /yonetim/hesap-sil {istekNo, gerekce, istek?, numara?, reddet?}`:
 //     silme HesapDO'da yürür (`hesapSilYonetim`). Kapanan isteğin e-posta ve açıklaması silinir (veri en aza indirme).
 //   - Kimliksizleştirme (`hesapSilindi`, sayfalı + alarmla devam): YonetimDO'daki her kayıtta (işlem kaydı, şikâyet, yaptırım) silinen hesabın
@@ -39,6 +41,8 @@ export interface SilmeIstegi {
   eposta?: string;
   aciklama?: string;
   dil?: string;
+  /** Yalnız oyuncu numarasıyla geldi (iletişim yok): sahiplik doğrulanamaz; panel uyarır. */
+  dogrulanamaz?: true;
   durum: SilmeDurumu;
   karar?: { zaman: number; kim: string };
 }
@@ -82,9 +86,38 @@ export async function silmeIstegiEkle(b: YonetimBaglami, ipIzni: () => boolean |
   const bekleyen = (await b.depo.al<number[]>(BEKLEYEN)) ?? [];
   if (bekleyen.length >= SILME_BEKLEYEN_EN_COK) return hata("kuyruk_dolu");
   const id = ((await b.depo.al<number>(SAYAC)) ?? 0) + 1;
-  const istek: SilmeIstegi = { id, zaman: b.simdi, durum: "bekliyor", ...g.deger };
+  const istek: SilmeIstegi = { id, zaman: b.simdi, durum: "bekliyor", ...g.deger, ...(g.deger.eposta ? {} : { dogrulanamaz: true as const }) };
   await b.depo.koy({ [SAYAC]: id, [ISTEK + hane(id)]: istek, [BEKLEYEN]: [...bekleyen, id], [GUN]: { gun, n: n + 1 } });
   return basarili({ id });
+}
+
+const IP_KOVA = "silmeIp:"; // + IP özeti → {g, n}
+const IP_KOVA_GUN = "silmeIpGun";
+
+/**
+ * Web silme isteği IP kovası (depoda; DO uykudan uyanınca sıfırlanmaz). IP ham saklanmaz: SHA-256 özetinin ilk 16
+ * baytı. Gün değişince önceki günün kovaları sayfa sayfa silinir.
+ */
+export async function silmeIpIzni(depo: YonetimBaglami["depo"], liste: DepoListeleyici | undefined, ip: string, simdi: number): Promise<boolean> {
+  const g = Math.floor(simdi / 86_400_000);
+  const son = (await depo.al<number>(IP_KOVA_GUN)) ?? g;
+  if (son < g && liste) {
+    for (let i = 0; i < 8; i++) {
+      const sayfa = await liste<unknown>(IP_KOVA, 128);
+      if (sayfa.size) await depo.sil([...sayfa.keys()]);
+      if (sayfa.size < 128) break;
+    }
+  }
+  const ozet = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("silme-ip:" + ip)));
+  const a = IP_KOVA + [...ozet.slice(0, 16)].map((x) => x.toString(16).padStart(2, "0")).join("");
+  const d = await depo.al<{ g: number; n: number }>(a);
+  const n = d && d.g === g ? d.n : 0;
+  if (n >= SILME_ISTEK_IP_GUNLUK) {
+    if (son !== g) await depo.koy({ [IP_KOVA_GUN]: g });
+    return false;
+  }
+  await depo.koy({ [a]: { g, n: n + 1 }, [IP_KOVA_GUN]: g });
+  return true;
 }
 
 /** GET /yonetim/silme-istekleri: bekleyenler (eskiden yeniye) ve son kapananlar. */
@@ -134,7 +167,7 @@ export async function hesapSilUygula(
   const kapat = async (durum: SilmeDurumu): Promise<Record<string, unknown>> => {
     if (!istek) return {};
     const bekleyen = (await o.b.depo.al<number[]>(BEKLEYEN)) ?? [];
-    const kapanan: SilmeIstegi = { id: istek.id, zaman: istek.zaman, ...(istek.numara ? { numara: istek.numara } : {}), ...(istek.dil ? { dil: istek.dil } : {}), durum, karar: { zaman: o.b.simdi, kim: o.y.eposta } };
+    const kapanan: SilmeIstegi = { id: istek.id, zaman: istek.zaman, ...(istek.numara ? { numara: istek.numara } : {}), ...(istek.dil ? { dil: istek.dil } : {}), ...(istek.dogrulanamaz ? { dogrulanamaz: true as const } : {}), durum, karar: { zaman: o.b.simdi, kim: o.y.eposta } };
     return { [ISTEK + hane(istek.id)]: kapanan, [BEKLEYEN]: bekleyen.filter((x) => x !== istek.id) };
   };
 

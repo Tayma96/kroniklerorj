@@ -72,6 +72,7 @@ interface URLSearchParams {
 interface URL {
   readonly pathname: string;
   readonly hostname: string;
+  readonly origin: string;
   readonly searchParams: URLSearchParams;
 }
 declare var URL: { prototype: URL; new (url: string, base?: string): URL };

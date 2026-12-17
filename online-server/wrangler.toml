@@ -98,5 +98,9 @@ ISTEMCI_EN_AZ = "0"
 ONAY_ZORUNLU = "0"
 # Gizlilik/koşul sayfalarındaki iletişim e-postası (Berkay doldurur; boşken yer tutucu görünür).
 ILETISIM_EPOSTA = ""
+# Web hesap silme (/hesap-sil) için Google ile giriş: Google Cloud'daki "Web application" istemci kimliği (gizli değil).
+# Bu istemcide "Authorized JavaScript origins" olarak Worker adresi tanımlı olmalı. Boşken sayfada yalnız istek formu
+# görünür (oyuncu numarasıyla gelen istek panelde "sahiplik doğrulanamaz" işaretlidir).
+HESAP_SIL_GOOGLE_CLIENT_ID = ""
 # YONETIM_KURUCU_ANAHTARI (en az 32 karakter) burada DEĞİL: `wrangler secret put YONETIM_KURUCU_ANAHTARI` ile sır olarak
 # konur. Tanımlıysa panelde "Kurucu anahtarı" ile kurucu girişi açıktır; tanımsızsa bu yol kapalıdır.

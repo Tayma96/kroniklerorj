@@ -63,7 +63,8 @@
 //   GET  /v1/hesap/veri                  → kendi verinin JSON dökümü (dakikada bir)
 //   POST /v1/onay {onay: KOSULLAR_SURUMU, dogumYili?, istekNo} → {onay} (src/hesap/onay.ts)
 //   Her /v1 isteği: `x-istemci-surum` (ya da WebSocket'te ?surum=) ISTEMCI_EN_AZ altındaysa 426 guncelleme_gerekli
-//   GET /gizlilik, /kosullar, /hesap-sil; POST /hesap-sil/istek → girişsiz web sayfaları (src/web/sayfa.ts)
+//   GET /gizlilik, /kosullar, /hesap-sil; POST /hesap-sil/istek, /hesap-sil/google, /hesap-sil/google/onay → girişsiz
+//   web sayfaları (src/web/sayfa.ts); Google ile doğrulanan hesap onay adımından sonra doğrudan silinir.
 //   GET  /v1/han?dil=&han=               → seçili han (yoksa 1.) ve masaları + hanlar[] kartları (Faz 10; 4.9 çoklu han)
 //        4.9: han seçen uçlar `?han=N` (GET, baglan, ses) ya da gövdede `han` (POST); yoksa 1. han (eski istemci).
 //   GET  /v1/han/masa/:no/baglan         → WebSocket yükseltmesi (Upgrade: websocket + oturum); iletiler src/han/tipler.ts
@@ -165,7 +166,8 @@ import { masayaYukselt } from "./han/ic.ts";
 import type { MasaBileti, SesAlt } from "./han/tipler.ts";
 import { realtimeAyari } from "./han/realtime.ts";
 
-import { formOku, govdeDili, gizlilikSayfasi, hesapSilSayfasi, kosullarSayfasi, webDili } from "./web/sayfa.ts";
+import { formOku, GOOGLE_FORM_EN_BUYUK, govdeDili, gizlilikSayfasi, hesapSilSayfasi, kosullarSayfasi, silOnaySayfasi, silSonucSayfasi, webDili, type WebDil } from "./web/sayfa.ts";
+import { SILME_ONAY_METNI } from "./hesap/silme.ts";
 export { DunyaDO } from "./dunya-do.ts";
 export { IsletmeDO } from "./isletme-do.ts";
 export { HesapDO } from "./hesap-do.ts";
@@ -771,7 +773,11 @@ async function yonlendir(istek: Request, env: Env): Promise<Response> {
     case "/kosullar":
       return yontem === "GET" ? kosullarSayfasi(env.ILETISIM_EPOSTA) : hataYaniti("yontem_yok");
     case "/hesap-sil":
-      return yontem === "GET" ? hesapSilSayfasi(webDili(url, istek)) : hataYaniti("yontem_yok");
+      return yontem === "GET" ? hesapSilSayfasi(webDili(url, istek), undefined, 200, webGoogle(env, url)) : hataYaniti("yontem_yok");
+    case "/hesap-sil/google":
+      return yontem === "POST" ? webGoogleGiris(istek, env, url) : hataYaniti("yontem_yok");
+    case "/hesap-sil/google/onay":
+      return yontem === "POST" ? webGoogleSil(istek, env) : hataYaniti("yontem_yok");
     case "/hesap-sil/istek":
       return yontem === "POST" ? webSilmeIstegi(istek, env) : hataYaniti("yontem_yok");
     case "/v1/duyurular":
@@ -976,6 +982,78 @@ export function hataKaydi(e: unknown, istek: Request): { ad: string; mesaj: stri
   const ad = e instanceof Error ? e.name : typeof e;
   const mesaj = (e instanceof Error ? e.message : String(e)).slice(0, 300);
   return { ad, mesaj, yontem: istek.method, yol };
+}
+
+/** [PARAMETRE] Web Google silme bileti ömrü (ms). Bilet yalnız /hesap-sil/google/onay kabul eder. */
+export const WEB_SIL_BILET_MS = 10 * 60_000;
+/** Bilet hesap kimliğinin öneki: oyuncu API'sinde (Bearer) geçersizdir (DO kimliği bu önekle çözülmez). */
+const WEB_SIL_ONEK = "websil:";
+
+/** /hesap-sil sayfasındaki GIS bölümü: `HESAP_SIL_GOOGLE_CLIENT_ID` tanımlıysa. */
+function webGoogle(env: Env, url: URL): { istemci: string; giris: string } | undefined {
+  const istemci = istemciKimlikleri(env.HESAP_SIL_GOOGLE_CLIENT_ID)[0];
+  return istemci ? { istemci, giris: `${url.origin}/hesap-sil/google` } : undefined;
+}
+
+function cerezAl(istek: Request, ad: string): string | undefined {
+  for (const p of (istek.headers.get("cookie") ?? "").split(";")) {
+    const i = p.indexOf("=");
+    if (i > 0 && p.slice(0, i).trim() === ad) return p.slice(i + 1).trim();
+  }
+  return undefined;
+}
+
+/**
+ * POST /hesap-sil/google (GIS login_uri): `credential` (Google kimlik belirteci) + `g_csrf_token` (çerez ile gövde
+ * eşleşmeli; GIS çift gönderim). Belirteç sunucuda doğrulanır (src/google.ts); hesap bulunursa onay sayfası ve kısa
+ * ömürlü silme bileti döner. Silme bu adımda yapılmaz.
+ */
+async function webGoogleGiris(istek: Request, env: Env, url: URL): Promise<Response> {
+  const govde = await formOku(istek, ["credential", "g_csrf_token", "dil"], GOOGLE_FORM_EN_BUYUK);
+  const dil = govdeDili(govde?.dil, istek);
+  const kimlikler = istemciKimlikleri(env.HESAP_SIL_GOOGLE_CLIENT_ID);
+  const anahtar = oyuncuAnahtari(env);
+  if (!kimlikler.length || !anahtar || !webGoogle(env, url)) return silSonucSayfasi(dil, "googleHata", 503);
+  const csrf = typeof govde?.g_csrf_token === "string" ? govde.g_csrf_token : "";
+  const cerez = cerezAl(istek, "g_csrf_token") ?? "";
+  const enc = new TextEncoder();
+  if (!csrf || !cerez || !sabitSurecliEsit(enc.encode(csrf), enc.encode(cerez))) return silSonucSayfasi(dil, "googleHata", 400);
+  const belirtec = typeof govde?.credential === "string" ? govde.credential : "";
+  if (!belirtec || belirtec.length > 8192) return silSonucSayfasi(dil, "googleHata", 400);
+  let kimlik;
+  try {
+    kimlik = await google.dogrula(belirtec, kimlikler);
+  } catch (e) {
+    if (e instanceof GoogleHatasi) return silSonucSayfasi(dil, "googleHata", 400);
+    throw e;
+  }
+  const hesapId = hesapKimligi(env, kimlik.sub);
+  const ozet = await hesapCagir<{ olusturma: number }>(env, hesapId, { islem: "yonetimOzet", hesapId });
+  if (!ozet.ok) return silSonucSayfasi(dil, "hesapYok", 404);
+  const profil = await hesapCagir<{ ad?: string }>(env, hesapId, { islem: "profil", hesapId }).catch(() => null);
+  const ad = profil?.ok && typeof profil.deger.ad === "string" ? profil.deger.ad : "—";
+  const bilet = await oturumOlustur(WEB_SIL_ONEK + hesapId, anahtar, Date.now(), WEB_SIL_BILET_MS);
+  return silOnaySayfasi(dil, ad, bilet);
+}
+
+/** POST /hesap-sil/google/onay {bilet, onay=1}: bilet doğrulanır, HesapDO'da uygulama içi silmeyle aynı akış yürür. */
+async function webGoogleSil(istek: Request, env: Env): Promise<Response> {
+  const govde = await formOku(istek, ["bilet", "onay", "dil"]);
+  const dil: WebDil = govdeDili(govde?.dil, istek);
+  const anahtar = oyuncuAnahtari(env);
+  if (!anahtar) return silSonucSayfasi(dil, "googleHata", 503);
+  const bilet = typeof govde?.bilet === "string" ? govde.bilet : "";
+  const d = bilet ? await oturumDogrula(bilet, anahtar, Date.now()) : ({ ok: false, hata: "oturum_gecersiz" } as const);
+  if (!d.ok) return silSonucSayfasi(dil, d.hata === "oturum_suresi_doldu" ? "biletDoldu" : "googleHata", 400);
+  if (!d.hesapId.startsWith(WEB_SIL_ONEK)) return silSonucSayfasi(dil, "googleHata", 400);
+  const hesapId = d.hesapId.slice(WEB_SIL_ONEK.length);
+  if (govde?.onay !== "1") return silOnaySayfasi(dil, "—", bilet, true);
+  // istekNo biletten türer: aynı biletle tekrar gönderilen form aynı silme sonucunu alır.
+  const iz = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(bilet)));
+  const istekNo = "websil-" + [...iz.slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const r = await hesapCagir<{ silindi: true }>(env, hesapId, { islem: "hesapSil", hesapId, govde: { onay: SILME_ONAY_METNI, istekNo } });
+  if (r.ok) return silSonucSayfasi(dil, "silindi");
+  return r.hata === "hesap_yok" ? silSonucSayfasi(dil, "hesapYok", 404) : silSonucSayfasi(dil, "hata", 500);
 }
 
 /** POST /hesap-sil/istek: girişsiz silme isteği → YonetimDO kuyruğu; yanıt aynı sayfa + durum notu. */

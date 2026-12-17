@@ -373,3 +373,77 @@ test("silme taraması sayfalı: yönetim ve levha işi alarmla sürer, sonunda k
   assert.ok(!metin.includes(SILME_TARAMA_ONEK), "iş kaydı kaldı");
   assert.equal((dun.depolama.veri.get("levha:deneme:h3") as { l: unknown[] }).l.length, 1, "öteki satır korunur");
 }));
+
+test("web silme Google ile: GIS sayfası, CSRF, bilet yalnız onay ucunda, onaysız silinmez, onayla hemen silinir", () => ile(async (env, anahtar) => {
+  const c = istemci(env);
+  const a = await oyuncu(env, anahtar, "300000000000000000071", "Yasemin");
+  assert.equal(a.p.durum, 200);
+  const sayfa = await c("GET", "/hesap-sil?dil=tr");
+  assert.ok(sayfa.metin.includes('id="g_id_onload"') && sayfa.metin.includes(`data-client_id="${ISTEMCI}"`));
+  assert.ok(sayfa.metin.includes('data-login_uri="https://k.test/hesap-sil/google"'));
+  const csp = (await isleyici.fetch(new Request("https://k.test/hesap-sil"), env)).headers.get("content-security-policy") ?? "";
+  assert.ok(csp.includes("script-src https://accounts.google.com/gsi/client") && csp.includes("frame-src https://accounts.google.com/gsi/"), csp);
+  assert.ok(!csp.includes("'unsafe-eval'") && !csp.includes("script-src 'self'"));
+  // Gizlilik sayfasında GIS yok (sıkı CSP).
+  assert.ok(!((await isleyici.fetch(new Request("https://k.test/gizlilik"), env)).headers.get("content-security-policy") ?? "").includes("accounts.google.com"));
+
+  const gonder = (yol: string, govde: string, cerez?: string) =>
+    c("POST", yol, { ham: govde, baslik: { "content-type": "application/x-www-form-urlencoded", ...(cerez ? { cookie: cerez } : {}) } });
+  const kimlik = await jwtImzala(anahtar, googleYuku(Date.now(), { sub: "300000000000000000071" }));
+  // CSRF: çerez yok ya da uyuşmuyor → 400, bilet yok.
+  assert.equal((await gonder("/hesap-sil/google", `credential=${kimlik}&g_csrf_token=abc`)).durum, 400);
+  assert.equal((await gonder("/hesap-sil/google", `credential=${kimlik}&g_csrf_token=abc`, "g_csrf_token=xyz")).durum, 400);
+  // Sahte belirteç → 400.
+  assert.equal((await gonder("/hesap-sil/google", `credential=a.b.c&g_csrf_token=abc`, "g_csrf_token=abc")).durum, 400);
+  // Hesabı olmayan Google hesabı → 404.
+  const yabanci = await jwtImzala(anahtar, googleYuku(Date.now(), { sub: "300000000000000009999" }));
+  assert.equal((await gonder("/hesap-sil/google", `credential=${yabanci}&g_csrf_token=abc`, "g_csrf_token=abc")).durum, 404);
+
+  const onay = await gonder("/hesap-sil/google", `credential=${kimlik}&g_csrf_token=abc&dil=tr`, "x=1; g_csrf_token=abc");
+  assert.equal(onay.durum, 200, onay.metin.slice(0, 300));
+  assert.ok(onay.metin.includes("Yasemin"), "onay sayfası hesabı adıyla gösterir");
+  const bilet = /name="bilet" value="([^"]+)"/.exec(onay.metin)?.[1];
+  assert.ok(bilet);
+  // Bilet oyuncu API'sinde geçmez.
+  assert.equal((await c("GET", "/v1/profil", { oturum: bilet })).durum, 401);
+  // Onay kutusu olmadan silinmez.
+  assert.equal((await gonder("/hesap-sil/google/onay", `bilet=${bilet}&dil=tr`)).durum, 400);
+  assert.equal((await c("GET", "/v1/profil", { oturum: a.oturum })).durum, 200);
+  // Bozuk bilet → 400.
+  assert.equal((await gonder("/hesap-sil/google/onay", `bilet=${bilet}x&onay=1`)).durum, 400);
+  const sil = await gonder("/hesap-sil/google/onay", `bilet=${bilet}&onay=1&dil=tr`);
+  assert.equal(sil.durum, 200, sil.metin.slice(0, 300));
+  assert.ok(sil.metin.includes("Hesabın silindi"));
+  // Aynı form tekrar gönderilirse aynı sonuç (istekNo biletten).
+  assert.equal((await gonder("/hesap-sil/google/onay", `bilet=${bilet}&onay=1&dil=tr`)).durum, 200);
+  assert.equal((await c("GET", "/v1/profil", { oturum: a.oturum })).durum, 401);
+  const metin = depoMetni(env);
+  assert.ok(!metin.includes("Yasemin") && !metin.includes("300000000000000000071"));
+}, { HESAP_SIL_GOOGLE_CLIENT_ID: ISTEMCI }));
+
+test("web silme isteği: Google kimliği yokken GIS yok; numara-yalnız istek 'doğrulanamaz'; IP kovası depoda kalıcı; gövde sınırı", () => ile(async (env) => {
+  const c = istemci(env);
+  const sayfa = await c("GET", "/hesap-sil");
+  assert.ok(!sayfa.metin.includes("g_id_onload"));
+  assert.equal((await c("POST", "/hesap-sil/google", { ham: "credential=x", baslik: { "content-type": "application/x-www-form-urlencoded" } })).durum, 503);
+  const form = (ip: string, govde: string, b: Record<string, string> = {}) => c("POST", "/hesap-sil/istek", { ham: govde, baslik: { "content-type": "application/x-www-form-urlencoded", "cf-connecting-ip": ip, ...b } });
+  assert.equal((await form("198.51.100.20", "numara=12345678")).durum, 200);
+  assert.equal((await form("198.51.100.20", "numara=12345679&eposta=a%40b.co")).durum, 200);
+  // DO uykudan uyandı (yeni örnek, aynı depo): IP kovası sıfırlanmaz.
+  const ns = env.YONETIM as unknown as { ornekler: Map<string, { ornek: unknown }> };
+  for (const k of ns.ornekler.values()) k.ornek = new YonetimDO({ storage: (k as unknown as { depolama: DurableObjectStorage }).depolama } as DurableObjectState, env);
+  assert.equal((await form("198.51.100.20", "numara=12345680")).durum, 200);
+  assert.equal((await form("198.51.100.20", "numara=12345681")).durum, 429, "üçüncüden sonra (yeni örnekte de) sınır");
+  // Ham IP depoda yok.
+  assert.ok(!depoMetni(env).includes("198.51.100.20"));
+  // Gövde sınırı: content-length büyük → 400; akış sınırı.
+  assert.equal((await form("198.51.100.21", "numara=1", { "content-length": "999999" })).durum, 400);
+  assert.equal((await form("198.51.100.22", "aciklama=" + "a".repeat(5000) + "&numara=12345682")).durum, 400);
+
+  const kEnv = env as Env & { YONETIM_KURUCU_ANAHTARI?: string };
+  kEnv.YONETIM_KURUCU_ANAHTARI = "k".repeat(40);
+  const yo = (await c("POST", "/yonetim/anahtar-giris", { govde: { anahtar: "k".repeat(40) }, baslik: { "cf-connecting-ip": "203.0.113.6" } })).govde.oturum as string;
+  const bekleyen = (await c("GET", "/yonetim/silme-istekleri", { oturum: yo })).govde.bekleyen as { numara: number; dogrulanamaz?: boolean }[];
+  assert.equal(bekleyen.find((k) => k.numara === 12345678)?.dogrulanamaz, true);
+  assert.equal(bekleyen.find((k) => k.numara === 12345679)?.dogrulanamaz, undefined, "e-postalı istek iletişimle doğrulanabilir");
+}));

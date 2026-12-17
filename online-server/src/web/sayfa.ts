@@ -3,7 +3,9 @@
 //   GET  /kosullar            → Kullanım Koşulları (mobile/store/KOSULLAR.md; TR + EN)
 //   GET  /hesap-sil?dil=      → hesap silme: uygulama içinden nasıl silinir + uygulamaya erişemeyenler için istek formu (6 dil)
 //   POST /hesap-sil/istek     → form (urlencoded ya da JSON) → YonetimDO kuyruğu (IP başına ve genel günlük sınır)
-// Sayfalar düz HTML'dir: betik yok, dış kaynak yok, sıkı CSP.
+//   POST /hesap-sil/google    → Google Identity Services kimlik belirteci (sunucuda src/google.ts) → onay sayfası
+//   POST /hesap-sil/google/onay → kısa ömürlü silme bileti + onay kutusu → HesapDO hesapSil (uygulama içi silmeyle aynı)
+// Sayfalar düz HTML'dir; yalnız /hesap-sil, `HESAP_SIL_GOOGLE_CLIENT_ID` tanımlıysa GIS betiğini yükler (CSP asgari).
 
 import { GIZLILIK_MD, KOSULLAR_MD } from "./belgeler.ts";
 
@@ -67,15 +69,27 @@ textarea{min-height:90px}button{margin-top:16px;padding:12px 18px;min-height:44p
 .gizli{position:absolute;left:-9999px}.kucuk{font-size:.9rem;opacity:.85}code{font-size:.95em}`;
 
 export const WEB_CSP = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+/** GIS (Google ile giriş düğmesi) için gereken asgari kaynaklar: yalnız /hesap-sil sayfasında. */
+export const GIS_KAYNAK = "https://accounts.google.com/gsi/";
+export const WEB_CSP_GIS = `default-src 'none'; script-src ${GIS_KAYNAK}client; frame-src ${GIS_KAYNAK}; connect-src ${GIS_KAYNAK}; style-src 'unsafe-inline' ${GIS_KAYNAK}style; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`;
 
-function sayfa(dil: string, baslik: string, govde: string, durum = 200): Response {
+function sayfa(dil: string, baslik: string, govde: string, durum = 200, ek: { gis?: boolean; ozel?: boolean } = {}): Response {
   const yon = dil === "ar" ? "rtl" : "ltr";
+  // GIS köken denetimi için yönlendiren kökeni ister; öteki sayfalarda yönlendiren hiç gönderilmez.
+  const yonlendiren = ek.gis ? "strict-origin" : "no-referrer";
+  const betik = ek.gis ? `<script src="${GIS_KAYNAK}client" async></script>` : "";
   const html = `<!doctype html><html lang="${kacir(dil)}" dir="${yon}"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
-<title>${kacir(baslik)}</title><style>${STIL}</style></head><body><main>${govde}</main></body></html>`;
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="${yonlendiren}">
+<title>${kacir(baslik)}</title><style>${STIL}</style>${betik}</head><body><main>${govde}</main></body></html>`;
   return new Response(html, {
     status: durum,
-    headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": WEB_CSP, "x-content-type-options": "nosniff", "cache-control": "public, max-age=300" },
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "content-security-policy": ek.gis ? WEB_CSP_GIS : WEB_CSP,
+      "x-content-type-options": "nosniff",
+      // Bilet ya da hesaba özgü bilgi taşıyan sayfa önbelleğe girmez.
+      "cache-control": ek.ozel ? "no-store" : "public, max-age=300",
+    },
   });
 }
 
@@ -104,6 +118,17 @@ interface SilMetni {
   hata: string;
   sinir: string;
   gizlilik: string;
+  googleBaslik: string;
+  googleAciklama: string;
+  onayBaslik: string;
+  /** %1 → karakter adı. */
+  onayMetin: string;
+  onayKutu: string;
+  onayDugme: string;
+  silindi: string;
+  googleHata: string;
+  hesapYok: string;
+  biletDoldu: string;
 }
 
 export const SIL_METINLERI: Readonly<Record<WebDil, SilMetni>> = {
@@ -120,6 +145,16 @@ export const SIL_METINLERI: Readonly<Record<WebDil, SilMetni>> = {
     hata: "Lütfen geçerli bir oyuncu numarası ya da e-posta yazın.",
     sinir: "Çok fazla istek gönderildi. Lütfen daha sonra yeniden deneyin.",
     gizlilik: "Gizlilik Politikası",
+    googleBaslik: "Google ile doğrulayıp hemen sil",
+    googleAciklama: "Uygulamaya giremiyorsan, çevrimiçi hesabını açtığın Google hesabıyla giriş yap. Hesap doğrulanınca silmeyi onaylarsın; istek beklemez.",
+    onayBaslik: "Silmeyi onayla",
+    onayMetin: "Google hesabın doğrulandı. Silinecek çevrimiçi hesap: %1.",
+    onayKutu: "Anladım: hesabım ve verim kalıcı olarak silinecek.",
+    onayDugme: "Hesabımı kalıcı olarak sil",
+    silindi: "Hesabın silindi. Bu Google hesabıyla yeniden girersen temiz bir hesapla başlarsın.",
+    googleHata: "Google hesabı doğrulanamadı. Lütfen yeniden dene.",
+    hesapYok: "Bu Google hesabına bağlı bir çevrimiçi hesap yok.",
+    biletDoldu: "Onay süresi doldu. Lütfen Google ile yeniden giriş yap.",
   },
   en: {
     baslik: "Kronikler · Delete account",
@@ -134,6 +169,16 @@ export const SIL_METINLERI: Readonly<Record<WebDil, SilMetni>> = {
     hata: "Please enter a valid player number or e-mail.",
     sinir: "Too many requests. Please try again later.",
     gizlilik: "Privacy Policy",
+    googleBaslik: "Verify with Google and delete now",
+    googleAciklama: "If you cannot open the app, sign in with the Google account you used for online mode. Once verified, you confirm the deletion; no waiting.",
+    onayBaslik: "Confirm deletion",
+    onayMetin: "Your Google account is verified. Online account to delete: %1.",
+    onayKutu: "I understand: my account and data will be deleted permanently.",
+    onayDugme: "Permanently delete my account",
+    silindi: "Your account has been deleted. If you sign in again with this Google account, you start with a clean account.",
+    googleHata: "Could not verify the Google account. Please try again.",
+    hesapYok: "There is no online account linked to this Google account.",
+    biletDoldu: "The confirmation expired. Please sign in with Google again.",
   },
   es: {
     baslik: "Kronikler · Eliminar cuenta",
@@ -148,6 +193,16 @@ export const SIL_METINLERI: Readonly<Record<WebDil, SilMetni>> = {
     hata: "Escribe un número de jugador o un correo válido.",
     sinir: "Demasiadas solicitudes. Inténtalo más tarde.",
     gizlilik: "Política de privacidad",
+    googleBaslik: "Verifica con Google y elimina ahora",
+    googleAciklama: "Si no puedes abrir la aplicación, inicia sesión con la cuenta de Google que usaste en el modo en línea. Tras verificarla, confirmas la eliminación; sin esperas.",
+    onayBaslik: "Confirmar eliminación",
+    onayMetin: "Tu cuenta de Google está verificada. Cuenta en línea que se eliminará: %1.",
+    onayKutu: "Lo entiendo: mi cuenta y mis datos se eliminarán para siempre.",
+    onayDugme: "Eliminar mi cuenta para siempre",
+    silindi: "Tu cuenta se ha eliminado. Si vuelves a entrar con esta cuenta de Google, empezarás con una cuenta nueva.",
+    googleHata: "No se pudo verificar la cuenta de Google. Inténtalo de nuevo.",
+    hesapYok: "No hay ninguna cuenta en línea vinculada a esta cuenta de Google.",
+    biletDoldu: "La confirmación caducó. Inicia sesión con Google de nuevo.",
   },
   pt: {
     baslik: "Kronikler · Excluir conta",
@@ -162,6 +217,16 @@ export const SIL_METINLERI: Readonly<Record<WebDil, SilMetni>> = {
     hata: "Digite um número de jogador ou e-mail válido.",
     sinir: "Pedidos demais. Tente novamente mais tarde.",
     gizlilik: "Política de Privacidade",
+    googleBaslik: "Verifique com o Google e exclua agora",
+    googleAciklama: "Se você não consegue abrir o aplicativo, entre com a conta Google usada no modo on-line. Depois da verificação, você confirma a exclusão; sem espera.",
+    onayBaslik: "Confirmar exclusão",
+    onayMetin: "Sua conta Google foi verificada. Conta on-line a excluir: %1.",
+    onayKutu: "Entendo: minha conta e meus dados serão excluídos permanentemente.",
+    onayDugme: "Excluir minha conta permanentemente",
+    silindi: "Sua conta foi excluída. Se entrar de novo com esta conta Google, você começa com uma conta nova.",
+    googleHata: "Não foi possível verificar a conta Google. Tente novamente.",
+    hesapYok: "Não há conta on-line vinculada a esta conta Google.",
+    biletDoldu: "A confirmação expirou. Entre com o Google novamente.",
   },
   ar: {
     baslik: "Kronikler · حذف الحساب",
@@ -176,6 +241,16 @@ export const SIL_METINLERI: Readonly<Record<WebDil, SilMetni>> = {
     hata: "يرجى كتابة رقم لاعب أو بريد إلكتروني صالح.",
     sinir: "طلبات كثيرة جدًا. يرجى المحاولة لاحقًا.",
     gizlilik: "سياسة الخصوصية",
+    googleBaslik: "التحقق عبر Google والحذف فورًا",
+    googleAciklama: "إذا تعذّر فتح التطبيق، سجّل الدخول بحساب Google المستخدم في وضع الإنترنت. بعد التحقق تؤكّد الحذف دون انتظار.",
+    onayBaslik: "تأكيد الحذف",
+    onayMetin: "تم التحقق من حساب Google. الحساب الذي سيُحذف: %1.",
+    onayKutu: "فهمت: سيُحذف الحساب والبيانات نهائيًا.",
+    onayDugme: "حذف الحساب نهائيًا",
+    silindi: "تم حذف الحساب. عند تسجيل الدخول مجددًا بحساب Google هذا تبدأ بحساب جديد.",
+    googleHata: "تعذّر التحقق من حساب Google. يرجى المحاولة مجددًا.",
+    hesapYok: "لا يوجد حساب على الإنترنت مرتبط بحساب Google هذا.",
+    biletDoldu: "انتهت مهلة التأكيد. يرجى تسجيل الدخول عبر Google مجددًا.",
   },
   ru: {
     baslik: "Kronikler · Удаление аккаунта",
@@ -190,6 +265,16 @@ export const SIL_METINLERI: Readonly<Record<WebDil, SilMetni>> = {
     hata: "Укажите корректный номер игрока или адрес почты.",
     sinir: "Слишком много запросов. Попробуйте позже.",
     gizlilik: "Политика конфиденциальности",
+    googleBaslik: "Подтвердить через Google и удалить сразу",
+    googleAciklama: "Если приложение не открывается, войдите через аккаунт Google, который использовался в онлайн-режиме. После проверки подтвердите удаление — без ожидания.",
+    onayBaslik: "Подтверждение удаления",
+    onayMetin: "Аккаунт Google подтверждён. Будет удалён онлайн-аккаунт: %1.",
+    onayKutu: "Понятно: аккаунт и данные будут удалены безвозвратно.",
+    onayDugme: "Удалить аккаунт навсегда",
+    silindi: "Аккаунт удалён. При новом входе через этот аккаунт Google начнётся новый аккаунт.",
+    googleHata: "Не удалось проверить аккаунт Google. Попробуйте снова.",
+    hesapYok: "К этому аккаунту Google не привязан онлайн-аккаунт.",
+    biletDoldu: "Срок подтверждения истёк. Войдите через Google ещё раз.",
   },
 };
 
@@ -206,14 +291,22 @@ export function webDili(url: URL, istek?: Request): WebDil {
 
 const DIL_ADI: Readonly<Record<WebDil, string>> = { tr: "Türkçe", en: "English", es: "Español", pt: "Português", ar: "العربية", ru: "Русский" };
 
-/** GET /hesap-sil. `durum`: form gönderiminden sonra gösterilecek not. */
-export function hesapSilSayfasi(dil: WebDil, durum?: "alindi" | "hata" | "sinir", httpDurum = 200): Response {
+export type SilDurumu = "alindi" | "hata" | "sinir" | "googleHata" | "hesapYok" | "biletDoldu" | "silindi";
+
+/**
+ * GET /hesap-sil. `durum`: form gönderiminden sonra gösterilecek not. `google`: GIS istemci kimliği ve giriş adresi
+ * (tanımlıysa "Google ile doğrula" bölümü gösterilir; yoksa yalnız istek formu).
+ */
+export function hesapSilSayfasi(dil: WebDil, durum?: SilDurumu, httpDurum = 200, google?: { istemci: string; giris: string }): Response {
   const m = SIL_METINLERI[dil];
   const diller = WEB_DILLERI.map((d) => `<a href="/hesap-sil?dil=${d}" lang="${d}"${d === dil ? ' aria-current="page"' : ""}>${kacir(DIL_ADI[d])}</a>`).join("");
   const not = durum ? `<p role="status"><strong>${kacir(m[durum])}</strong></p>` : "";
   const govde = `<nav aria-label="Dil">${diller}</nav><h1>${kacir(m.baslik)}</h1>${not}<p>${kacir(m.giris)}</p>
 <h2>${kacir(m.uygulamaBaslik)}</h2><ol>${m.adimlar.map((a) => `<li>${kacir(a)}</li>`).join("")}</ol>
 <p class="kucuk">${kacir(m.neSilinir)}</p>
+${google ? `<h2>${kacir(m.googleBaslik)}</h2><p>${kacir(m.googleAciklama)}</p>
+<div id="g_id_onload" data-client_id="${kacir(google.istemci)}" data-login_uri="${kacir(google.giris)}" data-auto_prompt="false" data-context="signin" data-ux_mode="popup"></div>
+<div class="g_id_signin" data-type="standard" data-text="signin_with" data-locale="${dil}"></div>` : ""}
 <h2>${kacir(m.formBaslik)}</h2><p>${kacir(m.formAciklama)}</p>
 <form method="post" action="/hesap-sil/istek">
 <input type="hidden" name="dil" value="${dil}">
@@ -223,7 +316,24 @@ export function hesapSilSayfasi(dil: WebDil, durum?: "alindi" | "hata" | "sinir"
 <div class="gizli" aria-hidden="true"><label for="web">Web</label><input id="web" name="web" tabindex="-1" autocomplete="off"></div>
 <button type="submit">${kacir(m.gonder)}</button></form>
 <p class="kucuk"><a href="/gizlilik">${kacir(m.gizlilik)}</a></p>`;
-  return sayfa(dil, m.baslik, govde, httpDurum);
+  return sayfa(dil, m.baslik, govde, httpDurum, { gis: !!google });
+}
+
+/** Google doğrulamasından sonra onay sayfası: kısa ömürlü bilet gizli alanda, onay kutusu zorunlu. */
+export function silOnaySayfasi(dil: WebDil, ad: string, bilet: string, hataNotu = false): Response {
+  const m = SIL_METINLERI[dil];
+  const not = hataNotu ? `<p role="status"><strong>${kacir(m.hata)}</strong></p>` : "";
+  const govde = `<h1>${kacir(m.onayBaslik)}</h1>${not}<p>${kacir(m.onayMetin.replace("%1", ad))}</p><p class="kucuk">${kacir(m.neSilinir)}</p>
+<form method="post" action="/hesap-sil/google/onay"><input type="hidden" name="dil" value="${dil}"><input type="hidden" name="bilet" value="${kacir(bilet)}">
+<label><input type="checkbox" name="onay" value="1" required style="width:auto;margin-inline-end:8px">${kacir(m.onayKutu)}</label>
+<button type="submit">${kacir(m.onayDugme)}</button></form>`;
+  return sayfa(dil, m.onayBaslik, govde, hataNotu ? 400 : 200, { ozel: true });
+}
+
+/** Silme sonucu ya da Google akışı hatası (önbelleğe girmez). */
+export function silSonucSayfasi(dil: WebDil, durum: SilDurumu, httpDurum = 200): Response {
+  const m = SIL_METINLERI[dil];
+  return sayfa(dil, m.baslik, `<h1>${kacir(m.baslik)}</h1><p role="status"><strong>${kacir(m[durum])}</strong></p><p><a href="/hesap-sil?dil=${dil}">${kacir(m.baslik)}</a></p>`, httpDurum, { ozel: true });
 }
 
 /** Gövdedeki `dil` alanı geçerliyse o, değilse istek başlığından. */
@@ -232,10 +342,53 @@ export function govdeDili(ham: unknown, istek?: Request): WebDil {
   return webDili(new URL("https://x/"), istek);
 }
 
-/** Form gövdesini nesneye çevirir (urlencoded ya da JSON; en çok 4 KB). */
-export async function formOku(istek: Request): Promise<Record<string, unknown> | undefined> {
-  const metin = await istek.text().catch(() => "");
-  if (metin.length > 4096) return undefined;
+/** [PARAMETRE] Form gövdesinin en büyük boyu (bayt): istek formu ve Google kimlik belirteci formu. */
+export const FORM_EN_BUYUK = 4096;
+export const GOOGLE_FORM_EN_BUYUK = 8192;
+export const FORM_ALANLARI = ["numara", "eposta", "aciklama", "dil", "web"] as const;
+
+/**
+ * Gövdeyi en çok `sinir` bayt okur: önce content-length, sonra akış sınırlı okunur (büyük gövde belleğe alınmaz).
+ * Sınır aşılırsa undefined.
+ */
+export async function sinirliOku(istek: Request, sinir: number): Promise<string | undefined> {
+  const uzunluk = istek.headers.get("content-length");
+  if (uzunluk !== null && (!/^[0-9]{1,12}$/.test(uzunluk) || Number(uzunluk) > sinir)) return undefined;
+  if (!istek.body) return "";
+  const okuyucu = istek.body.getReader();
+  const parcalar: Uint8Array[] = [];
+  let toplam = 0;
+  try {
+    for (;;) {
+      const { done, value } = await okuyucu.read();
+      if (done) break;
+      toplam += value.byteLength;
+      if (toplam > sinir) {
+        await okuyucu.cancel().catch(() => undefined);
+        return undefined;
+      }
+      parcalar.push(value);
+    }
+  } catch {
+    return undefined;
+  }
+  const tum = new Uint8Array(toplam);
+  let i = 0;
+  for (const p of parcalar) {
+    tum.set(p, i);
+    i += p.byteLength;
+  }
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(tum);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Form gövdesini nesneye çevirir (urlencoded ya da JSON; en çok `sinir` bayt; yalnız `izinli` alanlar). */
+export async function formOku(istek: Request, izinli: readonly string[] = FORM_ALANLARI, sinir = FORM_EN_BUYUK): Promise<Record<string, unknown> | undefined> {
+  const metin = await sinirliOku(istek, sinir);
+  if (metin === undefined) return undefined;
   const tur = istek.headers.get("content-type") ?? "";
   if (tur.includes("application/json")) {
     try {
@@ -246,13 +399,13 @@ export async function formOku(istek: Request): Promise<Record<string, unknown> |
     }
   }
   const r: Record<string, unknown> = {};
-  const izinli = new Set(["numara", "eposta", "aciklama", "dil", "web"]);
+  const izin = new Set(izinli);
   for (const parca of metin.split("&")) {
     const i = parca.indexOf("=");
     if (i < 0) continue;
     try {
       const ad = decodeURIComponent(parca.slice(0, i).replace(/\+/g, " "));
-      if (izinli.has(ad) && !(ad in r)) r[ad] = decodeURIComponent(parca.slice(i + 1).replace(/\+/g, " "));
+      if (izin.has(ad) && !(ad in r)) r[ad] = decodeURIComponent(parca.slice(i + 1).replace(/\+/g, " "));
     } catch {
       return undefined;
     }

@@ -313,9 +313,11 @@ async function silmeYukle() {
     const gerekce = el("input", { placeholder: "Gerekçe (en az 10 karakter)", "aria-label": "Gerekçe" });
     const kart = el("div", { class: "kart" },
       el("div", { metin: "#" + k.id + " · " + zaman(k.zaman) + (k.numara ? " · No " + k.numara : "") + (k.eposta ? " · " + k.eposta : "") + (k.dil ? " · " + k.dil : "") }),
-      k.aciklama ? el("div", { class: "kucuk", metin: k.aciklama }) : null, gerekce);
+      k.aciklama ? el("div", { class: "kucuk", metin: k.aciklama }) : null,
+      k.dogrulanamaz ? el("div", { class: "kucuk", role: "alert", metin: "UYARI: sahiplik doğrulanamaz. Yalnız oyuncu numarası verildi; numara herkese açıktır, isteği başkası göndermiş olabilir. Oyuncu uygulama içinden ya da Google ile web silmeyle kendisi silebilir." }) : null,
+      gerekce);
     const uygula = el("button", { type: "button", metin: "Doğrulandı: hesabı sil", tik: (e) => dugme(e.target, "#silmeHata", async () => {
-      if (!confirm("Hesap kalıcı olarak silinecek. Emin misiniz?")) return;
+      if (!confirm(k.dogrulanamaz ? "SAHİPLİK DOĞRULANAMAZ: istek yalnız oyuncu numarasıyla geldi. Yine de hesap kalıcı olarak silinsin mi?" : "Hesap kalıcı olarak silinecek. Emin misiniz?")) return;
       await api("POST", "hesap-sil", { istek: k.id, gerekce: gerekce.value, istekNo: istekNo() }); await silmeYukle();
     }) });
     const red = el("button", { type: "button", class: "ikincil", metin: "Reddet", tik: (e) => dugme(e.target, "#silmeHata", async () => {
@@ -324,7 +326,7 @@ async function silmeYukle() {
     if (!k.numara) uygula.disabled = true;
     kart.append(uygula, red); l.append(kart);
   }
-  for (const k of v.kapanan) l.append(el("div", { class: "kart kucuk", metin: "#" + k.id + " · " + k.durum + (k.numara ? " · No " + k.numara : "") + (k.karar ? " · " + zaman(k.karar.zaman) : "") }));
+  for (const k of v.kapanan) l.append(el("div", { class: "kart kucuk", metin: "#" + k.id + " · " + k.durum + (k.dogrulanamaz ? " · sahiplik doğrulanamaz" : "") + (k.numara ? " · No " + k.numara : "") + (k.karar ? " · " + zaman(k.karar.zaman) : "") }));
 }
 async function yukle() {
   const ben = await api("GET", "ben");
