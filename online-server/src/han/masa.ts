@@ -71,6 +71,12 @@ export interface MasaSoketi {
   kapat(kod: number, neden: string): void;
 }
 
+/** Hesabın masadaki son ileti (hz) ve komut (kz) pencereleri. */
+export interface HizIzi {
+  hz?: { pencere: number; sayi: number };
+  kz?: { pencere: number; sayi: number };
+}
+
 export interface MasaBaglami {
   masa: string;
   no: number;
@@ -87,6 +93,12 @@ export interface MasaBaglami {
   kanitYaz?(hesap: string, metin: string, zaman: number): void;
   /** Hesabın son iletileri (şikâyete eklenir; en çok KANIT_EN_COK). */
   kanitAl?(hesap: string): readonly { m: string; z: number }[];
+  /**
+   * Güvenlik O3: kapanan bağlantının ileti/komut hız pencereleri hesap başına saklanır ki kopup yeniden bağlanmak kovayı
+   * sıfırlamasın (DO belleği; pencere ILETI_PENCERESI_MS kısa olduğundan hibernasyonda kaybı sınırı gevşetmez).
+   */
+  hizYaz?(hesap: string, d: HizIzi): void;
+  hizAl?(hesap: string): HizIzi | undefined;
   /** Masa başının (ya da `hanci` ile hancının) çıkarması: olay ve dönüş yasağı yazılır, Y1 kaydına düşer. */
   atma(kim: string, hedef: string, katilim: string[], hanci?: boolean): Promise<MasaOlayi>;
   /**
@@ -360,6 +372,10 @@ export function baglan(b: MasaBaglami, yeni: MasaSoketi, bilet: MasaBileti): voi
   const eski = tum.filter((r) => r.ek.h === bilet.plaka.hesap);
   const ek: SoketEki = { m: bilet.masa, no: bilet.no, h: bilet.plaka.hesap, a: bilet.plaka.ad, ...(bilet.plaka.cerceve ? { cf: bilet.plaka.cerceve } : {}), ...(bilet.plaka.balon ? { bl: bilet.plaka.balon } : {}), ...(bilet.plaka.masaSusu ? { su: bilet.plaka.masaSusu } : {}), ...(bilet.plaka.mudavim ? { md: 1 as const } : {}), ...(bilet.ho !== undefined ? { ho: bilet.ho } : {}), k: null, o: null, s: null, sus: [], yt: bilet.yt };
   const once = eski[0];
+  // O3: hız pencereleri açık eski bağlantıdan, yoksa kapanmış bağlantının hesap izinden devralınır.
+  const hizIzi: HizIzi | undefined = once ? { hz: once.ek.hz, kz: once.ek.kz } : b.hizAl?.(ek.h);
+  if (hizIzi?.hz) ek.hz = hizIzi.hz;
+  if (hizIzi?.kz) ek.kz = hizIzi.kz;
   if (once) {
     ek.k = once.ek.k;
     ek.o = once.ek.o;
@@ -410,6 +426,7 @@ export function baglan(b: MasaBaglami, yeni: MasaSoketi, bilet: MasaBileti): voi
 export function ayril(b: MasaBaglami, giden: MasaSoketi): void {
   const ek = giden.ek();
   if (!ek || ek.x) return;
+  if (ek.hz || ek.kz) b.hizYaz?.(ek.h, { ...(ek.hz ? { hz: ek.hz } : {}), ...(ek.kz ? { kz: ek.kz } : {}) });
   const kalan = kayitlar(b.soketler).filter((r) => r.soket !== giden && r.ek.h !== ek.h);
   cikar(b, [{ soket: giden, ek }], kalan, 1000, "ayrildi");
 }

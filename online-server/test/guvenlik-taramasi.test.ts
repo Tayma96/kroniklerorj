@@ -21,7 +21,7 @@ const OYUNCU_ZARLARI: [string, string][] = [
 
 test("O1: oyuncu eylemi, üçgen (kışkırt/katıl/arabulucu), iş kalitesi, düello, atölye emri, casus ve söylenti zarları sirliZar'dan", () => {
   for (const [dosya, tohum] of OYUNCU_ZARLARI) {
-    const metin = readFileSync(new URL(`../${dosya}`, import.meta.url), "utf8");
+    const metin = readFileSync(new URL(`../${dosya}`, import.meta.url).pathname, "utf8");
     assert.ok(!metin.includes(`tohumlu(${tohum}`), `${dosya}: ${tohum} sırsız tohumla atılıyor`);
     assert.ok(metin.includes(`sirliZar(${tohum}`), `${dosya}: ${tohum} sırlı zar değil`);
   }

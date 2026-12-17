@@ -117,6 +117,29 @@ test("yaz hız sınırı: pencerede sınırı aşan ileti reddedilir, sonraki pe
   assert.equal(a.son("ileti")?.metin, "yine");
 });
 
+test("Güvenlik O3: kopup yeniden bağlanmak (açık ya da kapanmış eski bağlantı) ileti hız kovasını sıfırlamaz", async () => {
+  const m = sahteMasa();
+  const a = gir(m, "ali");
+  await yolla(m, a, { t: "otur" });
+  for (let i = 0; i < ILETI_SINIRI; i++) await yolla(m, a, { t: "yaz", metin: `ileti ${i}` });
+  // Eski bağlantı açıkken ikinci bağlantı: pencereyi devralır.
+  const b = gir(m, "ali");
+  await yolla(m, b, { t: "yaz", metin: "fazla" });
+  assert.equal(b.son("hata")?.hata, "hiz_siniri");
+  // Bağlantı kopar (kapanır), sonra yeni bağlantı: kapanmış bağlantının izi devralınır.
+  b.kapanis = [1006, ""];
+  ayril(m.baglam(), b);
+  const c = gir(m, "ali");
+  await yolla(m, c, { t: "otur" });
+  await yolla(m, c, { t: "yaz", metin: "yine fazla" });
+  assert.equal(c.son("hata")?.hata, "hiz_siniri");
+  assert.equal(c.hepsi("ileti").filter((x) => x.metin.includes("fazla")).length, 0);
+  // Pencere geçince açılır.
+  m.ileri(10_000);
+  await yolla(m, c, { t: "yaz", metin: "yeni pencere" });
+  assert.equal(c.son("ileti")?.metin, "yeni pencere");
+});
+
 test("susturulan (Y1 bayrağı) yazamaz; süresi geçince yazar; sonradan gelen yaptırım hemen işler", async () => {
   const m = sahteMasa();
   const bitis = m.simdi + 60_000;

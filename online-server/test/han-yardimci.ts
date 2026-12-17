@@ -1,6 +1,6 @@
 // Han testi yardımcıları: çekirdek için sahte MasaSoketi, DO için sahte hibernation WebSocket'i ve bağlamı.
 
-import type { MasaBaglami, MasaSoketi } from "../src/han/masa.ts";
+import type { HizIzi, MasaBaglami, MasaSoketi } from "../src/han/masa.ts";
 import type { Etkinlik } from "../src/han/sahne.ts";
 import type { AtismaSonucu, MasaAyari, MasaBileti, MasaOlayi, SoketEki, SunucuIletisi } from "../src/han/tipler.ts";
 import type { HesapYaptirimi, Sonuc } from "../src/tipler.ts";
@@ -54,6 +54,8 @@ export function sahteMasa(ek: Partial<Pick<MasaBaglami, "engelliMi" | "rapor" | 
   let etkinlik: Etkinlik | undefined;
   /** H8: anılan atışma sonuçları (DO'da masa olayı + yerleşim kuyruğu olur). */
   const anilanlar: { sonuc: AtismaSonucu; katilim: string[] }[] = [];
+  /** O3: kapanan bağlantıların hız pencereleri (DO belleği gibi). */
+  const hizIzi = new Map<string, HizIzi>();
   const m = {
     soketler,
     hanciKayitlari,
@@ -112,6 +114,10 @@ export function sahteMasa(ek: Partial<Pick<MasaBaglami, "engelliMi" | "rapor" | 
         hanciKaydet: (kim, hedef, tur) => {
           hanciKayitlari.push({ kim, hedef, tur });
         },
+        hizYaz: (hesap, d) => {
+          hizIzi.set(hesap, structuredClone(d));
+        },
+        hizAl: (hesap) => structuredClone(hizIzi.get(hesap)),
         ...(ek.npc ? { npc: ek.npc } : {}),
       };
     },

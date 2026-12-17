@@ -22,6 +22,7 @@ import {
   oturanlar,
   ozet,
   yaptirimGuncelle,
+  type HizIzi,
   type MasaBaglami,
   type MasaSoketi,
 } from "./han/masa.ts";
@@ -134,6 +135,8 @@ export class MasaDO {
   readonly #sarmal = new WeakMap<WebSocket, MasaSoketi>();
   /** Şikâyet kanıtı: hesap → son iletiler (yalnız bellek; uykuya geçince düşer, saklanmaz). */
   readonly #kanit = new Map<string, { m: string; z: number }[]>();
+  /** O3: kapanan bağlantıların hesap başına hız pencereleri (yeniden bağlanınca devralınır). */
+  readonly #hizIzi = new Map<string, HizIzi>();
   #ayar: MasaAyari | undefined;
   /** H8: null = yüklenmedi. */
   #etkinlik: Etkinlik | undefined | null = null;
@@ -435,6 +438,12 @@ export class MasaDO {
         if (this.#kanit.size > KANIT_HESAP_EN_COK) this.#kanit.delete(this.#kanit.keys().next().value!);
       },
       kanitAl: (hesap) => this.#kanit.get(hesap) ?? [],
+      hizYaz: (hesap, d) => {
+        this.#hizIzi.delete(hesap);
+        this.#hizIzi.set(hesap, d);
+        if (this.#hizIzi.size > KANIT_HESAP_EN_COK) this.#hizIzi.delete(this.#hizIzi.keys().next().value!);
+      },
+      hizAl: (hesap) => this.#hizIzi.get(hesap),
       atma: async (kim, hedef, katilim, hanci) => {
         const olay = await atmaUygula(depo, masa, kim, hedef, katilim, simdi, hanci === true);
         try {
@@ -522,6 +531,7 @@ export class MasaDO {
     if (typeof hesap !== "string" || !hesap) return false;
     const cikti = hesabiCikar(b, hesap, KAPANIS.hesapSilindi, "hesap_silindi");
     this.#kanit.delete(hesap);
+    this.#hizIzi.delete(hesap);
     this.#engeller.delete(hesap);
     for (const [h, l] of this.#engeller) if (l?.includes(hesap)) this.#engeller.set(h, l.filter((x) => x !== hesap));
     await this.#depo.sil([ENGEL_ANAHTARI + hesap, ATMA + hesap]);
