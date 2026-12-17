@@ -431,6 +431,13 @@ export const HATA_DURUMU = {
   hamle_gecersiz: 400,
   hamle_no: 409,
   pas_yok: 409,
+  // Play uyumu: zorunlu güncelleme, koşul onayı ve yaş, hesap silme (src/hesap/, src/web/)
+  guncelleme_gerekli: 426,
+  onay_gerekli: 403,
+  yas_kucuk: 403,
+  ses_yas: 403,
+  silme_onay: 400,
+  silme_istegi_gecersiz: 400,
   yapilandirma_eksik: 500,
   sunucu_hatasi: 500,
 } as const satisfies Record<string, number>;
@@ -501,6 +508,13 @@ export interface Env {
   ZAR_SIRRI?: string;
   /** "1" iken ZAR_SIRRI yokken yerel yedek tohuma düşülür (yalnız yerel geliştirme ve testler; üretimde tanımlanmaz). */
   ZAR_YEDEK_IZINLI?: string;
+  /** [vars] En düşük istemci sürümü (Android versionCode). Altındaki (ya da sürüm başlığı göndermeyen) istemciye /v1
+   *  uçları 426 `guncelleme_gerekli` döner. "0" ya da yoksa kapı kapalıdır. */
+  ISTEMCI_EN_AZ?: string;
+  /** [vars] "1": profil kurulurken koşul onayı + yaş beyanı zorunlu; onayı olmayan hesapta ses kapalı. */
+  ONAY_ZORUNLU?: string;
+  /** [vars] Gizlilik/koşul sayfalarındaki iletişim e-postası (yoksa yer tutucu kalır). */
+  ILETISIM_EPOSTA?: string;
 }
 
 /** Dünya DO'suna profil kaydı isteği (HesapDO gönderir). */
@@ -537,7 +551,12 @@ export type HesapIleti = (
   | ToplulukIletisi
   | BarinmaIletisi
   /** `masa`: yalnız MasaDO'nun `rapor` yolu koyar (H4); istemci yolu taşımaz. */
-  | { islem: "sikayet"; hesapId: string; govde: unknown; masa?: { ad: string; no: number } }
+  | { islem: "sikayet"; hesapId: string; govde: unknown; masa?: { ad: string; no: number }; kanit?: unknown }
+  /** Play uyumu (src/hesap/): hesap silme, veri dökümü, koşul onayı. `hesapSilYonetim` yalnız YonetimDO'dan gelir. */
+  | { islem: "hesapSil"; hesapId: string; govde: unknown }
+  | { islem: "hesapSilYonetim"; hesapId: string; islemNo: string }
+  | { islem: "hesapVeri"; hesapId: string }
+  | { islem: "onay"; hesapId: string; govde: unknown }
   | { islem: "duyurular"; hesapId: string }
   // Künye (src/kunye/hesap.ts): kendi numaran, oyuncu araması, oyuncu sayfası
   | { islem: "numara"; hesapId: string }
@@ -629,6 +648,8 @@ export const YONETIM_UCLARI = {
   "oyuncu-ayrinti": "GET",
   moderatorler: "GET",
   "oturumlari-kapat": "POST",
+  "silme-istekleri": "GET",
+  "hesap-sil": "POST",
 } as const satisfies Record<string, "GET" | "POST">;
 export type YonetimUcu = keyof typeof YONETIM_UCLARI;
 
@@ -639,7 +660,11 @@ export type YonetimIleti =
   | { islem: "anahtarGiris"; ip: string; anahtar: string }
   | { islem: "yonet"; yonetici: YoneticiKimligi; uc: YonetimUcu; govde?: unknown; sorgu?: Record<string, string | null> }
   /** HesapDO → YonetimDO: oyuncu şikayeti. */
-  | { islem: "sikayetEkle"; sikayetci: string; govde: unknown; masa?: { ad: string; no: number }; ilan?: { id: string; metin: string } }
+  | { islem: "sikayetEkle"; sikayetci: string; govde: unknown; masa?: { ad: string; no: number }; ilan?: { id: string; metin: string }; kanit?: unknown }
+  /** Worker → YonetimDO: girişsiz web silme isteği (`POST /hesap-sil/istek`; IP başına sınır DO'da). */
+  | { islem: "silmeIstegi"; ip: string; govde: unknown }
+  /** HesapDO → YonetimDO: silinen hesabın kimliği kayıtlarda `anon` ile değiştirilir (yasal saklama, kimliksiz). */
+  | { islem: "hesapSilindi"; hesapId: string; anon: string }
   | { islem: "duyurular" }
   /** MasaDO → YonetimDO: masa başının çıkarması (yalnız eklenen kayıt; src/han/y1-kayit.ts). */
   | { islem: "masaAtma"; masa: string; kim: string; hedef: string; olay: number; zaman: number }
@@ -734,6 +759,8 @@ export type KervanIstemciIletisi =
 /** HesapDO → YerlesimDO. `yerlesim` profildeki işaretçidir (DO adını bilmez). */
 export type YerlesimIleti =
   | { islem: "ekonomiSagligi"; yerlesim: string }
+  /** HesapDO → YerlesimDO: hesap silme (karakter sahipsiz kalır, adı ve hesap bağı silinir; src/hesap/silme.ts). */
+  | { islem: "hesapSil"; yerlesim: string; hesapId: string; anon: string }
   | { islem: "yonetimTelafi"; yerlesim: string; hesapId: string; govde: unknown }
   /** YonetimDO: oyuncu ayrıntısı (cüzdan, envanter özeti, meslek, son işlemler); salt okuma. */
   | { islem: "yonetimAyrinti"; yerlesim: string; hesapId: string }
@@ -822,4 +849,6 @@ export type DunyaIleti =
   | { islem: "levhaYaz"; yazim: { beylik: string; hesap: string; ad: string; puan: number; seviye: string | null; gorunur: boolean } }
   | { islem: "levhaOku"; beylik: string }
   /** Göç (D1): HesapDO → DunyaDO; kayıtlı yerleşimi taşır, nüfus sayaçlarını günceller (hedef doluysa yerlesim_dolu). `geri`: iptalde eski yere dönüş (kapasiteye bakılmaz). */
-  | { islem: "gocKayit"; hesapId: string; kaynak: string; hedef: string; geri?: boolean };
+  | { islem: "gocKayit"; hesapId: string; kaynak: string; hedef: string; geri?: boolean }
+  /** Hesap silme (src/hesap/silme.ts): dünya kaydı, ad/numara dizini, davet ve hesap engeli silinir; nüfus düşer. */
+  | { islem: "hesapSil"; hesapId: string; anon: string };

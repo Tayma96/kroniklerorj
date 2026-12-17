@@ -52,6 +52,7 @@ import {
   bildirimBirlestir,
   gunlukSay,
   masaKimligiCoz,
+  kanitCoz,
   ilanKimligiCoz,
   sikayetGirdisiCoz,
   SIKAYETCI_ACIK_EN_COK,
@@ -81,6 +82,7 @@ import { telafiGeri, telafiListesi, telafiUygula } from "./y2.ts";
 import { anahtarGiris, oturumlariKapat, oturumSurumuOku } from "./oturum-yonetim.ts";
 import { oyuncuAra, oyuncuAyrinti } from "./oyuncu.ts";
 import { KURUCU_ANAHTAR_KIMLIGI } from "./kimlik.ts";
+import { hesapSilUygula, kimliksizlestir, silmeIstegiEkle, silmeIstekleri, type DepoListeleyici } from "./hesap-silme.ts";
 import {
   epostaDuzenle,
   ISLEM_ADLARI,
@@ -186,6 +188,10 @@ export interface YonetimBaglami {
   dunyaCagir?: <T>(ileti: DunyaIleti) => Promise<Sonuc<T>>;
   /** YerlesimDO: oyuncu ayrıntısı (salt okuma). */
   ayrintiOku?: (yerlesim: string, hesap: string) => Promise<Sonuc<unknown>>;
+  /** Hesap silme kimliksizleştirmesi için depolama listelemesi (src/yonetim/hesap-silme.ts). */
+  liste?: DepoListeleyici;
+  /** Web silme isteği: IP başına günlük kova (bellekte, YonetimDO tek örnek). Yoksa sınırsız. */
+  silmeIpIzni?: (ip: string) => boolean;
 }
 
 export interface Oturum {
@@ -602,8 +608,9 @@ async function sikayetKarar(o: Oturum, govde: unknown): Promise<Sonuc<unknown>> 
  * farklı şikayetçiler birleşir (sayaç), aynı şikayetçi ikinci kez sayılmaz. Şikayetçi başına açık şikayet sınırı ve
  * günlük sınır vardır; kuyruk doluysa yalnız YENİ hedef reddedilir.
  */
-export async function sikayetEkle(b: YonetimBaglami, sikayetci: string, govde: unknown, masaHam?: unknown, ilanHam?: unknown): Promise<Sonuc<unknown>> {
+export async function sikayetEkle(b: YonetimBaglami, sikayetci: string, govde: unknown, masaHam?: unknown, ilanHam?: unknown, kanitHam?: unknown): Promise<Sonuc<unknown>> {
   const masa = masaKimligiCoz(masaHam);
+  const kanit = masa ? kanitCoz(kanitHam) : undefined;
   const ilan = ilanKimligiCoz(ilanHam);
   const g = sikayetGirdisiCoz(govde);
   if (!g.ok) return g;
@@ -643,7 +650,7 @@ export async function sikayetEkle(b: YonetimBaglami, sikayetci: string, govde: u
   if (!sayac.izin) return hata("sikayet_siniri");
   if (benimAcik.length >= SIKAYETCI_ACIK_EN_COK) return hata("sikayet_siniri");
 
-  const bildirim = { sikayetci, neden, zaman: b.simdi, ...(aciklama ? { aciklama } : {}), ...(masa ? { masa } : {}), ...(ilan ? { ilan } : {}) };
+  const bildirim = { sikayetci, neden, zaman: b.simdi, ...(aciklama ? { aciklama } : {}), ...(masa ? { masa } : {}), ...(ilan ? { ilan } : {}), ...(kanit?.length ? { kanit } : {}) };
   let id: number;
   const degisiklik: Record<string, unknown> = {};
   if (mevcut) {
@@ -921,6 +928,10 @@ async function yonet(
       return etkinlikBaslat(o, govde);
     case "etkinlik-durdur":
       return etkinlikDurdur(o, govde);
+    case "silme-istekleri":
+      return silmeIstekleri(o);
+    case "hesap-sil":
+      return hesapSilUygula(o, govde, (hedef) => yaptirimHedefDenetle(o, hedef));
     default:
       return reddet(o, o.uc, "bulunamadi");
   }
@@ -935,7 +946,11 @@ export async function yonetimIsle(b: YonetimBaglami, ileti: YonetimIleti): Promi
     case "yonet":
       return yonet(b, ileti.yonetici, ileti.uc, ileti.govde, ileti.sorgu ?? {});
     case "sikayetEkle":
-      return sikayetEkle(b, ileti.sikayetci, ileti.govde, ileti.masa, ileti.ilan);
+      return sikayetEkle(b, ileti.sikayetci, ileti.govde, ileti.masa, ileti.ilan, ileti.kanit);
+    case "silmeIstegi":
+      return silmeIstegiEkle(b, b.silmeIpIzni ? b.silmeIpIzni(ileti.ip) : true, ileti.govde);
+    case "hesapSilindi":
+      return kimliksizlestir(b.depo, b.liste, ileti.hesapId, ileti.anon);
     case "duyurular":
       return duyurular(b);
     case "debdebeKayit":

@@ -129,7 +129,8 @@ function surer(o: { bitis: number | null } | undefined, simdi: number): o is { b
 }
 
 /** Bu islemler yaptırımdan etkilenmez: giriş (oyuncu bitiş zamanını görür) ve yönetimin kendi yazımı. */
-const MUAF = new Set(["giris", "yaptirimYaz"]);
+/** Uzaklaştırılmış hesap da kendi verisini indirebilir ve hesabını silebilir (Play şartı). */
+const MUAF = new Set(["giris", "yaptirimYaz", "hesapSil", "hesapVeri"]);
 
 /** HesapDO'da her iletiden önce: engel varsa yanıt, yoksa undefined. */
 export function yaptirimEngeli(durum: HesapYaptirimi | undefined, islem: string, simdi: number): Basarisiz | undefined {

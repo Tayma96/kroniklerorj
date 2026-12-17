@@ -4,10 +4,11 @@
 
 import { doDepo, type Depo } from "./depo.ts";
 import { iletiOku, jsonYanit } from "./ic.ts";
-import { davetCoz, davetOlustur, dunyaOzeti, gocKayit, kayitOl, oyuncuBul } from "./mantik.ts";
+import { davetCoz, davetOlustur, dunyaKaydiSil, dunyaOzeti, gocKayit, kayitOl, oyuncuBul } from "./mantik.ts";
+import { hesapAyikla, silinmisMi } from "./hesap/silme.ts";
 import { basarili, hata, type DunyaIleti, type Env, type Sonuc } from "./tipler.ts";
 import { levhaOku, levhaYaz, type LevhaYazimi } from "./debdebe/levha.ts";
-import { adAra, hesapEngelYaz, kimlikOzetleri, numaraAdTazele, numaraAl, numaraBul, type Listeleyici } from "./kunye/numara.ts";
+import { adAra, hesapEngelYaz, kimlikOzetleri, numaraAdTazele, numaraAl, numaraBul, numaraSil, type Listeleyici } from "./kunye/numara.ts";
 
 const rastgele = (bayt: number): Uint8Array => crypto.getRandomValues(new Uint8Array(bayt));
 
@@ -60,6 +61,25 @@ export class DunyaDO {
       // Göç (D1): src/goc-hesap.ts
       case "gocKayit":
         return gocKayit(this.#depo, ileti.hesapId, ileti.kaynak, ileti.hedef, ileti.geri === true);
+      // Hesap silme (src/hesap/silme.ts): kayıt, numara/ad dizini, davet, hesap engeli; levhadan ad düşer.
+      case "hesapSil": {
+        if (typeof ileti.hesapId !== "string" || !ileti.hesapId || silinmisMi(ileti.hesapId)) return hata("gecersiz_istek");
+        const r = await dunyaKaydiSil(this.#depo, ileti.hesapId);
+        await numaraSil(this.#depo, ileti.hesapId);
+        let sonra: string | undefined;
+        for (;;) {
+          const sayfa = await this.#liste<unknown>("levha:", 128, sonra);
+          const koy: Record<string, unknown> = {};
+          for (const [a, v] of sayfa) {
+            const y = hesapAyikla(v, ileti.hesapId);
+            if (y !== v) koy[a] = y;
+            sonra = a;
+          }
+          if (Object.keys(koy).length) await this.#depo.koy(koy);
+          if (sayfa.size < 128) break;
+        }
+        return basarili(r);
+      }
       default:
         return hata("gecersiz_istek");
     }

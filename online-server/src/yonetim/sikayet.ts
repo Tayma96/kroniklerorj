@@ -4,7 +4,7 @@ import { istekNoCoz } from "../mantik.ts";
 import { basarili, hata, type Sonuc } from "../tipler.ts";
 import { GUN_MS, hesapIdCoz, metinTemizle, type Kaldirma } from "./yaptirim.ts";
 
-export const SIKAYET_NEDENLERI = ["kufur", "taciz", "uygunsuzAd", "hile", "dolandiricilik", "spam", "diger"] as const;
+export const SIKAYET_NEDENLERI = ["kufur", "taciz", "uygunsuzAd", "hile", "dolandiricilik", "spam", "cocukGuvenligi", "diger"] as const;
 export type SikayetNedeni = (typeof SIKAYET_NEDENLERI)[number];
 /** [PARAMETRE] Oyuncu başına günlük (TR günü) şikayet sınırı; parametre katmanı ile değiştirilebilir. */
 export const SIKAYET_GUNLUK = 5;
@@ -42,6 +42,30 @@ export interface Bildirim {
   zaman: number;
   masa?: MasaKimligi;
   ilan?: IlanKimligi;
+  /** Masadan gelen şikâyette hedefin son iletileri (filtreden geçmiş metin; yalnız MasaDO koyar). */
+  kanit?: KanitIletisi[];
+}
+
+/** [PARAMETRE] Şikâyete eklenen en çok masa iletisi ve ileti başına en uzun metin. */
+export const KANIT_EN_COK = 5;
+export const KANIT_METIN_EN_UZUN = 300;
+
+export interface KanitIletisi {
+  m: string;
+  z: number;
+}
+
+/** İç iletiden gelen kanıtı doğrular ve kısaltır (bozuk öğeler atılır). */
+export function kanitCoz(ham: unknown): KanitIletisi[] | undefined {
+  if (!Array.isArray(ham)) return undefined;
+  const r: KanitIletisi[] = [];
+  for (const x of ham.slice(-KANIT_EN_COK)) {
+    if (typeof x !== "object" || x === null) continue;
+    const { m, z } = x as Record<string, unknown>;
+    if (typeof m !== "string" || typeof z !== "number" || !Number.isFinite(z)) continue;
+    r.push({ m: [...m].slice(0, KANIT_METIN_EN_UZUN).join(""), z });
+  }
+  return r.length ? r : undefined;
 }
 
 export function ilanKimligiCoz(ham: unknown): IlanKimligi | undefined {

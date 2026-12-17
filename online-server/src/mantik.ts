@@ -296,6 +296,33 @@ export async function gocKayit(depo: Depo, hesapId: string, kaynak: string, hede
   return basarili(yeni);
 }
 
+/**
+ * Hesap silme (src/hesap/silme.ts): dünya kaydı, ad ve benzerlik dizini (yalnız bu hesaba aitse), davet kodu silinir;
+ * yerleşim nüfusu bir düşer. Tekrar güvenlidir (kayıt yoksa yalnız kalan davet kodu temizlenir).
+ */
+export async function dunyaKaydiSil(depo: Depo, hesapId: string): Promise<{ silindi: boolean }> {
+  const p = await depo.al<Profil>(KAYIT + hesapId);
+  const sil: string[] = [];
+  const koy: Record<string, unknown> = {};
+  if (p) {
+    sil.push(KAYIT + hesapId);
+    const anahtar = adAnahtari(p.ad);
+    if ((await depo.al<string>(AD + anahtar)) === hesapId) sil.push(AD + anahtar);
+    const benzer = adBenzerlikAnahtari(p.ad);
+    if ((await depo.al<string>(ADB + benzer)) === hesapId) sil.push(ADB + benzer);
+    const nufus = (await depo.al<number>(NUFUS + p.yerlesim)) ?? 0;
+    koy[NUFUS + p.yerlesim] = Math.max(0, nufus - 1);
+  }
+  const kod = await depo.al<string>(DAVET_KODU + hesapId);
+  if (kod !== undefined) {
+    sil.push(DAVET_KODU + hesapId);
+    if ((await depo.al<string>(DAVET + kod)) === hesapId) sil.push(DAVET + kod);
+  }
+  if (Object.keys(koy).length) await depo.koy(koy);
+  if (sil.length) await depo.sil(sil);
+  return { silindi: p !== undefined };
+}
+
 /** Oyuncunun davet kodu; varsa aynısını döndürür. Kod davet edenin (güncel) yerleşimine götürür. */
 export async function davetOlustur(depo: Depo, hesapId: string, rastgele: Rastgele): Promise<Sonuc<{ kod: string }>> {
   if (!(await depo.al<Profil>(KAYIT + hesapId))) return hata("profil_yok");

@@ -95,6 +95,7 @@ import { npcEvlilikTeklifi } from "./evlilik.ts";
 import { hanedanKasabasi, hanedanKaydi, olduMu, oyuncuNoAl, type HanedanKasabasi } from "./hanedan.ts";
 import { hanedanGorunumu, hanedanOzeti } from "./hanedan-gorunum.ts";
 import { KRONIK_SAYFA, KRONIK_YANIT_EN_COK, kronikYaz, type KronikSatiri } from "./kronik.ts";
+import { adiTemizle, anonimAd, kimlikDegistir, silinmisMi } from "../hesap/silme.ts";
 import { vasiyetDogrula } from "./vasiyet.ts";
 import { GUNDEM_ADI, type CalismaParametreleri, type Isaret, type IliskiHaritasi, type Karakter, type Kasaba, type Npc, type Olay, type OlayParam, type OlayTaslagi, type Sakin } from "./tipler.ts";
 import { kasabaKur } from "./uret.ts";
@@ -2190,6 +2191,87 @@ export class YerlesimMotoru {
     k.kar.delete(kar.o);
     k.ili.delete(kar.o);
     return basarili({ tamam: true });
+  }
+
+  /**
+   * Hesap silme (src/hesap/silme.ts; HesapDO'dan, tekrar güvenli). Karakter sahipsiz sakin olarak kalır (mülk, işletme,
+   * ilan ve sözleşmeler tutarlı kalsın; akçe yok edilmez): hesap bağı `anon` ile değişir, adı NPC adıyla değişir ve
+   * olay/kronik/toplum kayıtlarındaki eski adı silinir; küme izi silinir; han panosu ilanları kalkar. Göçle kapanmış
+   * arşiv karakterleri de aynı biçimde kimliksizleşir. Dönen `gecmis` öteki yerleşimler (barınma kaydı), `isletmeler`
+   * bu yerleşimdeki işletmelerdir (HesapDO onları da kimliksizleştirir).
+   */
+  async hesapSil(hesapId: string, anon: string): Promise<Sonuc<{ karakter: number; gecmis: string[]; isletmeler: string[]; adlar: Record<string, string> }>> {
+    if (typeof anon !== "string" || !silinmisMi(anon) || silinmisMi(hesapId)) return hata("gecersiz_istek");
+    const k = this.kasaba;
+    const sakinler = k.sakin.filter((x) => x.h === hesapId);
+    const arsiv = (k.tp?.ga?.[hesapId] ?? []).filter((o) => !k.sakin.some((s) => s.o === o && s.h !== hesapId));
+    const kimlikler = [...new Set([...sakinler.map((s) => s.o), ...arsiv])];
+    await this.#yukle(kimlikler);
+    const gecmis = new Set<string>();
+    const adlar = new Map<string, string>();
+    for (const o of kimlikler) {
+      const kar = k.kar.get(o);
+      const s = sakinler.find((x) => x.o === o);
+      const yeni = anonimAd(o, k.y, (kar?.k ?? s?.k ?? 0) as 0 | 1);
+      adlar.set(o, yeni);
+      if (s) {
+        s.h = anon;
+        s.ad = yeni;
+        delete s.kk;
+      }
+      if (kar) {
+        kar.ad = yeni;
+        delete kar.kk;
+        if (kar.br) {
+          gecmis.add(kar.br.iy);
+          for (const y of Object.keys(kar.br.mh)) gecmis.add(y);
+        }
+        this.#kirli.add(KAR + o).add(ILI + o);
+      }
+    }
+    if (k.tp?.ga && Object.hasOwn(k.tp.ga, hesapId)) delete k.tp.ga[hesapId];
+    // Han panosu: silinen kişinin ilanları kalkar (serbest metin; kişisel içerik sayılır).
+    if (k.tp?.pn) k.tp.pn.l = k.tp.pn.l.filter((x) => !adlar.has(x.o));
+    // Toplu kayıtlar: hesap kimliği anon olur, kişi başvurularındaki ad silinir.
+    const toplu = { tp: TOPLUM, ek: EKONOMI, ug: UCGEN, mk: MULK, tl: TOPLULUK, kv: KERVAN, sp: SIPARIS } as const;
+    for (const [alan, anahtar] of Object.entries(toplu) as [keyof typeof toplu, string][]) {
+      const eski = k[alan];
+      if (eski === undefined) continue;
+      const yeni = kimlikDegistir(eski, hesapId, anon);
+      let n = yeni !== eski ? 1 : 0;
+      for (const [o, ad] of adlar) n += adiTemizle(yeni, o, ad);
+      if (n > 0) {
+        (k as unknown as Record<string, unknown>)[alan] = yeni;
+        this.#kirli.add(anahtar);
+      }
+    }
+    // Olay ve kronik sayfaları: eski adı taşıyan kişi başvuruları.
+    if (adlar.size > 0) {
+      const m = this.#meta;
+      for (let p = m.ep; p <= Math.floor((m.sq - 1) / OLAY_SAYFA); p++) {
+        const sayfa = await this.#sayfa(p);
+        let n = 0;
+        for (const [o, ad] of adlar) n += adiTemizle(sayfa, o, ad);
+        if (n > 0) this.#kirli.add(SAYFA + p);
+      }
+      const kr = m.kr ?? 0;
+      for (let p = 0; p <= Math.floor((kr - 1) / KRONIK_SAYFA); p++) {
+        const sayfa = await this.#kronikSayfa(p);
+        let n = 0;
+        for (const [o, ad] of adlar) n += adiTemizle(sayfa, o, ad);
+        if (n > 0) this.#kirli.add(KRONIK + p);
+      }
+      for (const [o, ad] of adlar) adiTemizle(k.kq ?? [], o, ad);
+    }
+    if (sakinler.length) this.#kirli.add(SAKIN);
+    await this.kaydet();
+    // Arşiv karakterleri bellekte tutulmaz (gocTamam ile aynı).
+    for (const o of arsiv) if (!k.sakin.some((s) => s.o === o)) {
+      k.kar.delete(o);
+      k.ili.delete(o);
+    }
+    gecmis.delete(k.y);
+    return basarili({ karakter: kimlikler.length, gecmis: [...gecmis].sort(), isletmeler: Object.keys(k.mk?.t ?? {}).sort(), adlar: Object.fromEntries(adlar) });
   }
 
   // ── Göç emaneti geri alma (src/yerlesim/goc-emanet.ts). Eski yerleşim: arşiv; yeni yerleşim: giriş. ──

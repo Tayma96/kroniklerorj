@@ -14,6 +14,7 @@ import { kurucuListesi } from "./yonetim/yetki.ts";
 import { masaAtmaKaydet } from "./han/y1-kayit.ts";
 import { etkinlikCalisma } from "./etkinlik/yonetim.ts";
 import { dunyaSurumu } from "./dunya-surumu.ts";
+import { SILME_ISTEK_IP_GUNLUK } from "./yonetim/hesap-silme.ts";
 
 /** [PARAMETRE] Yönetici (e-posta) başına dakikadaki istek sınırı. */
 export const YONETIM_HIZ_SINIRI = 60;
@@ -84,8 +85,12 @@ export class YonetimDO {
   readonly #hiz = new Map<string, HizDurumu>();
   #yetkisiz: HizDurumu | undefined;
   readonly #anahtar = anahtarSayaciYeni();
+  readonly #depolama: DurableObjectStorage;
+  /** Web silme isteği: IP başına günlük sayaç (bellekte; tek örnek olduğu için DO tabanlı kovadır). */
+  readonly #silmeIp = new Map<string, { g: number; n: number }>();
 
   constructor(ctx: DurableObjectState, env: Env) {
+    this.#depolama = ctx.storage;
     this.#depo = doDepo(ctx.storage);
     this.#env = env;
   }
@@ -162,6 +167,19 @@ export class YonetimDO {
       },
       hesabaYaz: (hedef, durum) => hesapCagir(env, hedef, { islem: "yaptirimYaz", hesapId: hedef, durum }),
       hesabaIlet: (hedef, ileti) => hesapCagir(env, hedef, ileti),
+      ...(this.#depolama.list ? {
+        liste: async <T,>(onek: string, sinir: number, sonra?: string) =>
+          this.#depolama.list!<T>({ prefix: onek, limit: sinir, ...(sonra ? { startAfter: sonra } : {}) }),
+      } : {}),
+      silmeIpIzni: (ip) => {
+        const g = Math.floor(simdi / 86_400_000);
+        if (this.#silmeIp.size > HIZ_TABLOSU_EN_COK) for (const [k, d] of this.#silmeIp) if (d.g < g) this.#silmeIp.delete(k);
+        const d = this.#silmeIp.get(ip);
+        const n = d && d.g === g ? d.n : 0;
+        if (n >= SILME_ISTEK_IP_GUNLUK) return false;
+        this.#silmeIp.set(ip, { g, n: n + 1 });
+        return true;
+      },
       yetkisizGirisIzni: () => {
         const h = hizKontrol(this.#yetkisiz, simdi, YETKISIZ_GIRIS_DAKIKA);
         this.#yetkisiz = h.durum;

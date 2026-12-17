@@ -38,6 +38,7 @@ export const ISLEM_ADLARI = {
   debdebeIade: "Debdebe iadesi",
   etkinlikGor: "Etkinlikleri görme",
   etkinlikYonet: "Etkinlik başlatma ve durdurma",
+  hesapSil: "Hesap silme isteklerini görme ve uygulama",
 } as const;
 export type YonetimIslemi = keyof typeof ISLEM_ADLARI;
 

@@ -53,7 +53,9 @@ export type IsletmeIleti =
   | { islem: "komut"; isletme: string; tapu: TapuOzeti; baglam: Baglam; alt: Komut; govde: unknown; hedef?: PersonelHedefi; istekNo: string }
   | { islem: "oku"; isletme: string; tapu: TapuOzeti; baglam: Baglam; tur: "panel" | "devir" }
   | { islem: "teslim"; isletme: string; kayitlar: CikisKaydi[] }
-  | { islem: "onay"; isletme: string; sonuclar: [string, CevapDurumu][] };
+  | { islem: "onay"; isletme: string; sonuclar: [string, CevapDurumu][] }
+  /** Hesap silme (HesapDO → IsletmeDO; src/hesap/silme.ts): hesap kimliği `anon` olur, `adlar` (yerel kimlik → yeni ad). */
+  | { islem: "kimliksizlestir"; isletme: string; hesapId: string; anon: string; adlar: Record<string, string> };
 
 export interface IsletmeYaniti {
   deger?: unknown;

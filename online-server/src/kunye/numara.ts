@@ -150,6 +150,17 @@ export async function hesapEngelYaz(depo: Depo, hesapId: unknown, hedef: unknown
   return basarili({ engelli: !kaldir });
 }
 
+/** Hesap silme: numara, ad arama dizini ve hesabın kendi engel listesi silinir (tekrar güvenli). */
+export async function numaraSil(depo: Depo, hesapId: string): Promise<void> {
+  const k = await depo.al<NumaraKaydi>(NK + hesapId);
+  const sil = [NK + hesapId, EG + hesapId];
+  if (k) {
+    if ((await depo.al<string>(NO + k.n)) === hesapId) sil.push(NO + k.n);
+    if (k.a !== undefined) sil.push(araAnahtari(k.a, k.n));
+  }
+  await depo.sil(sil);
+}
+
 /** İki hesap arasında (hangi yönde olursa olsun) hesap düzeyinde engel var mı. */
 export async function hesapEngelliMi(depo: Depo, a: string, b: string): Promise<boolean> {
   if (a === b) return false;

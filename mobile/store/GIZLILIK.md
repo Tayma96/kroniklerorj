@@ -1,54 +1,107 @@
 # Gizlilik Politikası — Kronikler: Küllerin Mirası
 
-**Son güncelleme: 8 Temmuz 2026**
+**Son güncelleme: 16 Aralık 2026 · Sürüm 1**
 
 ## Kısaca
-Kronikler: Küllerin Mirası hiçbir kişisel veri **toplamaz**, **saklamaz** ve **paylaşmaz**.
+- **Çevrimdışı oyun hiçbir kişisel veri toplamaz.** İlerlemeniz yalnız cihazınızda durur.
+- **Çevrimiçi mod isteğe bağlıdır.** Girerseniz oyunun çalışması için gereken en az veri sunucumuzda işlenir. Satılmaz, reklam için kullanılmaz, kimseyle paylaşılmaz.
+- Hesabınızı ve verinizi istediğiniz an **uygulama içinden** ya da **web sayfamızdan** silebilir, verinizin bir kopyasını alabilirsiniz.
 
-## Ayrıntılar
+## Çevrimdışı oyun
+Hesap gerekmez. Kayıtlar ve ayarlar cihazınızın uygulama deposundadır; uygulamayı kaldırınca silinir. Çevrimdışı oynarken uygulama hiçbir sunucuya veri göndermez. Analitik, reklam kimliği ya da izleme aracı yoktur.
 
-- **Hesap yok:** Oyun hesap ya da kayıt gerektirmez; e-posta, ad-soyad, telefon gibi hiçbir kimlik bilgisi istenmez.
-- **Veri cihazında kalır:** Oyun ilerlemesi (kayıtlar, ayarlar) yalnızca kendi cihazınızın uygulama depolamasında tutulur. Uygulamayı kaldırdığınızda bu veriler de silinir.
-- **İzleme yok:** Analitik, reklam kimliği, çerez veya üçüncü taraf izleme aracı kullanılmaz.
-- **Reklam yok, satın alma yok:** Oyun tamamen ücretsizdir; reklam göstermez, uygulama içi satın alma içermez.
-- **Çevrimdışı çalışır:** Oyunun tamamı internet bağlantısı olmadan oynanabilir.
-- **Çok oyunculu (isteğe bağlı BETA):** "Diyar" moduna kendi isteğinizle katılırsanız, yalnızca seçtiğiniz karakter adı ve oyun-içi durum (yaş, altın, nam gibi oyun değerleri) aynı diyardaki diğer oyunculara gösterilmek üzere oyun sunucusuna iletilir. Bu veriler kimliğinizle eşleştirilmez, oturum dışında bir profil oluşturmaz ve pazarlama amacıyla kullanılmaz. Bu moda hiç girmezseniz uygulama hiçbir sunucuya veri göndermez.
-- **Çocuklar:** Uygulama veri toplamadığından çocuklara ait veri de toplanmaz.
+## Çevrimiçi mod: işlenen veriler
+- **Hesap kimliği:** Google ile girişte Google'ın verdiği hesap kimliği (sayısal "sub"). Oyunculara gösterilmez. Google hesabınızın e-postası oyuncu hesapları için saklanmaz (yalnız yönetici girişinde, yetki denetimi için kullanılır).
+- **Oyuncu adı ve oyuncu numarası:** Seçtiğiniz takma ad ve size verilen 8 haneli numara öteki oyunculara görünür.
+- **Oyun durumu:** Karakter, mülk, envanter, akçe, meslek, siyaset ve topluluk kayıtları. Oyunun kendisidir; hesap silinene dek tutulur.
+- **Yaş beyanı ve onay:** Doğum yılınız ve kabul ettiğiniz koşul sürümü. 13 yaş altının çevrimiçi moda girmesini ve 18 yaş altının sesli sohbete katılmasını engellemek için kullanılır. Doğum yılı oyunculara gösterilmez.
+- **Han sohbeti:** Masa sohbeti küfür süzgecinden geçer ve kalıcı olarak saklanmaz. Bir oyuncuyu şikâyet ettiğinizde o oyuncunun o masadaki son en çok 5 iletisi (süzgeçten geçmiş hâliyle) şikâyete kanıt olarak eklenir.
+- **İlan panosu:** Han panosuna yazdığınız ilanlar 7 gün görünür, sonra silinir; dilediğiniz an kendiniz silebilirsiniz.
+- **Şikâyet ve engel:** Şikâyetleriniz ve engellediğiniz oyuncular denetim ve güvenlik için saklanır.
+- **IP adresi:** Kötüye kullanımı ve hız sınırını uygulamak için anlık işlenir; ham IP saklanmaz. Aynı kişinin birden çok hesapla ekonomiyi bozmasını önlemek için IP'nin sunucu sırrıyla tuzlanmış, geri çevrilemez kısa özeti (son 3 adet) tutulur.
+- **Ses:** Sesli sohbet Cloudflare Realtime üzerinden canlı aktarılır, **kaydedilmez**. Mikrofon izni yalnız sesli sohbeti açtığınızda istenir; uygulama arka plana geçince mikrofon kapanır.
+- **Oturum:** Giriş belirteci 30 gün geçerlidir ve cihazınızın güvenli deposunda tutulur. Yinelenen istekleri tanımak için istek numaraları 24 saat saklanır.
+- **Bildirim:** Hatırlatmalar yalnız cihazınızda kurulur; bildirim sunucusu yoktur.
+
+## Hizmet sağlayıcılar
+- **Cloudflare** (sunucu barındırma, veri depolama, ses aktarımı). Veriler Cloudflare altyapısında işlenir.
+- **Google** (Google ile giriş).
+Verinizi bunların dışında kimseye aktarmayız, satmayız.
+
+## Saklama ve silme
+- Hesabınızı silene dek oyun verinizi tutarız.
+- **Uygulama içinden silme:** Çevrimiçi → Karakter → "Hesabı sil". İki adımlı onaydan sonra hesabınız hemen silinir. Geri alınamaz.
+- **Web'den silme isteği:** Uygulamaya erişemiyorsanız `/hesap-sil` sayfamızdan oyuncu numaranız ya da e-postanızla istek gönderebilirsiniz. Hesabın size ait olduğunu doğrulamak için sizinle iletişime geçebiliriz.
+- Silmede: hesap kaydı, Google kimliği, profil, yaş beyanı, oyuncu numarası, davet kodu, engel listesi ve panodaki ilanlarınız silinir. Karakteriniz dünyada **adı değiştirilmiş, hesapla bağı koparılmış** sahipsiz bir sakin olarak kalır (öteki oyuncuların ticaret ve mülk kayıtları bozulmasın diye); geçmiş olay ve kroniklerdeki adınız da değiştirilir.
+- Yasal yükümlülük ve topluluk güvenliği için yönetim işlem kaydı ve şikâyet kayıtları silinmez; bu kayıtlarda hesabınızın kimliği geri çevrilemez rastgele bir kimlikle değiştirilir.
+- **Verinizin kopyası:** Çevrimiçi → Karakter → "Verimi indir" ile hesabınıza ait veriyi JSON olarak alabilirsiniz.
+
+## Çocuklar
+Oyun çocuklara yönelik değildir. 13 yaş altı çevrimiçi moda giremez; 18 yaş altı sesli sohbete katılamaz. 13 yaş altı bir çocuğun hesap açtığını fark edersek hesabı sileriz. Oyuncuları "çocuk güvenliği" nedeniyle şikâyet edebilirsiniz.
 
 ## İzinler
-Uygulamanın kullandığı Android izinleri yalnızca oyunun çalışması içindir: `INTERNET` (yalnız isteğe bağlı çok oyunculu mod), `VIBRATE` (dokunsal geri bildirim), ses çalma servis izinleri (müzik/efektler). Kamera, mikrofon, konum, rehber gibi hassas izinler **istenmez**.
+`INTERNET` (yalnız çevrimiçi mod), `RECORD_AUDIO` (yalnız sesli sohbeti açtığınızda), `VIBRATE`, ses çalma ve yerel bildirim izinleri. Konum, rehber ve kamera istenmez.
+
+## Haklarınız
+Verinize erişme, düzeltme, silme ve işlemeye itiraz etme haklarınız vardır (KVKK, GDPR). Yukarıdaki yollar ya da aşağıdaki iletişim adresiyle kullanabilirsiniz.
 
 ## Değişiklikler
-Bu politika değişirse güncel metin bu sayfada yayımlanır.
+Politika değişirse yeni sürüm burada yayımlanır ve uygulama çevrimiçi moda girerken yeniden onayınızı ister.
 
 ## İletişim
-<!-- YAYIN ÖNCESİ: Tayma96/kroniklerorj özel bir depo; dışarıdan issue açılamaz. Herkese açık bir iletişim e-postası eklenmeli ve bu metin herkese açık bir URL'de yayımlanmalı (bkz. mobile/YAYIN.md). -->
-Sorular için: GitHub üzerinden **Tayma96/kroniklerorj** deposuna issue açabilirsiniz.
+<<ILETISIM_EPOSTA>>
 
 ---
 
 # Privacy Policy — Kronikler: Küllerin Mirası (English)
 
-**Last updated: July 8, 2026**
+**Last updated: December 16, 2026 · Version 1**
 
 ## In short
-Kronikler: Küllerin Mirası does **not collect**, **store**, or **share** any personal data.
+- **The offline game collects no personal data.** Your progress stays on your device.
+- **Online mode is optional.** If you join, only the minimum data needed to run the game is processed on our server. It is never sold, never used for ads and never shared.
+- You can delete your account and data at any time **in the app** or **on our website**, and get a copy of your data.
 
-## Details
+## Offline game
+No account is needed. Saves and settings live in your device's app storage and are removed when you uninstall. While playing offline the app sends nothing to any server. No analytics, advertising ID or tracking tools.
 
-- **No account:** The game requires no account or sign-up; no e-mail, name, phone number, or other identity information is ever requested.
-- **Data stays on your device:** Game progress (saves, settings) is kept only in your device's app storage. Uninstalling the app deletes it.
-- **No tracking:** No analytics, advertising ID, cookies, or third-party trackers are used.
-- **No ads, no purchases:** The game is completely free, shows no ads, and contains no in-app purchases.
-- **Works offline:** The entire game is playable without an internet connection.
-- **Multiplayer (optional BETA):** If you voluntarily join the "Realm" mode, only your chosen character name and in-game state (game values such as age, gold, renown) are sent to the game server so they can be shown to other players in the same realm. This data is not linked to your identity, does not build a profile beyond the session, and is never used for marketing. If you never enter this mode, the app sends no data to any server.
-- **Children:** Since the app collects no data, no data is collected from children either.
+## Online mode: data we process
+- **Account ID:** the account identifier ("sub") Google provides when you sign in with Google. Never shown to players. Your Google e-mail is not stored for player accounts (only used for administrator sign-in, to check permissions).
+- **Player name and player number:** the nickname you choose and your 8-digit number are visible to other players.
+- **Game state:** character, property, inventory, coins, trade, politics and community records. This is the game itself and is kept until you delete your account.
+- **Age statement and consent:** your birth year and the version of the terms you accepted. Used to keep under-13s out of online mode and under-18s out of voice chat. Your birth year is never shown to players.
+- **Inn chat:** table chat passes a profanity filter and is not stored permanently. When you report a player, that player's last 5 messages at that table (as filtered) are attached to the report as evidence.
+- **Notice board:** notices you post stay visible for 7 days and are then deleted; you can delete them yourself at any time.
+- **Reports and blocks:** your reports and the players you block are kept for moderation and safety.
+- **IP address:** processed momentarily for abuse prevention and rate limits; the raw IP is not stored. To stop one person from running several accounts to break the economy, a short, irreversible digest of the IP salted with a server secret (last 3) is kept.
+- **Voice:** voice chat is relayed live through Cloudflare Realtime and is **never recorded**. Microphone permission is requested only when you turn voice on; the microphone turns off when the app goes to the background.
+- **Session:** your sign-in token is valid for 30 days and kept in your device's secure storage. Request numbers are kept for 24 hours to recognise repeated requests.
+- **Notifications:** reminders are scheduled on your device only; there is no push server.
+
+## Service providers
+- **Cloudflare** (server hosting, data storage, voice relay). Data is processed on Cloudflare's infrastructure.
+- **Google** (Sign in with Google).
+We do not transfer or sell your data to anyone else.
+
+## Retention and deletion
+- We keep your game data until you delete your account.
+- **Delete in the app:** Online → Character → "Delete account". After a two-step confirmation your account is deleted immediately. This cannot be undone.
+- **Web deletion request:** if you cannot access the app, send a request with your player number or e-mail from our `/hesap-sil` page. We may contact you to verify that the account is yours.
+- On deletion we remove your account record, Google ID, profile, age statement, player number, invite code, block list and your notices. Your character stays in the world as an ownerless resident **with a new name and no link to your account** (so other players' trade and property records stay intact); your name in past events and chronicles is replaced too.
+- For legal obligations and community safety, the moderation log and report records are not deleted; in them your account ID is replaced with an irreversible random ID.
+- **Copy of your data:** Online → Character → "Download my data" gives you your account data as JSON.
+
+## Children
+The game is not directed at children. Under-13s cannot enter online mode; under-18s cannot join voice chat. If we learn that a child under 13 has created an account, we delete it. You can report players for "child safety".
 
 ## Permissions
-Android permissions are used solely to run the game: `INTERNET` (optional multiplayer only), `VIBRATE` (haptic feedback), audio playback service permissions (music/effects). Sensitive permissions such as camera, microphone, location, or contacts are **never requested**.
+`INTERNET` (online mode only), `RECORD_AUDIO` (only when you turn voice chat on), `VIBRATE`, audio playback and local notification permissions. Location, contacts and camera are never requested.
+
+## Your rights
+You have the right to access, correct and delete your data and to object to its processing (GDPR and similar laws). Use the options above or the contact address below.
 
 ## Changes
-If this policy changes, the current text will be published on this page.
+If this policy changes, the new version is published here and the app asks for your consent again when you enter online mode.
 
 ## Contact
-For questions, open an issue on the **Tayma96/kroniklerorj** GitHub repository.
+<<ILETISIM_EPOSTA>>

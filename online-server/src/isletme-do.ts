@@ -2,10 +2,11 @@
 // personel ve muhasebe aynı DO'da (tek yazıcı). Para tutar; masa trafiği buradan geçmez. Ay dönümü ve uzlaştırma
 // (bekleyen kasa → cüzdan kayıtlarının yeniden teslimi) DO alarmıyla. İnce sarmalayıcıdır; kurallar src/mulk/*.ts.
 
+import { adiTemizle, kimlikDegistir, silinmisMi } from "./hesap/silme.ts";
 import { doDepo, type Depo } from "./depo.ts";
 import { iletiOku, jsonYanit, yerlesimCagir } from "./ic.ts";
 import { oyunAyi, sonrakiDonum } from "./saat.ts";
-import { hata, type Env, type Sonuc } from "./tipler.ts";
+import { basarili, hata, type Env, type Sonuc } from "./tipler.ts";
 import { ayIlerlet, ayarGonder, type Isletme } from "./mulk/isletme.ts";
 import { isletmeIsle, isletmeTelafi, type IsletmeIleti } from "./mulk/islem.ts";
 import { UZLASTIRMA_TUR_EN_COK, cikisKapat, denemeErtele, denenecekler, sonrakiDeneme, type CevapDurumu } from "./mulk/transfer.ts";
@@ -71,6 +72,18 @@ export class IsletmeDO {
     try {
       const onceki = await this.#yukle();
       if (onceki && onceki.id !== ileti.isletme) return jsonYanit(hata("isletme_yok"));
+      // Hesap silme: işletme kaydındaki hesap kimliği ve kişi adları (işletme yoksa hiçbir şey kurulmaz).
+      if (ileti.islem === "kimliksizlestir") {
+        if (!onceki || !silinmisMi(ileti.anon) || silinmisMi(ileti.hesapId)) return jsonYanit(basarili({ degisti: false }));
+        const yeni = kimlikDegistir(onceki, ileti.hesapId, ileti.anon);
+        let n = yeni !== onceki ? 1 : 0;
+        for (const [o, ad] of Object.entries(ileti.adlar ?? {})) if (typeof ad === "string") n += adiTemizle(yeni, o, ad);
+        if (n > 0) {
+          this.#is = yeni;
+          await this.#kaydet();
+        }
+        return jsonYanit(basarili({ degisti: n > 0 }));
+      }
       const { is, sonuc } = isletmeIsle(onceki, ileti, simdi);
       this.#is = is;
       await this.#kaydet();

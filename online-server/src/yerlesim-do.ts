@@ -254,6 +254,8 @@ export class YerlesimDO {
     if (ileti.islem === "kumeIzi") return motor.kumeIzi(ileti.hesapId, ileti.kk);
     if (ileti.islem === "yonetimTelafi") return motor.yonetimTelafi(ileti.hesapId, ileti.govde);
     if (ileti.islem === "yonetimAyrinti") return motor.yonetimAyrinti(ileti.hesapId);
+    // Hesap silme (src/hesap/silme.ts): iç çağrı, ay dönümü çağırmaz.
+    if (ileti.islem === "hesapSil") return motor.hesapSil(ileti.hesapId, ileti.anon);
     if (ileti.islem === "ganimetKes" || ileti.islem === "ganimetPay") return motor.ganimet(ileti.islem, ileti.hesapId, ileti.govde);
     await this.#parametreleriYukle(motor);
     await this.#voTazele(motor, simdi);

@@ -34,6 +34,10 @@ import { masaOyunuCoz, oyunMesgul, vitrinOzeti, type MasaOyunu } from "./han/oyu
 import { VITRIN_TAZELE_MS, vitrinAnahtari } from "./han/oyun/vitrin.ts";
 import { hesapCagir, iletiOku, jsonYanit, yerlesimCagir, yonetimCagir } from "./ic.ts";
 import { basarili, hata, HATA_DURUMU, type Env, type Sonuc } from "./tipler.ts";
+import { KANIT_EN_COK } from "./yonetim/sikayet.ts";
+
+/** [PARAMETRE] Masa başına kanıt halkası tutulan en çok hesap (eskisi düşer). */
+export const KANIT_HESAP_EN_COK = 64;
 
 /** Hibernation API'li DO durumu. */
 export interface WebSocketDurumu extends DurableObjectState {
@@ -125,6 +129,8 @@ export class MasaDO {
   readonly #env: Env;
   readonly #araclar: MasaAraclari;
   readonly #sarmal = new WeakMap<WebSocket, MasaSoketi>();
+  /** Şikâyet kanıtı: hesap → son iletiler (yalnız bellek; uykuya geçince düşer, saklanmaz). */
+  readonly #kanit = new Map<string, { m: string; z: number }[]>();
   #ayar: MasaAyari | undefined;
   /** H8: null = yüklenmedi. */
   #etkinlik: Etkinlik | undefined | null = null;
@@ -414,7 +420,14 @@ export class MasaDO {
         const rt = this.#realtime();
         if (rt) this.#bekleyen.push(rt.izKapat(oturum, [mid]).catch(() => undefined));
       },
-      rapor: (kim, govde) => hesapCagir(env, kim, { islem: "sikayet", hesapId: kim, govde, masa: { ad: masa, no: masaNo(masa) } }),
+      rapor: (kim, govde, kanit) => hesapCagir(env, kim, { islem: "sikayet", hesapId: kim, govde, masa: { ad: masa, no: masaNo(masa) }, ...(kanit?.length ? { kanit: [...kanit] } : {}) }),
+      kanitYaz: (hesap, metin, zaman) => {
+        const l = this.#kanit.get(hesap) ?? [];
+        l.push({ m: metin, z: zaman });
+        this.#kanit.set(hesap, l.slice(-KANIT_EN_COK));
+        if (this.#kanit.size > KANIT_HESAP_EN_COK) this.#kanit.delete(this.#kanit.keys().next().value!);
+      },
+      kanitAl: (hesap) => this.#kanit.get(hesap) ?? [],
       atma: async (kim, hedef, katilim) => {
         const olay = await atmaUygula(depo, masa, kim, hedef, katilim, simdi);
         try {

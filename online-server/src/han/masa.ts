@@ -80,7 +80,11 @@ export interface MasaBaglami {
   simdi: number;
   engelliMi: EngelSorgusu;
   /** Y1 şikâyet kuyruğuna (HesapDO "sikayet" yolu, /v1/sikayet ile aynı kurallar). */
-  rapor(kim: string, govde: Record<string, unknown>): Promise<Sonuc<unknown>>;
+  rapor(kim: string, govde: Record<string, unknown>, kanit?: readonly { m: string; z: number }[]): Promise<Sonuc<unknown>>;
+  /** Şikâyet kanıtı: gönderilen (filtreden geçmiş) iletiyi hesabın son iletileri halkasına yazar (DO belleği). */
+  kanitYaz?(hesap: string, metin: string, zaman: number): void;
+  /** Hesabın son iletileri (şikâyete eklenir; en çok KANIT_EN_COK). */
+  kanitAl?(hesap: string): readonly { m: string; z: number }[];
   /** Masa başının çıkarması: olay ve dönüş yasağı yazılır, Y1 kaydına düşer. */
   atma(kim: string, hedef: string, katilim: string[]): Promise<MasaOlayi>;
   /** Faz 16: sunucuda Realtime yapılandırılmış mı (yoksa ses kapalı). */
@@ -587,6 +591,7 @@ async function yaz(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, ham: unknow
   kaynak.ekYaz(ek);
   if (!hiz.izin) return hata("hiz_siniri");
   const mesaj: SunucuIletisi = { t: "ileti", hesap: ek.h, ad: ek.a, koltuk: ek.k, metin: metin.deger, zaman: b.simdi, ...(ek.bl ? { balon: ek.bl } : {}) };
+  b.kanitYaz?.(ek.h, metin.deger, b.simdi);
   for (const r of tumu(b, kaynak, ek)) {
     if (r.ek.h !== ek.h) {
       if (r.ek.sus.includes(ek.h)) continue;
@@ -660,7 +665,7 @@ async function rapor(
   if (!tumu(b, kaynak, ek).some((r) => r.ek.h === hedef)) return hata("hedef_masada_degil");
   const ekMetin = typeof ileti.aciklama === "string" ? ileti.aciklama : "";
   const aciklama = [...`[${b.masa}] ${ekMetin}`].slice(0, ACIKLAMA_EN_UZUN).join("");
-  const sonuc = await b.rapor(ek.h, { hedef, neden: ileti.neden, aciklama, istekNo: ileti.istekNo });
+  const sonuc = await b.rapor(ek.h, { hedef, neden: ileti.neden, aciklama, istekNo: ileti.istekNo }, b.kanitAl?.(hedef));
   if (!sonuc.ok) return sonuc;
   kaynak.gonder({ t: "rapor", sonuc: sonuc.deger });
   return undefined;

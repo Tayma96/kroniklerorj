@@ -59,6 +59,11 @@
 //   GET  /v1/defter?ay=                  → gelir-gider dökümü (son N ay), emanetteki akçe
 //   POST /v1/sikayet {hedef, neden, aciklama?, istekNo} → {id, durum, kalan}
 //   GET  /v1/duyurular                   → son 5 duyuru
+//   POST /v1/hesap/sil {onay: "HESABIMI_SIL", istekNo} → {silindi, zaman}; bütün oturumlar düşer (src/hesap/silme.ts)
+//   GET  /v1/hesap/veri                  → kendi verinin JSON dökümü (dakikada bir)
+//   POST /v1/onay {onay: KOSULLAR_SURUMU, dogumYili?, istekNo} → {onay} (src/hesap/onay.ts)
+//   Her /v1 isteği: `x-istemci-surum` (ya da WebSocket'te ?surum=) ISTEMCI_EN_AZ altındaysa 426 guncelleme_gerekli
+//   GET /gizlilik, /kosullar, /hesap-sil; POST /hesap-sil/istek → girişsiz web sayfaları (src/web/sayfa.ts)
 //   GET  /v1/han?dil=&han=               → seçili han (yoksa 1.) ve masaları + hanlar[] kartları (Faz 10; 4.9 çoklu han)
 //        4.9: han seçen uçlar `?han=N` (GET, baglan, ses) ya da gövdede `han` (POST); yoksa 1. han (eski istemci).
 //   GET  /v1/han/masa/:no/baglan         → WebSocket yükseltmesi (Upgrade: websocket + oturum); iletiler src/han/tipler.ts
@@ -160,6 +165,7 @@ import { masayaYukselt } from "./han/ic.ts";
 import type { MasaBileti, SesAlt } from "./han/tipler.ts";
 import { realtimeAyari } from "./han/realtime.ts";
 
+import { formOku, govdeDili, gizlilikSayfasi, hesapSilSayfasi, kosullarSayfasi, webDili } from "./web/sayfa.ts";
 export { DunyaDO } from "./dunya-do.ts";
 export { IsletmeDO } from "./isletme-do.ts";
 export { HesapDO } from "./hesap-do.ts";
@@ -746,6 +752,28 @@ async function yonlendir(istek: Request, env: Env): Promise<Response> {
     case "/v1/duzen":
       if (yontem === "GET") return hesaba(istek, env, (hesapId) => basarili({ islem: "duzenOku", hesapId }));
       return yontem === "POST" ? govdeli(istek, env, "duzen") : hataYaniti("yontem_yok");
+    case "/v1/hesap/sil":
+      if (yontem !== "POST") return hataYaniti("yontem_yok");
+      return hesaba(istek, env, async (hesapId) => {
+        const govde = await govdeOku(istek);
+        return govde.ok ? basarili({ islem: "hesapSil", hesapId, govde: govde.deger }) : govde;
+      });
+    case "/v1/hesap/veri":
+      return yontem === "GET" ? hesaba(istek, env, (hesapId) => basarili({ islem: "hesapVeri", hesapId })) : hataYaniti("yontem_yok");
+    case "/v1/onay":
+      if (yontem !== "POST") return hataYaniti("yontem_yok");
+      return hesaba(istek, env, async (hesapId) => {
+        const govde = await govdeOku(istek);
+        return govde.ok ? basarili({ islem: "onay", hesapId, govde: govde.deger }) : govde;
+      });
+    case "/gizlilik":
+      return yontem === "GET" ? gizlilikSayfasi(env.ILETISIM_EPOSTA) : hataYaniti("yontem_yok");
+    case "/kosullar":
+      return yontem === "GET" ? kosullarSayfasi(env.ILETISIM_EPOSTA) : hataYaniti("yontem_yok");
+    case "/hesap-sil":
+      return yontem === "GET" ? hesapSilSayfasi(webDili(url, istek)) : hataYaniti("yontem_yok");
+    case "/hesap-sil/istek":
+      return yontem === "POST" ? webSilmeIstegi(istek, env) : hataYaniti("yontem_yok");
     case "/v1/duyurular":
       return yontem === "GET" ? hesaba(istek, env, (hesapId) => basarili({ islem: "duyurular", hesapId })) : hataYaniti("yontem_yok");
     case "/v1/numara":
@@ -950,9 +978,35 @@ export function hataKaydi(e: unknown, istek: Request): { ad: string; mesaj: stri
   return { ad, mesaj, yontem: istek.method, yol };
 }
 
+/** POST /hesap-sil/istek: girişsiz silme isteği → YonetimDO kuyruğu; yanıt aynı sayfa + durum notu. */
+async function webSilmeIstegi(istek: Request, env: Env): Promise<Response> {
+  const govde = await formOku(istek);
+  const dil = govdeDili(govde?.dil, istek);
+  if (!govde) return hesapSilSayfasi(dil, "hata", 400);
+  const ip = istek.headers.get("cf-connecting-ip") ?? "bilinmiyor";
+  const r = await yonetimCagir(env, { islem: "silmeIstegi", ip, govde });
+  if (r.ok) return hesapSilSayfasi(dil, "alindi");
+  return r.hata === "hiz_siniri" || r.hata === "kuyruk_dolu" ? hesapSilSayfasi(dil, "sinir", 429) : hesapSilSayfasi(dil, "hata", 400);
+}
+
+/**
+ * Zorunlu güncelleme kapısı (ENGEL 3): ISTEMCI_EN_AZ > 0 iken /v1 istekleri `x-istemci-surum` başlığı (WebSocket'te
+ * `?surum=`) bu değerin altındaysa ya da hiç yoksa 426 `guncelleme_gerekli` alır. Yönetim ve web sayfaları etkilenmez.
+ */
+export function surumEngeli(istek: Request, url: URL, env: Env): Response | undefined {
+  if (!url.pathname.startsWith("/v1/")) return undefined;
+  const enAz = Number(env.ISTEMCI_EN_AZ ?? 0);
+  if (!Number.isSafeInteger(enAz) || enAz <= 0) return undefined;
+  const ham = istek.headers.get("x-istemci-surum") ?? url.searchParams.get("surum");
+  if (ham !== null && /^[0-9]{1,9}$/.test(ham) && Number(ham) >= enAz) return undefined;
+  return jsonYanit({ hata: "guncelleme_gerekli", enAz }, HATA_DURUMU.guncelleme_gerekli);
+}
+
 export default {
   async fetch(istek: Request, env: Env): Promise<Response> {
     try {
+      const engel = surumEngeli(istek, new URL(istek.url), env);
+      if (engel) return engel;
       return await yonlendir(istek, env);
     } catch (e) {
       console.error("sunucu_hatasi", JSON.stringify(hataKaydi(e, istek)));

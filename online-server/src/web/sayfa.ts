@@ -1,0 +1,261 @@
+// Girişsiz web sayfaları (Play Console'a verilecek herkese açık adresler):
+//   GET  /gizlilik            → Gizlilik Politikası (mobile/store/GIZLILIK.md; TR + EN)
+//   GET  /kosullar            → Kullanım Koşulları (mobile/store/KOSULLAR.md; TR + EN)
+//   GET  /hesap-sil?dil=      → hesap silme: uygulama içinden nasıl silinir + uygulamaya erişemeyenler için istek formu (6 dil)
+//   POST /hesap-sil/istek     → form (urlencoded ya da JSON) → YonetimDO kuyruğu (IP başına ve genel günlük sınır)
+// Sayfalar düz HTML'dir: betik yok, dış kaynak yok, sıkı CSP.
+
+import { GIZLILIK_MD, KOSULLAR_MD } from "./belgeler.ts";
+
+export const WEB_DILLERI = ["tr", "en", "es", "pt", "ar", "ru"] as const;
+export type WebDil = (typeof WEB_DILLERI)[number];
+
+export function kacir(m: string): string {
+  return m.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+function satirIci(m: string): string {
+  return kacir(m)
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/`([^`]+)`/g, "<code>$1</code>");
+}
+
+/** Küçük Markdown çevirici: başlık (#, ##), madde (-), yatay çizgi (---), paragraf; HTML yorumları atılır. */
+export function mdHtml(md: string): string {
+  const temiz = md.replace(/<!--[\s\S]*?-->/g, "");
+  const cikti: string[] = [];
+  let liste = false;
+  const listeKapat = () => {
+    if (liste) cikti.push("</ul>");
+    liste = false;
+  };
+  for (const ham of temiz.split("\n")) {
+    const s = ham.trimEnd();
+    if (!s.trim()) {
+      listeKapat();
+      continue;
+    }
+    const b = /^(#{1,3})\s+(.*)$/.exec(s);
+    if (b) {
+      listeKapat();
+      const n = b[1]!.length;
+      cikti.push(`<h${n}>${satirIci(b[2]!)}</h${n}>`);
+    } else if (/^---+$/.test(s.trim())) {
+      listeKapat();
+      cikti.push("<hr>");
+    } else if (/^\s*-\s+/.test(s)) {
+      if (!liste) cikti.push("<ul>");
+      liste = true;
+      cikti.push(`<li>${satirIci(s.replace(/^\s*-\s+/, ""))}</li>`);
+    } else {
+      listeKapat();
+      cikti.push(`<p>${satirIci(s)}</p>`);
+    }
+  }
+  listeKapat();
+  return cikti.join("\n");
+}
+
+const STIL = `:root{color-scheme:light dark;--z:#f6f1e7;--y:#2a2118;--v:#8a5a2b;--k:#e3d8c4}
+@media (prefers-color-scheme:dark){:root{--z:#1b1712;--y:#eee3d0;--v:#d29a5c;--k:#3a3127}}
+body{margin:0;background:var(--z);color:var(--y);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem}h2{font-size:1.15rem;margin-top:1.6em}a{color:var(--v)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}nav a{padding:10px 12px;min-height:24px;border:1px solid var(--k);border-radius:8px;text-decoration:none}
+label{display:block;margin-top:12px;font-weight:600}input,textarea{width:100%;box-sizing:border-box;padding:12px;font:inherit;border:1px solid var(--k);border-radius:8px;background:transparent;color:inherit}
+textarea{min-height:90px}button{margin-top:16px;padding:12px 18px;min-height:44px;font:inherit;border:0;border-radius:8px;background:var(--v);color:#fff}
+.gizli{position:absolute;left:-9999px}.kucuk{font-size:.9rem;opacity:.85}code{font-size:.95em}`;
+
+export const WEB_CSP = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+
+function sayfa(dil: string, baslik: string, govde: string, durum = 200): Response {
+  const yon = dil === "ar" ? "rtl" : "ltr";
+  const html = `<!doctype html><html lang="${kacir(dil)}" dir="${yon}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>${kacir(baslik)}</title><style>${STIL}</style></head><body><main>${govde}</main></body></html>`;
+  return new Response(html, {
+    status: durum,
+    headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": WEB_CSP, "x-content-type-options": "nosniff", "cache-control": "public, max-age=300" },
+  });
+}
+
+function belgeSayfasi(md: string, eposta: string | undefined): Response {
+  const metin = md.replaceAll("<<ILETISIM_EPOSTA>>", eposta && /^[^\s<>"]+@[^\s<>"]+$/.test(eposta) ? eposta : "<<ILETISIM_EPOSTA>>");
+  const baslik = /^#\s+(.*)$/m.exec(metin)?.[1] ?? "Kronikler";
+  return sayfa("tr", baslik, `<nav><a href="/gizlilik">Gizlilik / Privacy</a><a href="/kosullar">Koşullar / Terms</a><a href="/hesap-sil">Hesap silme / Delete account</a></nav>${mdHtml(metin)}`);
+}
+
+export const gizlilikSayfasi = (eposta?: string) => belgeSayfasi(GIZLILIK_MD, eposta);
+export const kosullarSayfasi = (eposta?: string) => belgeSayfasi(KOSULLAR_MD, eposta);
+
+interface SilMetni {
+  baslik: string;
+  giris: string;
+  uygulamaBaslik: string;
+  adimlar: string[];
+  neSilinir: string;
+  formBaslik: string;
+  formAciklama: string;
+  numara: string;
+  eposta: string;
+  aciklama: string;
+  gonder: string;
+  alindi: string;
+  hata: string;
+  sinir: string;
+  gizlilik: string;
+}
+
+export const SIL_METINLERI: Readonly<Record<WebDil, SilMetni>> = {
+  tr: {
+    baslik: "Kronikler · Hesap silme",
+    giris: "Kronikler: Küllerin Mirası çevrimiçi hesabınızı ve verinizi istediğiniz zaman silebilirsiniz. Silme geri alınamaz.",
+    uygulamaBaslik: "Uygulama içinden (hemen)",
+    adimlar: ["Uygulamayı açın, Çevrimiçi'ye girin.", "Karakter ekranında \"Hesabı sil\"e dokunun.", "Uyarıyı okuyup iki adımda onaylayın. Hesabınız hemen silinir."],
+    neSilinir: "Silinenler: hesap kaydı, Google kimliği, profil, yaş beyanı, oyuncu numarası, davet kodu, engel listesi ve ilanlarınız. Karakteriniz adı değiştirilmiş, hesabınızla bağı koparılmış sahipsiz bir sakin olarak dünyada kalır. Şikâyet ve yönetim kayıtları yasal saklama için tutulur ama hesabınızla eşleştirilemez.",
+    formBaslik: "Uygulamaya erişemiyorsanız",
+    formAciklama: "Oyuncu numaranızı (8 hane) ya da hesapla ilgili e-postanızı yazın. Hesabın size ait olduğunu doğrulamak için sizinle iletişime geçebiliriz. İstekler genellikle 30 gün içinde sonuçlanır.",
+    numara: "Oyuncu numarası", eposta: "E-posta", aciklama: "Not (isteğe bağlı)", gonder: "Silme isteği gönder",
+    alindi: "İsteğiniz alındı. Doğrulamanın ardından hesabınız silinecek.",
+    hata: "Lütfen geçerli bir oyuncu numarası ya da e-posta yazın.",
+    sinir: "Çok fazla istek gönderildi. Lütfen daha sonra yeniden deneyin.",
+    gizlilik: "Gizlilik Politikası",
+  },
+  en: {
+    baslik: "Kronikler · Delete account",
+    giris: "You can delete your Kronikler: Küllerin Mirası online account and data at any time. Deletion cannot be undone.",
+    uygulamaBaslik: "In the app (immediate)",
+    adimlar: ["Open the app and go to Online.", "On the Character screen, tap \"Delete account\".", "Read the warning and confirm in two steps. Your account is deleted right away."],
+    neSilinir: "Deleted: account record, Google ID, profile, age statement, player number, invite code, block list and your notices. Your character stays in the world as an ownerless resident with a new name and no link to your account. Report and moderation records are kept for legal reasons but cannot be matched to your account.",
+    formBaslik: "If you cannot access the app",
+    formAciklama: "Enter your player number (8 digits) or the e-mail related to your account. We may contact you to verify that the account is yours. Requests are usually completed within 30 days.",
+    numara: "Player number", eposta: "E-mail", aciklama: "Note (optional)", gonder: "Send deletion request",
+    alindi: "Your request has been received. Your account will be deleted after verification.",
+    hata: "Please enter a valid player number or e-mail.",
+    sinir: "Too many requests. Please try again later.",
+    gizlilik: "Privacy Policy",
+  },
+  es: {
+    baslik: "Kronikler · Eliminar cuenta",
+    giris: "Puedes eliminar tu cuenta en línea de Kronikler: Küllerin Mirası y tus datos cuando quieras. La eliminación no se puede deshacer.",
+    uygulamaBaslik: "Desde la aplicación (inmediato)",
+    adimlar: ["Abre la aplicación y entra en En línea.", "En la pantalla de Personaje, toca \"Eliminar cuenta\".", "Lee el aviso y confirma en dos pasos. Tu cuenta se elimina al instante."],
+    neSilinir: "Se eliminan: registro de cuenta, ID de Google, perfil, declaración de edad, número de jugador, código de invitación, lista de bloqueos y tus anuncios. Tu personaje permanece en el mundo como residente sin dueño, con otro nombre y sin vínculo con tu cuenta. Los registros de denuncias y moderación se conservan por motivos legales, pero no pueden asociarse a tu cuenta.",
+    formBaslik: "Si no puedes acceder a la aplicación",
+    formAciklama: "Escribe tu número de jugador (8 dígitos) o el correo relacionado con tu cuenta. Podemos contactarte para verificar que la cuenta es tuya. Las solicitudes suelen resolverse en 30 días.",
+    numara: "Número de jugador", eposta: "Correo electrónico", aciklama: "Nota (opcional)", gonder: "Enviar solicitud de eliminación",
+    alindi: "Hemos recibido tu solicitud. Tu cuenta se eliminará tras la verificación.",
+    hata: "Escribe un número de jugador o un correo válido.",
+    sinir: "Demasiadas solicitudes. Inténtalo más tarde.",
+    gizlilik: "Política de privacidad",
+  },
+  pt: {
+    baslik: "Kronikler · Excluir conta",
+    giris: "Você pode excluir sua conta on-line de Kronikler: Küllerin Mirası e seus dados a qualquer momento. A exclusão não pode ser desfeita.",
+    uygulamaBaslik: "No aplicativo (imediato)",
+    adimlar: ["Abra o aplicativo e entre em On-line.", "Na tela de Personagem, toque em \"Excluir conta\".", "Leia o aviso e confirme em duas etapas. Sua conta é excluída na hora."],
+    neSilinir: "São excluídos: registro da conta, ID do Google, perfil, declaração de idade, número de jogador, código de convite, lista de bloqueios e seus anúncios. Seu personagem permanece no mundo como morador sem dono, com outro nome e sem vínculo com sua conta. Registros de denúncias e moderação são mantidos por motivos legais, mas não podem ser associados à sua conta.",
+    formBaslik: "Se você não consegue acessar o aplicativo",
+    formAciklama: "Digite seu número de jogador (8 dígitos) ou o e-mail relacionado à conta. Podemos entrar em contato para confirmar que a conta é sua. As solicitações costumam ser concluídas em até 30 dias.",
+    numara: "Número de jogador", eposta: "E-mail", aciklama: "Observação (opcional)", gonder: "Enviar pedido de exclusão",
+    alindi: "Recebemos seu pedido. Sua conta será excluída após a verificação.",
+    hata: "Digite um número de jogador ou e-mail válido.",
+    sinir: "Pedidos demais. Tente novamente mais tarde.",
+    gizlilik: "Política de Privacidade",
+  },
+  ar: {
+    baslik: "Kronikler · حذف الحساب",
+    giris: "يمكن حذف حسابك على الإنترنت في Kronikler: Küllerin Mirası وبياناتك في أي وقت. لا يمكن التراجع عن الحذف.",
+    uygulamaBaslik: "من داخل التطبيق (فورًا)",
+    adimlar: ["افتح التطبيق وادخل إلى «على الإنترنت».", "في شاشة الشخصية، اضغط «حذف الحساب».", "اقرأ التحذير وأكّد على خطوتين. يُحذف الحساب فورًا."],
+    neSilinir: "ما يُحذف: سجل الحساب، ومعرّف Google، والملف الشخصي، وإقرار العمر، ورقم اللاعب، ورمز الدعوة، وقائمة الحظر، والإعلانات. تبقى الشخصية في العالم مقيمًا بلا مالك باسم جديد ودون أي صلة بالحساب. تُحفظ سجلات البلاغات والإشراف لأسباب قانونية، لكن لا يمكن ربطها بالحساب.",
+    formBaslik: "إذا تعذّر الوصول إلى التطبيق",
+    formAciklama: "اكتب رقم اللاعب (8 أرقام) أو البريد الإلكتروني المرتبط بالحساب. قد نتواصل للتحقق من ملكية الحساب. تُنجز الطلبات عادةً خلال 30 يومًا.",
+    numara: "رقم اللاعب", eposta: "البريد الإلكتروني", aciklama: "ملاحظة (اختيارية)", gonder: "إرسال طلب الحذف",
+    alindi: "تم استلام الطلب. سيُحذف الحساب بعد التحقق.",
+    hata: "يرجى كتابة رقم لاعب أو بريد إلكتروني صالح.",
+    sinir: "طلبات كثيرة جدًا. يرجى المحاولة لاحقًا.",
+    gizlilik: "سياسة الخصوصية",
+  },
+  ru: {
+    baslik: "Kronikler · Удаление аккаунта",
+    giris: "Онлайн-аккаунт Kronikler: Küllerin Mirası и данные можно удалить в любое время. Удаление необратимо.",
+    uygulamaBaslik: "В приложении (сразу)",
+    adimlar: ["Откройте приложение и перейдите в «Онлайн».", "На экране персонажа нажмите «Удалить аккаунт».", "Прочитайте предупреждение и подтвердите в два шага. Аккаунт удаляется сразу."],
+    neSilinir: "Удаляются: запись аккаунта, идентификатор Google, профиль, указанный возраст, номер игрока, код приглашения, список блокировок и объявления. Персонаж остаётся в мире жителем без владельца, с новым именем и без связи с аккаунтом. Записи жалоб и модерации хранятся по требованиям закона, но не связываются с аккаунтом.",
+    formBaslik: "Если нет доступа к приложению",
+    formAciklama: "Укажите номер игрока (8 цифр) или электронную почту, связанную с аккаунтом. Для подтверждения владения аккаунтом с вами могут связаться. Обычно запросы выполняются в течение 30 дней.",
+    numara: "Номер игрока", eposta: "Электронная почта", aciklama: "Примечание (необязательно)", gonder: "Отправить запрос на удаление",
+    alindi: "Запрос получен. Аккаунт будет удалён после проверки.",
+    hata: "Укажите корректный номер игрока или адрес почты.",
+    sinir: "Слишком много запросов. Попробуйте позже.",
+    gizlilik: "Политика конфиденциальности",
+  },
+};
+
+export function webDili(url: URL, istek?: Request): WebDil {
+  const q = url.searchParams.get("dil");
+  if (q && (WEB_DILLERI as readonly string[]).includes(q)) return q as WebDil;
+  const al = (istek?.headers.get("accept-language") ?? "").toLowerCase();
+  for (const parca of al.split(",")) {
+    const d = parca.trim().slice(0, 2);
+    if ((WEB_DILLERI as readonly string[]).includes(d)) return d as WebDil;
+  }
+  return "tr";
+}
+
+const DIL_ADI: Readonly<Record<WebDil, string>> = { tr: "Türkçe", en: "English", es: "Español", pt: "Português", ar: "العربية", ru: "Русский" };
+
+/** GET /hesap-sil. `durum`: form gönderiminden sonra gösterilecek not. */
+export function hesapSilSayfasi(dil: WebDil, durum?: "alindi" | "hata" | "sinir", httpDurum = 200): Response {
+  const m = SIL_METINLERI[dil];
+  const diller = WEB_DILLERI.map((d) => `<a href="/hesap-sil?dil=${d}" lang="${d}"${d === dil ? ' aria-current="page"' : ""}>${kacir(DIL_ADI[d])}</a>`).join("");
+  const not = durum ? `<p role="status"><strong>${kacir(m[durum])}</strong></p>` : "";
+  const govde = `<nav aria-label="Dil">${diller}</nav><h1>${kacir(m.baslik)}</h1>${not}<p>${kacir(m.giris)}</p>
+<h2>${kacir(m.uygulamaBaslik)}</h2><ol>${m.adimlar.map((a) => `<li>${kacir(a)}</li>`).join("")}</ol>
+<p class="kucuk">${kacir(m.neSilinir)}</p>
+<h2>${kacir(m.formBaslik)}</h2><p>${kacir(m.formAciklama)}</p>
+<form method="post" action="/hesap-sil/istek">
+<input type="hidden" name="dil" value="${dil}">
+<label for="numara">${kacir(m.numara)}</label><input id="numara" name="numara" inputmode="numeric" maxlength="10" autocomplete="off">
+<label for="eposta">${kacir(m.eposta)}</label><input id="eposta" name="eposta" type="email" maxlength="254" autocomplete="email">
+<label for="aciklama">${kacir(m.aciklama)}</label><textarea id="aciklama" name="aciklama" maxlength="500"></textarea>
+<div class="gizli" aria-hidden="true"><label for="web">Web</label><input id="web" name="web" tabindex="-1" autocomplete="off"></div>
+<button type="submit">${kacir(m.gonder)}</button></form>
+<p class="kucuk"><a href="/gizlilik">${kacir(m.gizlilik)}</a></p>`;
+  return sayfa(dil, m.baslik, govde, httpDurum);
+}
+
+/** Gövdedeki `dil` alanı geçerliyse o, değilse istek başlığından. */
+export function govdeDili(ham: unknown, istek?: Request): WebDil {
+  if (typeof ham === "string" && (WEB_DILLERI as readonly string[]).includes(ham)) return ham as WebDil;
+  return webDili(new URL("https://x/"), istek);
+}
+
+/** Form gövdesini nesneye çevirir (urlencoded ya da JSON; en çok 4 KB). */
+export async function formOku(istek: Request): Promise<Record<string, unknown> | undefined> {
+  const metin = await istek.text().catch(() => "");
+  if (metin.length > 4096) return undefined;
+  const tur = istek.headers.get("content-type") ?? "";
+  if (tur.includes("application/json")) {
+    try {
+      const v: unknown = JSON.parse(metin);
+      return typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+  const r: Record<string, unknown> = {};
+  const izinli = new Set(["numara", "eposta", "aciklama", "dil", "web"]);
+  for (const parca of metin.split("&")) {
+    const i = parca.indexOf("=");
+    if (i < 0) continue;
+    try {
+      const ad = decodeURIComponent(parca.slice(0, i).replace(/\+/g, " "));
+      if (izinli.has(ad) && !(ad in r)) r[ad] = decodeURIComponent(parca.slice(i + 1).replace(/\+/g, " "));
+    } catch {
+      return undefined;
+    }
+  }
+  return r;
+}
