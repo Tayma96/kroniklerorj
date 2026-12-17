@@ -16,7 +16,7 @@ export const KOLTUK_SAYISI = 6;
 export const ILETI_EN_UZUN = 240;
 export const SART_EN_UZUN = 240;
 /** WebSocket kapanış kodları (sunucu kurallar.ts KAPANIS). Bu kodlarda kendiliğinden yeniden bağlanılmaz. */
-export const KAPANIS = { baskaBaglanti: 4001, uzaklastirildi: 4003, atildi: 4004, baskaMasa: 4005 } as const;
+export const KAPANIS = { baskaBaglanti: 4001, uzaklastirildi: 4003, atildi: 4004, baskaMasa: 4005, hesapSilindi: 4006 } as const;
 /** Şikâyet nedenleri (sunucu yonetim/sikayet.ts). */
 export const SIKAYET_NEDENLERI = ["kufur", "taciz", "uygunsuzAd", "hile", "dolandiricilik", "spam", "cocukGuvenligi", "diger"] as const;
 export type SikayetNedeni = (typeof SIKAYET_NEDENLERI)[number];

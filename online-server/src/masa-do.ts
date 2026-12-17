@@ -459,6 +459,39 @@ export class MasaDO {
     return this.#araclar.yukselt(istemci);
   }
 
+  /**
+   * Silinen hesap: açık soketler 4006 ile kapanır; şikâyet kanıtı, engel önbelleği ve depodaki kendi engel/atma kaydı
+   * silinir, öteki hesapların engel listelerinden de düşer. Tekrar güvenli.
+   */
+  async #hesapSilindi(b: MasaBaglami, hesap: string): Promise<boolean> {
+    if (typeof hesap !== "string" || !hesap) return false;
+    const cikti = hesabiCikar(b, hesap, KAPANIS.hesapSilindi, "hesap_silindi");
+    this.#kanit.delete(hesap);
+    this.#engeller.delete(hesap);
+    for (const [h, l] of this.#engeller) if (l?.includes(hesap)) this.#engeller.set(h, l.filter((x) => x !== hesap));
+    await this.#depo.sil([ENGEL_ANAHTARI + hesap, ATMA + hesap]);
+    const liste = this.#ctx.storage.list?.bind(this.#ctx.storage);
+    if (liste) {
+      let sonra: string | undefined;
+      for (;;) {
+        const sayfa = await liste<string[]>({ prefix: ENGEL_ANAHTARI, limit: 128, ...(sonra ? { startAfter: sonra } : {}) });
+        const koy: Record<string, string[]> = {};
+        const sil: string[] = [];
+        for (const [a, l] of sayfa) {
+          sonra = a;
+          if (!Array.isArray(l) || !l.includes(hesap)) continue;
+          const yeni = l.filter((x) => x !== hesap);
+          if (yeni.length) koy[a] = yeni;
+          else sil.push(a);
+        }
+        if (Object.keys(koy).length) await this.#depo.koy(koy);
+        if (sil.length) await this.#depo.sil(sil);
+        if (sayfa.size < 128) break;
+      }
+    }
+    return cikti;
+  }
+
   async #engelYaz(hesap: string, liste: readonly string[]): Promise<void> {
     this.#engeller.set(hesap, liste);
     if (liste.length) await this.#depo.koy({ [ENGEL_ANAHTARI + hesap]: liste });
@@ -491,6 +524,8 @@ export class MasaDO {
       }
       case "cikar":
         return basarili({ cikti: hesabiCikar(b, ileti.hesap, KAPANIS.baskaMasa, "baska_masa") });
+      case "hesapSilindi":
+        return basarili({ cikti: await this.#hesapSilindi(b, ileti.hesap) });
       case "yaptirim":
         yaptirimGuncelle(b, ileti.hesap, ileti.durum ?? {});
         return basarili({});

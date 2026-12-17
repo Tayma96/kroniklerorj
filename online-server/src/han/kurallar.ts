@@ -49,6 +49,7 @@ export const KAPANIS = {
   uzaklastirildi: 4003,
   atildi: 4004,
   baskaMasa: 4005,
+  hesapSilindi: 4006,
 } as const;
 
 /** Yeni masanın varsayılan ayarı (hancı Faz 13'te değiştirecek). Ses varsayılan açık (Faz 16; Realtime yoksa kapalı). */

@@ -289,6 +289,8 @@ export type MasaIleti =
   | { islem: "ozet"; masa: string; no: number }
   | { islem: "eylem"; masa: string; hesap: string; girdi: EylemGirdisi }
   | { islem: "cikar"; masa: string; hesap: string }
+  /** Hesap silindi: soket 4006 ile kapanır, masa önbelleklerinden (kanıt, engel) ve atma kaydından düşer. */
+  | { islem: "hesapSilindi"; masa: string; hesap: string }
   | { islem: "yaptirim"; masa: string; hesap: string; durum: HesapYaptirimi }
   /** İkram öncesi: gönderen oturuyor mu, alan masada mı, engel var mı (ödeme bundan sonra yapılır). */
   | { islem: "ikramKontrol"; masa: string; hesap: string; hedef: string }

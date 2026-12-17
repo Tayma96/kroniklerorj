@@ -101,6 +101,31 @@ export interface SilmeSonucu {
   zaman: number;
 }
 
+/**
+ * Yarıda kalan silmenin süreç kaydı (HesapDO `silmeSuruyor`). İlk denemenin başında yazılır; yeniden denemeler aynı
+ * `anon`u ve ilk denemede yerleşimlerden dönen adları/işletmeleri kullanır (yerleşim ikinci çağrıda hesabı artık
+ * tanımadığı için bunları yeniden veremez). Yerel silmeyle birlikte kalkar.
+ */
+export interface SilmeSureci {
+  anon: string;
+  /** yerleşim → (yerel karakter kimliği → yeni ad). */
+  adlar: Record<string, Record<string, string>>;
+  /** Barınma/arşiv kaydından gelen öteki yerleşimler. */
+  gecmis: string[];
+  /** yerleşim → işletme kimlikleri. */
+  isletmeler: Record<string, string[]>;
+}
+
+/** Yerleşimin `hesapSil` yanıtını süreç kaydına katar (birleşim; ilk denemenin adları korunur). Saf. */
+export function silmeSurecineKat(s: SilmeSureci, yerlesim: string, r: { gecmis?: string[]; isletmeler?: string[]; adlar?: Record<string, string> }): SilmeSureci {
+  return {
+    anon: s.anon,
+    adlar: { ...s.adlar, [yerlesim]: { ...(r.adlar ?? {}), ...(s.adlar[yerlesim] ?? {}) } },
+    gecmis: [...new Set([...s.gecmis, ...(r.gecmis ?? [])])].sort(),
+    isletmeler: { ...s.isletmeler, [yerlesim]: [...new Set([...(s.isletmeler[yerlesim] ?? []), ...(r.isletmeler ?? [])])].sort() },
+  };
+}
+
 /** HesapDO'da silmeden sonra kalan tek kayıt: kişisel veri içermez. */
 export interface SilmeIzi {
   z: number;

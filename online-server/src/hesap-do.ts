@@ -9,7 +9,7 @@ import { girisKaydet, hesapKaydi, hizKontrol, istekNoCoz, profilGetir, profilOlu
 import { basarili, hata, type Env, type HesapIleti, type HesapYaptirimi, type Profil, type Sonuc, type YerlesimIleti } from "./tipler.ts";
 import type { MasaIleti } from "./han/tipler.ts";
 import { uzaklastirmaBilgisi, yaptirimEngeli } from "./yonetim/yaptirim.ts";
-import { engeliMasayaBildir, hanEylemi, hanIkrami, hanPanoYaz, hanZiyafeti, hanListesi, hanSesi, masaBileti, yaptirimiMasayaBildir, type HanHesapBaglami } from "./han/hesap-kopru.ts";
+import { SON_MASA, engeliMasayaBildir, hanEylemi, hanIkrami, hanPanoYaz, hanZiyafeti, hanListesi, hanSesi, masaBileti, yaptirimiMasayaBildir, type HanHesapBaglami } from "./han/hesap-kopru.ts";
 import { masaCagir } from "./han/ic.ts";
 import { ikramOdeyici } from "./han/yerlesim-kopru.ts";
 import * as debdebe from "./debdebe/hesap.ts";
@@ -18,7 +18,7 @@ import { SEZON_KAYNAK_PUANI } from "./debdebe/sezon.ts";
 import { siyasetOku, siyasetYaz, siyasetYoklama } from "./siyaset/hesap-kopru.ts";
 import { adiTazele, ARAMA_DAKIKA_SINIRI, benimNumaram, oyuncuAra, oyuncuSayfasi, type KunyeBaglami } from "./kunye/hesap.ts";
 import { kumeIziEsitle, kumeIziKaydet } from "./kume-izi.ts";
-import { anonKimlik, silmeGovdesiCoz, VERI_DOKUM_ARALIK_MS, type SilmeIzi, type SilmeSonucu } from "./hesap/silme.ts";
+import { anonKimlik, silinmisMi, silmeGovdesiCoz, silmeSurecineKat, VERI_DOKUM_ARALIK_MS, type SilmeIzi, type SilmeSonucu, type SilmeSureci } from "./hesap/silme.ts";
 import { onayAlaniVar, onayCoz, onayDurumu, sesAsgariYas, sesEngeli, type OnayKaydi } from "./hesap/onay.ts";
 import { isletmeCagir } from "./ic.ts";
 import { emanetCek, emanetOnizle, GOC_IS, gocBaslat, gocOnizle, gocSiyasetKapilari, gocSurdur, type GocBaglami } from "./goc-hesap.ts";
@@ -32,6 +32,8 @@ const OTURUM_SURUMU = "oturumSurumu";
 const ONAY = "onay";
 /** Hesap silindikten sonra kalan tek iz (kişisel veri yok; src/hesap/silme.ts). */
 const SILINDI = "silindi";
+/** Yarıda kalan silmenin süreç kaydı (src/hesap/silme.ts SilmeSureci). */
+const SILME_SURUYOR = "silmeSuruyor";
 /** [PARAMETRE] Yönetim parametrelerinin (hız sınırı) HesapDO belleğinde tutulduğu süre. */
 export const PARAMETRE_ONBELLEK_MS = 60_000;
 
@@ -283,38 +285,54 @@ export class HesapDO {
   }
 
   /**
-   * Hesap silme (src/hesap/silme.ts). Sıra: yerleşim(ler) → işletmeler → dünya kaydı → yönetim kayıtları → yerel silme.
-   * Her uzak adım tekrar güvenlidir; biri düşerse yerel veri silinmez, aynı istek yeniden denenebilir. Sonunda yalnız
-   * kişisel veri taşımayan iz ve artırılmış oturum sürümü kalır (bütün belirteçler düşer).
+   * Hesap silme (src/hesap/silme.ts). Sıra: süreç kaydı → yerleşim(ler) → işletmeler → dünya kaydı → yönetim kayıtları →
+   * açık masa soketi → yerel silme. Her uzak adım tekrar güvenlidir; biri düşerse yerel veri silinmez, aynı istek yeniden
+   * denenebilir. Süreç kaydı (`silmeSuruyor`) ilk denemenin başında yazılır: yeniden denemeler aynı `anon`u ve ilk
+   * denemede toplanan adları/işletmeleri kullanır, böylece DO'lar arasında iki ayrı anon ya da adı silinmemiş kalıntı
+   * oluşmaz. Sonunda yalnız kişisel veri taşımayan iz ve artırılmış oturum sürümü kalır (bütün belirteçler düşer).
    */
   async #silmeYurut(hesapId: string, simdi: number, istekNo?: string): Promise<Sonuc<SilmeSonucu>> {
     if (!(await hesapKaydi(this.#depo))) return hata("hesap_yok");
     const env = this.#env;
     const profil = await this.#depo.al<Profil>("profil");
-    const anon = anonKimlik();
+    const kayitli = await this.#depo.al<SilmeSureci>(SILME_SURUYOR);
+    let surec: SilmeSureci = kayitli && silinmisMi(kayitli.anon) ? kayitli : { anon: anonKimlik(), adlar: {}, gecmis: [], isletmeler: {} };
+    if (!kayitli) await this.#depo.koy({ [SILME_SURUYOR]: surec });
+    const anon = surec.anon;
     if (profil) {
       type YerSilme = { gecmis: string[]; isletmeler: string[]; adlar: Record<string, string> };
-      const r = await yerlesimCagir<YerSilme>(env, { islem: "hesapSil", yerlesim: profil.yerlesim, hesapId, anon });
-      if (!r.ok) return hata("sunucu_hatasi");
-      const yerler: YerSilme[] = [r.deger];
-      for (const y of r.deger.gecmis) {
-        const g = await yerlesimCagir<YerSilme>(env, { islem: "hesapSil", yerlesim: y, hesapId, anon });
-        if (g.ok) yerler.push(g.deger);
+      const yerlesimSil = async (y: string): Promise<boolean> => {
+        const r = await yerlesimCagir<YerSilme>(env, { islem: "hesapSil", yerlesim: y, hesapId, anon }).catch(() => null);
+        if (!r?.ok) return false;
+        surec = silmeSurecineKat(surec, y, r.deger);
+        await this.#depo.koy({ [SILME_SURUYOR]: surec });
+        return true;
+      };
+      if (!(await yerlesimSil(profil.yerlesim))) return hata("sunucu_hatasi");
+      for (const y of surec.gecmis) {
+        if (y === profil.yerlesim) continue;
+        if (!(await yerlesimSil(y))) return hata("sunucu_hatasi");
       }
       if (env.ISLETME) {
-        for (const y of yerler) {
-          for (const isletme of y.isletmeler) {
-            const i = await isletmeCagir(env, { islem: "kimliksizlestir", isletme, hesapId, anon, adlar: y.adlar ?? {} }).catch(() => null);
+        for (const [y, liste] of Object.entries(surec.isletmeler)) {
+          for (const isletme of liste) {
+            const i = await isletmeCagir(env, { islem: "kimliksizlestir", isletme, hesapId, anon, adlar: surec.adlar[y] ?? {} }).catch(() => null);
             if (!i?.ok) return hata("sunucu_hatasi");
           }
         }
       }
     }
-    const d = await dunyaCagir(env, { islem: "hesapSil", hesapId, anon });
-    if (!d.ok) return hata("sunucu_hatasi");
-    const y = await yonetimCagir(env, { islem: "hesapSilindi", hesapId, anon });
-    if (!y.ok) return hata("sunucu_hatasi");
-    // Yerel silme: bütün anahtarlar; ardından yalnız iz ve oturum sürümü.
+    const d = await dunyaCagir(env, { islem: "hesapSil", hesapId, anon }).catch(() => null);
+    if (!d?.ok) return hata("sunucu_hatasi");
+    const y = await yonetimCagir(env, { islem: "hesapSilindi", hesapId, anon }).catch(() => null);
+    if (!y?.ok) return hata("sunucu_hatasi");
+    // Açık masa soketi: "çıkar" iletisi, masa önbelleklerinden (kanıt, engel) temizlik. Masa yanıt vermezse yeniden denenir.
+    const masa = await this.#depo.al<string>(SON_MASA);
+    if (masa && env.MASA) {
+      const m = await masaCagir(env, masa, { islem: "hesapSilindi", masa, hesap: hesapId }).catch(() => null);
+      if (!m?.ok) return hata("sunucu_hatasi");
+    }
+    // Yerel silme: bütün anahtarlar (süreç kaydı dahil); ardından yalnız iz ve oturum sürümü.
     const surum = (await this.#oturumSurumuOku()) + 1;
     await this.#hepsiniSil();
     const iz: SilmeIzi = { z: simdi, ...(istekNo ? { n: istekNo } : {}) };

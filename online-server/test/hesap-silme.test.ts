@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import isleyici, { DunyaDO, HesapDO, IsletmeDO, MasaDO, YerlesimDO, YonetimDO, surumEngeli } from "../src/index.ts";
 import type { Env } from "../src/tipler.ts";
-import { adiTemizle, anonimAd, hesapAyikla, kimlikDegistir, silmeGovdesiCoz, SILME_ONAY_METNI } from "../src/hesap/silme.ts";
+import { adiTemizle, anonimAd, hesapAyikla, kimlikDegistir, silmeGovdesiCoz, silmeSurecineKat, SILME_ONAY_METNI } from "../src/hesap/silme.ts";
 import { enKucukYas, KOSULLAR_SURUMU, onayCoz, onayDurumu, sesAcik, sesAsgariYas, sesEngeli, SES_ASGARI_YAS_VARSAYILAN } from "../src/hesap/onay.ts";
 import { kanitCoz, SIKAYET_NEDENLERI } from "../src/yonetim/sikayet.ts";
 import { silmeIstegiCoz } from "../src/yonetim/hesap-silme.ts";
@@ -24,7 +24,9 @@ function ortam(ek: Partial<Env> = {}): Env {
   env.YERLESIM = sahteAdAlani((ctx) => new YerlesimDO(ctx, env));
   env.YONETIM = sahteAdAlani((ctx) => new YonetimDO(ctx, env));
   env.ISLETME = sahteAdAlani((ctx) => new IsletmeDO(ctx, env));
-  env.MASA = sahteAdAlani((ctx) => new MasaDO(hibernasyonlu(ctx), env, sahteAraclar()));
+  const araclar = sahteAraclar();
+  (env as unknown as { _araclar: unknown })._araclar = araclar;
+  env.MASA = sahteAdAlani((ctx) => new MasaDO(hibernasyonlu(ctx), env, araclar));
   return env;
 }
 
@@ -83,6 +85,10 @@ test("saf: silme gövdesi, ad temizleme, kimlik değiştirme, ayıklama", () => 
   assert.equal(kimlikDegistir(ayni, "do-abc", "silinmis:1"), ayni);
   assert.deepEqual(hesapAyikla({ l: [{ hesap: "h1", ad: "A" }, { hesap: "h2" }] }, "h1"), { l: [{ hesap: "h2" }] });
   assert.equal(anonimAd("o3", "kizilca", 1), anonimAd("o3", "kizilca", 1));
+  // Süreç kaydı birleşimi: ikinci denemenin boş yanıtı ilk denemenin adlarını/işletmelerini silmez.
+  const ilk = silmeSurecineKat({ anon: "silinmis:a", adlar: {}, gecmis: [], isletmeler: {} }, "kizilca", { adlar: { o3: "Yeni" }, gecmis: ["develi"], isletmeler: ["kizilca.han.1"] });
+  const ikinci = silmeSurecineKat(ilk, "kizilca", { adlar: {}, gecmis: [], isletmeler: ["kizilca.han.1", "kizilca.atolye.2"] });
+  assert.deepEqual(ikinci, { anon: "silinmis:a", adlar: { kizilca: { o3: "Yeni" } }, gecmis: ["develi"], isletmeler: { kizilca: ["kizilca.atolye.2", "kizilca.han.1"] } });
 });
 
 test("saf: onay ve yaş kapısı", () => {
@@ -279,4 +285,92 @@ test("web silme isteği → yönetim kuyruğu → kurucu uygular; IP sınırı; 
   const red = await c("POST", "/yonetim/hesap-sil", { oturum: yo, govde: { istek: bekleyen[1]!.id, reddet: true, gerekce: "Doğrulanamadı, yanıt gelmedi", istekNo: "ysil-0002" } });
   assert.equal(red.govde.durum, "reddedildi");
   // Moderatör varsayılan yetkileriyle silme isteklerini göremez (yetki "hesapSil" kişisel verilir).
+}));
+
+test("yarıda kalan silme: dünya ve yönetim adımı düşer, yeniden deneme aynı anon'u kullanır, kalıntı kalmaz", () => ile(async (env, anahtar) => {
+  const c = istemci(env);
+  const a = await oyuncu(env, anahtar, "300000000000000000041", "Sümbül");
+  assert.equal(a.p.durum, 200);
+  const aHesap = a.p.govde.hesapId as string;
+  await c("GET", "/v1/yerlesim", { oturum: a.oturum });
+  await c("POST", "/v1/han/pano", { oturum: a.oturum, govde: { metin: "Sümbül ip satar", tur: "is", istekNo: "pano-s-0001" } });
+  // Adımları düşürmek için ad alanlarını sar.
+  const dus = { dunya: 0, yonetim: 0 };
+  const sar = (ns: DurableObjectNamespace, anahtarAd: keyof typeof dus, kosul: (govde: string) => boolean) => {
+    const asil = ns.get.bind(ns);
+    ns.get = ((id: DurableObjectId) => {
+      const s = asil(id);
+      return { ...s, id, fetch: async (girdi: string | Request, init?: RequestInit) => {
+        const r = typeof girdi === "string" ? new Request(girdi, init) : girdi;
+        const govde = await r.text();
+        if (dus[anahtarAd] > 0 && kosul(govde)) { dus[anahtarAd]--; throw new Error("düştü"); }
+        return s.fetch(new Request(r.url, { method: r.method, headers: r.headers, body: govde }));
+      } };
+    }) as typeof ns.get;
+  };
+  let dunyaCagrisi = 0;
+  sar(env.DUNYA, "dunya", (g) => g.includes('"hesapSil"') && ++dunyaCagrisi > 0);
+  sar(env.YONETIM, "yonetim", (g) => g.includes("hesapSilindi"));
+  const hesapOrnegi = () => (env.HESAP as unknown as { ornekler: Map<string, { depolama: { veri: Map<string, unknown> } }> }).ornekler.get(aHesap)!.depolama.veri;
+  const sil = (no: string) => c("POST", "/v1/hesap/sil", { oturum: a.oturum, govde: { onay: SILME_ONAY_METNI, istekNo: no } });
+
+  dus.dunya = 1;
+  const s1 = await sil("sil-s-0001");
+  assert.equal(s1.govde.hata, "sunucu_hatasi");
+  assert.ok(dunyaCagrisi > 0, "dünya adımı denendi");
+  const surec = hesapOrnegi().get("silmeSuruyor") as { anon: string; adlar: Record<string, Record<string, string>> };
+  assert.ok(surec?.anon.startsWith("silinmis:"), "süreç kaydı yazıldı");
+  assert.ok(Object.keys(surec.adlar.kizilca ?? {}).length > 0, "ilk denemenin adları saklandı");
+  // Oturum hâlâ geçerli (yerel silme olmadı).
+  assert.equal((await c("GET", "/v1/profil", { oturum: a.oturum })).durum, 200);
+
+  dus.yonetim = 1;
+  const s2 = await sil("sil-s-0002");
+  assert.equal(s2.govde.hata, "sunucu_hatasi");
+  assert.equal((hesapOrnegi().get("silmeSuruyor") as { anon: string }).anon, surec.anon, "ikinci deneme aynı anon");
+
+  const s3 = await sil("sil-s-0003");
+  assert.equal(s3.govde.silindi, true, JSON.stringify(s3.govde));
+  assert.equal(hesapOrnegi().get("silmeSuruyor"), undefined, "süreç kaydı kalktı");
+  const metin = depoMetni(env);
+  assert.ok(!metin.includes("Sümbül"), "ad kaldı");
+  assert.ok(!metin.includes(aHesap), "hesap kimliği kaldı");
+  assert.ok(!metin.includes("300000000000000000041"), "sub kaldı");
+  // Bütün DO'larda tek bir anon kimliği var: ilk denemeninki.
+  const anonlar = new Set(metin.match(/silinmis:[0-9a-f]{24}/g) ?? []);
+  assert.deepEqual([...anonlar], [surec.anon]);
+}));
+
+test("silmede açık masa soketi 4006 ile kapanır; masa kanıt ve engel kayıtları temizlenir", () => ile(async (env, anahtar) => {
+  const c = istemci(env);
+  const araclar = (env as unknown as { _araclar?: unknown })._araclar as ReturnType<typeof sahteAraclar>;
+  const a = await oyuncu(env, anahtar, "300000000000000000051", "Nilüfer");
+  const b = await oyuncu(env, anahtar, "300000000000000000052", "Kerem");
+  const aHesap = a.p.govde.hesapId as string;
+  const aYer = (await c("GET", "/v1/yerlesim", { oturum: a.oturum })).govde.ben as { id: string };
+  await c("GET", "/v1/yerlesim", { oturum: b.oturum });
+  const bagla = async (oturum: string) => {
+    const once = araclar.sunucular.length;
+    const r = await c("GET", "/v1/han/masa/1/baglan", { oturum, baslik: { upgrade: "websocket" } });
+    assert.ok(araclar.sunucular.length > once, JSON.stringify(r.govde));
+    return araclar.sunucular.at(-1)!;
+  };
+  const sa = await bagla(a.oturum);
+  const sb = await bagla(b.oturum);
+  // Kerem Nilüfer'i engeller (masaya bildirilir, masa deposunda engel listesine girer).
+  const eng = await c("POST", "/v1/engelle", { oturum: b.oturum, govde: { hedef: aYer.id, istekNo: "eng-k-0001" } });
+  assert.equal(eng.durum, 200, JSON.stringify(eng.govde));
+  const masaNs = env.MASA as unknown as { ornekler: Map<string, { ornek: { webSocketMessage(ws: unknown, m: string): Promise<void> }; depolama: { veri: Map<string, unknown> } }> };
+  const [masa] = [...masaNs.ornekler.values()];
+  const oncesi = [...masa!.depolama.veri].map(([k, v]) => k + JSON.stringify(v)).join("\n");
+  assert.ok(oncesi.includes(aHesap), "engel listesi masa deposunda");
+  // Nilüfer masada konuşur (şikâyet kanıtı halkasına girer).
+  await masa!.ornek.webSocketMessage(sa, JSON.stringify({ t: "yaz", metin: "Merhaba, ben Nilüfer" }));
+  const sil = await c("POST", "/v1/hesap/sil", { oturum: a.oturum, govde: { onay: SILME_ONAY_METNI, istekNo: "sil-n-0001" } });
+  assert.equal(sil.govde.silindi, true, JSON.stringify(sil.govde));
+  assert.deepEqual(sa.kapanis, [4006, "hesap_silindi"]);
+  assert.equal(sb.kapanis, null, "öteki oyuncunun soketi açık");
+  const masaMetni = [...masa!.depolama.veri].map(([k, v]) => k + JSON.stringify(v)).join("\n");
+  assert.ok(!masaMetni.includes(aHesap), "masa deposunda hesap kimliği kaldı: " + masaMetni.slice(0, 300));
+  assert.ok(!masaMetni.includes(`eg:${aHesap}`));
 }));
