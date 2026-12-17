@@ -74,7 +74,7 @@ async function kur(sesAcik = true) {
   const oyuncu = async (sub: string, ad: string) => {
     const t = await jwtImzala(anahtar, googleYuku(simdi, { sub, given_name: ad }));
     const oturum = (await cagir("POST", "/v1/giris", { govde: { idToken: t } })).govde.oturum as string;
-    const p = await cagir("POST", "/v1/profil", { oturum, govde: { ad, cinsiyet: "kadın", yerlesim: "kizilca", istekNo: no(), onay: 1, dogumYili: new Date().getUTCFullYear() - 30 } });
+    const p = await cagir("POST", "/v1/profil", { oturum, govde: { ad, cinsiyet: "kadın", yerlesim: "kizilca", istekNo: no() } });
     assert.equal(p.durum, 200, `profil ${ad}`);
     return { oturum, hesap: p.govde.hesapId as string };
   };

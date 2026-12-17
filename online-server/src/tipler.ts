@@ -431,12 +431,9 @@ export const HATA_DURUMU = {
   hamle_gecersiz: 400,
   hamle_no: 409,
   pas_yok: 409,
-  // Play uyumu: zorunlu güncelleme, koşul onayı ve yaş, hesap silme (src/hesap/, src/web/)
+  // Play uyumu: zorunlu güncelleme, koşul onayı, hesap silme (src/hesap/, src/web/)
   guncelleme_gerekli: 426,
   onay_gerekli: 403,
-  yas_kucuk: 403,
-  ses_yas: 403,
-  ses_beyan: 403,
   silme_onay: 400,
   silme_istegi_gecersiz: 400,
   yapilandirma_eksik: 500,
@@ -512,10 +509,8 @@ export interface Env {
   /** [vars] En düşük istemci sürümü (Android versionCode). Altındaki (ya da sürüm başlığı göndermeyen) istemciye /v1
    *  uçları 426 `guncelleme_gerekli` döner. "0" ya da yoksa kapı kapalıdır. */
   ISTEMCI_EN_AZ?: string;
-  /** [vars] "1": profil kurulurken koşul onayı + yaş beyanı zorunlu; onayı olmayan hesapta ses kapalı. */
+  /** [vars] "1": profil kurulurken koşul onayı zorunlu (yaş sorulmaz). */
   ONAY_ZORUNLU?: string;
-  /** Sesli sohbet yaş eşiği (src/hesap/onay.ts sesAsgariYas; varsayılan 13). */
-  SES_ASGARI_YAS?: string;
   /** [vars] Gizlilik/koşul sayfalarındaki iletişim e-postası (yoksa yer tutucu kalır). */
   ILETISIM_EPOSTA?: string;
 }

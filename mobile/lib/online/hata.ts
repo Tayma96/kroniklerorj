@@ -77,9 +77,6 @@ const ANAHTAR: Partial<Record<OnlineHata, string>> = {
   cinsiyet_gecersiz: "onl.h.cinsiyet",
   guncelleme_gerekli: "onl.h.guncelleme",
   onay_gerekli: "onl.h.onayGerekli",
-  yas_kucuk: "onl.h.yasKucuk",
-  ses_yas: "onl.h.sesYas",
-  ses_beyan: "onl.h.sesBeyan",
   silme_onay: "onl.h.silmeOnay",
 };
 

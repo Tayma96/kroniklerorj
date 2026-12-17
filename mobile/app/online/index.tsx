@@ -1,6 +1,6 @@
 // Çevrimiçi giriş: sahne, vaat, Google düğmesi (Faz 1d'de bağlanır; şimdilik kapalı) ve yalnız geliştirici
 // kapısı açıkken görünen, sahte veriyle ilerleyen geliştirici oturumu.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { View, Text, TextInput, ScrollView, ActivityIndicator, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -38,17 +38,27 @@ function GirisEkran() {
   const dar = W < 360;
   const [googleBekliyor, setGoogleBekliyor] = useState(false);
   const [googleHata, setGoogleHata] = useState<string | null>(null);
+  // Çift dokunuş kilidi: hesap seçici açılırken ikinci basış ikinci giriş akışı başlatmasın.
+  const googleKilit = useRef(false);
   const googleGiris = async () => {
+    if (googleKilit.current) return;
+    googleKilit.current = true;
     hap("tap");
     setGoogleHata(null);
     setGoogleBekliyor(true);
-    const g = await googleIleGiris();
-    if (g.tur === "tamam") {
-      const s = await o.googleGiris(g.idToken);
-      if (s.ok) { hap("success"); router.replace(s.deger.profilVar ? "/online/varis" : "/online/profil"); }
-      else setGoogleHata(t(hataAnahtari(s.hata)));
-    } else if (g.tur === "hata") setGoogleHata(t("onl.play.googleHata"));
-    setGoogleBekliyor(false);
+    try {
+      const g = await googleIleGiris();
+      if (g.tur === "tamam") {
+        const s = await o.googleGiris(g.idToken);
+        if (s.ok) { hap("success"); router.replace(s.deger.profilVar ? "/online/varis" : "/online/profil"); }
+        else setGoogleHata(t(hataAnahtari(s.hata)));
+      } else if (g.tur === "hata") setGoogleHata(t("onl.play.googleHata"));
+    } catch {
+      setGoogleHata(t("onl.play.googleHata"));
+    } finally {
+      googleKilit.current = false;
+      setGoogleBekliyor(false);
+    }
   };
   const testGiris = async () => {
     setTestBekliyor(true); setTestHata(null);

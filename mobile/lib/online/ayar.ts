@@ -47,19 +47,6 @@ export const PLAY_WEB_URL = `https://play.google.com/store/apps/details?id=${PLA
 
 /** Yürürlükteki koşul sürümü (sunucu online-server/src/hesap/onay.ts KOSULLAR_SURUMU ile aynı). */
 export const KOSULLAR_SURUMU = 1;
-/** Çevrimiçi en az yaş (sunucu da doğrular). */
-export const EN_AZ_YAS = 13;
-/** Sesli sohbet yaşının yedeği; asıl eşik sunucudan gelir (giriş ve profil onay yanıtında `sesYas`). */
-export const SES_EN_AZ_YAS = 13;
-let sonSesYas = SES_EN_AZ_YAS;
-/** Sunucunun bildirdiği ses eşiği (giriş yanıtı); geçersiz değer yok sayılır. */
-export function sesYasYaz(n: number | undefined): void {
-  if (typeof n === "number" && Number.isInteger(n) && n >= EN_AZ_YAS && n <= 99) sonSesYas = n;
-}
-/** Bilinen son ses eşiği (profil yanıtı varsa o tercih edilir). */
-export function sesYasOku(): number {
-  return sonSesYas;
-}
 
 /**
  * Gizlilik Politikası, Kullanım Koşulları ve web hesap silme adresleri. Ayrı bir adres verilmezse (EXPO_PUBLIC_*_URL)
@@ -74,3 +61,11 @@ function sayfaAdresi(ozel: string | undefined, yol: string): string {
 export const GIZLILIK_URL = sayfaAdresi(process.env.EXPO_PUBLIC_GIZLILIK_URL, "/gizlilik");
 export const KOSULLAR_URL = sayfaAdresi(process.env.EXPO_PUBLIC_KOSULLAR_URL, "/kosullar");
 export const HESAP_SIL_URL = sayfaAdresi(process.env.EXPO_PUBLIC_HESAP_SIL_URL, "/hesap-sil");
+/**
+ * Koşul/gizlilik adresi çözülemedi (sunucu adresi de özel adres de yok): kabul kutusu kilitli kalır. Derleme/açılışta
+ * geliştiriciye uyarı yazılır (EXPO_PUBLIC_ONLINE_SUNUCU_URL ya da EXPO_PUBLIC_KOSULLAR_URL/GIZLILIK_URL verilmeli).
+ */
+export const BELGE_URL_EKSIK = !GIZLILIK_URL || !KOSULLAR_URL;
+if (BELGE_URL_EKSIK && typeof console !== "undefined") {
+  console.warn("[online] Gizlilik/Kullanım Koşulları adresi yok: EXPO_PUBLIC_ONLINE_SUNUCU_URL ya da EXPO_PUBLIC_KOSULLAR_URL ve EXPO_PUBLIC_GIZLILIK_URL tanımlanmalı; onay kutusu kilitli.");
+}

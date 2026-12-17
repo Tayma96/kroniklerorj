@@ -5,8 +5,8 @@
 Bu koşullar oyunun çevrimiçi modu için geçerlidir. Çevrimiçi moda girerek bunları ve Gizlilik Politikası'nı kabul etmiş olursunuz.
 
 ## Kimler katılabilir
-- Çevrimiçi mod için en az **13 yaşında** olmalısınız. Sesli sohbete yalnız doğum yılını beyan etmiş ve yaş sınırını (**13**) aşan oyuncular katılabilir.
-- Yaşınızı doğru beyan etmelisiniz. Hesabınızın güvenliğinden siz sorumlusunuz.
+- Çevrimiçi mod **13 yaş ve üstü** kullanım içindir.
+- Hesabınızın güvenliğinden siz sorumlusunuz.
 
 ## Davranış kuralları
 - Saygılı olun. Taciz, tehdit, nefret söylemi, ayrımcılık ve cinsel içerik yasaktır.
@@ -46,8 +46,8 @@ Koşullar değişirse yeni sürüm burada yayımlanır ve uygulama yeniden onay�
 These terms apply to the game's online mode. By entering online mode you accept them and the Privacy Policy.
 
 ## Who can join
-- You must be at least **13 years old** for online mode. Only players who stated their birth year and meet the age limit (**13**) can join voice chat.
-- You must state your age truthfully. You are responsible for keeping your account secure.
+- Online mode is intended for ages **13 and up**.
+- You are responsible for keeping your account secure.
 
 ## Code of conduct
 - Be respectful. Harassment, threats, hate speech, discrimination and sexual content are forbidden.

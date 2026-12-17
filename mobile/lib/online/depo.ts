@@ -90,9 +90,8 @@ export interface Taslak {
   istekNo: string;
   /** Seçilen yerleşim kimliği (davetsiz yol). */
   yerlesim?: string;
-  /** Kabul edilen koşul sürümü ve beyan edilen doğum yılı (Play uyumu; profil kurulurken sunucuya gider). */
+  /** Kabul edilen koşul sürümü (Play uyumu; profil kurulurken sunucuya gider). Yaş sorulmaz. */
   onay?: number;
-  dogumYili?: number;
 }
 
 export async function taslakOku(): Promise<Taslak | null> {
@@ -101,7 +100,7 @@ export async function taslakOku(): Promise<Taslak | null> {
   try {
     const v: unknown = JSON.parse(ham);
     if (typeof v !== "object" || v === null) return null;
-    const { ad, cinsiyet, istekNo, yerlesim, onay, dogumYili } = v as Record<string, unknown>;
+    const { ad, cinsiyet, istekNo, yerlesim, onay } = v as Record<string, unknown>;
     if (typeof ad !== "string" || ad.length > 64 || typeof istekNo !== "string" || !ISTEK_NO_BICIMI.test(istekNo)) return null;
     return {
       ad,
@@ -109,7 +108,6 @@ export async function taslakOku(): Promise<Taslak | null> {
       istekNo,
       ...(typeof yerlesim === "string" && yerlesim.length <= 32 ? { yerlesim } : {}),
       ...(typeof onay === "number" && Number.isInteger(onay) ? { onay } : {}),
-      ...(typeof dogumYili === "number" && Number.isInteger(dogumYili) ? { dogumYili } : {}),
     };
   } catch {
     return null;

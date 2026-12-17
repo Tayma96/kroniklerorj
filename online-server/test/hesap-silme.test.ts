@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import isleyici, { DunyaDO, HesapDO, IsletmeDO, MasaDO, YerlesimDO, YonetimDO, surumEngeli } from "../src/index.ts";
 import type { Env } from "../src/tipler.ts";
 import { adiTemizle, anonimAd, hesapAyikla, kimlikDegistir, silmeGovdesiCoz, silmeSurecineKat, SILME_ONAY_METNI } from "../src/hesap/silme.ts";
-import { enKucukYas, KOSULLAR_SURUMU, onayCoz, onayDurumu, sesAcik, sesAsgariYas, sesEngeli, SES_ASGARI_YAS_VARSAYILAN } from "../src/hesap/onay.ts";
+import { KOSULLAR_SURUMU, onayCoz, onayDurumu } from "../src/hesap/onay.ts";
 import { kanitCoz, SIKAYET_NEDENLERI } from "../src/yonetim/sikayet.ts";
 import { silmeIstegiCoz } from "../src/yonetim/hesap-silme.ts";
 import { mdHtml } from "../src/web/sayfa.ts";
@@ -92,33 +92,15 @@ test("saf: silme gövdesi, ad temizleme, kimlik değiştirme, ayıklama", () => 
   assert.deepEqual(ikinci, { anon: "silinmis:a", adlar: { kizilca: { o3: "Yeni" } }, gecmis: ["develi"], isletmeler: { kizilca: ["kizilca.atolye.2", "kizilca.han.1"] } });
 });
 
-test("saf: onay ve yaş kapısı", () => {
+test("saf: onay (yaş sorulmaz)", () => {
   const simdi = Date.now();
   assert.deepEqual(onayCoz({ dogumYili: 1990 }, simdi), { ok: false, hata: "onay_gerekli" });
-  assert.deepEqual(onayCoz({ onay: KOSULLAR_SURUMU, dogumYili: YIL - 10 }, simdi), { ok: false, hata: "yas_kucuk" });
-  assert.equal(onayCoz({ onay: KOSULLAR_SURUMU, dogumYili: "1990" }, simdi).ok, false);
-  const o = onayCoz({ onay: KOSULLAR_SURUMU, dogumYili: YIL - 15 }, simdi);
-  assert.ok(o.ok);
-  assert.equal(enKucukYas(YIL - 15, simdi), 14);
-  // Varsayılan eşik 13: 14 yaşındaki açık; 18 eşiğinde kapalı.
-  assert.equal(SES_ASGARI_YAS_VARSAYILAN, 13);
-  assert.equal(sesAcik(o.ok ? o.deger : undefined, simdi, 13), true);
-  assert.equal(sesAcik(o.ok ? o.deger : undefined, simdi, 18), false);
-  assert.equal(sesAcik({ s: 1, y: YIL - 30, z: 0 }, simdi, 18), true);
-  // Beyansız hesapta ses her zaman kapalı (onay zorunlu olmasa da).
-  assert.equal(sesEngeli(undefined, simdi, 13), "ses_beyan");
-  assert.equal(sesEngeli(o.ok ? o.deger : undefined, simdi, 18), "ses_yas");
-  assert.deepEqual(onayDurumu(undefined, simdi, 13), { surum: KOSULLAR_SURUMU, gecerli: false, yasBeyani: false, sesAcik: false, sesYas: 13 });
-  // SES_ASGARI_YAS ayrıştırma: boş/biçimsiz/13 altı → 13; geçerli değer aynen.
-  assert.equal(sesAsgariYas(undefined), 13);
-  assert.equal(sesAsgariYas(""), 13);
-  assert.equal(sesAsgariYas("abc"), 13);
-  assert.equal(sesAsgariYas("10"), 13);
-  assert.equal(sesAsgariYas("16"), 16);
-  assert.equal(sesAsgariYas(" 18 "), 18);
-  // Doğum yılı sonradan değiştirilemez.
-  const yeniden = onayCoz({ onay: KOSULLAR_SURUMU, dogumYili: 1950 }, simdi, { s: 0, y: YIL - 15, z: 0 });
-  assert.equal(yeniden.ok && yeniden.deger.y, YIL - 15);
+  // Doğum yılı gönderilse de yok sayılır, kayda yazılmaz; çocuk yılı reddedilmez.
+  assert.deepEqual(onayCoz({ onay: KOSULLAR_SURUMU, dogumYili: YIL - 10 }, simdi), { ok: true, deger: { s: KOSULLAR_SURUMU, z: simdi } });
+  assert.deepEqual(onayCoz({ onay: KOSULLAR_SURUMU }, simdi), { ok: true, deger: { s: KOSULLAR_SURUMU, z: simdi } });
+  assert.deepEqual(onayDurumu(undefined), { surum: KOSULLAR_SURUMU, gecerli: false });
+  // Eski kayıt (doğum yılı taşıyan) geçerliliği yalnız sürümle belirlenir.
+  assert.deepEqual(onayDurumu({ s: KOSULLAR_SURUMU, y: YIL - 15, z: 0 }), { surum: KOSULLAR_SURUMU, gecerli: true });
 });
 
 test("saf: şikâyet nedeni, kanıt, web isteği, md", () => {
@@ -200,56 +182,36 @@ test("hesap silme: veri kalmaz, oturum düşer, tekrar güvenli, başkası silin
 
 test("hesap verisi dökümü: kendi verisi, dakikada bir", () => ile(async (env, anahtar) => {
   const c = istemci(env);
-  const a = await oyuncu(env, anahtar, "300000000000000000011", "Zeynep", { onay: KOSULLAR_SURUMU, dogumYili: YIL - 30 });
+  const a = await oyuncu(env, anahtar, "300000000000000000011", "Zeynep", { onay: KOSULLAR_SURUMU });
   const v = await c("GET", "/v1/hesap/veri", { oturum: a.oturum });
   assert.equal(v.durum, 200);
   assert.equal((v.govde.profil as { ad: string }).ad, "Zeynep");
-  assert.equal((v.govde.onay as { dogumYili: number }).dogumYili, YIL - 30);
+  assert.equal((v.govde.onay as { kosulSurumu: number }).kosulSurumu, KOSULLAR_SURUMU);
   assert.equal(v.govde.hesap && (v.govde.hesap as { girisYontemi: string }).girisYontemi, "google");
   assert.equal((await c("GET", "/v1/hesap/veri", { oturum: a.oturum })).durum, 429);
 }));
 
-test("onay zorunlu: profil onaysız kurulamaz; 13 altı giremez; SES_ASGARI_YAS altı sese katılamaz; yeniden onay", () => ile(async (env, anahtar) => {
+test("onay zorunlu: profil onaysız kurulamaz; yaş sorulmaz; ses herkese açık; yeniden onay", () => ile(async (env, anahtar) => {
   const c = istemci(env);
   const t = await jwtImzala(anahtar, googleYuku(Date.now(), { sub: "300000000000000000021", given_name: "Can" }));
-  const giris = (await c("POST", "/v1/giris", { govde: { idToken: t } })).govde;
-  const oturum = giris.oturum as string;
-  assert.equal(giris.sesYas, 16, "giriş yanıtı eşiği taşır");
+  const oturum = (await c("POST", "/v1/giris", { govde: { idToken: t } })).govde.oturum as string;
   const temel = { ad: "Can", cinsiyet: "erkek", yerlesim: "kizilca" };
   assert.equal((await c("POST", "/v1/profil", { oturum, govde: { ...temel, istekNo: "p-can-0001" } })).govde.hata, "onay_gerekli");
-  assert.equal((await c("POST", "/v1/profil", { oturum, govde: { ...temel, istekNo: "p-can-0002", onay: KOSULLAR_SURUMU, dogumYili: YIL - 12 } })).govde.hata, "yas_kucuk");
-  const p = await c("POST", "/v1/profil", { oturum, govde: { ...temel, istekNo: "p-can-0003", onay: KOSULLAR_SURUMU, dogumYili: YIL - 15 } });
-  assert.equal(p.durum, 200);
-  assert.deepEqual(p.govde.onay, { surum: KOSULLAR_SURUMU, gecerli: true, yasBeyani: true, sesAcik: false, sesYas: 16 });
-  const prof = await c("GET", "/v1/profil", { oturum });
-  assert.equal((prof.govde.onay as { sesAcik: boolean }).sesAcik, false);
-  const ses = await c("POST", "/v1/han/masa/1/ses/oturum", { oturum, govde: {} }); // Realtime yok → ses_kapali (Worker kapısı)
-  assert.equal(ses.govde.hata, "ses_kapali");
+  const p = await c("POST", "/v1/profil", { oturum, govde: { ...temel, istekNo: "p-can-0002", onay: KOSULLAR_SURUMU } });
+  assert.equal(p.durum, 200, JSON.stringify(p.govde));
+  assert.deepEqual(p.govde.onay, { surum: KOSULLAR_SURUMU, gecerli: true });
+  // Ses: yaş kapısı yok (Realtime yapılandırılmışsa ses_yas/ses_beyan dönmez).
   const sesEnv = { ...env, REALTIME_APP_ID: "a".repeat(32), REALTIME_APP_TOKEN: "t".repeat(40) } as Env;
-  const ses2 = await istemci(sesEnv)("POST", "/v1/han/masa/1/ses/oturum", { oturum, govde: {} });
-  assert.equal(ses2.govde.hata, "ses_yas");
-  // Yeniden onay: istekNo zorunlu, doğum yılı değişmez.
+  const ses = await istemci(sesEnv)("POST", "/v1/han/masa/1/ses/oturum", { oturum, govde: {} });
+  assert.ok(ses.govde.hata !== "ses_yas" && ses.govde.hata !== "ses_beyan", JSON.stringify(ses.govde));
+  // Yeniden onay: istekNo zorunlu.
   assert.equal((await c("POST", "/v1/onay", { oturum, govde: { onay: KOSULLAR_SURUMU } })).govde.hata, "istekno_gecersiz");
-  const o = await c("POST", "/v1/onay", { oturum, govde: { onay: KOSULLAR_SURUMU, dogumYili: 1950, istekNo: "onay-0001" } });
-  assert.equal((o.govde.onay as { sesAcik: boolean }).sesAcik, false);
-}, { ONAY_ZORUNLU: "1", SES_ASGARI_YAS: "16" }));
-
-test("ses: beyansız hesap (onay zorunlu değilken bile) ses_beyan alır; beyan edince varsayılan 13 eşiğiyle açılır", () => ile(async (env, anahtar) => {
-  const sesEnv = Object.assign(env, { REALTIME_APP_ID: "a".repeat(32), REALTIME_APP_TOKEN: "t".repeat(40) }) as Env;
-  const c = istemci(sesEnv);
-  const a = await oyuncu(sesEnv, anahtar, "300000000000000000025", "Nehir");
-  assert.equal(a.p.durum, 200);
-  assert.deepEqual(a.p.govde.onay, { surum: KOSULLAR_SURUMU, gecerli: false, yasBeyani: false, sesAcik: false, sesYas: 13 });
-  const r = await c("POST", "/v1/han/masa/1/ses/oturum", { oturum: a.oturum, govde: {} });
-  assert.deepEqual([r.durum, r.govde.hata], [403, "ses_beyan"]);
-  // Kapatma her zaman serbest (beyan kapısına takılmaz).
-  assert.notEqual((await c("POST", "/v1/han/masa/1/ses/kapat", { oturum: a.oturum, govde: {} })).govde.hata, "ses_beyan");
-  // Yaşını beyan eder (14): varsayılan eşik 13 → ses kapısından geçer.
-  const o = await c("POST", "/v1/onay", { oturum: a.oturum, govde: { onay: KOSULLAR_SURUMU, dogumYili: YIL - 15, istekNo: "onay-nehir-01" } });
-  assert.equal((o.govde.onay as { sesAcik: boolean }).sesAcik, true);
-  const r2 = await c("POST", "/v1/han/masa/1/ses/oturum", { oturum: a.oturum, govde: {} });
-  assert.ok(r2.govde.hata !== "ses_beyan" && r2.govde.hata !== "ses_yas", JSON.stringify(r2.govde));
-}));
+  const o = await c("POST", "/v1/onay", { oturum, govde: { onay: KOSULLAR_SURUMU, istekNo: "onay-0001" } });
+  assert.equal((o.govde.onay as { gecerli: boolean }).gecerli, true);
+  // Döküm: doğum yılı yok.
+  const v = await c("GET", "/v1/hesap/veri", { oturum });
+  assert.deepEqual(Object.keys(v.govde.onay as object).sort(), ["kosulSurumu", "zaman"]);
+}, { ONAY_ZORUNLU: "1" }));
 
 test("web silme isteği → yönetim kuyruğu → kurucu uygular; IP sınırı; HTML sayfaları", () => ile(async (env, anahtar) => {
   const c = istemci(env);

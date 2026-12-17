@@ -1,5 +1,5 @@
 // Kronikler Online HTTP uçları (yalnız uygulama içindir; CORS başlığı verilmez).
-//   POST /v1/giris {idToken}             → {oturum, profilVar, adOnerisi?, sesYas?}
+//   POST /v1/giris {idToken}             → {oturum, profilVar, adOnerisi?}
 //   GET  /v1/dunya                       → saat + beylikler/yerleşimler (doluluk)
 //   GET  /v1/profil                      → profil                     (oturum gerekir)
 //   POST /v1/profil {ad, cinsiyet, yerlesim, davet?, istekNo} → profil (oturum gerekir)
@@ -377,7 +377,7 @@ export async function testGiris(istek: Request, env: Env): Promise<Response> {
   const hesapId = hesapKimligi(env, sub);
   const simdi = Date.now();
   if (!testKovaAl(`cihaz:${cihazId}`, 60_000, TEST_GIRIS_CIHAZ_DAKIKALIK, simdi)) return hataYaniti("hiz_siniri");
-  type GirisYaniti = { profilVar: boolean; uzaklastirma?: { bitis: number | null }; oturumSurumu?: number; sesYas?: number };
+  type GirisYaniti = { profilVar: boolean; uzaklastirma?: { bitis: number | null }; oturumSurumu?: number };
   // Önce var olan hesap (eski kısa kimlikli hesaplar da girer); yoksa yeni hesap şartları ve IP kovası.
   // B3: hesap kümesi izi (IP'nin tuzlu özeti; ham değer saklanmaz). Test cihaz kimliği hesabın kendisidir (sub),
   // küme işareti taşımaz.
@@ -391,7 +391,7 @@ export async function testGiris(istek: Request, env: Env): Promise<Response> {
   }
   if (!kayit.ok) return basarisizYanit(kayit);
   const oturum = await oturumOlustur(hesapId, anahtar, Date.now(), undefined, kayit.deger.oturumSurumu ?? 0);
-  return jsonYanit({ oturum, profilVar: kayit.deger.profilVar, ...(kayit.deger.uzaklastirma ? { uzaklastirma: kayit.deger.uzaklastirma } : {}), ...(typeof kayit.deger.sesYas === "number" ? { sesYas: kayit.deger.sesYas } : {}) });
+  return jsonYanit({ oturum, profilVar: kayit.deger.profilVar, ...(kayit.deger.uzaklastirma ? { uzaklastirma: kayit.deger.uzaklastirma } : {}) });
 }
 
 async function giris(istek: Request, env: Env): Promise<Response> {
@@ -416,7 +416,7 @@ async function giris(istek: Request, env: Env): Promise<Response> {
   }
 
   const hesapId = hesapKimligi(env, kimlik.sub);
-  const kayit = await hesapCagir<{ profilVar: boolean; uzaklastirma?: { bitis: number | null }; oturumSurumu?: number; sesYas?: number }>(env, hesapId, {
+  const kayit = await hesapCagir<{ profilVar: boolean; uzaklastirma?: { bitis: number | null }; oturumSurumu?: number }>(env, hesapId, {
     islem: "giris",
     hesapId,
     sub: kimlik.sub,
@@ -425,14 +425,12 @@ async function giris(istek: Request, env: Env): Promise<Response> {
   });
   if (!kayit.ok) return basarisizYanit(kayit);
   const oturum = await oturumOlustur(hesapId, anahtar, Date.now(), undefined, kayit.deger.oturumSurumu ?? 0);
-  const { profilVar, uzaklastirma, sesYas } = kayit.deger;
+  const { profilVar, uzaklastirma } = kayit.deger;
   return jsonYanit({
     oturum,
     profilVar,
     ...(!profilVar && kimlik.ad ? { adOnerisi: kimlik.ad } : {}),
     ...(uzaklastirma ? { uzaklastirma } : {}),
-    // Sesli sohbet yaş eşiği (SES_ASGARI_YAS): istemci onay ekranında metni buna göre kurar.
-    ...(typeof sesYas === "number" ? { sesYas } : {}),
   });
 }
 

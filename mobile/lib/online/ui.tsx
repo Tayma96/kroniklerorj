@@ -179,11 +179,13 @@ export function AltinDugme({ etiket, onPress, kapali = false, bekliyor = false, 
 }
 
 /** İkincil, çerçeveli düğme. */
-export function CizgiDugme({ etiket, onPress, icon, rtl, kapali = false, kucuk = false }: { etiket: string; onPress: () => void; icon?: string; rtl: boolean; kapali?: boolean; kucuk?: boolean }) {
+/** `yikici`: geri alınamaz eylem (hesap silme) — kan rengi çerçeve ve yazı. */
+export function CizgiDugme({ etiket, onPress, icon, rtl, kapali = false, kucuk = false, yikici = false }: { etiket: string; onPress: () => void; icon?: string; rtl: boolean; kapali?: boolean; kucuk?: boolean; yikici?: boolean }) {
+  const renk = yikici ? C.blood : C.goldBright;
   return <Pressable accessibilityLabel={etiket} accessibilityState={{ disabled: kapali }} disabled={kapali} onPress={() => { hap("tap"); onPress(); }}
-    style={({ pressed }) => ({ minHeight: kucuk ? 44 : 50, borderRadius: 8, borderWidth: 1, borderColor: kapali ? "rgba(168,130,63,0.4)" : ONL.frameHi, backgroundColor: pressed ? "rgba(201,162,78,0.24)" : "rgba(201,162,78,0.12)", flexDirection: yon(rtl), alignItems: "center", justifyContent: "center", gap: 9, paddingHorizontal: 14, opacity: kapali ? 0.55 : 1 })}>
-    {icon ? <GameIcon name={icon} size={17} color={C.goldBright} /> : null}
-    <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: F.display, fontSize: kucuk ? 13 : 14, letterSpacing: rtl ? 0 : 1, textAlign: "center", color: C.goldBright }}>{etiket}</Text>
+    style={({ pressed }) => ({ minHeight: kucuk ? 44 : 50, borderRadius: 8, borderWidth: 1, borderColor: kapali ? "rgba(168,130,63,0.4)" : yikici ? C.blood : ONL.frameHi, backgroundColor: yikici ? (pressed ? "rgba(200,64,64,0.24)" : "rgba(200,64,64,0.1)") : pressed ? "rgba(201,162,78,0.24)" : "rgba(201,162,78,0.12)", flexDirection: yon(rtl), alignItems: "center", justifyContent: "center", gap: 9, paddingHorizontal: 14, opacity: kapali ? 0.55 : 1 })}>
+    {icon ? <GameIcon name={icon} size={17} color={renk} /> : null}
+    <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: F.display, fontSize: kucuk ? 13 : 14, letterSpacing: rtl ? 0 : 1, textAlign: "center", color: renk }}>{etiket}</Text>
   </Pressable>;
 }
 
