@@ -12,7 +12,7 @@ import { EKO_MULK_HATALARI } from "./eko-hata";
 
 /** online-server/src/tipler.ts HATA_DURUMU'nda olup ortak listede bulunmayan, han ve hanedan ekranlarının kodları. */
 export const EK_HATALAR = [
-  "engelli", "kendi_hedef", "kendini_sikayet", "uzaklastirildi", "susturuldu", "yetki_yok", "sikayet_gecersiz", "sikayet_siniri",
+  "engelli", "kendi_hedef", "korunan_hesap", "kendini_sikayet", "uzaklastirildi", "susturuldu", "yetki_yok", "sikayet_gecersiz", "sikayet_siniri",
   "masa_gecersiz", "masa_kapali", "masa_kalabalik", "koltuk_dolu", "zaten_oturuyor", "oturmuyor", "metin_gecersiz",
   "hedef_masada_degil", "kavga_yasak", "masa_kilitli", "teklif_dustu",
   "goc_ayni_yer", "goc_yas", "goc_soguma", "goc_aile", "goc_mulk", "goc_makam", "goc_darbe", "goc_borc", "goc_sozlesme", "goc_acik_is", "goc_suruyor", "goc_hedef_kayitli", "emanet_yok", "ziyafet_konuk_az", "davet_gerekli", "tavan_doldu",

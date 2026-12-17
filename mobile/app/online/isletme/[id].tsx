@@ -29,13 +29,14 @@ import {
 import { dukkanlariHatirla, hatirlananDukkanlar, tezgahHataMetni, tezgahHatirla, useTezgahIstemci, type TezgahGorunumu } from "../../../lib/online/tezgah-veri";
 import {
   DepoCekmecesi, DepoOzeti, DevralCekmecesi, DukkanBasligi, GunSonuKarti, KepenkSatiri, RafCekmecesi, RafIzgarasi, SatinAlCekmecesi, TezgahIskeleti, YolcuPayiDokumu,
+  UstaBaglantisi,
 } from "../../../lib/online/tezgah-ui";
 import { AtolyeBolumu, GenisletmeKarti } from "../../../lib/online/atolye-ui";
 import { UstalikKarti } from "../../../lib/online/kanca-ui";
 import { DukkanKancaPaneli, GunSonuEkleri } from "../../../lib/online/k4-ui";
 import { atolyeHataMetni, useAtolyeIstemci, useTezgahOlayi } from "../../../lib/online/atolye-veri";
 import { hatirlananMulkListesi } from "../../../lib/online/simdi-rehber";
-import { kisiYolu } from "../../../lib/online/toplum-veri";
+import { kisiYolu, oyuncuKimligiMi } from "../../../lib/online/toplum-veri";
 
 type Ceviri = (k: string) => string;
 type Bolum = "kasa" | "ayar" | "personel" | "devir";
@@ -334,12 +335,14 @@ function IsletmeEkran() {
     <DukkanBasligi g={tz} rtl={rtl} t={t} konum={konum} />
     <KepenkSatiri g={tz} rtl={rtl} t={t} musteri={musteri} devralmaAy={devralmaAy} />
     {yetkili ? <UstalikKarti g={tz} t={t} rtl={rtl} /> : null}
-    {musteri && tz.sahip.id ? <Pressable accessibilityRole="link" accessibilityLabel={applyParams(t("onl.tz.sahipSayfasi"), [tz.sahip.ad || t("onl.hs.sahipBilinmez")])}
+    {musteri && tz.sahip.id && !oyuncuKimligiMi(tz.sahip.id) ? <Pressable accessibilityRole="link" accessibilityLabel={applyParams(t("onl.tz.sahipSayfasi"), [tz.sahip.ad || t("onl.hs.sahipBilinmez")])}
       onPress={() => { hap("tap"); router.push(kisiYolu(tz.sahip.id)); }}
       style={({ pressed }) => ({ minHeight: 44, flexDirection: yon(rtl), alignItems: "center", gap: 8, opacity: pressed ? 0.7 : 1 })}>
       <GameIcon name="crown" size={14} color={C.gold} />
       <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.serif, fontSize: 14.5, color: C.goldBright, textDecorationLine: "underline", textAlign: hiza(rtl) }}>{applyParams(t("onl.tz.sahipSayfasi"), [tz.sahip.ad || t("onl.hs.sahipBilinmez")])}</Text>
     </Pressable> : null}
+    {musteri && tz.sahip.id && oyuncuKimligiMi(tz.sahip.id) ? <UstaBaglantisi sahip={tz.sahip} t={t} rtl={rtl} oyuncu not
+      onKunye={() => router.push(kisiYolu(tz.sahip.id))} onIsmarla={() => router.push({ pathname: "/online/ismarlama", params: { usta: tz.sahip.id, ad: tz.sahip.ad } })} /> : null}
     {tz.tur === "dukkan" ? <>
       <Baslik2 metin={t("onl.tz.raf")} rtl={rtl} ust={10} sag={!musteri ? <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentDim }}>{applyParams(t("onl.tz.rafSatir"), [tz.raf.length, tz.rafSiniri.satir])}</Text> : undefined} />
       <RafIzgarasi g={tz} t={t} rtl={rtl} musteri={musteri} onSatir={(n) => ac(musteri || tz.raf.find((x) => x.satir === n)?.konsinye ? "al" : "raf", n)} onBos={tz.izin.raf ? () => ac("raf", null) : undefined} />

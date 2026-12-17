@@ -23,11 +23,15 @@ export function HanPanosu({ istemci }: { istemci: HanIstemci }) {
   const [hata, setHata] = useState<EkHata | null>(null);
   const [bilgi, setBilgi] = useState<string | null>(null);
   const [bekliyor, setBekliyor] = useState(false);
+  /** Hancı moderasyonu: bu hanın masa yetkilisi başkasının ilanını kaldırabilir (sunucu her istekte doğrular). */
+  const [hanci, setHanci] = useState(false);
+  const [kaldirOnay, setKaldirOnay] = useState<string | null>(null);
+  const silKilit = useRef(false);
   const istekNo = useRef(istekNoUret());
 
   const yukle = useCallback(async () => {
     const r = await istemci.pano();
-    if (r.ok) setIlanlar(r.deger.ilanlar); else setHata(r.hata);
+    if (r.ok) { setIlanlar(r.deger.ilanlar); setHanci(r.deger.hanci === true); } else setHata(r.hata);
   }, [istemci]);
   useEffect(() => { void yukle(); }, [yukle]);
 
@@ -40,9 +44,13 @@ export function HanPanosu({ istemci }: { istemci: HanIstemci }) {
     if (r.ok) { hap("success"); setIlanlar(r.deger.ilanlar); setMetin(""); setBilgi(t("onl.pano.asildi")); istekNo.current = istekNoUret(); }
     else { hap("error"); setHata(r.hata); }
   };
-  const sil = async (id: string) => {
+  const sil = async (id: string, kaldir = false) => {
+    if (silKilit.current) return;
+    silKilit.current = true; setBekliyor(true); setHata(null); setBilgi(null);
     const r = await istemci.panoSil({ ilan: id, istekNo: istekNoUret() });
-    if (r.ok) setIlanlar(r.deger.ilanlar); else setHata(r.hata);
+    silKilit.current = false; setBekliyor(false); setKaldirOnay(null);
+    if (r.ok) { setIlanlar(r.deger.ilanlar); setHanci(r.deger.hanci === true); if (kaldir) { hap("success"); setBilgi(t("onl.han.pano.kaldirildi")); } }
+    else { hap("error"); setHata(r.hata); }
   };
   const sikayet = async (id: string) => {
     const r = await istemci.ilanSikayet({ ilan: id, neden: "uygunsuzAd", istekNo: istekNoUret() });
@@ -77,9 +85,16 @@ export function HanPanosu({ istemci }: { istemci: HanIstemci }) {
           <Text style={{ fontFamily: F.display, fontSize: 11, color: C.goldDim }}>{new Date(x.zaman).toLocaleDateString(lang)}</Text>
         </View>
         <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl) }}>{x.metin}</Text>
-        <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-          {x.benim ? <CizgiDugme etiket={t("onl.pano.sil")} icon="scroll-open" rtl={rtl} kucuk onPress={() => { void sil(x.id); }} />
+        {kaldirOnay === x.id ? <Text accessibilityRole="alert" style={{ fontFamily: F.serifItalic, fontSize: 13, color: C.ember, textAlign: hiza(rtl) }}>{t("onl.han.pano.kaldirOnay")}</Text> : null}
+        <View style={{ flexDirection: yon(rtl), gap: 8, flexWrap: "wrap" }}>
+          {x.benim ? <CizgiDugme etiket={t("onl.pano.sil")} icon="scroll-open" rtl={rtl} kucuk kapali={bekliyor} onPress={() => { void sil(x.id); }} />
             : <CizgiDugme etiket={t("onl.pano.sikayet")} icon="hood" rtl={rtl} kucuk onPress={() => { void sikayet(x.id); }} />}
+          {!x.benim && hanci ? (kaldirOnay === x.id
+            ? <>
+              <CizgiDugme etiket={t("onl.han.vazgec")} rtl={rtl} kucuk onPress={() => setKaldirOnay(null)} />
+              <CizgiDugme etiket={t("onl.han.pano.kaldir")} icon="scroll-open" rtl={rtl} kucuk kapali={bekliyor} onPress={() => { void sil(x.id, true); }} />
+            </>
+            : <CizgiDugme etiket={t("onl.han.pano.kaldir")} icon="scroll-open" rtl={rtl} kucuk kapali={bekliyor} onPress={() => { hap("tap"); setKaldirOnay(x.id); }} />) : null}
         </View>
         <Text style={{ fontFamily: F.serifItalic, fontSize: 11.5, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.pano.bitis"), [new Date(x.bitis).toLocaleDateString(lang)])}</Text>
       </Cerceve>)}</View>}

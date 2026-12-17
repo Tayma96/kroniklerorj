@@ -225,6 +225,23 @@ function BosYuva({ t, rtl, kapali, onPress }: { t: Ceviri; rtl: boolean; kapali:
   </Pressable>;
 }
 
+/**
+ * Vitrinden ustaya: dükkân/atölye sahibinin künyesi ve "Ismarla" (ısmarlama formunu bu ustaya önceden seçili açar;
+ * kurallar ve ücret emaneti ısmarlama ekranındakiyle aynı, sunucu doğrular). Ismarla yalnız oyuncu ustaya.
+ */
+export function UstaBaglantisi({ sahip, t, rtl, oyuncu, onKunye, onIsmarla, not = false }: {
+  sahip: { id: string; ad: string }; t: Ceviri; rtl: boolean; oyuncu: boolean; onKunye: () => void; onIsmarla: () => void; not?: boolean;
+}) {
+  const ad = sahip.ad || t("onl.hs.sahipBilinmez");
+  return <View style={{ gap: 6 }}>
+    <View style={{ flexDirection: yon(rtl), gap: 8 }}>
+      <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.vitrin.usta")} icon="crown" rtl={rtl} kucuk onPress={onKunye} /></View>
+      {oyuncu ? <View style={{ flex: 1 }}><AltinDugme etiket={t("onl.vitrin.ismarla")} erisim={applyParams(t("onl.vitrin.ismarlaErisim"), [ad])} icon="scroll" rtl={rtl} onPress={() => { hap("tap"); onIsmarla(); }} /></View> : null}
+    </View>
+    {not && oyuncu ? <Text style={{ fontFamily: F.serifItalic, fontSize: 12.5, lineHeight: 17, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.vitrin.not")}</Text> : null}
+  </View>;
+}
+
 /** İki sütun raf: satır kartları; sahip görünümünde boş satır yuvaları "raf ekle". */
 export function RafIzgarasi({ g, t, rtl, musteri, onSatir, onBos }: { g: TezgahGorunumu; t: Ceviri; rtl: boolean; musteri: boolean; onSatir: (n: number) => void; onBos?: () => void }) {
   const bosSay = musteri || !g.izin.raf ? 0 : Math.max(0, g.rafSiniri.satir - g.raf.length);

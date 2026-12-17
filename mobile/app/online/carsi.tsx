@@ -23,7 +23,8 @@ import { malAdi, malIkonu } from "../../lib/online/ekonomi-ui";
 import { isletmeYolu, useMulkIstemci } from "../../lib/online/mulk-veri";
 import { hatirlananMulkListesi, mulkListesiniHatirla } from "../../lib/online/simdi-rehber";
 import { dukkanlariHatirla, hatirlananDukkanlar, seviyeAnahtari, tezgahHataMetni, useTezgahIstemci, type DukkanKarti, type DukkanListesi } from "../../lib/online/tezgah-veri";
-import { DUKKAN_GORSEL, DevralCekmecesi } from "../../lib/online/tezgah-ui";
+import { DUKKAN_GORSEL, DevralCekmecesi, UstaBaglantisi } from "../../lib/online/tezgah-ui";
+import { kisiYolu, oyuncuKimligiMi } from "../../lib/online/toplum-veri";
 import { TopluKarti } from "../../lib/online/atolye-ui";
 import { atolyeleriHatirla, atolyeHataMetni, hatirlananAtolyeler, useAtolyeIstemci, useTezgahOlayi, type AtolyeKarti, type AtolyeListesi } from "../../lib/online/atolye-veri";
 import { MESLEK_IKON } from "../../lib/online/meslek-veri";
@@ -118,6 +119,11 @@ function Iskelet({ rtl, etiket }: { rtl: boolean; etiket: string }) {
 
 function CarsiEkran() {
   const router = useRouter();
+  /** Vitrinden ustaya: başkasının oyuncu dükkânı/atölyesinde künye ve "Ismarla" (ısmarlama formu usta seçili açılır). */
+  const ustaya = (d: { benim: boolean; sahip: { id: string; ad: string } }) => !d.benim && oyuncuKimligiMi(d.sahip.id)
+    ? <UstaBaglantisi sahip={d.sahip} t={t} rtl={rtl} oyuncu onKunye={() => router.push(kisiYolu(d.sahip.id))}
+      onIsmarla={() => router.push({ pathname: "/online/ismarlama", params: { usta: d.sahip.id, ad: d.sahip.ad } })} />
+    : null;
   const { t, rtl, lang } = useI18n();
   const o = useYerlesimEkrani();
   const ist = useTezgahIstemci();
@@ -210,6 +216,7 @@ function CarsiEkran() {
           : !al.atolyeler.length ? <BosKart icon="anvil" metin={t("onl.atl.carsiBos")} rtl={rtl} />
           : [...al.atolyeler].sort((a, b) => Number(b.benim) - Number(a.benim) || Number(a.kepenk) - Number(b.kepenk) || a.no - b.no).map((d, i) => <Animated.View key={d.isletme} entering={giris(40 + i * 30)} style={{ gap: 6 }}>
             <AtolyeKartiGorunumu d={d} t={t} rtl={rtl} lang={lang} onPress={() => router.push(isletmeYolu(d.isletme))} />
+            {ustaya(d)}
             {d.devralinabilir ? <CizgiDugme etiket={t("onl.tz.dv.incele")} icon="crown" rtl={rtl} kucuk onPress={() => setDevral({ d, bedel: al.bedel || null, oturum: ++acilis.current })} /> : null}
           </Animated.View>)}
         {alHata && al ? <Bant metin={alHata} rtl={rtl} eylem={t("onl.yenidenDene")} onEylem={() => { void atolyeYukle(); }} /> : null}
@@ -252,6 +259,7 @@ function CarsiEkran() {
         : !liste.length ? <BosKart icon="scales" metin={applyParams(t("onl.tz.suzgecBos"), [malAdi(t, suzgec ?? "")])} rtl={rtl} />
         : liste.map((d, i) => <Animated.View key={d.isletme} entering={giris(40 + i * 30)} style={{ gap: 6 }}>
           <DukkanKartiGorunumu d={d} t={t} rtl={rtl} vurgu={suzgec} onPress={() => router.push(isletmeYolu(d.isletme))} />
+          {ustaya(d)}
           {d.devralinabilir ? <CizgiDugme etiket={t("onl.tz.dv.incele")} icon="crown" rtl={rtl} kucuk onPress={() => setDevral({ d, bedel: l?.bedel?.dukkan ?? edinim?.fiyat ?? null, oturum: ++acilis.current })} /> : null}
         </Animated.View>)}
       {hata && l ? <Bant metin={hata} rtl={rtl} eylem={t("onl.yenidenDene")} onEylem={() => { void yukle(); }} /> : null}

@@ -46,10 +46,11 @@ import { rows as online22 } from "./online22";
 import { rows as online24 } from "./online24";
 import { rows as online25 } from "./online25";
 import { rows as online26 } from "./online26";
+import { rows as online27 } from "./online27";
 import { rows as yayin } from "./yayin";
 import { rows as oynanis } from "./oynanis";
 
-const all: Record<string, string[]> = { ...ana, ...karakter, ...iliskiler, ...menu, ...sehir, ...pazar, ...atolye, ...meslek, ...mulkler, ...isletme, ...isletme2, ...mahalle, ...sinematik, ...online, ...online2, ...online3, ...online4, ...online5, ...onlineToplum, ...online6, ...online7, ...online8, ...online9, ...online10, ...online11, ...online12, ...online13, ...online14, ...online15, ...online16, ...online17, ...online18, ...online19, ...online20, ...online21, ...online22, ...online24, ...online25, ...online26, ...zar, ...stat, ...huner, ...mektep, ...insan, ...tehlike, ...tehlike2 };
+const all: Record<string, string[]> = { ...ana, ...karakter, ...iliskiler, ...menu, ...sehir, ...pazar, ...atolye, ...meslek, ...mulkler, ...isletme, ...isletme2, ...mahalle, ...sinematik, ...online, ...online2, ...online3, ...online4, ...online5, ...onlineToplum, ...online6, ...online7, ...online8, ...online9, ...online10, ...online11, ...online12, ...online13, ...online14, ...online15, ...online16, ...online17, ...online18, ...online19, ...online20, ...online21, ...online22, ...online24, ...online25, ...online26, ...online27, ...zar, ...stat, ...huner, ...mektep, ...insan, ...tehlike, ...tehlike2 };
 Object.assign(all, yayin); // yayın öncesi tek oyunculu düzeltmeler
 Object.assign(all, oynanis); // yayın öncesi oynanabilirlik turu
 export const SAYFA_METIN = Object.fromEntries((["tr", "en", "es", "pt", "ar", "ru"] as Lang[]).map((lang, i) => [lang, Object.fromEntries(Object.entries(all).filter(([, values]) => values[i] !== undefined).map(([key, values]) => [key, values[i]]))])) as Record<Lang, Record<string, string>>;

@@ -1,7 +1,7 @@
 // Oyuncular arası ısmarlama: emanetli sipariş, kabul/ret/geri çekme ve malı kalite iziyle teslim.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { View, Text, TextInput } from "react-native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useI18n, applyParams } from "../../lib/i18n";
 import { C, F } from "../../lib/theme";
 import { GameIcon } from "../../lib/icons";
@@ -64,7 +64,10 @@ function IsmarlamaEkran() {
   const ist = useEkonomiIstemci();
   const y = o.yerlesim;
   const [durum, setDurum] = useState<IsmarlamaYaniti | null>(null);
-  const [hedef, setHedef] = useState("");
+  // Vitrinden gelen usta (dükkân/atölye "Ismarla"): form o ustaya seçili açılır; sunucu her zamanki gibi doğrular.
+  const prm = useLocalSearchParams<{ usta?: string; ad?: string }>();
+  const vitrinUsta = typeof prm.usta === "string" && /^o[1-9][0-9]{0,8}$/.test(prm.usta) ? { id: prm.usta, ad: typeof prm.ad === "string" && prm.ad ? prm.ad.slice(0, 40) : prm.usta } : null;
+  const [hedef, setHedef] = useState(vitrinUsta?.id ?? "");
   const [mal, setMal] = useState<string>(NPC_MALLARI[0] ?? "odun");
   const [adet, setAdet] = useState("1");
   const [kalite, setKalite] = useState("0");
@@ -75,7 +78,10 @@ function IsmarlamaEkran() {
   const [bilgi, setBilgi] = useState<string | null>(null);
   const [yukHata, setYukHata] = useState<EkHata | null>(null);
 
-  const oyuncular = useMemo(() => (y?.harita ?? []).flatMap((m) => m.kisiler).filter((k) => k.oyuncu && k.id !== y?.ben.id), [y]);
+  const oyuncular = useMemo(() => {
+    const l = (y?.harita ?? []).flatMap((m) => m.kisiler).filter((k) => k.oyuncu && k.id !== y?.ben.id).map((k) => ({ id: k.id, ad: k.ad }));
+    return vitrinUsta && vitrinUsta.id !== y?.ben.id && !l.some((k) => k.id === vitrinUsta.id) ? [vitrinUsta, ...l] : l;
+  }, [y, vitrinUsta?.id, vitrinUsta?.ad]); // eslint-disable-line react-hooks/exhaustive-deps
   const yukle = useCallback(async () => {
     const r = await ist.ismarlamalar();
     if (r.ok) { setDurum(r.deger); setYukHata(null); }
@@ -119,6 +125,7 @@ function IsmarlamaEkran() {
     <Baslik2 metin={t("onl.im.yeni")} rtl={rtl} />
     <Cerceve ic={{ padding: 12, gap: 9 }}>
       <Text style={{ fontFamily: F.display, color: C.parchment, fontSize: 13 }}>{t("onl.im.ustaSec")}</Text>
+      {vitrinUsta && hedef === vitrinUsta.id ? <Text style={{ fontFamily: F.serifItalic, color: C.goldBright, fontSize: 13, textAlign: hiza(rtl) }}>{applyParams(t("onl.im.ustaSecili"), [vitrinUsta.ad])}</Text> : null}
       {oyuncular.length ? <Secenekler secenekler={oyuncular.map((x) => x.id)} secili={hedef} onSec={setHedef} etiket={(id) => oyuncular.find((x) => x.id === id)?.ad ?? id} />
         : <Text style={{ fontFamily: F.serif, color: C.parchmentDim }}>{t("onl.im.ustaYok")}</Text>}
       <Text style={{ fontFamily: F.display, color: C.parchment, fontSize: 13 }}>{t("onl.im.malSec")}</Text>

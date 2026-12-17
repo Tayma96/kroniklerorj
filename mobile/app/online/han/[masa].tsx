@@ -104,6 +104,8 @@ function MasaEkran() {
   const [hanAd, setHanAd] = useState<string | null>(null);
   const [kutlama, setKutlama] = useState<Kutlama | null>(null);
   const [onay, setOnay] = useState<null | "at" | "engelle">(null);
+  /** Hancı kilidi çift dokunuş kilidi: durum gelince (ya da hata/kopma) açılır. */
+  const [kilitBekle, setKilitBekle] = useState(false);
   const [yeni, setYeni] = useState(0);
   const [gizliSon, setGizliSon] = useState<string | null>(null);
   const [, setSaat] = useState(0);
@@ -118,6 +120,14 @@ function MasaEkran() {
   const [kitaTaslak, setKitaTaslak] = useState("");
 
   const setPanel = (p: Panel) => { panelRef.current = p; setPanelD(p); };
+  // Hancı kilidi: masa ayarı değişince, hata ya da kopmada, en geç 5 sn sonra düğme yeniden açılır.
+  const kilitDurumu = `${d.masa?.ayar.kilitli ? 1 : 0}${d.masa?.ayar.hk ? 1 : 0}`;
+  useEffect(() => { setKilitBekle(false); }, [kilitDurumu, d.hata, d.bag]);
+  useEffect(() => {
+    if (!kilitBekle) return;
+    const z = setTimeout(() => setKilitBekle(false), 5000);
+    return () => clearTimeout(z);
+  }, [kilitBekle]);
 
   // Fiyatlar sunucudan: GET /v1/han menüsü (yoksa ilk ikram yanıtındaki fiyat öğrenilir).
   useEffect(() => {
@@ -185,6 +195,8 @@ function MasaEkran() {
   const oturuyor = !!ben && !!masa?.koltuklar.some((p) => p?.hesap === ben);
   const siradaYer = masa && ben ? masa.sira.findIndex((p) => p.hesap === ben) : -1;
   const basBen = !!ben && masa?.masaBasi === ben;
+  // Hancı moderasyonu: bu hanın masa yetkilisi (rozet bilette; yetkiyi sunucu her işlemde yeniden denetler).
+  const hanciBen = !!d.ben?.hanci;
   const bosVar = !!masa?.koltuklar.some((p) => p === null);
   const digerOturanlar = (masa?.koltuklar.filter((p): p is Plaka => !!p && p.hesap !== ben)) ?? [];
   const susturuldu = !!d.susturma && (d.susturma.bitis === null || d.susturma.bitis > Date.now());
@@ -295,7 +307,8 @@ function MasaEkran() {
     }
     const k = x.tur === "kabul" ? (x.teklifTur === "meydanOku" ? "onl.han.olay.kabulDuello" : x.teklifTur === "atisma" ? "onl.han.olay.kabulAtisma" : "onl.han.olay.kabul")
       : x.tur === "atma" ? "onl.han.olay.atma" : x.hedef ? `onl.han.olay.${x.tur}` : `onl.han.olay.${x.tur}Yalniz`;
-    return applyParams(t(k), [adBul(x.kim), x.hedef ? adBul(x.hedef) : "", x.katilim.length]);
+    const metin = applyParams(t(k), [adBul(x.kim), x.hedef ? adBul(x.hedef) : "", x.katilim.length]);
+    return x.tur === "atma" && x.hanci ? `${metin} (${t("onl.han.hanci.atildi")})` : metin;
   };
   const akisCiz = (a: AkisOgesi) => {
     if (a.tur === "anons") return <AnonsSeridi anons={a.anons} ad={adBul} rtl={rtl} t={t} />;
@@ -410,6 +423,27 @@ function MasaEkran() {
           }} />
       </View>
 
+      {/* boş masada NPC müdavimler: koltuk tutmaz, dokunulmaz (şikâyet/engel hedefi değil), tek replik */}
+      {masa.npc?.length ? <View style={{ marginTop: 10, gap: 6 }}>
+        <Baslik2 metin={t("onl.han.npc.baslik")} rtl={rtl} />
+        {masa.npc.map((n) => {
+          const ad = n.adlar[lang as Dil] ?? n.adlar.tr;
+          const soz = applyParams(t(n.soz.k), [n.soz.p ?? ""]);
+          return <View key={n.id} accessible accessibilityLabel={applyParams(t("onl.han.npc.erisim"), [ad, soz])}
+            style={{ flexDirection: yon(rtl), alignItems: "flex-start", gap: 10, minHeight: 44, padding: 10, borderRadius: 8, backgroundColor: "rgba(14,10,6,0.55)", borderWidth: 1, borderColor: "rgba(201,162,78,0.18)" }}>
+            <GameIcon name="amphora" size={16} color={C.goldDim} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <View style={{ flexDirection: yon(rtl), alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+                <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.serif, fontSize: 14.5, color: C.parchmentDim, textAlign: hiza(rtl) }}>{ad}</Text>
+                <Rozet icon="leaf" metin={t("onl.han.npc.rozet")} renk={C.parchmentMuted} />
+              </View>
+              <Text style={{ fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: C.parchment, textAlign: hiza(rtl) }}>{`“${soz}”`}</Text>
+            </View>
+          </View>;
+        })}
+        <Text style={notStil}>{t("onl.han.npc.not")}</Text>
+      </View> : null}
+
       {/* ayaktakinin denetimi: otur / sıra / söz iste; oturan kendi koltuğundan kalkar, sesini açar */}
       <View style={{ marginTop: 10, gap: 8 }}>
         {oturuyor ? <Text style={notStil}>{t("onl.han.koltugunaDokun")}</Text>
@@ -480,8 +514,8 @@ function MasaEkran() {
 
       {basBen ? <View style={{ gap: 6 }}>
         <Baslik2 metin={t("onl.han.ayarBaslik")} rtl={rtl} />
-        {([["kavgaYasak", "crossed-swords", !!masa.ayar.kavgaYasak], ["kilitli", "shield", !!masa.ayar.kilitli], ["sesli", "speaker", !!masa.ayar.sesli], ["sahneIzin", "lyre", !masa.ayar.sahneYasak], ["ozel", "ring", masa.ayar.tur === "ozel"]] as const).map(([alan, ikon, deger]) =>
-          <Pressable key={alan} accessibilityRole="switch" accessibilityState={{ checked: deger, disabled: !acik }} accessibilityLabel={t("onl.han.ayar." + alan)} disabled={!acik}
+        {([["kavgaYasak", "crossed-swords", !!masa.ayar.kavgaYasak], ["kilitli", "shield", !!masa.ayar.kilitli], ["sesli", "speaker", !!masa.ayar.sesli], ["sahneIzin", "lyre", !masa.ayar.sahneYasak], ["ozel", "ring", masa.ayar.tur === "ozel"]] as const).filter(([alan]) => !(alan === "kilitli" && hanciBen)).map(([alan, ikon, deger]) =>
+          <Pressable key={alan} accessibilityRole="switch" accessibilityState={{ checked: deger, disabled: !acik || (alan === "kilitli" && !!masa.ayar.hk) }} accessibilityLabel={t("onl.han.ayar." + alan)} disabled={!acik || (alan === "kilitli" && !!masa.ayar.hk)}
             onPress={() => {
               hap("tap");
               if (alan === "ozel") m.ayar({ tur: deger ? "acik" : "ozel" });
@@ -494,8 +528,27 @@ function MasaEkran() {
             <Text style={{ fontFamily: F.display, fontSize: 11.5, color: deger ? C.goldBright : C.goldDim }}>{t(deger ? "onl.br.hatirlatAcik" : "onl.br.hatirlatKapali")}</Text>
           </Pressable>)}
         <Text style={notStil}>{t("onl.han.ayarNot")}</Text>
-      </View> : masa.ayar.kilitli ? <View style={{ marginTop: 10 }}><Not metin={t("onl.han.kilitliNot")} rtl={rtl} icon="shield" /></View>
+        {masa.ayar.hk && !hanciBen ? <Text style={notStil}>{t("onl.han.hanci.kilitliNot")}</Text> : null}
+      </View> : masa.ayar.kilitli && !hanciBen ? <View style={{ marginTop: 10 }}><Not metin={t(masa.ayar.hk ? "onl.han.hanci.kilitliNot" : "onl.han.kilitliNot")} rtl={rtl} icon="shield" /></View>
         : masa.ayar.tur === "ozel" ? <View style={{ marginTop: 10 }}><Not metin={t(ben && masa.ayar.davet?.includes(ben) ? "onl.han.ozelDavetli" : "onl.han.ozelNot")} rtl={rtl} icon="ring" /></View> : null}
+
+      {hanciBen ? <View style={{ gap: 6 }}>
+        <Baslik2 metin={t("onl.han.hanci.baslik")} rtl={rtl} />
+        <Pressable accessibilityRole="switch" accessibilityState={{ checked: !!masa.ayar.kilitli, disabled: !acik || kilitBekle }} accessibilityLabel={t(masa.ayar.kilitli ? "onl.han.hanci.kilidiAc" : "onl.han.hanci.kilitle")}
+          disabled={!acik || kilitBekle}
+          onPress={() => {
+            if (kilitBekle) return;
+            hap("tap"); setKilitBekle(true);
+            if (!m.ayar({ kilitli: !masa.ayar.kilitli })) setKilitBekle(false);
+          }}
+          style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1, borderColor: masa.ayar.kilitli ? C.goldBright : ONL.frame, opacity: kilitBekle ? 0.6 : 1 }}>
+          <GameIcon name="shield" size={15} color={masa.ayar.kilitli ? C.goldBright : C.gold} />
+          <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 14.5, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t(masa.ayar.kilitli ? "onl.han.hanci.kilidiAc" : "onl.han.hanci.kilitle")}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 11.5, color: masa.ayar.kilitli ? C.goldBright : C.goldDim }}>{t(masa.ayar.kilitli ? "onl.br.hatirlatAcik" : "onl.br.hatirlatKapali")}</Text>
+        </Pressable>
+        <Text style={notStil}>{t("onl.han.hanci.kilitNot")}</Text>
+        <Text style={notStil}>{t("onl.han.hanci.not")}</Text>
+      </View> : null}
 
       <View style={{ marginTop: 10, gap: 8 }}>
         <Not metin={t("onl.han.notSohbet")} rtl={rtl} icon="speaker" />
@@ -513,6 +566,7 @@ function MasaEkran() {
             <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 6 }}>
               {typeof kisi.nam === "number" ? <Rozet icon="medal" metin={applyParams(t("onl.han.isaret.nam"), [kisi.nam])} renk={C.goldBright} /> : null}
               {kisiIsaret.bas ? <Rozet icon="crown" metin={t("onl.han.masaBasi")} renk={C.goldBright} /> : null}
+              {kisi.hanci ? <Rozet icon="house" metin={t("onl.han.isaret.hanci")} renk={C.goldBright} /> : null}
               {kisiIsaret.anlatici ? <Rozet icon="lyre" metin={t("onl.han.sahne.anlatici")} renk={C.emberSoft} /> : null}
               {kisiIsaret.ozan ? <Rozet icon="lyre" metin={t("onl.han.isaret.ozan")} renk={C.goldBright} /> : null}
               {kisiIsaret.mudavim ? <Rozet icon="amphora" metin={t("onl.han.isaret.mudavim")} renk={C.sage} /> : null}
@@ -574,13 +628,14 @@ function MasaEkran() {
           <Text style={notStil}>{t("onl.han.sessizNot")}</Text>
           {ses.gorunur ? <Text style={notStil}>{t("onl.ses.yerelNot")}</Text> : null}
 
-          {basBen ? <>
-            <Baslik2 metin={t("onl.han.moderasyon")} rtl={rtl} ust={4} />
+          {(basBen || hanciBen) && kisi.hanci && !hanciBen ? <Text style={notStil}>{t("onl.han.hanci.korunanNot")}</Text> : null}
+          {(basBen || hanciBen) && !(kisi.hanci && !hanciBen) ? <>
+            <Baslik2 metin={t(hanciBen && !basBen ? "onl.han.hanci.baslik" : "onl.han.moderasyon")} rtl={rtl} ust={4} />
             {ses.gorunur ? (ses.kesik(kisi.hesap)
               ? <CizgiDugme etiket={t("onl.ses.sesiniAc")} icon="speaker" rtl={rtl} kapali={!acik} onPress={() => { m.sesAc(kisi.hesap); kartKapat(); }} />
               : <CizgiDugme etiket={t("onl.ses.sesiniKes")} icon="speaker" rtl={rtl} kapali={!acik} onPress={() => { m.sesKapat(kisi.hesap); kartKapat(); }} />) : null}
-            {kisiSira >= 0 ? <CizgiDugme etiket={t("onl.han.oneAl")} icon="hourglass" rtl={rtl} kapali={!acik} onPress={() => { m.oneAl(kisi.hesap); kartKapat(); }} /> : null}
-            {masa?.ayar.tur === "ozel" ? (masa.ayar.davet?.includes(kisi.hesap)
+            {basBen && kisiSira >= 0 ? <CizgiDugme etiket={t("onl.han.oneAl")} icon="hourglass" rtl={rtl} kapali={!acik} onPress={() => { m.oneAl(kisi.hesap); kartKapat(); }} /> : null}
+            {basBen && masa?.ayar.tur === "ozel" ? (masa.ayar.davet?.includes(kisi.hesap)
               ? <CizgiDugme etiket={t("onl.han.davetKaldir")} icon="ring" rtl={rtl} kapali={!acik} onPress={() => { m.davet(kisi.hesap, true); kartKapat(); }} />
               : <CizgiDugme etiket={t("onl.han.davetEt")} icon="ring" rtl={rtl} kapali={!acik} onPress={() => { m.davet(kisi.hesap); kartKapat(); }} />) : null}
             {onay === "at" ? <View style={{ gap: 6 }}>
@@ -590,7 +645,7 @@ function MasaEkran() {
                 <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.han.masadanCikar")} icon="walk" rtl={rtl} kucuk kapali={!acik} onPress={() => { m.at(kisi.hesap); kartKapat(); }} /></View>
               </View>
             </View> : <CizgiDugme etiket={t("onl.han.masadanCikar")} icon="walk" rtl={rtl} kapali={!acik} onPress={() => setOnay("at")} />}
-            <Text style={notStil}>{t("onl.han.atNot")}</Text>
+            <Text style={notStil}>{t(hanciBen && (!basBen || kisi.hanci) ? "onl.han.hanci.atNot" : "onl.han.atNot")}</Text>
           </> : null}
 
           {kisiProfil ? (onay === "engelle" ? <View style={{ gap: 6 }}>

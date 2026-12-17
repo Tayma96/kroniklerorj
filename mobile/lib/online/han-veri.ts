@@ -25,11 +25,16 @@ export type HanTuru = "han" | "kucukHan" | "menzil";
 export type MasaTuru = "acik" | "ozel" | "meclis" | "tuccar";
 /** `kilitli`: masa başı yeni oturan ve sıraya gireni kabul etmiyor (ayakta dinleme sürer; eski sunucuda yok). */
 /** `sahneYasak` (H8): masa başı ozan sahnesini yasakladı (yalnız true iken gelir). */
-export interface MasaAyari { tur: MasaTuru; acik: boolean; sesli: boolean; kavgaYasak: boolean; kilitli?: boolean; davet?: string[]; sahneYasak?: boolean }
+/** `hk`: kilidi hancı koydu (masa başı açamaz; masa boşalınca da sürer). */
+export interface MasaAyari { tur: MasaTuru; acik: boolean; sesli: boolean; kavgaYasak: boolean; kilitli?: boolean; davet?: string[]; sahneYasak?: boolean; hk?: true }
 /** İsim plakası. `cerceve` sunucunun sahiplikten eklediği Debdebe süsüdür; oyun mantığı okumaz. */
 /** `mudavim`: bu yerleşimin müdavim rozeti; `ozan`: ana mesleği ozan (H8). İkisi de yalnız görünür işarettir. */
 /** `kisi`: karakter kimliği ("o123"; /v1/oyuncu/:id) ve `nam` (0–400): kişi kartı için; yoksa profil/engel kapalı kalır. */
-export interface Plaka { hesap: string; ad: string; cerceve?: string; mudavim?: true; ozan?: true; balon?: string; masaSusu?: string; kisi?: string; nam?: number }
+/** `hanci`: bu hanın masa yetkilisi (tapu sahibi, vekil ya da `masa` yetkili çalışan); masada moderasyon yapabilir. */
+export interface Plaka { hesap: string; ad: string; cerceve?: string; mudavim?: true; ozan?: true; balon?: string; masaSusu?: string; kisi?: string; nam?: number; hanci?: true }
+/** Boş masada oturur görünen NPC müdavim (sunucu han/npc-mudavim.ts): koltuk tutmaz, hiçbir eylemin hedefi olmaz.
+ *  `soz.k` i18n anahtarıdır (`onl.han.npc.*`), `soz.p` söylentideki oyuncunun adı (%1). */
+export interface NpcMudavim { id: string; adlar: Record<Dil, string>; soz: { k: string; p?: string } }
 export interface MasaGorunumu {
   no: number;
   koltuklar: (Plaka | null)[];
@@ -37,6 +42,7 @@ export interface MasaGorunumu {
   sira: Plaka[];
   ayakta: number;
   ayar: MasaAyari;
+  npc?: NpcMudavim[];
 }
 export const HAN_EYLEMLERI = ["yemin", "sozlesme", "ittifak", "ihbar", "meydanOku", "atisma", "kabul"] as const;
 export type HanEylemi = (typeof HAN_EYLEMLERI)[number];
@@ -59,6 +65,8 @@ export interface MasaOlayi {
   /** H8 `atismaSonuc`: sonuç ve oylar [a, b]; `kim` kazanan (berabere/hükümsüzde a), `olay` teklif numarası. */
   sonuc?: AtismaSonucTuru;
   oy?: [number, number];
+  /** `atma`: hancı yetkisiyle çıkarıldı. */
+  hanci?: true;
 }
 
 /** H8 ozan sahnesi (sunucu SahneGorunumu): anlatıcı ve söz verilenler yazar; istek: söz isteyen oturanlar. */
@@ -198,9 +206,14 @@ export interface IkramSonucu { ikram: string; fiyat: number; para: number; anons
 
 const ayarMi = (v: unknown): v is MasaAyari => nesneMi(v) && metinMi(v.tur) && typeof v.acik === "boolean" && typeof v.kavgaYasak === "boolean";
 const plakaMi = (v: unknown): v is Plaka => nesneMi(v) && metinMi(v.hesap) && metinMi(v.ad);
+const NPC_DILLERI = ["tr", "en", "es", "pt", "ar", "ru"] as const;
+export const npcMudavimMi = (v: unknown): v is NpcMudavim =>
+  nesneMi(v) && metinMi(v.id) && /^n[0-9]+$/.test(v.id) && nesneMi(v.adlar) && NPC_DILLERI.every((d) => metinMi((v.adlar as Record<string, unknown>)[d]))
+  && nesneMi(v.soz) && metinMi(v.soz.k) && v.soz.k.startsWith("onl.han.npc.") && (v.soz.p === undefined || metinMi(v.soz.p));
 export const masaGorunumuMu = (v: unknown): v is MasaGorunumu =>
   nesneMi(v) && sayiMi(v.no) && Array.isArray(v.koltuklar) && v.koltuklar.every((k) => k === null || plakaMi(k))
-  && (v.masaBasi === null || metinMi(v.masaBasi)) && Array.isArray(v.sira) && v.sira.every(plakaMi) && sayiMi(v.ayakta) && ayarMi(v.ayar);
+  && (v.masaBasi === null || metinMi(v.masaBasi)) && Array.isArray(v.sira) && v.sira.every(plakaMi) && sayiMi(v.ayakta) && ayarMi(v.ayar)
+  && (v.npc === undefined || (Array.isArray(v.npc) && v.npc.every(npcMudavimMi)));
 export const masaOlayiMi = (v: unknown): v is MasaOlayi =>
   nesneMi(v) && sayiMi(v.no) && metinMi(v.tur) && metinMi(v.kim) && sayiMi(v.zaman) && Array.isArray(v.katilim);
 export const anonsMu = (v: unknown): v is MasaAnonsu =>
@@ -296,9 +309,10 @@ export interface HanIstemci {
   /** H7: masaya akçeyle ziyafet (cömertlik namı; bedel sunucuda). */
   ziyafet(g: { masa: number; istekNo: string }): Promise<EkSonuc<ZiyafetSonucu>>;
   /** H10: han ilan panosu. */
-  pano(): Promise<EkSonuc<{ ilanlar: PanoIlani[] }>>;
-  panoAs(g: { metin: string; tur: PanoTuru; istekNo: string }): Promise<EkSonuc<{ ilanlar: PanoIlani[] }>>;
-  panoSil(g: { ilan: string; istekNo: string }): Promise<EkSonuc<{ ilanlar: PanoIlani[] }>>;
+  pano(): Promise<EkSonuc<PanoYaniti>>;
+  panoAs(g: { metin: string; tur: PanoTuru; istekNo: string }): Promise<EkSonuc<PanoYaniti>>;
+  /** Kendi ilanını siler; hancı (pano yanıtında `hanci`) kendi hanındaki başkasının ilanını da kaldırır. */
+  panoSil(g: { ilan: string; istekNo: string }): Promise<EkSonuc<PanoYaniti>>;
   ilanSikayet(g: { ilan: string; neden: SikayetNedeni; aciklama?: string; istekNo: string }): Promise<EkSonuc<Record<string, unknown>>>;
   /** Önizleme/geliştirici hanı: ses yerel modül olmadan taklit edilir. */
   sahte?: boolean;
@@ -307,11 +321,13 @@ export interface HanIstemci {
 export const PANO_TURLERI = ["etkinlik", "is", "ozan"] as const;
 export type PanoTuru = (typeof PANO_TURLERI)[number];
 export interface PanoIlani { id: string; tur: PanoTuru; metin: string; kisi: { id: string; ad: string }; zaman: number; bitis: number; benim: boolean }
+/** Pano yanıtı: `hanci` isteyen bu hanın masa yetkilisiyse true (başkasının ilanını kaldırabilir). */
+export interface PanoYaniti { ilanlar: PanoIlani[]; hanci?: boolean }
 export interface ZiyafetSonucu { bedel: number; para: number; nam: number }
 /** [sunucu han/pano.ts ile aynı] İlan metni sınırı. */
 export const PANO_METIN_EN_UZUN = 200;
 const ilanMi = (v: unknown): v is PanoIlani => nesneMi(v) && metinMi(v.id) && metinMi(v.metin) && metinMi(v.tur) && nesneMi(v.kisi) && sayiMi(v.zaman);
-const ilanlarMi = (v: unknown): v is { ilanlar: PanoIlani[] } => nesneMi(v) && Array.isArray(v.ilanlar) && v.ilanlar.every(ilanMi);
+const ilanlarMi = (v: unknown): v is PanoYaniti => nesneMi(v) && Array.isArray(v.ilanlar) && v.ilanlar.every(ilanMi) && (v.hanci === undefined || typeof v.hanci === "boolean");
 const ziyafetMi = (v: unknown): v is ZiyafetSonucu => nesneMi(v) && sayiMi(v.bedel) && sayiMi(v.para) && sayiMi(v.nam);
 
 export function httpHanIstemci(soketAc: (no: number, han: number) => HamSoket | undefined, hanNo = 1): HanIstemci {
