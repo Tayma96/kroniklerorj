@@ -1,6 +1,6 @@
 # Kullanım Koşulları — Kronikler: Küllerin Mirası
 
-**Son güncelleme: 16 Aralık 2026 · Sürüm 1**
+**Son güncelleme: 17 Aralık 2026 · Sürüm 2**
 
 Bu koşullar oyunun çevrimiçi modu için geçerlidir. Çevrimiçi moda girerek bunları ve Gizlilik Politikası'nı kabul etmiş olursunuz.
 
@@ -17,7 +17,7 @@ Bu koşullar oyunun çevrimiçi modu için geçerlidir. Çevrimiçi moda girerek
 - Oyuncu adları ve ilanlar da bu kurallara uymalıdır.
 
 ## Kullanıcı içeriği
-Sohbet, ilan, oyuncu adı ve işletme adı gibi yazdıklarınızdan siz sorumlusunuz. İçerik otomatik süzgeçten geçer; kurallara aykırı içeriği uyarı yapmadan kaldırabiliriz. Uygunsuz bir oyuncuyu **şikâyet edebilir** ve **engelleyebilirsiniz**; şikâyetler yönetim ekibince incelenir.
+Sohbet, ilan, oyuncu adı ve işletme adı gibi yazdıklarınızdan siz sorumlusunuz. İçerik otomatik süzgeçten geçer; kurallara aykırı içeriği uyarı yapmadan kaldırabiliriz. Uygunsuz bir oyuncuyu **şikâyet edebilir** ve **engelleyebilirsiniz**; şikâyetler yönetim ekibince incelenir. Bir hanın sahibi ve yetki verdiği çalışanlar kendi hanlarında masayı kilitleyebilir, bir oyuncuyu masadan bir süreliğine çıkarabilir, sesini kesebilir ve panodan ilan kaldırabilir; bu işlemler yönetim kaydına düşer ve kötüye kullanılırsa yaptırım uygulanır.
 
 ## Yaptırımlar
 Kural ihlalinde içerik kaldırma, susturma, geçici ya da kalıcı uzaklaştırma uygulanabilir. Ağır ihlalde hesap silinebilir.
@@ -41,7 +41,7 @@ Koşullar değişirse yeni sürüm burada yayımlanır ve uygulama yeniden onay�
 
 # Terms of Use — Kronikler: Küllerin Mirası (English)
 
-**Last updated: December 16, 2026 · Version 1**
+**Last updated: December 17, 2026 · Version 2**
 
 These terms apply to the game's online mode. By entering online mode you accept them and the Privacy Policy.
 
@@ -58,7 +58,7 @@ These terms apply to the game's online mode. By entering online mode you accept 
 - Player names and notices must follow these rules too.
 
 ## User content
-You are responsible for what you write: chat, notices, player names, business names. Content passes an automatic filter; we may remove content that breaks the rules without notice. You can **report** and **block** a player; reports are reviewed by the moderation team.
+You are responsible for what you write: chat, notices, player names, business names. Content passes an automatic filter; we may remove content that breaks the rules without notice. You can **report** and **block** a player; reports are reviewed by the moderation team. An inn's owner and the staff they authorise can, in their own inn, lock a table, remove a player from a table for a while, mute their voice and take down notices; these actions are logged for moderation and abuse is sanctioned.
 
 ## Sanctions
 Breaking the rules can lead to content removal, muting, or temporary or permanent bans. Serious violations can lead to account deletion.

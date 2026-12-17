@@ -46,7 +46,7 @@ export const PLAY_MARKET_URL = `market://details?id=${PLAY_PAKET}`;
 export const PLAY_WEB_URL = `https://play.google.com/store/apps/details?id=${PLAY_PAKET}`;
 
 /** Yürürlükteki koşul sürümü (sunucu online-server/src/hesap/onay.ts KOSULLAR_SURUMU ile aynı). */
-export const KOSULLAR_SURUMU = 1;
+export const KOSULLAR_SURUMU = 2;
 
 /**
  * Gizlilik Politikası, Kullanım Koşulları ve web hesap silme adresleri. Ayrı bir adres verilmezse (EXPO_PUBLIC_*_URL)

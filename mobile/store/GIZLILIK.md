@@ -1,6 +1,6 @@
 # Gizlilik Politikası — Kronikler: Küllerin Mirası
 
-**Son güncelleme: 16 Aralık 2026 · Sürüm 1**
+**Son güncelleme: 17 Aralık 2026 · Sürüm 2**
 
 ## Kısaca
 - **Çevrimdışı oyun hiçbir kişisel veri toplamaz.** İlerlemeniz yalnız cihazınızda durur.
@@ -18,6 +18,7 @@ Hesap gerekmez. Kayıtlar ve ayarlar cihazınızın uygulama deposundadır; uygu
 - **Han sohbeti:** Masa sohbeti küfür süzgecinden geçer ve kalıcı olarak saklanmaz. Bir oyuncuyu şikâyet ettiğinizde o oyuncunun o masadaki son en çok 5 iletisi (süzgeçten geçmiş hâliyle) şikâyete kanıt olarak eklenir.
 - **İlan panosu:** Han panosuna yazdığınız ilanlar 7 gün görünür, sonra silinir; dilediğiniz an kendiniz silebilirsiniz.
 - **Şikâyet ve engel:** Şikâyetleriniz ve engellediğiniz oyuncular denetim ve güvenlik için saklanır.
+- **Han moderasyonu:** Masa başının ve hancının masadan çıkarma, kilit, ses kesme ve pano ilanı kaldırma işlemleri (kim, kime, hangi masa, ne zaman; sohbet metni yok) yönetim kaydında tutulur.
 - **IP adresi:** Kötüye kullanımı ve hız sınırını uygulamak için anlık işlenir; ham IP saklanmaz. Aynı kişinin birden çok hesapla ekonomiyi bozmasını önlemek için IP'nin sunucu sırrıyla tuzlanmış, geri çevrilemez kısa özeti (son 3 adet) tutulur.
 - **Ses:** Sesli sohbet Cloudflare Realtime üzerinden canlı aktarılır, **kaydedilmez**. Mikrofon izni yalnız sesli sohbeti açtığınızda istenir; uygulama arka plana geçince mikrofon kapanır.
 - **Oturum:** Giriş belirteci 30 gün geçerlidir ve cihazınızın güvenli deposunda tutulur. Yinelenen istekleri tanımak için istek numaraları 24 saat saklanır.
@@ -55,7 +56,7 @@ Politika değişirse yeni sürüm burada yayımlanır ve uygulama çevrimiçi mo
 
 # Privacy Policy — Kronikler: Küllerin Mirası (English)
 
-**Last updated: December 16, 2026 · Version 1**
+**Last updated: December 17, 2026 · Version 2**
 
 ## In short
 - **The offline game collects no personal data.** Your progress stays on your device.
@@ -73,6 +74,7 @@ No account is needed. Saves and settings live in your device's app storage and a
 - **Inn chat:** table chat passes a profanity filter and is not stored permanently. When you report a player, that player's last 5 messages at that table (as filtered) are attached to the report as evidence.
 - **Notice board:** notices you post stay visible for 7 days and are then deleted; you can delete them yourself at any time.
 - **Reports and blocks:** your reports and the players you block are kept for moderation and safety.
+- **Inn moderation:** removals, table locks, voice mutes and notice removals by table hosts and innkeepers (who, to whom, which table, when; no chat text) are kept in the moderation log.
 - **IP address:** processed momentarily for abuse prevention and rate limits; the raw IP is not stored. To stop one person from running several accounts to break the economy, a short, irreversible digest of the IP salted with a server secret (last 3) is kept.
 - **Voice:** voice chat is relayed live through Cloudflare Realtime and is **never recorded**. Microphone permission is requested only when you turn voice on; the microphone turns off when the app goes to the background.
 - **Session:** your sign-in token is valid for 30 days and kept in your device's secure storage. Request numbers are kept for 24 hours to recognise repeated requests.

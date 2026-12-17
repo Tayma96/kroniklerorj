@@ -6,7 +6,7 @@
 import { basarili, hata, type Sonuc } from "../tipler.ts";
 
 /** [PARAMETRE] Yürürlükteki Kullanım Koşulları + Gizlilik Politikası sürümü (metin değişince artırılır). */
-export const KOSULLAR_SURUMU = 1;
+export const KOSULLAR_SURUMU = 2;
 
 export interface OnayKaydi {
   /** Kabul edilen koşul sürümü. */
