@@ -7,6 +7,7 @@ import { basarili, hata, type Profil, type Sonuc, type YerlesimIleti } from "../
 import { iliskiAl } from "../src/yerlesim/eylem.ts";
 import { npcNpcBakisi } from "../src/yerlesim/gorus.ts";
 import { OLAY_YANIT_EN_COK, YAKINLIK_ESIGI, YerlesimMotoru } from "../src/yerlesim/motor.ts";
+import { IST_EN_COK, IZ_OZET_UZUNLUK } from "../src/yerlesim/istek-defteri.ts";
 
 const an = (ay: number) => DUNYA_BASLANGICI_MS + ay * AY_MS + 60_000;
 type Nesne = Record<string, any>;
@@ -80,6 +81,33 @@ test("istekNo depodan yeniden açılışta da tanınır", async () => {
   const m2 = (await YerlesimMotoru.ac(depo, "develi", an(0)))!;
   assert.deepEqual(deger(await m2.eylem("hesap-1", govde)), r1);
   assert.equal(deger(await m2.durum("hesap-1", an(0), "tr")).ben.takat.kalan, 5);
+});
+
+test("Güvenlik O4: istekNo izi karakter değerinden ayrı anahtarda, sabit uzunluklu özetle; eski gömülü iz göç eder", async () => {
+  const { depo, m } = await kur(1);
+  const kar = m.kasaba.kar.get("o1")!;
+  const npc = m.kasaba.npc.find((n) => n.e !== kar.e && n.d < -20 * 12)!;
+  await m.eylem("hesap-1", { tur: "sohbet", hedef: `n${npc.i}`, istekNo: "eylem-ilk-0001" });
+  // Eski biçim: iz karakterin içinde, ham kimlikle; ayrı anahtar yok.
+  const eski = structuredClone(depo.veri.get("o:o1")) as Nesne;
+  eski.ist = Array.from({ length: IST_EN_COK }, (_, i) => [`eski-yanit-${String(i).padStart(4, "0")}`, { i }, an(0)]);
+  eski.isk = [["eski-ham-istek-01", an(0)]];
+  depo.veri.set("o:o1", eski);
+  depo.veri.delete("isk:o1");
+  const m2 = (await YerlesimMotoru.ac(depo, "develi", an(0)))!;
+  const tekrar = await m2.eylem("hesap-1", { tur: "sohbet", hedef: `n${npc.i}`, istekNo: "eski-ham-istek-01" });
+  assert.equal(tekrar.ok, false, "eski gömülü iz okunur");
+  deger(await m2.eylem("hesap-1", { tur: "sohbet", hedef: `n${npc.i}`, istekNo: "eylem-yeni-0002" }));
+  const kayit = depo.veri.get("o:o1") as Nesne;
+  assert.equal("isk" in kayit, false, "karakter değerinde iz yok");
+  const iz = depo.veri.get("isk:o1") as [string, number][];
+  assert.ok(iz.some((x) => x[0] === "eski-ham-istek-01"), "eski ham kayıt korunur");
+  const yeni = iz.filter((x) => x[0].startsWith("#"));
+  assert.ok(yeni.length >= 1 && yeni.every((x) => x[0].length === IZ_OZET_UZUNLUK), "yeni iz sabit uzunlukta özet");
+  // Yeniden açılışta ayrı anahtardan okunur: eski ve taşan kimlikler hâlâ tekrar sayılır.
+  const m3 = (await YerlesimMotoru.ac(depo, "develi", an(0)))!;
+  assert.equal((await m3.eylem("hesap-1", { tur: "sohbet", hedef: `n${npc.i}`, istekNo: "eski-ham-istek-01" })).ok, false);
+  assert.equal((await m3.eylem("hesap-1", { tur: "sohbet", hedef: `n${npc.i}`, istekNo: "eski-yanit-0000" })).ok, false);
 });
 
 test("§13.9: NPC'nin üçüncü kişilere bakışı yalnız ona yakınsan (+30 üstü) görünür", async () => {

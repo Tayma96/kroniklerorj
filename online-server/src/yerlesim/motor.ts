@@ -155,6 +155,11 @@ const SAKIN = "s";
 const KAR = "o:";
 const ILI = "g:";
 const SAYFA = "e:";
+/**
+ * Güvenlik O4: karakterin istekNo izi (`isk`) karakter değerinden ayrı anahtarda (istek-defteri.ts). Eski kayıtta iz
+ * karakterin içindedir; ilk yüklemede okunur, ilk kayıtta buraya taşınır (göç güvenli).
+ */
+const ISK = "isk:";
 const SIPARIS = "sp";
 const TOPLUM = "tp";
 /** Oyuncu pazarı, ısmarlama ve Ustalar Levhası (Faz 6). */
@@ -299,6 +304,8 @@ export class YerlesimMotoru {
   readonly #kronikler = new Map<number, KronikSatiri[]>();
   readonly #kirli = new Set<string>();
   readonly #silinecek = new Set<string>();
+  /** O4: depoda ayrı iz anahtarı olan karakterler (iz boşalınca anahtar silinir). */
+  readonly #iskYazili = new Set<string>();
   /** Son isteğin gerçek zamanı (ms; `yetistir` yazar): beceri öğrenme süreleri buna göre işler. */
   #simdi = 0;
   /** Son bilinen gerçek zaman (ms; yetiştirme ve oyuncu girişinde ilerler). */
@@ -439,7 +446,18 @@ export class YerlesimMotoru {
       else if (a === MULK) kayit[a] = k.mk;
       else if (a === TOPLULUK) kayit[a] = k.tl;
       else if (a === KERVAN) kayit[a] = k.kv;
-      else if (a.startsWith(KAR)) kayit[a] = k.kar.get(a.slice(KAR.length));
+      else if (a.startsWith(KAR)) {
+        const o = a.slice(KAR.length);
+        const kar = k.kar.get(o);
+        if (kar) {
+          const { isk, ...govde } = kar;
+          kayit[a] = govde;
+          if (isk?.length) {
+            kayit[ISK + o] = isk;
+            this.#iskYazili.add(o);
+          } else if (this.#iskYazili.delete(o)) this.#silinecek.add(ISK + o);
+        }
+      }
       else if (a.startsWith(ILI)) kayit[a] = k.ili.get(a.slice(ILI.length));
       else if (a.startsWith(SAYFA)) kayit[a] = this.#sayfalar.get(Number(a.slice(SAYFA.length)));
       else if (a.startsWith(KRONIK)) kayit[a] = this.#kronikler.get(Number(a.slice(KRONIK.length)));
@@ -461,15 +479,19 @@ export class YerlesimMotoru {
   async #yukle(kimlikler: string[]): Promise<void> {
     const k = this.kasaba;
     const eksik = kimlikler.filter((o) => !k.kar.has(o));
-    const anahtarlar = eksik.flatMap((o) => [KAR + o, ILI + o]);
-    for (let i = 0; i < anahtarlar.length; i += DEPO_TOPLU_SINIR) {
-      const parca = anahtarlar.slice(i, i + DEPO_TOPLU_SINIR);
-      const veri = await this.#depo.alCok<unknown>(parca);
-      for (const a of parca) {
-        if (!a.startsWith(KAR)) continue;
-        const o = a.slice(KAR.length);
-        const kar = veri.get(a) as Karakter | undefined;
+    // Bir karakterin üç anahtarı (karakter, ilişki, iz) hep aynı toplu okumada olsun diye kimlik kimlik bölünür.
+    const grup = Math.floor(DEPO_TOPLU_SINIR / 3);
+    for (let i = 0; i < eksik.length; i += grup) {
+      const kimlikParca = eksik.slice(i, i + grup);
+      const veri = await this.#depo.alCok<unknown>(kimlikParca.flatMap((o) => [KAR + o, ILI + o, ISK + o]));
+      for (const o of kimlikParca) {
+        const kar = veri.get(KAR + o) as Karakter | undefined;
         if (!kar) continue;
+        const isk = veri.get(ISK + o) as Karakter["isk"] | undefined;
+        if (isk) {
+          kar.isk = isk;
+          this.#iskYazili.add(o);
+        }
         k.kar.set(o, kar);
         k.ili.set(o, (veri.get(ILI + o) as IliskiHaritasi | undefined) ?? {});
       }
