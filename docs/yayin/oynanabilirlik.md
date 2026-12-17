@@ -44,6 +44,8 @@ Yıl karnesinde delta ve "gelecek yıl" yok. Dönüş ekranı yargılamıyor ama
 - Görevler yalnız bekleyen işler; ana ekranda kısayolu yok. Başarım bildirimi ham Türkçe.
 - Mikro an/kan defteri/destan seçimleri yalnız "tap" titreşimi; divanda yalnız 0. seçenek ses çalıyor (`index.tsx:586,612,638,663`). Çevrimiçide ses modülü hiç kullanılmıyor. Kervan rotası 9.5–10.5 pt.
 
+> **Berkay kararı (17 Aralık):** 9. maddedeki Debdebe süre satışı ve yokluk kaybı bilinçli gelir/tasarım kararlarıdır; kaldırılmaz. Yalnız "KAÇTI" dili ve oyuncuya ne kaybettiğinin açıkça gösterilmesi gibi şeffaflık iyileştirmeleri düşünülebilir.
+
 ## 7. Öneriler — yayından ÖNCE
 1. İlk ay garantili çocukluk kartı; ilk 6 ayda boş payı 0.2 (K).
 2. Bağlamsal öğretici: 5 tek seferlik şerit (ilk ilerleme, ilk karar, 3. ayda uzun basma, 13 yaş, ilk açlık) (K).
