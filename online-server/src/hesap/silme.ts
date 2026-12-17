@@ -48,8 +48,8 @@ export function anonimAd(o: string, yerlesim: string, k: 0 | 1): string {
 }
 
 /**
- * Derin yürüyüşle kişi başvurularındaki adı değiştirir: `{i: o, ad}` (olay/kronik KisiRef) ve `{o: o, ad}` (ilan, işletme
- * kişisi) biçimleri. Nesneleri yerinde değiştirir; değişen başvuru sayısını döndürür.
+ * Derin yürüyüşle kişi başvurularındaki adı değiştirir: `{i: o, ad}` (olay/kronik KisiRef), `{o: o, ad}` (ilan, işletme
+ * kişisi) ve `{id: o, ad}` (görünüm) biçimleri. Nesneleri yerinde değiştirir; değişen başvuru sayısını döndürür.
  */
 export function adiTemizle(v: unknown, o: string, yeniAd: string, derinlik = 0): number {
   if (derinlik > 24 || typeof v !== "object" || v === null) return 0;
@@ -59,7 +59,7 @@ export function adiTemizle(v: unknown, o: string, yeniAd: string, derinlik = 0):
     return n;
   }
   const r = v as Record<string, unknown>;
-  if ((r.i === o || r.o === o) && typeof r.ad === "string" && r.ad !== yeniAd) {
+  if ((r.i === o || r.o === o || r.id === o) && typeof r.ad === "string" && r.ad !== yeniAd) {
     r.ad = yeniAd;
     n++;
   }

@@ -948,7 +948,7 @@ export async function yonetimIsle(b: YonetimBaglami, ileti: YonetimIleti): Promi
     case "sikayetEkle":
       return sikayetEkle(b, ileti.sikayetci, ileti.govde, ileti.masa, ileti.ilan, ileti.kanit);
     case "silmeIstegi":
-      return silmeIstegiEkle(b, b.silmeIpIzni ? b.silmeIpIzni(ileti.ip) : true, ileti.govde);
+      return silmeIstegiEkle(b, () => (b.silmeIpIzni ? b.silmeIpIzni(ileti.ip) : true), ileti.govde);
     case "hesapSilindi":
       return kimliksizlestir(b.depo, b.liste, ileti.hesapId, ileti.anon);
     case "duyurular":

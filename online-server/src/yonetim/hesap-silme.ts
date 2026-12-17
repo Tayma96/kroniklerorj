@@ -70,10 +70,10 @@ export function silmeIstegiCoz(govde: unknown): Sonuc<{ numara?: number; eposta?
 }
 
 /** Web isteğini kuyruğa ekler. `ipIzni`: YonetimDO'nun bellek içi IP kovası (false → hiz_siniri). */
-export async function silmeIstegiEkle(b: YonetimBaglami, ipIzni: boolean, govde: unknown): Promise<Sonuc<{ id: number }>> {
+export async function silmeIstegiEkle(b: YonetimBaglami, ipIzni: () => boolean, govde: unknown): Promise<Sonuc<{ id: number }>> {
   const g = silmeIstegiCoz(govde);
   if (!g.ok) return g;
-  if (!ipIzni) return hata("hiz_siniri");
+  if (!ipIzni()) return hata("hiz_siniri");
   const gun = trGunu(b.simdi);
   const sayac = (await b.depo.al<{ gun: number; n: number }>(GUN)) ?? { gun, n: 0 };
   const n = sayac.gun === gun ? sayac.n : 0;

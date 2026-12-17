@@ -139,7 +139,7 @@ const girisYap = () => oturumAc("giris", { idToken: $("#token").value.trim() }, 
 const anahtarGirisYap = () => oturumAc("anahtar-giris", { anahtar: $("#kurucuAnahtari").value }, "#kurucuAnahtari");
 const LISTELER = ["#oyuncuSonuc", "#oyuncuAyrinti", "#sikayetListe", "#parametreListe", "#ekonomiToplam", "#ekonomiListe", "#ekonomiEksik",
   "#telafiListe", "#kayitListe", "#etkAcik", "#etkKatalog", "#etkGecmis", "#etkNufus", "#etkBilgi", "#modListe", "#debdebeListe",
-  "#benYetki", "#benEk", "#dunyaSurumu", "#rolHata", "#duyuruHata"];
+  "#benYetki", "#benEk", "#dunyaSurumu", "#rolHata", "#duyuruHata", "#silmeListe"];
 function cikis() {
   belirtec = ""; try { sessionStorage.removeItem("ybelirtec"); } catch (e) {}
   for (const s of document.querySelectorAll("section[data-yetki]")) s.hidden = true;
@@ -303,6 +303,29 @@ function etkinlikCiz() {
 }
 setInterval(() => { if (etkVeri) sayaclariTazele(); }, 1000);
 
+
+// ---- hesap silme istekleri (Play şartı; src/yonetim/hesap-silme.ts)
+async function silmeYukle() {
+  const v = await api("GET", "silme-istekleri");
+  const l = $("#silmeListe"); l.textContent = "";
+  l.append(el("p", { class: "kucuk", metin: "Bekleyen: " + v.bekleyenSayi }));
+  for (const k of v.bekleyen) {
+    const gerekce = el("input", { placeholder: "Gerekçe (en az 10 karakter)", "aria-label": "Gerekçe" });
+    const kart = el("div", { class: "kart" },
+      el("div", { metin: "#" + k.id + " · " + zaman(k.zaman) + (k.numara ? " · No " + k.numara : "") + (k.eposta ? " · " + k.eposta : "") + (k.dil ? " · " + k.dil : "") }),
+      k.aciklama ? el("div", { class: "kucuk", metin: k.aciklama }) : null, gerekce);
+    const uygula = el("button", { type: "button", metin: "Doğrulandı: hesabı sil", tik: (e) => dugme(e.target, "#silmeHata", async () => {
+      if (!confirm("Hesap kalıcı olarak silinecek. Emin misiniz?")) return;
+      await api("POST", "hesap-sil", { istek: k.id, gerekce: gerekce.value, istekNo: istekNo() }); await silmeYukle();
+    }) });
+    const red = el("button", { type: "button", class: "ikincil", metin: "Reddet", tik: (e) => dugme(e.target, "#silmeHata", async () => {
+      await api("POST", "hesap-sil", { istek: k.id, reddet: true, gerekce: gerekce.value, istekNo: istekNo() }); await silmeYukle();
+    }) });
+    if (!k.numara) uygula.disabled = true;
+    kart.append(uygula, red); l.append(kart);
+  }
+  for (const k of v.kapanan) l.append(el("div", { class: "kart kucuk", metin: "#" + k.id + " · " + k.durum + (k.numara ? " · No " + k.numara : "") + (k.karar ? " · " + zaman(k.karar.zaman) : "") }));
+}
 async function yukle() {
   const ben = await api("GET", "ben");
   yetkiler = ben.yetkiler; benRol = ben.rol;
@@ -322,6 +345,7 @@ async function yukle() {
   if (yetkiler.includes("debdebeGor")) { debdebeImleci = ""; $("#debdebeListe").textContent = ""; await debdebeYukle(); }
   if (yetkiler.includes("kayitGor")) { kayitImleci = ""; $("#kayitListe").textContent = ""; await kayitYukle(); }
   if (yetkiler.includes("etkinlikGor")) await etkinlikYukle().catch((e) => hataYaz("#etkHata", e));
+  if (yetkiler.includes("hesapSil")) await silmeYukle().catch((e) => hataYaz("#silmeHata", e));
   sekmeleriKur();
 }
 
@@ -589,6 +613,12 @@ $("#debdebeDaha").addEventListener("click", (e) => dugme(e.target, "#debdebeHata
 $("#etkYenile").addEventListener("click", (e) => dugme(e.target, "#etkHata", etkinlikYukle));
 $("#etkNufusDugme").addEventListener("click", (e) => dugme(e.target, "#etkHata", nufusYukle));
 $("#kayitDaha").addEventListener("click", (e) => dugme(e.target, "#kayitHata", kayitYukle));
+$("#silmeYenile").addEventListener("click", (e) => dugme(e.target, "#silmeHata", silmeYukle));
+$("#silmeElle").addEventListener("click", (e) => dugme(e.target, "#silmeHata", async () => {
+  if (!confirm("Bu numaranın hesabı kalıcı olarak silinecek. Emin misiniz?")) return;
+  await api("POST", "hesap-sil", { numara: $("#silmeNumara").value.trim(), gerekce: $("#silmeGerekce").value, istekNo: istekNo() });
+  $("#silmeNumara").value = ""; $("#silmeGerekce").value = ""; await silmeYukle();
+}));
 if (belirtec) yukle().catch((e) => { cikis(); hataYaz("#girisHata", e); });
 `;
 
@@ -665,6 +695,12 @@ const GOVDE = `<header><h1>Kronikler Online · Yönetim</h1><div><span id="benBi
 <p class="kucuk">Satın alma defteri (mağaza işlem kimliği → hesap). İade varlığı oyuncudan geri alır ve gerekçeyle kayda geçer.</p>
 <button class="ikincil" id="debdebeYenile">Yenile</button><div class="hata" id="debdebeHata"></div><div id="debdebeListe"></div>
 <button class="ikincil" id="debdebeDaha" hidden>Daha fazla</button></section>
+
+<section data-yetki="hesapSil" hidden><h2>Hesap silme</h2>
+<p class="kucuk">Web formundan (/hesap-sil) gelen istekler. Numara tek başına sahipliği kanıtlamaz: gerekirse e-postayla doğrulayın. Kapanan isteğin e-postası silinir.</p>
+<button class="ikincil" id="silmeYenile">Yenile</button><div class="hata" id="silmeHata"></div><div id="silmeListe"></div>
+<div class="satir"><input id="silmeNumara" placeholder="Oyuncu numarası (8 hane)" aria-label="Oyuncu numarası"><input id="silmeGerekce" placeholder="Gerekçe (en az 10 karakter)" aria-label="Gerekçe"></div>
+<button id="silmeElle">Numarayla hesabı sil</button></section>
 
 <section data-yetki="kayitGor" hidden><h2>İşlem kaydı</h2>
 <p class="kucuk">Yalnız eklenir; silinemez, düzenlenemez.</p>

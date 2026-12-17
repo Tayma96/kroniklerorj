@@ -2222,16 +2222,26 @@ export class YerlesimMotoru {
       if (kar) {
         kar.ad = yeni;
         delete kar.kk;
+        // İstek defteri yanıtları serbest metin (ilan, kronik kalemi) taşıyabilir: silinir (tekrar güvenliği artık gerekmez).
+        delete (kar as { ist?: unknown }).ist;
+        k.kar.set(o, kimlikDegistir(kar, hesapId, anon));
         if (kar.br) {
           gecmis.add(kar.br.iy);
           for (const y of Object.keys(kar.br.mh)) gecmis.add(y);
         }
+        const ili = k.ili.get(o);
+        if (ili) k.ili.set(o, kimlikDegistir(ili, hesapId, anon));
         this.#kirli.add(KAR + o).add(ILI + o);
       }
     }
     if (k.tp?.ga && Object.hasOwn(k.tp.ga, hesapId)) delete k.tp.ga[hesapId];
     // Han panosu: silinen kişinin ilanları kalkar (serbest metin; kişisel içerik sayılır).
-    if (k.tp?.pn) k.tp.pn.l = k.tp.pn.l.filter((x) => !adlar.has(x.o));
+    if (k.tp?.pn) {
+      const once = k.tp.pn.l.length;
+      k.tp.pn.l = k.tp.pn.l.filter((x) => !adlar.has(x.o));
+      if (k.tp.pn.l.length !== once) this.#kirli.add(TOPLUM);
+    }
+    if (k.tp?.ga && arsiv.length) this.#kirli.add(TOPLUM);
     // Toplu kayıtlar: hesap kimliği anon olur, kişi başvurularındaki ad silinir.
     const toplu = { tp: TOPLUM, ek: EKONOMI, ug: UCGEN, mk: MULK, tl: TOPLULUK, kv: KERVAN, sp: SIPARIS } as const;
     for (const [alan, anahtar] of Object.entries(toplu) as [keyof typeof toplu, string][]) {

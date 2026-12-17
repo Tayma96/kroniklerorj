@@ -90,5 +90,13 @@ REALTIME_APP_ID = "48937fa89fb088fd9ba3aa3ddff85038"
 # eklenmez). Başka bir değer (ör. "2") verilip dağıtılınca herkes boş dünyada sıfırdan başlar; yönetim kaydı ve
 # yönetici rolleri korunur. Geri "1" yazılırsa eski dünya geri gelir (veri silinmez, yalnız kullanılmaz).
 DUNYA_SURUMU = "1"
+# Play uyumu: en düşük istemci sürümü (Android versionCode). "0" kapalı; yeni APK yayına girince onun versionCode'u
+# yazılır, altındaki (ve sürüm göndermeyen eski) istemciler 426 guncelleme_gerekli alır.
+ISTEMCI_EN_AZ = "0"
+# "1": profil kurarken koşul onayı + yaş beyanı zorunlu, beyanı olmayan hesapta ses kapalı. Onay ekranlı APK
+# dağıtılınca (ISTEMCI_EN_AZ ile birlikte) "1" yapılır; şimdi "0" (eski test APK'ları profil kurabilsin).
+ONAY_ZORUNLU = "0"
+# Gizlilik/koşul sayfalarındaki iletişim e-postası (Berkay doldurur; boşken yer tutucu görünür).
+ILETISIM_EPOSTA = ""
 # YONETIM_KURUCU_ANAHTARI (en az 32 karakter) burada DEĞİL: `wrangler secret put YONETIM_KURUCU_ANAHTARI` ile sır olarak
 # konur. Tanımlıysa panelde "Kurucu anahtarı" ile kurucu girişi açıktır; tanımsızsa bu yol kapalıdır.

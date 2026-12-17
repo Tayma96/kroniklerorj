@@ -1,0 +1,252 @@
+// Play uyumu: hesap silme, veri dökümü, koşul onayı/yaş kapısı, 426 güncelleme kapısı, web silme isteği.
+import test from "node:test";
+import assert from "node:assert/strict";
+import isleyici, { DunyaDO, HesapDO, IsletmeDO, MasaDO, YerlesimDO, YonetimDO, surumEngeli } from "../src/index.ts";
+import type { Env } from "../src/tipler.ts";
+import { adiTemizle, anonimAd, hesapAyikla, kimlikDegistir, silmeGovdesiCoz, SILME_ONAY_METNI } from "../src/hesap/silme.ts";
+import { enKucukYas, KOSULLAR_SURUMU, onayCoz, sesAcik } from "../src/hesap/onay.ts";
+import { kanitCoz, SIKAYET_NEDENLERI } from "../src/yonetim/sikayet.ts";
+import { silmeIstegiCoz } from "../src/yonetim/hesap-silme.ts";
+import { mdHtml } from "../src/web/sayfa.ts";
+import { GIZLILIK_MD, KOSULLAR_MD } from "../src/web/belgeler.ts";
+import { readFileSync } from "node:fs";
+import { googleYuku, ISTEMCI, jwtImzala, rsaAnahtari, sahteAdAlani, sahteJwks } from "./yardimci.ts";
+import { hibernasyonlu, sahteAraclar } from "./han-yardimci.ts";
+
+const YIL = new Date().getUTCFullYear();
+// Google doğrulayıcı JWKS'yi modül düzeyinde önbellekler: bütün testler aynı anahtarı kullanır.
+const ortakAnahtar = rsaAnahtari("kid-hesap-silme");
+
+function ortam(ek: Partial<Env> = {}): Env {
+  const env = { GOOGLE_CLIENT_ID: ISTEMCI, ZAR_YEDEK_IZINLI: "1", OTURUM_ANAHTARI: "o".repeat(48), ...ek } as Env;
+  env.HESAP = sahteAdAlani((ctx) => new HesapDO(ctx, env));
+  env.DUNYA = sahteAdAlani((ctx) => new DunyaDO(ctx, env));
+  env.YERLESIM = sahteAdAlani((ctx) => new YerlesimDO(ctx, env));
+  env.YONETIM = sahteAdAlani((ctx) => new YonetimDO(ctx, env));
+  env.ISLETME = sahteAdAlani((ctx) => new IsletmeDO(ctx, env));
+  env.MASA = sahteAdAlani((ctx) => new MasaDO(hibernasyonlu(ctx), env, sahteAraclar()));
+  return env;
+}
+
+function istemci(env: Env) {
+  return async (yontem: string, yol: string, s: { govde?: unknown; oturum?: string; baslik?: Record<string, string>; ham?: string } = {}) => {
+    const b: Record<string, string> = { ...(s.baslik ?? {}) };
+    if (s.oturum) b.authorization = `Bearer ${s.oturum}`;
+    if (s.govde !== undefined) b["content-type"] = "application/json";
+    const y = await isleyici.fetch(new Request(`https://k.test${yol}`, { method: yontem, headers: b, body: s.ham ?? (s.govde === undefined ? null : JSON.stringify(s.govde)) }), env);
+    const metin = await y.text();
+    let govde: Record<string, unknown> = {};
+    try { govde = JSON.parse(metin); } catch { /* HTML */ }
+    return { durum: y.status, govde, metin };
+  };
+}
+
+async function oyuncu(env: Env, anahtar: Awaited<ReturnType<typeof rsaAnahtari>>, sub: string, ad: string, profilEk: Record<string, unknown> = {}) {
+  const c = istemci(env);
+  const t = await jwtImzala(anahtar, googleYuku(Date.now(), { sub, given_name: ad }));
+  const oturum = (await c("POST", "/v1/giris", { govde: { idToken: t } })).govde.oturum as string;
+  const p = await c("POST", "/v1/profil", { oturum, govde: { ad, cinsiyet: "kadın", yerlesim: "kizilca", istekNo: `profil-${sub}`, ...profilEk } });
+  return { oturum, p, token: t };
+}
+
+function depoMetni(env: Env): string {
+  const parcalar: string[] = [];
+  for (const ns of [env.HESAP, env.DUNYA, env.YERLESIM, env.YONETIM, env.ISLETME] as unknown as { ornekler: Map<string, { depolama: { veri: Map<string, unknown> } }> }[]) {
+    for (const { depolama } of ns.ornekler.values()) for (const [k, v] of depolama.veri) parcalar.push(k, JSON.stringify(v));
+  }
+  return parcalar.join("\n");
+}
+
+async function ile<T>(f: (env: Env, anahtar: Awaited<ReturnType<typeof rsaAnahtari>>) => Promise<T>, ek: Partial<Env> = {}): Promise<T> {
+  const anahtar = await ortakAnahtar;
+  const jwks = sahteJwks([anahtar]);
+  const eski = globalThis.fetch;
+  globalThis.fetch = jwks.getir;
+  try {
+    return await f(ortam(ek), anahtar);
+  } finally {
+    globalThis.fetch = eski;
+  }
+}
+
+test("saf: silme gövdesi, ad temizleme, kimlik değiştirme, ayıklama", () => {
+  assert.equal(silmeGovdesiCoz({ istekNo: "silme-0001" }).ok, false);
+  assert.deepEqual(silmeGovdesiCoz({ istekNo: "silme-0001", onay: "evet" }), { ok: false, hata: "silme_onay" });
+  assert.deepEqual(silmeGovdesiCoz({ istekNo: "silme-0001", onay: SILME_ONAY_METNI }), { ok: true, deger: { istekNo: "silme-0001" } });
+  const v = { p: [{ i: "o3", ad: "Ayşe" }, { o: "o3", ad: "Ayşe" }, { i: "o4", ad: "Ali" }] };
+  assert.equal(adiTemizle(v, "o3", "Yeni"), 2);
+  assert.equal(v.p[2]!.ad, "Ali");
+  const k = { h: "do-abc", l: ["x do-abc y"], ["s:do-abc"]: 1, z: 2 };
+  const y = kimlikDegistir(k, "do-abc", "silinmis:1");
+  assert.deepEqual(y, { h: "silinmis:1", l: ["x silinmis:1 y"], ["s:silinmis:1"]: 1, z: 2 });
+  const ayni = { a: 1 };
+  assert.equal(kimlikDegistir(ayni, "do-abc", "silinmis:1"), ayni);
+  assert.deepEqual(hesapAyikla({ l: [{ hesap: "h1", ad: "A" }, { hesap: "h2" }] }, "h1"), { l: [{ hesap: "h2" }] });
+  assert.equal(anonimAd("o3", "kizilca", 1), anonimAd("o3", "kizilca", 1));
+});
+
+test("saf: onay ve yaş kapısı", () => {
+  const simdi = Date.now();
+  assert.deepEqual(onayCoz({ dogumYili: 1990 }, simdi), { ok: false, hata: "onay_gerekli" });
+  assert.deepEqual(onayCoz({ onay: KOSULLAR_SURUMU, dogumYili: YIL - 10 }, simdi), { ok: false, hata: "yas_kucuk" });
+  assert.equal(onayCoz({ onay: KOSULLAR_SURUMU, dogumYili: "1990" }, simdi).ok, false);
+  const o = onayCoz({ onay: KOSULLAR_SURUMU, dogumYili: YIL - 15 }, simdi);
+  assert.ok(o.ok);
+  assert.equal(enKucukYas(YIL - 15, simdi), 14);
+  assert.equal(sesAcik(o.ok ? o.deger : undefined, simdi, true), false);
+  assert.equal(sesAcik({ s: 1, y: YIL - 30, z: 0 }, simdi, true), true);
+  assert.equal(sesAcik(undefined, simdi, true), false);
+  assert.equal(sesAcik(undefined, simdi, false), true);
+  // Doğum yılı sonradan değiştirilemez.
+  const yeniden = onayCoz({ onay: KOSULLAR_SURUMU, dogumYili: 1950 }, simdi, { s: 0, y: YIL - 15, z: 0 });
+  assert.equal(yeniden.ok && yeniden.deger.y, YIL - 15);
+});
+
+test("saf: şikâyet nedeni, kanıt, web isteği, md", () => {
+  assert.ok((SIKAYET_NEDENLERI as readonly string[]).includes("cocukGuvenligi"));
+  assert.equal(kanitCoz([{ m: "a".repeat(999), z: 1 }, { m: 3 }])?.[0]?.m.length, 300);
+  assert.equal(kanitCoz(Array.from({ length: 9 }, (_, i) => ({ m: String(i), z: i })))?.length, 5);
+  assert.equal(silmeIstegiCoz({}).ok, false);
+  assert.equal(silmeIstegiCoz({ numara: "12" }).ok, false);
+  assert.equal(silmeIstegiCoz({ numara: "1234 5678", web: "bot" }).ok, false);
+  assert.deepEqual(silmeIstegiCoz({ numara: "1234 5678" }), { ok: true, deger: { numara: 12345678 } });
+  assert.equal(silmeIstegiCoz({ eposta: "a@b.co", dil: "en" }).ok, true);
+  assert.equal(mdHtml("# A <b>\n- **x**"), "<h1>A &lt;b&gt;</h1>\n<ul>\n<li><strong>x</strong></li>\n</ul>");
+  // Gömülü metin kaynak md ile aynı (node scripts/belgeler-uret.mjs).
+  assert.equal(GIZLILIK_MD, readFileSync(new URL("../../mobile/store/GIZLILIK.md", import.meta.url).pathname, "utf8"));
+  assert.equal(KOSULLAR_MD, readFileSync(new URL("../../mobile/store/KOSULLAR.md", import.meta.url).pathname, "utf8"));
+});
+
+test("426 güncelleme kapısı: başlık ya da ?surum=; kapalıyken etkisiz; web/yönetim etkilenmez", async () => {
+  const env = { ISTEMCI_EN_AZ: "40" } as Env;
+  const istek = (yol: string, b: Record<string, string> = {}) => new Request(`https://k.test${yol}`, { headers: b });
+  const u = (yol: string) => new URL(`https://k.test${yol}`);
+  assert.equal(surumEngeli(istek("/v1/dunya"), u("/v1/dunya"), env)?.status, 426);
+  assert.equal(surumEngeli(istek("/v1/dunya", { "x-istemci-surum": "39" }), u("/v1/dunya"), env)?.status, 426);
+  assert.equal(surumEngeli(istek("/v1/dunya", { "x-istemci-surum": "40" }), u("/v1/dunya"), env), undefined);
+  assert.equal(surumEngeli(istek("/v1/han/masa/1/baglan?surum=41"), u("/v1/han/masa/1/baglan?surum=41"), env), undefined);
+  assert.equal(surumEngeli(istek("/hesap-sil"), u("/hesap-sil"), env), undefined);
+  assert.equal(surumEngeli(istek("/yonetim/ben"), u("/yonetim/ben"), env), undefined);
+  assert.equal(surumEngeli(istek("/v1/dunya"), u("/v1/dunya"), {} as Env), undefined);
+  const r = surumEngeli(istek("/v1/profil"), u("/v1/profil"), env)!;
+  assert.deepEqual(await r.json(), { hata: "guncelleme_gerekli", enAz: 40 });
+});
+
+test("hesap silme: veri kalmaz, oturum düşer, tekrar güvenli, başkası silinmez, yeniden kayıt temiz", () => ile(async (env, anahtar) => {
+  const c = istemci(env);
+  const a = await oyuncu(env, anahtar, "300000000000000000001", "Gülbahar");
+  const b = await oyuncu(env, anahtar, "300000000000000000002", "Mehmet");
+  assert.equal(a.p.durum, 200);
+  const aHesap = a.p.govde.hesapId as string;
+  // Pano ilanı ve hesap engeli: silmeden sonra kalmamalı.
+  await c("POST", "/v1/han/pano", { oturum: a.oturum, govde: { metin: "Gülbahar usta arıyor", tur: "is", istekNo: "pano-a-0001" } });
+  await c("GET", "/v1/yerlesim", { oturum: a.oturum });
+  await c("GET", "/v1/numara", { oturum: a.oturum });
+  await c("GET", "/v1/yerlesim", { oturum: b.oturum });
+  assert.ok(depoMetni(env).includes("Gülbahar"));
+  assert.ok(depoMetni(env).includes(aHesap));
+
+  // Onay metni olmadan ve istekNo olmadan silinmez.
+  assert.equal((await c("POST", "/v1/hesap/sil", { oturum: a.oturum, govde: { istekNo: "sil-a-0001" } })).govde.hata, "silme_onay");
+  assert.equal((await c("POST", "/v1/hesap/sil", { oturum: a.oturum, govde: { onay: SILME_ONAY_METNI } })).govde.hata, "istekno_gecersiz");
+
+  const sil = await c("POST", "/v1/hesap/sil", { oturum: a.oturum, govde: { onay: SILME_ONAY_METNI, istekNo: "sil-a-0001" } });
+  assert.equal(sil.durum, 200);
+  assert.equal(sil.govde.silindi, true);
+  // Aynı istekNo ile tekrar: aynı sonuç (yanıtı kaybolmuş istemci).
+  const tekrar = await c("POST", "/v1/hesap/sil", { oturum: a.oturum, govde: { onay: SILME_ONAY_METNI, istekNo: "sil-a-0001" } });
+  assert.deepEqual(tekrar.govde, sil.govde);
+  // Eski belirteç başka uçlarda düşmüştür.
+  assert.equal((await c("GET", "/v1/profil", { oturum: a.oturum })).durum, 401);
+  // Kişisel veri hiçbir DO'da kalmadı: ad, Google sub, hesap kimliği.
+  const metin = depoMetni(env);
+  const i = metin.indexOf("Gülbahar");
+  assert.ok(i < 0, "ad kaldı: " + metin.slice(Math.max(0, i - 300), i + 60).replace(/\n/g, " | "));
+  assert.ok(!metin.includes("300000000000000000001"), "sub kaldı");
+  const j = metin.indexOf(aHesap);
+  assert.ok(j < 0, "hesap kimliği kaldı: " + metin.slice(Math.max(0, j - 300), j + 80).replace(/\n/g, " | "));
+  // Öteki oyuncu yerinde.
+  assert.equal((await c("GET", "/v1/profil", { oturum: b.oturum })).govde.ad, "Mehmet");
+  assert.ok(metin.includes("Mehmet"));
+  // Nüfus düştü; ad yeniden alınabilir.
+  const dunya = await c("GET", "/v1/dunya");
+  const kz = (dunya.govde.beylikler as { yerlesimler: { id: string; nufus: number }[] }[]).flatMap((x) => x.yerlesimler).find((y) => y.id === "kizilca");
+  assert.equal(kz?.nufus, 1);
+  // Aynı Google hesabıyla yeniden giriş: temiz hesap, profil yok.
+  const g = await c("POST", "/v1/giris", { govde: { idToken: a.token } });
+  assert.equal(g.govde.profilVar, false);
+  const yeni = await c("POST", "/v1/profil", { oturum: g.govde.oturum as string, govde: { ad: "Gülbahar", cinsiyet: "kadın", yerlesim: "kizilca", istekNo: "profil-yeni-01" } });
+  assert.equal(yeni.durum, 200);
+}));
+
+test("hesap verisi dökümü: kendi verisi, dakikada bir", () => ile(async (env, anahtar) => {
+  const c = istemci(env);
+  const a = await oyuncu(env, anahtar, "300000000000000000011", "Zeynep", { onay: KOSULLAR_SURUMU, dogumYili: YIL - 30 });
+  const v = await c("GET", "/v1/hesap/veri", { oturum: a.oturum });
+  assert.equal(v.durum, 200);
+  assert.equal((v.govde.profil as { ad: string }).ad, "Zeynep");
+  assert.equal((v.govde.onay as { dogumYili: number }).dogumYili, YIL - 30);
+  assert.equal(v.govde.hesap && (v.govde.hesap as { girisYontemi: string }).girisYontemi, "google");
+  assert.equal((await c("GET", "/v1/hesap/veri", { oturum: a.oturum })).durum, 429);
+}));
+
+test("onay zorunlu: profil onaysız kurulamaz; 13 altı giremez; 18 altı sese katılamaz; yeniden onay", () => ile(async (env, anahtar) => {
+  const c = istemci(env);
+  const t = await jwtImzala(anahtar, googleYuku(Date.now(), { sub: "300000000000000000021", given_name: "Can" }));
+  const oturum = (await c("POST", "/v1/giris", { govde: { idToken: t } })).govde.oturum as string;
+  const temel = { ad: "Can", cinsiyet: "erkek", yerlesim: "kizilca" };
+  assert.equal((await c("POST", "/v1/profil", { oturum, govde: { ...temel, istekNo: "p-can-0001" } })).govde.hata, "onay_gerekli");
+  assert.equal((await c("POST", "/v1/profil", { oturum, govde: { ...temel, istekNo: "p-can-0002", onay: KOSULLAR_SURUMU, dogumYili: YIL - 12 } })).govde.hata, "yas_kucuk");
+  const p = await c("POST", "/v1/profil", { oturum, govde: { ...temel, istekNo: "p-can-0003", onay: KOSULLAR_SURUMU, dogumYili: YIL - 15 } });
+  assert.equal(p.durum, 200);
+  assert.deepEqual(p.govde.onay, { surum: KOSULLAR_SURUMU, gecerli: true, yasBeyani: true, sesAcik: false });
+  const prof = await c("GET", "/v1/profil", { oturum });
+  assert.equal((prof.govde.onay as { sesAcik: boolean }).sesAcik, false);
+  // Ses: Realtime yapılandırılmışsa bile 18 altı ses_yas alır (yapılandırma Worker'da; burada doğrudan HesapDO).
+  const ses = await c("POST", "/v1/han/masa/1/ses/oturum", { oturum, govde: {} }); // Realtime yok → ses_kapali (Worker kapısı)
+  assert.equal(ses.govde.hata, "ses_kapali");
+  const sesEnv = { ...env, REALTIME_APP_ID: "a".repeat(32), REALTIME_APP_TOKEN: "t".repeat(40) } as Env;
+  const ses2 = await istemci(sesEnv)("POST", "/v1/han/masa/1/ses/oturum", { oturum, govde: {} });
+  assert.equal(ses2.govde.hata, "ses_yas");
+  // Yeniden onay: istekNo zorunlu, doğum yılı değişmez.
+  assert.equal((await c("POST", "/v1/onay", { oturum, govde: { onay: KOSULLAR_SURUMU } })).govde.hata, "istekno_gecersiz");
+  const o = await c("POST", "/v1/onay", { oturum, govde: { onay: KOSULLAR_SURUMU, dogumYili: 1950, istekNo: "onay-0001" } });
+  assert.equal((o.govde.onay as { sesAcik: boolean }).sesAcik, false);
+}, { ONAY_ZORUNLU: "1" }));
+
+test("web silme isteği → yönetim kuyruğu → kurucu uygular; IP sınırı; HTML sayfaları", () => ile(async (env, anahtar) => {
+  const c = istemci(env);
+  const a = await oyuncu(env, anahtar, "300000000000000000031", "Leyla");
+  const numara = (await c("GET", "/v1/numara", { oturum: a.oturum })).govde.numara as number;
+  const sayfa = await c("GET", "/hesap-sil?dil=ar");
+  assert.equal(sayfa.durum, 200);
+  assert.ok(sayfa.metin.includes('dir="rtl"') && sayfa.metin.includes("حذف الحساب"));
+  assert.ok((await c("GET", "/gizlilik")).metin.includes("<h1>Gizlilik Politikası"));
+  assert.ok((await c("GET", "/kosullar")).metin.includes("Kullanım Koşulları"));
+  const form = (ip: string, govde: string) => c("POST", "/hesap-sil/istek", { ham: govde, baslik: { "content-type": "application/x-www-form-urlencoded", "cf-connecting-ip": ip } });
+  assert.equal((await form("198.51.100.9", "numara=12")).durum, 400);
+  const ok = await form("198.51.100.9", `numara=${numara}&eposta=leyla%40ornek.com&dil=en`);
+  assert.equal(ok.durum, 200);
+  assert.ok(ok.metin.includes("Your request has been received"));
+  await form("198.51.100.9", "eposta=b%40c.co");
+  await form("198.51.100.9", "eposta=c%40c.co");
+  assert.equal((await form("198.51.100.9", "eposta=d%40c.co")).durum, 429);
+
+  // Kurucu anahtarıyla yönetim: isteği görür ve uygular.
+  const kEnv = env as Env & { YONETIM_KURUCU_ANAHTARI?: string };
+  kEnv.YONETIM_KURUCU_ANAHTARI = "k".repeat(40);
+  const giris = await c("POST", "/yonetim/anahtar-giris", { govde: { anahtar: "k".repeat(40) }, baslik: { "cf-connecting-ip": "203.0.113.5" } });
+  const yo = giris.govde.oturum as string;
+  const liste = await c("GET", "/yonetim/silme-istekleri", { oturum: yo });
+  const bekleyen = liste.govde.bekleyen as { id: number; numara?: number; eposta?: string }[];
+  assert.equal(bekleyen.length, 3);
+  assert.equal(bekleyen[0]!.eposta, "leyla@ornek.com");
+  const uygula = await c("POST", "/yonetim/hesap-sil", { oturum: yo, govde: { istek: bekleyen[0]!.id, gerekce: "Web isteği e-postayla doğrulandı", istekNo: "ysil-0001" } });
+  assert.equal(uygula.durum, 200, JSON.stringify(uygula.govde));
+  assert.equal((await c("GET", "/v1/profil", { oturum: a.oturum })).durum, 401);
+  assert.ok(!depoMetni(env).includes("Leyla"));
+  assert.ok(!depoMetni(env).includes("leyla@ornek.com"), "kapanan istekte e-posta kaldı");
+  const red = await c("POST", "/yonetim/hesap-sil", { oturum: yo, govde: { istek: bekleyen[1]!.id, reddet: true, gerekce: "Doğrulanamadı, yanıt gelmedi", istekNo: "ysil-0002" } });
+  assert.equal(red.govde.durum, "reddedildi");
+  // Moderatör varsayılan yetkileriyle silme isteklerini göremez (yetki "hesapSil" kişisel verilir).
+}));
