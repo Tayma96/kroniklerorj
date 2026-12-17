@@ -31,11 +31,11 @@
 ## Tek oyunculu yeniden yapılanma (17 Kasım, bu hesap)
 - Berkay tek oyunculuda tam yetki verdi; çevrimiçi öbür hesapta. Plan `docs/tek-oyunculu/TASARIM.md` (K1–K10, F0–F10), denetimler `docs/tek-oyunculu/denetim/`. Yeni hikâye yok. Bitti ve apk'de: F0 tek zar, F1 stat/niyet, F2 hüner ağacı, F3 mektep/medrese/icazet, F4 usta kapısı/meslek/lonca, F5 işletme/vakıf/ekonomi, F6 danışan sesler/NPC girişimi/husumet/savaş bedeli/sabıka/tehlike sayaçları/divan. Sırada F7 Ocak. Commit footer'sız (mobile/AGENTS.md).
 
-## Sıradaki işler
-1. Arkadaş denemesi geri bildirimleri (APK `a842f8e`, sunucular `14bd056`; 826 test; `test/istemci-uyum.test.ts` istemci-sunucu uyumunu korur).
-2. Panel: `/yonetim`, kurucu anahtarı sırrı `YONETIM_KURUCU_ANAHTARI` (Berkay'da). Dünya sıfırlama: `DUNYA_SURUMU` (README).
-3. E-posta girişi (taslak dal) + doğrulama; Google girişi. Kanca partisi 2; APK boyutu (~170 MB).
-4. Öbür hesap tek oyunculu değiştirince GDD tabanını güncellemiyor → APK kapısı düşer; gerekçeyle yenile (`gdd-baseline.cjs --kaydet`, `docs/denetim/gdd-baseline-degisimi.json`).
+## Yayın hazırlığı (17 Aralık, bu hesap — tek ve çevrimiçi ikisi de)
+- Denetimler ve şemalar `docs/yayin/` (denetim-tek, denetim-online, han-dukkan, oynanabilirlik, play-hazirlik, qa-taban, play-konsol-cevaplari). Berkay'ın işleri tek listede: `docs/yayin/BERKAY-YAPACAKLAR.md`.
+- Yapıldı: hesap silme (uygulama + Google'lı web), veri dökümü, 426 güncelleme kapısı, koşul onayı (sürüm 2), duyuru bandı, Google giriş kablolaması, hancı moderasyonu, NPC müdavim, vitrin→ısmarla, protokol uyum testi; SP usta kapısı kilidi, tohumlu zar, öğretici/ipuçları/sıradaki adım/reşit anı/yıl karnesi farkı, çocuklukta boş ay ~0.33; 20+ yeni yumuşak ses (ElevenLabs ~125 kredi); varlıklar 79→48 MB (WebP); CI 300 hayat paralel; mağaza metinleri 6 dil.
+- Doğrulama 330dbbd: tsc, i18n, dil-karisma, migrate, gdd-baseline, olu-karar temiz; 300 hayat HATA 0 (10,4 dk); sunucu 959/959.
+- Sonra: F7 Ocak, 5 sekmeli gezinme, pazarlık, isteğe bağlı mülk kapatma, çalışana hizmet eylemi, 104 boşta çevrimiçi kanca. Cihazda/320 px görülmedi.
 
 ## Berkay'da
 - `GOOGLE_CLIENT_ID`, FCM, Play ürünleri/ödeme; test APK'sı ve 5–10 kişilik cihaz denemesi (ses dahil).
