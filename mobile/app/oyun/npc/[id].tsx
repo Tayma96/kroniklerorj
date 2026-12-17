@@ -331,7 +331,7 @@ export default function NpcDetail() {
 
       {/* ── Onu tanı: tavır, görüş dökümü, huy, hayal ── */}
       <OrnatePanel title={t("npc.knowTitle")} icon="sun">
-        {!prof.olu && !prof.burada ? <Text style={{ fontFamily: F.serifItalic, fontSize: T.caption, color: C.goldDim, marginBottom: 6 }}>{t("npc.livesIn").replace("%1", placeName(npc.loc || "", lang))}</Text> : null}
+        {!prof.olu && !prof.burada ? <Text style={{ fontFamily: F.serifItalic, fontSize: T.caption, color: C.goldDim, marginBottom: 6 }}>{applyParams(t("npc.livesIn"), [placeName(npc.loc || "", lang)], lang)}</Text> : null}
         <Pressable accessibilityRole="button" accessibilityLabel={t("gorus.ipucu")} accessibilityState={{ expanded: gorusAcik }} onPress={() => { hap("tap"); setGorusAcik((x) => !x); }} hitSlop={8} style={({ pressed }) => ({ flexDirection: rtl ? "row-reverse" : "row", minHeight: 44, alignSelf: "flex-start", alignItems: "center", gap: 8, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 9, borderWidth: 1, borderColor: pressed ? C.goldBright : C.borderHi, borderBottomWidth: pressed ? 1 : 3, borderBottomColor: C.bg, backgroundColor: pressed ? C.surface : C.cardHi, transform: [{ translateY: pressed ? 2 : 0 }] })}>
           <GameIcon name="compass" size={16} color={C.gold} />
           <Text style={{ fontFamily: F.serif, fontSize: T.body, color: C.gold }}>{t("gorus.ipucu")}</Text>
@@ -358,7 +358,7 @@ export default function NpcDetail() {
           );
         })() : null}
         <Text style={{ fontFamily: F.serif, fontSize: T.body, color: C.parchmentMuted, marginTop: 6, lineHeight: T.line }}>{(() => { const q = quirkL(npc.quirk, lang); return q[0].toUpperCase() + q.slice(1); })()}.</Text>
-        {prof.karar ? <Text style={{ fontFamily: F.serifItalic, fontSize: T.body, color: C.parchmentMuted, marginTop: 2 }}>{(() => { const k = prof.karar!; const mal = kucukHarf(t("it." + k.mal), lang); const eski = kucukHarf(professionNameL(k.eski, lang), lang); return k.eski === "işsiz" ? (k.yilOnce === 0 ? t("npc.jobFoundNow").replace("%1", mal) : t("npc.jobFoundAgo").replace("%1", String(k.yilOnce)).replace("%2", mal)) : k.yilOnce === 0 ? t("npc.jobSwitchNow").replace("%1", eski).replace("%2", mal) : t("npc.jobSwitchAgo").replace("%1", String(k.yilOnce)).replace("%2", eski).replace("%3", mal); })()}</Text> : null}
+        {prof.karar ? <Text style={{ fontFamily: F.serifItalic, fontSize: T.body, color: C.parchmentMuted, marginTop: 2 }}>{(() => { const k = prof.karar!; const mal = kucukHarf(t("it." + k.mal), lang); const eski = kucukHarf(professionNameL(k.eski, lang), lang); return k.eski === "işsiz" ? (k.yilOnce === 0 ? applyParams(t("npc.jobFoundNow"), [mal], lang) : applyParams(t("npc.jobFoundAgo"), [k.yilOnce, mal], lang)) : k.yilOnce === 0 ? applyParams(t("npc.jobSwitchNow"), [eski, mal], lang) : applyParams(t("npc.jobSwitchAgo"), [k.yilOnce, eski, mal], lang); })()}</Text> : null}
         {npc.goal && !prof.olu ? <Text style={{ fontFamily: F.serifItalic, fontSize: T.body, color: C.goldDim, marginTop: 2 }}>{t("npc.dream")} {goalL(npc.goal, lang)}.</Text> : null}
         {/* F6a: gazi, silah arkadaşı, husumette tuttuğun taraf (yalnız oyuncunun bildiği) */}
         {(() => { const et = insanEtiketleri(state, npc.id); return et.length ? (

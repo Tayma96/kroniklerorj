@@ -148,7 +148,7 @@ export default function Sosyal() {
               <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.goldDim, marginTop: 2 }}>{t("soc." + act.key + ".n")}</Text>
               {!act.enabled && canAct && (
                 <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 3 }}>
-                  {act.used ? t("soc.lock.done") : t("soc.lock.money").replace("%1", String(act.need))}
+                  {act.used ? t("soc.lock.done") : applyParams(t("soc.lock.money"), [act.need], lang)}
                 </Text>
               )}
             </View>

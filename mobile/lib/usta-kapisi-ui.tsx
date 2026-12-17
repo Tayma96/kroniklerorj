@@ -41,7 +41,7 @@ export function MkUstaKapisi() {
         const meslek = professionNameL(a.aday.prof, lang, kadin);
         const usta = a.npc ? applyParams(t("ms.kapi.usta"), [a.npc.name, traitL(a.npc.trait, lang)], lang) : "";
         const ms = meslekSarti(a.aday.prof);
-        const eksikler = ms ? [a.eksik.stat && ms.statMin > 0 ? `${t("st." + ms.stat)} ${ms.statMin}` : "", a.eksik.xp && ms.xpMin > 0 ? t("skill." + ms.skill) : "", a.eksik.sermaye && meslekSermaye(state, a.aday.prof) > 0 ? t("mes.capital").replace("%1", String(meslekSermaye(state, a.aday.prof))) : ""].filter(Boolean).join(", ") : "";
+        const eksikler = ms ? [a.eksik.stat && ms.statMin > 0 ? `${t("st." + ms.stat)} ${ms.statMin}` : "", a.eksik.xp && ms.xpMin > 0 ? t("skill." + ms.skill) : "", a.eksik.sermaye && meslekSermaye(state, a.aday.prof) > 0 ? applyParams(t("mes.capital"), [meslekSermaye(state, a.aday.prof)], lang) : ""].filter(Boolean).join(", ") : "";
         const sart = a.tamam ? t("ms.kapi.tamam") : applyParams(t("ms.kapi.eksikNot"), [eksikler], lang);
         const vaat = yolEtkiMetni(t, lang, a.aday.prof, 1);
         return <PressableScale key={a.aday.id} haptic="selection" disabled={!a.npc} accessibilityLabel={`${meslek}. ${t("ms.kapi.kaynak." + a.aday.kaynak)}. ${usta}. ${sart} ${vaat}`} onPress={() => sec(i)}

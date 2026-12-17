@@ -34,7 +34,7 @@ export function MeslekListesi({ onGecti }: { onGecti: () => void }) {
     const sart = (txt: string, eksik: boolean, sende: string) => (
       <View key={txt} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 7, marginTop: 3 }}>
         <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: eksik ? C.blood : C.sage }} />
-        <Text style={[{ flex: 1, fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: eksik ? C.blood : C.sage }, hiza(rtl)]}>{txt}{eksik ? `  ·  ${t("mes.youHave").replace("%1", sende)}` : ""}</Text>
+        <Text style={[{ flex: 1, fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: eksik ? C.blood : C.sage }, hiza(rtl)]}>{txt}{eksik ? `  ·  ${applyParams(t("mes.youHave"), [sende], lang)}` : ""}</Text>
       </View>
     );
     return (
@@ -71,7 +71,7 @@ export function MeslekListesi({ onGecti }: { onGecti: () => void }) {
                 <Etiket rtl={rtl} tone={C.parchmentMuted}>{t("mes.need")}</Etiket>
                 {m.statMin > 0 && sart(`${t("st." + m.stat)} ${m.statMin}`, ek.stat, String(Math.floor(effStat(p, m.stat))))}
                 {m.xpMin > 0 && sart(applyParams(t("mes.xp"), [t("skill." + m.skill), meslekXpMin(p, pr.id)], lang), ek.xp, String(p.skill_xp?.[m.skill] || 0))}
-                {ser > 0 && sart(t("mes.capital").replace("%1", String(ser)), ek.sermaye, String(Math.floor(p.money)))}
+                {ser > 0 && sart(applyParams(t("mes.capital"), [ser], lang), ek.sermaye, String(Math.floor(p.money)))}
               </View>
             ))}
             {!cur && p.profession !== "işsiz" && (() => { const b = meslekDegisimBedeli(state, pr.id); return (

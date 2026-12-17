@@ -307,7 +307,7 @@ export function KaderKartiModal({ dilemma, onChoose, female }: { dilemma: Dilemm
 type FirsatProgress = { stage?: "intro" | "play" | "result"; success?: boolean };
 type FirsatProgressUpdate = (stage: "play" | "result", success?: boolean) => void;
 function FirsatKarti({ opp, statVal, onResolve, onPass, progress, onProgress }: { opp: Opportunity; statVal: number; onResolve: (success: boolean) => void; onPass: () => void; progress?: FirsatProgress; onProgress?: FirsatProgressUpdate }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const gt = (key: string, fb: string) => { const v = t(key); return v === key ? fb : v; };
   const k = useKart3D();
   const rk = opp.risk >= 0.55 ? { k: "high", c: C.blood } : opp.risk >= 0.35 ? { k: "mid", c: C.ember } : { k: "low", c: C.sage };
@@ -377,7 +377,7 @@ function FirsatKarti({ opp, statVal, onResolve, onPass, progress, onProgress }: 
               <View style={{ alignItems: "center" }}>
                 <GameIcon name={success ? "medal" : "crossed-swords"} size={30} color={success ? C.sage : C.blood} />
                 <Text style={{ fontFamily: F.display, fontSize: 16, letterSpacing: 1, color: success ? C.sage : C.blood, marginTop: 8 }}>{success ? t("frs.win") : t("frs.lose")}</Text>
-                <Text style={{ fontFamily: F.serif, fontSize: 14.5, color: C.parchment, textAlign: "center", marginTop: 8, lineHeight: 21 }}>{success ? gt("opp." + opp.key + ".t", opp.title) + " — " + t("frs.gain").replace("%1", String(opp.reward)) : t("frs.loseNote")}</Text>
+                <Text style={{ fontFamily: F.serif, fontSize: 14.5, color: C.parchment, textAlign: "center", marginTop: 8, lineHeight: 21 }}>{success ? gt("opp." + opp.key + ".t", opp.title) + " — " + applyParams(t("frs.gain"), [opp.reward], lang) : t("frs.loseNote")}</Text>
                 <Pressable accessibilityRole="button" accessibilityLabel={t("frs.ok")} onPress={() => kapat(() => onResolve(success))} style={{ marginTop: 18, paddingVertical: 12, paddingHorizontal: 40, borderRadius: 9, borderWidth: 1, borderColor: C.gold + "99", backgroundColor: C.bg, alignItems: "center" }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.gold }}>{t("frs.ok")}</Text>
                 </Pressable>

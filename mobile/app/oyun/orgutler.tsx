@@ -23,7 +23,7 @@ function Bar({ value, max }: { value: number; max: number }) {
 export default function Orgutler() {
   const insets = useSafeAreaInsets(); const router = useRouter();
   const { state, apply } = useGame();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   if (!state) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   const p = state.player;
   const current = factionById(p.faction);
@@ -128,8 +128,8 @@ export default function Orgutler() {
                     <View style={{ width: `${fav}%`, height: 7, borderRadius: 4, backgroundColor: favCol }} />
                   </View>
                   <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
-                    <Pressable accessibilityRole="button" accessibilityLabel={cd > 0 ? t("court.serveWait").replace("%1", String(cd)) : t("court.serveBtn")} accessibilityState={{ disabled: !canServeCourt(state) }} disabled={!canServeCourt(state)} onPress={() => { hap("success"); apply(serveCourt); }} style={{ flex: 1, paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: canServeCourt(state) ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: canServeCourt(state) ? "rgba(201,168,76,0.12)" : C.bg, alignItems: "center", opacity: canServeCourt(state) ? 1 : 0.55 }}>
-                      <Text style={{ fontFamily: F.display, fontSize: 13, color: canServeCourt(state) ? C.gold : C.parchmentMuted }}>{cd > 0 ? t("court.serveWait").replace("%1", String(cd)) : t("court.serveBtn")}</Text>
+                    <Pressable accessibilityRole="button" accessibilityLabel={cd > 0 ? applyParams(t("court.serveWait"), [cd], lang) : t("court.serveBtn")} accessibilityState={{ disabled: !canServeCourt(state) }} disabled={!canServeCourt(state)} onPress={() => { hap("success"); apply(serveCourt); }} style={{ flex: 1, paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: canServeCourt(state) ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: canServeCourt(state) ? "rgba(201,168,76,0.12)" : C.bg, alignItems: "center", opacity: canServeCourt(state) ? 1 : 0.55 }}>
+                      <Text style={{ fontFamily: F.display, fontSize: 13, color: canServeCourt(state) ? C.gold : C.parchmentMuted }}>{cd > 0 ? applyParams(t("court.serveWait"), [cd], lang) : t("court.serveBtn")}</Text>
                     </Pressable>
                     <Pressable accessibilityRole="button" accessibilityLabel={t("court.curryBtn")} accessibilityState={{ disabled: !!(!canCurryFavor(state)) }} disabled={!canCurryFavor(state)} onPress={() => { hap("tap"); apply(curryFavor); }} style={{ flex: 1, paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: canCurryFavor(state) ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: canCurryFavor(state) ? "rgba(201,168,76,0.12)" : C.bg, alignItems: "center", opacity: canCurryFavor(state) ? 1 : 0.55 }}>
                       <Text style={{ fontFamily: F.display, fontSize: 13, color: canCurryFavor(state) ? C.gold : C.parchmentMuted }}>{t("court.curryBtn")}</Text>

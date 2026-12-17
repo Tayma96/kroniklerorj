@@ -312,7 +312,7 @@ export default function Hanedan() {
                   })}
                 </View>
                 {/* Dîvân fermanları */}
-                <Text style={sub}>{t("crown.decrees").toUpperCase()}{cd > 0 ? ` · ${t("crown.decreeWait").replace("%1", String(cd))}` : ""}</Text>
+                <Text style={sub}>{t("crown.decrees").toUpperCase()}{cd > 0 ? ` · ${applyParams(t("crown.decreeWait"), [cd], lang)}` : ""}</Text>
                 <View style={{ gap: 6 }}>
                   {CROWN_DECREES.map((d) => {
                     const can = canIssueDecree(state, d.id);
@@ -459,15 +459,15 @@ export default function Hanedan() {
                 </Pressable>
               ); })()}
               {up.next && (
-                <Pressable accessibilityRole="button" accessibilityLabel={t("set.toTier").replace("%1", t("stt." + up.next))} accessibilityState={{ disabled: !!(!up.ok) }} onPress={() => { if (!up.ok) return; hap("success"); apply((s) => upgradeSettleTier(s, i)); }} disabled={!up.ok} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 5, borderWidth: 1, borderColor: up.ok ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: up.ok ? "rgba(201,168,76,0.14)" : C.bg }}>
-                  <Text style={{ fontFamily: F.display, fontSize: 13, color: up.ok ? C.gold : C.parchmentMuted }}>{t("set.toTier").replace("%1", t("stt." + up.next))} · {settleFee(state, up.next)}⚜</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={applyParams(t("set.toTier"), [t("stt." + up.next)], lang)} accessibilityState={{ disabled: !!(!up.ok) }} onPress={() => { if (!up.ok) return; hap("success"); apply((s) => upgradeSettleTier(s, i)); }} disabled={!up.ok} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 5, borderWidth: 1, borderColor: up.ok ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: up.ok ? "rgba(201,168,76,0.14)" : C.bg }}>
+                  <Text style={{ fontFamily: F.display, fontSize: 13, color: up.ok ? C.gold : C.parchmentMuted }}>{applyParams(t("set.toTier"), [t("stt." + up.next)], lang)} · {settleFee(state, up.next)}⚜</Text>
                 </Pressable>
               )}
             </View>
             {up.next && (
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: up.ok ? C.goldDim : C.ember, marginTop: 7 }}>
                 {up.ok
-                  ? t("set.req").replace("%1", String(SETTLE_TIER[up.next].props)).replace("%2", yuzdeL(SETTLE_TIER[up.next].dev, lang))
+                  ? applyParams(t("set.req"), [SETTLE_TIER[up.next].props, yuzdeL(SETTLE_TIER[up.next].dev, lang)], lang)
                   : up.reason === "dev" ? t("set.up.dev") : up.reason === "prop" ? `${t("set.up.prop")} (${propsInLoc(state, st.loc || "")}/${SETTLE_TIER[up.next].props})` : t("set.up.gold")}
               </Text>
             )}
@@ -481,7 +481,7 @@ export default function Hanedan() {
         {/* Kurucu — bulunduğun bölgede yeterli mülkün varsa mezra kur */}
         {settlements.length < SETTLE_MAX && (
           <View style={{ backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 12 }}>
-            <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, marginBottom: 8 }}>{t("set.regionProps").replace("%1", String(propsInLoc(state, p.location_name)))} · {placeName(p.location_name, lang)}</Text>
+            <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, marginBottom: 8 }}>{applyParams(t("set.regionProps"), [propsInLoc(state, p.location_name)], lang)} · {placeName(p.location_name, lang)}</Text>
             <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
               <TextInput
                 value={settleName} onChangeText={setSettleName} placeholder={t("set.name")} placeholderTextColor={C.parchmentMuted} maxLength={24}
@@ -574,7 +574,7 @@ export default function Hanedan() {
                 const next = VAKIF_TIERS.find((x) => fon < x);
                 return (
                   <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.goldDim, marginTop: 5, textAlign: "center" }}>
-                    {next ? t("est.vakif.next").replace("%1", next.toLocaleString()) : t("est.vakif.max")}
+                    {next ? applyParams(t("est.vakif.next"), [next.toLocaleString()], lang) : t("est.vakif.max")}
                   </Text>
                 );
               })()}

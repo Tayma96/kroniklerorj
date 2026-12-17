@@ -53,7 +53,7 @@ export default function Nesil() {
               const pv = heirPreview(state, a.key, will, yet || undefined, lw), selected = chosenHeir?.key === a.key;
               const attributes = HEIR_ATTRIBUTE_KEYS.filter((key) => pv.stats[key] !== BASE_HEIR_STATS[key]).map((key) => `${t("st." + key)} ${pv.stats[key] - BASE_HEIR_STATS[key] > 0 ? "+" : ""}${pv.stats[key] - BASE_HEIR_STATS[key]}`);
               const skills = HEIR_SKILL_KEYS.filter((key) => pv.skills[key] > 0).map((key) => `${t("skill." + key)} +${pv.skills[key]}`);
-              const preview = t("nes.preview").replace("%1", String(pv.points)).replace("%2", String(pv.money)).replace("%3", String(pv.rep));
+              const preview = applyParams(t("nes.preview"), [pv.points, pv.money, pv.rep], lang);
               const accessibilityLabel = [a.ad, t("varis.role." + a.tur), preview, attributes.length ? `${t("char.attrs")}: ${attributes.join(", ")}` : "", skills.length ? `${t("char.skills")}: ${skills.join(", ")}` : "", pv.sabika > 0 ? `${t(p.gender === "kadın" ? "f6.varis.sabika.a" : "f6.varis.sabika.b")}: −${pv.sabika}` : ""].filter(Boolean).join(". ");
               return (
               <Pressable key={a.key} testID={"heir-" + a.key} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled: !pv.available, selected }} disabled={!pv.available} onPress={() => setHeir(a.key)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 58, padding: 12, borderRadius: 5, borderWidth: 1, marginBottom: 7, borderColor: selected ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: selected ? "rgba(201,168,76,0.12)" : C.card, opacity: pv.available ? 1 : .58 }}>
@@ -66,7 +66,7 @@ export default function Nesil() {
                   {skills.length > 0 && <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: C.parchmentMuted, marginTop: 2 }}>{t("char.skills")}: {skills.join(" · ")}</Text>}
                   {pv.sabika > 0 && <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: C.roseDim, marginTop: 2 }}>{t(p.gender === "kadın" ? "f6.varis.sabika.a" : "f6.varis.sabika.b")}: −{pv.sabika} {t("soc.reputation.l")}</Text>}
                 </View>
-                <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 22, color: C.parchmentMuted, maxWidth: 105 }}>{!pv.available ? t("npc.late") : !pv.ageKnown ? t("evlat.heir.unknown") : pv.children > 0 ? t("torun.heir").replace("%1", String(pv.age)).replace("%2", String(pv.children)) : t("evlat.heir.age").replace("%1", String(pv.age))}</Text>
+                <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 22, color: C.parchmentMuted, maxWidth: 105 }}>{!pv.available ? t("npc.late") : !pv.ageKnown ? t("evlat.heir.unknown") : pv.children > 0 ? applyParams(t("torun.heir"), [pv.age, pv.children], lang) : applyParams(t("evlat.heir.age"), [pv.age], lang)}</Text>
                 {a.tur === "evlat" && (p.child_invests?.[a.ad]?.length || 0) > 0 && <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.goldDim }}>{p.child_invests[a.ad].length} {t("nes.invests")}</Text>}
                 {a.tur === "evlat" && p.child_edu?.[a.ad] && eduLevel(p.child_edu[a.ad].weeks) > 0 && <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.gold }}>{t("edu.track." + p.child_edu[a.ad].track)} {eduLevel(p.child_edu[a.ad].weeks)}</Text>}
                 {selected && <Text style={{ color: C.gold }}>✓</Text>}
@@ -105,7 +105,7 @@ export default function Nesil() {
             <View style={{ backgroundColor: "rgba(201,168,76,0.05)", borderWidth: 1, borderColor: "rgba(201,168,76,0.3)", borderRadius: 5, padding: 13, marginBottom: 12 }}>
               <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim }}>{t("nes.dowryTitle").toUpperCase()}</Text>
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 3 }}>{t("nes.dowryDesc")}</Text>
-              <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold, marginTop: 7 }}>{t("nes.dowryAmt").replace("%1", String(p.dowry_chest || 0))}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold, marginTop: 7 }}>{applyParams(t("nes.dowryAmt"), [p.dowry_chest || 0], lang)}</Text>
               <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
                 {[25, 100].map((amt) => {
                   const can = p.money >= amt && !p.dead && livingChildren.length > 0;
@@ -155,14 +155,14 @@ export default function Nesil() {
                         <Pressable accessibilityRole="button" accessibilityLabel={t("edu.track." + tr.id)} accessibilityState={{ disabled: !!(!on && !afford), selected: !!on }} key={tr.id} disabled={!on && !afford} onPress={() => { hap("tap"); apply((s) => setChildEducation(s, c, on ? null : tr.id)); }} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 7, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: on ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: on ? "rgba(201,168,76,0.12)" : C.card, opacity: !on && !afford ? 0.5 : 1 }}>
                           <GameIcon name={tr.icon} size={13} color={on ? C.gold : C.goldDim} />
                           <Text style={{ fontFamily: F.display, fontSize: 13, color: on ? C.gold : C.parchment }}>{t("edu.track." + tr.id)}</Text>
-                          <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>{t("edu.cost").replace("%1", String(tr.weekly))}</Text>
+                          <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>{applyParams(t("edu.cost"), [tr.weekly], lang)}</Text>
                         </Pressable>
                       );
                     })}
                   </View>
                   {p.child_edu?.[c] && (
                     <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.goldDim, marginTop: 6 }}>
-                      {t("edu.months").replace("%1", String(p.child_edu[c].weeks))} · {eduLevel(p.child_edu[c].weeks) > 0 ? t("edu.proj").replace("%1", String(eduLevel(p.child_edu[c].weeks))) : t("edu.notyet")}
+                      {applyParams(t("edu.months"), [p.child_edu[c].weeks], lang)} · {eduLevel(p.child_edu[c].weeks) > 0 ? applyParams(t("edu.proj"), [eduLevel(p.child_edu[c].weeks)], lang) : t("edu.notyet")}
                     </Text>
                   )}
                 </View>

@@ -134,7 +134,7 @@ export function FirsatKarti() {
   const rtl = lang === "ar";
   if (!state || !hasProfAction(state.player)) return null;
   const p = state.player, can = canProfAction(state), cd = profActionCooldownLeft(p, state.turn);
-  const etiket = cd > 0 ? t("prof.actWait").replace("%1", String(cd)) : (!can && p.hunger < 18) ? t("mek.hungry") : t("prof.act." + p.profession + ".n");
+  const etiket = cd > 0 ? applyParams(t("prof.actWait"), [cd], lang) : (!can && p.hunger < 18) ? t("mek.hungry") : t("prof.act." + p.profession + ".n");
   return (
     <Panel title={t("prof.actTitle")} icon="star">
       <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 12 }}>
