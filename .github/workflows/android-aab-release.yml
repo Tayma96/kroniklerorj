@@ -49,7 +49,12 @@ jobs:
           node scripts/_smoke/varis-check.cjs
           node scripts/_smoke/gdd-baseline.cjs
           npx --no-install esbuild lib/game.ts --bundle --platform=node --format=cjs --outfile=/tmp/kronikler-game-bundle.cjs --log-level=error
-          node scripts/_smoke/run.cjs
+      # 300 hayat tek süreçte ~45 dk sürer; runner çekirdeği kadar paralel işçiyle (4 çekirdekte ~14 dk).
+      - name: Kalite kapisi (300-hayat smoke paralel + eski kayit gocu)
+        working-directory: mobile
+        timeout-minutes: 25
+        run: |
+          node scripts/_smoke/run-parallel.cjs
           node scripts/_smoke/migrate-check.cjs
 
   build:
