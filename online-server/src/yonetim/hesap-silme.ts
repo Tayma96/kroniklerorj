@@ -3,11 +3,12 @@
 //     günlük ve genel günlük sınır vardır. Numara tek başına sahipliği kanıtlamaz: yönetici doğrular (gerekirse yazışır).
 //   - Yönetici ucu `GET /yonetim/silme-istekleri`, `POST /yonetim/hesap-sil {istekNo, gerekce, istek?, numara?, reddet?}`:
 //     silme HesapDO'da yürür (`hesapSilYonetim`). Kapanan isteğin e-posta ve açıklaması silinir (veri en aza indirme).
-//   - Kimliksizleştirme (`hesapSilindi`): YonetimDO'daki her kayıtta (işlem kaydı, şikâyet, yaptırım) silinen hesabın
+//   - Kimliksizleştirme (`hesapSilindi`, sayfalı + alarmla devam): YonetimDO'daki her kayıtta (işlem kaydı, şikâyet, yaptırım) silinen hesabın
 //     kimliği rastgele `anon` ile değişir. Kayıtlar yasal saklama için kalır ama kişiye bağlanamaz.
 
 import { istekNoCoz } from "../mantik.ts";
 import { kimlikDegistir, silinmisMi } from "../hesap/silme.ts";
+import { sayfaliDonustur, type Donusum, type TaramaIsi } from "../hesap/silme-tarama.ts";
 import { numaraCoz, type NumaraSonucu } from "../kunye/numara.ts";
 import { basarili, hata, type Sonuc } from "../tipler.ts";
 import { hane, reddet, tekrar, yaz, yetkiIste, type Oturum, type YonetimBaglami } from "./islem.ts";
@@ -69,11 +70,11 @@ export function silmeIstegiCoz(govde: unknown): Sonuc<{ numara?: number; eposta?
   });
 }
 
-/** Web isteğini kuyruğa ekler. `ipIzni`: YonetimDO'nun bellek içi IP kovası (false → hiz_siniri). */
-export async function silmeIstegiEkle(b: YonetimBaglami, ipIzni: () => boolean, govde: unknown): Promise<Sonuc<{ id: number }>> {
+/** Web isteğini kuyruğa ekler. `ipIzni`: YonetimDO'nun depodaki IP kovası (false → hiz_siniri). */
+export async function silmeIstegiEkle(b: YonetimBaglami, ipIzni: () => boolean | Promise<boolean>, govde: unknown): Promise<Sonuc<{ id: number }>> {
   const g = silmeIstegiCoz(govde);
   if (!g.ok) return g;
-  if (!ipIzni()) return hata("hiz_siniri");
+  if (!(await ipIzni())) return hata("hiz_siniri");
   const gun = trGunu(b.simdi);
   const sayac = (await b.depo.al<{ gun: number; n: number }>(GUN)) ?? { gun, n: 0 };
   const n = sayac.gun === gun ? sayac.n : 0;
@@ -164,30 +165,31 @@ export async function hesapSilUygula(
 export type DepoListeleyici = <T>(onek: string, sinir: number, sonra?: string) => Promise<Map<string, T>>;
 
 /**
- * Silinen hesabın kimliğini YonetimDO'nun bütün kayıtlarında `anon` ile değiştirir (anahtarlar dahil). Tekrar güvenli:
- * ikinci çağrıda değişecek bir şey kalmaz. Yönetici e-postaları ve parametreler etkilenmez (hesap kimliği taşımazlar).
+ * Silinen hesabın kimliğini YonetimDO'nun bütün kayıtlarında `anon` ile değiştirir (anahtarlar dahil). Sayfalı ve devam
+ * ettirilebilir (src/hesap/silme-tarama.ts): bir çağrıda en çok SILME_TARAMA.adim sayfa; bitmediyse `isBirak` ile iş
+ * kaydı bırakılır, YonetimDO alarmı sürdürür. Tekrar güvenli: ikinci geçişte değişecek bir şey kalmaz. Yönetici
+ * e-postaları ve parametreler etkilenmez (hesap kimliği taşımazlar).
  */
-export async function kimliksizlestir(depo: YonetimBaglami["depo"], liste: DepoListeleyici | undefined, hesapId: string, anon: string): Promise<Sonuc<{ degisen: number }>> {
+export async function kimliksizlestir(
+  depo: YonetimBaglami["depo"],
+  liste: DepoListeleyici | undefined,
+  hesapId: string,
+  anon: string,
+  sonra?: string,
+  isBirak?: (is: TaramaIsi) => Promise<void>,
+): Promise<Sonuc<{ degisen: number; bitti: boolean; sonra?: string }>> {
   if (typeof hesapId !== "string" || hesapId.length < 8 || silinmisMi(hesapId) || !silinmisMi(anon)) return hata("gecersiz_istek");
-  if (!liste) return basarili({ degisen: 0 });
-  let degisen = 0;
-  let sonra: string | undefined;
-  for (;;) {
-    const sayfa = await liste<unknown>("", 128, sonra);
-    const koy: Record<string, unknown> = {};
-    const sil: string[] = [];
-    for (const [a, v] of sayfa) {
-      sonra = a;
-      const yA = a.includes(hesapId) ? a.split(hesapId).join(anon) : a;
-      const yV = kimlikDegistir(v, hesapId, anon);
-      if (yA === a && yV === v) continue;
-      degisen++;
-      if (yA !== a) sil.push(a);
-      koy[yA] = yV;
-    }
-    if (Object.keys(koy).length) await depo.koy(koy);
-    if (sil.length) await depo.sil(sil);
-    if (sayfa.size < 128) break;
-  }
-  return basarili({ degisen });
+  if (!liste) return basarili({ degisen: 0, bitti: true });
+  const r = await sayfaliDonustur(liste, depo, "", kimlikDonusumu(hesapId, anon), sonra);
+  if (!r.bitti && isBirak) await isBirak({ hesapId, anon, ...(r.sonra !== undefined ? { sonra: r.sonra } : {}) });
+  return basarili({ degisen: r.degisen, bitti: r.bitti, ...(r.sonra !== undefined ? { sonra: r.sonra } : {}) });
+}
+
+/** Anahtar ve değerde hesap kimliği → anon. */
+export function kimlikDonusumu(hesapId: string, anon: string): Donusum {
+  return (a, v) => {
+    const yA = a.includes(hesapId) ? a.split(hesapId).join(anon) : a;
+    const yV = kimlikDegistir(v, hesapId, anon);
+    return yA === a && yV === v ? undefined : { anahtar: yA, deger: yV };
+  };
 }

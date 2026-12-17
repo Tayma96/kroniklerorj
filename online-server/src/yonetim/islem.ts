@@ -190,8 +190,10 @@ export interface YonetimBaglami {
   ayrintiOku?: (yerlesim: string, hesap: string) => Promise<Sonuc<unknown>>;
   /** Hesap silme kimliksizleştirmesi için depolama listelemesi (src/yonetim/hesap-silme.ts). */
   liste?: DepoListeleyici;
-  /** Web silme isteği: IP başına günlük kova (bellekte, YonetimDO tek örnek). Yoksa sınırsız. */
-  silmeIpIzni?: (ip: string) => boolean;
+  /** Web silme isteği: IP başına günlük kova (YonetimDO depoda). Yoksa sınırsız. */
+  silmeIpIzni?: (ip: string) => boolean | Promise<boolean>;
+  /** Bitmeyen kimliksizleştirme taramasını iş kaydı + alarmla sürdürür (src/hesap/silme-tarama.ts). */
+  taramaBirak?: (is: import("../hesap/silme-tarama.ts").TaramaIsi) => Promise<void>;
 }
 
 export interface Oturum {
@@ -950,7 +952,7 @@ export async function yonetimIsle(b: YonetimBaglami, ileti: YonetimIleti): Promi
     case "silmeIstegi":
       return silmeIstegiEkle(b, () => (b.silmeIpIzni ? b.silmeIpIzni(ileti.ip) : true), ileti.govde);
     case "hesapSilindi":
-      return kimliksizlestir(b.depo, b.liste, ileti.hesapId, ileti.anon);
+      return kimliksizlestir(b.depo, b.liste, ileti.hesapId, ileti.anon, undefined, b.taramaBirak);
     case "duyurular":
       return duyurular(b);
     case "debdebeKayit":

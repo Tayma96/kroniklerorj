@@ -14,7 +14,8 @@ import { kurucuListesi } from "./yonetim/yetki.ts";
 import { masaAtmaKaydet } from "./han/y1-kayit.ts";
 import { etkinlikCalisma } from "./etkinlik/yonetim.ts";
 import { dunyaSurumu } from "./dunya-surumu.ts";
-import { SILME_ISTEK_IP_GUNLUK } from "./yonetim/hesap-silme.ts";
+import { kimliksizlestir, SILME_ISTEK_IP_GUNLUK } from "./yonetim/hesap-silme.ts";
+import { islerSurdur, SILME_TARAMA_ONEK } from "./hesap/silme-tarama.ts";
 
 /** [PARAMETRE] Yönetici (e-posta) başına dakikadaki istek sınırı. */
 export const YONETIM_HIZ_SINIRI = 60;
@@ -93,6 +94,19 @@ export class YonetimDO {
     this.#depolama = ctx.storage;
     this.#depo = doDepo(ctx.storage);
     this.#env = env;
+  }
+
+  /** Bitmeyen hesap silme taramalarını sürdürür (src/hesap/silme-tarama.ts); kalan varsa alarm yeniden kurulur. */
+  async alarm(): Promise<void> {
+    const s = this.#depolama;
+    if (!s.list) return;
+    const liste = <T,>(onek: string, sinir: number, sonra?: string) => s.list!<T>({ prefix: onek, limit: sinir, ...(sonra ? { startAfter: sonra } : {}) });
+    const kalan = await islerSurdur(liste, this.#depo, async (is) => {
+      const r = await kimliksizlestir(this.#depo, liste, is.hesapId, is.anon, is.sonra);
+      if (!r.ok) return { bitti: true };
+      return r.deger.bitti ? { bitti: true } : { bitti: false, ...(r.deger.sonra !== undefined ? { sonra: r.deger.sonra } : {}) };
+    });
+    if (kalan) await s.setAlarm(Date.now() + 1000);
   }
 
   async fetch(istek: Request): Promise<Response> {
@@ -179,6 +193,10 @@ export class YonetimDO {
         if (n >= SILME_ISTEK_IP_GUNLUK) return false;
         this.#silmeIp.set(ip, { g, n: n + 1 });
         return true;
+      },
+      taramaBirak: async (is) => {
+        await this.#depo.koy({ [SILME_TARAMA_ONEK + is.anon]: is });
+        await this.#depolama.setAlarm(Date.now());
       },
       yetkisizGirisIzni: () => {
         const h = hizKontrol(this.#yetkisiz, simdi, YETKISIZ_GIRIS_DAKIKA);

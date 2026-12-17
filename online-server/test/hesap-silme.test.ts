@@ -10,6 +10,7 @@ import { silmeIstegiCoz } from "../src/yonetim/hesap-silme.ts";
 import { mdHtml } from "../src/web/sayfa.ts";
 import { GIZLILIK_MD, KOSULLAR_MD } from "../src/web/belgeler.ts";
 import { readFileSync } from "node:fs";
+import { SILME_TARAMA, SILME_TARAMA_ONEK } from "../src/hesap/silme-tarama.ts";
 import { googleYuku, ISTEMCI, jwtImzala, rsaAnahtari, sahteAdAlani, sahteJwks } from "./yardimci.ts";
 import { hibernasyonlu, sahteAraclar } from "./han-yardimci.ts";
 
@@ -373,4 +374,40 @@ test("silmede açık masa soketi 4006 ile kapanır; masa kanıt ve engel kayıtl
   const masaMetni = [...masa!.depolama.veri].map(([k, v]) => k + JSON.stringify(v)).join("\n");
   assert.ok(!masaMetni.includes(aHesap), "masa deposunda hesap kimliği kaldı: " + masaMetni.slice(0, 300));
   assert.ok(!masaMetni.includes(`eg:${aHesap}`));
+}));
+
+test("silme taraması sayfalı: yönetim ve levha işi alarmla sürer, sonunda kimlik kalmaz", () => ile(async (env, anahtar) => {
+  const c = istemci(env);
+  const a = await oyuncu(env, anahtar, "300000000000000000061", "Lale");
+  const aHesap = a.p.govde.hesapId as string;
+  await c("GET", "/v1/yerlesim", { oturum: a.oturum });
+  type Ns = { ornekler: Map<string, { ornek: { alarm(): Promise<void> }; depolama: { veri: Map<string, unknown>; alarmAni: number | null } }> };
+  const tek = (ns: unknown) => [...(ns as Ns).ornekler.values()][0]!;
+  // Yönetim ve dünya depolarına hesabı anan çok sayıda kayıt (tarama birden çok adım sürsün).
+  await c("GET", "/v1/duyurular", { oturum: a.oturum });
+  const yon = tek(env.YONETIM);
+  for (let i = 0; i < 9; i++) yon.depolama.veri.set(`deneme:${i}`, { kim: aHesap, not: `x ${aHesap} y` });
+  await c("GET", "/v1/dunya");
+  const dun = tek(env.DUNYA);
+  for (let i = 0; i < 7; i++) dun.depolama.veri.set(`levha:deneme:h${i}`, { l: [{ hesap: aHesap, ad: "Lale" }, { hesap: "baska", ad: "B" }] });
+  const eski = { ...SILME_TARAMA };
+  Object.assign(SILME_TARAMA, { sayfa: 2, adim: 1 });
+  try {
+    const sil = await c("POST", "/v1/hesap/sil", { oturum: a.oturum, govde: { onay: SILME_ONAY_METNI, istekNo: "sil-l-0001" } });
+    assert.equal(sil.govde.silindi, true, JSON.stringify(sil.govde));
+    // Silme beklemedi: iş kaydı ve alarm kuruldu.
+    assert.ok([...yon.depolama.veri.keys()].some((k) => k.startsWith(SILME_TARAMA_ONEK)), "yönetim iş kaydı");
+    assert.ok([...dun.depolama.veri.keys()].some((k) => k.startsWith(SILME_TARAMA_ONEK)), "dünya iş kaydı");
+    assert.notEqual(yon.depolama.alarmAni, null);
+    for (let i = 0; i < 200 && [...yon.depolama.veri.keys(), ...dun.depolama.veri.keys()].some((k) => k.startsWith(SILME_TARAMA_ONEK)); i++) {
+      await yon.ornek.alarm();
+      await dun.ornek.alarm();
+    }
+  } finally {
+    Object.assign(SILME_TARAMA, eski);
+  }
+  const metin = depoMetni(env);
+  assert.ok(!metin.includes(aHesap), "hesap kimliği kaldı");
+  assert.ok(!metin.includes(SILME_TARAMA_ONEK), "iş kaydı kaldı");
+  assert.equal((dun.depolama.veri.get("levha:deneme:h3") as { l: unknown[] }).l.length, 1, "öteki satır korunur");
 }));

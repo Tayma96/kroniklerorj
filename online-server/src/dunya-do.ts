@@ -6,6 +6,14 @@ import { doDepo, type Depo } from "./depo.ts";
 import { iletiOku, jsonYanit } from "./ic.ts";
 import { davetCoz, davetOlustur, dunyaKaydiSil, dunyaOzeti, gocKayit, kayitOl, oyuncuBul } from "./mantik.ts";
 import { hesapAyikla, silinmisMi } from "./hesap/silme.ts";
+import { sayfaliDonustur, islerSurdur, SILME_TARAMA_ONEK, type Donusum, type TaramaIsi } from "./hesap/silme-tarama.ts";
+
+function levhaDonusumu(hesapId: string): Donusum {
+  return (a, v) => {
+    const y = hesapAyikla(v, hesapId);
+    return y === v ? undefined : { anahtar: a, deger: y };
+  };
+}
 import { basarili, hata, type DunyaIleti, type Env, type Sonuc } from "./tipler.ts";
 import { levhaOku, levhaYaz, type LevhaYazimi } from "./debdebe/levha.ts";
 import { adAra, hesapEngelYaz, kimlikOzetleri, numaraAdTazele, numaraAl, numaraBul, numaraSil, type Listeleyici } from "./kunye/numara.ts";
@@ -16,11 +24,32 @@ export class DunyaDO {
   readonly #depo: Depo;
   readonly #liste: Listeleyici;
 
+  readonly #depolama: DurableObjectStorage;
+
   constructor(ctx: DurableObjectState, _env: Env) {
     this.#depo = doDepo(ctx.storage);
+    this.#depolama = ctx.storage;
     const s = ctx.storage;
     this.#liste = async <T,>(onek: string, sinir: number, sonra?: string) =>
       s.list ? s.list<T>({ prefix: onek, limit: sinir, ...(sonra ? { startAfter: sonra } : {}) }) : new Map<string, T>();
+  }
+
+  /**
+   * Levhadan silinen hesabın satırları düşer: sayfalı (src/hesap/silme-tarama.ts); bitmezse iş kaydı + alarm sürdürür.
+   * Anon yalnız iş anahtarıdır (levhada anon yazılmaz, satır atılır).
+   */
+  async #levhaAyikla(is: TaramaIsi): Promise<void> {
+    const r = await sayfaliDonustur(this.#liste, this.#depo, "levha:", levhaDonusumu(is.hesapId), is.sonra);
+    if (!r.bitti) {
+      await this.#depo.koy({ [SILME_TARAMA_ONEK + is.hesapId]: { ...is, ...(r.sonra !== undefined ? { sonra: r.sonra } : {}) } });
+      await this.#depolama.setAlarm(Date.now());
+    }
+  }
+
+  async alarm(): Promise<void> {
+    const kalan = await islerSurdur(this.#liste, this.#depo, (is) =>
+      sayfaliDonustur(this.#liste, this.#depo, "levha:", levhaDonusumu(is.hesapId), is.sonra));
+    if (kalan) await this.#depolama.setAlarm(Date.now() + 1000);
   }
 
   async fetch(istek: Request): Promise<Response> {
@@ -66,18 +95,7 @@ export class DunyaDO {
         if (typeof ileti.hesapId !== "string" || !ileti.hesapId || silinmisMi(ileti.hesapId)) return hata("gecersiz_istek");
         const r = await dunyaKaydiSil(this.#depo, ileti.hesapId);
         await numaraSil(this.#depo, ileti.hesapId);
-        let sonra: string | undefined;
-        for (;;) {
-          const sayfa = await this.#liste<unknown>("levha:", 128, sonra);
-          const koy: Record<string, unknown> = {};
-          for (const [a, v] of sayfa) {
-            const y = hesapAyikla(v, ileti.hesapId);
-            if (y !== v) koy[a] = y;
-            sonra = a;
-          }
-          if (Object.keys(koy).length) await this.#depo.koy(koy);
-          if (sayfa.size < 128) break;
-        }
+        await this.#levhaAyikla({ hesapId: ileti.hesapId, anon: ileti.anon ?? "silinmis:" });
         return basarili(r);
       }
       default:
