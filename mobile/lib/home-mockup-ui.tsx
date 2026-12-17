@@ -40,6 +40,10 @@ export function MkDecision() {
       <MkPanelHeader title={t("flow.monthDecision")} rtl={rtl} />
       {sc && <Text style={{ fontFamily: F.display, fontSize: 13, lineHeight: 18, color: MK.gold, paddingHorizontal: 14, paddingBottom: 4, textAlign: rtl ? "right" : "left" }}>{rtl ? "" : "↳ "}{text(`dil.${sc.id}.c${sc.i}`, sc.label)}</Text>}
       <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: MK.ink, paddingHorizontal: 14, paddingBottom: cipler.length ? 8 : 12, textAlign: rtl ? "right" : "left" }}>{renderEvt(event.k, event.text, event.p, lang, t, state.player.gender === "kadın")}</Text>
+      {sc?.iz && <View accessible accessibilityLabel={t("iz.hatirla")} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingBottom: 8 }}>
+        <GameIcon name="hourglass" size={13} color={MK.gold} />
+        <Text style={{ fontFamily: F.serifItalic, fontSize: 13, lineHeight: 17, color: MK.gold }}>{t("iz.hatirla")}</Text>
+      </View>}
       {cipler.length > 0 && <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 12, paddingBottom: 12 }}>
         {cipler.map(([k, v]) => <View key={k} accessible accessibilityLabel={`${t(ETKI_LABEL[k] || k)} ${v > 0 ? "+" : "−"}${Math.abs(v)}`} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 4, paddingVertical: 3, paddingHorizontal: 8, borderRadius: 4, borderWidth: 1, borderColor: MK.frame, backgroundColor: "rgba(18,13,8,0.88)" }}>
           <GameIcon name={ETKI[k].icon} size={12} color={v > 0 ? ETKI[k].color : MK.muted} />

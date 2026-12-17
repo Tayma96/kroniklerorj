@@ -9,7 +9,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useGame } from "../../lib/store";
-import { rakipYarisi, tezgahKart, tezgahHuner, tezgahHunerStat, tezgahSans, tezgahBasari, resolveTezgah, TEZGAH_HUNER, achievementsOf, GameEvent, resolveMicro, resolveSaga, resolveBloodline, BL_CHOICES, BL_COST, SAGA_CHOICES, SAGA_COST, resolveDivan, inJail, jailBribeCost, bribeJailer, eulogy, playerWar, beylikName, kariyerXp, kisiProfil, gorus, gorusSebebi, echoWorkBlock, npcTeklifYanit, donumAni, pencereAni, izBaslik, acikHesaplar, ayNotu, onemliMi, kapiMetni, hakemIpucu, araciSansi, hayatOzeti, kisiOf, knParam } from "../../lib/game";
+import { rakipYarisi, tezgahKart, tezgahHuner, tezgahHunerStat, tezgahSans, tezgahBasari, resolveTezgah, TEZGAH_HUNER, achievementsOf, GameEvent, resolveMicro, resolveSaga, resolveBloodline, BL_CHOICES, BL_COST, SAGA_CHOICES, SAGA_COST, resolveDivan, inJail, jailBribeCost, bribeJailer, eulogy, playerWar, beylikName, kariyerXp, kisiProfil, gorus, gorusSebebi, echoWorkBlock, npcTeklifYanit, donumAni, pencereAni, acikHesaplar, ayNotu, onemliMi, kapiMetni, hakemIpucu, araciSansi, hayatOzeti, kisiOf, knParam } from "../../lib/game";
 import { pendingMonthScene, progressMonthOpportunity, resolveMonthOpportunity } from "../../lib/month-scene";
 import { Dilemma, Choice } from "../../lib/events";
 import { SinavKartiModal, SinavKartiVeri } from "../../lib/kart3d";
@@ -38,6 +38,12 @@ import { SoylentiIzi, soylentiLead } from "../../lib/rumor-ui";
 import { AileHaberi } from "../../lib/evlat-ui";
 import { aileHaberiniOku, varisAdaylari, aileHaberi, effStat, effEtki, NIYET_YAS } from "../../lib/game";
 import { ITEMS } from "../../lib/world";
+import { ipucuSec, IpucuSerit, siradakiAdimlar, SiradakiAdim } from "../../lib/sayfa/ana/rehber";
+import { kokSatiri } from "../../lib/kok-ui";
+import { panelSecimEfekti } from "../../lib/ses-plan";
+import { playEffect } from "../../lib/sound";
+import { MENU_DESTS } from "../../lib/sayfa/menu/menu-data";
+import { IPUCU_BIT, ustaKapisiAcik, niyetBekliyor } from "../../lib/game";
 
 const SEASON_KEY: Record<string, string> = { "Kış": "kis", "İlkbahar": "ilkbahar", "Yaz": "yaz", "Sonbahar": "sonbahar" };
 const SEASON_ICON: Record<string, string> = { "Kış": "flame", "İlkbahar": "leaf", "Yaz": "sun", "Sonbahar": "wheat" };
@@ -150,30 +156,33 @@ export default function Dashboard() {
     return out;
   }, [state?.history, state?.turn, state?.player.gender, freshMark, lang, t]);
 
-  const seenAch = useRef<Set<string> | null>(null);
-
+  // Başarım bildirimi: görülenler kayıtta (ach_gor) kalıcı; aynı başarım bir daha bildirilmez. Eski kayıtta ilk açılışta sessizce işaretlenir.
   useEffect(() => {
     if (!state) return;
-    const done = achievementsOf(state).filter((x) => x.done);
-    if (seenAch.current === null) { seenAch.current = new Set(done.map((x) => x.a.id)); return; }
-    for (const x of done) {
-      if (!seenAch.current.has(x.a.id)) { seenAch.current.add(x.a.id); setAch({ name: t("ach." + x.a.id + ".l"), icon: x.a.icon }); hap("success"); }
-    }
+    const done = achievementsOf(state).filter((x) => x.done), gor = state.ach_gor;
+    if (!gor) { const ids = done.map((x) => x.a.id); apply((s) => s.ach_gor ? s : { ...s, ach_gor: ids }); return; }
+    const yeni = done.filter((x) => !gor.includes(x.a.id));
+    if (!yeni.length) return;
+    setAch({ name: t("ach." + yeni[0].a.id + ".l"), icon: yeni[0].a.icon }); hap("success");
+    const ids = yeni.map((x) => x.a.id);
+    apply((s) => ({ ...s, ach_gor: [...new Set([...(s.ach_gor || []), ...ids])] }));
   }, [state]);
 
   // Öğretici: ilk oyunun ilk ayında b1–b3, 13 yaşında (meslek/niyet açılınca) b4–b6; her biri bir kez (cihaz + kayıt işareti), ayarlardan kapatılabilir.
   const tutYas = state && !state.player.dead ? (state.player.age >= NIYET_YAS ? 2 : 1) : 0;
   const tutKayit = state?.ogretici || 0;
+  // 13 yaş "Reşit oldun" anı: bir kez (kayıtta IPUCU_BIT.resit); 13 yaş öğreticisi ondan sonra gelir.
+  const resitBekliyor = !!state && !state.player.dead && state.player.age === 13 && !((state.ipucu || 0) & IPUCU_BIT.resit);
   useEffect(() => {
     let on = true;
-    if (!tutYas || (tutKayit & tutYas)) { setShowTut(0); return; }
+    if (!tutYas || (tutKayit & tutYas) || (tutYas === 2 && resitBekliyor)) { setShowTut(0); return; }
     (async () => {
       const acik = await loadOgreticiSetting(); if (!acik || !on) return;
       if (await ogreticiGoruldu(tutYas as 1 | 2)) return;
       if (on && (tutYas === 2 || (state?.player.generation || 1) === 1)) setShowTut(tutYas as 1 | 2);
     })().catch(() => {});
     return () => { on = false; };
-  }, [tutYas, tutKayit]);
+  }, [tutYas, tutKayit, resitBekliyor]);
   const closeTut = (kapat = false) => {
     const bit = showTut; if (!bit) return;
     setShowTut(0); ogreticiIsaretle(bit); if (kapat) setOgreticiEnabled(false).catch(() => {});
@@ -252,6 +261,17 @@ export default function Dashboard() {
   // Sıradaki ayın notu (yaklaşan gerçek bir şey): Ayın Hesabı'nda görünür; gündem panelinde de durur.
   const not = p.dead ? null : ayNotu(state);
   const notMetni = not ? renderEvt(not.k, "", not.p, lang, t, kad) : undefined;
+  const ipucu = ipucuSec(state);
+  const adimlar = siradakiAdimlar(state, t, not?.k);
+  // Reşit anı: 13 yaşında açılan menü kartları (12 yaşında kapalı, şimdi açık) ve tek önerilen adım.
+  const resitAcik = resitBekliyor && !yearReport && !milestone && !yarisK && !opp && !tzDilemma && !state.hesap && !state.npcTeklif && !ach;
+  const resitKartlar = resitAcik ? MENU_DESTS.filter((d) => d.acik && d.acik(state) && !d.acik({ ...state, player: { ...p, age: 12 } })) : [];
+  const resitGit = resitAcik ? (ustaKapisiAcik(state) ? { k: "resit.git.usta", to: "" } : niyetBekliyor(state) ? { k: "resit.git.niyet", to: "/oyun/karakter" } : { k: "resit.git.meslek", to: "/oyun/meslek" }) : null;
+  const resitKapat = (to?: string) => {
+    hap("tap"); const keys = resitKartlar.map((d) => d.key);
+    apply((s) => ({ ...s, ipucu: (s.ipucu || 0) | IPUCU_BIT.resit, ...(keys.length ? { yeni_kart: keys } : {}) }));
+    if (to) router.push(to as never);
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: "#15100A", paddingBottom: 20 }}>
@@ -260,12 +280,7 @@ export default function Dashboard() {
         <SinavKartiModal v={yarisK} onSec={(yol) => { const r = rakipYarisi(state, yol); if (r.basari != null) apply(() => r.state); return r.basari; }} onKapat={() => setYarisK(null)} />
       ) : milestone ? (
         <MilestoneModal visible={true} type={milestone.type} text={renderEvt(milestone.k, milestone.text, milestone.p, lang, t, p.gender === "kadın")} onClose={() => setMilestone(null)}
-          kok={(() => { // Hissiyat 3: geri dönen sonucun kökü — kaçıncı yaşta, hangi kart
-            const iz = milestone.kok != null ? (state.hafiza || []).find((x) => x.n === milestone.kok) : undefined; if (!iz) return undefined;
-            const yas = Math.max(0, p.age - Math.floor((state.turn - iz.t) / 12)); const b = izBaslik(iz);
-            const ad = b && typeof b === "object" && "sfx" in b ? t(b.sfx) : "";
-            return ad && ad !== (b as { sfx: string }).sfx ? applyParams(t("kok.satir"), [yas, ad]) : t("kok.genel");
-          })()}
+          kok={kokSatiri(state, milestone, t)} // Hissiyat 3: geri dönen sonucun kökü — kaçıncı yaşta, hangi kart
           etkiler={milestone.etki ? [
             ...(milestone.etki.money ? [{ icon: "akce", text: `${milestone.etki.money > 0 ? "+" : "−"}${Math.abs(milestone.etki.money)}`, color: C.gold }] : []),
             ...(milestone.etki.reputation ? [{ icon: "karakter", text: `${milestone.etki.reputation > 0 ? "+" : "−"}${Math.abs(milestone.etki.reputation)} ${t("soc.reputation.l")}`, color: C.sage }] : []),
@@ -356,6 +371,23 @@ export default function Dashboard() {
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><GameIcon name="crown" size={12} color={C.goldDim} /><Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchment }}>{fame}</Text></View>
                 </View>
                 <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginTop: 14, marginBottom: 6 }}>{t("yr.highlights").toUpperCase()}</Text>
+                {(() => { // Geçen yıla göre fark (yıl başı anlık görüntüsü) ve önümüzdeki yılın notu
+                  const yk = state.yil_karne; if (!yk?.once || yk.t !== yearReport.day) return null;
+                  const f = (k: "m" | "r" | "f" | "st" | "sk") => yk.simdi[k] - yk.once![k];
+                  const kalem = ([["m", "akce", "char.money"], ["r", "karakter", "soc.reputation.l"], ["f", "crown", "soc.fame.l"], ["st", "fist", "yr.st"], ["sk", "medal", "yr.sk"]] as const).filter(([k]) => f(k));
+                  if (!kalem.length) return null;
+                  return <View style={{ marginTop: 12 }}>
+                    <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginBottom: 6 }}>{t("yr.fark").toUpperCase()}</Text>
+                    <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", gap: 6 }}>
+                      {kalem.map(([k, icon, lab]) => { const v = f(k); return <View key={k} accessible accessibilityLabel={`${t(lab)} ${v > 0 ? "+" : "-"}${Math.abs(v)}`} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 4, paddingVertical: 3, paddingHorizontal: 7, borderRadius: 4, borderWidth: 1, borderColor: C.border }}>
+                        <GameIcon name={icon} size={12} color={C.gold} />
+                        <Text style={{ fontFamily: F.display, fontSize: 12.5, color: v > 0 ? C.sage : C.blood }}>{v > 0 ? "+" : "−"}{Math.abs(v)}</Text>
+                        <Text style={{ fontFamily: F.serif, fontSize: 12.5, color: C.parchmentMuted }}>{t(lab)}</Text>
+                      </View>; })}
+                    </View>
+                  </View>;
+                })()}
+                {notMetni ? <Text style={{ fontFamily: F.serifItalic, fontSize: 14, color: C.parchmentDim, lineHeight: 20, marginTop: 10 }}><Text style={{ fontFamily: F.display, color: C.goldDim }}>{t("yr.gelecek")}: </Text>{notMetni}</Text> : null}
                 {yrEvents.length === 0 ? (
                   <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted }}>{t("yr.none")}</Text>
                 ) : yrEvents.map((ev, i) => (
@@ -409,6 +441,8 @@ export default function Dashboard() {
             ]} />
         </Animated.View>
         {!p.dead && <Animated.View entering={gir(1)}><AyOzeti fark={fark} not={notMetni} yeni={freshMark?.n ?? 0} rtl={rtl} lang={lang} t={t} /></Animated.View>}
+        {ipucu && <IpucuSerit ipucu={ipucu} rtl={rtl} t={t} onClose={() => { hap("tap"); const bit = ipucu.bit; apply((s) => ({ ...s, ipucu: (s.ipucu || 0) | bit })); }} />}
+        {!p.dead && <SiradakiAdim items={adimlar} rtl={rtl} t={t} onGo={(to) => { hap("tap"); playTap(); router.push(to as never); }} />}
         <View style={{ paddingHorizontal: MK.side }}>
       {p.dead && (() => {
         const heirs = varisAdaylari(state).length;
@@ -438,7 +472,9 @@ export default function Dashboard() {
         </View>
         );
       })()}
-      <TutorialModal visible={!!showTut && !p.dead} title={t(showTut === 2 ? "tut.yas.title" : "sp.tut.title")} bullets={(showTut === 2 ? ["sp.tut.b4", "sp.tut.b5", "sp.tut.b6"] : ["sp.tut.b1", "sp.tut.b2", "sp.tut.b3"]).map((k) => t(k))}
+      {resitGit && <TutorialModal visible title={t("resit.title")} bullets={[t("resit.x"), ...(resitKartlar.length ? [`${t("resit.yeni")}: ${resitKartlar.map((d) => t("scr." + d.key)).join(", ")}`] : [])]}
+        gotLabel={t(resitGit.k)} onClose={() => { playEffect("bolum_davul"); resitKapat(resitGit.to); }} skipLabel={t("resit.sonra")} onSkip={() => resitKapat()} />}
+      <TutorialModal visible={!!showTut && !p.dead && !resitAcik} title={t(showTut === 2 ? "tut.yas.title" : "sp.tut.title")} bullets={(showTut === 2 ? ["sp.tut.b4", "sp.tut.b5", "sp.tut.b6"] : ["sp.tut.b1", "sp.tut.b2", "sp.tut.b3"]).map((k) => t(k))}
         gotLabel={t(showTut === 2 ? "tut.yas.got" : "sp.tut.got")} onClose={() => { hap("tap"); playTap(); closeTut(); }} skipLabel={t("tut.dahaGosterme")} onSkip={() => { hap("tap"); closeTut(true); }} />
 
         </View>
@@ -586,7 +622,7 @@ export default function Dashboard() {
               {([0, 1] as const).map((c) => {
                 const dis = m.id === "cirak_tabla" && c === 1 && p.money < 2;
                 return (
-                <Pressable key={c} disabled={dis} onPress={() => { hap("tap"); apply((s) => resolveMicro(s, c)); }} style={{ flex: 1, paddingVertical: 7, paddingHorizontal: 8, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.4)", backgroundColor: "rgba(201,168,76,0.08)", opacity: dis ? 0.4 : 1 }}>
+                <Pressable key={c} disabled={dis} accessibilityRole="button" accessibilityLabel={t("micro." + m.id + ".c" + c)} accessibilityState={{ disabled: dis }} onPress={() => { hap("selection"); playEffect(panelSecimEfekti("micro")); apply((s) => resolveMicro(s, c)); }} style={{ minHeight: 44, justifyContent: "center", flex: 1, paddingVertical: 7, paddingHorizontal: 8, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.4)", backgroundColor: "rgba(201,168,76,0.08)", opacity: dis ? 0.4 : 1 }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold, letterSpacing: 0.5, textAlign: "center" }}>{t("micro." + m.id + ".c" + c)}</Text>
                 </Pressable>
                 );
@@ -612,7 +648,7 @@ export default function Dashboard() {
                 const need = BL_COST[sc]?.[c] || 0;
                 const dis = need > 0 && p.money < need;
                 return (
-                  <Pressable key={c} disabled={dis} onPress={() => { hap("tap"); apply((s) => resolveBloodline(s, c as 0 | 1 | 2)); }} style={{ paddingVertical: 8, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(168,52,52,0.4)", backgroundColor: "rgba(168,52,52,0.06)", opacity: dis ? 0.4 : 1 }}>
+                  <Pressable key={c} disabled={dis} accessibilityRole="button" accessibilityLabel={t("bl." + sc + ".c" + c)} accessibilityState={{ disabled: dis }} onPress={() => { hap("heavy"); playEffect(panelSecimEfekti("kan")); apply((s) => resolveBloodline(s, c as 0 | 1 | 2)); }} style={{ minHeight: 44, justifyContent: "center", paddingVertical: 8, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(168,52,52,0.4)", backgroundColor: "rgba(168,52,52,0.06)", opacity: dis ? 0.4 : 1 }}>
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: C.blood, letterSpacing: 0.5 }}>{t("bl." + sc + ".c" + c)}</Text>
                   </Pressable>
                 );
@@ -638,7 +674,7 @@ export default function Dashboard() {
                 const need = SAGA_COST[sc]?.[c] || 0;
                 const dis = need > 0 && p.money < need;
                 return (
-                  <Pressable key={c} disabled={dis} onPress={() => { hap("tap"); apply((s) => resolveSaga(s, c as 0 | 1 | 2)); }} style={{ paddingVertical: 8, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.4)", backgroundColor: "rgba(201,168,76,0.07)", opacity: dis ? 0.4 : 1 }}>
+                  <Pressable key={c} disabled={dis} accessibilityRole="button" accessibilityLabel={t("saga." + sc + ".c" + c)} accessibilityState={{ disabled: dis }} onPress={() => { hap("selection"); playEffect(panelSecimEfekti("destan")); apply((s) => resolveSaga(s, c as 0 | 1 | 2)); }} style={{ minHeight: 44, justifyContent: "center", paddingVertical: 8, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.4)", backgroundColor: "rgba(201,168,76,0.07)", opacity: dis ? 0.4 : 1 }}>
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold, letterSpacing: 0.5 }}>{t("saga." + sc + ".c" + c)}</Text>
                   </Pressable>
                 );
@@ -663,7 +699,7 @@ export default function Dashboard() {
               {([0, 1] as const).map((c) => {
                 const dis = c === 0 && NEED[d.id] != null && p.money < NEED[d.id];
                 return (
-                <Pressable key={c} disabled={dis} onPress={() => { hap(c === 0 ? "success" : "tap"); if (c === 0) playChime(); apply((s) => resolveDivan(s, c)); }} style={{ flex: 1, paddingVertical: 7, paddingHorizontal: 8, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.5)", backgroundColor: "rgba(201,168,76,0.12)", opacity: dis ? 0.4 : 1 }}>
+                <Pressable key={c} disabled={dis} accessibilityRole="button" accessibilityLabel={t("divan." + d.id + ".c" + c)} accessibilityState={{ disabled: dis }} onPress={() => { hap("selection"); playEffect(panelSecimEfekti("divan")); apply((s) => resolveDivan(s, c)); }} style={{ minHeight: 44, justifyContent: "center", flex: 1, paddingVertical: 7, paddingHorizontal: 8, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.5)", backgroundColor: "rgba(201,168,76,0.12)", opacity: dis ? 0.4 : 1 }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold, letterSpacing: 0.5, textAlign: "center" }}>{t("divan." + d.id + ".c" + c)}</Text>
                 </Pressable>
                 );

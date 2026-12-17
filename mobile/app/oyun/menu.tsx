@@ -24,7 +24,10 @@ export default function Menu() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { state, resetGame } = useGame();
+  const { state, resetGame, apply } = useGame();
+  // 13 yaşında açılan kartlar bir kerelik "yeni" rozeti taşır; kart ziyaret edilince düşer.
+  const yeniKart = state?.yeni_kart || [];
+  const goKart = (d: MenuDest) => { if (yeniKart.includes(d.key)) apply((s) => { const k = (s.yeni_kart || []).filter((x) => x !== d.key); const n = { ...s }; if (k.length) n.yeni_kart = k; else delete n.yeni_kart; return n; }); router.push(d.to as any); };
   const { t, lang, rtl } = useI18n();
   const reduced = useSadeMod();
   const narrow = width < 360;
@@ -74,7 +77,7 @@ export default function Menu() {
                     {items.map((d, i) => {
                       const wide = items.length % 2 === 1 && i === items.length - 1; // tek kalan kart tam genişlik
                       return <VenueTile key={d.key} title={label(d)} sub={t("menu.alt." + d.key)} source={d.scene!(state)} r={rozet(d.key, state)}
-                        width={wide ? "100%" : tileW} height={wide ? Math.round(tileH * 0.86) : tileH} rtl={rtl} reduced={reduced} emblem={d.emblem} onPress={() => go(d.to)} />;
+                        width={wide ? "100%" : tileW} height={wide ? Math.round(tileH * 0.86) : tileH} rtl={rtl} reduced={reduced} emblem={d.emblem} yeni={yeniKart.includes(d.key) ? t("menu.yeni") : undefined} onPress={() => goKart(d)} />;
                     })}
                   </View>}
             </Animated.View>;

@@ -12,6 +12,7 @@ import { GameIcon } from "../../lib/icons";
 import { isReduceMotion } from "../../lib/perf";
 import { hap } from "../../lib/haptics";
 import { onemliMi } from "../../lib/game";
+import { kokSatiri } from "../../lib/kok-ui";
 
 // Büyük an tipleri → ikon (kroniğin gözle taranabilir kilometre taşları).
 const BIG_ICON: Record<string, string> = { taht: "crown", kan_davası: "crossed-swords", nesil_devri: "banner", "savaş_zafer": "trophy", "mülk_yangın": "flame", evlilik: "ring", "doğum": "baby", "ölüm": "tombstone" };
@@ -99,6 +100,7 @@ export default function Tarih() {
                 <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: e.landmark ? C.goldDim : C.parchmentMuted }}>{t("cal.month." + cal.month_no).toUpperCase()} {cal.year}{e.landmark ? "  ⚜" : ""}</Text>
               </View>
               <Text style={{ fontFamily: F.serif, fontSize: e.landmark ? 13.5 : 13, color: e.landmark ? C.parchment : C.parchmentDim, marginTop: 2 }}>{renderEvt(e.k, e.text, e.p, lang, t, state.player.gender === "kadın")}</Text>
+              {e.kok != null ? (() => { const k = kokSatiri(state, e, t); return k ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13, color: C.goldDim, marginTop: 3 }}>{k}</Text> : null; })() : null}
             </View>
           );
         }}

@@ -18,7 +18,6 @@ export const rows: Record<string, string[]> = {
   "sira.niyet": ["Bu yılın niyetini seç", "Choose this year's intent", "Elige el propósito de este año", "Escolhe o propósito deste ano", "اختر نيّة هذا العام", "Выберите намерение на этот год"],
   "sira.sinav": ["Ustalık sınavına hazırsın", "You are ready for the mastery exam", "Estás listo para el examen de maestría", "Estás pronto para o exame de mestria", "أنت مستعد لامتحان الإتقان", "Можно сдавать экзамен на мастерство"],
   "sira.is": ["Kesen inceliyor: bir iş tut", "Your purse is thin: find work", "Tu bolsa adelgaza: busca trabajo", "A tua bolsa está a esvaziar: arranja trabalho", "كيسك يخفّ: ابحث عن عمل", "Кошелёк тощает: найдите работу"],
-  "sira.mektep": ["Mektebe uğra, derse otur", "Visit the school and attend a lesson", "Pasa por la escuela y asiste a clase", "Passa pela escola e assiste a uma aula", "زُر المكتب واحضر درسًا", "Зайдите в школу на урок"],
   // Yıl karnesi
   "yr.fark": ["Geçen yıla göre", "Compared to last year", "Respecto al año pasado", "Em relação ao ano passado", "مقارنة بالعام الماضي", "По сравнению с прошлым годом"],
   "yr.gelecek": ["Gelecek yıl", "The year ahead", "El año que viene", "O ano que vem", "العام المقبل", "Впереди"],

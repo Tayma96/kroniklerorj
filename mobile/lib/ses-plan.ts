@@ -82,3 +82,6 @@ export function sahneSecimEfekti(secim: { id: string; etki: Record<string, numbe
   if (secim.id.startsWith('mek.') || secim.id === 'hus' || secim.id.startsWith('kan.') || secim.id.startsWith('kir.')) return net > 0 ? 'basari' : net < 0 ? 'basarisiz' : 'kalem';
   return null;
 }
+// Ana ekran panellerindeki seçimler (mikro an, kan defteri, Kül Yemini destanı, divan arzuhali): kısa, tek efekt; tutarlı his.
+export type PanelSecim = 'micro' | 'kan' | 'destan' | 'divan';
+export function panelSecimEfekti(tur: PanelSecim): EfektId { return tur === 'micro' ? 'kalem' : tur === 'kan' ? 'tehlike' : 'muhur'; }

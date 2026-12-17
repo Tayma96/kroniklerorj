@@ -90,10 +90,10 @@ export function GroupHead({ title, rtl }: { title: string; rtl: boolean }) {
 
 // Mekân kartı: kendi sahnesi tüm kartı kaplar; alt kenarda ad, kısa açıklama ve ok (mockup: Pazar, Mahalle...).
 // `emblem`: kare arma gibi kırpılmaması gereken resim — koyu zeminde madalyon olarak durur.
-export function VenueTile({ title, sub, source, r, width, height, rtl, reduced, onPress, emblem = false }: { title: string; sub: string; source: ImageSourcePropType; r: Rozet; width: number | `${number}%`; height: number; rtl: boolean; reduced: boolean; onPress: () => void; emblem?: boolean }) {
+export function VenueTile({ title, sub, source, r, width, height, rtl, reduced, onPress, emblem = false, yeni }: { title: string; sub: string; source: ImageSourcePropType; r: Rozet; width: number | `${number}%`; height: number; rtl: boolean; reduced: boolean; onPress: () => void; emblem?: boolean; yeni?: string }) {
   const compact = typeof width === "number"; // yarım kart: madalyon üstte ortada, yazı altta tam genişlik
   const medal = compact ? Math.min(60, height - 70) : Math.min(84, height - 20);
-  const label = r.n > 0 ? `${title} (${r.n})` : title;
+  const label = (r.n > 0 ? `${title} (${r.n})` : title) + (yeni ? `, ${yeni}` : "");
   return <MenuPress label={label} hint={sub} onPress={onPress} reduced={reduced} style={{ width, height, borderRadius: 6, borderWidth: 1, borderColor: r.urgent && r.n > 0 ? "#B8463A" : MK.frame, backgroundColor: MK.panel, overflow: "hidden" }}>
     {emblem ? <>
       <LinearGradient pointerEvents="none" start={{ x: rtl ? 1 : 0, y: 0 }} end={{ x: rtl ? 0 : 1, y: 1 }} colors={["#33261A", "#1E160D", "#120D07"]} style={StyleSheet.absoluteFill} />
@@ -105,6 +105,7 @@ export function VenueTile({ title, sub, source, r, width, height, rtl, reduced, 
     </>}
     <View pointerEvents="none" style={{ position: "absolute", top: 2, left: 2, right: 2, bottom: 2, borderRadius: 4, borderWidth: 1, borderColor: "rgba(226,182,90,0.22)" }} />
     <View pointerEvents="none" style={[{ position: "absolute", top: 7 }, rtl ? { left: 7 } : { right: 7 }]}><RozetDot r={r} reduced={reduced} /></View>
+    {yeni ? <View pointerEvents="none" style={[{ position: "absolute", top: 8, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 3, backgroundColor: MK.gold }, rtl ? { right: 8 } : { left: 8 }]}><Text style={{ fontFamily: F.display, fontSize: 10.5, letterSpacing: 1, color: C.inkOnGold }}>{yeni}</Text></View> : null}
     <View pointerEvents="none" style={{ position: "absolute", left: 10, right: 8, bottom: 7, flexDirection: rtl ? "row-reverse" : "row", alignItems: "flex-end", gap: 4 }}>
       <View style={[{ flex: 1, minWidth: 0, alignItems: rtl ? "flex-end" : "flex-start" }, emblem && !compact ? (rtl ? { paddingLeft: medal + 20 } : { paddingRight: medal + 30 }) : null]}>
         <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 18, lineHeight: 20, color: "#FBF0D9", textShadowColor: "rgba(0,0,0,0.9)", textShadowRadius: 6, textAlign: rtl ? "right" : "left" }}>{title}</Text>
