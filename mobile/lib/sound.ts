@@ -106,14 +106,19 @@ function cue(plan: OrtamPlan, ms = 6500) { if (!mixer.snapshot().active) return;
 export function startMusic() { mixer.setPreferences(prefs); applyPlan(); }
 export function stopMusic() { mixer.setPreferences({ ...prefs, music: false }); }
 // Sık çalan seslerin varyantları: aynı ses makineli tüfek gibi tekrarlanmasın; bir öncekini tekrar etmeyen rastgele seçim.
-const VARYANT: Partial<Record<EfektId, EfektId[]>> = { ui_dokun: ['ui_dokun', 'ui_dokun_2'], ui_ilerle: ['ui_ilerle', 'ui_ilerle_2', 'ui_ilerle_3'] };
+const VARYANT: Partial<Record<EfektId, EfektId[]>> = {
+  ui_dokun: ['ui_dokun', 'ui_dokun_2'], ui_ilerle: ['ui_ilerle', 'ui_ilerle_2', 'ui_ilerle_3'],
+  basari: ['basari', 'basari_2'], basarisiz: ['basarisiz', 'basarisiz_2'], zar_canak: ['zar_canak', 'zar_canak_2'], tas_koy: ['tas_koy', 'tas_koy_2'],
+};
 const sonVaryant: Partial<Record<EfektId, EfektId>> = {};
 function varyant(id: EfektId): EfektId {
   const v = VARYANT[id]; if (!v) return id;
   const aday = v.filter((x) => x !== sonVaryant[id]); const sec = aday[Math.floor(Math.random() * aday.length)] ?? id;
   sonVaryant[id] = sec; return sec;
 }
-export function playEffect(id: EfektId) { const v = varyant(id); mixer.effect('effect:' + v, EFEKT_SURE[v], !v.startsWith('ui_')); }
+// Sık tetiklenen masa sesleri (zar, taş) arayüz sesleri gibi müziği kısmaz.
+const KISIK = new Set<string>(['zar_canak', 'zar_canak_2', 'tas_koy', 'tas_koy_2', 'tas_al']);
+export function playEffect(id: EfektId) { const v = varyant(id); mixer.effect('effect:' + v, EFEKT_SURE[v], !v.startsWith('ui_') && !KISIK.has(v)); }
 // Sinematik anlatıcısı: müzik ya da efekt açıksa çalar, konuşurken müziği kısar.
 export function playNarration(id: string) { const a = ANLATIM[id]; if (a) mixer.effect('narration:' + id, a.ms, true, 'narration'); }
 export function stopNarration(id: string) { mixer.stop('narration:' + id); }

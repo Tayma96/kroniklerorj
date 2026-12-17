@@ -11,6 +11,7 @@ import { applyParams } from "../i18n";
 import { C, F } from "../theme";
 import { GameIcon } from "../icons";
 import { hap } from "../haptics";
+import { useMasaOyunSesi } from "../ses-masa";
 import { DesignPressable as Pressable } from "../design-pressable";
 import { AltinDugme, BASMA_OLCEK, Bant, Cerceve, CizgiDugme, ONL, belir, giris, hiza, yon } from "./ui";
 import { AltPanel, Baslik2, BosKart, Rozet, Yukleniyor } from "./yasam-ui";
@@ -343,6 +344,7 @@ function Bitis({ o, ben, rtl, t }: { o: OyunGorunumu; ben: string | null; rtl: b
  */
 export function MasaOyunPaneli({ m, ben, oturuyor, acik, mesgul, rtl, t }: { m: Masa; ben: string | null; oturuyor: boolean; acik: boolean; mesgul: boolean; rtl: boolean; t: Ceviri }) {
   const o = m.durum.oyun;
+  useMasaOyunSesi(o, ben);
   const bekle = m.durum.oyunBekle;
   const { oyun: niyet } = useLocalSearchParams<{ oyun?: string }>();
   const [secici, setSecici] = useState(false);

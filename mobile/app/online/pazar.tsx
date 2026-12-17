@@ -11,6 +11,7 @@ import { C, F } from "../../lib/theme";
 import { GameIcon } from "../../lib/icons";
 import { DesignPressable as Pressable } from "../../lib/design-pressable";
 import { hap } from "../../lib/haptics";
+import { playCoin } from "../../lib/sound";
 import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi, useOnline } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
@@ -105,7 +106,7 @@ function PazarEkran() {
     setBekliyor(true); setHata(null);
     const r = await ist.islem(esya ? { ilan: secili.id, adet: 1, kalite: esya.kademe as Kademe4, esya: esya.id, istekNo: istekNoUret() } : { ilan: secili.id, adet, istekNo: istekNoUret() });
     setBekliyor(false);
-    if (r.ok) { hap("success"); setSecili(null); setSonuc(r.deger.islem); void sonra(); }
+    if (r.ok) { hap("success"); playCoin(); setSecili(null); setSonuc(r.deger.islem); void sonra(); }
     // istek_tekrar: işlem daha önce yapılmış; hata değil, tahta sunucudan tazelenir.
     else if (istekTekrarMi(r.hata)) { setSecili(null); void sonra(); }
     else { hap("error"); setHata(t(ekHataAnahtari(r.hata))); }

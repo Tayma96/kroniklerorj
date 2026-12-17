@@ -9,6 +9,7 @@ import { useI18n, applyParams, yuzdeL } from "../i18n";
 import { C, F } from "../theme";
 import { GameIcon } from "../icons";
 import { hap } from "../haptics";
+import { playEffect } from "../sound";
 import { DesignPressable as Pressable } from "../design-pressable";
 import type { Lang } from "../locale-data";
 import { useOnline } from "./durum";
@@ -102,7 +103,7 @@ function useYazma(oturum: number) {
     });
     if (!r || bas !== oturumRef.current) return null;
     if (r.ok || istekTekrarMi(r.hata)) {
-      if (r.ok) hap("success");
+      if (r.ok) { hap("success"); playEffect("zanaat"); }
       setHata(null);
       setBilgi(r.ok ? basari(r.deger) : t("onl.h.istekTekrar"));
       return r.ok ? r.deger : null;

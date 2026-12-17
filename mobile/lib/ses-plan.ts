@@ -4,8 +4,21 @@ export function hayatEvre(age: number): MuzikId { return age < 13 ? 'cocukluk' :
 export type OrtamPlan = { music: MuzikId | null; ambiance: OrtamId | null }; // music null: sessiz (ör. kendi müziğini taşıyan giriş sinematiği)
 export type SesBaglam = { path: string; age: number; dead?: boolean; season: string; profession?: string; propertyTypes?: readonly string[] };
 const SEZON: Record<string, OrtamId> = { 'İlkbahar': 'bahar_kus', 'Yaz': 'yaz_cayir', 'Sonbahar': 'guz_ruzgar', 'Kış': 'kis_ruzgar' };
+// Çevrimiçi ekranlar: eskiden hepsi ana tema + ocak çalıyordu; artık mekâna göre (han, çarşı, atölye, yol, kronik).
+export function cevrimiciSes(path: string): OrtamPlan {
+  const p = path.split('/').filter(Boolean); const s = p[1] || '';
+  if (s === 'han' || s === 'debdebe') return { music: 'senlik', ambiance: 'han' };
+  if (s === 'pazar' || s === 'carsi' || s === 'siparisler' || s === 'ismarlama') return { music: 'carsi', ambiance: 'carsi' };
+  if (s === 'meslek' || s === 'isletme' || s === 'lonca' || s === 'hizmet' || s === 'beceri-agaci') return { music: 'ustalik', ambiance: 'ors' };
+  if (s === 'kervan' || s === 'goc') return { music: 'yolculuk', ambiance: 'kervan' };
+  if (['kronik', 'hanedan', 'defter', 'varis', 'levha', 'kunye'].includes(s)) return { music: 'miras', ambiance: 'ocak' };
+  if (s === 'siyaset') return { music: 'divan', ambiance: 'avlu' };
+  if (s === 'mulk' || s === 'yasam' || s === 'mahalle' || s === 'sokak' || s === 'yerlesim') return { music: 'gunluk', ambiance: 'avlu' };
+  return { music: 'ana_tema', ambiance: 'ocak' };
+}
 export function ekranSes(b: SesBaglam): OrtamPlan {
   const screen = b.path.split('/').filter(Boolean).pop() || '';
+  if (b.path.startsWith('/online')) return cevrimiciSes(b.path);
   if (!b.path.startsWith('/oyun')) return { music: b.path.includes('yeni-oyun') ? 'cocukluk' : 'ana_tema', ambiance: 'ocak' };
   if (b.dead) return { music: 'cenaze', ambiance: 'ocak' };
   if (screen === 'savas') return { music: 'gerilim', ambiance: 'bozkir' };
@@ -34,10 +47,38 @@ export function sahneSes(theme: SahneTema, festival = false): OrtamPlan {
 }
 
 // Tek durum değişiminde en çok bir anlatı efekti; günlüğün çevrilmiş cümlesi okunmaz.
+// Önem sırası: büyük kişisel anlar (şehit, gazi, icazet, peştamal, vakıf, unvan, hüküm) önce, sonra sınav sonucu, sonra eski çipler.
+const AN_EFEKT: readonly [RegExp, EfektId][] = [
+  [/^f6\.savas\.olum/, 'sehit'], [/^f6\.savas\.gazi/, 'gazi'],
+  [/^mek\.icazet\.aldi/, 'icazet'], [/^(evj\.(cirak\.)?pestamal|ms\.sinav\.gecti)/, 'pestamal'],
+  [/^isl\.vakfedildi/, 'vakif'], [/^huner\.(unvan|log\.unvan)/, 'unvan'],
+  [/^divan\./, 'muhur'], [/^ms\.kapi\.secti/, 'muhur'], [/^f6\.hus\.baris/, 'basari'],
+  [/^(mek\.sinav\.(gecti|ustun)|court\.ev\.sinavWin|isl\.zar\.buyukKazan)/, 'basari'],
+  [/^(mek\.(icazet|sinav)\.kaldi|ms\.sinav\.kaldi|evj\.sinav\.kaldi|court\.ev\.sinavLose|isl\.zar\.buyuk(Kayip|Kavga|Borc))/, 'basarisiz'],
+  [/^isl\.kararGeldi/, 'defter'], [/^teh\.ah\./, 'tehlike'],
+];
 export function olayEfekti(events: readonly { k?: string }[]): EfektId | null {
+  for (const [re, id] of AN_EFEKT) if (events.some(e => re.test(e.k || ''))) return id;
   if (events.some(e => e.k?.startsWith('hatir.kin.'))) return 'cip_kin';
   if (events.some(e => e.k?.startsWith('hatir.minnet.'))) return 'cip_minnet';
   if (events.some(e => /^yanki\.(comert|durust|cesur|temkin|hirs|hile|ata|kapi)\./.test(e.k || ''))) return 'cip_yanki';
   if (events.some(e => e.k === 'evj.buyHaggle' || e.k === 'evj.sellHaggle')) return 'akce_tek';
+  return null;
+}
+
+// Ay sahnesi kartları (F3–F6): kart açılınca tek ipucu, seçimde sonuç. Motor kaydına dokunmaz; yalnız okur.
+export type SahneOzet = { id: string; done: boolean; danis?: unknown; kan?: unknown; mek?: { id?: string }; hus?: unknown; secim?: { id: string; etki: Record<string, number> } };
+export function sahneAcilisEfekti(m: SahneOzet): EfektId | null {
+  if (m.done) return null;
+  if (m.kan) return 'tehlike';
+  if (m.mek?.id === 'usta') return 'kapi';
+  if (m.danis) return 'fisilti';
+  return null;
+}
+// Seçimin gerçekleşen etkisi: zar başarılı/başarısız ayrımı motor kaydından değil, oyuncuya olan net sonuçtan okunur.
+export function sahneSecimEfekti(secim: { id: string; etki: Record<string, number> }): EfektId | null {
+  const e = secim.etki, net = (e.reputation || 0) + (e.honor || 0) + (e.fame || 0) + Math.sign(e.money || 0) * 2 + (e.health || 0) + (e.stat_points || 0) * 3;
+  if (secim.id === 'mek.usta') return 'muhur';
+  if (secim.id.startsWith('mek.') || secim.id === 'hus' || secim.id.startsWith('kan.') || secim.id.startsWith('kir.')) return net > 0 ? 'basari' : net < 0 ? 'basarisiz' : 'kalem';
   return null;
 }
