@@ -7,7 +7,7 @@ import type { Env } from "../src/tipler.ts";
 import { yonetimCagir } from "../src/ic.ts";
 import { kumeAnahtarlari, kumeKesisir } from "../src/siyaset/makam.ts";
 import { PANEL_PARCALARI } from "../src/yonetim/panel.ts";
-import { TELAFI_GUNLUK_AKCE } from "../src/yonetim/y2.ts";
+import { TELAFI_GUNLUK_ADET, TELAFI_GUNLUK_AKCE, TELAFI_ISLEM_ADET } from "../src/yonetim/y2.ts";
 import { googleYuku, ISTEMCI, jwtImzala, rsaAnahtari, sahteAdAlani, sahteJwks, type TestAnahtari } from "./yardimci.ts";
 
 const KURUCU = "berkay@ornek.com";
@@ -580,6 +580,36 @@ test("Y3 telafi: kurucuya tavan yok; moderatörün kişisel günlük tavanı ve 
       govde: { hedef: mehmet.hesap, tur: "esya", mal: "nal", adet: 1, gerekce: "Eksik eşya telafisi", istekNo: no() },
     });
     assert.equal(esya.durum, 200, "eşya telafisi akçe tavanına sayılmaz");
+  } finally {
+    globalThis.fetch = eskiFetch;
+  }
+});
+
+test("Güvenlik O2: moderatörün mal telafisi günlük adet tavanına bağlı (geri alma dahil); kurucuya tavan yok", async () => {
+  try {
+    const { cagir, oyuncu, yonetici } = await kur();
+    await oyuncu(KURUCU_SUB, "Ayşe");
+    const mehmet = await oyuncu("220000000000000000002", "Mehmet", "develi");
+    const yb = (await yonetici(KURUCU_SUB, KURUCU)).govde.oturum as string;
+    const mal = (adet: number, yon = "ver") => ({ hedef: mehmet.hesap, tur: "esya", mal: "nal", yon, adet, gerekce: "Eksik eşya telafisi", istekNo: no() });
+    await cagir("POST", "/yonetim/rol", { oturum: yb, govde: { eposta: MOD, rol: "moderator", yetkiler: ["telafi", "telafiGeri", "telafiler"], telafiTavan: 15_000, gerekce: "telafi moderatörü atandı", istekNo: no() } });
+    const mb = (await yonetici("440000000000000000004", MOD)).govde.oturum as string;
+    let kalan = TELAFI_GUNLUK_ADET;
+    while (kalan > 0) {
+      const n = Math.min(TELAFI_ISLEM_ADET, kalan);
+      const r = await cagir("POST", "/yonetim/telafi", { oturum: mb, govde: mal(n) });
+      assert.equal(r.durum, 200, JSON.stringify(r.govde));
+      kalan -= n;
+    }
+    const asim = await cagir("POST", "/yonetim/telafi", { oturum: mb, govde: mal(1) });
+    assert.deepEqual([asim.durum, asim.govde], [429, { hata: "telafi_gunluk_siniri" }]);
+    // Geri alma da aynı paydan düşer (sınırsız ver-geri al döngüsü yok).
+    const liste = await cagir("GET", "/yonetim/telafiler", { oturum: yb });
+    const ilk = liste.govde.telafiler.at(-1) as { no: number };
+    const geri = await cagir("POST", "/yonetim/telafi-geri", { oturum: mb, govde: { no: ilk.no, gerekce: "Yanlış verildi geri", istekNo: no() } });
+    assert.deepEqual([geri.durum, geri.govde.hata], [429, "telafi_gunluk_siniri"]);
+    // Kurucu: aynı gün çok daha fazla mal.
+    for (let i = 0; i < 4; i++) assert.equal((await cagir("POST", "/yonetim/telafi", { oturum: yb, govde: mal(TELAFI_ISLEM_ADET) })).durum, 200);
   } finally {
     globalThis.fetch = eskiFetch;
   }

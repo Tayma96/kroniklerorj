@@ -4,7 +4,7 @@
 //
 // Kurucu hiçbir şeyle sınırlanmaz (Berkay kuralı): tutar teknik sınıra kadar, günlük tavan yok, kendi hesabı ve kendi
 // hane kümesi dahil herkese verir/alır. Moderatör: işlem başına TELAFI_ISLEM_*, kişisel günlük tavan (kurucu belirler;
-// verme + alma mutlak toplamı) ve kendine-fayda yasağı (kendi hesabı ya da hane kümesi hedef olamaz).
+// verme + alma mutlak toplamı; mal için ayrıca günlük TELAFI_GUNLUK_ADET) ve kendine-fayda yasağı (kendi hesabı ya da hane kümesi hedef olamaz).
 // Alma (yon: "al") cüzdanı sıfırın altına indirmez, adlı eşyayı düşürmez; gerçekte alınan `uygulanan` kayda girer.
 // Geri alma (telafiGeri): kaydın uygulanan miktarı ters yönde uygulanır; bir kayıt bir kez geri alınır.
 
@@ -30,6 +30,12 @@ export const TELAFI_GUNLUK_AKCE = MOD_TELAFI_TAVAN_EN_COK;
 export const TELAFI_ISLEM_AKCE = 10_000;
 export const TELAFI_ISLEM_ADET = 50;
 const GUNLUK = "telafiGunluk:"; // + yönetici sub → {gun, n: verme + alma mutlak akçe toplamı}
+/**
+ * [PARAMETRE] Güvenlik O2: moderatörün günlük mal telafisi tavanı (verme + alma + geri alma mutlak adet toplamı, bütün
+ * mallar). Akçe payı gibi işlemden önce ayrılır; kurucuya uygulanmaz.
+ */
+export const TELAFI_GUNLUK_ADET = 100;
+const GUNLUK_ADET = "telafiGunlukAdet:"; // + yönetici sub → {gun, n: mutlak mal adedi toplamı}
 
 /** Saf: tutar bugünkü toplama eklenebiliyorsa yeni sayaç; değilse undefined. */
 export function telafiGunlukEkle(onceki: GunlukSayac | undefined, simdi: number, tutar: number, tavan = TELAFI_GUNLUK_AKCE): GunlukSayac | undefined {
@@ -142,10 +148,13 @@ async function telafiIsle(o: Oturum, islem: "telafi" | "telafiGeri", no: string,
   };
   // Moderatörün günlük akçe payı ve geri alma kilidi, dış çağrıdan (await) ÖNCE ayrılır ki eşzamanlı istekler tavanı
   // aşamasın / bir kaydı iki kez geri almasın; uygulama başarısızsa bırakılır.
-  const gunlukAnahtar = GUNLUK + o.y.sub;
-  const pay = !kurucu && t.tutar !== undefined ? t.tutar : 0;
+  // Mal (O2) ayrı sayaçla aynı kurala uyar: kurucu sınırsız, moderatör günde TELAFI_GUNLUK_ADET.
+  const akceMi = t.tutar !== undefined;
+  const gunlukAnahtar = (akceMi ? GUNLUK : GUNLUK_ADET) + o.y.sub;
+  const pay = kurucu ? 0 : akceMi ? t.tutar! : t.adet ?? 0;
   if (pay > 0) {
-    const yeni = telafiGunlukEkle(await o.b.depo.al<GunlukSayac>(gunlukAnahtar), o.b.simdi, pay, Math.min(o.modTavan ?? 0, TELAFI_GUNLUK_AKCE));
+    const tavan = akceMi ? Math.min(o.modTavan ?? 0, TELAFI_GUNLUK_AKCE) : TELAFI_GUNLUK_ADET;
+    const yeni = telafiGunlukEkle(await o.b.depo.al<GunlukSayac>(gunlukAnahtar), o.b.simdi, pay, tavan);
     if (!yeni) return reddet(o, islem, "telafi_gunluk_siniri", ek);
     await o.b.depo.koy({ [gunlukAnahtar]: yeni });
   }
