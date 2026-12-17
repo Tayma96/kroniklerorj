@@ -2,7 +2,8 @@
 // Onay HesapDO'da tutulur (profil dünya kaydına girmez): kabul edilen koşul sürümü ve doğum yılı. Yaş, beyan edilen
 // yıldan "en küçük olası yaş" olarak hesaplanır (doğum günü bilinmez; çocuk güvenliği için temkinli taraf).
 //   - EN_AZ_YAS altı çevrimiçine giremez (profil kurulamaz).
-//   - SES_EN_AZ_YAS altı sesli sohbete (masa sesi) katılamaz; sunucu `hanSes` uçlarında doğrular.
+//   - Sesli sohbet (masa sesi) için yaş eşiği wrangler değişkeni `SES_ASGARI_YAS` (varsayılan SES_ASGARI_YAS_VARSAYILAN).
+//     Yaş beyanı olmayan hesapta ses KAPALIDIR (`ses_beyan`); eşik altı `ses_yas`. Sunucu `hanSes` uçlarında doğrular.
 //   - KOSULLAR_SURUMU artınca eski onay geçersizdir; istemci yeniden onay ister (`POST /v1/onay`).
 
 import { basarili, hata, type Sonuc } from "../tipler.ts";
@@ -11,8 +12,10 @@ import { basarili, hata, type Sonuc } from "../tipler.ts";
 export const KOSULLAR_SURUMU = 1;
 /** [PARAMETRE] Çevrimiçi mod için en az yaş. */
 export const EN_AZ_YAS = 13;
-/** [PARAMETRE] Sesli sohbet için en az yaş. */
-export const SES_EN_AZ_YAS = 18;
+/** [PARAMETRE] Sesli sohbet için en az yaşın varsayılanı (Berkay, 17 Aralık: 13 ve üstü serbest). */
+export const SES_ASGARI_YAS_VARSAYILAN = 13;
+/** [PARAMETRE] `SES_ASGARI_YAS` için kabul edilen aralık (dışı varsayılana düşer; çevrimiçi en az yaşın altına inemez). */
+export const SES_ASGARI_YAS_EN_COK = 99;
 /** [PARAMETRE] Kabul edilen en eski doğum yılı. */
 export const EN_ESKI_DOGUM_YILI = 1900;
 
@@ -59,12 +62,24 @@ export function onayGecerli(k: OnayKaydi | undefined): boolean {
   return k?.s === KOSULLAR_SURUMU;
 }
 
-/** Ses kapısı: kayıt varsa yaşa bakılır; kayıt yoksa yalnız onay zorunlu değilse (eski hesap, geçiş dönemi) açıktır. */
-export function sesAcik(k: OnayKaydi | undefined, simdi: number, zorunlu: boolean): boolean {
-  return k ? enKucukYas(k.y, simdi) >= SES_EN_AZ_YAS : !zorunlu;
+/** `SES_ASGARI_YAS` wrangler değişkeni → eşik. Boş/biçimsiz/aralık dışı → varsayılan. */
+export function sesAsgariYas(ham: string | undefined): number {
+  const n = Number((ham ?? "").trim());
+  if (!(ham ?? "").trim() || !Number.isInteger(n) || n < EN_AZ_YAS || n > SES_ASGARI_YAS_EN_COK) return SES_ASGARI_YAS_VARSAYILAN;
+  return n;
 }
 
-/** İstemciye dönen onay durumu (profil ve giriş yanıtlarında). Doğum yılı istemciye geri gönderilmez. */
-export function onayDurumu(k: OnayKaydi | undefined, simdi: number, zorunlu: boolean) {
-  return { surum: KOSULLAR_SURUMU, gecerli: onayGecerli(k), yasBeyani: k !== undefined, sesAcik: sesAcik(k, simdi, zorunlu) };
+/** Ses kapısı: yaş beyanı yoksa `ses_beyan`, eşik altıysa `ses_yas`, değilse açık (undefined). */
+export function sesEngeli(k: OnayKaydi | undefined, simdi: number, asgari: number): "ses_beyan" | "ses_yas" | undefined {
+  if (!k) return "ses_beyan";
+  return enKucukYas(k.y, simdi) >= asgari ? undefined : "ses_yas";
+}
+
+export function sesAcik(k: OnayKaydi | undefined, simdi: number, asgari: number): boolean {
+  return sesEngeli(k, simdi, asgari) === undefined;
+}
+
+/** İstemciye dönen onay durumu (profil ve onay yanıtlarında). Doğum yılı istemciye geri gönderilmez; eşik döner. */
+export function onayDurumu(k: OnayKaydi | undefined, simdi: number, asgari: number) {
+  return { surum: KOSULLAR_SURUMU, gecerli: onayGecerli(k), yasBeyani: k !== undefined, sesAcik: sesAcik(k, simdi, asgari), sesYas: asgari };
 }

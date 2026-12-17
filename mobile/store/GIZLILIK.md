@@ -14,7 +14,7 @@ Hesap gerekmez. Kayıtlar ve ayarlar cihazınızın uygulama deposundadır; uygu
 - **Hesap kimliği:** Google ile girişte Google'ın verdiği hesap kimliği (sayısal "sub"). Oyunculara gösterilmez. Google hesabınızın e-postası oyuncu hesapları için saklanmaz (yalnız yönetici girişinde, yetki denetimi için kullanılır).
 - **Oyuncu adı ve oyuncu numarası:** Seçtiğiniz takma ad ve size verilen 8 haneli numara öteki oyunculara görünür.
 - **Oyun durumu:** Karakter, mülk, envanter, akçe, meslek, siyaset ve topluluk kayıtları. Oyunun kendisidir; hesap silinene dek tutulur.
-- **Yaş beyanı ve onay:** Doğum yılınız ve kabul ettiğiniz koşul sürümü. 13 yaş altının çevrimiçi moda girmesini ve 18 yaş altının sesli sohbete katılmasını engellemek için kullanılır. Doğum yılı oyunculara gösterilmez.
+- **Yaş beyanı ve onay:** Doğum yılınız ve kabul ettiğiniz koşul sürümü. 13 yaş altının çevrimiçi moda girmesini engellemek ve sesli sohbeti yalnız yaşını beyan etmiş, yaş sınırını aşan oyunculara açmak için kullanılır. Doğum yılı oyunculara gösterilmez.
 - **Han sohbeti:** Masa sohbeti küfür süzgecinden geçer ve kalıcı olarak saklanmaz. Bir oyuncuyu şikâyet ettiğinizde o oyuncunun o masadaki son en çok 5 iletisi (süzgeçten geçmiş hâliyle) şikâyete kanıt olarak eklenir.
 - **İlan panosu:** Han panosuna yazdığınız ilanlar 7 gün görünür, sonra silinir; dilediğiniz an kendiniz silebilirsiniz.
 - **Şikâyet ve engel:** Şikâyetleriniz ve engellediğiniz oyuncular denetim ve güvenlik için saklanır.
@@ -37,7 +37,7 @@ Verinizi bunların dışında kimseye aktarmayız, satmayız.
 - **Verinizin kopyası:** Çevrimiçi → Karakter → "Verimi indir" ile hesabınıza ait veriyi JSON olarak alabilirsiniz.
 
 ## Çocuklar
-Oyun çocuklara yönelik değildir. 13 yaş altı çevrimiçi moda giremez; 18 yaş altı sesli sohbete katılamaz. 13 yaş altı bir çocuğun hesap açtığını fark edersek hesabı sileriz. Oyuncuları "çocuk güvenliği" nedeniyle şikâyet edebilirsiniz.
+Oyun çocuklara yönelik değildir. 13 yaş altı çevrimiçi moda giremez; sesli sohbet yalnız doğum yılını beyan etmiş ve yaş sınırını (13) aşan oyunculara açıktır. 13 yaş altı bir çocuğun hesap açtığını fark edersek hesabı sileriz. Oyuncuları "çocuk güvenliği" nedeniyle şikâyet edebilirsiniz.
 
 ## İzinler
 `INTERNET` (yalnız çevrimiçi mod), `RECORD_AUDIO` (yalnız sesli sohbeti açtığınızda), `VIBRATE`, ses çalma ve yerel bildirim izinleri. Konum, rehber ve kamera istenmez.
@@ -69,7 +69,7 @@ No account is needed. Saves and settings live in your device's app storage and a
 - **Account ID:** the account identifier ("sub") Google provides when you sign in with Google. Never shown to players. Your Google e-mail is not stored for player accounts (only used for administrator sign-in, to check permissions).
 - **Player name and player number:** the nickname you choose and your 8-digit number are visible to other players.
 - **Game state:** character, property, inventory, coins, trade, politics and community records. This is the game itself and is kept until you delete your account.
-- **Age statement and consent:** your birth year and the version of the terms you accepted. Used to keep under-13s out of online mode and under-18s out of voice chat. Your birth year is never shown to players.
+- **Age statement and consent:** your birth year and the version of the terms you accepted. Used to keep under-13s out of online mode and to open voice chat only to players who stated their age and meet the age limit. Your birth year is never shown to players.
 - **Inn chat:** table chat passes a profanity filter and is not stored permanently. When you report a player, that player's last 5 messages at that table (as filtered) are attached to the report as evidence.
 - **Notice board:** notices you post stay visible for 7 days and are then deleted; you can delete them yourself at any time.
 - **Reports and blocks:** your reports and the players you block are kept for moderation and safety.
@@ -92,7 +92,7 @@ We do not transfer or sell your data to anyone else.
 - **Copy of your data:** Online → Character → "Download my data" gives you your account data as JSON.
 
 ## Children
-The game is not directed at children. Under-13s cannot enter online mode; under-18s cannot join voice chat. If we learn that a child under 13 has created an account, we delete it. You can report players for "child safety".
+The game is not directed at children. Under-13s cannot enter online mode; voice chat is open only to players who stated their birth year and meet the age limit (13). If we learn that a child under 13 has created an account, we delete it. You can report players for "child safety".
 
 ## Permissions
 `INTERNET` (online mode only), `RECORD_AUDIO` (only when you turn voice chat on), `VIBRATE`, audio playback and local notification permissions. Location, contacts and camera are never requested.

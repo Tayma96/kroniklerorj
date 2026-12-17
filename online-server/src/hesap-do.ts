@@ -19,7 +19,7 @@ import { siyasetOku, siyasetYaz, siyasetYoklama } from "./siyaset/hesap-kopru.ts
 import { adiTazele, ARAMA_DAKIKA_SINIRI, benimNumaram, oyuncuAra, oyuncuSayfasi, type KunyeBaglami } from "./kunye/hesap.ts";
 import { kumeIziEsitle, kumeIziKaydet } from "./kume-izi.ts";
 import { anonKimlik, silmeGovdesiCoz, VERI_DOKUM_ARALIK_MS, type SilmeIzi, type SilmeSonucu } from "./hesap/silme.ts";
-import { onayAlaniVar, onayCoz, onayDurumu, sesAcik, type OnayKaydi } from "./hesap/onay.ts";
+import { onayAlaniVar, onayCoz, onayDurumu, sesAsgariYas, sesEngeli, type OnayKaydi } from "./hesap/onay.ts";
 import { isletmeCagir } from "./ic.ts";
 import { emanetCek, emanetOnizle, GOC_IS, gocBaslat, gocOnizle, gocSiyasetKapilari, gocSurdur, type GocBaglami } from "./goc-hesap.ts";
 
@@ -131,8 +131,8 @@ export class HesapDO {
       await this.#numaraHazirla(ileti.hesapId, simdi);
       const uzak = uzaklastirmaBilgisi(yaptirim, simdi);
       const surum = await this.#oturumSurumuOku();
-      const onay = onayDurumu(await this.#depo.al<OnayKaydi>(ONAY), simdi, this.#onayZorunlu());
-      return jsonYanit(basarili({ ...g, ...(uzak ? { uzaklastirma: uzak } : {}), ...(surum > 0 ? { oturumSurumu: surum } : {}), ...(g.profilVar && !onay.gecerli ? { onayGerekli: true } : {}) }));
+      const onay = onayDurumu(await this.#depo.al<OnayKaydi>(ONAY), simdi, this.#sesYas());
+      return jsonYanit(basarili({ ...g, ...(uzak ? { uzaklastirma: uzak } : {}), ...(surum > 0 ? { oturumSurumu: surum } : {}), ...(g.profilVar && !onay.gecerli ? { onayGerekli: true } : {}), sesYas: onay.sesYas }));
     }
     const sonuc = await this.#isle(ileti, simdi);
     // Sezon Defteri: başarılı oyun yazması oynayarak ilerletir (günlük tavan, istekNo izi; yalnız kozmetik ödül).
@@ -230,6 +230,10 @@ export class HesapDO {
     return basarili({ kapatildi: true });
   }
 
+  #sesYas(): number {
+    return sesAsgariYas(this.#env.SES_ASGARI_YAS);
+  }
+
   #onayZorunlu(): boolean {
     return this.#env.ONAY_ZORUNLU === "1";
   }
@@ -243,7 +247,7 @@ export class HesapDO {
     const o = onayCoz(govde, simdi, onceki);
     if (!o.ok) return o;
     if (onceki?.s !== o.deger.s) await this.#depo.koy({ [ONAY]: o.deger });
-    return basarili({ onay: onayDurumu(onceki?.s === o.deger.s ? onceki : o.deger, simdi, this.#onayZorunlu()) });
+    return basarili({ onay: onayDurumu(onceki?.s === o.deger.s ? onceki : o.deger, simdi, this.#sesYas()) });
   }
 
   /** GET /v1/hesap/veri: oyuncunun kendi verisinin dökümü (KVKK/GDPR erişim hakkı). Dakikada bir. */
@@ -403,7 +407,7 @@ export class HesapDO {
       case "profil": {
         const p = await profilGetir(this.#depo);
         if (!p.ok) return p;
-        return basarili({ ...p.deger, onay: onayDurumu(await this.#depo.al<OnayKaydi>(ONAY), simdi, this.#onayZorunlu()) });
+        return basarili({ ...p.deger, onay: onayDurumu(await this.#depo.al<OnayKaydi>(ONAY), simdi, this.#sesYas()) });
       }
       case "onay":
         return this.#onayYaz(ileti.govde, simdi);
@@ -434,7 +438,7 @@ export class HesapDO {
           await this.#numaraHazirla(ileti.hesapId, simdi, true);
           await this.#kumeIzi(ileti.hesapId);
         }
-        return r.ok ? basarili({ ...r.deger, onay: onayDurumu(await this.#depo.al<OnayKaydi>(ONAY), simdi, this.#onayZorunlu()) }) : r;
+        return r.ok ? basarili({ ...r.deger, onay: onayDurumu(await this.#depo.al<OnayKaydi>(ONAY), simdi, this.#sesYas()) }) : r;
       }
       // Künye (src/kunye/hesap.ts): kendi numaran, arama, oyuncu sayfası
       case "numara":
@@ -560,8 +564,11 @@ export class HesapDO {
       case "hanZiyafet":
         return hanZiyafeti(await this.#han(ileti.hesapId, simdi), ileti.govde);
       case "hanSes":
-        // 18 yaş altı (ya da onay zorunluyken yaş beyanı olmayan) sesli sohbete katılamaz; kapatma her zaman serbest.
-        if (ileti.alt !== "kapat" && !sesAcik(await this.#depo.al<OnayKaydi>(ONAY), simdi, this.#onayZorunlu())) return hata("ses_yas");
+        // Yaş beyanı olmayan (ses_beyan) ya da SES_ASGARI_YAS altı (ses_yas) sesli sohbete katılamaz; kapatma serbest.
+        if (ileti.alt !== "kapat") {
+          const engel = sesEngeli(await this.#depo.al<OnayKaydi>(ONAY), simdi, this.#sesYas());
+          if (engel) return hata(engel);
+        }
         return hanSesi(await this.#han(ileti.hesapId, simdi), ileti.masa, ileti.alt, ileti.govde, ileti.han);
       case "hanIkram": {
         const r = await hanIkrami(await this.#han(ileti.hesapId, simdi), ileti.govde);

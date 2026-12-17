@@ -9,10 +9,10 @@ import { useEffect, useState } from "react";
 import { Linking, Modal, Platform, ScrollView, Share, Text, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { DesignPressable as Pressable } from "../design-pressable";
-import { useI18n } from "../i18n";
+import { applyParams, useI18n } from "../i18n";
 import { C, F } from "../theme";
 import { GameIcon } from "../icons";
-import { EN_AZ_YAS, GIZLILIK_URL, KOSULLAR_SURUMU, KOSULLAR_URL, PLAY_MARKET_URL, PLAY_WEB_URL, SES_EN_AZ_YAS } from "./ayar";
+import { EN_AZ_YAS, GIZLILIK_URL, KOSULLAR_SURUMU, KOSULLAR_URL, PLAY_MARKET_URL, PLAY_WEB_URL, sesYasOku } from "./ayar";
 import { ekCagir } from "./ek-istemci";
 import { guncellemeDinle, guncellemeGerekliMi } from "./oturum-olay";
 import { istekNoUret } from "./depo";
@@ -78,12 +78,14 @@ export function OnayKutusu({ rtl }: { rtl: boolean }) {
   const kabul = o.taslak.onay === KOSULLAR_SURUMU;
   const yil = o.taslak.dogumYili;
   const kucuk = yilGecerli(yil) && enKucukYas(yil) < EN_AZ_YAS;
-  const sesKapali = yilGecerli(yil) && !kucuk && enKucukYas(yil) < SES_EN_AZ_YAS;
+  // Ses eşiği sunucudan (SES_ASGARI_YAS): profil yanıtı, yoksa giriş yanıtı.
+  const sesYas = o.profil?.onay?.sesYas ?? sesYasOku();
+  const sesKapali = yilGecerli(yil) && !kucuk && enKucukYas(yil) < sesYas;
   return <Cerceve ic={{ padding: 14, gap: 12 }}>
     <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.play.onayAciklama")}</Text>
     <Baglantilar rtl={rtl} />
     <YilAlani deger={yil} rtl={rtl} onDegis={(y) => o.taslakGuncelle({ dogumYili: y })} />
-    {kucuk ? <Bant metin={t("onl.play.yasKucuk")} rtl={rtl} /> : sesKapali ? <Bant tur="bilgi" metin={t("onl.play.sesKapali")} rtl={rtl} /> : null}
+    {kucuk ? <Bant metin={t("onl.play.yasKucuk")} rtl={rtl} /> : sesKapali ? <Bant tur="bilgi" metin={applyParams(t("onl.play.sesKapali"), [sesYas])} rtl={rtl} /> : null}
     <KutuSatiri secili={kabul} metin={t("onl.play.kabul")} rtl={rtl} onPress={() => o.taslakGuncelle({ onay: kabul ? undefined : KOSULLAR_SURUMU })} />
   </Cerceve>;
 }

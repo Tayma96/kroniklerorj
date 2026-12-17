@@ -436,6 +436,7 @@ export const HATA_DURUMU = {
   onay_gerekli: 403,
   yas_kucuk: 403,
   ses_yas: 403,
+  ses_beyan: 403,
   silme_onay: 400,
   silme_istegi_gecersiz: 400,
   yapilandirma_eksik: 500,
@@ -513,6 +514,8 @@ export interface Env {
   ISTEMCI_EN_AZ?: string;
   /** [vars] "1": profil kurulurken koşul onayı + yaş beyanı zorunlu; onayı olmayan hesapta ses kapalı. */
   ONAY_ZORUNLU?: string;
+  /** Sesli sohbet yaş eşiği (src/hesap/onay.ts sesAsgariYas; varsayılan 13). */
+  SES_ASGARI_YAS?: string;
   /** [vars] Gizlilik/koşul sayfalarındaki iletişim e-postası (yoksa yer tutucu kalır). */
   ILETISIM_EPOSTA?: string;
 }

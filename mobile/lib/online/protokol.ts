@@ -28,6 +28,8 @@ export interface OnayDurumu {
   gecerli: boolean;
   yasBeyani: boolean;
   sesAcik: boolean;
+  /** Sesli sohbet yaş eşiği (sunucu SES_ASGARI_YAS; eski sunucuda yok). */
+  sesYas?: number;
 }
 
 export interface DavetBilgisi {
@@ -72,6 +74,8 @@ export interface GirisYaniti {
   oturum: string;
   profilVar: boolean;
   adOnerisi?: string;
+  /** Sesli sohbet yaş eşiği (sunucu SES_ASGARI_YAS; eski sunucuda yok). */
+  sesYas?: number;
 }
 
 /** POST /v1/profil gövdesi: davet varsa yerleşim yok sayılır (davet edenin yerleşimi geçer). */
@@ -106,7 +110,7 @@ export const SUNUCU_HATALARI = [
   // istekNo tekrarsızlık penceresi (online-server yerlesim/istek-defteri.ts): işlem zaten yapıldı, yanıtı saklı değil.
   "istek_tekrar",
   // Play uyumu (online-server src/hesap/, index.ts surumEngeli)
-  "guncelleme_gerekli", "onay_gerekli", "yas_kucuk", "ses_yas", "silme_onay",
+  "guncelleme_gerekli", "onay_gerekli", "yas_kucuk", "ses_yas", "ses_beyan", "silme_onay",
 ] as const;
 export type HataKodu = (typeof SUNUCU_HATALARI)[number] | ToplumHataKodu;
 
@@ -152,7 +156,8 @@ const cinsiyetMi = (v: unknown): v is Cinsiyet => v === "erkek" || v === "kadın
 const turMu = (v: unknown): v is YerlesimTuru => v === "koy" || v === "kasaba" || v === "sehir";
 
 export function girisYanitiMi(v: unknown): v is GirisYaniti {
-  return nesne(v) && metin(v.oturum) && typeof v.profilVar === "boolean" && (v.adOnerisi === undefined || metin(v.adOnerisi));
+  return nesne(v) && metin(v.oturum) && typeof v.profilVar === "boolean" && (v.adOnerisi === undefined || metin(v.adOnerisi))
+    && (v.sesYas === undefined || sayi(v.sesYas));
 }
 export function profilMi(v: unknown): v is Profil {
   return nesne(v) && metin(v.hesapId) && metin(v.ad) && cinsiyetMi(v.cinsiyet) && metin(v.beylik) && metin(v.yerlesim)

@@ -6,7 +6,7 @@
 // Sağlayıcı app/online/_layout.tsx'te durur; bütün /online ekranları aynı durumu paylaşır.
 // Tek oyunculu motor ya da kayıt içe aktarılmaz.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ONLINE_SUNUCU_URL, ONLINE_TEST_GIRIS, sunucuAdresi } from "./ayar";
+import { ONLINE_SUNUCU_URL, ONLINE_TEST_GIRIS, sesYasYaz, sunucuAdresi } from "./ayar";
 import { adDuzenle } from "./ad";
 import { googleCikis } from "./google";
 import { imlecOku, imlecYaz, istekNoUret, meslekOku, meslekYaz, oturumOku, oturumSil, oturumYaz, taslakOku, taslakSil, taslakYaz, testCihazKimligi, yerelTemizle, type Taslak } from "./depo";
@@ -468,6 +468,7 @@ export function OnlineDurumSaglayici({ children, tohum }: { children: ReactNode;
         const cihazId = await testCihazKimligi();
         const g = await http.testGiris(kod.trim(), cihazId);
         if (!g.ok) return g;
+        sesYasYaz(g.deger.sesYas);
         belirtec.current = g.deger.oturum;
         await oturumYaz(g.deger.oturum);
         setOturumNotu(null);
@@ -482,6 +483,7 @@ export function OnlineDurumSaglayici({ children, tohum }: { children: ReactNode;
       calistir("giris", async () => {
         const g = await http.giris(idToken);
         if (!g.ok) return g;
+        sesYasYaz(g.deger.sesYas);
         belirtec.current = g.deger.oturum;
         await oturumYaz(g.deger.oturum);
         setOturumNotu(null);

@@ -96,6 +96,9 @@ ISTEMCI_EN_AZ = "0"
 # "1": profil kurarken koşul onayı + yaş beyanı zorunlu, beyanı olmayan hesapta ses kapalı. Onay ekranlı APK
 # dağıtılınca (ISTEMCI_EN_AZ ile birlikte) "1" yapılır; şimdi "0" (eski test APK'ları profil kurabilsin).
 ONAY_ZORUNLU = "0"
+# Sesli sohbet (masa sesi) için en az yaş (Berkay, 17 Aralık: 13 ve üstü serbest). Yaş beyanı olmayan hesapta ses her
+# zaman kapalıdır. Boş/biçimsiz değer 13'e düşer; 13'ün altına inemez.
+SES_ASGARI_YAS = "13"
 # Gizlilik/koşul sayfalarındaki iletişim e-postası (Berkay doldurur; boşken yer tutucu görünür).
 ILETISIM_EPOSTA = ""
 # YONETIM_KURUCU_ANAHTARI (en az 32 karakter) burada DEĞİL: `wrangler secret put YONETIM_KURUCU_ANAHTARI` ile sır olarak

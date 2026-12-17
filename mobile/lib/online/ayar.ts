@@ -47,9 +47,19 @@ export const PLAY_WEB_URL = `https://play.google.com/store/apps/details?id=${PLA
 
 /** Yürürlükteki koşul sürümü (sunucu online-server/src/hesap/onay.ts KOSULLAR_SURUMU ile aynı). */
 export const KOSULLAR_SURUMU = 1;
-/** Çevrimiçi en az yaş ve sesli sohbet yaşı (sunucu da doğrular). */
+/** Çevrimiçi en az yaş (sunucu da doğrular). */
 export const EN_AZ_YAS = 13;
-export const SES_EN_AZ_YAS = 18;
+/** Sesli sohbet yaşının yedeği; asıl eşik sunucudan gelir (giriş ve profil onay yanıtında `sesYas`). */
+export const SES_EN_AZ_YAS = 13;
+let sonSesYas = SES_EN_AZ_YAS;
+/** Sunucunun bildirdiği ses eşiği (giriş yanıtı); geçersiz değer yok sayılır. */
+export function sesYasYaz(n: number | undefined): void {
+  if (typeof n === "number" && Number.isInteger(n) && n >= EN_AZ_YAS && n <= 99) sonSesYas = n;
+}
+/** Bilinen son ses eşiği (profil yanıtı varsa o tercih edilir). */
+export function sesYasOku(): number {
+  return sonSesYas;
+}
 
 /**
  * Gizlilik Politikası, Kullanım Koşulları ve web hesap silme adresleri. Ayrı bir adres verilmezse (EXPO_PUBLIC_*_URL)
