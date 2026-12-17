@@ -14,7 +14,7 @@ import { Ornament } from "./mk-sus";
 
 const BASLIK = "Dilini seç · Choose your language";
 const ALT = "Elige tu idioma · Escolha seu idioma · اختر لغتك · Выберите язык";
-const ARKA = require("../assets/yeni_oyun_bg.jpg");
+const ARKA = require("../assets/yeni_oyun_bg.webp");
 
 export function DilSecimi() {
   const { setLang } = useI18n();

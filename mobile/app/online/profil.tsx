@@ -20,8 +20,8 @@ import type { Cinsiyet } from "../../lib/online/protokol";
 import { OnayKutusu, onayHazirMi } from "../../lib/online/play-ui";
 import { AltinDugme, Bant, Baslik, Bolum, Carpi, Cerceve, Check, giris, geriGit, GLOW, Sahne, UstBar, hiza, yon } from "../../lib/online/ui";
 
-const SAHNE = require("../../assets/hero/cocuk_yaz.jpg");
-const PORTRE: Record<Cinsiyet, number> = { erkek: require("../../assets/portre/e_cocuk.png"), kadın: require("../../assets/portre/k_cocuk.png") };
+const SAHNE = require("../../assets/hero/cocuk_yaz.webp");
+const PORTRE: Record<Cinsiyet, number> = { erkek: require("../../assets/portre/e_cocuk.webp"), kadın: require("../../assets/portre/k_cocuk.webp") };
 
 function Kural({ ok, dokundu, metin, rtl }: { ok: boolean; dokundu: boolean; metin: string; rtl: boolean }) {
   const kotu = dokundu && !ok;

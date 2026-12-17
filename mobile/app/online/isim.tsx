@@ -19,8 +19,8 @@ import { ekHataAnahtari, type EkHata } from "../../lib/online/ek-istemci";
 import { acilabilirMulk, mulkListesiniHatirla } from "../../lib/online/simdi-rehber";
 import { dukkanOzetMetni, hatirlananTezgah, rafaKonabilir, tezgahHatirla, useTezgahIstemci, type TezgahGorunumu } from "../../lib/online/tezgah-veri";
 
-const ISIM_GORSELI = require("../../assets/arka/atolye_demirci.jpg");
-const MULK_GORSELI = require("../../assets/tasarim/v4/venue-mulkler.jpg");
+const ISIM_GORSELI = require("../../assets/arka/atolye_demirci.webp");
+const MULK_GORSELI = require("../../assets/tasarim/v4/venue-mulkler.webp");
 
 function IsimEkran() {
   const router = useRouter();

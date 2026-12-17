@@ -18,7 +18,7 @@ import { genelHataMi, hataAnahtari } from "../../lib/online/hata";
 import { googleAcik, googleIleGiris } from "../../lib/online/google";
 import { AltinDugme, Bant, Cerceve, CizgiDugme, GeriDugme, giris, geriGit, Madalyon, Ornament, ONL, Sahne, hiza, yon } from "../../lib/online/ui";
 
-const SAHNE = require("../../assets/tasarim/v4/town-yaz.jpg");
+const SAHNE = require("../../assets/tasarim/v4/town-yaz.webp");
 const VAATLER = [
   { icon: "castle", key: "onl.g.vaat1" },
   { icon: "hourglass", key: "onl.g.vaat2" },

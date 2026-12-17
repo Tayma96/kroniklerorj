@@ -1,13 +1,13 @@
 // Ses ve görüntü aynı anlamsal bağlama bağlanır; çevrilmiş metinden tema çıkarılmaz.
 export type SahneTema = 'dugun' | 'cenaze' | 'mogol_baskin' | 'kitlik' | 'medrese' | 'ahi_tekke' | 'kadi_divan' | 'gurbet_yol' | 'ev_yoksul' | 'ev_varlikli' | 'atolye_demirci' | 'hasat' | 'nehir' | 'dogum' | 'cami_avlu';
 export const SAHNE_GORSEL = {
-  dugun: require('../assets/arka/dugun.jpg'), cenaze: require('../assets/arka/cenaze.jpg'),
-  mogol_baskin: require('../assets/arka/mogol_baskin.jpg'), kitlik: require('../assets/arka/kitlik.jpg'),
-  medrese: require('../assets/arka/medrese.jpg'), ahi_tekke: require('../assets/arka/ahi_tekke.jpg'),
-  kadi_divan: require('../assets/arka/kadi_divan.jpg'), gurbet_yol: require('../assets/arka/gurbet_yol.jpg'),
-  ev_yoksul: require('../assets/arka/ev_yoksul.jpg'), ev_varlikli: require('../assets/arka/ev_varlikli.jpg'),
-  atolye_demirci: require('../assets/arka/atolye_demirci.jpg'), hasat: require('../assets/arka/hasat.jpg'),
-  nehir: require('../assets/arka/nehir.jpg'), dogum: require('../assets/arka/dogum.jpg'), cami_avlu: require('../assets/arka/cami_avlu.jpg'),
+  dugun: require('../assets/arka/dugun.webp'), cenaze: require('../assets/arka/cenaze.webp'),
+  mogol_baskin: require('../assets/arka/mogol_baskin.webp'), kitlik: require('../assets/arka/kitlik.webp'),
+  medrese: require('../assets/arka/medrese.webp'), ahi_tekke: require('../assets/arka/ahi_tekke.webp'),
+  kadi_divan: require('../assets/arka/kadi_divan.webp'), gurbet_yol: require('../assets/arka/gurbet_yol.webp'),
+  ev_yoksul: require('../assets/arka/ev_yoksul.webp'), ev_varlikli: require('../assets/arka/ev_varlikli.webp'),
+  atolye_demirci: require('../assets/arka/atolye_demirci.webp'), hasat: require('../assets/arka/hasat.webp'),
+  nehir: require('../assets/arka/nehir.webp'), dogum: require('../assets/arka/dogum.webp'), cami_avlu: require('../assets/arka/cami_avlu.webp'),
 } as const;
 export function ikilemTema(id: string, icon: string): SahneTema | null {
   if (/kitlik|aclik|scarcity/.test(id)) return 'kitlik';

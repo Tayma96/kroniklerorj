@@ -31,21 +31,21 @@ const G = {
   // FLUX.1 schnell ile bu projede üretilen dikey sahneler (assets/sinematik/KAYNAK.md)
   kosedag: require("../../assets/sinematik/kosedag.jpg"),
   yangin: require("../../assets/sinematik/yangin.jpg"),
-  yol: require("../../assets/arka/gurbet_yol.jpg"),
-  kisKoy: require("../../assets/hero/cocuk_kis.jpg"),
-  dogum: require("../../assets/arka/dogum.jpg"),
+  yol: require("../../assets/arka/gurbet_yol.webp"),
+  kisKoy: require("../../assets/hero/cocuk_kis.webp"),
+  dogum: require("../../assets/arka/dogum.webp"),
   yolcu: require("../../assets/sinematik/yolcu.jpg"),
   muhur: require("../../assets/sinematik/muhur.jpg"),
   cocukE: require("../../assets/sinematik/cocukluk_e.jpg"),
   cocukK: require("../../assets/sinematik/cocukluk_k.jpg"),
-  nehir: require("../../assets/arka/nehir.jpg"),
-  sehir: require("../../assets/tasarim/v4/town-yaz.jpg"),
+  nehir: require("../../assets/arka/nehir.webp"),
+  sehir: require("../../assets/tasarim/v4/town-yaz.webp"),
 };
 const OCAK: Record<string, { g: ImageSourcePropType; odak: number; ates: boolean }> = {
-  koylu: { g: require("../../assets/arka/ev_yoksul.jpg"), odak: 0.45, ates: true },
-  esnaf: { g: require("../../assets/arka/atolye_demirci.jpg"), odak: 0.55, ates: true },
-  hekim: { g: require("../../assets/arka/medrese.jpg"), odak: 0.3, ates: false },
-  sipahi: { g: require("../../assets/arka/ev_varlikli.jpg"), odak: 0.4, ates: true },
+  koylu: { g: require("../../assets/arka/ev_yoksul.webp"), odak: 0.45, ates: true },
+  esnaf: { g: require("../../assets/arka/atolye_demirci.webp"), odak: 0.55, ates: true },
+  hekim: { g: require("../../assets/arka/medrese.webp"), odak: 0.3, ates: false },
+  sipahi: { g: require("../../assets/arka/ev_varlikli.webp"), odak: 0.4, ates: true },
 };
 
 const PERDE1: OrtamPlan = { music: "gerilim", ambiance: "bozkir" };

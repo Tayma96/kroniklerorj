@@ -24,16 +24,16 @@ import type { Cinsiyet, Isaret, Mevsim, OgrenmeDurumu, Odul, YerlesimTuru } from
 type Ceviri = (k: string) => string;
 
 const KASABA: Record<Mevsim, ImageSourcePropType> = {
-  kis: require("../../assets/tasarim/v4/town-kis.jpg"),
-  ilkbahar: require("../../assets/tasarim/v4/town-ilkbahar.jpg"),
-  yaz: require("../../assets/tasarim/v4/town-yaz.jpg"),
-  sonbahar: require("../../assets/tasarim/v4/town-sonbahar.jpg"),
+  kis: require("../../assets/tasarim/v4/town-kis.webp"),
+  ilkbahar: require("../../assets/tasarim/v4/town-ilkbahar.webp"),
+  yaz: require("../../assets/tasarim/v4/town-yaz.webp"),
+  sonbahar: require("../../assets/tasarim/v4/town-sonbahar.webp"),
 };
 const KOY: Record<Mevsim, ImageSourcePropType> = {
-  kis: require("../../assets/hero/cocuk_kis.jpg"),
-  ilkbahar: require("../../assets/hero/cocuk_ilkbahar.jpg"),
-  yaz: require("../../assets/hero/cocuk_yaz.jpg"),
-  sonbahar: require("../../assets/hero/cocuk_sonbahar.jpg"),
+  kis: require("../../assets/hero/cocuk_kis.webp"),
+  ilkbahar: require("../../assets/hero/cocuk_ilkbahar.webp"),
+  yaz: require("../../assets/hero/cocuk_yaz.webp"),
+  sonbahar: require("../../assets/hero/cocuk_sonbahar.webp"),
 };
 /** Sayfa zemini: kasaba/şehirde mevsimin kasaba resmi, köyde köy resmi. */
 export const sahneGorseli = (tur: YerlesimTuru | undefined, mevsim: Mevsim | undefined) => (tur === "koy" ? KOY : KASABA)[mevsim ?? "yaz"] ?? KASABA.yaz;

@@ -11,7 +11,7 @@ import type { Recipe } from "../../game";
 import { BECERI_TAVAN, skillProgress } from "../../game";
 import { C, F } from "../../theme";
 
-const ART = require("../../../assets/arka/atolye_demirci.jpg");
+const ART = require("../../../assets/arka/atolye_demirci.webp");
 export const BLEED = 14; // kaydırma alanının yan boşluğu; sahne kenardan kenara uzansın diye
 
 export const dir = (rtl: boolean) => (rtl ? "row-reverse" : "row") as "row" | "row-reverse";

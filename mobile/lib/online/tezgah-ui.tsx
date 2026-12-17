@@ -31,7 +31,7 @@ import {
 } from "./tezgah-veri";
 
 type Ceviri = (k: string) => string;
-export const DUKKAN_GORSEL = require("../../assets/mulk/dukkan.jpg");
+export const DUKKAN_GORSEL = require("../../assets/mulk/dukkan.webp");
 const GOLGE = { textShadowColor: "rgba(0,0,0,0.95)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } };
 
 /** Ondalık: Türkçe ve çoğu dilde virgül, İngilizce ve Arapçada nokta; en çok iki hane. */

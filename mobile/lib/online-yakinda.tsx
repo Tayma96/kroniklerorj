@@ -13,7 +13,7 @@ import { MK, Ornament } from "./mk-sus";
 import { isReduceMotion } from "./perf";
 import { hap } from "./haptics";
 
-const SAHNE = require("../assets/tasarim/v4/venue-mahalle.jpg");
+const SAHNE = require("../assets/tasarim/v4/venue-mahalle.webp");
 const MADDELER = [
   { icon: "castle", key: "onl.madde1" },
   { icon: "shield", key: "onl.madde2" },

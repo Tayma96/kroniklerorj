@@ -25,7 +25,7 @@ import { GelenKutusuKarti } from "../../lib/online/toplum-ui";
 import { HanedanGirisi } from "../../lib/online/yasam-han-giris";
 import { NumaraKarti, OyuncuArama } from "../../lib/online/kunye-ui";
 
-const CEVREM_GORSELI = require("../../assets/tasarim/v4/venue-hanedan.jpg");
+const CEVREM_GORSELI = require("../../assets/tasarim/v4/venue-hanedan.webp");
 
 type Suzgec = "hepsi" | "dost" | "dusman" | "tanidik" | "oyuncu";
 const SUZGECLER: readonly Suzgec[] = ["hepsi", "dost", "dusman", "tanidik", "oyuncu"];

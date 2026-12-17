@@ -16,5 +16,5 @@ const source = fs.readFileSync(path.join(root, 'lib/screen-design.ts'), 'utf8');
 const designs = [...source.matchAll(/page\("([^"]+)", "([^"]+)", "([^"]+)", "([^"]+)", "([^"]+)"\)/g)];
 assert.equal(new Set(designs.map(x => x[1])).size, designs.length, 'Tekrarlı tasarım rotası');
 assert.deepEqual(designs.map(x => x[1]).sort(), routes.sort(), 'Tasarımsız sayfa veya artık var olmayan rota');
-for (const row of designs) assert(fs.existsSync(path.join(root, 'assets/arka', row[4] + '.jpg')), row[1] + ' sahnesi eksik');
+for (const row of designs) assert(fs.existsSync(path.join(root, 'assets/arka', row[4] + '.webp')), row[1] + ' sahnesi eksik');
 console.log(`SAYFA TASARIMI: ${routes.length}/${routes.length} rota, sahneler ve tekrar denetimi temiz.`);

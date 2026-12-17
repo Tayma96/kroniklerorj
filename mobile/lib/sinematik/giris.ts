@@ -20,7 +20,7 @@ const G = {
   b3: require("../../assets/sinematik/giris_sahneler/bolum3.jpg"),
   b4: require("../../assets/sinematik/giris_sahneler/bolum4.jpg"),
   b5: require("../../assets/sinematik/giris_sahneler/bolum5.jpg"),
-  sehir: require("../../assets/tasarim/v4/town-yaz.jpg"),
+  sehir: require("../../assets/tasarim/v4/town-yaz.webp"),
 };
 type Sahne = Pick<Cekim, "gorsel" | "oran" | "odak" | "kamera" | "katman" | "ton" | "gecis" | "altyaziUst">;
 const DIKEY = 9 / 16;

@@ -28,15 +28,15 @@ const AnimImage = Animated.createAnimatedComponent(Image);
 type Step = 1 | 2 | 3;
 const GUT = 16;
 const SCENE: Record<string, ImageSourcePropType> = {
-  kimlik: require("../assets/yeni_oyun_bg.jpg"),
-  tabiat: require("../assets/hero/cocuk_yaz.jpg"),
-  ocak: require("../assets/arka/dogum.jpg"),
-  koylu: require("../assets/arka/hasat.jpg"),
-  esnaf: require("../assets/arka/atolye_demirci.jpg"),
-  hekim: require("../assets/arka/medrese.jpg"),
-  sipahi: require("../assets/arka/ev_varlikli.jpg"),
+  kimlik: require("../assets/yeni_oyun_bg.webp"),
+  tabiat: require("../assets/hero/cocuk_yaz.webp"),
+  ocak: require("../assets/arka/dogum.webp"),
+  koylu: require("../assets/arka/hasat.webp"),
+  esnaf: require("../assets/arka/atolye_demirci.webp"),
+  hekim: require("../assets/arka/medrese.webp"),
+  sipahi: require("../assets/arka/ev_varlikli.webp"),
 };
-const PORTRE = { erkek: require("../assets/portre/e_genc.png"), kadın: require("../assets/portre/k_genc.png") } as const;
+const PORTRE = { erkek: require("../assets/portre/e_genc.webp"), kadın: require("../assets/portre/k_genc.webp") } as const;
 const TEMP_ICON: Record<string, string> = { yigit: "crossed-swords", kurnaz: "hood", merhametli: "healing", hirsli: "crown" };
 const STEPS = [
   { label: "yo.step.kimlik", title: "yo.s1.title", sub: "yo.s1.sub", icon: "karakter" },

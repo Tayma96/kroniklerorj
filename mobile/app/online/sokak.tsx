@@ -18,15 +18,15 @@ interface Mekan { id: MekanId; icon: string; yol: string; gorsel?: ImageSourcePr
 
 /** Mekân sırası: en çok uğranan önce. Hizmet Pazarı için uygun görsel yok (degrade + madalyon). */
 const MEKANLAR: readonly Mekan[] = [
-  { id: "han", icon: "beer", yol: "/online/han", gorsel: require("../../assets/mulk/han.jpg") },
-  { id: "pazar", icon: "scales", yol: "/online/pazar", gorsel: require("../../assets/tasarim/v4/venue-pazar.jpg") },
-  { id: "carsi", icon: "coins", yol: "/online/carsi", gorsel: require("../../assets/mulk/dukkan.jpg") },
-  { id: "lonca", icon: "banner", yol: "/online/lonca", gorsel: require("../../assets/arka/ahi_tekke.jpg") },
-  { id: "divan", icon: "castle", yol: "/online/siyaset", gorsel: require("../../assets/arka/kadi_divan.jpg") },
-  { id: "kervansaray", icon: "camel", yol: "/online/kervan", gorsel: require("../../assets/arka/gurbet_yol.jpg") },
-  { id: "zaviye", icon: "prayer-beads", yol: "/online/topluluk", gorsel: require("../../assets/arka/cami_avlu.jpg") },
+  { id: "han", icon: "beer", yol: "/online/han", gorsel: require("../../assets/mulk/han.webp") },
+  { id: "pazar", icon: "scales", yol: "/online/pazar", gorsel: require("../../assets/tasarim/v4/venue-pazar.webp") },
+  { id: "carsi", icon: "coins", yol: "/online/carsi", gorsel: require("../../assets/mulk/dukkan.webp") },
+  { id: "lonca", icon: "banner", yol: "/online/lonca", gorsel: require("../../assets/arka/ahi_tekke.webp") },
+  { id: "divan", icon: "castle", yol: "/online/siyaset", gorsel: require("../../assets/arka/kadi_divan.webp") },
+  { id: "kervansaray", icon: "camel", yol: "/online/kervan", gorsel: require("../../assets/arka/gurbet_yol.webp") },
+  { id: "zaviye", icon: "prayer-beads", yol: "/online/topluluk", gorsel: require("../../assets/arka/cami_avlu.webp") },
   { id: "hizmet", icon: "backpack", yol: "/online/hizmet" },
-  { id: "mahalle", icon: "walk", yol: "/online/mahalle", gorsel: require("../../assets/tasarim/v4/venue-mahalle.jpg") },
+  { id: "mahalle", icon: "walk", yol: "/online/mahalle", gorsel: require("../../assets/tasarim/v4/venue-mahalle.webp") },
 ];
 
 function SokakEkran() {

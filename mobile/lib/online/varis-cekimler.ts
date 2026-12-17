@@ -14,7 +14,7 @@ export const varisParca = (lang: string) => girisParca(lang);
 const G = {
   cocukE: require("../../assets/sinematik/cocukluk_e.jpg"),
   cocukK: require("../../assets/sinematik/cocukluk_k.jpg"),
-  sehir: require("../../assets/tasarim/v4/town-yaz.jpg"),
+  sehir: require("../../assets/tasarim/v4/town-yaz.webp"),
 };
 const VARIS = { music: "ana_tema", ambiance: "yaz_cayir" } as const;
 const DIKEY = 9 / 16;

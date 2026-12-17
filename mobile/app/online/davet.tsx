@@ -16,7 +16,7 @@ import { adHatasiMi, hataAnahtari } from "../../lib/online/hata";
 import { davetKoduGecerli, davetKoduTemizle, DAVET_UZUNLUGU, yerlesimBul, type OnlineHata } from "../../lib/online/protokol";
 import { AltinDugme, Bant, Baslik, Cerceve, CizgiDugme, Doluluk, giris, geriGit, GLOW, Madalyon, Sahne, TUR_IKON, UstBar, hiza, yon } from "../../lib/online/ui";
 
-const SAHNE = require("../../assets/arka/cami_avlu.jpg");
+const SAHNE = require("../../assets/arka/cami_avlu.webp");
 
 function DavetEkran() {
   const router = useRouter();

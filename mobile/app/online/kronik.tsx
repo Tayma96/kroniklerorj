@@ -19,7 +19,7 @@ import { useHanedanIstemci, type KronikSatiri } from "../../lib/online/hanedan-v
 import type { Dil } from "../../lib/online/protokol";
 import type { Lang } from "../../lib/locale-data";
 
-const GORSEL = require("../../assets/arka/medrese.jpg");
+const GORSEL = require("../../assets/arka/medrese.webp");
 const TUR_IKON: Record<string, string> = { olum: "tombstone", devir: "banner", evlilik: "ring", dogum: "baby", esya: "crown", kalem: "lyre" };
 /** Kanca partisi 2: ozanın kroniğe yazdığı olay satırı (`p.kalem` yazan, `p.olayAyi` olayın ayı). */
 function kalemNotu(s: KronikSatiri, t: (k: string) => string, saat: { oyunAyi: number; yil: number; ay: number }): string | null {

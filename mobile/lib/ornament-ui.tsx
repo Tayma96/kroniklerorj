@@ -35,7 +35,7 @@ export function OrnatePanel({ title, icon, right, children, tone = C.gold, inset
   </View>;
 }
 
-const PANORAMAS = require("../assets/tasarim/diyar-panoramalari-v1.png");
+const PANORAMAS = require("../assets/tasarim/diyar-panoramalari-v1.webp");
 export function Panorama({ row = 0, height = 190, source }: { row?: 0 | 1; height?: number; source?: ImageSourcePropType }) {
   const [width, setWidth] = useState(390);
   return <View accessible={false} onLayout={e => setWidth(e.nativeEvent.layout.width)} style={{ height, width: "100%", overflow: "hidden", backgroundColor: C.bg }}>

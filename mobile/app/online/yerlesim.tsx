@@ -19,7 +19,7 @@ import { adHatasiMi, hataAnahtari } from "../../lib/online/hata";
 import { yerlesimBul, type BeylikOzeti, type OnlineHata, type YerlesimOzeti } from "../../lib/online/protokol";
 import { AltinDugme, Bant, Baslik, Cerceve, Doluluk, giris, geriGit, Madalyon, Ok, Sahne, TUR_IKON, UstBar, hiza, yon } from "../../lib/online/ui";
 
-const SAHNE = require("../../assets/arka/gurbet_yol.jpg");
+const SAHNE = require("../../assets/arka/gurbet_yol.webp");
 const TURLER = ["sehir", "kasaba", "koy"] as const;
 /** Lejant: tür başına ev kapasitesi (sunucu [PARAMETRE]; liste satırları gerçek değeri gösterir). */
 const EV = { koy: 25, kasaba: 60, sehir: 150 } as const;

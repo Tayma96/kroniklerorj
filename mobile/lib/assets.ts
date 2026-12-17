@@ -2,28 +2,28 @@
 // Yaş kuşağı × mevsim. cocuk (0-12) · genc (13-29) · orta (30-54) · yasli (55+).
 const HERO: Record<string, Record<string, any>> = {
   cocuk: {
-    "Yaz": require("../assets/hero/cocuk_yaz.jpg"),
-    "Kış": require("../assets/hero/cocuk_kis.jpg"),
-    "Sonbahar": require("../assets/hero/cocuk_sonbahar.jpg"),
-    "İlkbahar": require("../assets/hero/cocuk_ilkbahar.jpg"),
+    "Yaz": require("../assets/hero/cocuk_yaz.webp"),
+    "Kış": require("../assets/hero/cocuk_kis.webp"),
+    "Sonbahar": require("../assets/hero/cocuk_sonbahar.webp"),
+    "İlkbahar": require("../assets/hero/cocuk_ilkbahar.webp"),
   },
   genc: {
-    "Yaz": require("../assets/hero/genc_yaz.jpg"),
-    "Kış": require("../assets/hero/genc_kis.jpg"),
-    "Sonbahar": require("../assets/hero/genc_sonbahar.jpg"),
-    "İlkbahar": require("../assets/hero/genc_ilkbahar.jpg"),
+    "Yaz": require("../assets/hero/genc_yaz.webp"),
+    "Kış": require("../assets/hero/genc_kis.webp"),
+    "Sonbahar": require("../assets/hero/genc_sonbahar.webp"),
+    "İlkbahar": require("../assets/hero/genc_ilkbahar.webp"),
   },
   orta: {
-    "Yaz": require("../assets/hero/orta_yaz.jpg"),
-    "Kış": require("../assets/hero/orta_kis.jpg"),
-    "Sonbahar": require("../assets/hero/orta_sonbahar.jpg"),
-    "İlkbahar": require("../assets/hero/orta_ilkbahar.jpg"),
+    "Yaz": require("../assets/hero/orta_yaz.webp"),
+    "Kış": require("../assets/hero/orta_kis.webp"),
+    "Sonbahar": require("../assets/hero/orta_sonbahar.webp"),
+    "İlkbahar": require("../assets/hero/orta_ilkbahar.webp"),
   },
   yasli: {
-    "Yaz": require("../assets/hero/yasli_yaz.jpg"),
-    "Kış": require("../assets/hero/yasli_kis.jpg"),
-    "Sonbahar": require("../assets/hero/yasli_sonbahar.jpg"),
-    "İlkbahar": require("../assets/hero/yasli_ilkbahar.jpg"),
+    "Yaz": require("../assets/hero/yasli_yaz.webp"),
+    "Kış": require("../assets/hero/yasli_kis.webp"),
+    "Sonbahar": require("../assets/hero/yasli_sonbahar.webp"),
+    "İlkbahar": require("../assets/hero/yasli_ilkbahar.webp"),
   },
 };
 function heroBand(age: number): string {
@@ -39,62 +39,62 @@ export function heroImage(age: number, season: string): any {
 
 // Ana ekran ve şehir başlıkları için yazısız, mevsime ayrılmış kasaba görselleri.
 const TOWN_SEASON: Record<string, any> = {
-  "İlkbahar": require("../assets/tasarim/v4/town-ilkbahar.jpg"),
-  "Yaz": require("../assets/tasarim/v4/town-yaz.jpg"),
-  "Sonbahar": require("../assets/tasarim/v4/town-sonbahar.jpg"),
-  "Kış": require("../assets/tasarim/v4/town-kis.jpg"),
+  "İlkbahar": require("../assets/tasarim/v4/town-ilkbahar.webp"),
+  "Yaz": require("../assets/tasarim/v4/town-yaz.webp"),
+  "Sonbahar": require("../assets/tasarim/v4/town-sonbahar.webp"),
+  "Kış": require("../assets/tasarim/v4/town-kis.webp"),
 };
 export function townSeasonImage(season: string): any { return TOWN_SEASON[season] || TOWN_SEASON["Yaz"]; }
 
 // Şehir mekânı kartlarının her biri kendi sahnesini kullanır (aynı panoramanın kırpıntısı değil).
 const VENUE: Record<string, any> = {
-  pazar: require("../assets/tasarim/v4/venue-pazar.jpg"),
-  mahalle: require("../assets/tasarim/v4/venue-mahalle.jpg"),
-  mulkler: require("../assets/tasarim/v4/venue-mulkler.jpg"),
-  hanedan: require("../assets/tasarim/v4/venue-hanedan.jpg"),
-  atolye: require("../assets/arka/atolye_demirci.jpg"),
-  mektep: require("../assets/arka/medrese.jpg"),
-  orgutler: require("../assets/arka/ahi_tekke.jpg"),
-  iliskiler: require("../assets/arka/dugun.jpg"),
-  haberler: require("../assets/mulk/han.jpg"),
+  pazar: require("../assets/tasarim/v4/venue-pazar.webp"),
+  mahalle: require("../assets/tasarim/v4/venue-mahalle.webp"),
+  mulkler: require("../assets/tasarim/v4/venue-mulkler.webp"),
+  hanedan: require("../assets/tasarim/v4/venue-hanedan.webp"),
+  atolye: require("../assets/arka/atolye_demirci.webp"),
+  mektep: require("../assets/arka/medrese.webp"),
+  orgutler: require("../assets/arka/ahi_tekke.webp"),
+  iliskiler: require("../assets/arka/dugun.webp"),
+  haberler: require("../assets/mulk/han.webp"),
 };
 export function venueImage(id: string): any { return VENUE[id] || VENUE.pazar; }
 
 // Mülk illüstrasyonları (FLUX üretimi; 13. yy Anadolu yağlıboya — portre/hero ile aynı stil).
 const MULK: Record<string, any> = {
-  tarla: require("../assets/mulk/tarla.jpg"),
-  ev: require("../assets/mulk/ev.jpg"),
-  dukkan: require("../assets/mulk/dukkan.jpg"),
-  han: require("../assets/mulk/han.jpg"),
-  degirmen: require("../assets/mulk/degirmen.jpg"),
+  tarla: require("../assets/mulk/tarla.webp"),
+  ev: require("../assets/mulk/ev.webp"),
+  dukkan: require("../assets/mulk/dukkan.webp"),
+  han: require("../assets/mulk/han.webp"),
+  degirmen: require("../assets/mulk/degirmen.webp"),
 };
-export const MULK_BOS = require("../assets/mulk/bos.jpg");
-export const MULK_HERO = require("../assets/mulk/mulk_hero.jpg");
+export const MULK_BOS = require("../assets/mulk/bos.webp");
+export const MULK_HERO = require("../assets/mulk/mulk_hero.webp");
 export function mulkImage(type: string): any { return MULK[type] || (type === "bag" ? MULK.tarla : MULK.ev); } // bağın görseli tarlaya düşer (asma görseli gelene dek)
 
 // Mektep illüstrasyonları (FLUX; ders amblemleri + okul atmosferi).
 const MEKTEP: Record<string, any> = {
-  din: require("../assets/mektep/din.jpg"),
-  matematik: require("../assets/mektep/matematik.jpg"),
-  edebiyat: require("../assets/mektep/edebiyat.jpg"),
-  beden: require("../assets/mektep/beden.jpg"),
+  din: require("../assets/mektep/din.webp"),
+  matematik: require("../assets/mektep/matematik.webp"),
+  edebiyat: require("../assets/mektep/edebiyat.webp"),
+  beden: require("../assets/mektep/beden.webp"),
 };
-export const MEKTEP_HERO = require("../assets/mektep/mektep_hero.jpg");
+export const MEKTEP_HERO = require("../assets/mektep/mektep_hero.webp");
 export function subjImage(id: string): any { return MEKTEP[id]; }
 
 // Diyar haritası — 5 beylik bölgeli Anadolu (hero).
-export const MAP_HERO = require("../assets/map/anadolu.jpg");
+export const MAP_HERO = require("../assets/map/anadolu.webp");
 
 // Portreler — yaş kuşağı + cinsiyete göre.
 const PORTRE: Record<string, any> = {
-  e_cocuk: require("../assets/portre/e_cocuk.png"), e_ergen: require("../assets/portre/e_ergen.png"),
-  e_genc: require("../assets/portre/e_genc.png"), e_yetiskin: require("../assets/portre/e_yetiskin.png"),
-  e_olgun: require("../assets/portre/e_olgun.png"), e_yasli: require("../assets/portre/e_yasli.png"),
-  e_ihtiyar: require("../assets/portre/e_ihtiyar.png"),
-  k_cocuk: require("../assets/portre/k_cocuk.png"), k_ergen: require("../assets/portre/k_ergen.png"),
-  k_genc: require("../assets/portre/k_genc.png"), k_yetiskin: require("../assets/portre/k_yetiskin.png"),
-  k_olgun: require("../assets/portre/k_olgun.png"), k_yasli: require("../assets/portre/k_yasli.png"),
-  k_ihtiyar: require("../assets/portre/k_ihtiyar.png"),
+  e_cocuk: require("../assets/portre/e_cocuk.webp"), e_ergen: require("../assets/portre/e_ergen.webp"),
+  e_genc: require("../assets/portre/e_genc.webp"), e_yetiskin: require("../assets/portre/e_yetiskin.webp"),
+  e_olgun: require("../assets/portre/e_olgun.webp"), e_yasli: require("../assets/portre/e_yasli.webp"),
+  e_ihtiyar: require("../assets/portre/e_ihtiyar.webp"),
+  k_cocuk: require("../assets/portre/k_cocuk.webp"), k_ergen: require("../assets/portre/k_ergen.webp"),
+  k_genc: require("../assets/portre/k_genc.webp"), k_yetiskin: require("../assets/portre/k_yetiskin.webp"),
+  k_olgun: require("../assets/portre/k_olgun.webp"), k_yasli: require("../assets/portre/k_yasli.webp"),
+  k_ihtiyar: require("../assets/portre/k_ihtiyar.webp"),
 };
 function band(age: number): string {
   if (age <= 12) return "cocuk"; if (age <= 17) return "ergen"; if (age <= 24) return "genc";
@@ -107,8 +107,8 @@ export function portreImage(age: number, gender: "erkek" | "kadın"): any {
 
 // Hanedan armaları — soyada göre deterministik seçilir.
 const ARMA: any[] = [
-  require("../assets/arma/kurt.jpg"), require("../assets/arma/tac.jpg"), require("../assets/arma/hancer.jpg"),
-  require("../assets/arma/hilal.jpg"), require("../assets/arma/kilic.jpg"), require("../assets/arma/bugday.jpg"),
+  require("../assets/arma/kurt.webp"), require("../assets/arma/tac.webp"), require("../assets/arma/hancer.webp"),
+  require("../assets/arma/hilal.webp"), require("../assets/arma/kilic.webp"), require("../assets/arma/bugday.webp"),
 ];
 export function armaImage(seed: string | number): any {
   const str = String(seed || "x"); let h = 5381;

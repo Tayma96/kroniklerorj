@@ -1,6 +1,6 @@
 // kullanım: node snap.cjs <cikti-oneki> <genislik> "screen=home&state=decision" ...
 const {chromium}=require('playwright');const http=require('http'),fs=require('fs'),path=require('path');
-const S=process.env.S,dir=process.env.DIR||S+'/webview/now';const mime={'.js':'text/javascript','.html':'text/html','.png':'image/png','.jpg':'image/jpeg','.ttf':'font/ttf','.m4a':'audio/mp4'};
+const S=process.env.S,dir=process.env.DIR||S+'/webview/now';const mime={'.js':'text/javascript','.html':'text/html','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.ttf':'font/ttf','.m4a':'audio/mp4'};
 const [pre,w,...qs]=process.argv.slice(2);
 (async()=>{const srv=await new Promise(r=>{const s=http.createServer((q,res)=>{let p=decodeURIComponent(q.url.split('?')[0]);if(p==='/')p='/index.html';const f=path.join(dir,p);fs.readFile(f,(e,d)=>{if(e){res.writeHead(404);return res.end()}res.writeHead(200,{'content-type':mime[path.extname(f)]||'application/octet-stream'});res.end(d)})}).listen(0,()=>r(s))});
 const port=srv.address().port;const b=await chromium.launch();

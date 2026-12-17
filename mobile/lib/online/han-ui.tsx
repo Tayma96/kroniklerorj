@@ -15,7 +15,7 @@ import type { AnonsTuru, IkramId, MasaAnonsu } from "./han-veri";
 
 type Ceviri = (k: string) => string;
 
-export const HAN_GORSEL = require("../../assets/mulk/han.jpg");
+export const HAN_GORSEL = require("../../assets/mulk/han.webp");
 export const IKRAM_IKON: Record<IkramId, string> = { ekmek: "bread", serbet: "amphora", yemek: "herbs", gulSuyu: "potion" };
 export const EYLEM_IKON: Record<string, string> = { yemin: "prayer-beads", sozlesme: "scales", ittifak: "family", ihbar: "hood", meydanOku: "crossed-swords", kabul: "ring", atma: "walk", atisma: "lyre", atismaSonuc: "lyre" };
 /** Debdebe armağanlarının ikonları (tek harita; "armagan_" öneki atılır, bilinmeyen kimlik "gems"). */

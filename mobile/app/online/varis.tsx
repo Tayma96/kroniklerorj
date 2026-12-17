@@ -19,18 +19,18 @@ import { BASLANGIC_YASI, OGRENME_GUNU, yerlesimBul, type Cinsiyet, type Mevsim }
 import { AltinDugme, Bant, Cerceve, Check, CizgiDugme, giris, GLOW, Madalyon, ONL, Ornament, Sahne, TUR_IKON, UstBar, hiza, yon } from "../../lib/online/ui";
 
 const KASABA: Record<Mevsim, number> = {
-  kis: require("../../assets/tasarim/v4/town-kis.jpg"),
-  ilkbahar: require("../../assets/tasarim/v4/town-ilkbahar.jpg"),
-  yaz: require("../../assets/tasarim/v4/town-yaz.jpg"),
-  sonbahar: require("../../assets/tasarim/v4/town-sonbahar.jpg"),
+  kis: require("../../assets/tasarim/v4/town-kis.webp"),
+  ilkbahar: require("../../assets/tasarim/v4/town-ilkbahar.webp"),
+  yaz: require("../../assets/tasarim/v4/town-yaz.webp"),
+  sonbahar: require("../../assets/tasarim/v4/town-sonbahar.webp"),
 };
 const KOY: Record<Mevsim, number> = {
-  kis: require("../../assets/hero/cocuk_kis.jpg"),
-  ilkbahar: require("../../assets/hero/cocuk_ilkbahar.jpg"),
-  yaz: require("../../assets/hero/cocuk_yaz.jpg"),
-  sonbahar: require("../../assets/hero/cocuk_sonbahar.jpg"),
+  kis: require("../../assets/hero/cocuk_kis.webp"),
+  ilkbahar: require("../../assets/hero/cocuk_ilkbahar.webp"),
+  yaz: require("../../assets/hero/cocuk_yaz.webp"),
+  sonbahar: require("../../assets/hero/cocuk_sonbahar.webp"),
 };
-const PORTRE: Record<Cinsiyet, number> = { erkek: require("../../assets/portre/e_cocuk.png"), kadın: require("../../assets/portre/k_cocuk.png") };
+const PORTRE: Record<Cinsiyet, number> = { erkek: require("../../assets/portre/e_cocuk.webp"), kadın: require("../../assets/portre/k_cocuk.webp") };
 const SAAT_MS = 3_600_000;
 /** Bir öğrenme günü kaç oyun ayı (sunucu yerlesim/ogrenme.ts GUN_BASINA_AY; gün hesabı da buna dayanır). */
 const GUN_BASINA_AY = 2;
