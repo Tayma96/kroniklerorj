@@ -36,7 +36,7 @@ export const DILEMMAS: Dilemma[] = [
     text: "Komşunun oğlağı kör kuyuya düştü; meleme sesi taş duvarlarda yankılanıyor. Başına toplananlar birbirine bakıyor — ip senin elinde, kuyu dar ve karanlık.",
     when: (p) => p.age >= 16,
     choices: [
-      { label: "İpi beline dola, kuyuya in", delta: { honor: 3, health: -2 }, result: "Dizlerin sıyrıldı ama oğlak kucağında çıktın; alkışlar kuyudan derindi. Komşu akşam kapına bir tas süt bıraktı — kuyu karanlıktı, hatırası aydınlık." },
+      { label: "İpi beline dola, kuyuya in", delta: { honor: 3, health: -4 }, result: "Dizlerin sıyrıldı ama oğlak kucağında çıktın; alkışlar kuyudan derindi. Komşu akşam kapına bir tas süt bıraktı — kuyu karanlıktı, hatırası aydınlık." },
       { label: "İpi uzat, başkası insin", delta: { reputation: -1 }, result: "İp elden ele dolaştı, sonunda bir çoban çocuğu indi. Oğlak kurtuldu; herkes çocuğu övdü. İpin sahibi olduğunu hatırlayan az oldu." },
     ],
   },
@@ -45,7 +45,7 @@ export const DILEMMAS: Dilemma[] = [
     text: "Fırtınalı gece kapın çalındı: sırılsıklam bir yolcu, tanımadığın bir yüz. 'Han dolu, dam akıyor' diyor; rüzgâr lafını bölüyor.",
     when: (p) => p.age >= 16,
     choices: [
-      { label: "Kapıyı aç, ocağın başına al", delta: { honor: 3, reputation: 1 }, result: "Yolcu ısındı, sabah dua edip gitti. Bir hafta sonra handa bir yabancı hesabını ödedi: 'O geceki ekmeğin karşılığı' dedi." },
+      { label: "Kapıyı aç, ocağın başına al", delta: { honor: 3, reputation: 1, money: -8 }, result: "Yolcu ısındı, sabah dua edip gitti. Bir hafta sonra handa bir yabancı hesabını ödedi: 'O geceki ekmeğin karşılığı' dedi." },
       { label: "Kapıyı açma, hanın yolunu göster", delta: { honor: -2, fear: 1 }, result: "Yolcu karanlığa yollandı; sabah komşular fırtınada kapı kapı dolaşan adamı konuşuyordu. Gözler bir an sana kaydı." },
     ],
   },
@@ -63,8 +63,8 @@ export const DILEMMAS: Dilemma[] = [
     text: "Fırın kapanırken son ekmeği sen kaptın; arkandaki ırgat elleri boş kaldı. 'Evde dört boğaz var' dedi, sesi yorgundu.",
     when: (p) => p.age >= 20,
     choices: [
-      { label: "Ekmeği ikiye böl", delta: { honor: 3, reputation: 2 }, result: "Yarım ekmek ikram değil ortaklıktı; ırgat ertesi gün tezgâhına bir avuç leblebi bıraktı. Yarımın bereketi bütünden çok tuttu." },
-      { label: "Kendi hakkın, yürü", delta: { honor: -2, fear: 1 }, result: "Ekmek sıcaktı, yol kısaydı; ama fırın önündeki bakış sofrana kadar geldi. O akşam kimse afiyet olsun demedi." },
+      { label: "Ekmeği ikiye böl", delta: { honor: 3, reputation: 1, health: -1 }, result: "Yarım ekmek ikram değil ortaklıktı; ırgat ertesi gün tezgâhına bir avuç leblebi bıraktı. Yarımın bereketi bütünden çok tuttu." },
+      { label: "Kendi hakkın, yürü", delta: { honor: -2, fear: 1, health: 1 }, result: "Ekmek sıcaktı, yol kısaydı; ama fırın önündeki bakış sofrana kadar geldi. O akşam kimse afiyet olsun demedi." },
     ],
   },
   {
@@ -72,8 +72,8 @@ export const DILEMMAS: Dilemma[] = [
     text: "Gençliğinde seni pazarda aldatan eski rakibin kapında; eli titriyor: 'Oğlum hasta, kimsem kalmadı. Borç istemeye yüzüm yok ama geldim.'",
     when: (p) => p.age >= 50,
     choices: [
-      { label: "Eskiyi anma, borç ver (−60)", delta: { money: -60, honor: 4 }, result: "Keseyi uzatırken 'faizi yok, vadesi yok' dedin. Adam kapıdan çıkarken otuz yıllık yük de omzundan indi — seninki de." },
-      { label: "Kapıyı yüzüne kapa", delta: { honor: -3, fear: 1 }, result: "Kapı kapandı; içerisi ısınmadı. Gece boyunca kapının ardındaki ayak sesini dinledin — gitmişti, ama sesi kalmıştı." },
+      { label: "Eskiyi anma, borç ver (−60)", delta: { money: -60, honor: 3 }, result: "Keseyi uzatırken 'faizi yok, vadesi yok' dedin. Adam kapıdan çıkarken otuz yıllık yük de omzundan indi — seninki de." },
+      { label: "Kapıyı yüzüne kapa", delta: { honor: -2, fear: 1 }, result: "Kapı kapandı; içerisi ısınmadı. Gece boyunca kapının ardındaki ayak sesini dinledin — gitmişti, ama sesi kalmıştı." },
     ],
   },
   {
@@ -82,7 +82,7 @@ export const DILEMMAS: Dilemma[] = [
     when: (p) => p.age >= 14,
     choices: [
       { label: "Koşup keseyi ver", delta: { honor: 3, reputation: 2 }, result: "Yolcu keseyi göğsüne bastırdı: 'Bu para bir yetimin çeyiziydi.' Adını sordu; vermedin. O gece han senin hikâyenle uyudu." },
-      { label: "Ayağınla üstüne bas, bekle", delta: { money: 25, honor: -4 }, result: "Yolcu gitti, kese kaldı. Akçe keseden çıktı ama kesenin kokusu üstüne sindi; handa biri seni görmüş meğer." },
+      { label: "Ayağınla üstüne bas, bekle", delta: { money: 40, honor: -3 }, result: "Yolcu gitti, kese kaldı. Akçe keseden çıktı ama kesenin kokusu üstüne sindi; handa biri seni görmüş meğer." },
     ],
   },
   {
