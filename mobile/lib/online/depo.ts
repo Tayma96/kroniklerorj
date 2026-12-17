@@ -1,9 +1,11 @@
 // Çevrimiçi yerel depo: AsyncStorage üzerinde küçük bir soyutlama; bütün anahtarlar "kronikler_online_" ile başlar
 // ve tek oyunculu kayıtla hiçbir anahtarı paylaşmaz.
-// Oturum belirteci cihazın güvenli deposunda (Android Keystore / iOS Keychain; expo-secure-store) tutulur. Güvenli depo
-// yoksa (web önizleme, modülü içermeyen eski derleme) AsyncStorage'a düşer. Eski sürümün AsyncStorage'daki belirteci
+// Oturum belirteci cihazın güvenli deposunda (Android Keystore / iOS Keychain; expo-secure-store) tutulur. Belirteç
+// AsyncStorage'a düz yalnız web önizlemesinde yazılır; cihazda güvenli depo yoksa oturum yalnız bellekte kalır
+// (uygulama kapanınca yeniden giriş istenir). Eski sürümün AsyncStorage'daki belirteci
 // ilk okumada güvenli depoya taşınır ve eski yerinden silinir.
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Platform } from "react-native";
 import type { Cinsiyet } from "./protokol";
 
 const ONEK = "kronikler_online_";
@@ -71,9 +73,10 @@ export async function oturumYaz(belirtec: string): Promise<void> {
       await g.setItemAsync(OTURUM, belirtec);
       await sil(OTURUM);
       return;
-    } catch { /* güvenli depoya yazılamadı: oturum kaybolmasın diye eski depoya yazılır */ }
+    } catch { /* güvenli depoya yazılamadı */ }
   }
-  await yaz(OTURUM, belirtec);
+  // Düz depoya yalnız web önizlemesinde (cihazda belirteç düz metin olarak diske yazılmaz).
+  if (Platform.OS === "web") await yaz(OTURUM, belirtec);
 }
 export async function oturumSil(): Promise<void> {
   try { await gizli()?.deleteItemAsync(OTURUM); } catch {}
@@ -87,6 +90,9 @@ export interface Taslak {
   istekNo: string;
   /** Seçilen yerleşim kimliği (davetsiz yol). */
   yerlesim?: string;
+  /** Kabul edilen koşul sürümü ve beyan edilen doğum yılı (Play uyumu; profil kurulurken sunucuya gider). */
+  onay?: number;
+  dogumYili?: number;
 }
 
 export async function taslakOku(): Promise<Taslak | null> {
@@ -95,13 +101,15 @@ export async function taslakOku(): Promise<Taslak | null> {
   try {
     const v: unknown = JSON.parse(ham);
     if (typeof v !== "object" || v === null) return null;
-    const { ad, cinsiyet, istekNo, yerlesim } = v as Record<string, unknown>;
+    const { ad, cinsiyet, istekNo, yerlesim, onay, dogumYili } = v as Record<string, unknown>;
     if (typeof ad !== "string" || ad.length > 64 || typeof istekNo !== "string" || !ISTEK_NO_BICIMI.test(istekNo)) return null;
     return {
       ad,
       cinsiyet: cinsiyet === "erkek" || cinsiyet === "kadın" ? cinsiyet : null,
       istekNo,
       ...(typeof yerlesim === "string" && yerlesim.length <= 32 ? { yerlesim } : {}),
+      ...(typeof onay === "number" && Number.isInteger(onay) ? { onay } : {}),
+      ...(typeof dogumYili === "number" && Number.isInteger(dogumYili) ? { dogumYili } : {}),
     };
   } catch {
     return null;
@@ -220,4 +228,15 @@ export async function hanSecimiYaz(yerlesim: string, no: number): Promise<void> 
   const anahtarlar = Object.keys(l);
   for (const k of anahtarlar.slice(0, Math.max(0, anahtarlar.length - 12))) delete l[k];
   await yaz(HAN_SECIMI, JSON.stringify(l));
+}
+
+/** Hesap silindikten sonra: çevrimiçi yerel verinin tamamı (oturum, taslak, imleç, önbellek; "kronikler_online_" önekli). */
+export async function yerelTemizle(): Promise<void> {
+  await oturumSil();
+  try {
+    const anahtarlar = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(ONEK));
+    if (anahtarlar.length) await AsyncStorage.multiRemove(anahtarlar);
+  } catch { /* depo okunamadı: tek tek bilinenler silinir */
+    for (const k of [TASLAK, SINEMATIK, IMLEC, MESLEK, HATIRLATMA, HAN_SECIMI]) await sil(k);
+  }
 }

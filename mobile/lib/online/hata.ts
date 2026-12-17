@@ -75,6 +75,11 @@ const ANAHTAR: Partial<Record<OnlineHata, string>> = {
   bulunamadi: "onl.h.bulunamadi",
   profil_var: "onl.h.profilVar",
   cinsiyet_gecersiz: "onl.h.cinsiyet",
+  guncelleme_gerekli: "onl.h.guncelleme",
+  onay_gerekli: "onl.h.onayGerekli",
+  yas_kucuk: "onl.h.yasKucuk",
+  ses_yas: "onl.h.sesYas",
+  silme_onay: "onl.h.silmeOnay",
 };
 
 export function hataAnahtari(kod: OnlineHata): string {

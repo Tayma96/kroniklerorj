@@ -5,6 +5,7 @@
 // tekrar güvenlidir (sunucu motor.ts #tekrarGuvenli). Giriş ve davet oluşturma denenmez.
 import { DENEME_SAYISI, sunucuAdresi, ZAMAN_ASIMI_MS } from "./ayar";
 import { yanitOlayi } from "./oturum-olay";
+import { surumBasligi } from "./surum";
 import {
   basarili, basarisiz, davetBilgisiMi, davetKoduYanitiMi, dunyaMi, eylemYanitiMi, girisYanitiMi, hataKoduMu, kisiYanitiMi,
   loncaYanitiMi, meslekYanitiMi, oturumlarKapatYanitiMi, satYanitiMi, siparislerYanitiMi, siparisTeslimYanitiMi, tarifYanitiMi,
@@ -69,6 +70,7 @@ const geciciMi = (hata: string, durum: number) =>
 
 function durumdanHata(durum: number): HataKodu {
   if (durum === 401) return "oturum_gecersiz";
+  if (durum === 426) return "guncelleme_gerekli";
   if (durum === 404) return "bulunamadi";
   if (durum === 429) return "hiz_siniri";
   if (durum >= 500) return "sunucu_hatasi";
@@ -84,7 +86,7 @@ export function httpIstemci(ayar: HttpAyari): OnlineIstemci {
 
   /** Tek deneme: [sonuç, HTTP durumu (ağ hatasında 0)]. */
   async function birKez(taban: string, istek: Istek): Promise<[Sonuc<unknown>, number]> {
-    const basliklar: Record<string, string> = { accept: "application/json" };
+    const basliklar: Record<string, string> = { accept: "application/json", ...surumBasligi() };
     if (istek.govde !== undefined) basliklar["content-type"] = "application/json";
     let belirtecGitti = false;
     if (istek.yetki) {

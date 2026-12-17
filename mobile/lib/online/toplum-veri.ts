@@ -195,7 +195,7 @@ export interface TeklifSartGirdisi {
 export interface TeklifIstegi extends TeklifSartGirdisi { tur: OyuncuTeklifTuru; hedef: string; istekNo: string; dil?: Dil }
 export interface TeklifCevapIstegi { teklif: string; cevap: TeklifCevabi; tutar?: number; istekNo: string; dil?: Dil }
 export interface DuzenIstegi { gelen?: Partial<Record<TeklifTuru, GelenCevap>>; borcCevap?: GelenCevap; borcEnCok?: number; istekNo: string }
-export const SIKAYET_NEDENLERI = ["kufur", "taciz", "uygunsuzAd", "hile", "dolandiricilik", "spam", "diger"] as const;
+export const SIKAYET_NEDENLERI = ["kufur", "taciz", "uygunsuzAd", "hile", "dolandiricilik", "spam", "cocukGuvenligi", "diger"] as const;
 export type SikayetNedeni = (typeof SIKAYET_NEDENLERI)[number];
 export interface SikayetIstegi { hedef: string; neden: SikayetNedeni; aciklama?: string; istekNo: string }
 export interface SikayetYaniti { id: number; durum: string; kalan?: number; birlesti?: boolean }

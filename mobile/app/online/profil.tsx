@@ -17,6 +17,7 @@ import { onlineEkranAcik } from "../../lib/online/kapi";
 import { adDogrula, adDuzenle, adKurallari, AD_EN_UZUN } from "../../lib/online/ad";
 import { adHatasiMi, hataAnahtari } from "../../lib/online/hata";
 import type { Cinsiyet } from "../../lib/online/protokol";
+import { OnayKutusu, onayHazirMi } from "../../lib/online/play-ui";
 import { AltinDugme, Bant, Baslik, Bolum, Carpi, Cerceve, Check, giris, geriGit, GLOW, Sahne, UstBar, hiza, yon } from "../../lib/online/ui";
 
 const SAHNE = require("../../assets/hero/cocuk_yaz.jpg");
@@ -62,7 +63,8 @@ function ProfilEkran() {
   const sunucuHatasi = adHatasiMi(o.hata) ? o.hata : null;
   const yerelHata = dokundu && !sonuc.ok && sonuc.hata === "ad_yasak" ? "onl.h.adYasak" : null;
   const hataMetni = sunucuHatasi ? t(hataAnahtari(sunucuHatasi)) : yerelHata ? t(yerelHata) : null;
-  const hazir = sonuc.ok && !!o.taslak.cinsiyet && !sunucuHatasi;
+  const onayHazir = onayHazirMi(o.taslak);
+  const hazir = sonuc.ok && !!o.taslak.cinsiyet && !sunucuHatasi && onayHazir;
   const oneri = o.oturum?.adOnerisi && adDogrula(o.oturum.adOnerisi).ok && !ad ? adDuzenle(o.oturum.adOnerisi) : null;
   const yaz = (v: string) => { setDokundu(true); if (sunucuHatasi) o.hataTemizle(); o.taslakGuncelle({ ad: v }); };
   const sec = (c: Cinsiyet) => { hap("selection"); o.taslakGuncelle({ cinsiyet: c }); };
@@ -130,6 +132,11 @@ function ProfilEkran() {
           <GameIcon name="hourglass" size={14} color={C.parchmentMuted} />
           <Text style={{ flex: 1, fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.p.kalici")}</Text>
         </View>
+      </Animated.View>
+
+      <Animated.View entering={giris(300)}>
+        <Bolum metin={t("onl.play.onayBolum")} rtl={rtl} />
+        <OnayKutusu rtl={rtl} />
       </Animated.View>
     </ScrollView>
     <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: ins.bottom + 14, borderTopWidth: 1, borderTopColor: "rgba(201,162,78,0.25)", backgroundColor: "rgba(14,10,6,0.94)" }}>

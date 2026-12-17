@@ -18,6 +18,16 @@ export interface Profil {
   olusturma: number;
   /** Davetle geldiyse davet edenin görünen adı. */
   davetEden?: string;
+  /** Koşul onayı durumu (GET /v1/profil; eski sunucuda yok). */
+  onay?: OnayDurumu;
+}
+
+/** Sunucunun koşul onayı durumu (online-server src/hesap/onay.ts onayDurumu). */
+export interface OnayDurumu {
+  surum: number;
+  gecerli: boolean;
+  yasBeyani: boolean;
+  sesAcik: boolean;
 }
 
 export interface DavetBilgisi {
@@ -71,6 +81,9 @@ export interface ProfilIstegi {
   yerlesim?: string;
   davet?: string;
   istekNo: string;
+  /** Kabul edilen koşul sürümü ve doğum yılı (Play uyumu; sunucu 13 altını reddeder). */
+  onay?: number;
+  dogumYili?: number;
 }
 
 // Faz 3a oyuncular arası hata kodları ayrı dosyada (toplum-veri.ts; yalnız tip alır, döngü yok).
@@ -92,6 +105,8 @@ export const SUNUCU_HATALARI = [
   "darbe_kapali", "devlet_talep_var", "taraf_degil", "deger_sinir_disi", "stok_yok", "arac_yok", "ayni_kume",
   // istekNo tekrarsızlık penceresi (online-server yerlesim/istek-defteri.ts): işlem zaten yapıldı, yanıtı saklı değil.
   "istek_tekrar",
+  // Play uyumu (online-server src/hesap/, index.ts surumEngeli)
+  "guncelleme_gerekli", "onay_gerekli", "yas_kucuk", "ses_yas", "silme_onay",
 ] as const;
 export type HataKodu = (typeof SUNUCU_HATALARI)[number] | ToplumHataKodu;
 
@@ -641,7 +656,15 @@ function tarifSatiriMi(v: unknown): v is TarifSatiri {
   const a = v.arac;
   return a === null || (nesne(a) && malIdMi(a.mal) && sayi(a.adet) && typeof a.var === "boolean" && sayi(a.kullanim) && sayi(a.omur));
 }
-const tarifListesiMi = (v: unknown): v is TarifSatiri[] => dizi(v) && v.every(tarifSatiriMi);
+/**
+ * Eski APK + yeni sunucu: listede istemcinin tanımadığı (yeni mal ya da meslekli) satır ekranı kilitlemesin diye
+ * yerinde ayıklanır; liste yine geçerli sayılır. Biçimi bozuk olmayan bilinen satırlar aynen kalır.
+ */
+function ayikla<T>(v: unknown[], f: (x: unknown) => x is T): v is T[] {
+  for (let i = v.length - 1; i >= 0; i--) if (!f(v[i])) v.splice(i, 1);
+  return true;
+}
+const tarifListesiMi = (v: unknown): v is TarifSatiri[] => dizi(v) && ayikla(v, tarifSatiriMi);
 export function tarifYanitiMi(v: unknown): v is TarifYaniti {
   if (!nesne(v) || !yazmaOrtakMi(v) || !metin(v.tarif) || !ciktiMi(v.cikti) || !envanterMi(v.girdi) || !sayi(v.hizmet) || !halMi(v.hal)) return false;
   const a = v.arac;
@@ -659,7 +682,7 @@ function siparisSatiriMi(v: unknown): v is SiparisSatiri {
     && kisiYaDaBos(v.isteyen) && kisiYaDaBos(v.alan) && (v.teslimAy === null || sayi(v.teslimAy)) && typeof v.teslimEdebilir === "boolean";
 }
 export function siparislerYanitiMi(v: unknown): v is SiparislerYaniti {
-  return nesne(v) && dizi(v.siparisler) && v.siparisler.every(siparisSatiriMi);
+  return nesne(v) && dizi(v.siparisler) && ayikla(v.siparisler, siparisSatiriMi);
 }
 export function siparisTeslimYanitiMi(v: unknown): v is SiparisTeslimYaniti {
   return nesne(v) && yazmaOrtakMi(v) && metin(v.siparis) && malIdMi(v.mal) && [v.adet, v.odul, v.hizmet, v.gonul].every(sayi)

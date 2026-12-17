@@ -144,6 +144,8 @@ const HARIC: Record<string, string> = Object.fromEntries([
     "makbuz_iade", "odeme_beklemede"].map((k) => [k, "mağaza"]),
   // E-posta girişi (taslak dalda; istemcide ekran yok).
   ...["eposta_dogrulanmamis", "eposta_gecersiz"].map((k) => [k, "e-posta"]),
+  // Girişsiz web silme formu (HTML yanıt; uygulama bu ucu çağırmaz).
+  ["silme_istegi_gecersiz", "web"],
   // İç kodlar: sayfalama imleci (istemci üretir).
   ["imlec_gecersiz", "iç"],
 ]);

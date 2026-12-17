@@ -8,7 +8,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ONLINE_SUNUCU_URL, ONLINE_TEST_GIRIS, sunucuAdresi } from "./ayar";
 import { adDuzenle } from "./ad";
-import { imlecOku, imlecYaz, istekNoUret, meslekOku, meslekYaz, oturumOku, oturumSil, oturumYaz, taslakOku, taslakSil, taslakYaz, testCihazKimligi, type Taslak } from "./depo";
+import { googleCikis } from "./google";
+import { imlecOku, imlecYaz, istekNoUret, meslekOku, meslekYaz, oturumOku, oturumSil, oturumYaz, taslakOku, taslakSil, taslakYaz, testCihazKimligi, yerelTemizle, type Taslak } from "./depo";
 import { useI18n } from "../i18n";
 import { router } from "expo-router";
 import { istekTekrarMi, oturumHatasiMi } from "./hata";
@@ -99,7 +100,11 @@ export interface OnlineDurum {
   oturumNotu: OturumNotu | null;
   /** POST /v1/oturumlar/kapat: bütün cihazlardaki oturumlar düşer; yerel oturum silinir, girişe dönülür. */
   tumOturumlariKapat(): Promise<Sonuc<{ kapatildi: true }>>;
-  taslakGuncelle(p: Partial<Pick<Taslak, "ad" | "cinsiyet" | "yerlesim">>): void;
+  taslakGuncelle(p: Partial<Pick<Taslak, "ad" | "cinsiyet" | "yerlesim" | "onay" | "dogumYili">>): void;
+  /** Hesap silindi: çevrimiçi yerel verinin tamamı silinir, girişe dönülür (sunucu silmeyi yapmıştır). */
+  hesapSilindi(): Promise<void>;
+  /** Profil yeniden yüklenir (koşul onayı yenilendikten sonra). */
+  profilYenile(): Promise<void>;
   dunyaYukle(): Promise<Sonuc<DunyaOzeti>>;
   davetCoz(kod: string): Promise<Sonuc<DavetBilgisi>>;
   davetBirak(): void;
@@ -498,6 +503,7 @@ export function OnlineDurumSaglayici({ children, tohum }: { children: ReactNode;
       setOturum({ tur: "gelistirici" });
     },
     cikis: async () => {
+      void googleCikis();
       sahte.current = null;
       setDavet(null);
       setHata(null);
@@ -512,6 +518,22 @@ export function OnlineDurumSaglayici({ children, tohum }: { children: ReactNode;
         return s;
       }, true),
     taslakGuncelle: (p) => setTaslak((t) => ({ ...t, ...p })),
+    hesapSilindi: async () => {
+      void googleCikis();
+      sahte.current = null;
+      setDavet(null);
+      setHata(null);
+      setHataIslem(null);
+      setOturumNotu(null);
+      await oturumuDusur();
+      setTaslak(bosTaslak());
+      await yerelTemizle();
+      try { router.replace("/online"); } catch { /* giriş ekranı zaten açılır */ }
+    },
+    profilYenile: async () => {
+      const p = await istemci().profil();
+      if (p.ok) setProfil(p.deger);
+    },
     gocTamamlandi: async (p) => {
       yerlesimiBirak();
       setProfil(p);
@@ -540,6 +562,7 @@ export function OnlineDurumSaglayici({ children, tohum }: { children: ReactNode;
           ad: adDuzenle(taslak.ad),
           cinsiyet: taslak.cinsiyet,
           istekNo: taslak.istekNo,
+          ...(taslak.onay !== undefined && taslak.dogumYili !== undefined ? { onay: taslak.onay, dogumYili: taslak.dogumYili } : {}),
           ...("davet" in secim ? { davet: secim.davet } : { yerlesim: secim.yerlesim }),
         });
         // Önceki deneme sunucuda tamamlanmış ama yanıtı yolda kalmışsa profil zaten vardır.

@@ -12,6 +12,7 @@ import { GameIcon } from "../../lib/icons";
 import { hap } from "../../lib/haptics";
 import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi, useOnline } from "../../lib/online/durum";
+import { DuyuruBandi } from "../../lib/online/play-ui";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { adDogrula } from "../../lib/online/ad";
 import { adHatasiMi, hataAnahtari } from "../../lib/online/hata";
@@ -113,6 +114,7 @@ function YerlesimEkran() {
       <Animated.View entering={giris(60)} style={{ marginTop: 26 }}>
         <Baslik ust={t("onl.y.ust")} baslik={t("onl.y.baslik")} alt={t("onl.y.alt")} rtl={rtl} />
       </Animated.View>
+      <View style={{ marginTop: 12 }}><DuyuruBandi rtl={rtl} /></View>
 
       <Animated.View entering={giris(120)} style={{ flexDirection: yon(rtl), gap: 6, marginTop: 6, marginBottom: 14 }}>
         {(["koy", "kasaba", "sehir"] as const).map((tur) => (

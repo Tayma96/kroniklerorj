@@ -4,6 +4,7 @@
 import { DENEME_SAYISI, sunucuAdresi, ZAMAN_ASIMI_MS } from "./ayar";
 import { oturumOku } from "./depo";
 import { yanitOlayi } from "./oturum-olay";
+import { ISTEMCI_SURUMU, surumBasligi } from "./surum";
 import { hataAnahtari } from "./hata";
 import { hataKoduMu, type OnlineHata } from "./protokol";
 import { UCGEN_BARINMA_HATALARI } from "./ucgen-barinma-metin";
@@ -71,7 +72,7 @@ export async function ekCagir<T>(istek: EkIstek, bicim: (v: unknown) => v is T):
   const taban = sunucuAdresi();
   if (!taban) return ekBasarisiz("sunucu_yok");
   const belirtec = await oturumOku();
-  const basliklar: Record<string, string> = { accept: "application/json" };
+  const basliklar: Record<string, string> = { accept: "application/json", ...surumBasligi() };
   if (istek.govde !== undefined) basliklar["content-type"] = "application/json";
   if (belirtec) basliklar.authorization = `Bearer ${belirtec}`;
   const sinir = istek.tekrar ? Math.max(1, DENEME_SAYISI) : 1;
@@ -114,7 +115,10 @@ export async function ekCagir<T>(istek: EkIstek, bicim: (v: unknown) => v is T):
 /** WebSocket adresi: https → wss, http → ws (sunucu adresi boşsa undefined). */
 export function soketAdresi(yol: string): string | undefined {
   const taban = sunucuAdresi();
-  return taban ? taban.replace(/^http/, "ws") + yol : undefined;
+  if (!taban) return undefined;
+  // WebSocket'te özel başlık her platformda gitmez: sürüm sorguyla da gönderilir (sunucu ?surum= okur).
+  const s = ISTEMCI_SURUMU > 0 ? `${yol.includes("?") ? "&" : "?"}surum=${ISTEMCI_SURUMU}` : "";
+  return taban.replace(/^http/, "ws") + yol + s;
 }
 
 /** Oyun ayı (sunucunun mutlak ay sayacı) → takvim yılı ve ayı; şimdiki saatle hizalanır. */

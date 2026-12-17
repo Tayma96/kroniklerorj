@@ -11,6 +11,7 @@ import { DesignPressable as Pressable } from "../../lib/design-pressable";
 import { hap } from "../../lib/haptics";
 import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi } from "../../lib/online/durum";
+import { HesapBolumu } from "../../lib/online/play-ui";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { AltinDugme, Bant, Cerceve, Check, CizgiDugme, GLOW, Madalyon, ONL, giris, hiza, yon } from "../../lib/online/ui";
 import { KarakterToplumBolumu } from "../../lib/online/toplum-ui";
@@ -284,6 +285,8 @@ function KarakterEkran() {
     <Cerceve ic={{ padding: 14, gap: 12 }}>
       <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.hs.kapatMetin")}</Text>
       <CizgiDugme etiket={t("onl.hs.kapatDugme")} icon="shield" rtl={rtl} kucuk onPress={() => { setKapatHata(null); setKapatSor(true); }} />
+      {/* Play uyumu: verimi indir ve hesabı sil (iki adımlı, geri alınamaz) */}
+      <HesapBolumu rtl={rtl} />
     </Cerceve>
   </OnlineSayfa>;
 }

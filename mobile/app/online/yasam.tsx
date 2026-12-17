@@ -34,6 +34,7 @@ import { EtkinlikBandi } from "../../lib/online/etkinlik-ui";
 import { NabizKarti } from "../../lib/online/ekonomi-ui";
 import { SISTEM_IKON, isaretli, olayIkonu, ozetYaz, ruhAnahtari } from "../../lib/online/metin";
 import { hataAnahtari, istekTekrarMi } from "../../lib/online/hata";
+import { DuyuruBandi } from "../../lib/online/play-ui";
 import type { EylemYaniti, Isaret, Olay, OgrenmeGunu, YerlesimDurumu } from "../../lib/online/protokol";
 
 type Ceviri = (k: string) => string;
@@ -181,6 +182,8 @@ function YasamEkran() {
       <View style={{ paddingHorizontal: MK.side }}>
         {/* Canlı etkinlikler: yönetici başlatınca belirir, durdurunca kaybolur */}
         <EtkinlikBandi />
+        {/* Yönetim duyurusu (GET /v1/duyurular; kapatılabilir) */}
+        <DuyuruBandi rtl={rtl} />
 
         {/* Şimdi: en çok üç öneri, her biri tek düğme (tek oyunculudaki uyarı afişinin yeri) */}
         <SimdiRehberi onBarinma={() => kaydir.current?.scrollTo({ y: Math.max(0, barinmaY.current - 12), animated: !isReduceMotion() })} />

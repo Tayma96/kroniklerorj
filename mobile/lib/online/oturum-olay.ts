@@ -8,14 +8,22 @@ import type { OnlineHata } from "./protokol";
 type Dinleyici = () => void;
 const oturumDinleyicileri = new Set<Dinleyici>();
 const tekrarDinleyicileri = new Set<Dinleyici>();
+const guncellemeDinleyicileri = new Set<Dinleyici>();
+let guncellemeGerekli = false;
 
 const dinle = (k: Set<Dinleyici>, d: Dinleyici) => { k.add(d); return () => { k.delete(d); }; };
 export const oturumDustuDinle = (d: Dinleyici) => dinle(oturumDinleyicileri, d);
 export const istekTekrarDinle = (d: Dinleyici) => dinle(tekrarDinleyicileri, d);
+/** Sunucu bu istemci sürümünü artık kabul etmiyor (HTTP 426 guncelleme_gerekli): tam ekran "Güncelle" gösterilir. */
+export const guncellemeDinle = (d: Dinleyici) => dinle(guncellemeDinleyicileri, d);
+export const guncellemeGerekliMi = () => guncellemeGerekli;
 
 /** Bir yanıt hatasını olaya çevirir. `belirtecGitti`: istekte Bearer belirteci vardı. */
 export function yanitOlayi(kod: OnlineHata | string, durum: number, belirtecGitti: boolean): void {
-  if (belirtecGitti && durum === 401 && (kod === "oturum_gecersiz" || kod === "oturum_suresi_doldu")) {
+  if (durum === 426 || kod === "guncelleme_gerekli") {
+    guncellemeGerekli = true;
+    for (const d of [...guncellemeDinleyicileri]) d();
+  } else if (belirtecGitti && durum === 401 && (kod === "oturum_gecersiz" || kod === "oturum_suresi_doldu")) {
     for (const d of [...oturumDinleyicileri]) d();
   } else if (durum === 409 && kod === "istek_tekrar") {
     for (const d of [...tekrarDinleyicileri]) d();

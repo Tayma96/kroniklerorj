@@ -34,3 +34,33 @@ export function sunucuAdresi(ham: string = ONLINE_SUNUCU_URL): string | undefine
   const adres = ham.trim().replace(/\/+$/, "");
   return adres ? adres : undefined;
 }
+
+// ---- Play uyumu (docs/yayin/denetim-online.md ENGEL 2–4)
+
+/** Google Sign-In web istemci kimliği (build-time). Boşsa Google düğmesi "Yakında" kalır. */
+export const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? "";
+
+/** Play paket adı (app.json android.package); "Güncelle" bağlantısı. */
+export const PLAY_PAKET = "com.kronikler.app";
+export const PLAY_MARKET_URL = `market://details?id=${PLAY_PAKET}`;
+export const PLAY_WEB_URL = `https://play.google.com/store/apps/details?id=${PLAY_PAKET}`;
+
+/** Yürürlükteki koşul sürümü (sunucu online-server/src/hesap/onay.ts KOSULLAR_SURUMU ile aynı). */
+export const KOSULLAR_SURUMU = 1;
+/** Çevrimiçi en az yaş ve sesli sohbet yaşı (sunucu da doğrular). */
+export const EN_AZ_YAS = 13;
+export const SES_EN_AZ_YAS = 18;
+
+/**
+ * Gizlilik Politikası, Kullanım Koşulları ve web hesap silme adresleri. Ayrı bir adres verilmezse (EXPO_PUBLIC_*_URL)
+ * çevrimiçi sunucunun kendi sayfaları kullanılır (Worker: /gizlilik, /kosullar, /hesap-sil). İkisi de yoksa boş.
+ */
+function sayfaAdresi(ozel: string | undefined, yol: string): string {
+  const o = (ozel ?? "").trim();
+  if (o) return o;
+  const taban = sunucuAdresi();
+  return taban ? taban + yol : "";
+}
+export const GIZLILIK_URL = sayfaAdresi(process.env.EXPO_PUBLIC_GIZLILIK_URL, "/gizlilik");
+export const KOSULLAR_URL = sayfaAdresi(process.env.EXPO_PUBLIC_KOSULLAR_URL, "/kosullar");
+export const HESAP_SIL_URL = sayfaAdresi(process.env.EXPO_PUBLIC_HESAP_SIL_URL, "/hesap-sil");

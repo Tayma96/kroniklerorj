@@ -15,6 +15,7 @@ import { OnlineKapisi, useOnline } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { ONLINE_TEST_GIRIS, TEST_KOD_EN_AZ } from "../../lib/online/ayar";
 import { genelHataMi, hataAnahtari } from "../../lib/online/hata";
+import { googleAcik, googleIleGiris } from "../../lib/online/google";
 import { AltinDugme, Bant, Cerceve, CizgiDugme, GeriDugme, giris, geriGit, Madalyon, Ornament, ONL, Sahne, hiza, yon } from "../../lib/online/ui";
 
 const SAHNE = require("../../assets/tasarim/v4/town-yaz.jpg");
@@ -35,6 +36,20 @@ function GirisEkran() {
   const [testBekliyor, setTestBekliyor] = useState(false);
   const [testGoster, setTestGoster] = useState(false);
   const dar = W < 360;
+  const [googleBekliyor, setGoogleBekliyor] = useState(false);
+  const [googleHata, setGoogleHata] = useState<string | null>(null);
+  const googleGiris = async () => {
+    hap("tap");
+    setGoogleHata(null);
+    setGoogleBekliyor(true);
+    const g = await googleIleGiris();
+    if (g.tur === "tamam") {
+      const s = await o.googleGiris(g.idToken);
+      if (s.ok) { hap("success"); router.replace(s.deger.profilVar ? "/online/varis" : "/online/profil"); }
+      else setGoogleHata(t(hataAnahtari(s.hata)));
+    } else if (g.tur === "hata") setGoogleHata(t("onl.play.googleHata"));
+    setGoogleBekliyor(false);
+  };
   const testGiris = async () => {
     setTestBekliyor(true); setTestHata(null);
     let r: Awaited<ReturnType<typeof o.testGiris>>;
@@ -98,20 +113,25 @@ function GirisEkran() {
           </Cerceve>
         ) : (
           <>
+            {googleAcik() ? <>
+              <AltinDugme etiket={t("onl.g.google")} icon="shield" rtl={rtl} bekliyor={googleBekliyor || o.islem === "giris"} kapali={googleBekliyor} onPress={() => void googleGiris()} />
+              {googleHata ? <Bant metin={googleHata} rtl={rtl} /> : null}
+            </> : <>
             <Pressable disabled accessibilityLabel={`${t("onl.g.google")} — ${t("onl.g.googleYakinda")}`} accessibilityState={{ disabled: true }}
-              style={{ minHeight: 54, borderRadius: 8, borderWidth: 1.5, borderColor: "rgba(201,162,78,0.45)", backgroundColor: "rgba(238,223,194,0.1)", flexDirection: yon(rtl), alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 14 }}>
-              <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: "rgba(238,223,194,0.22)", alignItems: "center", justifyContent: "center" }}>
-                <Text style={{ fontFamily: F.display, fontSize: 15, color: C.parchmentDim }}>G</Text>
+                style={{ minHeight: 54, borderRadius: 8, borderWidth: 1.5, borderColor: "rgba(201,162,78,0.45)", backgroundColor: "rgba(238,223,194,0.1)", flexDirection: yon(rtl), alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 14 }}>
+                <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: "rgba(238,223,194,0.22)", alignItems: "center", justifyContent: "center" }}>
+                  <Text style={{ fontFamily: F.display, fontSize: 15, color: C.parchmentDim }}>G</Text>
+                </View>
+                <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: dar ? 13 : 14.5, letterSpacing: rtl || dar ? 0 : 1, color: C.parchmentDim }}>{t("onl.g.google")}</Text>
+                <View style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: "rgba(201,162,78,0.22)" }}>
+                  <Text style={{ fontFamily: F.display, fontSize: 10, letterSpacing: rtl ? 0 : 1, color: C.goldBright }}>{t("gir.yakinda")}</Text>
+                </View>
+              </Pressable>
+              <View style={{ flexDirection: yon(rtl), alignItems: "center", justifyContent: "center", gap: 7 }}>
+                <GameIcon name="hourglass" size={14} color={C.parchmentMuted} />
+                <Text style={{ flexShrink: 1, fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: C.parchmentMuted, textAlign: "center" }}>{t("onl.g.googleYakinda")}</Text>
               </View>
-              <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: dar ? 13 : 14.5, letterSpacing: rtl || dar ? 0 : 1, color: C.parchmentDim }}>{t("onl.g.google")}</Text>
-              <View style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: "rgba(201,162,78,0.22)" }}>
-                <Text style={{ fontFamily: F.display, fontSize: 10, letterSpacing: rtl ? 0 : 1, color: C.goldBright }}>{t("gir.yakinda")}</Text>
-              </View>
-            </Pressable>
-            <View style={{ flexDirection: yon(rtl), alignItems: "center", justifyContent: "center", gap: 7 }}>
-              <GameIcon name="hourglass" size={14} color={C.parchmentMuted} />
-              <Text style={{ flexShrink: 1, fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: C.parchmentMuted, textAlign: "center" }}>{t("onl.g.googleYakinda")}</Text>
-            </View>
+            </>}
           </>
         )}
         {ONLINE_TEST_GIRIS && !o.oturum ? <View style={{ marginTop: 8, borderRadius: 10, borderWidth: 1, borderStyle: "dashed", borderColor: "rgba(201,162,78,0.5)", backgroundColor: "rgba(14,10,6,0.78)", padding: 13, gap: 9 }}>
