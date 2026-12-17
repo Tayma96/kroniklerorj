@@ -5,14 +5,14 @@
 // OYUNCU emeği payıyla verilir: ⌊verim × oyuncu emeği / takat⌋. NPC emeği aletten verim almaz; böylece edilgen atölye
 // (yalnız NPC emeği) bugünkü sınırda kalır (≤ 35/ay) ve oyuncu takatı kişisel üretimden fazlasını kazandırmaz.
 // Emek: önce oyuncu havuzu (takat → emek 1:1), sonra o ayın NPC emeği (biriktirilmez). Kalite: emrin ustası
-// (kalite.ts urunKalitesi) + atölye seviye bonusu − NPC emeği payı cezası; zar tohumlu (deterministik). Saf.
+// (kalite.ts urunKalitesi) + atölye seviye bonusu − NPC emeği payı cezası; zar sırlı tohumlu (deterministik; güvenlik O1). Saf.
 
 import { MALLAR, type MalId } from "../icerik/mallar.ts";
 import { tarifBul, type Tarif } from "../icerik/tarifler.ts";
 import { kaliteBecerisi, ALET_OMRU } from "../yerlesim/tarif.ts";
 import { KALITE_EFSANEVI, enIyiKalite, kaliteliCikar, kaliteliEkle, serbestAdet, urunKalitesi, type Kalite } from "../yerlesim/kalite.ts";
 import { eldekiAletEtkisi } from "../yerlesim/esya.ts";
-import { tohumlu } from "../yerlesim/rastgele.ts";
+import { sirliZar } from "../yerlesim/zar-sirri.ts";
 import type { Karakter } from "../yerlesim/tipler.ts";
 import { basarili, hata, type Sonuc } from "../tipler.ts";
 import { depoAdedi, type Tezgah, type UretimEmri } from "./depo.ts";
@@ -198,7 +198,7 @@ export function emirleriIsle(g: UretimGirdisi): UretimSonucu {
       // Alet verimi aşınmadan önce (bu yapımda kullanılan aletin kademesiyle) hesaplanır.
       const aletVerim = aracVar ? emirAletVerimi(t, tr, o) : 0;
       const adet = (aracVar ? tr.arac!.adet : tr.cikti[1]) + aletVerim;
-      const zar = tohumlu("atolye", g.isletme, tr.id, ay, e.n, e.y);
+      const zar = sirliZar("atolye", g.isletme, tr.id, ay, e.n, e.y);
       const ks = urunKalitesi(usta, tr, kaliteBecerisi(usta, tr), aracKalite, zar, atolyeKalemleri(g.seviye, n / tr.takat, g.kanca), true);
       // Emirle üretim (NPC emeği / toplu) şaheseri aşamaz (kalite.ts KALITE_EMIR_TAVANI; efsanevi yalnız elle).
       const q = ks.kademe as 0 | 1 | 2 | 3;

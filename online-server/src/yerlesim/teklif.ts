@@ -22,7 +22,7 @@ import { gostergeDegistir, toplulukAl } from "./topluluk-kayit.ts";
 import { esyaKilidi } from "./kalite.ts";
 import { envanterEkle } from "./npc-taban.ts";
 import { araciSozlesmeAc, araciSozlesmeKontrol, araciSozlesmeIptal, arabulucuYap, TAZMINAT_TAVANI } from "./arabulucu.ts";
-import { tohumlu } from "./rastgele.ts";
+import { sirliZar } from "./zar-sirri.ts";
 import { kaliteYuzdesi } from "./kanca-kalite.ts";
 import { acikNpcTeklifi, npcBorcTahsil, npcKabul } from "./npc-teklif.ts";
 import { kisiAdi, kisiCoz, npcAdi, npcKimlik, oyuncuRef } from "./ortak.ts";
@@ -544,7 +544,7 @@ export function teklifCevap(k: Kasaba, ben: Karakter, idHam: unknown, cevap: unk
         const ili = k.ili.get(ben.o);
         const sakin = k.sakin.find((x) => x.o === ben.o);
         if (!ili || !sakin) return hata("sakin_yok");
-        const mr = arabulucuYap({ k, kar: ben, ili, s: sakin, ay }, { talep: t.s.ta }, tohumlu("ucgen", k.y, ay, ben.o, "arabulucu", t.s.ta), t.i);
+        const mr = arabulucuYap({ k, kar: ben, ili, s: sakin, ay }, { talep: t.s.ta }, sirliZar("ucgen", k.y, ay, ben.o, "arabulucu", t.s.ta), t.i);
         if (!mr.ok) return mr;
         olaylar.push(...mr.deger.olaylar);
         arabuluculukSonucu = String(mr.deger.yanit.sonuc ?? "");
@@ -555,7 +555,7 @@ export function teklifCevap(k: Kasaba, ben: Karakter, idHam: unknown, cevap: unk
         if (!takatHarca(ben, ay, kural.takat)) return hata("takat_yok");
         if (kural.arac) aracAsindir(ben, kural.arac);
         isKalite = Math.min(IS_KALITE_TAVAN, kural.kalite ? kaliteYuzdesi(ben, kural.kalite).yuzde : 0);
-        isKaliteEk = isKalite > 0 && tohumlu("isKalite", t.i, ben.o)() * 100 < isKalite ? 1 : 0;
+        isKaliteEk = isKalite > 0 && sirliZar("isKalite", t.i, ben.o)() * 100 < isKalite ? 1 : 0;
         gostergeDegistir(toplulukAl(k), kural.gosterge, 1 + isKaliteEk);
       }
       const odul = t.e;

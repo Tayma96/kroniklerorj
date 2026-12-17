@@ -57,7 +57,7 @@ import { NPC_AYLIK_KOTA, envanterEkle, npcdenAl, npcdenAlinan, stokGorunumu, typ
 import { kalanSatisKotasi, NPC_SATIS_KOTASI, npcSatisEki, npcyeSat } from "./pazar.ts";
 import { siparisDonumu, siparisGorunumu, siparisTeslim, type Siparis } from "./siparis.ts";
 import { tarifListesi, tarifYap } from "./tarif.ts";
-import { tohumlu } from "./rastgele.ts";
+import { sirliZar } from "./zar-sirri.ts";
 import { kumeIziCoz } from "../kume-izi.ts";
 import { TANIDIK_EN_COK, dostlukIslem, husumetIslem, husumetListesi, oyuncuProfili, bagGorunumu, acikHusumet } from "./iliski.ts";
 import { duzenGorunumu, duzenGuncelle } from "./duzen.ts";
@@ -1012,7 +1012,7 @@ export class YerlesimMotoru {
     const ay = k.ay;
     const dil = dilCoz(nesneMi(govde) ? govde.dil : undefined);
     const pa0 = kar.pa;
-    const sonuc = eylemYap(k, kar, ili, girdi.deger, ay, tohumlu("eylem", k.y, ay, kar.o, kar.en));
+    const sonuc = eylemYap(k, kar, ili, girdi.deger, ay, sirliZar("eylem", k.y, ay, kar.o, kar.en));
     if (!sonuc.ok) return sonuc;
     defterYaz(kar, ay, "eylem", kar.pa - pa0);
     const olay = sonuc.deger.olay ? olayYaz(await this.#olayEkle(sonuc.deger.olay, ay), dil) : undefined;

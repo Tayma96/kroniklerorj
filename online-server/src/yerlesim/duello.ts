@@ -14,7 +14,8 @@ import { halOngor } from "./hal.ts";
 import { olduMu } from "./hanedan.ts";
 import { BECERILER, karakterYasi, OZELLIKLER, takatTazele } from "./karakter.ts";
 import { eldekiEnIyiEtki } from "./esya.ts";
-import { aralik, tohumlu } from "./rastgele.ts";
+import { aralik } from "./rastgele.ts";
+import { sirliZar } from "./zar-sirri.ts";
 import { ayniKume } from "./teveccuh.ts";
 import type { Karakter, Sakin } from "./tipler.ts";
 
@@ -96,7 +97,7 @@ export interface DuelloSonucu {
 
 /** Deterministik çözüm (saf; karakterleri değiştirmez). `tohum`: olay anahtarı. */
 export function duelloCoz(kisi: Karakter, hedef: Karakter, ay: number, tohum: string): DuelloSonucu {
-  const r = tohumlu("duello", tohum);
+  const r = sirliZar("duello", tohum);
   const dk = dokum(kisi, ay, aralik(r, 1, DUELLO_ZAR));
   const dh = dokum(hedef, ay, aralik(r, 1, DUELLO_ZAR));
   return { kisi: dk, hedef: dh, kazanan: dk.toplam > dh.toplam ? "kisi" : "hedef" };

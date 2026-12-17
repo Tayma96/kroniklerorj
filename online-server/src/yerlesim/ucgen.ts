@@ -33,7 +33,8 @@ import { eksenler, hafizaBudama } from "./hafiza.ts";
 import { olduMu } from "./hanedan.ts";
 import { BECERILER, beceriEkle, karakterYasi, takatHarca, takatTazele } from "./karakter.ts";
 import { kisiAdi, kisiCoz, npcAdi, npcKimlik, npcRef, oyuncuRef, yas } from "./ortak.ts";
-import { tohumlu, type Zar } from "./rastgele.ts";
+import type { Zar } from "./rastgele.ts";
+import { sirliZar } from "./zar-sirri.ts";
 import { mesrepRiskSansi, mesrepYakalanma } from "./mesrep.ts";
 import type { Dokum, IliskiHaritasi, Kalem, Karakter, Kasaba, Npc, OlayTaslagi, Sakin } from "./tipler.ts";
 import {
@@ -197,7 +198,7 @@ export function ucgenYuklenecek(k: Kasaba, govde: unknown): string[] {
   return liste.filter((o) => k.sakin.some((s) => s.o === o));
 }
 
-/** Tek giriş: girdiyi çözer, tohumlu zarı kurar (aynı ay + fail + NPC + tür aynı zarı verir; yeniden atma yok). */
+/** Tek giriş: girdiyi çözer, sırlı tohumlu zarı kurar (aynı ay + fail + NPC + tür aynı zarı verir; yeniden atma yok; güvenlik O1: sır olmadan istemci önceden hesaplayamaz). */
 export function ucgenIslem(k: Kasaba, kar: Karakter, ili: IliskiHaritasi, s: Sakin, govde: unknown, ay: number): Sonuc<UcgenCiktisi> {
   const g = ucgenGirdisiCoz(govde);
   if (!g.ok) return g;
@@ -206,9 +207,9 @@ export function ucgenIslem(k: Kasaba, kar: Karakter, ili: IliskiHaritasi, s: Sak
   takatTazele(kar, ay);
   switch (d.tur) {
     case "kiskirt":
-      return kiskirt(b, d, tohumlu("ucgen", k.y, ay, kar.o, "kiskirt", d.npc, d.hedef));
+      return kiskirt(b, d, sirliZar("ucgen", k.y, ay, kar.o, "kiskirt", d.npc, d.hedef));
     case "katil":
-      return katil(b, d, tohumlu("ucgen", k.y, ay, kar.o, "katil", d.soz));
+      return katil(b, d, sirliZar("ucgen", k.y, ay, kar.o, "katil", d.soz));
     case "sozBoz":
       return sozBoz(b, d);
     case "araciIste":
@@ -216,7 +217,7 @@ export function ucgenIslem(k: Kasaba, kar: Karakter, ili: IliskiHaritasi, s: Sak
     case "araciKapat":
       return araciKapat(b, d);
     case "arabulucu":
-      return arabulucuYap(b, d, tohumlu("ucgen", k.y, ay, kar.o, "arabulucu", d.talep));
+      return arabulucuYap(b, d, sirliZar("ucgen", k.y, ay, kar.o, "arabulucu", d.talep));
     case "sartOde":
       return sartOde(b, d);
     case "casus":

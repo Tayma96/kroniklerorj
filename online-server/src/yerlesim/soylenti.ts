@@ -7,7 +7,8 @@
 import { basarili, hata, type Sonuc } from "../tipler.ts";
 import { npcMekani } from "./cizelge.ts";
 import { npcKimlik, npcAdi, kisiAdi, yas } from "./ortak.ts";
-import { karma, tohumlu } from "./rastgele.ts";
+import { karma } from "./rastgele.ts";
+import { sirliZar } from "./zar-sirri.ts";
 import { toplumAl, type Soylenti, type SoylentiTuru } from "./toplum.ts";
 import type { Karakter, Kasaba } from "./tipler.ts";
 import type { Dil } from "../icerik/adlar.ts";
@@ -108,7 +109,7 @@ export function soylentiYay(k: Kasaba, ay: number): void {
       else s.b[x] = yeni;
     }
     if (ay - s.a >= SOYLENTI_OMUR || s.y) continue;
-    const r = tohumlu("soylenti", k.y, ay, s.i);
+    const r = sirliZar("soylenti", k.y, ay, s.i);
     const hedefNpc = s.h.startsWith("n") ? Number(s.h.slice(1)) : 0;
     let eklenen = 0;
     const bilenler = Object.entries(s.b).sort((p, q) => q[1] - p[1] || Number(p[0]) - Number(q[0]));

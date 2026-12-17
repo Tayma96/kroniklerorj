@@ -16,7 +16,8 @@ import { olduMu } from "./hanedan.ts";
 import { hakAcik } from "./beceri-etki.ts";
 import { karakterYasi, takatHarca, takatTazele } from "./karakter.ts";
 import { npcKimlik, npcRef, oyuncuRef, sinirla, yas } from "./ortak.ts";
-import { karma, tohumlu } from "./rastgele.ts";
+import { karma } from "./rastgele.ts";
+import { sirliZar } from "./zar-sirri.ts";
 import type { Dokum, Karakter, Kasaba, Npc, OlayTaslagi } from "./tipler.ts";
 import { UCGEN_TAKAT, casusKimlik, dokumKur, type UcgenBaglami, type UcgenCiktisi } from "./ucgen-ortak.ts";
 
@@ -136,7 +137,7 @@ export function casusDonumu(k: Kasaba, ay: number): OlayTaslagi[] {
       continue;
     }
     c.r = m;
-    const r = tohumlu("casus", k.y, ay, c.i);
+    const r = sirliZar("casus", k.y, ay, c.i);
     const bitti = (neden: string) =>
       olaylar.push({ t: "ucgen", w: npcKimlik(npc.i), h: sahip.o, g: sahip.o, n: 5, k: "olay.ucgen.casusBitti", p: { casus: npcRef(npc), izlenen: oyuncuRef(izlenen), neden } });
     // Sadakat: izlenene dost bakan casus haber verir.
