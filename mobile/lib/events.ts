@@ -1407,6 +1407,15 @@ export function pickDilemma(s: GameState, random: () => number = Math.random): D
   for (const d of pool) { const w = d.identity ? 3 : 1; for (let i = 0; i < w; i++) weighted.push(d); }
   return riskiCoz(p, weighted[Math.floor(random() * weighted.length)], random);
 }
+// Çocukluk kartı (yayın öncesi ilk 10 dakika): yalnız çocukluğa özgü ikilemler (koşulu 25 yaşında tutmayanlar) — ilk ayın garantili anı.
+const cocuklugaOzgu = (d: Dilemma, p: Player, s: GameState) => !!d.when && d.when(p, s) && !d.when({ ...p, age: 25 }, s);
+export function cocuklukKarti(s: GameState, random: () => number = Math.random): Dilemma | null {
+  const p = s.player; if (p.dead || p.age >= 13) return null;
+  const recent = s.recent_dilemmas || [];
+  let pool = DILEMMAS.filter((d) => cocuklugaOzgu(d, p, s) && !recent.includes(d.id));
+  if (!pool.length) pool = DILEMMAS.filter((d) => cocuklugaOzgu(d, p, s));
+  return pool.length ? riskiCoz(p, pool[Math.floor(random() * pool.length)], random) : null;
+}
 // Riskli seçenek (ölü karar olmasın): şans kartta görünür, zar kart açılırken atılır. Kartın etki izi iki ihtimali birlikte gösterir
 // (sonucu ele vermesin); tutmazsa kayıp deltası ve kendi sonuç metni (dil.<id>.r<i>x) uygulanır.
 export function riskiCoz(p: Player, d: Dilemma, random: () => number = Math.random): Dilemma {
@@ -1671,6 +1680,8 @@ export function ayinSahnesi(prev: GameState, sonSeq?: number, random: () => numb
   if (!kararVar) { const mk = mektepSahnesi(prev, random); if (mk) return yaz("mektep", prev, { mek: { id: mk } }); }
   if (!kararVar) { const hus = husumetSahnesi(prev); if (hus) return yaz("husumet", prev, { hus }); } // F6a: yakın çevrede husumet — taraf/arabuluculuk kartı
   if (!kararVar) { const kan = kancaSahnesi(prev, random); if (kan) return yaz("kanca", prev, { kan }); } // F6b: tehlike telafisi (eşikte) ya da taçsız siyaset kartı
+  const ilkAylar = p.age < 13 && prev.turn <= 6; // yeni hayatın ilk altı ayı: çocukluk anı sık gelir (boş payı ~0.2)
+  if (ilkAylar && prev.turn <= 1 && !kararVar) { const c = cocuklukKarti(prev, random); if (c) return yaz("ikilem", prev, { dilemma: c }); } // ilk ay ve ilk ilerleme: kesin bir çocukluk anı
   const ortaKart = (): AySahnesi | null => {
     const recent = prev.recent_dilemmas || [];
     const son = SON_YAS.filter((d) => (!d.when || d.when(p, prev)) && !recent.includes(d.id));
@@ -1698,10 +1709,11 @@ export function ayinSahnesi(prev: GameState, sonSeq?: number, random: () => numb
   if (acikIpler(prev).length >= 2) w.bos += 0.05; // çok ip açıkken nefes payı
   for (const k of ["ikilem", "firsat", "kapi", "orta"]) { const n = izi.slice(-12).filter((x) => SINIF[x] === SINIF[k]).length; w[k] *= Math.max(0.4, 1 - 0.08 * n); }
   for (const k of ["ikilem", "firsat", "kapi", "orta"]) if (ayniTurSerisi(izi, SINIF[k]) >= 3) w[k] = 0; // nöbetçi: aynı tür art arda en çok 3
+  if (ilkAylar && w.ikilem > 0) { w.firsat = 0; w.kapi = 0; w.ikilem = Math.max(w.ikilem, 0.28); w.bos = w.ikilem * 0.25; } // ilk altı ay: boş payı ~0.2
   let r = random() * Object.values(w).reduce((a, b) => a + b, 0); let tur: SahneTur = "bos";
   for (const k of ["ikilem", "orta", "firsat", "kapi", "bos"] as SahneTur[]) { r -= w[k]; if (r <= 0) { tur = k; break; } }
   if (tur === "orta") { const o = ortaKart(); if (o) return o; tur = "ikilem"; }
-  if (tur === "ikilem") { const d = pickDilemma(prev, random); return d ? yaz("ikilem", prev, { dilemma: d }) : yaz("bos"); }
+  if (tur === "ikilem") { const d = (ilkAylar ? cocuklukKarti(prev, random) : null) || pickDilemma(prev, random); return d ? yaz("ikilem", prev, { dilemma: d }) : yaz("bos"); }
   if (tur === "firsat") { const l = opportunitiesFor(prev); return l.length ? yaz("firsat", prev, { opp: l[Math.floor(random() * l.length)] }) : yaz("bos"); }
   if (tur === "kapi") { const s2 = kapiyaGelen(prev); return s2.npcTeklif && s2.npcTeklif.turn === prev.turn && s2.npcTeklif !== prev.npcTeklif ? yaz("kapi", s2) : yaz("bos"); } // boş ay: kasabadan gerçek biri bir kararla kapına gelir
   return yaz("bos");

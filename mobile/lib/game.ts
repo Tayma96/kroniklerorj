@@ -3100,9 +3100,10 @@ function enOlgunIp(s: GameState): Seed | undefined {
 // Ay sonu notu (pusula 2.4): oturumu kapatan tek satır — yaklaşan gerçek bir şey (ipin vakti, evladın on altısı, şenlik, sınav,
 // yarış, hasat, kış). Merak bırakır, kesintisiz oynamayı ödüllendirmez; hiçbir şey kaçırılmaz (ip yoklukta kopmaz).
 export function ayNotu(s: GameState): { k: string; p?: EvtParam[] } | null {
-  const p = s.player; if (p.dead || p.age < 13 || inJail(p)) return null;
+  const p = s.player; if (p.dead || inJail(p)) return null;
   const ipler = acikIpler(s).map((t) => ({ t, kalan: t.ekim + t.ip!.vade[1] - s.turn })).sort((a, b) => a.kalan - b.kalan);
   if (ipler[0] && ipler[0].kalan <= 6) return { k: "not.ipYakin", p: [{ sfx: ipKisa(ipler[0].t) }] };
+  if (p.age < 13) { const c = cocuklukNotu(s); if (c) return c; return [2, 7, 11].includes((s.turn + 1) % 12) ? { k: "not.senlik" } : ipler[0] ? { k: "not.ip", p: [{ sfx: ipKisa(ipler[0].t) }] } : null; }
   if (s.turn % 12 < 2 && niyetBekliyor(s)) return { k: "not.niyet" }; // K2: yıl başında niyet hatırlatması (zorunlu değil)
   const canliEvlat = new Set(yasayanEvlatAdlari(s));
   const ev16 = (p.child_meta || []).find((c) => { const ay = s.turn - c.born; return canliEvlat.has(c.n) && ay >= 180 && ay < 192; });
@@ -3117,6 +3118,22 @@ export function ayNotu(s: GameState): { k: string; p?: EvtParam[] } | null {
   if (sonra === "Sonbahar" && bu !== "Sonbahar" && p.properties.some((x) => x.type === "tarla")) return { k: "not.hasat" };
   if ((p.debt || 0) > 0) return { k: "not.borc", p: [Math.round(p.debt || 0)] };
   if (niyetBekliyor(s)) return { k: "not.niyet" };
+  return null;
+}
+export type YilAnlik = { m: number; r: number; f: number; h: number; st: number; sk: number };
+export const IPUCU_BIT = { karar: 1, uzunBas: 2, aclik: 4, resit: 8 } as const;
+export function yilAnlik(p: Player): YilAnlik {
+  const st = (Object.values(p.stats) as number[]).reduce((a, b) => a + b, 0), sk = (Object.values(p.skills) as number[]).reduce((a, b) => a + b, 0);
+  return { m: Math.round(p.money), r: Math.round(p.reputation), f: Math.round(p.fame || 0), h: Math.round(p.honor || 0), st, sk };
+}
+// Çocukluğun ay notu: mektep takviminden sıradaki gerçek adım (yıl sonu sınavı, 12 yaş yol kararı, 13'te usta kapısı, sıradaki mektep kartı).
+function cocuklukNotu(s: GameState): { k: string; p?: EvtParam[] } | null {
+  const p = s.player, ay = s.turn % 12;
+  if (p.age === 11 && ay >= 6 || p.age === 12 && !p.egitim_yolu) return { k: "not.c.yol" };
+  if (p.age === 12 && ay >= 6 && p.egitim_yolu !== "medrese") return { k: "not.c.usta" };
+  if (p.age >= 7 && p.age <= 12 && ay >= 9) return { k: "not.c.sinav", p: [12 - ay] };
+  const n = p.mektep_kart?.y === p.age ? p.mektep_kart.n : 0, hedef = p.age === 12 ? 1 : 2;
+  if (p.age >= 7 && p.age <= 12 && n < hedef && (n === 0 ? ay < 2 : ay < 7) && MEKTEP_KARTLARI.some((id) => !(p.mektep_gorulen || []).includes(id))) return { k: "not.c.kart" };
   return null;
 }
 export function ipKisa(t: Seed): string { return t.ip?.ima ? t.ip.ima.replace(/\.ima$/, ".kisa") : ""; }
@@ -3415,6 +3432,10 @@ export interface GameState {
   hafiza?: Iz[]; // Yankı: oyuncunun büyük seçimlerinin kalıcı kaydı — sonraki olaylar, yaylar ve vâris bunu okur
   hafiza_seq?: number;
   ogretici?: number; // öğretici görüldü bit alanı (1: ilk ay b1–b3, 2: 13 yaş b4–b6); vârise geçer, yoksa hiç görülmedi
+  ipucu?: number; // bağlamsal ipucu şeritleri görüldü bit alanı (IPUCU_BIT); vârise geçer, yoksa hiç görülmedi
+  yil_karne?: { t: number; simdi: YilAnlik; once?: YilAnlik }; // yıl karnesi: bu yıl dönümünde ve bir öncekinde alınan anlık görüntü (fark için)
+  ach_gor?: string[]; // bildirimi gösterilmiş başarımlar (aynı başarım iki kez bildirilmez); vârise geçer
+  yeni_kart?: string[]; // 13 yaşında açılan menü kartlarına bir kerelik "yeni" rozeti (ziyaret edilince düşer)
 }
 // Dost bir hanedanın oyuncuya teklifi (ittifak veya evlilik).
 export interface DynastyOffer { id: string; houseId: string; nameIdx: number; type: "ittifak" | "evlilik"; }
@@ -4875,6 +4896,7 @@ export function advance(prev: GameState, n = 1): GameState {
       kethudaTiki(s); // K3 Kethüda: küskünlükler yılda bir yumuşar
       mektepYilSonu(s); // F3: yıl sonu sınavı / icazet
       if (pl.niyet_yil != null && pl.niyet_yil !== oyunYili(s.turn)) { delete pl.niyet; delete pl.niyet_yil; delete pl.niyet_degisti; } // geçen yılın niyeti kapanır; yeni yıl yeni seçim
+      s.yil_karne = { t: s.turn, simdi: yilAnlik(pl), ...(s.yil_karne?.simdi ? { once: s.yil_karne.simdi } : {}) }; // yıl karnesi farkı için
       if (pl.yr_money === undefined) pl.yr_money = pl.money;
       else {
         const d = pl.money - pl.yr_money;
@@ -10770,6 +10792,7 @@ export function continueAsHeir(prev: GameState, willId = "esit", heirName?: stri
   const nesilSeed = Math.floor(gameRandom(s) * 1e9);
   const ns: GameState = {
     ...(prev.ogretici ? { ogretici: prev.ogretici } : {}), // öğretici bir kez görülür; vâris yeniden görmez
+    ...(prev.ipucu ? { ipucu: prev.ipucu } : {}), ...(prev.ach_gor?.length ? { ach_gor: [...prev.ach_gor] } : {}), // ipucu şeritleri ve bildirilen başarımlar vârise geçer
     turn: 0, seed: nesilSeed, rng_state: rngBaslangici(nesilSeed, 0, gen), world: { ready: true, npcYears: (prev.world?.npcYears || 0) + Math.floor(prev.turn / 12), inflation: prev.world?.inflation || 1 }, pop: heirPop, relationships: Object.fromEntries([...kardesIds, ...Object.keys(ataHatira).filter((id) => Math.abs(ataHatira[id]) >= 15)].map((id) => [id, 0])), dynasty, // atasını güçlü hatırlayan seni de tanır
     diplomacy: s.diplomacy ? { ...s.diplomacy, actionTurn: undefined, lastTurn: 0, accords: s.diplomacy.accords.map(t => ({ ...t, signed: t.signed - prev.turn, until: t.until - prev.turn })), offers: [] } : undefined,
     warWorld: s.warWorld ? { ...s.warWorld, lastTurn: (s.warWorld.lastTurn ?? prev.turn) - prev.turn, aidTurn: undefined, migrationTurn: undefined, truces: s.warWorld.truces ? Object.fromEntries(Object.entries(s.warWorld.truces).map(([key, until]) => [key, until - prev.turn])) : undefined } : undefined,
@@ -14808,6 +14831,11 @@ export function migrate(s: GameState): GameState {
   }
   if (s.hafiza_seq != null && !Number.isFinite(s.hafiza_seq)) s.hafiza_seq = undefined;
   if (s.ogretici != null && !(Number.isInteger(s.ogretici) && s.ogretici >= 0 && s.ogretici <= 3)) delete s.ogretici; // öğretici bit alanı
+  if (s.ipucu != null && !(Number.isInteger(s.ipucu) && s.ipucu >= 0 && s.ipucu <= 15)) delete s.ipucu; // ipucu şeridi bit alanı
+  { const an = (x: unknown): x is YilAnlik => !!x && typeof x === "object" && ["m", "r", "f", "h", "st", "sk"].every((k) => Number.isFinite((x as Record<string, unknown>)[k]));
+    const yk = s.yil_karne; if (yk != null && !(typeof yk === "object" && Number.isFinite(yk.t) && an(yk.simdi) && (yk.once == null || an(yk.once)))) delete s.yil_karne; }
+  if (s.ach_gor != null) { if (Array.isArray(s.ach_gor)) s.ach_gor = s.ach_gor.filter((x) => typeof x === "string" && x.length <= 64).slice(0, 400); else delete s.ach_gor; }
+  if (s.yeni_kart != null) { if (Array.isArray(s.yeni_kart)) s.yeni_kart = s.yeni_kart.filter((x) => typeof x === "string" && x.length <= 32).slice(0, 12); else delete s.yeni_kart; }
   if (s.asabiye != null && !Number.isFinite(s.asabiye)) s.asabiye = undefined; else if (s.asabiye != null) s.asabiye = Math.max(0, Math.min(100, s.asabiye));
   if (s.hatir != null) { // Kan Hafızası: bozuk kayıt ayıklanır
     s.hatir = Array.isArray(s.hatir) ? s.hatir.filter((x) => x && typeof x === "object" && typeof x.id === "string" && (x.yon === "kin" || x.yon === "minnet") && Number.isFinite(x.guc) && x.guc > 0 && Number.isFinite(x.t)).slice(-HATIR_EN_COK).map((x) => ({ id: x.id, yon: x.yon, guc: Math.min(5, Math.max(1, Math.floor(x.guc))), t: x.t, son: Number.isFinite(x.son) ? x.son : undefined, don: Number.isFinite(x.don) ? Math.max(0, x.don) : 0, nesil: Number.isFinite(x.nesil) ? Math.max(0, x.nesil) : 0, ata: typeof x.ata === "string" && x.ata ? x.ata : undefined, kay: typeof x.kay === "string" ? x.kay : "" })) : undefined;

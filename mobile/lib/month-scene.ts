@@ -4,8 +4,8 @@ import { pendingMonthScene, repairMonthScene, MonthScene, mektepSahneGecerli } f
 import { tFor } from "./i18n";
 import type { Lang } from "./locale-data";
 export { pendingMonthScene } from "./month-scene-state";
-export function prepareMonthScene(prev: GameState, since?: number): GameState {
-  if (prev.mpRealm || prev.player.dead || prev.turn <= 0 || prev.monthScene?.turn === prev.turn && prev.monthScene.generation === (prev.player.generation || 1)) return prev;
+export function prepareMonthScene(prev: GameState, since?: number, ilkAy = false): GameState {
+  if (prev.mpRealm || prev.player.dead || prev.turn < 0 || prev.turn === 0 && !ilkAy || prev.monthScene?.turn === prev.turn && prev.monthScene.generation === (prev.player.generation || 1)) return prev;
   const work = { ...prev }, rolled = ayinSahnesi(work, since, () => gameRandom(work));
   const generation = prev.player.generation || 1;
   const s = { ...rolled.s, rng_state: work.rng_state };
@@ -13,6 +13,10 @@ export function prepareMonthScene(prev: GameState, since?: number): GameState {
   const raw: MonthScene = { id: `month:${generation}:${prev.turn}`, generation, turn: prev.turn, kind: rolled.tur, done: !rolled.dilemma && !rolled.opp && !rolled.kir && !rolled.mek && !rolled.hus && !rolled.kan, ...(rolled.kir ? { kir: { ...rolled.kir } } : {}), ...(rolled.mek ? { mek: { ...rolled.mek } } : {}), ...(rolled.hus ? { hus: { ...rolled.hus } } : {}), ...(rolled.kan ? { kan: { ...rolled.kan } } : {}),
     ...(rolled.dilemma ? { dilemma: JSON.parse(JSON.stringify(rolled.dilemma)) } : {}), ...(danis.length ? { danis } : {}), ...(rolled.opp ? { opp: { ...rolled.opp }, stage: "intro" } : {}) };
   return { ...s, monthScene: repairMonthScene(raw, s) };
+}
+// Yeni hayatın ilk ayı (turn 0, çocuk): ana ekran boş açılmasın — ayın sahnesi hemen kurulur (çocukluk anı kesin gelir).
+export function ilkAySahnesi(prev: GameState): GameState {
+  return prev.turn === 0 && prev.player.age < 13 ? prepareMonthScene(prev, undefined, true) : prev;
 }
 function finish(s: GameState): GameState {
   const m = s.monthScene!;
@@ -28,7 +32,8 @@ export function chooseMonthDilemma(prev: GameState, id: string, index: number): 
   // Gerçekleşen etki (azalan getiri ve zar sonrası): kartın yazdığı değil, oyuncuya gerçekten olan.
   const etki: Record<string, number> = {};
   for (const k of ["money", "reputation", "honor", "fame", "fear", "health", "stat_points"] as const) { const v = Math.round((s.player[k] as number) - (prev.player[k] as number)); if (v) etki[k] = v; }
-  return { ...s, monthScene: { ...s.monthScene!, secim: { id: d.id, i: index, label: choice.label, etki } } };
+  const once = new Set((prev.seeds || []).map((x) => x.id)), iz = (s.seeds || []).some((x) => !once.has(x.id)); // seçim geri dönecek bir tohum/ip bıraktı mı
+  return { ...s, monthScene: { ...s.monthScene!, secim: { id: d.id, i: index, label: choice.label, etki, ...(iz ? { iz: true } : {}) } } };
 }
 // Kader kırılması anında seçim: içerik kayıttan türetilir; geçersiz seçim ya da bayat sahne durumu değiştirmez.
 export function chooseMonthKirilma(prev: GameState, id: string, index: number): GameState {

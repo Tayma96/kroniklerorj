@@ -1,5 +1,5 @@
 import { DesignPressable as Pressable } from "../lib/design-pressable";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { adBicim } from "../lib/ad-bicim";
 import { View, Text, TextInput, ActivityIndicator, ScrollView, Alert, Image, StyleSheet, Dimensions, BackHandler, Keyboard, Platform, useWindowDimensions, type ImageSourcePropType, type StyleProp, type ViewStyle } from "react-native";
 import { useRouter } from "expo-router";
@@ -9,7 +9,8 @@ import Svg, { Path } from "react-native-svg";
 import Animated, { FadeIn, FadeInUp, FadeOut, useSharedValue, useAnimatedStyle, withTiming, Easing, type EntryExitAnimationFunction } from "react-native-reanimated";
 import { useGame } from "../lib/store";
 import { useI18n, applyParams } from "../lib/i18n";
-import { applyTemperament, TEMPERAMENTS, applyBirthHouse, BIRTH_HOUSES } from "../lib/game";
+import { applyTemperament, TEMPERAMENTS, applyBirthHouse, BIRTH_HOUSES, newGame, type GameState } from "../lib/game";
+import { ilkAySahnesi } from "../lib/month-scene";
 import { C, F } from "../lib/theme";
 import { Ambiance, ParticleBurst, Pulse } from "../lib/fx";
 import { Sinematik } from "../lib/sinematik/oynatici";
@@ -152,35 +153,61 @@ function GenderCard({ val, label, active, dim, rtl, tall, onPress }: { val: "erk
   </Pressable>;
 }
 
-function TempCard({ id, name, desc, active, rtl, onPress }: { id: string; name: string; desc: string; active: boolean; rtl: boolean; onPress: () => void }) {
-  return <Pressable onPress={onPress} accessibilityRole="radio" accessibilityLabel={name + ". " + desc} accessibilityState={{ checked: active, selected: active }} style={({ pressed }) => ({ flex: 1, justifyContent: "flex-start", transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+// Tabiat/ocak seçiminin gerçek etkisi: motorun uyguladığı fark (applyTemperament / applyBirthHouse) çip olarak gösterilir.
+type Cip = { icon: string; label: string; text: string };
+const CIP_STAT: [keyof GameState["player"]["stats"], string, string][] = [["strength", "fist", "st.strength"], ["intelligence", "graduate-cap", "st.intelligence"], ["charisma", "sosyal", "st.charisma"], ["stamina", "shield", "st.stamina"]];
+const CIP_SKILL: [keyof GameState["player"]["skill_xp"], string, string][] = [["combat", "crossed-swords", "skill.combat"], ["trade", "scales", "skill.trade"], ["crafting", "anvil", "skill.crafting"], ["social", "sosyal", "skill.social"]];
+function etkiCipleri(a: GameState, b: GameState, t: (k: string) => string): Cip[] {
+  const pa = a.player, pb = b.player, out: Cip[] = [];
+  const sayi = (v: number) => (v > 0 ? "+" : "−") + Math.abs(v);
+  for (const [k, icon, key] of CIP_STAT) { const d = pb.stats[k] - pa.stats[k]; if (d) out.push({ icon, label: t(key), text: sayi(d) }); }
+  for (const [k, icon, key] of CIP_SKILL) if (pb.skill_xp[k] > pa.skill_xp[k]) out.push({ icon, label: t(key), text: "+" });
+  const ek: [number, string, string][] = [[pb.money - pa.money, "akce", "char.money"], [pb.honor - pa.honor, "medal", "soc.honor.l"], [pb.reputation - pa.reputation, "karakter", "soc.reputation.l"], [(pb.fame || 0) - (pa.fame || 0), "crown", "soc.fame.l"]];
+  for (const [d, icon, key] of ek) { const v = Math.round(d); if (v) out.push({ icon, label: t(key), text: sayi(v) }); }
+  return out;
+}
+function Cipler({ items, rtl, center }: { items: Cip[]; rtl: boolean; center?: boolean }) {
+  if (!items.length) return null;
+  return <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", justifyContent: center ? "center" : "flex-start", gap: 5, marginTop: 7 }}>
+    {items.map((c) => <View key={c.icon + c.label} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 3, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, borderWidth: 1, borderColor: "rgba(201,162,78,0.4)", backgroundColor: "rgba(201,162,78,0.08)" }}>
+      <GameIcon name={c.icon} size={12} color={C.gold} />
+      <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 12.5, lineHeight: 16, color: C.parchment }}>{c.text} {c.label}</Text>
+    </View>)}
+  </View>;
+}
+const cipMetni = (items: Cip[]) => items.map((c) => `${c.text} ${c.label}`).join(", ");
+
+function TempCard({ id, name, desc, active, rtl, onPress, cips = [] }: { id: string; name: string; desc: string; active: boolean; rtl: boolean; onPress: () => void; cips?: Cip[] }) {
+  return <Pressable onPress={onPress} accessibilityRole="radio" accessibilityLabel={name + ". " + desc + (cips.length ? ". " + cipMetni(cips) : "")} accessibilityState={{ checked: active, selected: active }} style={({ pressed }) => ({ flex: 1, justifyContent: "flex-start", transform: [{ scale: pressed ? 0.98 : 1 }] })}>
     <Frame active={active} radius={10} style={{ flexGrow: 1 }}>
       <View style={{ alignItems: "center", paddingHorizontal: 10, paddingTop: 16, paddingBottom: 14 }}>
         <Medal icon={TEMP_ICON[id] || "star"} size={54} active={active} />
         <Text numberOfLines={2} style={{ marginTop: 10, fontFamily: F.display, fontSize: 15, letterSpacing: 0.8, textAlign: "center", color: active ? C.goldBright : C.parchment }}>{name}</Text>
         <View style={{ width: 34, height: 1, marginVertical: 7, backgroundColor: active ? C.gold : "rgba(201,162,78,0.45)" }} />
         <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, textAlign: "center", color: C.parchmentDim }}>{desc}</Text>
+        <Cipler items={cips} rtl={rtl} center />
       </View>
       {active ? <CheckBadge rtl={rtl} size={24} inset={7} /> : null}
     </Frame>
   </Pressable>;
 }
 
-function HouseCard({ id, name, perks, active, rtl, narrow, onPress }: { id: string; name: string; perks: string; active: boolean; rtl: boolean; narrow: boolean; onPress: () => void }) {
+function HouseCard({ id, name, perks, active, rtl, narrow, onPress, cips = [] }: { id: string; name: string; perks: string; active: boolean; rtl: boolean; narrow: boolean; onPress: () => void; cips?: Cip[] }) {
   const W = narrow ? 88 : 108, H = 104;
   const align = rtl ? "right" as const : "left" as const;
-  return <Pressable onPress={onPress} accessibilityRole="radio" accessibilityLabel={name + ". " + perks} accessibilityState={{ checked: active, selected: active }} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}>
+  return <Pressable onPress={onPress} accessibilityRole="radio" accessibilityLabel={name + ". " + perks + (cips.length ? ". " + cipMetni(cips) : "")} accessibilityState={{ checked: active, selected: active }} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}>
     <Frame active={active} radius={10}>
-      <View collapsable={false} style={{ flexDirection: rtl ? "row-reverse" : "row", height: H, backgroundColor: active ? "#2A1F13" : "#17110A" }}>
-        <View collapsable={false} style={{ width: W, height: H, overflow: "hidden", backgroundColor: "#0E0A06" }}>
-          <Image accessible={false} source={SCENE[id]} resizeMode="cover" style={{ width: W, height: H }} />
-          {!active ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, width: W, height: H, backgroundColor: "rgba(10,7,4,0.18)" }} /> : null}
+      <View collapsable={false} style={{ flexDirection: rtl ? "row-reverse" : "row", minHeight: H, backgroundColor: active ? "#2A1F13" : "#17110A" }}>
+        <View collapsable={false} style={{ width: W, minHeight: H, overflow: "hidden", backgroundColor: "#0E0A06" }}>
+          <Image accessible={false} source={SCENE[id]} resizeMode="cover" style={StyleSheet.absoluteFill} />
+          {!active ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(10,7,4,0.18)" }]} /> : null}
           {active ? <CheckBadge rtl={!rtl} size={24} inset={6} /> : null}
         </View>
-        <View style={{ width: 1.5, height: H, backgroundColor: active ? C.gold : "rgba(168,130,63,0.6)" }} />
-        <View style={{ flex: 1, paddingHorizontal: 12, justifyContent: "center" }}>
+        <View style={{ width: 1.5, alignSelf: "stretch", backgroundColor: active ? C.gold : "rgba(168,130,63,0.6)" }} />
+        <View style={{ flex: 1, paddingHorizontal: 12, paddingVertical: 8, justifyContent: "center" }}>
           <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 15, letterSpacing: 0.6, textAlign: align, color: active ? C.goldBright : C.gold }}>{name}</Text>
           <Text numberOfLines={3} style={{ marginTop: 4, fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, textAlign: align, color: C.parchment }}>{perks}</Text>
+          <Cipler items={cips} rtl={rtl} />
         </View>
       </View>
     </Frame>
@@ -229,6 +256,15 @@ export default function YeniOyun() {
   const startingRef = useRef(false); // çift dokunuş / çift onay ile iki kez başlatmayı engeller
 
   const [cinematic, setCinematic] = useState<Cekim[] | null>(null);
+  // Etki çipleri: boş bir hayata her seçimi uygulayıp farkı okur (motorla aynı sonuç; bir kez hesaplanır)
+  const ciplerMap = useMemo(() => {
+    try {
+      const base = newGame("A", "B", "erkek"), out: Record<string, Cip[]> = {};
+      for (const id of TEMPERAMENTS) out["t:" + id] = etkiCipleri(base, applyTemperament(base, id), t);
+      for (const id of BIRTH_HOUSES) out["h:" + id] = etkiCipleri(base, applyBirthHouse(base, id), t);
+      return out;
+    } catch { return {} as Record<string, Cip[]>; }
+  }, [t]);
 
   const runStart = async (first: string, surname: string, g: "erkek" | "kadın") => {
     startingRef.current = true;
@@ -236,7 +272,7 @@ export default function YeniOyun() {
     try {
       if (soydan && son) await yeniOcak(g, son.secilen, first);
       else await startGame(first, surname, g);
-      apply((s) => applyBirthHouse(applyTemperament(s, temp), house));
+      apply((s) => ilkAySahnesi(applyBirthHouse(applyTemperament(s, temp), house))); // ilk ay boş açılmaz: çocukluk anı hazır gelir
       setCinematic(girisCekimleri(lang, t));
     } catch {
       startingRef.current = false;
@@ -370,14 +406,14 @@ export default function YeniOyun() {
             {[0, 2].map((r) => (
               <View key={r} style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 12 }}>
                 {TEMPERAMENTS.slice(r, r + 2).map((id) => (
-                  <TempCard key={id} id={id} name={t("temp." + id + ".l")} desc={t("temp." + id + ".d")} active={temp === id} rtl={rtl} onPress={() => pick(() => setTemp(id))} />
+                  <TempCard key={id} id={id} name={t("temp." + id + ".l")} desc={t("temp." + id + ".d")} active={temp === id} rtl={rtl} cips={ciplerMap["t:" + id]} onPress={() => pick(() => setTemp(id))} />
                 ))}
               </View>
             ))}
           </View> : <View accessibilityRole="radiogroup" style={{ gap: 11 }}>
             {/* Doğduğun ocak: başlangıçta farklı eksende avantaj (para · beceri · özellik · itibar) */}
             {BIRTH_HOUSES.map((id) => (
-              <HouseCard key={id} id={id} name={t("house." + id + ".l")} perks={t("house." + id + ".d")} active={house === id} rtl={rtl} narrow={narrow} onPress={() => pick(() => setHouse(id))} />
+              <HouseCard key={id} id={id} name={t("house." + id + ".l")} perks={t("house." + id + ".d")} active={house === id} rtl={rtl} narrow={narrow} cips={ciplerMap["h:" + id]} onPress={() => pick(() => setHouse(id))} />
             ))}
           </View>}
         </ScrollView>
