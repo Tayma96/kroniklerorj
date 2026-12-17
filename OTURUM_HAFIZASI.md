@@ -13,6 +13,7 @@
 - **İş bölümü (Berkay, 17 Kasım):** tek oyunculu oyunu Berkay'ın ÖBÜR hesabındaki Claude geliştirir. Bu oturum yalnız çevrimiçi (`online-server/`, `mobile/app/online/`, `mobile/lib/online/`). Tek oyunculu dosyalara dokunma; gerekirse dar, açıklamalı değişiklik ve öbür hesabın `apk` commit'lerini birleştirirken onları koru.
 - **Gelir kararları (Berkay, 17 Aralık — bağlayıcı):** çevrimiçide Debdebe ile süre/zaman satın alma ve uzun yoklukta belli bir kayıp (barınma zinciri) BİLİNÇLİ tasarımdır; aktif oyuncu aktif olmayandan önde olmalı. TASARIM_PUSULASI ilke 6'yı bunlara karşı ileri sürüp kaldırma/öneri yapma. Bu, 17 Kasım'daki "süre kısaltma satışı" açık kararını kapatır.
 - **Yaş (Berkay, 17 Aralık):** doğum yılı/yaş beyanı YOK, oyuncuyu yorma; sesli sohbet herkese serbest. Çevrimiçi profilde yalnız Koşullar + Gizlilik onay kutusu; metinlerde "13 yaş ve üstü içindir" notu.
+- **Kalite çıtası (Berkay, 17 Aralık):** hiçbir sistemde hata/saçmalık yok; oyuncu "bu sistem kötü" dememeli. Her kod turundan sonra BAĞIMSIZ bir "oyuncu gözüyle oyun testi" ajanı (sim + akış, mantıksız durum avı, yapı/strateji tablosu) koşar; bulduğu her şey düzeltilir, sonra arayüz/ekonomi/güvenlik incelemesi.
 - **Yönetici kuralı (Berkay, 17 Kasım):** kurucu (Berkay) hiçbir şeyle sınırlanmaz — kendine/herkese istediği kadar akçe/mal verir-alır, tavan ve kendine-fayda yasağı kurucuya uygulanmaz. Sınırlar oyuncular içindir; moderatör yetkilerini kurucu panelden tek tek belirler.
 
 ## Çevrimiçi durum (17 Kasım)
