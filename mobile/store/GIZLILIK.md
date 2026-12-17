@@ -31,7 +31,7 @@ Verinizi bunların dışında kimseye aktarmayız, satmayız.
 ## Saklama ve silme
 - Hesabınızı silene dek oyun verinizi tutarız.
 - **Uygulama içinden silme:** Çevrimiçi → Karakter → "Hesabı sil". İki adımlı onaydan sonra hesabınız hemen silinir. Geri alınamaz.
-- **Web'den silme isteği:** Uygulamaya erişemiyorsanız `/hesap-sil` sayfamızdan oyuncu numaranız ya da e-postanızla istek gönderebilirsiniz. Hesabın size ait olduğunu doğrulamak için sizinle iletişime geçebiliriz.
+- **Web'den silme:** Uygulamaya erişemiyorsanız `/hesap-sil` sayfamızda çevrimiçi hesabınızı açtığınız Google hesabıyla giriş yapıp onaylayarak hesabınızı hemen silebilirsiniz. Ya da aynı sayfadan oyuncu numaranız ya da e-postanızla istek gönderebilirsiniz. Hesabın size ait olduğunu doğrulamak için sizinle iletişime geçebiliriz.
 - Silmede: hesap kaydı, Google kimliği, profil, onay kaydı, oyuncu numarası, davet kodu, engel listesi ve panodaki ilanlarınız silinir. Karakteriniz dünyada **adı değiştirilmiş, hesapla bağı koparılmış** sahipsiz bir sakin olarak kalır (öteki oyuncuların ticaret ve mülk kayıtları bozulmasın diye); geçmiş olay ve kroniklerdeki adınız da değiştirilir.
 - Yasal yükümlülük ve topluluk güvenliği için yönetim işlem kaydı ve şikâyet kayıtları silinmez; bu kayıtlarda hesabınızın kimliği geri çevrilemez rastgele bir kimlikle değiştirilir.
 - **Verinizin kopyası:** Çevrimiçi → Karakter → "Verimi indir" ile hesabınıza ait veriyi JSON olarak alabilirsiniz.
@@ -86,7 +86,7 @@ We do not transfer or sell your data to anyone else.
 ## Retention and deletion
 - We keep your game data until you delete your account.
 - **Delete in the app:** Online → Character → "Delete account". After a two-step confirmation your account is deleted immediately. This cannot be undone.
-- **Web deletion request:** if you cannot access the app, send a request with your player number or e-mail from our `/hesap-sil` page. We may contact you to verify that the account is yours.
+- **Web deletion:** if you cannot access the app, sign in on our `/hesap-sil` page with the Google account you used for online mode and confirm to delete your account right away. Or send a request with your player number or e-mail from our `/hesap-sil` page. We may contact you to verify that the account is yours.
 - On deletion we remove your account record, Google ID, profile, consent record, player number, invite code, block list and your notices. Your character stays in the world as an ownerless resident **with a new name and no link to your account** (so other players' trade and property records stay intact); your name in past events and chronicles is replaced too.
 - For legal obligations and community safety, the moderation log and report records are not deleted; in them your account ID is replaced with an irreversible random ID.
 - **Copy of your data:** Online → Character → "Download my data" gives you your account data as JSON.
