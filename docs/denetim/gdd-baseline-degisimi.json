@@ -1,9 +1,9 @@
 {
   "kind": "sentetik-davranis-tabaninin-gerekceli-degisimi",
-  "date": "2026-11-17",
-  "previousEngineSha256": "053468a1ae1f744a3d21aaf078cf620087f37d39c767af8d04dfb85c1d0fd57b",
-  "previousEngineCommit": "3c83986",
-  "newEngineSha256": "7c6404d38d855ad3516fe9ec23a5816a63d6e42488218c6e56e94c0ef303cf93",
+  "date": "2026-12-17",
+  "previousEngineSha256": "b1495610dd38771b25c692a40aa3f54da7771141b1b0d06555cb1bba902b8876",
+  "previousEngineCommit": "3219256",
+  "newEngineSha256": "5891e5ee95889cab659eb267830515ac0d38d9c0e67bab14e1862e0d7f99dd59",
   "changedFlows": [
     "yeni",
     "ay",
@@ -21,90 +21,47 @@
     "30",
     "60"
   ],
-  "reason": "Taban 17 Ekim (3c83986) motorunda kaydedilmişti; sonra motor/dünya/olay/nüfus dosyalarında 47 bilinçli oynanış commitinde (savaş ve diyar ekonomisi, doğulan ocak seçimi, hissiyat 1-5, şeref kademesi, hayatın derdi kaldırıldı, Aşama 1 ün kazancı, Aşama 3 kader kırılması) davranış değişti. Ayrıca göçte boş monthScene artık undefined anahtar bırakmaz (idempotency düzeltmesi, hash etkisi yok).",
+  "reason": "Yayın öncesi tek oyunculu düzeltmeler: tohumlu zar (chance/rnd ve 238 Math.random gameRandom'a; kaydet-yükle ile yeniden deneme kapandı), usta kapısı yumuşak kilit düzeltmesi, 5 bedelsiz ikileme bedel, work() hapis savunması, ilk ay garantili çocukluk kartı ve çocuklukta boş ay ~0.35, ay notu çocuklukta, yıl karnesi anlık görüntüsü, ipucu/öğretici/başarım kayıt alanları. Hepsi bilinçli oynanış değişikliği; 300 hayat paralel smoke HATA 0.",
   "hashes": {
     "yeni": {
-      "before": "812d7a96f192971c030041adb380d97935a38c6f38dbf5b4e63fc7028c867441",
-      "after": "04448f57e2a1a713c7ed9198f5f9f1119b2bffd5faa71891582c2afb0838faac"
+      "before": "04448f57e2a1a713c7ed9198f5f9f1119b2bffd5faa71891582c2afb0838faac",
+      "after": "a10c541f61bed6637ff10579258648d850bef10cea7d697dbd6b550f1212cb55"
     },
     "ay": {
-      "before": "f835380135d312b7e54014b4f4e01bd703749a0d7c7bc4ad82bdc993cce7b675",
-      "after": "acd1e39647eb71fdc155c2254d1e59111b348306adfde11ea2bab785967f92c5"
+      "before": "b6ac7db72c27415b32949eaf437283d3a2469169a5a392bc884e5a92eefb60cc",
+      "after": "e9ee509707cbdd01175f16d24054ef4d3726c33c179509d4868f76a7d41a7fe0"
     },
     "yemek": {
-      "before": "73058c61f406cd808a69be75aa02e4a6ecd4b98c4f9cc917dae500d8ab77518c",
-      "after": "9a9f1d9d49e462e8b4e97ca50bd704490d182dce2ba74a9602108065d0f0e6c7"
+      "before": "9a9f1d9d49e462e8b4e97ca50bd704490d182dce2ba74a9602108065d0f0e6c7",
+      "after": "f31d9ccce6136d95aeb90135366454d1db80da45bdc3d61607cf400ebe016802"
     },
     "is": {
-      "before": "d45c5f21e121440c0d5bbb08a1bb66a1eca9ba36aaf3a3a263d38ec610adfdb1",
-      "after": "b929c1288bbf4603e95261f694894a07075b1c9eb257c2be77d6735a6f426976"
+      "before": "3a7c448fdc1e323348acda8e03c5e4b1e951478cfafedfd902748d3f49ac858e",
+      "after": "7247ab4bdb19674ee39037a6559f66aa806b7e1e22378b63cf6ad8c1280e3991"
     },
     "ticaret": {
-      "before": "7ee6afd9939d8bbfe0881a45a4b9f29e6ec73f57202a1817cf326caecbbf176f",
-      "after": "a7c7235310fda6cfb1d585eeca91cbfafa25cc78eb73a47e385b8821c20c3f15"
+      "before": "a7c7235310fda6cfb1d585eeca91cbfafa25cc78eb73a47e385b8821c20c3f15",
+      "after": "c885fc6082de73a2cdce666fd7e71bf326595b8efdc7e1bdcc69cbc6efd2a261"
     },
     "sohbet": {
-      "before": "b018908d6e8b24a00221ad0d0321f5c81b338b5129f3b89a2ba32077bc55c75d",
-      "after": "adcf52f3436253cb3afc9454352db4a5a640b621d653e8a8c39be3f995bfc3fe"
+      "before": "e1feb6287f3978b0515381641a762cadfdb8efd66f584874f8802c5b38415bcb",
+      "after": "ff4a8627f656c3fe565e46618cea60f8c8674b19cce9c199086e74f6efcf2fea"
     },
     "ders": {
-      "before": "d35bace7d7fe2e3fd17c9f1fde0ae254fb62b671fc2595a6d13e39c6ba28c52d",
-      "after": "1cfbf9d8e821b823c8a9ff52e7ff6d34f8f322b67fbae0f81e43066f7c1e69a2"
+      "before": "ac98600e334502551f64ec0f0f004ceca4815067d6d89ce009dac26652164efd",
+      "after": "ff9dcf2265147e1f318c605793897c4fde81e6c11c8cb03ccef1a5f4caf80c92"
     },
     "suc": {
-      "before": "33d59c5ea2592945164fce75bdb64449295a61a574108d285cccc2ad07ba0552",
-      "after": "0be0a440db31f171f1f4446cee6258bfa7cbb496223e63bdb3f2f9f870cbf791"
+      "before": "3e75ffb6ab69caa21d2b5c10e2bb0d4f63865deae49a2b0281df8754b6a9f2e7",
+      "after": "45376c75fc0efc525b7d3804dd4c3ff6a45a83641eeceb5a5dd545dea36ffcb8"
     },
     "yol": {
-      "before": "d3ab498a4bd71a770ebb75746429fb0ee98d654593349583708f0c61aa9e8302",
-      "after": "921a43c03c0d103ff102036ff74c739e54b1f50e250ac7c3fcd2481d883fdc1a"
+      "before": "0451e2029fb655488d0f1d04e2463eb8eee28469bcd1e0f1da3efdb1bfba4d18",
+      "after": "622a8aa11d38a5b324e51ee5f8590d760d21aac74265b774976c113e24d9ebb8"
     },
     "varis": {
-      "before": "a7f2a00f49b9169e25ff1ca21558e72037001df2ee6e7cac166eace3a6dcc1d3",
-      "after": "94e4237fa74e7468854151c6063fa4ee049660b79b5ba596d647fcfd49cf6ebf"
+      "before": "94e4237fa74e7468854151c6063fa4ee049660b79b5ba596d647fcfd49cf6ebf",
+      "after": "522f5e6d7f67ae7c38c4ccad62d006a875892a44fbc956fcb2114477c31292eb"
     }
-  },
-  "simulations": {
-    "7": {
-      "before": "a766a20a317804466d3eec79bb45a90022d4bf997f246223b0728fe4be0cf4b6",
-      "after": "354589d5072aae8070c4dc41e8ab212eb6c2de03e91d6d55fe829aba56c203fb"
-    },
-    "30": {
-      "before": "82ccbbea2c6c4fa20cd524490bc07ccb9ab3d7aeaaeb9c71a4702986ed4b4dda",
-      "after": "d05a113eedde826ec263f8957b3f432635bbddbbb4f54268a0891be1d8a7d8c0"
-    },
-    "60": {
-      "before": "5fbb6011e1cedbf0a82b1bfa220b09fa0a7f941ffedb48a6bf1c1675846d6132",
-      "after": "2abce620192420f1d8c468c66af4388346df38fa19910a419418a1741ddfb908"
-    }
-  },
-  "realUserGoldenSaves": false,
-  "sonrakiDegisimler": [
-    {
-      "date": "2026-11-17",
-      "previousEngineSha256": "7c6404d38d855ad3516fe9ec23a5816a63d6e42488218c6e56e94c0ef303cf93",
-      "newEngineSha256": "3f5401ea47c8f20cdea82cec64b5a17cdcfe2aef58572b765669e36996ff3855",
-      "changedFlows": [
-        "ders",
-        "sohbet",
-        "yol"
-      ],
-      "reason": "Öbür hesabın apk dalındaki F0–F2 bilinçli oynanış değişiklikleri (3cfa867 tek zar/şans etiketi, a86e4f8/c6a1fa4 stat tavanı 20 ve statEtki, af755c9/da57b04 hüner ağacı 2.0) ders/sohbet/yol akışlarını değiştirdi; apk dalı (d3c1890) tabanı güncellemeden aynı farkı veriyordu. Şüpheli fark yok; taban birleşmeden sonra yenilendi."
-    },
-    {
-      "date": "2026-11-18",
-      "newEngineSha256": "2dbf3ff3a877e6dbb48f9d10330012c663008708462a0d6585334be49da2340c",
-      "changedFlows": [
-        "ay",
-        "ders",
-        "is"
-      ],
-      "reason": "Öbür hesabın apk dalındaki F4 meslek / usta kapısı / Ahi Zaviyesi tek oyunculu değişiklikleri ay, ders ve iş akışlarını değiştirdi; apk dalı tabanı güncellemeden geldi. Çevrimiçi işle ilgisi yok; taban birleşmeden sonra yenilendi."
-    },
-    {
-      "date": "2026-12-16",
-      "newEngineSha256": "9f6cf0402aeda84e7336579aa13765f00a8600a01ab7e7af77003ddf20252bbd",
-      "reason": "Öbür hesabın apk dalındaki F6a/F6b tek oyunculu değişiklikleri (danışan sesler, NPC girişimleri, husumet, savaşın bedeli, tehlike sayaçları, telafi yayı, divan, borç kartı) akışları değiştirdi; apk dalı tabanı güncellemeden geldi. Çevrimiçi işle ilgisi yok; taban birleşmeden sonra yenilendi."
-    }
-  ]
+  }
 }
