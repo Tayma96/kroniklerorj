@@ -2,7 +2,7 @@
 
 ## giris.mp4 (oyunda oynatılan)
 
-- 720×1280, 25 fps, 1409 kare = **56,36 sn**, H.264 High (yuv420p, BT.709), **ses izi yok**, faststart, ~1,15 Mbps, ~8,1 MB.
+- 720×1280, 25 fps, 1409 kare = **56,36 sn**, H.264 High (yuv420p, BT.709), **ses izi yok**, faststart, ~0,82 Mbps, ~5,8 MB (Aralık 2026: 1,15 Mbps kopyadan iki geçişli yeniden kodlandı, SSIM 0,977).
 - Kesmeler `mobile/assets/ses/giris/zaman.json` bölüm sınırlarıyla aynı: Kösedağ 0–15,79 · Moğol akınları 15,79–28,04 ·
   Halkın çilesi 28,04–36,64 · Kervanlar ve umut 36,64–44,43 · Kül, közü saklar 44,43–56,36 (52,4 sn'den sonra üst bölüm
   kararır; başlık bu karanlık alana biner, aydınlık kalan tek şey avuçtaki mühürdür).

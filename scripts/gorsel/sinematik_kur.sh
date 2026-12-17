@@ -5,7 +5,7 @@
 set -euo pipefail
 SEC=$1
 IS=$2
-KBPS=${3:-1150}
+KBPS=${3:-820}
 KOK=$(cd "$(dirname "$0")" && pwd)
 DEPO=$(cd "$KOK/../.." && pwd)
 HEDEF=$DEPO/mobile/assets/sinematik
@@ -23,7 +23,7 @@ ffmpeg -y -loglevel error -f concat -safe 0 -i "$IS/parca/liste.txt" -c copy "$I
 
 # iki geçişli H.264 (High, yuv420p, sessiz, faststart, her 5 sn'de bir anahtar kare)
 cd "$IS"
-ORTAK=(-c:v libx264 -preset veryslow -profile:v high -level 4.0 -pix_fmt yuv420p -b:v ${KBPS}k -maxrate 2600k -bufsize 5200k
+ORTAK=(-c:v libx264 -preset veryslow -profile:v high -level 4.0 -pix_fmt yuv420p -b:v ${KBPS}k -maxrate 2000k -bufsize 4000k
        -x264-params "aq-mode=3:aq-strength=0.9:psy-rd=1.0,0.15:deblock=-1,-1:keyint=125:min-keyint=25" -r 25 -an
        -color_primaries bt709 -color_trc bt709 -colorspace bt709)
 ffmpeg -y -loglevel error -i ham.mkv "${ORTAK[@]}" -pass 1 -f mp4 /dev/null
