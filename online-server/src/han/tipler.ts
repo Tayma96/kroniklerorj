@@ -2,6 +2,7 @@
 // Masa para tutmaz: bu dosyadaki hiçbir biçimde akçe, kasa ya da fiyat alanı yoktur (GDD §13 "Masa DO").
 
 import type { OyunGorunumu } from "./oyun/cati.ts";
+import type { NpcMudavim } from "./npc-mudavim.ts";
 import type { HataKodu, HesapYaptirimi } from "../tipler.ts";
 
 /** Yerleşim türüne göre mekân: şehirde han, kasabada küçük han, köyde menzil (GDD §16 Yapı). */
@@ -29,6 +30,9 @@ export interface MasaAyari {
   /** H8: masa başı ozan sahnesini yasakladı (yalnız true iken yazılır; yok → sahne açılabilir). Son oturan kalkınca
    *  silinir. Atışmayı etkilemez. */
   sahneYasak?: boolean;
+  /** Hancı kilidi (src/han/hanci.ts): kilidi hanın masa yetkilisi koydu; masa başı açamaz, masa boşalınca da sürer.
+   *  Yalnız true iken yazılır; hancı kilidi açınca silinir. */
+  hk?: true;
 }
 
 /** H9: masa başının seçebildiği türler. */
@@ -52,6 +56,9 @@ export interface Plaka {
    * 0–400). Yalnız herkese açık oyuncu sayfasındaki bilgiler; yoksa istemci "Profile git/Engelle"yi kapalı tutar. */
   kisi?: string;
   nam?: number;
+  /** Hancı moderasyonu: bu hanın masa yetkilisi (tapu sahibi, vekil ya da `masa` yetkili çalışan; rozet). Bilet
+   *  anındaki görüntüdür; işlem yetkisi her seferinde yerleşimden taze okunur. */
+  hanci?: true;
 }
 
 export interface MasaGorunumu {
@@ -65,6 +72,8 @@ export interface MasaGorunumu {
   /** Koltuksuz bağlı dinleyiciler (sıradakiler dahil). */
   ayakta: number;
   ayar: MasaAyari;
+  /** Boş masada oturur görünen NPC müdavimler (src/han/npc-mudavim.ts; koltuk tutmaz, hedef olamaz). Yoksa alan yok. */
+  npc?: NpcMudavim[];
 }
 
 /** Butonlu eylemler (GDD §16 "Konuşma oyun durumunu bağlamaz"); `kabul` sözleşme/ittifak teklifine onaydır. */
@@ -102,6 +111,8 @@ export interface MasaOlayi {
    *  `hedef` öteki taraf, `olay` atışma teklifinin numarası. */
   sonuc?: AtismaSonucTuru;
   oy?: [number, number];
+  /** `atma`: hancı yetkisiyle çıkarıldı (masa başının değil). */
+  hanci?: true;
 }
 
 /** Worker → MasaDO yükseltme bileti (iç başlıkta taşınır; istemci bunu göremez ve yazamaz). */
@@ -276,6 +287,10 @@ export interface SoketEki {
   ses?: { o: string; i?: string; d?: string; k?: 1 };
   /** Masa başı bu oyuncunun sesini kesti. */
   sm?: 1;
+  /** Sesi hancı kesti (masa başı açamaz). */
+  smh?: 1;
+  /** Hancı rozeti (bilet anındaki han masa yetkisi; işlem yetkisi taze denetlenir). */
+  hc?: 1;
   /** Söz isteği anı (ayakta dinleyen). */
   si?: number;
 }

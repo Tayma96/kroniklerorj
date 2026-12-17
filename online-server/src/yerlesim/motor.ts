@@ -84,8 +84,10 @@ import { IKRAM_MENUSU, type IkramId } from "../han/ikram.ts";
 import { toplumDonumu } from "./toplum-donum.ts";
 import { hanOlayiCoz, hanOlayiIslendiMi, hanOlayiUygula, hanTanidikKimlikleri, ziyafetEtkisi, ziyafetKonukSayisi } from "./han-olay.ts";
 import { ZIYAFET_EN_AZ_KONUK, ziyafetBedeli } from "../han/ziyafet.ts";
-import { ilanCoz, ilanEkle, ilanKimlik, ilanSil, panoBuda, panoGirdisiCoz, panoGorunumu } from "../han/pano.ts";
+import { ilanBul, ilanCoz, ilanEkle, ilanKimlik, ilanSil, panoBuda, panoGirdisiCoz, panoGorunumu, PANO_OMUR_MS } from "../han/pano.ts";
 import { MUDAVIM_PLAKA_KADEME, MUDAVIM_ROZETLERI } from "./mudavim.ts";
+import { hanMasaYetkilisi } from "../han/hanci.ts";
+import { npcMudavimSec, type NpcMudavim } from "../han/npc-mudavim.ts";
 import { oyuncuArabuluculukAc, oyuncuArabuluculukCevap, oyuncuArabuluculukGeriAl, oyuncuArabuluculukTaslak, oyuncuArabuluculukImzala, oyuncuArabuluculukUygula } from "./arabuluculuk-oyuncu.ts";
 import { OYUNCU_TEKLIF_TURLERI, oyuncuArabuluculukAl, toplumAl, type OyuncuArabuluculuk, type Toplum } from "./toplum.ts";
 import { MALLAR, MAL_IDLERI, malBul } from "../icerik/mallar.ts";
@@ -1697,7 +1699,7 @@ export class YerlesimMotoru {
     return basarili(kunyeGorunumu(this.kasaba, kar, simdi, dilCoz(dilHam), durumGorur));
   }
 
-  async engeller(hesapId: string, han = 1): Promise<Sonuc<{ engeller: string[]; mudavim: boolean; ozan: boolean; kisi: string; nam?: number }>> {
+  async engeller(hesapId: string, han = 1): Promise<Sonuc<{ engeller: string[]; mudavim: boolean; ozan: boolean; kisi: string; nam?: number; hanci?: true }>> {
     const s = this.kasaba.sakin.find((x) => x.h === hesapId);
     if (!s) return hata("sakin_yok");
     const eg = this.kasaba.tp?.eg ?? {};
@@ -1713,7 +1715,21 @@ export class YerlesimMotoru {
     await this.#yukle([s.o]);
     const kar = this.kasaba.kar.get(s.o);
     const nam = kar ? kar.nm.reduce((t, x) => t + x, 0) : undefined;
-    return basarili({ engeller: [...hesaplar].sort(), mudavim: rozet >= MUDAVIM_PLAKA_KADEME, ozan: s.ms === "ozan", kisi: s.o, ...(nam !== undefined ? { nam } : {}) });
+    // Hancı moderasyonu: bu hanın masa yetkilisi (plaka rozeti ve masa ekranındaki düğmeler; yetki işlemde tazelenir).
+    const hanci = hanMasaYetkilisi(this.kasaba.mk, this.kasaba.y, han, s.o);
+    return basarili({ engeller: [...hesaplar].sort(), mudavim: rozet >= MUDAVIM_PLAKA_KADEME, ozan: s.ms === "ozan", kisi: s.o, ...(nam !== undefined ? { nam } : {}), ...(hanci ? { hanci: true as const } : {}) });
+  }
+
+  /**
+   * Hancı moderasyonu (MasaDO'dan, her işlemde): yapan bu hanın masa yetkilisi mi, hedef (verildiyse) de yetkili mi.
+   * Salt okur; hedef bu yerleşimin sakini değilse yetkisiz sayılır.
+   */
+  hanYetkisi(hesapId: string, han: number, hedefHesap?: string): Sonuc<{ yetkili: boolean; hedefYetkili: boolean }> {
+    const k = this.kasaba;
+    if (!hanVar(k, han)) return hata("han_yok");
+    const o = k.sakin.find((x) => x.h === hesapId)?.o ?? "";
+    const ho = hedefHesap ? (k.sakin.find((x) => x.h === hedefHesap)?.o ?? "") : "";
+    return basarili({ yetkili: hanMasaYetkilisi(k.mk, k.y, han, o), hedefYetkili: ho !== "" && hanMasaYetkilisi(k.mk, k.y, han, ho) });
   }
 
   /**
@@ -1743,6 +1759,13 @@ export class YerlesimMotoru {
         return { no, isletme, sahip: "oyuncu", sahipKisi: { id: t.s, ad: sk?.ad ?? "" }, ad: t.y?.ad ?? "", seviye: oh.seviye, fc: oh.fc, acik: oh.kapasite > 0, oda: { dolu: Math.min(dolu, oh.kapasite), kapasite: oh.kapasite }, mudavim, masa, ...(yolcu ? { yolcu } : {}) };
       }),
     });
+  }
+
+  /** Boş masaya NPC müdavimler (MasaDO'dan; salt okuma, deterministik; src/han/npc-mudavim.ts). */
+  hanMudavim(han: number, masa: number, dilim: number): Sonuc<{ npc: NpcMudavim[] }> {
+    if (!Number.isInteger(han) || !hanVar(this.kasaba, han)) return hata("han_yok");
+    if (!Number.isInteger(masa) || masa < 1 || !Number.isInteger(dilim) || dilim < 0) return hata("gecersiz_istek");
+    return basarili({ npc: npcMudavimSec(this.kasaba, han, masa, dilim) });
   }
 
   /** 4.9: han numarası bu yerleşimde açık bir han mı (iç çağrı doğrulaması). */
@@ -1868,7 +1891,8 @@ export class YerlesimMotoru {
     if (alt === "oku") {
       const r = await this.#oyuncu(hesapId);
       if (!r.ok) return r;
-      return basarili({ ilanlar: panoGorunumu(k.tp?.pn, r.deger.kar.o, this.#simdi, han) });
+      const hanci = hanMasaYetkilisi(k.mk, k.y, han, r.deger.kar.o);
+      return basarili({ ilanlar: panoGorunumu(k.tp?.pn, r.deger.kar.o, this.#simdi, han), ...(hanci ? { hanci: true } : {}) });
     }
     return this.#tekrarGuvenli(hesapId, govde, (kar, _s, _ay, ek) => {
       const pn = (toplumAl(k).pn ??= { n: 0, l: [] });
@@ -1879,13 +1903,33 @@ export class YerlesimMotoru {
         if (!g.ok) return g;
         yanit = { ilan: ilanKimlik(ilanEkle(pn, { o: kar.o, ad: kar.ad, t: g.deger.tur, m: g.deger.metin }, this.#simdi, han).i) };
       } else {
-        const r = ilanSil(pn, kar.o, nesneMi(govde) ? govde.ilan : undefined);
+        const r = ilanSil(pn, kar.o, nesneMi(govde) ? govde.ilan : undefined, {
+          hanciMi: (h) => hanMasaYetkilisi(k.mk, k.y, h, kar.o),
+          yetkiliMi: (sahip, h) => hanMasaYetkilisi(k.mk, k.y, h, sahip),
+        });
         if (!r.ok) return r;
         yanit = r.deger;
       }
       ek.toplum = true;
-      return basarili({ ...yanit, ilanlar: panoGorunumu(pn, kar.o, this.#simdi, han) });
+      const hanci = hanMasaYetkilisi(k.mk, k.y, han, kar.o);
+      return basarili({ ...yanit, ilanlar: panoGorunumu(pn, kar.o, this.#simdi, han), ...(hanci ? { hanci: true } : {}) });
     }, "pano");
+  }
+
+  /**
+   * Hancı moderasyonu: pano silme isteği başkasının ilanını hancı yetkisiyle kaldıracaksa ilan sahibinin hesabı ve hanı
+   * (YerlesimDO önce YonetimDO kapısına sorar: korunan hedef, hız sınırı). Kendi ilanı, bulunamayan ilan ya da yetkisiz
+   * istek için undefined (asıl karar hanPano'da verilir; tekrar istek kayıtlı yanıtı alır).
+   */
+  hanPanoKaldirOn(hesapId: string, govde: unknown): { hedef: string; han: number } | undefined {
+    const k = this.kasaba;
+    const o = k.sakin.find((x) => x.h === hesapId)?.o;
+    const ilan = ilanBul(k.tp?.pn, nesneMi(govde) ? govde.ilan : undefined);
+    if (!o || !ilan || ilan.o === o || this.#simdi - ilan.z >= PANO_OMUR_MS) return undefined;
+    const han = ilan.h ?? 1;
+    if (!hanMasaYetkilisi(k.mk, k.y, han, o) || hanMasaYetkilisi(k.mk, k.y, han, ilan.o)) return undefined;
+    const sahip = k.sakin.find((x) => x.o === ilan.o);
+    return sahip ? { hedef: sahip.h, han } : undefined;
   }
 
   /** H10 şikâyet: ilanın sahibinin hesap kimliği ve metni (yalnız bu yerleşimin sakini sorar). */

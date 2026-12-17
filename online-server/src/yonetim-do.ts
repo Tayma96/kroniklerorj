@@ -11,7 +11,7 @@ import { basarili, hata, type Env, type Profil, type YonetimIleti } from "./tipl
 import { etkinDeger, PARAMETRELER, type ParametreAdi, type ParametreKaydi } from "./yonetim/parametre.ts";
 import { yonetimIsle, type YonetimBaglami } from "./yonetim/islem.ts";
 import { kurucuListesi } from "./yonetim/yetki.ts";
-import { masaAtmaKaydet } from "./han/y1-kayit.ts";
+import { hanciKontrol, masaAtmaKaydet } from "./han/y1-kayit.ts";
 import { etkinlikCalisma } from "./etkinlik/yonetim.ts";
 import { dunyaSurumu } from "./dunya-surumu.ts";
 import { kimliksizlestir, silmeIpIzni } from "./yonetim/hesap-silme.ts";
@@ -120,6 +120,7 @@ export class YonetimDO {
       return jsonYanit(basarili(degerler));
     }
     if (ileti.islem === "masaAtma") return jsonYanit(await masaAtmaKaydet(this.#depo, ileti));
+    if (ileti.islem === "hanciKontrol") return jsonYanit(await hanciKontrol(this.#depo, ileti.kim, ileti.hedef, simdi));
     if (ileti.islem === "giris" || ileti.islem === "yonet") {
       if (!hizTablosuSay(this.#hiz, ileti.yonetici.eposta, simdi)) return jsonYanit(hata("hiz_siniri"));
     }

@@ -254,6 +254,9 @@ export class YerlesimDO {
     if (ileti.islem === "kumeIzi") return motor.kumeIzi(ileti.hesapId, ileti.kk);
     if (ileti.islem === "yonetimTelafi") return motor.yonetimTelafi(ileti.hesapId, ileti.govde);
     if (ileti.islem === "yonetimAyrinti") return motor.yonetimAyrinti(ileti.hesapId);
+    // MasaDO → YerlesimDO salt okuma: hancı moderasyonu yetkisi ve boş masanın NPC müdavimleri (ay dönümü çağırmaz).
+    if (ileti.islem === "hanYetkisi") return motor.hanYetkisi(ileti.hesapId, ileti.han, ileti.hedef);
+    if (ileti.islem === "hanMudavim") return motor.hanMudavim(ileti.han, ileti.masa, ileti.dilim);
     // Hesap silme (src/hesap/silme.ts): iç çağrı, ay dönümü çağırmaz.
     if (ileti.islem === "hesapSil") return motor.hesapSil(ileti.hesapId, ileti.anon);
     if (ileti.islem === "ganimetKes" || ileti.islem === "ganimetPay") return motor.ganimet(ileti.islem, ileti.hesapId, ileti.govde);
@@ -337,8 +340,19 @@ export class YerlesimDO {
         return motor.ucgenOku(ileti.hesapId, ileti.npc, ileti.hedef, ileti.dil);
       case "hanIkram":
         return motor.hanIkram(ileti.hesapId, ileti.govde, vergiOrani);
-      case "hanPano":
-        return motor.hanPano(ileti.hesapId, ileti.alt, ileti.govde, ileti.han);
+      case "hanPano": {
+        // Hancı moderasyonu: başkasının ilanını kaldırmadan önce YonetimDO kapısı (korunan hedef, hız sınırı).
+        const on = ileti.alt === "sil" ? motor.hanPanoKaldirOn(ileti.hesapId, ileti.govde) : undefined;
+        if (on) {
+          const k = await yonetimCagir(this.#env, { islem: "hanciKontrol", kim: ileti.hesapId, hedef: on.hedef, zaman: simdi }).catch(() => hata("sunucu_hatasi"));
+          if (!k.ok) return k;
+        }
+        const r = await motor.hanPano(ileti.hesapId, ileti.alt, ileti.govde, ileti.han);
+        if (on && r.ok) {
+          await yonetimCagir(this.#env, { islem: "masaAtma", masa: `pano:${motor.kasaba.y}:${on.han}`, kim: ileti.hesapId, hedef: on.hedef, olay: 0, zaman: simdi, tur: "ilanKaldir", yetki: "hanci" }).catch(() => undefined);
+        }
+        return r;
+      }
       case "hanPanoIlan":
         return motor.hanPanoIlan(ileti.hesapId, ileti.ilan);
       case "hanZiyafet":

@@ -42,9 +42,11 @@ export function bilet(hesap: string, ad = hesap, yt: HesapYaptirimi = {}, cercev
 }
 
 /** Bellekte masa: soket listesi + değiştirilebilir saat; her çağrıda taze bağlam üretir. */
-export function sahteMasa(ek: Partial<Pick<MasaBaglami, "engelliMi" | "rapor">> = {}) {
+export function sahteMasa(ek: Partial<Pick<MasaBaglami, "engelliMi" | "rapor" | "hanci" | "npc">> = {}) {
   const soketler: SahteSoket[] = [];
-  const atmalar: { kim: string; hedef: string; katilim: string[] }[] = [];
+  const atmalar: { kim: string; hedef: string; katilim: string[]; hanci?: boolean }[] = [];
+  /** Hancı moderasyonu: kapıdan geçen ve kaydedilen işlemler. */
+  const hanciKayitlari: { kim: string; hedef: string; tur: string }[] = [];
   const raporlar: { kim: string; govde: Record<string, unknown> }[] = [];
   let simdi = 1_800_000_000_000;
   let ayar: MasaAyari = { tur: "acik", acik: true, sesli: false, kavgaYasak: false, kilitli: false };
@@ -54,6 +56,7 @@ export function sahteMasa(ek: Partial<Pick<MasaBaglami, "engelliMi" | "rapor">> 
   const anilanlar: { sonuc: AtismaSonucu; katilim: string[] }[] = [];
   const m = {
     soketler,
+    hanciKayitlari,
     ayarYazimlari,
     anilanlar,
     get etkinlik() {
@@ -101,10 +104,15 @@ export function sahteMasa(ek: Partial<Pick<MasaBaglami, "engelliMi" | "rapor">> 
             raporlar.push({ kim, govde });
             return basarili({ id: 1, durum: "acik", kalan: 4 }) as Sonuc<unknown>;
           }),
-        atma: async (kim, hedef, katilim) => {
-          atmalar.push({ kim, hedef, katilim });
-          return { no: atmalar.length, masa: MASA, tur: "atma", kim, hedef, zaman: simdi, katilim } satisfies MasaOlayi;
+        atma: async (kim, hedef, katilim, hanci) => {
+          atmalar.push({ kim, hedef, katilim, ...(hanci ? { hanci } : {}) });
+          return { no: atmalar.length, masa: MASA, tur: "atma", kim, hedef, zaman: simdi, katilim, ...(hanci ? { hanci: true as const } : {}) } satisfies MasaOlayi;
         },
+        ...(ek.hanci ? { hanci: ek.hanci } : {}),
+        hanciKaydet: (kim, hedef, tur) => {
+          hanciKayitlari.push({ kim, hedef, tur });
+        },
+        ...(ek.npc ? { npc: ek.npc } : {}),
       };
     },
   };

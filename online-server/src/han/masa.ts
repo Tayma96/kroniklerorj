@@ -8,6 +8,8 @@ import { hata, type Basarisiz, type HataKodu, type Sonuc } from "../tipler.ts";
 import { ACIKLAMA_EN_UZUN } from "../yonetim/sikayet.ts";
 import { hesapIdCoz } from "../yonetim/yaptirim.ts";
 import type { EngelSorgusu } from "./engel-kopru.ts";
+import type { HanciIslemi } from "./hanci.ts";
+import { gorunenNpc, type NpcMudavim } from "./npc-mudavim.ts";
 import {
   AYAKTA_EN_COK,
   CERCEVE_EN_BUYUK,
@@ -85,8 +87,17 @@ export interface MasaBaglami {
   kanitYaz?(hesap: string, metin: string, zaman: number): void;
   /** Hesabın son iletileri (şikâyete eklenir; en çok KANIT_EN_COK). */
   kanitAl?(hesap: string): readonly { m: string; z: number }[];
-  /** Masa başının çıkarması: olay ve dönüş yasağı yazılır, Y1 kaydına düşer. */
-  atma(kim: string, hedef: string, katilim: string[]): Promise<MasaOlayi>;
+  /** Masa başının (ya da `hanci` ile hancının) çıkarması: olay ve dönüş yasağı yazılır, Y1 kaydına düşer. */
+  atma(kim: string, hedef: string, katilim: string[], hanci?: boolean): Promise<MasaOlayi>;
+  /**
+   * Hancı moderasyonu kapısı (src/han/hanci.ts): yapanın bu handa masa yetkisi taze okunur, hedef (varsa) başka bir han
+   * yetkilisi ya da korunan hesap (kurucu/moderatör) olamaz, hız sınırı sayılır. Yoksa hancı yolu kapalıdır.
+   */
+  hanci?(kim: string, hedef: string | undefined, tur: HanciIslemi): Promise<Sonuc<unknown>>;
+  /** Hancı işlemini yönetim paneli kaydına yazar (en iyi çaba; atma kendi kaydını `atma` ile yazar). */
+  hanciKaydet?(kim: string, hedef: string, tur: HanciIslemi): void;
+  /** Boş masada görünecek NPC müdavim adayları (DO dilim başına yerleşimden alır; yoksa boş). */
+  npc?: readonly NpcMudavim[];
   /** Faz 16: sunucuda Realtime yapılandırılmış mı (yoksa ses kapalı). */
   sesYapilandi?: boolean;
   /** Faz 16: yayın izini SFU'da zorla kapatır (en iyi çaba; DO işlem sonunda bekler). */
@@ -120,7 +131,7 @@ export function kayitlar(soketler: readonly MasaSoketi[]): Kayit[] {
 }
 
 function plaka(ek: SoketEki): Plaka {
-  return { hesap: ek.h, ad: ek.a, ...(ek.cf ? { cerceve: ek.cf } : {}), ...(ek.bl ? { balon: ek.bl } : {}), ...(ek.su ? { masaSusu: ek.su } : {}), ...(ek.md ? { mudavim: true as const } : {}), ...(ek.oz ? { ozan: true as const } : {}), ...(ek.ki ? { kisi: ek.ki } : {}), ...(typeof ek.nm === "number" ? { nam: ek.nm } : {}) };
+  return { hesap: ek.h, ad: ek.a, ...(ek.cf ? { cerceve: ek.cf } : {}), ...(ek.bl ? { balon: ek.bl } : {}), ...(ek.su ? { masaSusu: ek.su } : {}), ...(ek.md ? { mudavim: true as const } : {}), ...(ek.oz ? { ozan: true as const } : {}), ...(ek.ki ? { kisi: ek.ki } : {}), ...(typeof ek.nm === "number" ? { nam: ek.nm } : {}), ...(ek.hc ? { hanci: true as const } : {}) };
 }
 
 /** Oturanlar koltuk sırasıyla. */
@@ -147,9 +158,11 @@ function siradakiler(tum: readonly Kayit[]): Kayit[] {
     .sort((a, b) => (a.ek.s as number) - (b.ek.s as number) || (a.ek.h < b.ek.h ? -1 : 1));
 }
 
-export function gorunum(no: number, tum: readonly Kayit[], ayar: MasaAyari): MasaGorunumu {
+export function gorunum(no: number, tum: readonly Kayit[], ayar: MasaAyari, npc?: readonly NpcMudavim[]): MasaGorunumu {
   const koltuklar: (Plaka | null)[] = Array.from({ length: KOLTUK_SAYISI }, () => null);
   for (const { ek } of tum) if (ek.k !== null && ek.k < KOLTUK_SAYISI) koltuklar[ek.k] = plaka(ek);
+  // Boş masa: NPC müdavimler oturan gerçek oyuncu sayısına göre görünür (koltuk tutmazlar).
+  const npcler = gorunenNpc(npc, koltuklar.filter((k) => k !== null).length);
   return {
     no,
     koltuklar,
@@ -157,6 +170,7 @@ export function gorunum(no: number, tum: readonly Kayit[], ayar: MasaAyari): Mas
     sira: siradakiler(tum).map((r) => plaka(r.ek)),
     ayakta: tum.filter((r) => r.ek.k === null).length,
     ayar: { ...ayar },
+    ...(npcler.length ? { npc: npcler } : {}),
   };
 }
 
@@ -172,7 +186,7 @@ function yayinla(tum: readonly Kayit[], ileti: SunucuIletisi): void {
 }
 
 function durumYayinla(b: MasaBaglami, tum: readonly Kayit[]): void {
-  yayinla(tum, { t: "durum", masa: gorunum(b.no, tum, b.ayar) });
+  yayinla(tum, { t: "durum", masa: gorunum(b.no, tum, b.ayar, b.npc) });
 }
 
 // ---------------------------------------------------------------- H8 sahne ve atışma
@@ -306,7 +320,9 @@ function bosKoltuklariDoldur(b: Pick<MasaBaglami, "ayar" | "simdi">, tum: readon
 function ayarSifirla(b: Pick<MasaBaglami, "ayar" | "ayarYaz" | "simdi">, kalan: readonly Kayit[]): boolean {
   if (oturanlar(kalan).length > 0) return false;
   const ozel = b.ayar.tur === "ozel" || (b.ayar.davet?.length ?? 0) > 0;
-  if (!ozel && !b.ayar.sahneYasak && MASA_BASI_AYARLARI.every((a) => b.ayar[a] === VARSAYILAN_AYAR[a])) return false;
+  // Hancı kilidi masa boşalınca da sürer (hancı açar).
+  const kilit = b.ayar.hk ? true : VARSAYILAN_AYAR.kilitli;
+  if (!ozel && !b.ayar.sahneYasak && b.ayar.kilitli === kilit && MASA_BASI_AYARLARI.every((a) => a === "kilitli" || b.ayar[a] === VARSAYILAN_AYAR[a])) return false;
   const sesDegisti = b.ayar.sesli !== VARSAYILAN_AYAR.sesli;
   // H9: özel masa açığa döner, davetler silinir (meclis/tüccar türüne masa başı dokunamaz, korunur). H8 sahne yasağı da.
   const { davet: _davet, sahneYasak: _sahne, ...kalanAyar } = b.ayar;
@@ -314,7 +330,7 @@ function ayarSifirla(b: Pick<MasaBaglami, "ayar" | "ayarYaz" | "simdi">, kalan: 
     ...kalanAyar,
     ...(b.ayar.tur === "ozel" ? { tur: "acik" as const } : {}),
     kavgaYasak: VARSAYILAN_AYAR.kavgaYasak,
-    kilitli: VARSAYILAN_AYAR.kilitli,
+    kilitli: kilit,
     sesli: VARSAYILAN_AYAR.sesli,
   };
   b.ayarYaz(b.ayar);
@@ -350,9 +366,11 @@ export function baglan(b: MasaBaglami, yeni: MasaSoketi, bilet: MasaBileti): voi
     ek.s = once.ek.s;
     ek.sus = once.ek.sus;
     if (once.ek.sm) ek.sm = 1;
+    if (once.ek.smh) ek.smh = 1;
     if (once.ek.si !== undefined) ek.si = once.ek.si;
   }
   if (bilet.plaka.ozan) ek.oz = 1;
+  if (bilet.plaka.hanci) ek.hc = 1;
   if (bilet.plaka.kisi) ek.ki = bilet.plaka.kisi;
   if (typeof bilet.plaka.nam === "number") ek.nm = bilet.plaka.nam;
   let sesDegisti = false;
@@ -368,7 +386,7 @@ export function baglan(b: MasaBaglami, yeni: MasaSoketi, bilet: MasaBileti): voi
   const digerleri = tum.filter((r) => r.ek.h !== ek.h);
   const hepsi = [...digerleri, { soket: yeni, ek }];
   const sus = surer(ek.yt.susturma, b.simdi) ? { bitis: ek.yt.susturma.bitis } : null;
-  const masa = gorunum(b.no, hepsi, b.ayar);
+  const masa = gorunum(b.no, hepsi, b.ayar, b.npc);
   const e = b.etkinlik;
   // Yeni hesabın (24 sa) atışma kıtası sınırı istemciye gider (yalnız tam sınırdan kısaysa).
   const kitaEnCok = Math.min(KITA_EN_UZUN, iletiSiniri(ek.ho, b.simdi) * 2);
@@ -614,17 +632,42 @@ function sessiz(kaynak: MasaSoketi, ek: SoketEki, ham: unknown, ekle: boolean): 
   return undefined;
 }
 
+/**
+ * Hancı yolu gerekir mi: yapan masa başı değilse, hedef han yetkilisiyse (masa başı onu çıkaramaz/susturamaz) ya da
+ * hancının kararı geri alınacaksa. Gerekiyorsa kapıdan geçer; geçemezse ret döner. `undefined`: masa başı yolu.
+ */
+async function hanciGerekirse(
+  b: MasaBaglami,
+  ek: SoketEki,
+  gerek: boolean,
+  hedef: string | undefined,
+  tur: HanciIslemi,
+): Promise<{ hanci: boolean } | Basarisiz> {
+  if (!gerek) return { hanci: false };
+  if (!ek.hc || !b.hanci) return hata("yetki_yok");
+  const r = await b.hanci(ek.h, hedef, tur);
+  return r.ok ? { hanci: true } : r;
+}
+
 async function at(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, ham: unknown): Promise<Basarisiz | undefined> {
   const tum = tumu(b, kaynak, ek);
-  if (masaBasi(tum) !== ek.h) return hata("yetki_yok");
+  const bas = masaBasi(tum) === ek.h;
+  if (!bas && !ek.hc) return hata("yetki_yok");
   const hedef = hesapIdCoz(ham);
   if (!hedef) return hata("gecersiz_istek");
   if (hedef === ek.h) return hata("kendi_hedef");
-  if (!tum.some((r) => r.ek.h === hedef)) return hata("hedef_masada_degil");
+  const kayit = tum.find((r) => r.ek.h === hedef);
+  if (!kayit) return hata("hedef_masada_degil");
+  // Masa başı han yetkilisini çıkaramaz; hancı yolu ise başka yetkiliyi hedefleyemez (kapı `korunan_hesap` döner).
+  if (bas && !ek.hc && kayit.ek.hc) return hata("korunan_hesap");
+  const yol = await hanciGerekirse(b, ek, !bas || Boolean(kayit.ek.hc), hedef, "at");
+  if ("ok" in yol) return yol;
+  if (yol.hanci && !kayitlar(b.soketler).some((r) => r.ek.h === hedef)) return hata("hedef_masada_degil");
   const olay = await b.atma(
     ek.h,
     hedef,
     oturanlar(tum).map((o) => o.hesap),
+    yol.hanci,
   );
   // Bekleme sırasında durum değişmiş olabilir: ekler yeniden okunur.
   const taze = kayitlar(b.soketler);
@@ -685,23 +728,40 @@ function konus(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, acik: unknown):
   return undefined;
 }
 
-/** Masa başı birinin sesini keser (yayını hemen kapanır) ya da geri açar. Metin sohbetine dokunmaz. */
-function sesKes(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, ham: unknown, kes: boolean): Basarisiz | undefined {
+/**
+ * Masa başı birinin sesini keser (yayını hemen kapanır) ya da geri açar. Metin sohbetine dokunmaz. Hancı da keser/açar
+ * (hancı yolu): hancının kestiği sesi masa başı açamaz, masa başı han yetkilisinin sesini kesemez.
+ */
+async function sesKes(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, ham: unknown, kes: boolean): Promise<Basarisiz | undefined> {
   const tum = tumu(b, kaynak, ek);
-  if (masaBasi(tum) !== ek.h) return hata("yetki_yok");
+  const bas = masaBasi(tum) === ek.h;
+  if (!bas && !ek.hc) return hata("yetki_yok");
   const hedef = hesapIdCoz(ham);
   if (!hedef) return hata("gecersiz_istek");
   if (hedef === ek.h) return hata("kendi_hedef");
   const kayit = tum.find((r) => r.ek.h === hedef);
   if (!kayit) return hata("hedef_masada_degil");
-  if (kes) {
-    kayit.ek.sm = 1;
-    yayiniKes(b, kayit.ek);
-  } else {
-    delete kayit.ek.sm;
+  if (bas && !ek.hc && kayit.ek.hc) return hata("korunan_hesap");
+  if (bas && !ek.hc && !kes && kayit.ek.smh) return hata("yetki_yok");
+  const yol = await hanciGerekirse(b, ek, !bas || Boolean(kayit.ek.hc) || (!kes && Boolean(kayit.ek.smh)), hedef, kes ? "sesKapat" : "sesAc");
+  if ("ok" in yol) return yol;
+  // Kapı beklenirken durum değişmiş olabilir: ekler yeniden okunur.
+  const taze = yol.hanci ? kayitlar(b.soketler) : tum;
+  const hedefler = taze.filter((r) => r.ek.h === hedef);
+  if (hedefler.length === 0) return hata("hedef_masada_degil");
+  for (const r of hedefler) {
+    if (kes) {
+      r.ek.sm = 1;
+      if (yol.hanci) r.ek.smh = 1;
+      yayiniKes(b, r.ek);
+    } else {
+      delete r.ek.sm;
+      delete r.ek.smh;
+    }
+    r.soket.ekYaz(r.ek);
   }
-  kayit.soket.ekYaz(kayit.ek);
-  sesYayinla(b, tum);
+  sesYayinla(b, taze);
+  if (yol.hanci) b.hanciKaydet?.(ek.h, hedef, kes ? "sesKapat" : "sesAc");
   return undefined;
 }
 
@@ -768,9 +828,34 @@ function sozVer(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, ham: unknown, 
  * kapanır; kilit açılınca boş koltuklara sıradakiler oturur. Değişiklik herkese `durum` (ses değiştiyse `sesDurum`)
  * olarak yayınlanır. Genel komut hız sınırı `iletiIsle`'de uygulanmıştır.
  */
-function ayarDegistir(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, ileti: Record<string, unknown>): Basarisiz | undefined {
+/**
+ * Hancı kilidi: yalnız `kilitli` taşıyan ayar iletisi hancıdan gelirse hancı yoludur (masa başı olsa da). Kilit hancı
+ * kilidi olarak işaretlenir (masa başı açamaz, masa boşalınca sürer); açılınca işaret silinir.
+ */
+async function hanciKilit(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, kilitli: boolean): Promise<Basarisiz | undefined> {
+  if (b.ayar.kilitli === kilitli && Boolean(b.ayar.hk) === kilitli) return undefined;
+  const tur: HanciIslemi = kilitli ? "kilit" : "kilitAc";
+  const yol = await hanciGerekirse(b, ek, true, undefined, tur);
+  if ("ok" in yol) return yol;
+  const tum = kayitlar(b.soketler);
+  const { hk: _hk, ...esas } = b.ayar;
+  const yeni: MasaAyari = { ...esas, kilitli, ...(kilitli ? { hk: true as const } : {}) };
+  b.ayar = yeni;
+  b.ayarYaz(yeni);
+  if (!kilitli) bosKoltuklariDoldur(b, tum);
+  durumYayinla(b, tum);
+  b.hanciKaydet?.(ek.h, "", tur);
+  return undefined;
+}
+
+async function ayarDegistir(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, ileti: Record<string, unknown>): Promise<Basarisiz | undefined> {
+  if (ek.hc && typeof ileti.kilitli === "boolean" && Object.keys(ileti).every((a) => a === "t" || a === "kilitli")) {
+    return hanciKilit(b, kaynak, ek, ileti.kilitli);
+  }
   const tum = tumu(b, kaynak, ek);
   if (masaBasi(tum) !== ek.h) return hata("yetki_yok");
+  // Hancı kilidi masa başınca değiştirilemez.
+  if (b.ayar.hk && typeof ileti.kilitli === "boolean" && ileti.kilitli !== b.ayar.kilitli) return hata("yetki_yok");
   const degisen: Partial<Pick<MasaAyari, (typeof MASA_BASI_AYARLARI)[number]>> = {};
   for (const a of MASA_BASI_AYARLARI) {
     const v = ileti[a];

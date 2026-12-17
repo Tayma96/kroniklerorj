@@ -158,6 +158,8 @@ export const HATA_DURUMU = {
   yetki_yok: 403,
   eposta_dogrulanmamis: 403,
   kendi_hedef: 403,
+  /** Hancı moderasyonu: hedef korunan hesap (kurucu/moderatör) ya da başka bir han yetkilisi. */
+  korunan_hesap: 403,
   gerekce_gecersiz: 400,
   gun_gecersiz: 400,
   yaptirim_gecersiz: 400,
@@ -638,6 +640,7 @@ export const YONETIM_UCLARI = {
   rol: "POST",
   duyuru: "POST",
   kayit: "GET",
+  "masa-kayit": "GET",
   debdebe: "GET",
   "debdebe-iade": "POST",
   etkinlikler: "GET",
@@ -667,7 +670,9 @@ export type YonetimIleti =
   | { islem: "hesapSilindi"; hesapId: string; anon: string }
   | { islem: "duyurular" }
   /** MasaDO → YonetimDO: masa başının çıkarması (yalnız eklenen kayıt; src/han/y1-kayit.ts). */
-  | { islem: "masaAtma"; masa: string; kim: string; hedef: string; olay: number; zaman: number }
+  | { islem: "masaAtma"; masa: string; kim: string; hedef: string; olay: number; zaman: number; tur?: string; yetki?: "hanci" }
+  /** MasaDO/YerlesimDO → YonetimDO: hancı moderasyonundan önce korunan hedef ve hız sınırı kapısı (src/han/y1-kayit.ts). */
+  | { islem: "hanciKontrol"; kim: string; hedef: string; zaman: number }
   /** HesapDO → YonetimDO: Debdebe işlem kimliğinin sahiplenilmesi (bütün hesaplarda tek; src/yonetim/y3.ts). */
   | { islem: "debdebeKayit"; kayit: { islem: string; magaza: string; urun: string; hesap: string; zaman: number; test?: boolean } };
 
@@ -787,6 +792,10 @@ export type YerlesimIleti =
   | { islem: "hanlar"; yerlesim: string; hesapId: string }
   /** 4.9: MasaDO/HesapDO → YerlesimDO masa doluluk bildirimi (mutlak değer; govde {kayitlar}); istemci ulaşamaz. */
   | { islem: "masaDoluluk"; yerlesim: string; hesapId: string; govde: unknown }
+  /** MasaDO → YerlesimDO: hancı moderasyonu için taze yetki (yapan ve hedef bu hanın masa yetkilisi mi). */
+  | { islem: "hanYetkisi"; yerlesim: string; hesapId: string; han: number; hedef?: string }
+  /** MasaDO → YerlesimDO: boş masaya NPC müdavimler (deterministik; src/han/npc-mudavim.ts). */
+  | { islem: "hanMudavim"; yerlesim: string; hesapId: string; han: number; masa: number; dilim: number }
   /** Canlı masalar vitrini: MasaDO oyun özeti bildirir; HesapDO herkese açık listeyi okur (src/han/oyun/vitrin.ts). */
   | { islem: "masaOyunu"; yerlesim: string; hesapId: string; govde: unknown }
   | { islem: "masaVitrin"; yerlesim: string; hesapId: string }

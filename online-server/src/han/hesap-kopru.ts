@@ -64,7 +64,7 @@ export interface HanHesapBaglami {
 }
 
 /** HesapDO → YerlesimDO "engeller" çağrısı (H4: müdavim rozeti de döner; 4.9: rozet seçili hanın). */
-export type EngelListeleyici = (yerlesim: string, han?: number) => Promise<Sonuc<{ engeller: string[]; mudavim?: boolean; ozan?: boolean; kisi?: string; nam?: number }>>;
+export type EngelListeleyici = (yerlesim: string, han?: number) => Promise<Sonuc<{ engeller: string[]; mudavim?: boolean; ozan?: boolean; kisi?: string; nam?: number; hanci?: boolean }>>;
 /** HesapDO → YerlesimDO "hanlar" çağrısı (4.9). */
 export type HanListeleyici = (yerlesim: string) => Promise<Sonuc<{ hanlar: HanKarti[] }>>;
 /** HesapDO → YerlesimDO "hanTanidiklar" çağrısı. */
@@ -220,6 +220,7 @@ export async function masaBileti(b: HanHesapBaglami, hamNo: unknown, hamHan?: un
   let ozan = false;
   let kisi: string | undefined;
   let nam: number | undefined;
+  let hanci = false;
   if (b.engelSor) {
     const r = await b.engelSor(yer.deger.yerlesim, yer.deger.han);
     if (!r.ok) return r;
@@ -228,6 +229,7 @@ export async function masaBileti(b: HanHesapBaglami, hamNo: unknown, hamHan?: un
     ozan = r.deger.ozan === true;
     if (typeof r.deger.kisi === "string") kisi = r.deger.kisi;
     if (typeof r.deger.nam === "number") nam = r.deger.nam;
+    hanci = r.deger.hanci === true;
   }
   let ho: number | undefined;
   try { ho = await b.hesapOlusturma?.(); } catch { /* bilinmezse yeni hesap sınırı uygulanmaz */ }
@@ -251,6 +253,7 @@ export async function masaBileti(b: HanHesapBaglami, hamNo: unknown, hamHan?: un
     ...(ozan ? { ozan: true as const } : {}),
     ...(kisi ? { kisi } : {}),
     ...(nam !== undefined ? { nam } : {}),
+    ...(hanci ? { hanci: true as const } : {}),
   };
   return basarili({ masa: ad, no, plaka, yt, eg, ...(typeof ho === "number" ? { ho } : {}) });
 }

@@ -30,6 +30,8 @@ import type { AtismaSonucu, MasaAyari, MasaBileti, MasaIleti, MasaOlayi, SoketEk
 import { Realtime, realtimeAyari, type Getir } from "./han/realtime.ts";
 import { sesIsle } from "./han/ses.ts";
 import { masaAdiCoz } from "./han/doluluk.ts";
+import type { HanciIslemi } from "./han/hanci.ts";
+import { NPC_HATA_BEKLE_MS, NPC_MUDAVIM_ESIK, npcDilimi, npcListesiCoz, type NpcMudavim } from "./han/npc-mudavim.ts";
 import { masaOyunuCoz, oyunMesgul, vitrinOzeti, type MasaOyunu } from "./han/oyun/cati.ts";
 import { VITRIN_TAZELE_MS, vitrinAnahtari } from "./han/oyun/vitrin.ts";
 import { hesapCagir, iletiOku, jsonYanit, yerlesimCagir, yonetimCagir } from "./ic.ts";
@@ -113,6 +115,7 @@ function biletCoz(ham: string | null): MasaBileti | undefined {
         ...(b.plaka.ozan === true ? { ozan: true as const } : {}),
         ...(typeof b.plaka.kisi === "string" && /^o[1-9][0-9]{0,8}$/.test(b.plaka.kisi) ? { kisi: b.plaka.kisi } : {}),
         ...(Number.isInteger(b.plaka.nam) && (b.plaka.nam as number) >= 0 && (b.plaka.nam as number) <= 400 ? { nam: b.plaka.nam as number } : {}),
+        ...(b.plaka.hanci === true ? { hanci: true as const } : {}),
       };
       const ho = typeof b.ho === "number" && Number.isFinite(b.ho) ? { ho: b.ho } : {};
       return { masa: b.masa, no: b.no, plaka, yt: b.yt ?? {}, eg: engelListesiCoz(b.eg), ...ho };
@@ -143,6 +146,9 @@ export class MasaDO {
   #dolulukZamanlayici: unknown;
   /** Masa oyunu (null = yüklenmedi). */
   #oyun: MasaOyunu | undefined | null = null;
+  /** NPC müdavim adayları (dilim başına; yalnız bellek) ve başarısız sorgudan sonra yeniden sorma anı. */
+  #npc: { dilim: number; liste: NpcMudavim[] } | undefined;
+  #npcHata = 0;
   /** Son bildirilen vitrin özeti [anahtar, z] (null = yüklenmedi). */
   #sonVitrin: [string, number] | undefined | null = null;
   /** İşlem sırasında sıraya alınan SFU iz kapatmaları; işlem sonunda beklenir. */
@@ -176,7 +182,7 @@ export class MasaDO {
   async webSocketMessage(ws: WebSocket, mesaj: string | ArrayBuffer): Promise<void> {
     const ek = this.#sar(ws).ek();
     if (!ek) return;
-    await iletiIsle(await this.#baglam(ek.m), this.#sar(ws), mesaj);
+    await iletiIsle(await this.#baglam(ek.m, undefined, true), this.#sar(ws), mesaj);
     await this.#bosalt();
     await this.#anmaBosalt();
     await this.#dolulukBildir(ek.m);
@@ -337,7 +343,7 @@ export class MasaDO {
   /** H2: ayar bellekte hemen değişir; depo yazımı işlem sonunda beklenir. Varsayılana dönen ayar silinir. */
   #ayarYaz(ayar: MasaAyari): void {
     this.#ayar = { ...ayar };
-    const varsayilan = !ayar.davet?.length && !ayar.sahneYasak && (Object.keys(VARSAYILAN_AYAR) as (keyof MasaAyari)[]).every((a) => ayar[a] === VARSAYILAN_AYAR[a]);
+    const varsayilan = !ayar.davet?.length && !ayar.sahneYasak && !ayar.hk && (Object.keys(VARSAYILAN_AYAR) as (keyof MasaAyari)[]).every((a) => ayar[a] === VARSAYILAN_AYAR[a]);
     this.#bekleyen.push(varsayilan ? this.#depo.sil([AYAR]) : this.#depo.koy({ [AYAR]: { ...ayar } }));
   }
 
@@ -391,7 +397,8 @@ export class MasaDO {
     this.#anmaVar = kalan.length > 0;
   }
 
-  async #baglam(masa: string, haric?: WebSocket): Promise<MasaBaglami> {
+  /** `npcGetir`: yalnız WebSocket yollarında NPC müdavim listesi gerekirse yerleşimden alınır (iç çağrılarda önbellek). */
+  async #baglam(masa: string, haric?: WebSocket, npcGetir = false): Promise<MasaBaglami> {
     const env = this.#env;
     const depo = this.#depo;
     const simdi = Date.now();
@@ -428,22 +435,70 @@ export class MasaDO {
         if (this.#kanit.size > KANIT_HESAP_EN_COK) this.#kanit.delete(this.#kanit.keys().next().value!);
       },
       kanitAl: (hesap) => this.#kanit.get(hesap) ?? [],
-      atma: async (kim, hedef, katilim) => {
-        const olay = await atmaUygula(depo, masa, kim, hedef, katilim, simdi);
+      atma: async (kim, hedef, katilim, hanci) => {
+        const olay = await atmaUygula(depo, masa, kim, hedef, katilim, simdi, hanci === true);
         try {
-          await yonetimCagir(env, { islem: "masaAtma", masa, kim, hedef, olay: olay.no, zaman: simdi });
+          await yonetimCagir(env, { islem: "masaAtma", masa, kim, hedef, olay: olay.no, zaman: simdi, ...(hanci ? { tur: "at", yetki: "hanci" as const } : {}) });
         } catch {
           // Y1 kaydı en iyi çabadır; olay masada zaten kalıcıdır
         }
         return olay;
       },
+      hanci: (kim, hedef, tur) => this.#hanciKapisi(masa, kim, hedef, tur, simdi),
+      hanciKaydet: (kim, hedef, tur) => {
+        this.#bekleyen.push(yonetimCagir(env, { islem: "masaAtma", masa, kim, hedef, olay: 0, zaman: simdi, tur, yetki: "hanci" }).catch(() => undefined));
+      },
+      npc: npcGetir ? await this.#npcAl(masa, simdi) : (this.#npc?.liste ?? []),
     };
+  }
+
+  /**
+   * Hancı moderasyonu kapısı: yapanın bu handaki masa yetkisi ve hedefin yetkili olmadığı yerleşimden taze okunur;
+   * sonra YonetimDO korunan hedefi ve hız sınırını denetler. Biri yanıt vermezse işlem yapılmaz (kapalı kalır).
+   */
+  async #hanciKapisi(masa: string, kim: string, hedef: string | undefined, tur: HanciIslemi, simdi: number): Promise<Sonuc<unknown>> {
+    const c = masaAdiCoz(masa);
+    if (!c) return hata("yetki_yok");
+    try {
+      const y = await yerlesimCagir<{ yetkili: boolean; hedefYetkili: boolean }>(this.#env, { islem: "hanYetkisi", yerlesim: c.yerlesim, hesapId: kim, han: c.han, ...(hedef ? { hedef } : {}) });
+      if (!y.ok) return y;
+      if (!y.deger.yetkili) return hata("yetki_yok");
+      if (y.deger.hedefYetkili) return hata("korunan_hesap");
+      return await yonetimCagir(this.#env, { islem: "hanciKontrol", kim, hedef: hedef ?? "", zaman: simdi });
+    } catch {
+      return hata("sunucu_hatasi");
+    }
+  }
+
+  /**
+   * Boş masaya NPC müdavimler (src/han/npc-mudavim.ts): dilim başına yerleşime en çok bir kez sorulur (başarısızlıkta
+   * NPC_HATA_BEKLE_MS beklenir); masada eşik kadar oyuncu oturuyorsa hiç sorulmaz. Liste yalnız bellektedir.
+   */
+  async #npcAl(masa: string, simdi: number): Promise<readonly NpcMudavim[]> {
+    const dilim = npcDilimi(simdi);
+    if (this.#npc?.dilim === dilim) return this.#npc.liste;
+    if (this.#npcHata > simdi) return this.#npc?.liste ?? [];
+    const c = masaAdiCoz(masa);
+    if (!c) return [];
+    const oturan = oturanlar(kayitlar(this.#ctx.getWebSockets().map((w) => this.#sar(w)))).length;
+    if (oturan >= NPC_MUDAVIM_ESIK) return this.#npc?.liste ?? [];
+    try {
+      const r = await yerlesimCagir<{ npc: unknown }>(this.#env, { islem: "hanMudavim", yerlesim: c.yerlesim, hesapId: "", han: c.han, masa: c.no, dilim });
+      if (r.ok) {
+        this.#npc = { dilim, liste: npcListesiCoz(r.deger.npc) };
+        return this.#npc.liste;
+      }
+    } catch {
+      // aşağıda
+    }
+    this.#npcHata = simdi + NPC_HATA_BEKLE_MS;
+    return this.#npc?.liste ?? [];
   }
 
   async #baglan(istek: Request): Promise<Response> {
     const bilet = biletCoz(istek.headers.get(BILET_BASLIGI));
     if (!bilet) return jsonYanit({ hata: "gecersiz_istek" }, HATA_DURUMU.gecersiz_istek);
-    const b = await this.#baglam(bilet.masa);
+    const b = await this.#baglam(bilet.masa, undefined, true);
     const atma = await this.#depo.al<number>(ATMA + bilet.plaka.hesap);
     const engel = baglanmaEngeli(b, bilet, atma);
     if (engel) {

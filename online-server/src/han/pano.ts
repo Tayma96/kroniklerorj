@@ -76,12 +76,30 @@ export function ilanEkle(p: PanoKaydi, ilan: Omit<Ilan, "i" | "z" | "h">, simdi:
   return yeni;
 }
 
-/** Yalnız sahibi siler. */
-export function ilanSil(p: PanoKaydi, o: string, idHam: unknown): Sonuc<{ silindi: string }> {
+/** İlanı bulur (yoksa undefined). */
+export function ilanBul(p: PanoKaydi | undefined, idHam: unknown): Ilan | undefined {
+  const id = ilanCoz(idHam);
+  return id === undefined ? undefined : p?.l.find((x) => x.i === id);
+}
+
+/**
+ * Sahibi siler; hancı moderasyonu (src/han/hanci.ts): `hanciMi(han)` ilanın asıldığı hanın masa yetkilisi için true
+ * döner ve ilan başka bir han yetkilisinin değilse (`yetkiliMi(o)`) hancı da kaldırır.
+ */
+export function ilanSil(
+  p: PanoKaydi,
+  o: string,
+  idHam: unknown,
+  hanci?: { hanciMi(han: number): boolean; yetkiliMi(sahip: string, han: number): boolean },
+): Sonuc<{ silindi: string }> {
   const id = ilanCoz(idHam);
   const i = id === undefined ? -1 : p.l.findIndex((x) => x.i === id);
   if (i < 0) return hata("ilan_yok");
-  if (p.l[i]!.o !== o) return hata("yetki_yok");
+  const ilan = p.l[i]!;
+  if (ilan.o !== o) {
+    if (!hanci?.hanciMi(ilanHani(ilan))) return hata("yetki_yok");
+    if (hanci.yetkiliMi(ilan.o, ilanHani(ilan))) return hata("korunan_hesap");
+  }
   p.l.splice(i, 1);
   return basarili({ silindi: ilanKimlik(id!) });
 }

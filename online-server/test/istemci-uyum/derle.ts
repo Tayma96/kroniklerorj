@@ -20,7 +20,7 @@ export { useDebdebeIstemci } from "./debdebe-veri";
 export { useEkonomiIstemci } from "./ekonomi-veri";
 export { useEtkinlikIstemci } from "./etkinlik-veri";
 export { useGocIstemci } from "./goc-veri";
-export { httpHanIstemci } from "./han-veri";
+export { httpHanIstemci, sunucuIletisiCoz as hanSunucuIletisiCoz, KAPANIS as HAN_KAPANIS } from "./han-veri";
 export { useHanedanIstemci } from "./hanedan-veri";
 export { httpHizmetIstemci } from "./hizmet-veri";
 export { useKervanIstemci } from "./kervan-veri";

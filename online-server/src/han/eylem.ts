@@ -179,9 +179,10 @@ export async function atmaUygula(
   hedef: string,
   katilim: string[],
   simdi: number,
+  hanci = false,
 ): Promise<MasaOlayi> {
   const no = await sonrakiNo(depo);
-  const olay: MasaOlayi = { no, masa, tur: "atma", kim, hedef, zaman: simdi, katilim };
+  const olay: MasaOlayi = { no, masa, tur: "atma", kim, hedef, zaman: simdi, katilim, ...(hanci ? { hanci: true as const } : {}) };
   await depo.koy({ [OLAY_SAYAC]: no, [olayAnahtari(no)]: olay, [ATMA + hedef]: simdi + ATMA_SURE_MS });
   return olay;
 }

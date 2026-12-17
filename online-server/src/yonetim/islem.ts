@@ -35,6 +35,7 @@ import {
   type YonetimIleti,
   type YonetimUcu,
 } from "../tipler.ts";
+import { korunanYaz, masaKayitlari } from "../han/y1-kayit.ts";
 import {
   caprazDenetle,
   degerDogrula,
@@ -873,9 +874,14 @@ async function yonet(
   const kim = await yoneticiCoz(b, y);
   const o: Oturum = { b, y, rol: kim.rol, modYetki: kim.modYetki, modTavan: kim.modTavan, uc: String(uc).slice(0, 32), ozet: yazan ? await govdeOzeti(govde) : "" };
   // Geçerli yönetici belirteci taşıyan rolsüz istek (rolü alınmış kişi) kayda girer; belirteç en çok 12 saat yaşar.
-  if (!o.rol) return reddet(o, o.uc, "yetki_yok");
+  if (!o.rol) {
+    await korunanYaz(b.depo, y.hesap, undefined);
+    return reddet(o, o.uc, "yetki_yok");
+  }
   // "Her yerden çık": belirteçteki oturum sürümü güncel değilse oturum düşer.
   if ((y.surum ?? 0) !== (await oturumSurumuOku(b, y.eposta))) return hata("oturum_gecersiz");
+  // Hancı moderasyonu: yöneticinin kendi oyuncu hesabı masa/pano moderasyonunda hedef olamaz (src/han/y1-kayit.ts).
+  await korunanYaz(b.depo, y.hesap, o.rol);
   switch (uc) {
     case "ben":
       return ben(o);
@@ -920,6 +926,11 @@ async function yonet(
       return duyuruYaz(o, govde);
     case "kayit":
       return kayitOku(o, sorgu);
+    case "masa-kayit": {
+      const red = await yetkiIste(o, "kayitGor");
+      if (red) return red;
+      return masaKayitlari(o.b.depo, sorgu.imlec);
+    }
     case "debdebe":
       return debdebeListesi(o, sorgu);
     case "debdebe-iade":

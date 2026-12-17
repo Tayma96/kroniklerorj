@@ -56,6 +56,7 @@ try { belirtec = sessionStorage.getItem("ybelirtec") || ""; } catch (e) {}
 let yetkiler = [];
 let benRol = "";
 let kayitImleci = "";
+let masaKayitImleci = "";
 
 function el(etiket, ozellik, ...cocuklar) {
   const e = document.createElement(etiket);
@@ -138,7 +139,7 @@ async function oturumAc(yol, govde, alan) {
 const girisYap = () => oturumAc("giris", { idToken: $("#token").value.trim() }, "#token");
 const anahtarGirisYap = () => oturumAc("anahtar-giris", { anahtar: $("#kurucuAnahtari").value }, "#kurucuAnahtari");
 const LISTELER = ["#oyuncuSonuc", "#oyuncuAyrinti", "#sikayetListe", "#parametreListe", "#ekonomiToplam", "#ekonomiListe", "#ekonomiEksik",
-  "#telafiListe", "#kayitListe", "#etkAcik", "#etkKatalog", "#etkGecmis", "#etkNufus", "#etkBilgi", "#modListe", "#debdebeListe",
+  "#telafiListe", "#kayitListe", "#masaKayitListe", "#etkAcik", "#etkKatalog", "#etkGecmis", "#etkNufus", "#etkBilgi", "#modListe", "#debdebeListe",
   "#benYetki", "#benEk", "#dunyaSurumu", "#rolHata", "#duyuruHata", "#silmeListe"];
 function cikis() {
   belirtec = ""; try { sessionStorage.removeItem("ybelirtec"); } catch (e) {}
@@ -147,8 +148,8 @@ function cikis() {
   for (const h of document.querySelectorAll(".hata")) h.textContent = "";
   $("#girisBolum").hidden = false; $("#benBilgi").textContent = "";
   $("#sekmeler").hidden = true; $("#herYerdenCik").hidden = true; $("#yaptirimForm").hidden = true;
-  etkVeri = null; nufus = null; yetkiler = []; seciliHesap = ""; kayitImleci = ""; telafiImleci = ""; debdebeImleci = "";
-  $("#kayitDaha").hidden = true; $("#telafiDaha").hidden = true; $("#debdebeDaha").hidden = true;
+  etkVeri = null; nufus = null; yetkiler = []; seciliHesap = ""; kayitImleci = ""; masaKayitImleci = ""; telafiImleci = ""; debdebeImleci = "";
+  $("#kayitDaha").hidden = true; $("#masaKayitDaha").hidden = true; $("#telafiDaha").hidden = true; $("#debdebeDaha").hidden = true;
 }
 
 // ---- sekmeler: her bölüm bir sekme; tıklanan bölüm görünür (seçim oturumda hatırlanır)
@@ -345,7 +346,7 @@ async function yukle() {
   if (yetkiler.includes("telafiler")) { telafiImleci = ""; $("#telafiListe").textContent = ""; await telafiYukle(); }
   if (yetkiler.includes("rolVer")) await modYukle();
   if (yetkiler.includes("debdebeGor")) { debdebeImleci = ""; $("#debdebeListe").textContent = ""; await debdebeYukle(); }
-  if (yetkiler.includes("kayitGor")) { kayitImleci = ""; $("#kayitListe").textContent = ""; await kayitYukle(); }
+  if (yetkiler.includes("kayitGor")) { kayitImleci = ""; $("#kayitListe").textContent = ""; await kayitYukle(); masaKayitImleci = ""; $("#masaKayitListe").textContent = ""; await masaKayitYukle().catch((e) => hataYaz("#kayitHata", e)); }
   if (yetkiler.includes("etkinlikGor")) await etkinlikYukle().catch((e) => hataYaz("#etkHata", e));
   if (yetkiler.includes("hesapSil")) await silmeYukle().catch((e) => hataYaz("#silmeHata", e));
   sekmeleriKur();
@@ -562,6 +563,17 @@ async function debdebeYukle() {
   $("#debdebeDaha").hidden = !v.dahaVar;
 }
 function fmtAkce(n) { return Number(n || 0).toLocaleString("tr-TR") + " akçe"; }
+const MASA_ISLEM = { at: "masadan çıkarma", kilit: "masa kilidi", kilitAc: "kilit açma", sesKapat: "ses kesme", sesAc: "ses açma", ilanKaldir: "pano ilanı kaldırma" };
+async function masaKayitYukle() {
+  const v = await api("GET", "masa-kayit" + (masaKayitImleci ? "?imlec=" + masaKayitImleci : ""));
+  const k = $("#masaKayitListe");
+  for (const r of v.kayitlar) {
+    k.append(el("div", { class: "kart kucuk" }, el("strong", { metin: "#" + r.no + " " + (MASA_ISLEM[r.tur || "at"] || r.tur) + " · " + (r.yetki === "hanci" ? "hancı" : "masa başı") }),
+      " · " + zaman(r.zaman) + " · " + r.masa + " · yapan " + r.kim + " · hedef " + r.hedef + (r.olay ? " · olay " + r.olay : "")));
+  }
+  masaKayitImleci = String(v.imlec);
+  $("#masaKayitDaha").hidden = !v.dahaVar;
+}
 async function kayitYukle() {
   const v = await api("GET", "kayit" + (kayitImleci ? "?imlec=" + kayitImleci : ""));
   const k = $("#kayitListe");
@@ -615,6 +627,7 @@ $("#debdebeDaha").addEventListener("click", (e) => dugme(e.target, "#debdebeHata
 $("#etkYenile").addEventListener("click", (e) => dugme(e.target, "#etkHata", etkinlikYukle));
 $("#etkNufusDugme").addEventListener("click", (e) => dugme(e.target, "#etkHata", nufusYukle));
 $("#kayitDaha").addEventListener("click", (e) => dugme(e.target, "#kayitHata", kayitYukle));
+$("#masaKayitDaha").addEventListener("click", (e) => dugme(e.target, "#kayitHata", masaKayitYukle));
 $("#silmeYenile").addEventListener("click", (e) => dugme(e.target, "#silmeHata", silmeYukle));
 $("#silmeElle").addEventListener("click", (e) => dugme(e.target, "#silmeHata", async () => {
   if (!confirm("Bu numaranın hesabı kalıcı olarak silinecek. Emin misiniz?")) return;
@@ -707,7 +720,11 @@ const GOVDE = `<header><h1>Kronikler Online · Yönetim</h1><div><span id="benBi
 <section data-yetki="kayitGor" hidden><h2>İşlem kaydı</h2>
 <p class="kucuk">Yalnız eklenir; silinemez, düzenlenemez.</p>
 <div class="hata" id="kayitHata"></div><div id="kayitListe" class="tablo"></div>
-<button class="ikincil" id="kayitDaha" hidden>Daha eski</button></section>
+<button class="ikincil" id="kayitDaha" hidden>Daha eski</button>
+<h3>Han masası moderasyon kaydı</h3>
+<p class="kucuk">Masa başının ve hancının çıkarma, kilit, ses kesme ve pano ilanı kaldırma işlemleri. Hesap kimlikleriyle; sohbet metni yok.</p>
+<div id="masaKayitListe" class="tablo"></div>
+<button class="ikincil" id="masaKayitDaha" hidden>Daha eski</button></section>
 </main>`;
 
 export const PANEL_HTML = `<!doctype html>
