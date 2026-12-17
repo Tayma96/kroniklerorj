@@ -47,3 +47,11 @@ Oyun motoru, oyun kayıt şeması ve MP mesaj protokolü değişmedi; API uç no
 Ortak sonuç nedenlerinin kısa dökümü ve kayıtlı RNG için ayrı motor dalgası; karakterizasyon, göç, vâris ve oynanış kapılarıyla. Tarayıcı ses iptalinin desteklenen bir web oynatıcı üzerinden çözülmesi ayrı uyumluluk işi. Çocuk NPC'lerin kimliğe özgü yaş serileri için arşivde olmayan görseller ayrıca üretilebilir; mevcut portreler sessizce değiştirilmeyecek.
 
 Uygulama, gradyan ve ses yaşam döngüsü için sürüme uygun resmi [Expo Audio](https://docs.expo.dev/versions/v56.0.0/sdk/audio/) ve [LinearGradient](https://docs.expo.dev/versions/v56.0.0/sdk/linear-gradient/) belgeleri kontrol edildi.
+
+## Aralık 2026 ses dalgası (kısa, yumuşak, küçük)
+
+- **Ay kartları (F3–F6):** `SesYonetmen` `monthScene`i okur; tek durum değişiminde tek efekt: büyük an (`ses-plan.ts` `AN_EFEKT`: şehit, gazi, icazet, peştamal/sınav geçti, vakfetme, unvan, divan hükmü, usta kapısı seçimi, husumette barış, sınav/işletme zarı başarı/başarısızlık, mevsim kararı, tehlike "ah") > kart seçiminin gerçekleşen etkisi (`basari`/`basarisiz`, usta kapısında `muhur`) > kart açılışı (tehlike kartı `tehlike`, usta kapısı `kapi`, danışan sesler `fisilti`). Motor ve kart ekranları değişmedi.
+- **Çevrimiçi:** eskiden her ekranda ana tema + ocak çalıyordu; `cevrimiciSes` mekâna göre seçer (han: şenlik + yeni `han` ortamı; pazar/çarşı; meslek/işletme/lonca: ustalık + örs; kervan/göç; kronik/hanedan: miras; siyaset: divan; mahalle/yaşam: gündelik). Masa oyunları `lib/ses-masa.ts` (hamlede zar/taş, kazanana yumuşak başarı), pazar alımında akçe, atölye üretiminde `zanaat`.
+- **Ölçüt:** efektler 0,15–1,2 sn (büyük törensel anlar en çok 1,8 sn), 7 kHz üstü kırpık, tepe ≤ -6 dBFS; zar/taş müziği kısmaz ve 2 varyantla döner. Efekt varsayılanı kapalı, sade mod ve düşük kaynak kuralları aynı.
+- **Boyut:** ses klasörü 41,3 → 29,7 MB (müzik/ortam/giriş 96k stereo, konuşma 64k mono). Ayrıntı ve lisans `mobile/assets/ses/LISANS.md`, üretim kaydı `uretim.json`.
+- **Açık:** cihazda dinlenmedi; Berkay'ın kulağıyla onay gerekir (özellikle `fisilti`, `tehlike`, `han` ortamı, yeniden kodlanan müzik döngü dikişleri).

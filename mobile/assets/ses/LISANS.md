@@ -69,8 +69,8 @@ döngülerde 2,5–3 sn eşit güçlü çapraz geçişle dikişsiz döngü kurul
 | `efekt/sayfa.m4a` | Kalın kağıt sayfa çevirme | ElevenLabs ses efekti üretimi (`uretim.json`: sayfa_1) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 8 KB |
 | `efekt/kalem.m4a` | Kamış kalem parşömende | [Quill and Parchment.WAV](https://freesound.org/s/507864/) (Freesound) | Nickh69 | CC0 1.0 | 0–54 | 10 KB |
 | `efekt/kapi.m4a` | an old heavy wooden door of a mud-brick village house creaks open slowly and closes with a | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 22 KB |
-| `efekt/akce_tek.m4a` | a single small silver coin dropped onto a wooden table, one short metallic clink and a lit | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 12 KB |
-| `efekt/akce_kese.m4a` | a leather coin purse with silver coins is shaken and set down on a wooden table, soft jing | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 16 KB |
+| `efekt/akce_tek.m4a` | (Aralık 2026 yenisi) a single copper coin placed softly on a wooden table, dull low tap, no ring | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 4 KB |
+| `efekt/akce_kese.m4a` | (Aralık 2026 yenisi) small leather coin purse set down on a wooden table, muffled clink, soft and low | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 5 KB |
 | `efekt/cip_kazanc.m4a` | two soft ascending plucked kanun zither notes, warm and pleasant reward sound, short, gent | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 14 KB |
 | `efekt/cip_kayip.m4a` | two soft descending low oud plucks, muted and somber loss sound, short, no bell | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 11 KB |
 | `efekt/cip_kin.m4a` | a low muted frame drum thud followed by a tense scraping bowed string note, ominous grudge | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 9 KB |
@@ -79,7 +79,7 @@ döngülerde 2,5–3 sn eşit güçlü çapraz geçişle dikişsiz döngü kurul
 | `efekt/bolum_davul.m4a` | two deep ceremonial davul drum strikes in a large stone courtyard, chapter beginning, sole | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 16 KB |
 | `efekt/zafer.m4a` | short triumphant zurna and davul victory flourish, medieval Anatolian, proud, outdoor, no  | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 18 KB |
 | `efekt/matem.m4a` | one low deep kos war drum boom with a long dark decay, mourning toll, no bell | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 31 KB |
-| `efekt/zil.m4a` | a bright short kanun zither glissando sparkle, festive good news, no bell, no chime | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 16 KB |
+| `efekt/zil.m4a` | (Aralık 2026 yenisi; kimlik korunur) single soft plucked low note on an oud, warm, short decay | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 9 KB |
 | `efekt/davul_cenk.m4a` | large kos war drums roll and pound in a steady rising rhythm, a medieval army preparing fo | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 40 KB |
 | `efekt/kilic.m4a` | a steel sword drawn from a leather scabbard with a sharp ring, close | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 4 KB |
 | `efekt/yenilgi.m4a` | a dull heavy drum thud followed by a sighing low ney phrase, defeat, sorrow, short | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 29 KB |
@@ -91,6 +91,36 @@ döngülerde 2,5–3 sn eşit güçlü çapraz geçişle dikişsiz döngü kurul
 | `efekt/su.m4a` | water poured from a clay jug into a copper bowl, close, gentle | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 32 KB |
 | `efekt/mirilti.m4a` | a contented cat purring close up, soft and warm | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 36 KB |
 | `efekt/hav.m4a` | a single dog bark in a village at a medium distance, outdoor | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 8 KB |
+
+### Aralık 2026 dalgası (kısa ve yumuşak)
+
+Model `eleven_text_to_sound_v3` (ElevenLabs MCP, 45 aday, 125,5 kredi). İşlem `scripts/ses/yumusak.py`: 60 Hz yüksek / 7 kHz alçak geçiren, mono, baş sessizliği kırpılır, en çok 0,4–1,2 sn, yumuşak kuyruk, -23 LUFS hedefi ama örnek tepe en çok -6 dBFS (vurgulu sesler daha kısık kalır), AAC mono 80 kbps. Aynı işlemle eski efektlerin uzun/tiz olanları kısaltıldı (ör. `davul_cenk` 3,3→1,8 sn, `dogum` 3,8→1,1 sn, `mirilti` 3,0→1,4 sn, `kilic` 5 kHz alçak geçiren); arayüz (`ui_*`) dosyalarına dokunulmadı.
+
+| Dosya | İçerik (istem) | Kaynak | Yazar | Lisans | Kesit | Boyut |
+|---|---|---|---|---|---|---|
+| `efekt/muhur.m4a` | wax seal stamp pressed onto thick parchment, soft muted low thud | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 8 KB |
+| `efekt/icazet.m4a` | old parchment scroll unrolled gently on a wooden desk | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 7 KB |
+| `efekt/pestamal.m4a` | heavy linen sash shaken once and tied, soft fabric whoosh | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 6 KB |
+| `efekt/basari.m4a` | two soft warm plucked baglama notes, rising | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 10 KB |
+| `efekt/basari_2.m4a` | two soft warm plucked baglama notes, rising (variant) | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 10 KB |
+| `efekt/basarisiz.m4a` | single soft muted thump on a low frame drum | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 6 KB |
+| `efekt/basarisiz_2.m4a` | single soft muted thump on a low frame drum (variant) | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 6 KB |
+| `efekt/fisilti.m4a` | a few people murmuring softly in a quiet stone room | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 13 KB |
+| `efekt/tehlike.m4a` | two slow soft low frame-drum thumps like a distant heartbeat | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 10 KB |
+| `efekt/vakif.m4a` | heavy wooden chest lid closed gently, deep soft thud | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 6 KB |
+| `efekt/defter.m4a` | pages of a thick ledger turned quickly, soft paper flutter | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 7 KB |
+| `efekt/unvan.m4a` | two soft warm strokes on small kudum drums | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 8 KB |
+| `efekt/gazi.m4a` | sword slid into a leather scabbard, soft whoosh and muted click | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 8 KB |
+| `efekt/sehit.m4a` | one deep soft cloth-muffled davul stroke | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 10 KB |
+| `efekt/zar_canak.m4a` | three small bone dice shaken briefly in a wooden cup | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 5 KB |
+| `efekt/zar_canak_2.m4a` | dice shaken in a wooden cup (variant, 4.5 kHz low-pass) | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 5 KB |
+| `efekt/tas_koy.m4a` | smooth stone game piece placed on a wooden board, soft click | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 3 KB |
+| `efekt/tas_koy_2.m4a` | stone game piece placed on a wooden board (variant) | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 3 KB |
+| `efekt/tas_al.m4a` | stone game piece slid across a wooden board and lifted | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 6 KB |
+| `efekt/zanaat.m4a` | wooden mallet tapping a chisel twice on a workbench, muffled | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 7 KB |
+| `ortam/han.m4a` | quiet medieval tavern interior, low murmur of a few patrons, soft hearth (20 sn döngü) | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 239 KB |
+
+**Bit hızı (Aralık 2026):** müzik, ortam ve giriş sinematiği AAC stereo 96 kbps; NPC sesleri (`npc/`) ve an anlatıcıları (`anlar/`) AAC mono 64 kbps olarak yeniden kodlandı (ses klasörü 41,3 → 29,7 MB). Yukarıdaki tabloların boyut sütunları eski değerleri gösterebilir.
 
 ## Atıf
 
