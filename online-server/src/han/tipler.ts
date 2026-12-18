@@ -307,6 +307,8 @@ export type MasaIleti =
   /** Hesap silindi: soket 4006 ile kapanır, masa önbelleklerinden (kanıt, engel) ve atma kaydından düşer. */
   | { islem: "hesapSilindi"; masa: string; hesap: string }
   | { islem: "yaptirim"; masa: string; hesap: string; durum: HesapYaptirimi }
+  /** Güvenlik D1: hesap bütün oturumlarını kapattı; açık soket 4007 ile kapanır. */
+  | { islem: "oturumKapandi"; masa: string; hesap: string }
   /** İkram öncesi: gönderen oturuyor mu, alan masada mı, engel var mı (ödeme bundan sonra yapılır). */
   | { islem: "ikramKontrol"; masa: string; hesap: string; hedef: string }
   /** Masaya anons: saklanmaz, katılım listesi yoktur. */

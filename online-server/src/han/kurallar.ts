@@ -50,6 +50,8 @@ export const KAPANIS = {
   atildi: 4004,
   baskaMasa: 4005,
   hesapSilindi: 4006,
+  /** Güvenlik D1: "her yerden çık" (oturum sürümü arttı); eski belirteçle açılmış soket düşer, yeniden bağlanmaz. */
+  oturumKapandi: 4007,
 } as const;
 
 /** Yeni masanın varsayılan ayarı (hancı Faz 13'te değiştirecek). Ses varsayılan açık (Faz 16; Realtime yoksa kapalı). */

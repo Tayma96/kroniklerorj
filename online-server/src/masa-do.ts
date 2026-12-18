@@ -591,6 +591,8 @@ export class MasaDO {
         return basarili({ cikti: hesabiCikar(b, ileti.hesap, KAPANIS.baskaMasa, "baska_masa") });
       case "hesapSilindi":
         return basarili({ cikti: await this.#hesapSilindi(b, ileti.hesap) });
+      case "oturumKapandi":
+        return basarili({ cikti: hesabiCikar(b, ileti.hesap, KAPANIS.oturumKapandi, "oturum_kapandi") });
       case "yaptirim":
         yaptirimGuncelle(b, ileti.hesap, ileti.durum ?? {});
         return basarili({});

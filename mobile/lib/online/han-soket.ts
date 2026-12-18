@@ -132,6 +132,7 @@ export function kapanisAnahtari(kod: number | null): string {
     case KAPANIS.atildi: return "onl.han.kapanis.atildi";
     case KAPANIS.baskaMasa: return "onl.han.kapanis.baskaMasa";
     case KAPANIS.hesapSilindi: return "onl.han.kapanis.hesapSilindi";
+    case KAPANIS.oturumKapandi: return "onl.han.kapanis.oturumKapandi";
     default: return "onl.han.kapanis.koptu";
   }
 }

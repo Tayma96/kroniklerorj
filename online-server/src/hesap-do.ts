@@ -122,7 +122,7 @@ export class HesapDO {
     if (typeof ileti.oturumSurumu === "number" && ileti.oturumSurumu !== (await this.#oturumSurumuOku())) {
       return jsonYanit(hata("oturum_gecersiz"));
     }
-    if (ileti.islem === "oturumlariKapat") return jsonYanit(await this.#oturumlariKapat());
+    if (ileti.islem === "oturumlariKapat") return jsonYanit(await this.#oturumlariKapat(ileti.hesapId));
     const yaptirim = await this.#yaptirimDurumu();
     const engel = yaptirimEngeli(yaptirim, ileti.islem, simdi);
     if (engel) return jsonYanit(engel);
@@ -224,11 +224,15 @@ export class HesapDO {
   }
 
   /** Bütün oturumları kapatır: sürüm artar, eski sürümü taşıyan her belirteç reddedilir (çağıranınki dahil). */
-  async #oturumlariKapat(): Promise<Sonuc<{ kapatildi: true }>> {
+  async #oturumlariKapat(hesapId: string): Promise<Sonuc<{ kapatildi: true }>> {
     if (!(await hesapKaydi(this.#depo))) return hata("hesap_yok");
     const yeni = (await this.#oturumSurumuOku()) + 1;
     await this.#depo.koy({ [OTURUM_SURUMU]: yeni });
     this.#oturumSurumu = yeni;
+    // Güvenlik D1: açık masa soketi de düşer (çalınmış belirteçle bağlanan kişi kopana dek konuşamasın). En iyi çaba:
+    // masa yanıt vermese de yeni bağlantı eski belirteçle bilet alamaz.
+    const masa = await this.#depo.al<string>(SON_MASA);
+    if (masa && this.#env.MASA) await masaCagir(this.#env, masa, { islem: "oturumKapandi", masa, hesap: hesapId }).catch(() => null);
     return basarili({ kapatildi: true });
   }
 

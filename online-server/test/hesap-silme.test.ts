@@ -338,6 +338,28 @@ test("silmede açık masa soketi 4006 ile kapanır; masa kanıt ve engel kayıtl
   assert.ok(!masaMetni.includes(`eg:${aHesap}`));
 }));
 
+test("Güvenlik D1: her yerden çık açık masa soketini 4007 ile kapatır; öteki oyuncununki açık kalır", () => ile(async (env, anahtar) => {
+  const c = istemci(env);
+  const araclar = (env as unknown as { _araclar?: unknown })._araclar as ReturnType<typeof sahteAraclar>;
+  const a = await oyuncu(env, anahtar, "300000000000000000071", "Defne");
+  const b = await oyuncu(env, anahtar, "300000000000000000072", "Murat");
+  await c("GET", "/v1/yerlesim", { oturum: a.oturum });
+  await c("GET", "/v1/yerlesim", { oturum: b.oturum });
+  const bagla = async (oturum: string) => {
+    const once = araclar.sunucular.length;
+    const r = await c("GET", "/v1/han/masa/1/baglan", { oturum, baslik: { upgrade: "websocket" } });
+    assert.ok(araclar.sunucular.length > once, JSON.stringify(r.govde));
+    return araclar.sunucular.at(-1)!;
+  };
+  const sa = await bagla(a.oturum);
+  const sb = await bagla(b.oturum);
+  const r = await c("POST", "/v1/oturumlar/kapat", { oturum: a.oturum });
+  assert.equal(r.durum, 200, JSON.stringify(r.govde));
+  assert.deepEqual(sa.kapanis, [4007, "oturum_kapandi"]);
+  assert.equal(sb.kapanis, null);
+  assert.equal((await c("GET", "/v1/han/masa/1/baglan", { oturum: a.oturum, baslik: { upgrade: "websocket" } })).durum, 401, "eski belirteçle yeniden bağlanılamaz");
+}));
+
 test("silme taraması sayfalı: yönetim ve levha işi alarmla sürer, sonunda kimlik kalmaz", () => ile(async (env, anahtar) => {
   const c = istemci(env);
   const a = await oyuncu(env, anahtar, "300000000000000000061", "Lale");
