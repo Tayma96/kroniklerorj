@@ -265,6 +265,16 @@ export async function yetiskinAdimlari(x: Baglam) {
   await dene("kervan.haber", ker.haber({ istekNo: no() }));
   await dene("kervan.yolla", ker.yolla({ hedef: "karapinar", mallar: { odun: 1 }, istekNo: no() }));
   await dene("siyaset.yukle", siy.yukle());
+  // Siyaset ekranının gövdeleri (aday, çekil, oy, onay, yetki, itiraz, darbe, özerklik): kural hataları beklenir.
+  {
+    const yer = O.yerlesim?.yerlesim?.id ?? "develi";
+    for (const g of [
+      { islem: "aday", makam: `kasabaAgasi:${yer}` }, { islem: "adayCekil", makam: `kasabaAgasi:${yer}` },
+      { islem: "oy", makam: `kasabaAgasi:${yer}`, aday: "develi/o1" }, { islem: "onay", makam: "vali:demirhan", evet: true },
+      { islem: "yetki", makam: `kasabaAgasi:${yer}`, yetki: "ortakDert", hedef: "arz" }, { islem: "itiraz", azil: 0, hakem: "divan" },
+      { islem: "darbeHazirla" }, { islem: "darbeDestek", makam: "sehirBeyi:demirhan" }, { islem: "ozerklikCevap", kabul: true },
+    ]) await dene(`siyaset.yaz(${g.islem})`, siy.yaz(g));
+  }
   await dene("ucgen.oku(npc)", ucg.oku({ npc: npcler[2], dil: "tr" }));
   await dene("hizmet.yukle", hiz.yukle());
   await dene("debdebe.oku", deb.oku());

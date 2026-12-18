@@ -1,5 +1,7 @@
-// P5 siyaset paneli: bölge durumu, makamlar, kayıtlar ve iki taraflı ateşkes.
-import { useCallback, useEffect, useState } from "react";
+// Divan (siyaset) ekranı: bölge durumu, Sultanlık/Moğol nedenleri, makamlar (aday ol, oy, onay, gösterme, yetki
+// paneli), azil-itiraz, darbe (hazırlık, destek, ilan, savunma, ateşkes), ittifak ve kayıtlar. Her eylemde şart,
+// sonuç ve bedel yazılı; şans yalnız oy eşitliği kurasında (etiketli). Çift dokunuş kilidi + istekNo tekrar güvenliği.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { applyParams, useI18n } from "../../lib/i18n";
@@ -13,7 +15,8 @@ import { Secenekler } from "../../lib/online/toplum-ui";
 import { Baslik2, Rozet, SayfaBasi, Yukleniyor } from "../../lib/online/yasam-ui";
 import { ekHataAnahtari, ekHataMi, type EkHata } from "../../lib/online/ek-istemci";
 import { istekNoUret } from "../../lib/online/depo";
-import { useSiyasetIstemci, type SiyasetDurumu, type SiyasetIstemci } from "../../lib/online/siyaset-veri";
+import { useSiyasetIstemci, type SiyasetDurumu } from "../../lib/online/siyaset-veri";
+import { AzilKarti, DarbeHazirlikKarti, MakamKarti, Not, kayitMetni, siyasetHataAnahtari, type SiyasetBaglam } from "../../lib/online/siyaset-ui";
 
 function SiyasetEkran() {
   const router = useRouter();
@@ -23,7 +26,10 @@ function SiyasetEkran() {
   const [durum, setDurum] = useState<SiyasetDurumu | null>(null);
   const [hata, setHata] = useState<string | null>(null);
   // Sunucunun istemcide henüz tanınmayan kodu `ham` ile gelir; ek tabloda metni varsa o gösterilir.
-  const hataMetni = (r: { hata: EkHata; ham?: string }) => t(ekHataAnahtari(r.ham && ekHataMi(r.ham) ? r.ham : r.hata));
+  const hataMetni = (r: { hata: EkHata; ham?: string }) => {
+    const kod = r.ham && ekHataMi(r.ham) ? r.ham : r.hata;
+    return t(siyasetHataAnahtari(kod));
+  };
   const [sonuc, setSonuc] = useState<string | null>(null);
   const [yukleniyor, setYukleniyor] = useState(false);
   const [ittifakHedef, setIttifakHedef] = useState("");
@@ -40,18 +46,42 @@ function SiyasetEkran() {
   useEffect(() => { void yukle(); }, [yukle]);
   useEffect(() => { if (!online.dunya) void online.dunyaYukle(); }, [online.dunya, online.dunyaYukle]);
 
+  // Çift dokunuş kilidi: durum güncellemesi bir çizim gecikir; kilit ref'le anında kapanır.
+  const kilit = useRef(false);
   const islem = async (govde: Record<string, unknown>, mesaj: string) => {
-    if (!istemci || !online.profil) return;
+    if (!istemci || !online.profil || kilit.current) return;
+    kilit.current = true;
     setHata(null); setSonuc(null); setYukleniyor(true);
-    const r = await istemci.yaz(govde);
-    setYukleniyor(false);
-    if (!r.ok) { hap("error"); setHata(hataMetni(r)); return; }
-    hap("success");
-    setSonuc(mesaj);
-    if (r.deger.gorunum) setDurum(r.deger.gorunum);
-    await online.yerlesimYukle(true);
-    await yukle();
+    try {
+      const r = await istemci.yaz(govde);
+      if (!r.ok) { hap("error"); setHata(hataMetni(r)); return; }
+      hap("success");
+      setSonuc(mesaj);
+      if (r.deger.gorunum) setDurum(r.deger.gorunum);
+      else await yukle();
+    } finally {
+      kilit.current = false;
+      setYukleniyor(false);
+    }
   };
+  const [acik, setAcik] = useState<Record<string, boolean>>({});
+  const yerAdi = useCallback((id: string) => {
+    for (const b of online.dunya?.beylikler ?? []) {
+      const y = b.yerlesimler.find((x) => x.id === id);
+      if (y) return y.ad;
+      if (b.id === id) return b.ad;
+    }
+    return id;
+  }, [online.dunya]);
+  const baglam: SiyasetBaglam | null = durum ? { t, rtl, durum, kurallar: durum.kurallar, mesgul: yukleniyor, yerAdi, islem: (g, m) => void islem(g, m) } : null;
+  // Benim makamlarım, sonra yerleşimimdeki açık seçimler, sonra bölgenin geri kalanı.
+  const makamlar = useMemo(() => {
+    if (!durum) return [];
+    const ben = durum.benim;
+    const puan = (m: SiyasetDurumu["makamlar"][number]) =>
+      (ben?.makamlar.includes(m.id) || ben?.vekillikler.includes(m.id) ? 0 : ben?.adayliklar.includes(m.id) ? 1 : m.secim && (m.yer === ben?.yerlesim || m.yer === durum.bolge.id || m.tur === "sehirBeyi") ? 2 : m.yer === ben?.yerlesim ? 3 : 4);
+    return [...durum.makamlar].sort((a, b) => puan(a) - puan(b));
+  }, [durum]);
 
   if (!online.profil) return <View style={{ flex: 1, backgroundColor: C.bg, padding: 18, justifyContent: "center" }}>
     <Bant tur="bilgi" metin={t("onl.v.profilYok")} rtl={rtl} eylem={t("onl.p.giriseDon")} onEylem={() => router.replace("/online")} />
@@ -119,24 +149,36 @@ function SiyasetEkran() {
         </View>
       </Cerceve>
 
-      <Baslik2 metin={t("onl.siyaset.makamlar")} rtl={rtl} sag={<Text style={{ fontFamily: F.display, color: C.gold }}>{durum?.makamlar.length ?? 0}</Text>} />
-      {durum?.makamlar.map((m, i) => <Cerceve key={m.id ?? i} ic={{ padding: 11, gap: 4 }}>
+      {durum?.sultanlik?.mogol ? <Cerceve ic={{ padding: 12, gap: 6 }}>
         <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
-          <Madalyon icon="crown" size={34} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ fontFamily: F.display, fontSize: 14, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.siyaset.makam." + m.tur)}</Text>
-            <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentDim, textAlign: hiza(rtl) }}>{m.etkin?.ad ?? m.sahip?.ad ?? t("onl.siyaset.bosMakam")}</Text>
-          </View>
-          {m.etkin?.npc ? <Rozet metin={t("onl.siyaset.npc")} /> : null}
+          <Text style={{ flex: 1, fontFamily: F.display, fontSize: 13.5, color: C.parchment, textAlign: hiza(rtl) }}>{applyParams(t("onl.sy.sultanlik"), [durum.sultanlik.sultan?.ad ?? "—", t("onl.siyaset.mesruiyet." + (durum.sultanlik.mesruiyet?.kademe ?? "dengeli"))])}</Text>
         </View>
-      </Cerceve>)}
+        <Not rtl={rtl} metin={applyParams(t("onl.sy.mogolDurum"), [t("onl.sy.mogol." + durum.sultanlik.mogol.tutum), durum.sultanlik.mogol.gerilim, durum.sultanlik.mogol.sonrakiEsik ?? "—"])} />
+        {(durum.sultanlik.mogol.nedenler ?? []).length ? <Not rtl={rtl} kucuk renk={C.parchmentMuted} metin={(durum.sultanlik.mogol.nedenler as { k: string; d: number }[]).map((n) => `${t("onl.sy.mogolNeden." + n.k.split(".").slice(-1)[0])} ${n.d > 0 ? "+" : ""}${n.d}`).join(" · ")} /> : null}
+        {durum.sultanlik.mogol.kademe > 0 ? <Not rtl={rtl} kucuk renk={C.ember} metin={applyParams(t("onl.sy.mogolEtki"), [durum.sultanlik.mogol.etki?.arz ?? 0, durum.sultanlik.mogol.etki?.moral ?? 0, durum.sultanlik.mogol.etki?.guvenlik ?? 0])} /> : null}
+      </Cerceve> : null}
+
+      <Baslik2 metin={t("onl.siyaset.makamlar")} rtl={rtl} sag={<Text style={{ fontFamily: F.display, color: C.gold }}>{durum?.makamlar.length ?? 0}</Text>} />
+      <Not rtl={rtl} kucuk metin={t("onl.sy.makamlarNot")} />
+      {baglam ? makamlar.map((m) => {
+        const varsayilan = !!durum?.benim && (durum.benim.makamlar.includes(m.id) || durum.benim.adayliklar.includes(m.id));
+        const ac = acik[m.id] ?? varsayilan;
+        return <MakamKarti key={m.id} m={m} b={baglam} acik={ac} onAc={() => setAcik({ ...acik, [m.id]: !ac })} />;
+      }) : null}
+
+      {baglam && durum?.aziller.length ? <><Baslik2 metin={t("onl.sy.azilBaslik")} rtl={rtl} /><AzilKarti b={baglam} /></> : null}
 
       <Baslik2 metin={t("onl.siyaset.darbe")} rtl={rtl} />
-      {darbe ? <Cerceve ic={{ padding: 12, gap: 9 }}>
+      {baglam ? <DarbeHazirlikKarti b={baglam} /> : null}
+      {darbe && darbe.durum !== "hazirlik" ? <Cerceve ic={{ padding: 12, gap: 9 }}>
         <View style={{ flexDirection: yon(rtl), justifyContent: "space-between", alignItems: "center" }}>
           <Text style={{ fontFamily: F.display, fontSize: 15, color: C.parchment }}>{t("onl.siyaset.darbeDurum." + darbe.durum)}</Text>
           {taraf ? <Rozet metin={t("onl.siyaset.taraf." + taraf)} renk={C.goldBright} /> : null}
         </View>
+        {darbe.sonuc ? <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>
+          {applyParams(t("onl.sy.darbeSonuc"), [darbe.sonuc.saldiran, darbe.sonuc.savunan])}
+        </Text> : null}
+        {pencereAcik ? <Text style={{ fontFamily: F.serif, fontSize: 12, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.sy.cozumAyi"), [darbe.cozumAy])}</Text> : null}
         {baris ? <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>
           {applyParams(t("onl.siyaset.barisDurum"), [t("onl.siyaset.taraf." + baris.taraf), t("onl.siyaset.baris." + baris.durum)])}
         </Text> : null}
@@ -145,17 +187,17 @@ function SiyasetEkran() {
         </Text> : null}
         {savunmaVerebilir ? <>
           <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t("onl.siyaset.savunmaAlt"), [t("onl.siyaset.makam." + savunmaMakam.tur)])}</Text>
-          <CizgiDugme etiket={t("onl.siyaset.savunmaEmri")} icon="shield-check" rtl={rtl} kapali={yukleniyor}
+          <CizgiDugme etiket={t("onl.siyaset.savunmaEmri")} icon="shield" rtl={rtl} kapali={yukleniyor}
             onPress={() => void islem({ islem: "darbeSavunma", makam: savunmaMakam.id }, t("onl.siyaset.savunmaVerildi"))} />
         </> : null}
         {darbe?.benimDestek ? <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.siyaset.savunmaDestekCakisma")}</Text> : null}
         {taraf === "savunan" ? <Rozet metin={t("onl.siyaset.savunmaKayitli")} renk={C.sage} /> : null}
-        {teklifVerebilir ? <CizgiDugme etiket={t("onl.siyaset.barisTeklif")} icon="handshake" rtl={rtl} kapali={yukleniyor}
+        {teklifVerebilir ? <CizgiDugme etiket={t("onl.siyaset.barisTeklif")} icon="scroll" rtl={rtl} kapali={yukleniyor}
           onPress={() => void islem({ islem: "darbeBarisTeklif", istekId: istekNoUret() }, t("onl.siyaset.barisTeklifEdildi"))} /> : null}
         {yanitlayabilir ? <>
-          <CizgiDugme etiket={t("onl.siyaset.barisKabul")} icon="check" rtl={rtl} kapali={yukleniyor}
+          <CizgiDugme etiket={t("onl.siyaset.barisKabul")} icon="star" rtl={rtl} kapali={yukleniyor}
             onPress={() => void islem({ islem: "darbeBarisYanit", istekId: baris.istekId, karar: "kabul" }, t("onl.siyaset.barisKabulEdildi"))} />
-          <CizgiDugme etiket={t("onl.siyaset.barisRet")} icon="x" rtl={rtl} kucuk kapali={yukleniyor}
+          <CizgiDugme etiket={t("onl.siyaset.barisRet")} rtl={rtl} kucuk kapali={yukleniyor}
             onPress={() => void islem({ islem: "darbeBarisYanit", istekId: baris.istekId, karar: "ret" }, t("onl.siyaset.barisReddedildi"))} />
         </> : null}
         {talimatVerebilir ? <View style={{ gap: 6, paddingTop: 4, borderTopWidth: 1, borderColor: C.border }}>
@@ -168,9 +210,9 @@ function SiyasetEkran() {
           </View>
         </View> : null}
         {!teklifVerebilir && !yanitlayabilir && baris?.durum !== "bekliyor" ? <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.siyaset.barisYok")}</Text> : null}
-      </Cerceve> : <Cerceve ic={{ padding: 12, gap: 4 }}>
+      </Cerceve> : !darbe ? <Cerceve ic={{ padding: 12, gap: 4 }}>
         <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.siyaset.darbeYok")}</Text>
-      </Cerceve>}
+      </Cerceve> : null}
     </> : null}
 
     {devlet ? <>
@@ -188,7 +230,7 @@ function SiyasetEkran() {
             </View>
             <Rozet metin={t("onl.siyaset.ittifakDurum." + x.durum)} renk={x.durum === "aktif" ? C.sage : C.goldBright} />
           </View>
-          {devletBeyi && x.durum === "aktif" ? <CizgiDugme etiket={t("onl.siyaset.ittifakBoz")} icon="x" rtl={rtl} kucuk kapali={yukleniyor}
+          {devletBeyi && x.durum === "aktif" ? <CizgiDugme etiket={t("onl.siyaset.ittifakBoz")} rtl={rtl} kucuk kapali={yukleniyor}
             onPress={() => void islem({ islem: "devletYonet", tur: "ittifakBoz", hedefBolge: x.bolge }, t("onl.siyaset.ittifakBozuldu"))} /> : null}
         </View>) : null}
         {(devlet.ittifaklar ?? []).length === 0 ? <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.siyaset.ittifakYok")}</Text> : null}
@@ -196,11 +238,11 @@ function SiyasetEkran() {
           <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchment, textAlign: hiza(rtl) }}>{applyParams(t("onl.siyaset.ittifakGelen"), [x.ad ?? beylikAdi(x.bolge)])}</Text>
           {devletBeyi ? <View style={{ flexDirection: yon(rtl), gap: 7 }}>
             <View style={{ flex: 1 }}>
-              <CizgiDugme etiket={t("onl.siyaset.ittifakKabul")} icon="check" rtl={rtl} kapali={yukleniyor}
+              <CizgiDugme etiket={t("onl.siyaset.ittifakKabul")} icon="star" rtl={rtl} kapali={yukleniyor}
                 onPress={() => void islem({ islem: "devletYonet", tur: "ittifakYanit", kaynakBolge: x.bolge, istekId: x.istekId, karar: "kabul" }, t("onl.siyaset.ittifakKabulEdildi"))} />
             </View>
             <View style={{ flex: 1 }}>
-              <CizgiDugme etiket={t("onl.siyaset.ittifakRet")} icon="x" rtl={rtl} kucuk kapali={yukleniyor}
+              <CizgiDugme etiket={t("onl.siyaset.ittifakRet")} rtl={rtl} kucuk kapali={yukleniyor}
                 onPress={() => void islem({ islem: "devletYonet", tur: "ittifakYanit", kaynakBolge: x.bolge, istekId: x.istekId, karar: "ret" }, t("onl.siyaset.ittifakReddedildi"))} />
             </View>
           </View> : null}
@@ -208,22 +250,18 @@ function SiyasetEkran() {
         {devletBeyi && !devlet.ittifakTalep ? <>
           <Text style={{ fontFamily: F.display, fontSize: 11.5, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.siyaset.ittifakHedef")}</Text>
           <Secenekler secenekler={ittifakSecenekleri} secili={ittifakHedef || null} onSec={setIttifakHedef} etiket={beylikAdi} />
-          <CizgiDugme etiket={t("onl.siyaset.ittifakGonder")} icon="handshake" rtl={rtl} kapali={yukleniyor || !ittifakHedef}
+          <CizgiDugme etiket={t("onl.siyaset.ittifakGonder")} icon="scroll" rtl={rtl} kapali={yukleniyor || !ittifakHedef}
             onPress={() => void islem({ islem: "devletYonet", tur: "ittifak", hedefBolge: ittifakHedef }, t("onl.siyaset.ittifakGonderildi"))} />
         </> : null}
       </Cerceve>
     </> : null}
 
     <Baslik2 metin={t("onl.siyaset.kayitlar")} rtl={rtl} />
-    {durum?.kayit.slice(-8).reverse().map((x, i) => {
-      const k = typeof x.m?.k === "string" ? "onl." + x.m.k : "";
-      const metin = k ? applyParams(t(k), [String(x.m?.p?.tutar ?? "")]) : "";
-      return <View key={x.n ?? i} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, paddingVertical: 7, borderBottomWidth: 1, borderColor: C.border }}>
-        <Text style={{ fontFamily: F.display, fontSize: 11, color: C.goldDim }}>{x.ay ?? ""}</Text>
-        <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 13, color: C.parchmentDim, textAlign: hiza(rtl) }}>{metin && metin !== k ? metin : (x.kim ?? x.tur ?? "")}</Text>
-      </View>;
-    })}
-    <CizgiDugme etiket={t("onl.siyaset.yenile")} icon="refresh-cw" rtl={rtl} kucuk kapali={yukleniyor} onPress={() => void yukle()} />
+    {durum?.kayit.slice(-12).reverse().map((x, i) => <View key={x.n ?? i} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, paddingVertical: 7, borderBottomWidth: 1, borderColor: C.border }}>
+      <Text style={{ minWidth: 28, fontFamily: F.display, fontSize: 11, color: C.goldDim }}>{x.ay ?? ""}</Text>
+      <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 13, lineHeight: 18, color: C.parchmentDim, textAlign: hiza(rtl) }}>{kayitMetni(x, t, yerAdi)}</Text>
+    </View>)}
+    <CizgiDugme etiket={t("onl.siyaset.yenile")} icon="hourglass" rtl={rtl} kucuk kapali={yukleniyor} onPress={() => void yukle()} />
   </ScrollView>;
 }
 

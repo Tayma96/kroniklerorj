@@ -1,17 +1,81 @@
-// P5–P6 siyaset ekranı: bölge görünümü ve tekrar güvenli siyasi işlemler.
+// Siyaset (Faz 7 + P1–P6) istemci veri katmanı: bölge görünümü, tekrar güvenli siyasi işlemler ve görünüm tipleri.
+// Bütün kurallar sunucudadır; istemci yalnız sunucunun gönderdiği şart, döküm ve kural sayılarını gösterir.
 import { useMemo } from "react";
 import { useOnline } from "./durum";
 import { ekCagir, nesneMi, metinMi, sayiMi, type EkSonuc } from "./ek-istemci";
 import { istekNoUret } from "./depo";
 
+export type MakamTuru = "sultan" | "divanUyesi" | "vali" | "divanTemsilcisi" | "sehirBeyi" | "ahiBasi" | "kasabaAgasi";
+export type Yetki = "vergiOrani" | "bayindirlik" | "alarm" | "talimat" | "goster" | "azil" | "ozerklik" | "pazarVergisi" | "esnafNizami" | "ortakDert" | "vekil" | "cekil";
+export interface Neden { k: string; d: number }
+export interface TutucuOzeti { ad: string; npc: boolean; kisi?: string }
+export interface AdayGorunumu extends TutucuOzeti { liyakat: number; dokum: Neden[] }
+export interface SecimGorunumu {
+  asama: "adaylik" | "gosterme" | "onay" | "oy";
+  bitis: number;
+  deneme: number;
+  adaylar: AdayGorunumu[];
+  gosterilen: TutucuOzeti | null;
+  onay: { evet: number; hayir: number; katilan: number; koltuk: number; gereken: number } | null;
+  oy: { oylar: Record<string, number>; oyuncu: number; npc: { aday: string; agirlik: number } | null; gereken: number } | null;
+  benimOyum: string | null;
+  oyHakki?: string | null;
+  onayHakki?: string | null;
+  benimOnayim?: string | null;
+  gosterebilir?: boolean;
+}
+export interface MakamGorunumu {
+  id: string;
+  tur: MakamTuru;
+  yer: string;
+  yol: "karma" | "secim" | "atama" | "npc";
+  sahip: TutucuOzeti;
+  vekil: TutucuOzeti | null;
+  etkin: TutucuOzeti & { neden: "sahip" | "vekil" | "naib" };
+  yokluk: string;
+  donem: { bas: number; son: number; gecici: boolean; ardisik: number };
+  yetkiler: { y: Yetki; vekil: boolean }[];
+  ayar: Record<string, number>;
+  talimat: { hedef: string; tutar: number; bitis: number } | null;
+  butce: { aylik: number; harcanan: number } | null;
+  azil?: { yapilan: number; kalan: number };
+  itiraz: "divan" | "mogol";
+  kume: boolean;
+  secim: SecimGorunumu | null;
+  uygunluk: string | null;
+  gosteren?: MakamTuru | "sultan" | null;
+  onaylayanlar?: MakamTuru[];
+  sart?: "bolge" | "kasaba" | "teveccuh" | "yok";
+  enAzYas?: number;
+  donemAy?: number;
+}
+export interface AzilGorunumu { n: number; ay: number; makam: string; ad: string; gerekce: string; dogrulandi: boolean; itiraz: "yok" | "bekliyor" | "kabul" | "ret"; hakem: string | null; itirazSon: number }
+export interface KayitGorunumu { n: number; ay: number; tur: string; kim: string; koltuk?: string; akce?: number; m: { k: string; p?: Record<string, string | number | boolean> } }
+/** Sunucunun görünür kural sayıları (online-server/src/siyaset/bolge.ts SIYASET_KURALLARI). Eski sunucuda yok. */
+export interface SiyasetKurallari {
+  vergi: { carpan: number[]; moral: number[]; mesruiyet: number[]; adim: number; ozerklikAdim: number };
+  alarm: { seviyeler: string[]; guvenlik: number[]; arz: number[]; gider: number[] };
+  pazar: { ek: number[]; arz: number[] };
+  esnaf: { arz: number[]; moral: number[] };
+  ortakDert: { hedefler: string[]; artis: number };
+  bayindirlik: { ayTavan: Record<string, number>; etkiTavan: number; talimatEnUzun: number; ozerklikCarpan: number };
+  azil: { gerekceler: string[]; dogrulanabilir: string[]; ihmalAy: number; donemEnCok: number; itirazAy: number; haksizMesruiyet: number };
+  ozerklik: { indirimEnAz: number; indirimEnCok: number; sureEnAz: number; sureEnCok: number; askerEnCok: number; sogumaAy: number };
+  darbe: { yatirimEnAz: number; yatirimEnCok: number; yatirimBirim: number; sadakatBirim: number; garnizonEsik: number; hazineRezerv: number; dusukMesruiyet: number; ahiDestekMin: number; valiDestekAhiEsik: number; sogumaAy: number; tebligAy: number; sonucFarki: number };
+  secim: { yeterOy: number; yeterOran: number; npcOyPayi: number; npcOnayEsik: number; oyYas: number; oyKidemAy: number; ardisikEnCok: number; denemeEnCok: number };
+  mogolHakemBedel: number;
+}
+
 export interface SiyasetDurumu {
   ay: number;
   bolge: Record<string, any> & { id: string; ad: string; kasa: number; gostergeler: Record<string, { deger: number; kademe: string }> };
-  makamlar: Record<string, any>[];
-  aziller: Record<string, any>[];
-  kayit: Record<string, any>[];
+  makamlar: MakamGorunumu[];
+  aziller: AzilGorunumu[];
+  kayit: KayitGorunumu[];
   kayitSayisi: number;
-  benim: { kisi: string; makamlar: string[]; vekillikler: string[]; adayliklar: string[]; azillerim: number[] } | null;
+  sultanlik?: Record<string, any> | null;
+  kurallar?: SiyasetKurallari;
+  benim: { kisi: string; yerlesim?: string; makamlar: string[]; vekillikler: string[]; adayliklar: string[]; azillerim: number[] } | null;
 }
 export interface SiyasetYanit {
   sonuc?: unknown;
@@ -20,6 +84,7 @@ export interface SiyasetYanit {
 const durumMu = (v: unknown): v is SiyasetDurumu =>
   nesneMi(v) && sayiMi(v.ay) && nesneMi(v.bolge) && metinMi(v.bolge.id) && metinMi(v.bolge.ad)
   && sayiMi(v.bolge.kasa) && nesneMi(v.bolge.gostergeler) && Array.isArray(v.makamlar)
+  && v.makamlar.every((m) => nesneMi(m) && metinMi(m.id) && metinMi(m.tur) && nesneMi(m.sahip) && nesneMi(m.donem))
   && Array.isArray(v.aziller) && Array.isArray(v.kayit) && sayiMi(v.kayitSayisi);
 const yanitMu = (v: unknown): v is SiyasetYanit => nesneMi(v) && (v.gorunum === undefined || durumMu(v.gorunum));
 
@@ -40,4 +105,22 @@ const gercek = httpSiyasetIstemci();
 export function useSiyasetIstemci(): SiyasetIstemci | null {
   const o = useOnline();
   return useMemo(() => o.oturum?.tur === "gelistirici" ? null : gercek, [o.oturum?.tur]);
+}
+
+/** Makam haberi (ana ekran yanıtında `siyasetHaber`; Divan açılınca sunucuda silinir). */
+export interface SiyasetHaberi { ay: number; tur: "atandi" | "dustu" | "iade"; koltuk: string; gecici?: boolean; neden?: string; bolge: string }
+export const siyasetHaberleri = (v: unknown): SiyasetHaberi[] =>
+  Array.isArray(v) ? v.filter((h): h is SiyasetHaberi => nesneMi(h) && metinMi(h.tur) && metinMi(h.koltuk) && sayiMi(h.ay)) : [];
+
+/** "kasabaAgasi:develi" → { tur, yer }. */
+export function koltukCoz(id: string): { tur: string; yer: string } {
+  const i = id.indexOf(":");
+  return i < 0 ? { tur: id, yer: "" } : { tur: id.slice(0, i), yer: id.slice(i + 1) };
+}
+
+/** Bayındırlık etkisi (sunucuyla aynı formül: azalan getiri, karekök, aylık tavan). */
+export function bayindirlikEtkisi(harcanan: number, tutar: number, tavan: number): number {
+  const once = Math.min(tavan, Math.floor(Math.sqrt(harcanan)));
+  const sonra = Math.min(tavan, Math.floor(Math.sqrt(harcanan + tutar)));
+  return sonra - once;
 }

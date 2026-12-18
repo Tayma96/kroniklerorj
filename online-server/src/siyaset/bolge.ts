@@ -776,6 +776,8 @@ export function koltukGorunumu(d: BolgeDurumu, k: Koltuk, simdi: number, kimlik?
     yetkiler: t.yetkiler.map((y) => ({ y, vekil: t.vekilYetkileri.includes(y) })),
     ayar: k.ayar,
     talimat: k.talimat ?? null,
+    /** Bu dönem yapılan azil (azleden olarak) ve kalan hak. */
+    azil: { yapilan: k.azil, kalan: Math.max(0, AZIL.donemEnCok - k.azil) },
     butce: butce === undefined ? null : { aylik: butce, harcanan: k.harcanan[0] === d.ay ? k.harcanan[1] : 0 },
     itiraz: t.itiraz,
     kume: t.kume,
@@ -807,6 +809,21 @@ export function koltukGorunumu(d: BolgeDurumu, k: Koltuk, simdi: number, kimlik?
   };
 }
 
+/** İstemcinin karar öncesi etkiyi gösterdiği kural sayıları (sabitler.ts'in görünür kopyası). */
+export const SIYASET_KURALLARI = {
+  vergi: { carpan: VERGI.carpan, moral: VERGI.moral, mesruiyet: VERGI.mesruiyet, adim: VERGI.adim, ozerklikAdim: OZERKLIK.vergiAdim },
+  alarm: { seviyeler: ALARM.seviyeler, guvenlik: ALARM.guvenlik, arz: ALARM.arz, gider: ALARM.gider },
+  pazar: PAZAR,
+  esnaf: ESNAF,
+  ortakDert: ORTAK_DERT,
+  bayindirlik: { ayTavan: BAYINDIRLIK.ayTavan, etkiTavan: BAYINDIRLIK.etkiTavan, talimatEnUzun: BAYINDIRLIK.talimatEnUzun, ozerklikCarpan: BAYINDIRLIK.ozerklikCarpan },
+  azil: { gerekceler: AZIL.gerekceler.filter((g) => g !== "harac"), dogrulanabilir: ["ihmal", "yokluk"], ihmalAy: AZIL.ihmalAy, donemEnCok: AZIL.donemEnCok, itirazAy: AZIL.itirazAy, haksizMesruiyet: MESRUIYET.haksizAzil },
+  ozerklik: { indirimEnAz: OZERKLIK.indirimEnAz, indirimEnCok: OZERKLIK.indirimEnCok, sureEnAz: OZERKLIK.sureEnAz, sureEnCok: OZERKLIK.sureEnCok, askerEnCok: OZERKLIK.askerEnCok, sogumaAy: OZERKLIK.sogumaAy },
+  darbe: { yatirimEnAz: DARBE.yatirimEnAz, yatirimEnCok: DARBE.yatirimEnCok, yatirimBirim: DARBE.yatirimBirim, sadakatBirim: DARBE.sadakatBirim, garnizonEsik: DARBE.garnizonEsik, hazineRezerv: DARBE.hazineRezerv, dusukMesruiyet: DARBE.dusukMesruiyet, ahiDestekMin: DARBE.ahiDestekMin, valiDestekAhiEsik: DARBE.valiDestekAhiEsik, sogumaAy: DARBE.sogumaAy, tebligAy: DARBE.tebligAy, sonucFarki: DARBE.sonucFarki },
+  secim: { yeterOy: SECIM.yeterOy, yeterOran: SECIM.yeterOran, npcOyPayi: SECIM.npcOyPayi, npcOnayEsik: SECIM.npcOnayEsik, oyYas: SECIM.oyYas, oyKidemAy: SECIM.oyKidemAy, ardisikEnCok: SECIM.ardisikEnCok, denemeEnCok: SECIM.denemeEnCok },
+  mogolHakemBedel: MOGOL.hakemBedel,
+} as const;
+
 export function bolgeGorunumu(d: BolgeDurumu, simdi: number, kimlik?: SiyasiKimlik) {
   const b = BEYLIKLER.find((x) => x.id === d.id);
   const benim = kimlik && kimlik.bolge === d.id ? kimlik : undefined;
@@ -830,11 +847,14 @@ export function bolgeGorunumu(d: BolgeDurumu, simdi: number, kimlik?: SiyasiKiml
     makamlar: d.koltuklar.map((k) => koltukGorunumu(d, k, simdi, benim)),
     aziller: d.aziller.slice(-5).map((a) => ({ n: a.n, ay: a.ay, makam: a.koltuk, ad: a.eski.ad, gerekce: a.gerekce, dogrulandi: a.dogrulandi, itiraz: a.itiraz, hakem: a.hakem ?? null, itirazSon: a.ay + AZIL.itirazAy })),
     sultanlik: d.sultanlik ?? null,
+    /** Yetki ve seçim kurallarının sayıları (gizli sayı yok; ekran etkiyi önceden gösterir). */
+    kurallar: SIYASET_KURALLARI,
     kayit: d.kayit.slice(-20),
     kayitSayisi: d.kn,
     benim: benim
       ? {
           kisi: benim.kisi,
+          yerlesim: benim.yerlesim,
           kume: kumeAnahtarlari(benim).length,
           makamlar: d.koltuklar.filter((k) => !k.s.npc && k.s.hesap === benim.hesap).map((k) => k.id),
           vekillikler: d.koltuklar.filter((k) => k.v?.hesap === benim.hesap).map((k) => k.id),
