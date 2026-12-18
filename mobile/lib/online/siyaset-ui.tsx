@@ -8,7 +8,7 @@ import { C, F } from "../theme";
 import { GameIcon } from "../icons";
 import { DesignPressable as Pressable } from "../design-pressable";
 import { hap } from "../haptics";
-import { Bant, Cerceve, CizgiDugme, Madalyon, belir, hiza, yon } from "./ui";
+import { Bant, Cerceve, CizgiDugme, Madalyon, ONL, belir, hiza, yon } from "./ui";
 import { Secenekler } from "./toplum-ui";
 import { Rozet } from "./yasam-ui";
 import { ekHataAnahtari, ekHataMi, type EkHata } from "./ek-istemci";
@@ -64,14 +64,17 @@ function SansEtiketi({ t, rtl, metin }: { t: T; rtl: boolean; metin: string }) {
   </View>;
 }
 
-/** İki adımlı yıkıcı işlem düğmesi (çekilme, azil, darbe). */
-export function IkiAdim({ etiket, uyari, onayla, vazgec, rtl, kapali, icon, onPress }: { etiket: string; uyari: string; onayla: string; vazgec: string; rtl: boolean; kapali: boolean; icon?: string; onPress: () => void }) {
+/**
+ * İki adımlı işlem düğmesi: ilk dokunuş uyarıyı (sonuç + bedel) açar, ikinci dokunuş onaylar. Geri alınamaz ya da
+ * bağlayıcı her karar bununla (çekilme, azil, darbe, özerklik, savunma, ittifak). `yikici` değilse altın tonlu.
+ */
+export function IkiAdim({ etiket, uyari, onayla, vazgec, rtl, kapali, icon, onPress, yikici = true }: { etiket: string; uyari: string; onayla: string; vazgec: string; rtl: boolean; kapali: boolean; icon?: string; onPress: () => void; yikici?: boolean }) {
   const [acik, setAcik] = useState(false);
-  if (!acik) return <CizgiDugme etiket={etiket} icon={icon} rtl={rtl} kucuk yikici kapali={kapali} onPress={() => { hap("warning"); setAcik(true); }} />;
-  return <Animated.View entering={belir()} style={{ gap: 8, padding: 10, borderRadius: 8, borderWidth: 1, borderColor: C.blood, backgroundColor: "rgba(60,16,12,0.35)" }}>
+  if (!acik) return <CizgiDugme etiket={etiket} icon={icon} rtl={rtl} kucuk yikici={yikici} kapali={kapali} onPress={() => { hap("warning"); setAcik(true); }} />;
+  return <Animated.View entering={belir()} accessibilityLiveRegion="polite" style={{ gap: 8, padding: 10, borderRadius: 8, borderWidth: 1, borderColor: yikici ? C.blood : ONL.frameHi, backgroundColor: yikici ? ONL.kanZemin : ONL.basiliZemin }}>
     <Not rtl={rtl} metin={uyari} renk={C.parchment} />
     <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-      <View style={{ flex: 1 }}><CizgiDugme etiket={onayla} rtl={rtl} kucuk yikici kapali={kapali} onPress={() => { setAcik(false); onPress(); }} /></View>
+      <View style={{ flex: 1 }}><CizgiDugme etiket={onayla} icon={icon} rtl={rtl} kucuk yikici={yikici} kapali={kapali} onPress={() => { setAcik(false); onPress(); }} /></View>
       <View style={{ flex: 1 }}><CizgiDugme etiket={vazgec} rtl={rtl} kucuk kapali={false} onPress={() => setAcik(false)} /></View>
     </View>
   </Animated.View>;
@@ -119,8 +122,8 @@ function SecimBolumu({ m, b }: { m: MakamGorunumu; b: SiyasetBaglam }) {
   }
   const asama = <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, flexWrap: "wrap" }}>
     <Rozet metin={t("onl.sy.asama." + s.asama)} icon="hourglass" renk={C.goldBright} />
-    <Text style={{ fontFamily: F.serif, fontSize: 12.5, color: C.parchmentDim }}>{applyParams(t("onl.sy.asamaBitis"), [s.bitis])}</Text>
-    {s.deneme > 0 ? <Text style={{ fontFamily: F.serif, fontSize: 12.5, color: C.ember }}>{applyParams(t("onl.sy.deneme"), [s.deneme, kurallar?.secim.denemeEnCok ?? 3])}</Text> : null}
+    <Text style={{ flexShrink: 1, fontFamily: F.serif, fontSize: 12.5, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t("onl.sy.asamaBitis"), [s.bitis])}</Text>
+    {s.deneme > 0 ? <Text style={{ flexShrink: 1, fontFamily: F.serif, fontSize: 12.5, color: C.ember, textAlign: hiza(rtl) }}>{applyParams(t("onl.sy.deneme"), [s.deneme, kurallar?.secim.denemeEnCok ?? 3])}</Text> : null}
   </View>;
   const adaylar = s.adaylar.length === 0 ? <Not rtl={rtl} kucuk metin={t("onl.sy.adayYok")} /> : null;
 
@@ -136,6 +139,7 @@ function SecimBolumu({ m, b }: { m: MakamGorunumu; b: SiyasetBaglam }) {
       {s.adaylar.map((a) => <AdaySatiri key={a.kisi ?? a.ad} a={a} t={t} rtl={rtl} sag={s.gosterebilir && gosterenKoltuk && a.kisi
         ? <CizgiDugme etiket={t("onl.sy.goster")} icon="scroll" rtl={rtl} kucuk kapali={mesgul} onPress={() => islem({ islem: "yetki", makam: gosterenKoltuk.id, yetki: "goster", hedef: m.id, aday: a.kisi }, applyParams(t("onl.sy.gosterildi"), [a.ad]))} />
         : undefined} />)}
+      {gosterenKoltuk && !s.gosterebilir ? <Not rtl={rtl} kucuk renk={C.parchmentMuted} metin={applyParams(t("onl.sy.gosterKapali"), [makamAdi(t, gosterenKoltuk.id, b.yerAdi)])} /> : null}
       {cekil}
     </View>;
   }
@@ -191,13 +195,15 @@ function YetkiPaneli({ m, b, vekilMi }: { m: MakamGorunumu; b: SiyasetBaglam; ve
   const acik = m.yetkiler.filter((y) => !vekilMi || y.vekil).map((y) => y.y);
   const [vergi, setVergi] = useState<string | null>(null);
   const [alarm, setAlarm] = useState<string | null>(null);
+  // Her yetkinin seçimi kendi state'inde: bayındırlık, ön talimat, ortak dert, pazar vergisi ve esnaf nizamı aynı
+  // panelde ayrı kararlardır; birinde seçim yapmak öbürünü değiştirmez.
   const [hedef, setHedef] = useState<(typeof HEDEFLER)[number]>("moral");
   const [tutar, setTutar] = useState<string | null>(null);
-  const [sure, setSure] = useState<string>("6");
-  // Ön talimatın seçimleri bayındırlıktan ayrı tutulur (aynı panelde iki ayrı karar).
+  const [sure, setSure] = useState<string | null>(null);
   const [hedefT, setHedefT] = useState<(typeof HEDEFLER)[number]>("arz");
   const [tutarT, setTutarT] = useState<string | null>(null);
-  const [nizam, setNizam] = useState<string | null>(null);
+  const [hedefD, setHedefD] = useState<(typeof HEDEFLER)[number] | null>(null);
+  const [nizam, setNizam] = useState<Partial<Record<"pazarVergisi" | "esnafNizami", string>>>({});
   const [azilHedef, setAzilHedef] = useState<string | null>(null);
   const [gerekce, setGerekce] = useState<string | null>(null);
   const [vekil, setVekil] = useState<string | null>(null);
@@ -251,13 +257,16 @@ function YetkiPaneli({ m, b, vekilMi }: { m: MakamGorunumu; b: SiyasetBaglam; ve
   if (has("talimat") && m.butce) {
     const secenek = [5, 10, 20, 40].filter((x) => x <= m.butce!.aylik).map(String);
     const sec = tutarT && secenek.includes(tutarT) ? tutarT : secenek[0] ?? "5";
+    // Süre seçenekleri sunucu tavanıyla süzülür; varsayılan süzülmüş listeden gelir (tavan 6'dan kısaysa "6" geçersiz kalmasın).
+    const sureler = ["3", "6", "12"].filter((x) => Number(x) <= K.bayindirlik.talimatEnUzun);
+    const sureSec = sure && sureler.includes(sure) ? sure : sureler.includes("6") ? "6" : sureler[sureler.length - 1] ?? null;
     bloklar.push(<YetkiBlok key="tal" rtl={rtl} baslik={t("onl.sy.y.talimat")} alt={t("onl.sy.y.talimat.alt")}>
       {m.talimat ? <Not rtl={rtl} renk={C.goldBright} metin={applyParams(t("onl.sy.talimatVar"), [t("onl.siyaset.gosterge." + m.talimat.hedef), m.talimat.tutar, m.talimat.bitis])} /> : null}
       <Secenekler secenekler={HEDEFLER} secili={hedefT} onSec={setHedefT} etiket={(x) => t("onl.siyaset.gosterge." + x)} />
       <Secenekler secenekler={secenek} secili={sec} onSec={setTutarT} etiket={(x) => applyParams(t("onl.sy.akceAylik"), [x])} />
-      <Secenekler secenekler={["3", "6", "12"].filter((x) => Number(x) <= K.bayindirlik.talimatEnUzun)} secili={sure} onSec={setSure} etiket={(x) => applyParams(t("onl.sy.aySayi"), [x])} />
+      <Secenekler secenekler={sureler} secili={sureSec} onSec={setSure} etiket={(x) => applyParams(t("onl.sy.aySayi"), [x])} />
       <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-        <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.sy.talimatVer")} rtl={rtl} kucuk kapali={mesgul} onPress={() => islem({ islem: "yetki", makam: m.id, yetki: "talimat", hedef: hedefT, tutar: Number(sec), sure: Number(sure) }, t("onl.sy.yetkiTamam"))} /></View>
+        <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.sy.talimatVer")} rtl={rtl} kucuk kapali={mesgul || !sureSec || secenek.length === 0} onPress={() => sureSec && islem({ islem: "yetki", makam: m.id, yetki: "talimat", hedef: hedefT, tutar: Number(sec), sure: Number(sureSec) }, t("onl.sy.yetkiTamam"))} /></View>
         {m.talimat ? <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.sy.talimatKaldir")} rtl={rtl} kucuk kapali={mesgul} onPress={() => islem({ islem: "yetki", makam: m.id, yetki: "talimat", talimat: null }, t("onl.sy.yetkiTamam"))} /></View> : null}
       </View>
     </YetkiBlok>);
@@ -265,13 +274,13 @@ function YetkiPaneli({ m, b, vekilMi }: { m: MakamGorunumu; b: SiyasetBaglam; ve
   for (const y of ["pazarVergisi", "esnafNizami"] as const) {
     if (!has(y)) continue;
     const simdi = m.ayar[y] ?? (y === "esnafNizami" ? 1 : 0);
-    const sec = nizam ?? String(simdi);
+    const sec = nizam[y] ?? String(simdi);
     const i = Number(sec);
     const etki = y === "pazarVergisi"
       ? applyParams(t("onl.sy.pazarEtki"), [Math.round((K.pazar.ek[i] ?? 0) * 100), isaretli(K.pazar.arz[i] ?? 0)])
       : applyParams(t("onl.sy.esnafEtki"), [isaretli(K.esnaf.arz[i] ?? 0), isaretli(K.esnaf.moral[i] ?? 0)]);
     bloklar.push(<YetkiBlok key={y} rtl={rtl} baslik={t("onl.sy.y." + y)} alt={t("onl.sy.ayBirKez")}>
-      <Secenekler secenekler={["0", "1", "2"]} secili={sec} onSec={setNizam} etiket={(x) => t(`onl.sy.${y}.${x}`)} />
+      <Secenekler secenekler={["0", "1", "2"]} secili={sec} onSec={(x) => setNizam((o) => ({ ...o, [y]: x }))} etiket={(x) => t(`onl.sy.${y}.${x}`)} />
       <Not rtl={rtl} kucuk renk={C.goldDim} metin={etki} />
       <CizgiDugme etiket={ayAnahtar(y + "Ay") ? t("onl.sy.buAyYapildi") : t("onl.sy.uygula")} rtl={rtl} kucuk kapali={mesgul || i === simdi || ayAnahtar(y + "Ay")}
         onPress={() => islem({ islem: "yetki", makam: m.id, yetki: y, deger: i }, t("onl.sy.yetkiTamam"))} />
@@ -279,10 +288,11 @@ function YetkiPaneli({ m, b, vekilMi }: { m: MakamGorunumu; b: SiyasetBaglam; ve
   }
   if (has("ortakDert")) {
     const simdi = m.ayar.ortakDert !== undefined ? K.ortakDert.hedefler[m.ayar.ortakDert] : null;
+    const dertSec = hedefD ?? (simdi && (HEDEFLER as readonly string[]).includes(simdi) ? simdi as (typeof HEDEFLER)[number] : "moral");
     bloklar.push(<YetkiBlok key="dert" rtl={rtl} baslik={t("onl.sy.y.ortakDert")} alt={applyParams(t("onl.sy.y.ortakDert.alt"), [K.ortakDert.artis])}>
       {simdi ? <Not rtl={rtl} kucuk renk={C.goldBright} metin={applyParams(t("onl.sy.dertSimdi"), [t("onl.siyaset.gosterge." + simdi)])} /> : null}
-      <Secenekler secenekler={HEDEFLER} secili={hedef} onSec={setHedef} etiket={(x) => t("onl.siyaset.gosterge." + x)} />
-      <CizgiDugme etiket={t("onl.sy.uygula")} rtl={rtl} kucuk kapali={mesgul || simdi === hedef} onPress={() => islem({ islem: "yetki", makam: m.id, yetki: "ortakDert", hedef }, t("onl.sy.yetkiTamam"))} />
+      <Secenekler secenekler={HEDEFLER} secili={dertSec} onSec={setHedefD} etiket={(x) => t("onl.siyaset.gosterge." + x)} />
+      <CizgiDugme etiket={t("onl.sy.uygula")} rtl={rtl} kucuk kapali={mesgul || simdi === dertSec} onPress={() => islem({ islem: "yetki", makam: m.id, yetki: "ortakDert", hedef: dertSec }, t("onl.sy.yetkiTamam"))} />
     </YetkiBlok>);
   }
   if (has("azil")) {
@@ -306,21 +316,26 @@ function YetkiPaneli({ m, b, vekilMi }: { m: MakamGorunumu; b: SiyasetBaglam; ve
     bloklar.push(<YetkiBlok key="oz" rtl={rtl} baslik={t("onl.sy.y.ozerklik")} alt={applyParams(t("onl.sy.y.ozerklik.alt"), [K.ozerklik.sogumaAy])}>
       {surec ? <>
         <Not rtl={rtl} renk={C.goldBright} metin={applyParams(t("onl.sy.ozDurum." + o.durum), [Math.round((o.indirim ?? 0) * 100), o.sure ?? 0, o.cevapSon ?? o.bitis ?? ""])} />
-        {o.durum === "sartli" ? <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-          <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.sy.ozKabul")} rtl={rtl} kucuk kapali={mesgul} onPress={() => islem({ islem: "ozerklikCevap", kabul: true }, t("onl.sy.yetkiTamam"))} /></View>
-          <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.sy.ozRet")} rtl={rtl} kucuk kapali={mesgul} onPress={() => islem({ islem: "ozerklikCevap", kabul: false }, t("onl.sy.yetkiTamam"))} /></View>
+        {o.durum === "sartli" ? <View style={{ gap: 8 }}>
+          <IkiAdim etiket={t("onl.sy.ozKabul")} icon="star" yikici={false} rtl={rtl} kapali={mesgul} onayla={t("onl.sy.ozKabul")} vazgec={t("onl.sy.vazgec")}
+            uyari={applyParams(t("onl.sy.ozKabulUyari"), [Math.round((o.indirim ?? 0) * 100), o.sure ?? 0, o.asker ?? 0])}
+            onPress={() => islem({ islem: "ozerklikCevap", kabul: true }, t("onl.sy.yetkiTamam"))} />
+          <IkiAdim etiket={t("onl.sy.ozRet")} rtl={rtl} kapali={mesgul} onayla={t("onl.sy.ozRet")} vazgec={t("onl.sy.vazgec")}
+            uyari={applyParams(t("onl.sy.ozRetUyari"), [K.ozerklik.sogumaAy])}
+            onPress={() => islem({ islem: "ozerklikCevap", kabul: false }, t("onl.sy.yetkiTamam"))} />
         </View> : null}
         {o.durum === "etkin" ? <IkiAdim etiket={t("onl.sy.ozBirak")} uyari={t("onl.sy.ozBirakUyari")} onayla={t("onl.sy.ozBirak")} vazgec={t("onl.sy.vazgec")} rtl={rtl} kapali={mesgul}
           onPress={() => islem({ islem: "ozerklikBirak" }, t("onl.sy.yetkiTamam"))} /> : null}
       </> : <>
         {o?.karar ? <Not rtl={rtl} kucuk renk={C.parchmentMuted} metin={applyParams(t("onl.sy.ozSonKarar"), [t("onl.sy.ozKarar." + o.karar.tur), o.karar.skor])} /> : null}
         <Text style={{ fontFamily: F.display, fontSize: 11.5, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.sy.ozIndirim")}</Text>
-        <Secenekler secenekler={ind(K.ozerklik.indirimEnAz, K.ozerklik.indirimEnCok)} secili={oz.indirim} onSec={(x) => setOz({ ...oz, indirim: x })} etiket={(x) => `%${Math.round(Number(x) * 100)}`} />
+        <Secenekler secenekler={ind(K.ozerklik.indirimEnAz, K.ozerklik.indirimEnCok)} secili={oz.indirim} onSec={(x) => setOz((v) => ({ ...v, indirim: x }))} etiket={(x) => `%${Math.round(Number(x) * 100)}`} />
         <Text style={{ fontFamily: F.display, fontSize: 11.5, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.sy.ozSure")}</Text>
-        <Secenekler secenekler={sureler} secili={oz.sure} onSec={(x) => setOz({ ...oz, sure: x })} etiket={(x) => applyParams(t("onl.sy.aySayi"), [x])} />
+        <Secenekler secenekler={sureler} secili={oz.sure} onSec={(x) => setOz((v) => ({ ...v, sure: x }))} etiket={(x) => applyParams(t("onl.sy.aySayi"), [x])} />
         <Text style={{ fontFamily: F.display, fontSize: 11.5, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.sy.ozAsker")}</Text>
-        <Secenekler secenekler={Array.from({ length: K.ozerklik.askerEnCok + 1 }, (_, i) => String(i))} secili={oz.asker} onSec={(x) => setOz({ ...oz, asker: x })} etiket={(x) => x} />
-        <CizgiDugme etiket={t("onl.sy.ozBasvur")} icon="scroll" rtl={rtl} kucuk kapali={mesgul}
+        <Secenekler secenekler={Array.from({ length: K.ozerklik.askerEnCok + 1 }, (_, i) => String(i))} secili={oz.asker} onSec={(x) => setOz((v) => ({ ...v, asker: x }))} etiket={(x) => x} />
+        <IkiAdim etiket={t("onl.sy.ozBasvur")} icon="scroll" yikici={false} rtl={rtl} kapali={mesgul} onayla={t("onl.sy.ozBasvur")} vazgec={t("onl.sy.vazgec")}
+          uyari={applyParams(t("onl.sy.ozBasvurUyari"), [Math.round(Number(oz.indirim) * 100), oz.sure, oz.asker, K.ozerklik.sogumaAy])}
           onPress={() => islem({ islem: "yetki", makam: m.id, yetki: "ozerklik", indirim: Number(oz.indirim), sure: Number(oz.sure), asker: Number(oz.asker) }, t("onl.sy.ozBasvuruldu"))} />
       </>}
     </YetkiBlok>);
@@ -365,9 +380,9 @@ export function MakamKarti({ m, b, acik, onAc }: { m: MakamGorunumu; b: SiyasetB
       <Madalyon icon={m.tur === "vali" ? "castle" : m.tur === "ahiBasi" ? "anvil" : m.tur === "kasabaAgasi" ? "house" : m.tur === "divanTemsilcisi" ? "scroll" : "crown"} size={34} aktif={sahibim} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ fontFamily: F.display, fontSize: 14, color: C.parchment, textAlign: hiza(rtl) }}>{ad}</Text>
-        <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentDim, textAlign: hiza(rtl) }}>{durumMetni}</Text>
+        <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: C.parchmentDim, textAlign: hiza(rtl) }}>{durumMetni}</Text>
       </View>
-      <View style={{ alignItems: rtl ? "flex-start" : "flex-end", gap: 4 }}>
+      <View style={{ maxWidth: "38%", alignItems: rtl ? "flex-start" : "flex-end", gap: 4 }}>
         {sahibim ? <Rozet metin={t("onl.sy.senin")} renk={C.goldBright} dolu /> : vekilim ? <Rozet metin={t("onl.sy.vekilsin")} renk={C.goldBright} /> : m.sahip.npc ? <Rozet metin={t("onl.siyaset.npc")} /> : null}
         {m.secim ? <Rozet metin={t("onl.sy.asama." + m.secim.asama)} renk={C.ember} /> : m.donem.gecici ? <Rozet metin={t("onl.sy.gecici")} renk={C.ember} /> : null}
       </View>
@@ -463,13 +478,15 @@ export function DarbeHazirlikKarti({ b }: { b: SiyasetBaglam }) {
       {uygun.length ? <Secenekler secenekler={uygun} secili={sec} onSec={setTutar} etiket={(x) => applyParams(t("onl.sy.akceSayi"), [x])} /> : <Not rtl={rtl} kucuk renk={C.ember} metin={t("onl.sy.kasaYetmez")} />}
       <CizgiDugme etiket={t("onl.sy.garnizonYatir")} icon="coins" rtl={rtl} kucuk kapali={mesgul || !sec || (e?.garnizonSadakati ?? 0) >= 100}
         onPress={() => sec && islem({ islem: "darbeSadakat", tutar: Number(sec) }, t("onl.sy.yetkiTamam"))} />
+      {(e?.garnizonSadakati ?? 0) >= 100 ? <Not rtl={rtl} kucuk renk={C.parchmentMuted} metin={t("onl.sy.garnizonTam")} /> : null}
       <AltBaslik rtl={rtl} metin={t("onl.sy.ilan")} />
       <Not rtl={rtl} kucuk metin={applyParams(t("onl.sy.ilanNot"), [K.darbe.tebligAy])} />
       <Not rtl={rtl} kucuk renk={C.ember} metin={bedel} />
       <Not rtl={rtl} kucuk renk={C.parchmentMuted} metin={t("onl.sy.darbeHesap")} />
-      <IkiAdim etiket={t("onl.sy.ilanAcik")} icon="banner" uyari={t("onl.sy.ilanUyari")} onayla={t("onl.sy.ilanAcik")} vazgec={t("onl.sy.vazgec")} rtl={rtl} kapali={mesgul || !hazir}
+      {!hazir ? <Not rtl={rtl} kucuk renk={C.ember} metin={t("onl.sy.ilanHazirDegil")} /> : null}
+      <IkiAdim etiket={t("onl.sy.ilanAcik")} icon="banner" uyari={applyParams(t("onl.sy.ilanAcikUyari"), [K.darbe.tebligAy])} onayla={t("onl.sy.ilanAcik")} vazgec={t("onl.sy.vazgec")} rtl={rtl} kapali={mesgul || !hazir}
         onPress={() => islem({ islem: "darbeIlan", mod: "acik" }, t("onl.sy.ilanEdildi"))} />
-      <IkiAdim etiket={t("onl.sy.ilanBaskin")} icon="crossed-swords" uyari={t("onl.sy.ilanUyari")} onayla={t("onl.sy.ilanBaskin")} vazgec={t("onl.sy.vazgec")} rtl={rtl} kapali={mesgul || !hazir}
+      <IkiAdim etiket={t("onl.sy.ilanBaskin")} icon="crossed-swords" uyari={t("onl.sy.ilanBaskinUyari")} onayla={t("onl.sy.ilanBaskin")} vazgec={t("onl.sy.vazgec")} rtl={rtl} kapali={mesgul || !hazir}
         onPress={() => islem({ islem: "darbeIlan", mod: "baskin" }, t("onl.sy.ilanEdildi"))} />
       <CizgiDugme etiket={t("onl.sy.darbeVazgec")} rtl={rtl} kucuk kapali={mesgul} onPress={() => islem({ islem: "darbeVazgec" }, applyParams(t("onl.sy.darbeVazgecildi"), [K.darbe.sogumaAy]))} />
     </Cerceve>;
@@ -528,12 +545,20 @@ export function kayitMetni(x: KayitGorunumu, t: T, yerAdi: (id: string) => strin
 
 // ---------------------------------------------------------------- ana ekran haberi
 
-/** Ana ekranda okunmamış makam haberleri: seçildin, makamın düştü (neden), iade. "Divan'a git" haberleri kapatır. */
+/** Bu oturumda "Kapat"la gizlenen haberler (sunucu haberleri Divan açılınca siler; o zamana dek yeniden çıkmasın). */
+const KAPATILAN_HABER = new Set<string>();
+const haberAnahtari = (h: { bolge: string; koltuk: string; ay: number; tur: string }) => `${h.bolge}:${h.koltuk}:${h.ay}:${h.tur}`;
+
+/**
+ * Ana ekranda okunmamış makam haberleri: seçildin, makamın düştü (neden), iade. Her haberin kendi "Divan'a git" ve
+ * "Kapat" eylemi var; Divan açılınca sunucu hepsini okunmuş sayar.
+ */
 export function SiyasetHaberBandi({ ham }: { ham: unknown }) {
   const { t, rtl } = useI18n();
   const router = useRouter();
   const online = useOnline();
-  const haberler = siyasetHaberleri(ham).slice(-2);
+  const [, setSurum] = useState(0);
+  const haberler = siyasetHaberleri(ham).filter((h) => !KAPATILAN_HABER.has(haberAnahtari(h))).slice(-2);
   if (haberler.length === 0) return null;
   const yerAdi = (id: string) => {
     for (const b of online.dunya?.beylikler ?? []) { const y = b.yerlesimler.find((x) => x.id === id); if (y) return y.ad; }
@@ -545,7 +570,9 @@ export function SiyasetHaberBandi({ ham }: { ham: unknown }) {
       const metin = h.tur === "atandi" ? applyParams(t(h.gecici ? "onl.sy.haber.atandiGecici" : "onl.sy.haber.atandi"), [makam])
         : h.tur === "iade" ? applyParams(t("onl.sy.haber.iade"), [makam])
         : applyParams(t("onl.sy.haber.dustu"), [makam, t("onl.sy.neden." + (h.neden ?? "olum"))]);
-      return <Bant key={h.koltuk + h.ay + i} tur="bilgi" rtl={rtl} metin={metin} eylem={i === haberler.length - 1 ? t("onl.sy.haber.git") : undefined} onEylem={() => router.push("/online/siyaset")} />;
+      return <Bant key={haberAnahtari(h) + ":" + i} tur="bilgi" rtl={rtl} metin={metin}
+        eylem={t("onl.sy.haber.git")} onEylem={() => router.push("/online/siyaset")}
+        eylem2={t("onl.kapat")} onEylem2={() => { KAPATILAN_HABER.add(haberAnahtari(h)); setSurum((n) => n + 1); }} />;
     })}
   </View>;
 }

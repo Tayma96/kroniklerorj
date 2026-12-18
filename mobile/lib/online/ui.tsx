@@ -18,6 +18,20 @@ export const ONL = {
   gold: "#E2B65A",
   cam: "rgba(22,16,10,0.86)",
   camKoyu: "rgba(14,10,6,0.62)",
+  /** Altın çizgi tonları (soluk → güçlü) ve çip/düğme zeminleri; çevrimiçi ekranlarda sabit rgba yerine bunlar. */
+  cizgiSoluk: "rgba(201,162,78,0.15)",
+  cizgi: "rgba(201,162,78,0.3)",
+  cizgiGuclu: "rgba(201,162,78,0.45)",
+  basiliZemin: "rgba(201,162,78,0.1)",
+  seciliZemin: "rgba(201,162,78,0.2)",
+  cipZemin: "rgba(14,10,6,0.7)",
+  altBarZemin: "rgba(14,10,6,0.95)",
+  kapaliCizgi: "rgba(168,130,63,0.35)",
+  /** Yıkıcı onay paneli ve kırmızı rozet; yeşil rozet zemini. */
+  kanZemin: "rgba(60,16,12,0.35)",
+  kanRozet: "rgba(200,64,64,0.25)",
+  kanCizgi: "rgba(200,64,64,0.6)",
+  yesilZemin: "rgba(120,160,110,0.18)",
 };
 export const GLOW = { shadowColor: C.goldBright, shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } };
 const GOLGE = { textShadowColor: "rgba(0,0,0,0.95)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } };
@@ -199,7 +213,7 @@ export function Doluluk({ nufus, kapasite, rtl, ince = false }: { nufus: number;
 }
 
 /** Hata ya da bilgi bandı; isteğe bağlı eylem düğmesiyle. */
-export function Bant({ metin, rtl, tur = "hata", eylem, onEylem }: { metin: string; rtl: boolean; tur?: "hata" | "bilgi"; eylem?: string; onEylem?: () => void }) {
+export function Bant({ metin, rtl, tur = "hata", eylem, onEylem, eylem2, onEylem2 }: { metin: string; rtl: boolean; tur?: "hata" | "bilgi"; eylem?: string; onEylem?: () => void; eylem2?: string; onEylem2?: () => void }) {
   const hata = tur === "hata";
   return <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ borderRadius: 8, borderWidth: 1, borderColor: hata ? "rgba(200,64,64,0.7)" : "rgba(201,162,78,0.5)", backgroundColor: hata ? "rgba(60,16,12,0.88)" : "rgba(22,16,10,0.88)", padding: 12, gap: 10 }}>
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10 }}>
@@ -208,7 +222,10 @@ export function Bant({ metin, rtl, tur = "hata", eylem, onEylem }: { metin: stri
       </View>
       <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: C.parchment, textAlign: hiza(rtl) }}>{metin}</Text>
     </View>
-    {eylem && onEylem ? <CizgiDugme etiket={eylem} onPress={onEylem} rtl={rtl} kucuk /> : null}
+    {eylem && onEylem && eylem2 && onEylem2 ? <View style={{ flexDirection: yon(rtl), gap: 8 }}>
+      <View style={{ flex: 1 }}><CizgiDugme etiket={eylem} onPress={onEylem} rtl={rtl} kucuk /></View>
+      <View style={{ flex: 1 }}><CizgiDugme etiket={eylem2} onPress={onEylem2} rtl={rtl} kucuk /></View>
+    </View> : eylem && onEylem ? <CizgiDugme etiket={eylem} onPress={onEylem} rtl={rtl} kucuk /> : null}
   </View>;
 }
 

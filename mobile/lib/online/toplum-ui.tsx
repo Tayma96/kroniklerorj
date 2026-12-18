@@ -128,7 +128,7 @@ export function TeklifKarti({ x, ay, benId, toplum, onKisi }: { x: TeklifGorunum
       <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl) }}>{s}</Text>
     </View>)}
     {x.emanet > 0 && (acik || x.durum === "surer") ? <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.tp.emanet"), [x.emanet])}</Text> : null}
-    {acik ? <View style={{ gap: 4, paddingTop: 2, borderTopWidth: 1, borderColor: "rgba(201,162,78,0.15)" }}>
+    {acik ? <View style={{ gap: 4, paddingTop: 2, borderTopWidth: 1, borderColor: ONL.cizgiSoluk }}>
       <Text style={{ fontFamily: F.display, fontSize: 11.5, color: C.gold, textAlign: hiza(rtl) }}>{applyParams(t("onl.tp.sonCevap"), [ayFarki(t, x.sonAy, ay)])}</Text>
       <Text style={{ fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>{varsayilanYaz(t, x)}</Text>
     </View> : null}
@@ -160,7 +160,7 @@ export function Sayac({ etiket, deger, en, cok, onDegis, birim, adim = 1 }: { et
     const kapali = yeni === deger;
     return <Pressable accessibilityLabel={`${etiket} ${isaret === "+" ? t("onl.tp.artir") : t("onl.tp.azalt")}`} accessibilityState={{ disabled: kapali }} disabled={kapali}
       onPress={() => { hap("selection"); onDegis(yeni); }}
-      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: kapali ? "rgba(168,130,63,0.35)" : ONL.frameHi, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? "rgba(201,162,78,0.22)" : "rgba(14,10,6,0.7)", opacity: kapali ? 0.5 : 1 })}>
+      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: kapali ? ONL.kapaliCizgi : ONL.frameHi, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? ONL.seciliZemin : ONL.cipZemin, opacity: kapali ? 0.5 : 1 })}>
       <Text style={{ fontFamily: F.display, fontSize: 20, lineHeight: 24, color: C.goldBright }}>{isaret === "+" ? "+" : "−"}</Text>
     </Pressable>;
   };
@@ -181,9 +181,10 @@ export function Secenekler<T extends string>({ secenekler, secili, onSec, etiket
       const k = kilit?.(s);
       return <Pressable key={s} accessibilityRole="radio" accessibilityLabel={etiket(s)} accessibilityState={{ selected: sec, disabled: !!k }} accessibilityHint={k ?? undefined}
         onPress={() => { if (k) { hap("warning"); return; } hap("selection"); onSec(s); }}
-        style={({ pressed }) => ({ minHeight: 44, flexDirection: yon(rtl), alignItems: "center", gap: 6, paddingHorizontal: 12, borderRadius: 22, borderWidth: sec ? 2 : 1, borderColor: sec ? C.goldBright : "rgba(201,162,78,0.4)", backgroundColor: sec ? "rgba(201,162,78,0.2)" : pressed ? "rgba(201,162,78,0.1)" : "rgba(14,10,6,0.7)", opacity: k ? 0.5 : 1 })}>
+        style={({ pressed }) => ({ minHeight: 44, maxWidth: "100%", flexDirection: yon(rtl), alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 22, borderWidth: sec ? 2 : 1, borderColor: sec ? C.goldBright : ONL.cizgiGuclu, backgroundColor: sec ? ONL.seciliZemin : pressed ? ONL.basiliZemin : ONL.cipZemin, opacity: k ? 0.5 : 1 })}>
         {ikon ? <GameIcon name={k ? "hourglass" : ikon(s)} size={14} color={sec ? C.goldBright : C.parchmentMuted} /> : null}
-        <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12.5, color: sec ? C.parchment : C.parchmentDim }}>{etiket(s)}</Text>
+        {/* Uzun etiket (320 px, AR/RU) iki satıra iner; çip yine en az 44 px. */}
+        <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12.5, lineHeight: 16, textAlign: "center", color: sec ? C.parchment : C.parchmentDim }}>{etiket(s)}</Text>
       </Pressable>;
     })}
   </View>;
@@ -338,10 +339,10 @@ export function TeklifFormu({ p, baslangic, onBitti }: { p: OyuncuProfili; basla
         <Text style={{ fontFamily: F.serifItalic, fontSize: 12.5, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.tp.f.mektupDostlar")}</Text>
         {(toplum.gelen?.dostluk.dostlar.length ?? 0) > 0 ? <Secenekler secenekler={toplum.gelen!.dostluk.dostlar.map((x) => x.id)} secili={mektupHedef} onSec={setMektupHedef} etiket={(id) => toplum.gelen!.dostluk.dostlar.find((x) => x.id === id)?.ad ?? id} /> : null}
         <TextInput value={mektupHedef} onChangeText={setMektupHedef} placeholder={t("onl.tp.f.mektupHedefOrnek")} placeholderTextColor={C.parchmentMuted}
-          autoCapitalize="none" autoCorrect={false} maxLength={10} style={{ minHeight: 44, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, paddingHorizontal: 11, color: C.parchment, backgroundColor: "rgba(14,10,6,0.7)", fontFamily: F.serif, textAlign: hiza(rtl) }} />
+          autoCapitalize="none" autoCorrect={false} maxLength={10} style={{ minHeight: 44, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, paddingHorizontal: 11, color: C.parchment, backgroundColor: ONL.cipZemin, fontFamily: F.serif, textAlign: hiza(rtl) }} />
         <Text style={{ fontFamily: F.display, fontSize: 11.5, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.tp.f.mektupMetni")}</Text>
         <TextInput value={mektupMetni} onChangeText={setMektupMetni} placeholder={t("onl.tp.f.mektupMetniOrnek")} placeholderTextColor={C.parchmentMuted}
-          multiline maxLength={240} textAlignVertical="top" style={{ minHeight: 92, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, padding: 11, color: C.parchment, backgroundColor: "rgba(14,10,6,0.7)", fontFamily: F.serif, textAlign: hiza(rtl) }} />
+          multiline maxLength={240} textAlignVertical="top" style={{ minHeight: 92, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, padding: 11, color: C.parchment, backgroundColor: ONL.cipZemin, fontFamily: F.serif, textAlign: hiza(rtl) }} />
         <Text style={{ fontFamily: F.serif, fontSize: 12, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.tp.f.mektupSayac"), [mektupMetni.trim().length])}</Text>
       </> : null}
     </Alan> : null}
@@ -355,7 +356,7 @@ export function TeklifFormu({ p, baslangic, onBitti }: { p: OyuncuProfili; basla
       <Text style={{ fontFamily: F.display, fontSize: 12.5, color: hediyeDeger > TOPLUM_SINIR.hediyeEnCok ? C.ember : C.gold, textAlign: hiza(rtl) }}>{applyParams(t("onl.tp.f.deger"), [hediyeDeger, TOPLUM_SINIR.hediyeEnCok])}</Text>
     </Alan> : null}
 
-    <View style={{ gap: 6, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: "rgba(201,162,78,0.3)", backgroundColor: "rgba(14,10,6,0.6)" }}>
+    <View style={{ gap: 6, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: ONL.cizgi, backgroundColor: ONL.cipZemin }}>
       <Text style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.tp.f.onizleme")}</Text>
       {onizleme.map((s, i) => <Text key={i} style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl) }}>{s}</Text>)}
     </View>
@@ -412,7 +413,7 @@ export function OlaganDuzenKarti() {
           kilit={(c) => (c === "kabul" && kendiliginden.includes(x) ? t("onl.tp.dz.yuzYuze") : null)}
           onSec={(c) => setTaslak({ ...taslak, gelen: { ...taslak.gelen, [x]: c } })} />
       </View>)}
-      <View style={{ gap: 6, paddingTop: 6, borderTopWidth: 1, borderColor: "rgba(201,162,78,0.15)" }}>
+      <View style={{ gap: 6, paddingTop: 6, borderTopWidth: 1, borderColor: ONL.cizgiSoluk }}>
         <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 6 }}>
           <GameIcon name="coins" size={14} color={C.gold} />
           <Text style={{ flex: 1, fontFamily: F.display, fontSize: 12.5, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.tp.dz.borc")}</Text>
@@ -509,7 +510,7 @@ export function ArabuluculukKarti({ x, toplum }: { x: OyuncuArabuluculukGorunumu
     {(x.durum === "taslak" || x.durum === "imzaBekliyor") && x.rol === "arabulucu" ? <View style={{ gap: 8 }}>
       <Sayac etiket={t("onl.tp.arb.sOder")} deger={sTutari} en={0} cok={100000} onDegis={setSTutari} birim={t("onl.tp.akceBirim")} />
       <Sayac etiket={t("onl.tp.arb.kOder")} deger={kTutari} en={0} cok={100000} onDegis={setKTutari} birim={t("onl.tp.akceBirim")} />
-      <TextInput value={not} onChangeText={setNot} maxLength={240} placeholder={t("onl.tp.arb.not")} placeholderTextColor={C.parchmentMuted} style={{ minHeight: 42, borderWidth: 1, borderColor: "rgba(201,162,78,0.35)", borderRadius: 8, padding: 10, color: C.parchment, fontFamily: F.serif, textAlign: hiza(rtl) }} />
+      <TextInput value={not} onChangeText={setNot} maxLength={240} placeholder={t("onl.tp.arb.not")} placeholderTextColor={C.parchmentMuted} style={{ minHeight: 42, borderWidth: 1, borderColor: ONL.cizgi, borderRadius: 8, padding: 10, color: C.parchment, fontFamily: F.serif, textAlign: hiza(rtl) }} />
       <CizgiDugme etiket={t("onl.tp.arb.taslakKaydet")} icon="scroll" rtl={rtl} kucuk onPress={() => { void gonder("taslak", { sTutari, kTutari, not }); }} />
     </View> : null}
     {x.durum === "imzaBekliyor" && taraf && !imzali ? <AltinDugme etiket={t("onl.tp.arb.imzala") + " · v" + x.surum} icon="check-circle" rtl={rtl} bekliyor={toplum.bekliyor("arabuluculuk:" + x.id + ":imza")} onPress={() => { void gonder("imza", { surum: x.surum }); }} /> : null}

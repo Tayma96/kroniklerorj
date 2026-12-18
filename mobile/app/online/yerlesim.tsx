@@ -17,7 +17,7 @@ import { onlineEkranAcik } from "../../lib/online/kapi";
 import { adDogrula } from "../../lib/online/ad";
 import { adHatasiMi, hataAnahtari } from "../../lib/online/hata";
 import { yerlesimBul, type BeylikOzeti, type OnlineHata, type YerlesimOzeti } from "../../lib/online/protokol";
-import { AltinDugme, Bant, Baslik, Cerceve, Doluluk, giris, geriGit, Madalyon, Ok, Sahne, TUR_IKON, UstBar, hiza, yon } from "../../lib/online/ui";
+import { AltinDugme, Bant, Baslik, Cerceve, Doluluk, giris, geriGit, Madalyon, ONL, Ok, Sahne, TUR_IKON, UstBar, hiza, yon } from "../../lib/online/ui";
 
 const SAHNE = require("../../assets/arka/gurbet_yol.webp");
 const TURLER = ["sehir", "kasaba", "koy"] as const;
@@ -36,17 +36,21 @@ function yerlesimPuani(y: YerlesimOzeti): number {
 }
 function onerilenler(beylikler: readonly BeylikOzeti[]): Set<string> {
   const hepsi = beylikler.flatMap((b) => b.yerlesimler);
-  const canli = hepsi.filter((y) => y.nufus > 0 && y.nufus < y.evKapasite).sort((a, b) => yerlesimPuani(b) - yerlesimPuani(a) || b.evKapasite - a.evKapasite);
+  const bos = hepsi.filter((y) => y.nufus < y.evKapasite);
+  const canli = bos.filter((y) => y.nufus > 0).sort((a, b) => yerlesimPuani(b) - yerlesimPuani(a) || b.evKapasite - a.evKapasite);
   if (canli.length) return new Set(canli.slice(0, ONERI_EN_COK).map((y) => y.id));
-  const ilk = hepsi.find((y) => y.tur === "sehir");
+  // Yedek öneri de dolu olamaz: önce boş yeri olan ilk şehir, yoksa en geniş boş yerleşim; hepsi doluysa öneri yok.
+  const ilk = bos.find((y) => y.tur === "sehir") ?? [...bos].sort((a, b) => (b.evKapasite - b.nufus) - (a.evKapasite - a.nufus))[0];
   return new Set(ilk ? [ilk.id] : []);
 }
 
 /** Lejant: tür başına ev kapasitesi (sunucu [PARAMETRE]; liste satırları gerçek değeri gösterir). */
 const EV = { koy: 25, kasaba: 60, sehir: 150 } as const;
 
-function YerlesimSatiri({ y, secili, rtl, t, onSec, onerilen = false }: { y: YerlesimOzeti; secili: boolean; rtl: boolean; t: (k: string) => string; onSec: () => void; onerilen?: boolean }) {
+function YerlesimSatiri({ y, secili, rtl, t, onSec, onerilen: oneriGeldi = false }: { y: YerlesimOzeti; secili: boolean; rtl: boolean; t: (k: string) => string; onSec: () => void; onerilen?: boolean }) {
   const dolu = y.nufus >= y.evKapasite;
+  // Dolu yerleşim hiçbir yoldan "önerilen" görünmez (seçilemeyen satıra rozet yanıltıcı olur).
+  const onerilen = oneriGeldi && !dolu;
   const tur = t("onl.tur." + y.tur);
   const hanCanli = (y.hanZiyaretci ?? 0) >= HAN_CANLI;
   const ipuclari = [
@@ -56,19 +60,19 @@ function YerlesimSatiri({ y, secili, rtl, t, onSec, onerilen = false }: { y: Yer
   ].filter(Boolean);
   return <Pressable disabled={dolu} onPress={onSec} accessibilityRole="radio" accessibilityState={{ checked: secili, disabled: dolu }}
     accessibilityLabel={[applyParams(t("onl.y.satirErisim"), [y.ad, tur, y.nufus, y.evKapasite]), onerilen ? t("onl.yer.onerilen") : "", ...ipuclari].filter(Boolean).join(". ")}
-    style={({ pressed }) => ({ minHeight: 58, borderRadius: 8, borderWidth: secili ? 1.5 : 1, borderColor: secili ? C.goldBright : "rgba(201,162,78,0.22)", backgroundColor: secili ? "rgba(201,162,78,0.16)" : pressed ? "rgba(201,162,78,0.08)" : "rgba(14,10,6,0.55)", flexDirection: yon(rtl), alignItems: "center", gap: 11, paddingHorizontal: 10, paddingVertical: 8, opacity: dolu ? 0.55 : 1 })}>
+    style={({ pressed }) => ({ minHeight: 58, borderRadius: 8, borderWidth: secili ? 1.5 : 1, borderColor: secili ? C.goldBright : ONL.cizgi, backgroundColor: secili ? ONL.seciliZemin : pressed ? ONL.basiliZemin : ONL.camKoyu, flexDirection: yon(rtl), alignItems: "center", gap: 11, paddingHorizontal: 10, paddingVertical: 8, opacity: dolu ? 0.55 : 1 })}>
     <Madalyon icon={TUR_IKON[y.tur]} size={36} aktif={secili} />
     <View style={{ flex: 1, minWidth: 0 }}>
       <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 15, color: secili ? C.goldBright : C.parchment, textAlign: hiza(rtl) }}>{y.ad}</Text>
       <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 13.5, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{tur}{ipuclari.length ? ` · ${ipuclari.join(" · ")}` : ""}</Text>
-      {onerilen ? <View style={{ alignSelf: rtl ? "flex-end" : "flex-start", flexDirection: yon(rtl), alignItems: "center", gap: 4, marginTop: 3, paddingHorizontal: 7, paddingVertical: 1, borderRadius: 7, borderWidth: 1, borderColor: C.sage, backgroundColor: "rgba(120,160,110,0.18)" }}>
+      {onerilen ? <View style={{ alignSelf: rtl ? "flex-end" : "flex-start", flexDirection: yon(rtl), alignItems: "center", gap: 4, marginTop: 3, paddingHorizontal: 7, paddingVertical: 1, borderRadius: 7, borderWidth: 1, borderColor: C.sage, backgroundColor: ONL.yesilZemin }}>
         <GameIcon name="star" size={11} color={C.sage} />
         <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 0.8, color: C.parchment }}>{t("onl.yer.onerilen")}</Text>
       </View> : null}
     </View>
     <View style={{ width: 84, gap: 5 }}>
       {dolu ? (
-        <View style={{ alignSelf: rtl ? "flex-start" : "flex-end", paddingHorizontal: 7, paddingVertical: 1, borderRadius: 7, backgroundColor: "rgba(200,64,64,0.25)", borderWidth: 1, borderColor: "rgba(200,64,64,0.6)" }}>
+        <View style={{ alignSelf: rtl ? "flex-start" : "flex-end", paddingHorizontal: 7, paddingVertical: 1, borderRadius: 7, backgroundColor: ONL.kanRozet, borderWidth: 1, borderColor: ONL.kanCizgi }}>
           <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: C.roseDim }}>{t("onl.y.dolu")}</Text>
         </View>
       ) : (
@@ -154,7 +158,7 @@ function YerlesimEkran() {
 
       <Animated.View entering={giris(120)} style={{ flexDirection: yon(rtl), gap: 6, marginTop: 6, marginBottom: 14 }}>
         {(["koy", "kasaba", "sehir"] as const).map((tur) => (
-          <View key={tur} accessible accessibilityLabel={`${t("onl.tur." + tur)}, ${applyParams(t("onl.y.ev"), [EV[tur]])}`} style={{ flex: 1, alignItems: "center", gap: 2, paddingVertical: 7, paddingHorizontal: 4, borderRadius: 8, borderWidth: 1, borderColor: "rgba(201,162,78,0.3)", backgroundColor: "rgba(14,10,6,0.72)" }}>
+          <View key={tur} accessible accessibilityLabel={`${t("onl.tur." + tur)}, ${applyParams(t("onl.y.ev"), [EV[tur]])}`} style={{ flex: 1, alignItems: "center", gap: 2, paddingVertical: 7, paddingHorizontal: 4, borderRadius: 8, borderWidth: 1, borderColor: ONL.cizgi, backgroundColor: ONL.cipZemin }}>
             <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 5 }}>
               <GameIcon name={TUR_IKON[tur]} size={14} color={C.gold} />
               <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 0.5, color: C.parchment }}>{t("onl.tur." + tur)}</Text>
@@ -166,7 +170,7 @@ function YerlesimEkran() {
 
       <Animated.View entering={giris(160)}>
         <Pressable onPress={() => { hap("tap"); router.push("/online/davet"); }} accessibilityLabel={`${t("onl.y.davetVar")}. ${t("onl.y.davetAlt")}`}
-          style={({ pressed }) => ({ minHeight: 56, marginBottom: 16, borderRadius: 10, borderWidth: 1, borderColor: "rgba(201,162,78,0.55)", backgroundColor: pressed ? "rgba(201,162,78,0.2)" : "rgba(201,162,78,0.1)", flexDirection: yon(rtl), alignItems: "center", gap: 11, paddingHorizontal: 12, paddingVertical: 8 })}>
+          style={({ pressed }) => ({ minHeight: 56, marginBottom: 16, borderRadius: 10, borderWidth: 1, borderColor: ONL.cizgiGuclu, backgroundColor: pressed ? ONL.seciliZemin : ONL.basiliZemin, flexDirection: yon(rtl), alignItems: "center", gap: 11, paddingHorizontal: 12, paddingVertical: 8 })}>
           <Madalyon icon="family" size={36} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontFamily: F.display, fontSize: 14, letterSpacing: rtl ? 0 : 0.6, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.y.davetVar")}</Text>
@@ -196,7 +200,7 @@ function YerlesimEkran() {
       )}
     </ScrollView>
 
-    <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: ins.bottom + 14, gap: 10, borderTopWidth: 1, borderTopColor: "rgba(201,162,78,0.25)", backgroundColor: "rgba(14,10,6,0.95)" }}>
+    <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: ins.bottom + 14, gap: 10, borderTopWidth: 1, borderTopColor: ONL.cizgi, backgroundColor: ONL.altBarZemin }}>
       {hata && o.dunya ? (
         <Bant metin={t(hataAnahtari(hata))} rtl={rtl}
           eylem={adHatasiMi(hata) ? t("onl.y.adDegistir") : undefined}
