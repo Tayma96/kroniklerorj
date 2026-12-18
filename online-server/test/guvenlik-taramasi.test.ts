@@ -35,3 +35,23 @@ test("O1: ZAR_SIRRI yokken (yedek izni de yoksa) oyuncu zarı kapalı kalır (ya
     zarSirriAyarla(undefined, true);
   }
 });
+
+test("Y1: kalıcı test kovası pencere sonunda yenilenir, biçimsiz anahtarı reddeder, süresi geçmiş sayaçları budar", async () => {
+  const { bellekDepo } = await import("../src/depo.ts");
+  const { TEST_KOVA_ONEK, testKovaSay } = await import("../src/yonetim/test-kova.ts");
+  const depo = bellekDepo();
+  const liste = async <T,>(onek: string, sinir: number, sonra?: string) => {
+    const l = [...depo.veri.keys()].filter((a) => a.startsWith(onek) && (!sonra || a > sonra)).sort().slice(0, sinir);
+    return new Map(l.map((a) => [a, depo.veri.get(a) as T]));
+  };
+  const say = (anahtar: string, simdi: number) => testKovaSay(depo, liste, { anahtar, pencereMs: 60_000, sinir: 2 }, simdi);
+  const izin = async (a: string, t: number) => { const r = await say(a, t); assert.ok(r.ok); return r.deger.izin; };
+  assert.equal(await izin("ip:AAAAAAAAAAAAAAAA", 0), true);
+  assert.equal(await izin("ip:AAAAAAAAAAAAAAAA", 1), true);
+  assert.equal(await izin("ip:AAAAAAAAAAAAAAAA", 2), false);
+  assert.equal(await izin("ip:AAAAAAAAAAAAAAAA", 60_000), true, "pencere yenilenir");
+  assert.deepEqual(await say("ip:203.0.113.1", 0), { ok: false, hata: "gecersiz_istek" }, "ham IP kabul edilmez");
+  // Bir saat sonra yeni anahtar yazımı eskiyi budar.
+  assert.equal(await izin("cihaz:BBBBBBBBBBBBBBBB", 60_000 + 3_600_000), true);
+  assert.equal(depo.veri.has(TEST_KOVA_ONEK + "ip:AAAAAAAAAAAAAAAA"), false);
+});

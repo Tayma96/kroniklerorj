@@ -7,7 +7,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import isleyici, { BolgeDO, DunyaDO, HesapDO, IsletmeDO, MasaDO, SultanlikDO, YerlesimDO, YonetimDO, testKovaSifirla } from "../src/index.ts";
+import isleyici, { BolgeDO, DunyaDO, HesapDO, IsletmeDO, MasaDO, SultanlikDO, YerlesimDO, YonetimDO } from "../src/index.ts";
 import { HATA_DURUMU } from "../src/tipler.ts";
 import { zarSirriAyarla } from "../src/yerlesim/zar-sirri.ts";
 import { sahteAdAlani } from "./yardimci.ts";
@@ -94,7 +94,6 @@ test("istemci doğrulayıcıları gerçek sunucu yanıtlarını kabul eder (uçt
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const ben = (o: any) => { g.__OTURUM = o.belirtec(); };
 
-  testKovaSifirla();
   try {
     const A = await oyuncu("Kerem", "test-0123456789abcdefghijklmnopA");
     const B = await oyuncu("Ayse", "test-0123456789abcdefghijklmnopB");
@@ -120,7 +119,6 @@ test("istemci doğrulayıcıları gerçek sunucu yanıtlarını kabul eder (uçt
     globalThis.fetch = eskiFetch;
     Date.now = eskiNow;
     zarSirriAyarla(undefined, true);
-    testKovaSifirla();
   }
 
   assert.ok(kayit.length > 300, `akış kısa kaldı: ${kayit.length} çağrı`);

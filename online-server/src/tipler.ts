@@ -676,6 +676,8 @@ export type YonetimIleti =
   /** MasaDO/YerlesimDO → YonetimDO: hancı moderasyonundan önce korunan hedef ve hız sınırı kapısı (src/han/y1-kayit.ts). */
   | { islem: "hanciKontrol"; kim: string; hedef: string; zaman: number }
   /** HesapDO → YonetimDO: Debdebe işlem kimliğinin sahiplenilmesi (bütün hesaplarda tek; src/yonetim/y3.ts). */
+  /** Worker → YonetimDO: test girişi hız kovası (güvenlik Y1; anahtar tuzlu özet, src/yonetim/test-kova.ts). */
+  | { islem: "testKova"; anahtar: string; pencereMs: number; sinir: number }
   | { islem: "debdebeKayit"; kayit: { islem: string; magaza: string; urun: string; hesap: string; zaman: number; test?: boolean } };
 
 /** Debdebe gövdeli işlemleri: POST /v1/debdebe/satin-al, /kusan, /armagan, /levha-gorunur. */

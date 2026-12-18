@@ -140,7 +140,7 @@ import { GoogleDogrulayici, GoogleHatasi, istemciKimlikleri } from "./google.ts"
 import { dunyaCagir, hesapCagir, hesapKimligi, jsonYanit, yonetimCagir } from "./ic.ts";
 import { oturumDogrula, oturumOlustur, sabitSurecliEsit } from "./oturum.ts";
 import { oyuncuOturumAnahtari } from "./dunya-surumu.ts";
-import { girisIzleri } from "./kume-izi.ts";
+import { girisIzleri, izOzeti } from "./kume-izi.ts";
 import {
   basarili,
   hata,
@@ -330,30 +330,13 @@ export const TEST_HESAP_IP_SAATLIK = 5;
 export const TEST_GIRIS_CIHAZ_DAKIKALIK = 10;
 /** [PARAMETRE] Yeni test hesabında cihaz kimliğinin rastgele kısmı en az bu uzunluk (base64url; 22 ≈ 128 bit). */
 export const TEST_CIHAZ_EN_AZ = 22;
-/** [PARAMETRE] Hız kovası haritasının en çok kaydı (aşınca eski pencereler budanır). */
-const TEST_KOVA_EN_COK = 5000;
-
-/** Worker içi (isolate başına) basit sabit pencere kovası: anahtar → [pencere başı, sayı]. */
-const testKovasi = new Map<string, [number, number]>();
-
-/** Kovayı bir artırır; sınır aşıldıysa false (artırmaz). */
-export function testKovaAl(anahtar: string, pencereMs: number, sinir: number, simdi: number): boolean {
-  if (testKovasi.size > TEST_KOVA_EN_COK) {
-    for (const [a, [bas]] of testKovasi) if (simdi - bas >= 3_600_000) testKovasi.delete(a);
-  }
-  const k = testKovasi.get(anahtar);
-  if (!k || simdi - k[0] >= pencereMs) {
-    testKovasi.set(anahtar, [simdi, 1]);
-    return true;
-  }
-  if (k[1] >= sinir) return false;
-  k[1]++;
-  return true;
-}
-
-/** Testler için kovayı sıfırlar. */
-export function testKovaSifirla(): void {
-  testKovasi.clear();
+/**
+ * Güvenlik Y1: test girişi hız kovası tek örnekli YonetimDO'da kalıcıdır (isolate belleği her isolate'te ayrı sayardı).
+ * Anahtar tuzlu özettir (ham IP/cihaz kimliği DO'ya gitmez). DO'ya ulaşılamazsa hata fırlar (500); giriş açılmaz.
+ */
+async function testKovaAl(env: Env, anahtar: string, pencereMs: number, sinir: number): Promise<boolean> {
+  const r = await yonetimCagir<{ izin: boolean }>(env, { islem: "testKova", anahtar, pencereMs, sinir });
+  return r.ok && r.deger.izin === true;
 }
 
 export async function testGiris(istek: Request, env: Env): Promise<Response> {
@@ -377,8 +360,7 @@ export async function testGiris(istek: Request, env: Env): Promise<Response> {
   // Cihaz kimliği yerel depoda üretilir; "test:" ad alanı Google sub'larıyla çakışmaz.
   const sub = `test:${cihazId}`;
   const hesapId = hesapKimligi(env, sub);
-  const simdi = Date.now();
-  if (!testKovaAl(`cihaz:${cihazId}`, 60_000, TEST_GIRIS_CIHAZ_DAKIKALIK, simdi)) return hataYaniti("hiz_siniri");
+  if (!await testKovaAl(env, `cihaz:${await izOzeti(anahtar, "cihaz", cihazId)}`, 60_000, TEST_GIRIS_CIHAZ_DAKIKALIK)) return hataYaniti("hiz_siniri");
   type GirisYaniti = { profilVar: boolean; uzaklastirma?: { bitis: number | null }; oturumSurumu?: number };
   // Önce var olan hesap (eski kısa kimlikli hesaplar da girer); yoksa yeni hesap şartları ve IP kovası.
   // B3: hesap kümesi izi (IP'nin tuzlu özeti; ham değer saklanmaz). Test cihaz kimliği hesabın kendisidir (sub),
@@ -388,7 +370,7 @@ export async function testGiris(istek: Request, env: Env): Promise<Response> {
   if (!kayit.ok && kayit.hata === "hesap_yok") {
     if (cihazId.length - "test-".length < TEST_CIHAZ_EN_AZ) return hataYaniti("gecersiz_istek");
     const ip = istek.headers.get("cf-connecting-ip") ?? "bilinmiyor";
-    if (!testKovaAl(`ip:${ip}`, 3_600_000, TEST_HESAP_IP_SAATLIK, simdi)) return hataYaniti("hiz_siniri");
+    if (!await testKovaAl(env, `ip:${await izOzeti(anahtar, "ip", ip)}`, 3_600_000, TEST_HESAP_IP_SAATLIK)) return hataYaniti("hiz_siniri");
     kayit = await hesapCagir<GirisYaniti>(env, hesapId, { islem: "giris", hesapId, sub, iz });
   }
   if (!kayit.ok) return basarisizYanit(kayit);

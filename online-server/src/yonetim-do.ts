@@ -16,6 +16,7 @@ import { etkinlikCalisma } from "./etkinlik/yonetim.ts";
 import { dunyaSurumu } from "./dunya-surumu.ts";
 import { kimliksizlestir, silmeIpIzni } from "./yonetim/hesap-silme.ts";
 import { islerSurdur, SILME_TARAMA_ONEK } from "./hesap/silme-tarama.ts";
+import { testKovaSay } from "./yonetim/test-kova.ts";
 
 /** [PARAMETRE] Yönetici (e-posta) başına dakikadaki istek sınırı. */
 export const YONETIM_HIZ_SINIRI = 60;
@@ -120,6 +121,11 @@ export class YonetimDO {
       return jsonYanit(basarili(degerler));
     }
     if (ileti.islem === "masaAtma") return jsonYanit(await masaAtmaKaydet(this.#depo, ileti));
+    if (ileti.islem === "testKova") {
+      const s = this.#depolama;
+      const liste = s.list ? <T,>(onek: string, sinir: number, sonra?: string) => s.list!<T>({ prefix: onek, limit: sinir, ...(sonra ? { startAfter: sonra } : {}) }) : undefined;
+      return jsonYanit(await testKovaSay(this.#depo, liste, ileti, simdi));
+    }
     if (ileti.islem === "hanciKontrol") return jsonYanit(await hanciKontrol(this.#depo, ileti.kim, ileti.hedef, simdi));
     if (ileti.islem === "giris" || ileti.islem === "yonet") {
       if (!hizTablosuSay(this.#hiz, ileti.yonetici.eposta, simdi)) return jsonYanit(hata("hiz_siniri"));
