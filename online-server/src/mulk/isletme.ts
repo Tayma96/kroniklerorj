@@ -6,7 +6,7 @@
 import type { Kademe, MeslekId } from "../icerik/meslekler.ts";
 import { basarili, hata, type Sonuc } from "../tipler.ts";
 import { adDuzenle, trKucuk } from "../ad.ts";
-import { adDogrula } from "../ad.ts";
+import { adDogrula, yasakMi } from "../ad.ts";
 import { trGunu } from "../yonetim/sikayet.ts";
 import { yerlesimBul } from "../dunya-veri.ts";
 import {
@@ -419,6 +419,8 @@ export function isletmeAdiCoz(ham: unknown): Sonuc<string> {
     const r = adDogrula(sozcuk.length >= 2 ? sozcuk : sozcuk + sozcuk);
     if (!r.ok) return hata(r.hata);
   }
+  // Güvenlik D3: bütün ad da süzgeçten geçer (sözcüklere bölünüp kaçırılan bitişik yazım: "Si Kik").
+  if (yasakMi(ad)) return hata("ad_yasak");
   const k = trKucuk(ad);
   if (k.includes("resmi") || k.includes("beylik") || k.includes("divan")) return hata("ad_yasak");
   return basarili(ad);

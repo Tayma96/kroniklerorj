@@ -4,11 +4,27 @@
 // ad.ts'deki gibi ç/ğ/ı/ö/ş/ü katlanmaz, çünkü sohbette katlama masum sözcükleri yakar ("sık" → "sik", "göt" ≠ "got").
 // Ek olarak: NFKC, harf tekrarlarının daraltılması ("fuuuck"), rakam-harf kaçamağı ("s1k"), Arapça hareke/tatvil
 // ve elif/ye biçimleri, Rusça ё→е. Liste kısa ve geneldir; bağlam çözümlemesi yoktur.
+//
+// Güvenlik D2 (yayın öncesi tarama): (1) tek harfleri boşluk/nokta/tire ile bölme ("f u c k", "s.i.k") — en az üç tek
+// harflik dizi birleştirilip denetlenir, yalnız birleşik biçim yasaksa dizi maskelenir; (2) sözcük içinde Latin ile
+// Kiril/Yunan harf karışımı ("fuсk", "cука") — yalnız KARIŞIK yazılı sözcükte benzer harfler iki yöne katlanır (saf
+// Rusça/Yunanca sözcüğe dokunulmaz); (3) "@"→a, "$"→s (yalnız harf de içeren sözcükte). Masum metin aynen kalır.
 
-import { trKucuk } from "../ad.ts";
+import { trKucuk } from "../metin.ts";
 
 /** Maskelenen sözcüğün yerine konan metin. */
 export const MASKE = "•••";
+
+/** Simge-harf kaçamakları (yalnız içinde harf de olan sözcükte uygulanır). */
+const SIMGE: Readonly<Record<string, string>> = { "@": "a", $: "s" };
+
+/** Kiril/Yunan → Latin benzer harfler (küçük harf; büyükler önce küçültülür). */
+const LATINE: Readonly<Record<string, string>> = {
+  а: "a", в: "b", е: "e", к: "k", м: "m", н: "h", о: "o", р: "p", с: "c", т: "t", у: "y", х: "x", і: "i", ј: "j", ѕ: "s", ԁ: "d",
+  α: "a", β: "b", ε: "e", ι: "i", κ: "k", ν: "v", ο: "o", ρ: "p", τ: "t", υ: "u", χ: "x", ϲ: "c",
+};
+/** Latin → Kiril benzer harfler (Rusça küfre karışmış Latin harf). */
+const KIRILE: Readonly<Record<string, string>> = { a: "а", b: "в", c: "с", e: "е", h: "н", k: "к", m: "м", o: "о", p: "р", t: "т", x: "х", y: "у" };
 
 /** Rakam-harf kaçamakları (yalnız içinde harf de olan sözcükte uygulanır). */
 const RAKAM: Readonly<Record<string, string>> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t" };
@@ -22,7 +38,20 @@ export function sozcukNormal(ham: string): string {
     .replace(/ة/g, "ه")
     .replace(/ё/g, "е");
   if (/\p{L}/u.test(s) && /\d/.test(s)) s = s.replace(/\d/g, (d) => RAKAM[d] ?? d);
+  if (/\p{L}/u.test(s) && /[@$]/.test(s)) s = s.replace(/[@$]/g, (d) => SIMGE[d] ?? d);
   return s.replace(/(.)\1{2,}/gu, "$1");
+}
+
+const LATIN = /[a-z]/;
+const KIRIL_YUNAN = /[\u0370-\u03ff\u0400-\u052f]/u;
+
+/** D2: karışık yazılı (Latin + Kiril/Yunan) sözcüğün iki yöne katlanmış biçimleri; karışık değilse boş. */
+function homoglifBicimleri(n: string): string[] {
+  if (!LATIN.test(n) || !KIRIL_YUNAN.test(n)) return [];
+  const latin = [...n].map((h) => LATINE[h] ?? h).join("");
+  const kiril = [...n].map((h) => KIRILE[h] ?? h).join("");
+  // Kiril "у" Latin y'ye benzer, ama u yerine de kullanılır ("fуck").
+  return [latin, latin.replace(/y/g, "u"), kiril];
 }
 
 /** Tam sözcük eşleşmesi (sözcüğün kendisi). */
@@ -66,15 +95,45 @@ const KOKLER: readonly string[] = [
 const YASAK = new Set(SOZCUKLER.map(sozcukNormal));
 const YASAK_KOK = KOKLER.map(sozcukNormal);
 
-/** Sözcük (harf, birleşik işaret ve rakam dizisi); sınırlar boşluk ve noktalamadır. */
-const SOZCUK = /[\p{L}\p{M}\p{N}]+/gu;
+/** Sözcük (harf, birleşik işaret, rakam ve @/$ kaçamağı dizisi); sınırlar boşluk ve noktalamadır. */
+const SOZCUK = /[\p{L}\p{M}\p{N}@$]+/gu;
+
+/**
+ * D2: ayrık tek harf dizisi (en az AYRIK_EN_AZ harf, aralarında boşluk/nokta/tire vb.; harfin iki yanında başka harf
+ * yok). "a b c" gibi masum dizi birleşik biçimi yasak olmadığından dokunulmaz.
+ */
+const AYRIK = /(?<![\p{L}\p{M}\p{N}@$])[\p{L}@$](?:[\s.\-_*·,|/\\]+[\p{L}@$]){2,}(?![\p{L}\p{M}\p{N}@$])/gu;
+
+function normalYasakMi(n: string): boolean {
+  return YASAK.has(n) || YASAK_KOK.some((k) => n.startsWith(k));
+}
 
 export function yasakSozcukMu(sozcuk: string): boolean {
   const n = sozcukNormal(sozcuk);
-  return YASAK.has(n) || YASAK_KOK.some((k) => n.startsWith(k));
+  return normalYasakMi(n) || homoglifBicimleri(n).some(normalYasakMi);
 }
 
 /** Metindeki yasak sözcükleri MASKE ile değiştirir (saf). Yalnız eşleşen sözcükler değişir, geri kalan aynen kalır. */
 export function sohbetMaskele(metin: string): string {
-  return metin.replace(SOZCUK, (s) => (yasakSozcukMu(s) ? MASKE : s));
+  return metin
+    .replace(AYRIK, (dizi) => (yasakSozcukMu(dizi.replace(/[^\p{L}@$]/gu, "")) ? MASKE : dizi))
+    .replace(SOZCUK, (s) => (yasakSozcukMu(s) ? MASKE : s));
+}
+
+/** [PARAMETRE] Ad süzgecinde birleştirilip denetlenen en çok ardışık sözcük ("Si Kik" → "sikik"). */
+export const AD_BIRLESIK_SOZCUK = 3;
+
+/**
+ * Ad süzgeci (oyuncu, işletme, lonca/zaviye, devlet adı): sohbet maskesine takılan bir sözcük, ya da en çok
+ * AD_BIRLESIK_SOZCUK ardışık sözcüğün bitişik yazımı yasaksa uygunsuz.
+ */
+export function metinUygunsuzMu(metin: string): boolean {
+  if (sohbetMaskele(metin) !== metin) return true;
+  const sozcukler = metin.split(/[\s'’.\-_]+/u).filter(Boolean);
+  for (let i = 0; i < sozcukler.length; i++) {
+    for (let j = i + 2; j <= Math.min(sozcukler.length, i + AD_BIRLESIK_SOZCUK); j++) {
+      if (yasakSozcukMu(sozcukler.slice(i, j).join(""))) return true;
+    }
+  }
+  return false;
 }

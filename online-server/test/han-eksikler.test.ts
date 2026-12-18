@@ -201,6 +201,28 @@ test("H3 Scunthorpe: masum sözcükler maskelenmez (sözcük sınırı)", () => 
   }
 });
 
+test("Güvenlik D2: boşluk/nokta ile bölme, Kiril/Yunan homoglif karışımı ve @/$ kaçamağı yakalanır", () => {
+  assert.equal(sohbetMaskele("f u c k you"), `${MASKE} you`);
+  assert.equal(sohbetMaskele("bu s.i.k bir laf"), `bu ${MASKE} bir laf`);
+  assert.equal(sohbetMaskele("s-i-k-t-i-r git"), `${MASKE} git`);
+  assert.equal(sohbetMaskele("b i t c h"), MASKE);
+  assert.equal(sohbetMaskele("fuсk"), MASKE, "Kiril с");
+  assert.equal(sohbetMaskele("fуck"), MASKE, "Kiril у");
+  assert.equal(sohbetMaskele("cука"), MASKE, "Rusça sözcükte Latin c");
+  assert.equal(sohbetMaskele("$hit"), MASKE);
+  assert.equal(sohbetMaskele("@mk"), MASKE);
+  assert.equal(sohbetMaskele("ي ل ع ن"), MASKE, "Arapça ayrık harf");
+});
+
+test("Güvenlik D2 yanlış pozitif yok: kısaltma, ayrık masum harf, saf Kiril/Yunan, e-posta, para", () => {
+  const masum = [
+    "a b c d", "u.s.a", "p.s. selam", "I am ok", "l o l", "e-p-o-s-t-a", "o.k", "о.к", "мама мыла раму", "ок",
+    "καλημέρα", "test@ornek.com", "$5 ver", "@ali gel", "s.a. kardeşim", "a.s. hocam", "T.C. vatandaşı", "M.Ö. 500",
+    "Kasap dükkânında class, assassin, Scunthorpe, sık sık sikke, sıkıntı, amin, got it, pic, shiitake, niggle, sukno, cono",
+  ];
+  for (const m of masum) assert.equal(sohbetMaskele(m), m, m);
+});
+
 test("H3 sohbet ve şart metni maskelenir; yeni hesap (24 sa) iletisi en çok 120 harf", async () => {
   const r = iletiMetniCoz("selam pezevenk");
   assert.deepEqual(r, basarili(`selam ${MASKE}`));

@@ -335,6 +335,10 @@ test("P5 çatışma sonucu bağımsız devlet kurar; P6 yönetim kararları ve g
   bolgeAyi(d, d.ay + 1, SIMDI);
   assert.ok(d.cikan > oncekiHarcama, "bağımsız devlet harac tercihi Moğol payını doğrudan öder");
 
+  // Güvenlik D3: devlet adı küfür süzgecinden geçer (6 dil, bitişik ve homoglif yazım dahil).
+  for (const kotu of ["Orospu Beyliği", "Fuсk Devleti", "S i k Ülkesi", "Сука Ханство"]) {
+    assert.deepEqual(eylem(d, bey, { islem: "devletYonet", tur: "ad", ad: kotu }), { ok: false, hata: "ad_yasak" }, kotu);
+  }
   assert.equal(eylem(d, bey, { islem: "devletYonet", tur: "ad", ad: "Demirhan Beyliği" }).ok, true);
   assert.equal(eylem(d, bey, { islem: "devletYonet", tur: "vergi", deger: 4 }).ok, true);
   assert.equal(d.devlet?.vergiOrani, 4);

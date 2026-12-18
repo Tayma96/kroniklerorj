@@ -1,4 +1,5 @@
 // P6: darbe başarısı sonrası bağımsız devletin sınırlı v1 yönetimi.
+import { metinUygunsuzMu } from "../han/filtre.ts";
 import type { HataKodu } from "../tipler.ts";
 import { BEYLIKLER } from "../dunya-veri.ts";
 import type { BagimsizDevlet, BolgeDurumu, SiyasiKimlik } from "./tipler.ts";
@@ -32,6 +33,8 @@ export function devletYonet(d: BolgeDurumu, kimlik: SiyasiKimlik, govde: Record<
       if (typeof govde.ad !== "string") return "deger_sinir_disi";
       const ad = govde.ad.trim().replace(/\s+/g, " ");
       if (ad.length < 3 || ad.length > 32 || !/^[\p{L}\p{N}][\p{L}\p{N} '\u2019-]*[\p{L}\p{N}]$/u.test(ad)) return "deger_sinir_disi";
+      // Güvenlik D3: bölgeye görünen ad küfür süzgecinden geçer (6 dil, bitişik/homoglif biçimler; han/filtre.ts).
+      if (metinUygunsuzMu(ad)) return "ad_yasak";
       s.ad = ad;
       return null;
     }

@@ -1,6 +1,9 @@
 // Çevrimiçi görünen ad: 2-24 karakter; Türkçe ve Latin harfler, harf grupları arasında tek boşluk ya da kesme.
 // Benzersizlik anahtarı Türkçe kurallarla küçük harftir (İ→i, I→ı), boşluklar tekleştirilir.
 
+import { trKucuk } from "./metin.ts";
+import { metinUygunsuzMu } from "./han/filtre.ts";
+
 export const AD_EN_KISA = 2;
 export const AD_EN_UZUN = 24;
 
@@ -19,10 +22,7 @@ export function adDuzenle(ham: string): string {
     .trim();
 }
 
-/** Türkçe kurallarla küçük harf (yerel ayardan bağımsız). */
-export function trKucuk(metin: string): string {
-  return metin.replace(/İ/g, "i").replace(/I/g, "ı").toLowerCase();
-}
+export { trKucuk };
 
 export function adAnahtari(ad: string): string {
   return trKucuk(adDuzenle(ad));
@@ -61,11 +61,13 @@ function katla(metin: string): string {
   return trKucuk(metin).replace(/[çğıöşüâîû]/g, (h) => KATLAMA[h] ?? h);
 }
 
-function yasakMi(ad: string): boolean {
+/** Ad süzgeci: Türkçe katlamalı kısa liste + sohbet filtresinin 6 dilli listesi (sözcük, bitişik yazım, homoglif). */
+export function yasakMi(ad: string): boolean {
   const k = katla(ad);
   if (k.split(/[ ']/).some((s) => YASAK_SOZCUK.has(s))) return true;
   const bitisik = k.replace(/[ ']/g, "");
-  return YASAK_PARCA.some((p) => bitisik.includes(p));
+  if (YASAK_PARCA.some((p) => bitisik.includes(p))) return true;
+  return metinUygunsuzMu(ad);
 }
 
 export function adDogrula(ham: unknown): AdSonucu {

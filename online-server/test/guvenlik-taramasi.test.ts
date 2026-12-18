@@ -55,3 +55,12 @@ test("Y1: kalıcı test kovası pencere sonunda yenilenir, biçimsiz anahtarı r
   assert.equal(await izin("cihaz:BBBBBBBBBBBBBBBB", 60_000 + 3_600_000), true);
   assert.equal(depo.veri.has(TEST_KOVA_ONEK + "ip:AAAAAAAAAAAAAAAA"), false);
 });
+
+test("D3: işletme ve lonca/zaviye adı (adDogrula) bitişik ve 6 dilli süzgeçten geçer; masum adlar geçer", async () => {
+  const { isletmeAdiCoz } = await import("../src/mulk/isletme.ts");
+  const { adDogrula } = await import("../src/ad.ts");
+  for (const kotu of ["Si Kik Dükkânı", "Pezevenk Hanı", "Fuck Atölyesi"]) assert.deepEqual(isletmeAdiCoz(kotu), { ok: false, hata: "ad_yasak" }, kotu);
+  for (const iyi of ["Demirci Ahmet", "Sıkı Tezgâh", "Kasap Mehmet", "Gökçe Han"]) assert.equal(isletmeAdiCoz(iyi).ok, true, iyi);
+  assert.deepEqual(adDogrula("Si Kik"), { ok: false, hata: "ad_yasak" });
+  for (const iyi of ["Ayşe", "Göktuğ", "Ahi Evran", "Sikke Ustası"]) assert.equal(adDogrula(iyi).ok, true, iyi);
+});
