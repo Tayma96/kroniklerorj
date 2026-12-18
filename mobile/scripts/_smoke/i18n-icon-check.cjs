@@ -53,6 +53,16 @@ for (const k of union) {
   }
 }
 
+// ── B2) Yer tutucu biçimi: applyParams yalnız %N doldurur; {0}/{1} biçimi oyuncuya ham görünür ──
+for (const l of LANGS) for (const [k, v] of Object.entries(DICTS[l])) if (typeof v === "string" && /\{\d+\}/.test(v)) report("PH-BICIM", `${l}:${k} → "{n}" yer tutucusu; %1/%2 kullan`);
+{
+  const sd = path.join(ROOT, "lib/i18n-sayfa");
+  for (const f of fs.readdirSync(sd).filter((x) => x.endsWith(".ts"))) {
+    const txt = fs.readFileSync(path.join(sd, f), "utf8");
+    for (const m of txt.matchAll(/"((?:[^"\\]|\\.)*\{\d+\}(?:[^"\\]|\\.)*)"/g)) report("PH-BICIM", `lib/i18n-sayfa/${f}: "${m[1].slice(0, 50)}" — %1/%2 kullan`);
+  }
+}
+
 // ── C) Kullanılan anahtarlar mevcut mu? ──
 function walk(dir, exts, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
