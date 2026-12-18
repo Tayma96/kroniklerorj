@@ -25,9 +25,9 @@ const copy = (x) => JSON.parse(JSON.stringify(x));
     const imza = copy(pir); imza.player.prof_action_turn = undefined; imza.player.hunger = 60; imza.player.health = 50;
     if (pr.id === "marangoz") imza.player.properties = [{ type: "ev", loc: imza.player.location_name, cond: 40 }];
     const before = JSON.stringify({ money: imza.player.money, hunger: imza.player.hunger, health: imza.player.health, honor: imza.player.honor, fame: imza.player.fame, reputation: imza.player.reputation, inventory: imza.player.inventory, skill_xp: imza.player.skill_xp, properties: imza.player.properties });
-    Math.random = () => 0;
+    Math.random = () => 0; globalThis.__kronikTestZar = () => 0; // imza zarı tohumlu: başarıyı sabitle (tohuma bağlı titreme olmasın)
     let after;
-    try { after = g.professionAction(imza); } finally { Math.random = oldRandom; }
+    try { after = g.professionAction(imza); } finally { Math.random = oldRandom; delete globalThis.__kronikTestZar; }
     assert(after.history.some((e) => e.k === "my.effect"), pr.id + " özgün ustalık etkisi");
     const now = JSON.stringify({ money: after.player.money, hunger: after.player.hunger, health: after.player.health, honor: after.player.honor, fame: after.player.fame, reputation: after.player.reputation, inventory: after.player.inventory, skill_xp: after.player.skill_xp, properties: after.player.properties });
     assert.notEqual(now, before, pr.id + " imza karşılığı"); cases += 5;
