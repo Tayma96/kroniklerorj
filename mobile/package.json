@@ -9,9 +9,11 @@
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-google-signin/google-signin": "17.0.0",
     "@shopify/react-native-skia": "2.6.2",
+    "decode-uri-component": "file:vendor/decode-uri-component",
     "expo": "~56.0.11",
     "expo-audio": "~56.0.12",
     "expo-constants": "~56.0.18",
+    "expo-crypto": "~56.0.4",
     "expo-file-system": "~56.0.11",
     "expo-font": "~56.0.6",
     "expo-haptics": "~56.0.3",
@@ -58,5 +60,8 @@
     "assets:check": "node scripts/check-assets.cjs"
   },
   "private": true,
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "overrides": {
+    "decode-uri-component": "$decode-uri-component"
+  }
 }

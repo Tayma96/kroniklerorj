@@ -1,0 +1,8 @@
+{
+  "name": "decode-uri-component",
+  "version": "0.5.1",
+  "description": "A better decodeURIComponent (CommonJS kopyası; Kronikler güvenlik O6)",
+  "license": "MIT",
+  "main": "index.js",
+  "files": ["index.js", "license"]
+}

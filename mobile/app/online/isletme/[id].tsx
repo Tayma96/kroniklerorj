@@ -110,7 +110,7 @@ function IsletmeEkran() {
   const y = o.yerlesim;
   const sahte = o.oturum?.tur === "gelistirici";
   const prm = useLocalSearchParams<{ id?: string; devir?: string; teklif?: string }>();
-  const id = typeof prm.id === "string" && prm.id ? decodeURIComponent(prm.id) : sahte && y ? `${y.yerlesim.id}.han.1` : "";
+  const id = typeof prm.id === "string" && prm.id ? kimlikCoz(prm.id) : sahte && y ? `${y.yerlesim.id}.han.1` : "";
   const [p, setP] = useState<PanelYaniti | null>(null);
   const [dv, setDv] = useState<DevirOnizleme | null>(null);
   const [yukHata, setYukHata] = useState<EkHata | null>(null);
@@ -428,6 +428,15 @@ function IsletmeEkran() {
         {tezgahCekmeceleri}
       </>}
   </OnlineSayfa>;
+}
+
+/**
+ * Derin bağlantıdan gelen işletme kimliği (güvenlik O6): bozuk yüzde kodlaması (`%E0%A4%A`) decodeURIComponent'i
+ * fırlatır ve ekranı düşürürdü; çözülemeyen ya da aşırı uzun kimlik boş sayılır (ekran "bulunamadı" gösterir).
+ */
+function kimlikCoz(ham: string): string {
+  if (ham.length > 256) return "";
+  try { return decodeURIComponent(ham); } catch { return ""; }
 }
 
 export default function OnlineIsletme() {

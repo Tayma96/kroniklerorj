@@ -160,14 +160,33 @@ export async function meslekOku(hesapId: string): Promise<{ m: unknown; k: unkno
 }
 export const meslekYaz = (hesapId: string, m: unknown, k: unknown, e: unknown) => yaz(MESLEK, JSON.stringify({ h: hesapId, m, k, e }));
 
-/** Test hesabını cihazda sabit tutar; aynı cihaz sonraki girişte aynı test hesabına döner. */
+const TEST_CIHAZ_BICIMI = /^test-[A-Za-z0-9_-]{16,64}$/;
+
+/**
+ * Test hesabını cihazda sabit tutar; aynı cihaz sonraki girişte aynı test hesabına döner. Güvenlik D5: kimlik test
+ * girişinde hesabın tek sırrıdır, bu yüzden güvenli depoda (Keystore/Keychain; Android otomatik yedeğine girmez)
+ * tutulur; eski sürümün AsyncStorage'daki kimliği ilk okumada taşınır.
+ */
 export async function testCihazKimligi(): Promise<string> {
+  const g = (await gizliKullanilir()) ? gizli() : null;
+  if (g) {
+    try {
+      const v = await g.getItemAsync(TEST_CIHAZ);
+      if (v && TEST_CIHAZ_BICIMI.test(v)) return v;
+    } catch { /* okunamadı: eski depoya bakılır */ }
+  }
   const onceki = await oku(TEST_CIHAZ);
-  if (onceki && /^test-[A-Za-z0-9_-]{16,64}$/.test(onceki)) return onceki;
-  // Eski kısa kimlik biçime uyuyorsa yukarıda aynen döner (hesap kaybolmaz); yenisi 24 rastgele bayt (192 bit).
-  const yeni = "test-" + rastgeleKimlik(24);
-  await yaz(TEST_CIHAZ, yeni);
-  return yeni;
+  // Eski kısa kimlik biçime uyuyorsa aynen döner (hesap kaybolmaz); yenisi 24 rastgele bayt (192 bit).
+  const kimlik = onceki && TEST_CIHAZ_BICIMI.test(onceki) ? onceki : "test-" + rastgeleKimlik(24);
+  if (g) {
+    try {
+      await g.setItemAsync(TEST_CIHAZ, kimlik);
+      await sil(TEST_CIHAZ);
+      return kimlik;
+    } catch { /* güvenli depoya yazılamadı: düz depoda kalır */ }
+  }
+  if (kimlik !== onceki) await yaz(TEST_CIHAZ, kimlik);
+  return kimlik;
 }
 
 /**
@@ -183,13 +202,23 @@ export async function kurulumKimligi(): Promise<string> {
   return yeni;
 }
 
-/** n rastgele bayttan base64url (A-Za-z0-9_-) dizgi; varsa crypto.getRandomValues, yoksa Math.random karışımı. */
+type KriptoModul = typeof import("expo-crypto");
+let kriptoModul: KriptoModul | null | undefined;
+/** Rastgele baytlar: çalışma zamanının crypto.getRandomValues'u, yoksa expo-crypto (Hermes); ikisi de yoksa false. */
+function guvenliRastgele(bayt: Uint8Array): boolean {
+  const kripto = (globalThis as { crypto?: { getRandomValues?: (b: Uint8Array) => Uint8Array } }).crypto;
+  if (kripto?.getRandomValues) { try { kripto.getRandomValues(bayt); return true; } catch { /* expo-crypto denenir */ } }
+  if (kriptoModul === undefined) {
+    try { kriptoModul = require("expo-crypto") as KriptoModul; } catch { kriptoModul = null; }
+  }
+  try { kriptoModul?.getRandomValues(bayt); return !!kriptoModul; } catch { return false; }
+}
+
+/** n rastgele bayttan base64url (A-Za-z0-9_-) dizgi; güvenli kaynak yoksa (yalnız eski yerel derleme) Math.random karışımı. */
 function rastgeleKimlik(n: number): string {
   const a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
   const bayt = new Uint8Array(n);
-  const kripto = (globalThis as { crypto?: { getRandomValues?: (b: Uint8Array) => Uint8Array } }).crypto;
-  let doldu = false;
-  if (kripto?.getRandomValues) { try { kripto.getRandomValues(bayt); doldu = true; } catch { doldu = false; } }
+  const doldu = guvenliRastgele(bayt);
   if (!doldu) {
     let t = Date.now() ^ Math.floor((globalThis as { performance?: { now(): number } }).performance?.now?.() ?? 0);
     for (let i = 0; i < n; i++) { t = (Math.imul(t ^ (t >>> 15), 2246822507) + i) | 0; bayt[i] = (Math.floor(Math.random() * 256) ^ t) & 255; }
@@ -206,9 +235,7 @@ function rastgeleKimlik(n: number): string {
 export function istekNoUret(): string {
   const a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
   const bayt = new Uint8Array(20);
-  const kripto = (globalThis as { crypto?: { getRandomValues?: (b: Uint8Array) => Uint8Array } }).crypto;
-  if (kripto?.getRandomValues) kripto.getRandomValues(bayt);
-  else for (let i = 0; i < bayt.length; i++) bayt[i] = Math.floor(Math.random() * 256);
+  if (!guvenliRastgele(bayt)) for (let i = 0; i < bayt.length; i++) bayt[i] = Math.floor(Math.random() * 256);
   let s = Date.now().toString(36) + "-";
   for (const b of bayt) s += a[b % a.length];
   return s;
@@ -245,6 +272,7 @@ export async function hanSecimiYaz(yerlesim: string, no: number): Promise<void> 
 /** Hesap silindikten sonra: çevrimiçi yerel verinin tamamı (oturum, taslak, imleç, önbellek; "kronikler_online_" önekli). */
 export async function yerelTemizle(): Promise<void> {
   await oturumSil();
+  try { await gizli()?.deleteItemAsync(TEST_CIHAZ); } catch {}
   try {
     const anahtarlar = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(ONEK));
     if (anahtarlar.length) await AsyncStorage.multiRemove(anahtarlar);
