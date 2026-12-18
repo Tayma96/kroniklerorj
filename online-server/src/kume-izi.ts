@@ -1,4 +1,5 @@
-// Hesap kümesi izi (ekonomi denetimi B3): girişte görülen IP ve (test girişinde) cihaz kimliği sunucu sırrıyla
+// Hesap kümesi izi (ekonomi denetimi B3, O4): girişte görülen IP ve istemcinin kalıcı rastgele kurulum kimliği
+// (`kurulum`; Google ve test girişinde, kişisel veri değil) sunucu sırrıyla
 // tuzlanmış HMAC özetine çevrilir; ham IP ya da cihaz kimliği hiçbir yerde saklanmaz. HesapDO son KUME_IZ_EN_COK
 // özeti tutar ve yerleşimdeki karaktere/sakine yazdırır (`kumeIzi` iletisi); `ayniKume` (teveccuh.ts) ve siyasetin
 // `kumeAnahtarlari` (makam.ts) ortak özet taşıyan hesapları aynı küme sayar (alt hesap ayrı ocakta olsa da).

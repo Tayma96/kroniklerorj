@@ -325,6 +325,13 @@ async function hesaba(
   return sonucYaniti(await hesapCagir(env, yetki.deger, { ...hazir.deger, oturumSurumu: yetki.surum ?? 0 }));
 }
 
+/** O4: istemcinin kalıcı rastgele kurulum kimliği (kişisel veri değil; uygulama kurulumunda bir kez üretilir). */
+const KURULUM_DESENI = /^[A-Za-z0-9_-]{16,64}$/;
+/** Gövdedeki kurulum kimliği (biçimsizse ya da yoksa yok sayılır; eski istemci girişi bozulmaz). */
+function kurulumKimligi(ham: unknown): string | undefined {
+  return typeof ham === "string" && KURULUM_DESENI.test(ham) ? ham : undefined;
+}
+
 /** [PARAMETRE] Test girişi (17 Kasım denetimi S5): IP başına saatte açılabilecek yeni hesap; cihaz başına dakikada deneme. */
 export const TEST_HESAP_IP_SAATLIK = 5;
 export const TEST_GIRIS_CIHAZ_DAKIKALIK = 10;
@@ -363,9 +370,9 @@ export async function testGiris(istek: Request, env: Env): Promise<Response> {
   if (!await testKovaAl(env, `cihaz:${await izOzeti(anahtar, "cihaz", cihazId)}`, 60_000, TEST_GIRIS_CIHAZ_DAKIKALIK)) return hataYaniti("hiz_siniri");
   type GirisYaniti = { profilVar: boolean; uzaklastirma?: { bitis: number | null }; oturumSurumu?: number };
   // Önce var olan hesap (eski kısa kimlikli hesaplar da girer); yoksa yeni hesap şartları ve IP kovası.
-  // B3: hesap kümesi izi (IP'nin tuzlu özeti; ham değer saklanmaz). Test cihaz kimliği hesabın kendisidir (sub),
-  // küme işareti taşımaz.
-  const iz = await girisIzleri(anahtar, istek.headers.get("cf-connecting-ip"));
+  // B3: hesap kümesi izi (IP'nin ve kurulum kimliğinin tuzlu özeti; ham değer saklanmaz). Test cihaz kimliği hesabın
+  // kendisidir (sub), küme işareti taşımaz; ayrı kurulum kimliği (O4) aynı cihazdaki hesapları kümeler.
+  const iz = await girisIzleri(anahtar, istek.headers.get("cf-connecting-ip"), kurulumKimligi(govde.deger.kurulum));
   let kayit = await hesapCagir<GirisYaniti>(env, hesapId, { islem: "giris", hesapId, sub, yeniYasak: true, iz });
   if (!kayit.ok && kayit.hata === "hesap_yok") {
     if (cihazId.length - "test-".length < TEST_CIHAZ_EN_AZ) return hataYaniti("gecersiz_istek");
@@ -404,8 +411,8 @@ async function giris(istek: Request, env: Env): Promise<Response> {
     islem: "giris",
     hesapId,
     sub: kimlik.sub,
-    // B3: hesap kümesi izi (IP'nin tuzlu özeti; ham IP saklanmaz).
-    iz: await girisIzleri(anahtar, istek.headers.get("cf-connecting-ip")),
+    // B3 + O4: hesap kümesi izi (IP'nin ve kurulum kimliğinin tuzlu özeti; ham değer saklanmaz).
+    iz: await girisIzleri(anahtar, istek.headers.get("cf-connecting-ip"), kurulumKimligi(govde.deger.kurulum)),
   });
   if (!kayit.ok) return basarisizYanit(kayit);
   const oturum = await oturumOlustur(hesapId, anahtar, Date.now(), undefined, kayit.deger.oturumSurumu ?? 0);

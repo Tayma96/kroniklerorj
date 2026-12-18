@@ -20,6 +20,7 @@ Hesap gerekmez. Kayıtlar ve ayarlar cihazınızın uygulama deposundadır; uygu
 - **Şikâyet ve engel:** Şikâyetleriniz ve engellediğiniz oyuncular denetim ve güvenlik için saklanır.
 - **Han moderasyonu:** Masa başının ve hancının masadan çıkarma, kilit, ses kesme ve pano ilanı kaldırma işlemleri (kim, kime, hangi masa, ne zaman; sohbet metni yok) yönetim kaydında tutulur.
 - **IP adresi:** Kötüye kullanımı ve hız sınırını uygulamak için anlık işlenir; ham IP saklanmaz. Aynı kişinin birden çok hesapla ekonomiyi bozmasını önlemek için IP'nin sunucu sırrıyla tuzlanmış, geri çevrilemez kısa özeti (son 3 adet) tutulur.
+- **Kurulum kimliği:** Uygulama ilk çevrimiçi girişte rastgele bir kurulum kimliği üretir (cihazınızdan, donanımdan ya da reklam kimliğinden türetilmez). Girişte sunucuya gider; yalnız aynı amaçla (birden çok hesapla ekonomiyi bozmayı önlemek) sunucu sırrıyla tuzlanmış, geri çevrilemez kısa özeti IP özetiyle birlikte tutulur, ham hâli saklanmaz. Hesabınızı silince uygulamadaki kopyası da silinir.
 - **Ses:** Sesli sohbet Cloudflare Realtime üzerinden canlı aktarılır, **kaydedilmez**. Mikrofon izni yalnız sesli sohbeti açtığınızda istenir; uygulama arka plana geçince mikrofon kapanır.
 - **Oturum:** Giriş belirteci 30 gün geçerlidir ve cihazınızın güvenli deposunda tutulur. Yinelenen istekleri tanımak için istek numaraları 24 saat saklanır.
 - **Bildirim:** Hatırlatmalar yalnız cihazınızda kurulur; bildirim sunucusu yoktur.
@@ -76,6 +77,7 @@ No account is needed. Saves and settings live in your device's app storage and a
 - **Reports and blocks:** your reports and the players you block are kept for moderation and safety.
 - **Inn moderation:** removals, table locks, voice mutes and notice removals by table hosts and innkeepers (who, to whom, which table, when; no chat text) are kept in the moderation log.
 - **IP address:** processed momentarily for abuse prevention and rate limits; the raw IP is not stored. To stop one person from running several accounts to break the economy, a short, irreversible digest of the IP salted with a server secret (last 3) is kept.
+- **Installation ID:** on the first online sign-in the app creates a random installation ID (not derived from your device, hardware or advertising ID). It is sent when you sign in; for the same purpose only (stopping one person from using several accounts to break the economy) a short, irreversible digest salted with a server secret is kept alongside the IP digest, and the raw value is not stored. Deleting your account also deletes the copy in the app.
 - **Voice:** voice chat is relayed live through Cloudflare Realtime and is **never recorded**. Microphone permission is requested only when you turn voice on; the microphone turns off when the app goes to the background.
 - **Session:** your sign-in token is valid for 30 days and kept in your device's secure storage. Request numbers are kept for 24 hours to recognise repeated requests.
 - **Notifications:** reminders are scheduled on your device only; there is no push server.

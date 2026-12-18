@@ -27,7 +27,7 @@ import { kaliteYuzdesi } from "./kanca-kalite.ts";
 import { acikNpcTeklifi, npcBorcTahsil, npcKabul } from "./npc-teklif.ts";
 import { kisiAdi, kisiCoz, npcAdi, npcKimlik, oyuncuRef } from "./ortak.ts";
 import { haneTaniklari, soylentiEkle } from "./soylenti.ts";
-import { kumeIziOrtak, sakinTeveccuhYaz, teveccuhEkle } from "./teveccuh.ts";
+import { ayniKume, kumeIziOrtak, sakinTeveccuhYaz, teveccuhEkle } from "./teveccuh.ts";
 import { OYUNCU_TEKLIF_TURLERI, teklifCoz, teklifKimlik, toplumAl, type OyuncuTeklifTuru, type Sartlar, type Teklif } from "./toplum.ts";
 import type { Karakter, Kasaba, OlayTaslagi } from "./tipler.ts";
 
@@ -160,7 +160,11 @@ function donguVar(k: Kasaba, gon: Karakter, alici: Karakter, ay: number): boolea
   return (k.tp?.tk ?? []).some((t) => t.t === "hediye" && t.d === "acik" && t.g === alici.o && t.a === gon.o);
 }
 
-const ocakCarpani = (a: Karakter, b: Karakter) => (a.e !== 0 && a.e === b.e ? AYNI_OCAK_CARPANI : 1);
+/**
+ * Ekonomi denetimi O4: küme çarpanı artık yalnız ocağa değil hesap kümesinin tamamına (aynı hesap, aynı ocak ya da
+ * ortak cihaz/IP izi; `ayniKume`) bakar. Kümedeki armağan tavana iki kat sayılır ve cömertlik namı getirmez.
+ */
+const kumeCarpani = (a: Karakter, b: Karakter) => (ayniKume(a, b) ? AYNI_OCAK_CARPANI : 1);
 
 /** Gelen POST /v1/teklif gövdesinden şartları çözer (türe özgü sınırlar). */
 function sartlarCoz(tur: OyuncuTeklifTuru, g: Record<string, unknown>, gon: Karakter, alici: Karakter): Sonuc<Sartlar> {
@@ -238,7 +242,9 @@ export function teklifOlustur(k: Kasaba, gon: Karakter, alici: Karakter, govde: 
   if (engelliMi(k.tp, gon.o, alici.o)) return hata("engelli");
   if (karakterYasi(gon, ay) < TEKLIF_YASI || karakterYasi(alici, ay) < TEKLIF_YASI) return hata("yas_kapisi");
   if (t_ === "gorucu" && (karakterYasi(gon, ay) < GORUCU_YASI || karakterYasi(alici, ay) < GORUCU_YASI)) return hata("yas_kapisi");
-  if (t_ === "is" && (gon.h === alici.h || (gon.e !== 0 && gon.e === alici.e))) return hata("ayni_kume");
+  // İş sözleşmesi ve borç (O4): aynı küme (hesap, ocak ya da ortak cihaz/IP izi) arasında yok; alt hesaptan ana
+  // hesaba tavansız akçe aktarımı olmasın. Aile içi destek armağanla (küme çarpanlı tavan) yapılır.
+  if ((t_ === "is" || t_ === "borc") && ayniKume(gon, alici)) return hata("ayni_kume");
   // Görücü: aynı hesap ya da ortak cihaz/IP izi (alt hesap) arasında evlilik yok; eş payıyla servet aklanmasın (vasiyet).
   if (t_ === "gorucu" && (gon.h === alici.h || kumeIziOrtak(gon.kk, alici.kk))) return hata("ayni_kume");
   const acik = (k.tp?.tk ?? []).filter((t) => t.d === "acik");
@@ -290,7 +296,7 @@ export function teklifOlustur(k: Kasaba, gon: Karakter, alici: Karakter, govde: 
     }
   } else if (t_ === "hediye") {
     if (donguVar(k, gon, alici, ay)) return hata("hediye_dongu");
-    const deger = hediyeDegeri(s) * ocakCarpani(gon, alici);
+    const deger = hediyeDegeri(s) * kumeCarpani(gon, alici);
     if (aylik(gon.hv, ay) + deger > HEDIYE_VERME_AYLIK) return hata("tavan_doldu");
     if (gon.pa < (s.tu ?? 0)) return hata("para_yok");
     if (s.ml && (gon.ev?.[s.ml] ?? 0) < s.mn!) return hata("mal_yok");
@@ -379,6 +385,8 @@ function kabulUygula(k: Kasaba, t: Teklif, ay: number): Sonuc<OlayTaslagi[]> {
       break;
     }
     case "borc": {
+      // Teklif açıldıktan sonra küme oluşmuş olabilir (yeni giriş izi): kabulde yeniden bakılır.
+      if (ayniKume(gon, alici)) return hata("ayni_kume");
       const { borclu, alacakli } = borcTaraflari(t);
       const tu = t.s.tu!;
       const kl = Math.round((tu * (100 + (t.s.fz ?? 0))) / 100);
@@ -402,7 +410,7 @@ function kabulUygula(k: Kasaba, t: Teklif, ay: number): Sonuc<OlayTaslagi[]> {
       break;
     }
     case "hediye": {
-      const carpan = ocakCarpani(gon, alici);
+      const carpan = kumeCarpani(gon, alici);
       const deger = hediyeDegeri(t.s) * carpan;
       if (aylik(alici.ha, ay) + deger > HEDIYE_ALMA_AYLIK) return hata("tavan_doldu");
       alici.ha = [ay, aylik(alici.ha, ay) + deger];
@@ -651,10 +659,20 @@ export function ortakPayi(k: Kasaba, kazanan: Karakter, tutar: number, ay: numbe
     const diger = k.kar.get(t.g === kazanan.o ? t.a : t.g);
     if (!diger) continue;
     if (!t.pa || t.pa[0] !== ay) t.pa = [ay, 0];
-    const pay = Math.min(Math.floor((tutar * (t.s.py ?? 0)) / 100), ORTAK_AYLIK_EN_COK - t.pa[1], kazanan.pa);
+    // O4: aynı kümedeki ortaklar arasında pay, armağan tavanlarının kalanıyla da sınırlı ve onlara yazılır (ortaklık
+    // alt hesaptan tavan dışı aktarım kanalı olmasın; aile ortaklığı sürer ama armağanla aynı tavanı paylaşır).
+    const kume = ayniKume(kazanan, diger);
+    const kumeKalan = kume
+      ? Math.max(0, Math.min(HEDIYE_VERME_AYLIK - aylik(kazanan.hv, ay), HEDIYE_ALMA_AYLIK - aylik(diger.ha, ay)))
+      : Infinity;
+    const pay = Math.min(Math.floor((tutar * (t.s.py ?? 0)) / 100), ORTAK_AYLIK_EN_COK - t.pa[1], kazanan.pa, kumeKalan);
     if (pay <= 0) continue;
     kazanan.pa -= pay;
     diger.pa += pay;
+    if (kume) {
+      kazanan.hv = [ay, aylik(kazanan.hv, ay) + pay];
+      diger.ha = [ay, aylik(diger.ha, ay) + pay];
+    }
     t.pa[1] += pay;
     sonuc.push({ ortak: diger.o, akce: pay });
   }

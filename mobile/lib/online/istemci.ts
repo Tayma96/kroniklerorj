@@ -19,8 +19,9 @@ import { beceriUclari, type BeceriIstemci } from "./beceri-agaci/beceri-veri";
 
 /** Sunucu ve sahte (geliştirici) istemcinin ortak yüzü. */
 export interface OnlineIstemci {
-  giris(idToken: string): Promise<Sonuc<GirisYaniti>>;
-  testGiris(kod: string, cihazId: string): Promise<Sonuc<GirisYaniti>>;
+  /** `kurulum`: kalıcı rastgele kurulum kimliği (O4 hesap kümesi izi; kişisel veri değil). */
+  giris(idToken: string, kurulum?: string): Promise<Sonuc<GirisYaniti>>;
+  testGiris(kod: string, cihazId: string, kurulum?: string): Promise<Sonuc<GirisYaniti>>;
   dunya(): Promise<Sonuc<DunyaOzeti>>;
   profil(): Promise<Sonuc<Profil>>;
   profilOlustur(istek: ProfilIstegi): Promise<Sonuc<Profil>>;
@@ -137,8 +138,8 @@ export function httpIstemci(ayar: HttpAyari): OnlineIstemci {
   }
 
   return {
-    giris: (idToken) => cagir({ yontem: "POST", yol: "/v1/giris", govde: { idToken }, yetki: false, tekrar: false }, girisYanitiMi),
-    testGiris: (kod, cihazId) => cagir({ yontem: "POST", yol: "/v1/test-giris", govde: { kod, cihazId }, yetki: false, tekrar: true }, girisYanitiMi),
+    giris: (idToken, kurulum) => cagir({ yontem: "POST", yol: "/v1/giris", govde: { idToken, ...(kurulum ? { kurulum } : {}) }, yetki: false, tekrar: false }, girisYanitiMi),
+    testGiris: (kod, cihazId, kurulum) => cagir({ yontem: "POST", yol: "/v1/test-giris", govde: { kod, cihazId, ...(kurulum ? { kurulum } : {}) }, yetki: false, tekrar: true }, girisYanitiMi),
     dunya: () => cagir({ yontem: "GET", yol: "/v1/dunya", yetki: false, tekrar: true }, dunyaMi),
     profil: () => cagir({ yontem: "GET", yol: "/v1/profil", yetki: true, tekrar: true }, profilMi),
     // Aynı gövde (aynı istekNo) ile yeniden denenir.

@@ -10,7 +10,7 @@ import { ONLINE_SUNUCU_URL, ONLINE_TEST_GIRIS, sunucuAdresi } from "./ayar";
 import { adDuzenle } from "./ad";
 import { googleCikis } from "./google";
 import { duyuruKapatilanSifirla } from "./duyuru-kume";
-import { imlecOku, imlecYaz, istekNoUret, meslekOku, meslekYaz, oturumOku, oturumSil, oturumYaz, taslakOku, taslakSil, taslakYaz, testCihazKimligi, yerelTemizle, type Taslak } from "./depo";
+import { imlecOku, imlecYaz, istekNoUret, meslekOku, meslekYaz, oturumOku, oturumSil, oturumYaz, taslakOku, taslakSil, taslakYaz, testCihazKimligi, kurulumKimligi, yerelTemizle, type Taslak } from "./depo";
 import { useI18n } from "../i18n";
 import { router } from "expo-router";
 import { istekTekrarMi, oturumHatasiMi } from "./hata";
@@ -467,7 +467,7 @@ export function OnlineDurumSaglayici({ children, tohum }: { children: ReactNode;
       calistir("giris", async () => {
         if (!ONLINE_TEST_GIRIS) return basarisiz("gecersiz_istek");
         const cihazId = await testCihazKimligi();
-        const g = await http.testGiris(kod.trim(), cihazId);
+        const g = await http.testGiris(kod.trim(), cihazId, await kurulumKimligi().catch(() => undefined));
         if (!g.ok) return g;
         belirtec.current = g.deger.oturum;
         await oturumYaz(g.deger.oturum);
@@ -481,7 +481,7 @@ export function OnlineDurumSaglayici({ children, tohum }: { children: ReactNode;
       }, true),
     googleGiris: (idToken) =>
       calistir("giris", async () => {
-        const g = await http.giris(idToken);
+        const g = await http.giris(idToken, await kurulumKimligi().catch(() => undefined));
         if (!g.ok) return g;
         belirtec.current = g.deger.oturum;
         await oturumYaz(g.deger.oturum);

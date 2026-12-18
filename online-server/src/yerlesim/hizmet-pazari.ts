@@ -10,7 +10,7 @@ import { hizmetEkle } from "./meslek.ts";
 import { ayniKume } from "./teveccuh.ts";
 import { takatHarca } from "./karakter.ts";
 import { hizmetTarifiBul, type HizmetTarifi } from "./hizmet-tarif.ts";
-import { ekonomiAl, type EkonomiKaydi, type HizmetIlan, type HizmetStogu, type HizmetNpcTalebi } from "./pazar-tahta.ts";
+import { adilPompaDenetle, ekonomiAl, pompaYaz, type EkonomiKaydi, type HizmetIlan, type HizmetStogu, type HizmetNpcTalebi } from "./pazar-tahta.ts";
 import { hanedanKasabasi, olduMu } from "./hanedan.ts";
 import { npcKimlik, npcRef, oyuncuRef } from "./ortak.ts";
 import type { Karakter, Kasaba, Npc, OlayTaslagi } from "./tipler.ts";
@@ -428,9 +428,15 @@ export function hizmetIlanIsle(
   }
   const tutar = ilan.f * adet;
   if (alici.pa < tutar) return hata("para_yok");
+  // Ekonomi denetimi O4: aynı kümede (hesap, ocak ya da ortak cihaz/IP izi) hizmet fiyatı tarif tabanına kilitlidir;
+  // tabandan sapma (iki yöne de) armağan tavanlarına çarpanlı sayılır, aşarsa satış reddedilir (pazar malıyla aynı kural).
+  // Küme dışında bant ilan açılışında (0,5–3× taban) zaten uygulanır; burada yalnız küme içi sapma sayılır.
+  const pompa = ayniKume(alici, satici) ? adilPompaDenetle(satici, alici, tarif.fiyatTaban * adet, tutar, ay) : null;
+  if (pompa && !pompa.ok) return pompa;
 
   alici.pa -= tutar;
   satici.pa += tutar;
+  if (pompa) pompaYaz(satici, alici, pompa.deger, ay);
   const etki = halDegistir(alici, ay, fark, `hizmet.${tarif.id}`);
   let onarimSonucu: Record<string, number> | null = null;
   let islemeSonucu: Record<string, number> | null = null;

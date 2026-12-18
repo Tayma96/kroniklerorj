@@ -15,6 +15,7 @@ const SINEMATIK = ONEK + "sinematik";
 const IMLEC = ONEK + "imlec";
 const MESLEK = ONEK + "meslek";
 const TEST_CIHAZ = ONEK + "testCihaz";
+const KURULUM = ONEK + "kurulum";
 const HATIRLATMA = ONEK + "hatirlatma";
 const HAN_SECIMI = ONEK + "hanSecimi";
 
@@ -166,6 +167,19 @@ export async function testCihazKimligi(): Promise<string> {
   // Eski kısa kimlik biçime uyuyorsa yukarıda aynen döner (hesap kaybolmaz); yenisi 24 rastgele bayt (192 bit).
   const yeni = "test-" + rastgeleKimlik(24);
   await yaz(TEST_CIHAZ, yeni);
+  return yeni;
+}
+
+/**
+ * Kalıcı rastgele kurulum kimliği (ekonomi denetimi O4): girişte sunucuya gider, sunucu tuzlu özetini hesap kümesi
+ * izine katar (aynı cihazdaki alt hesaplar aynı küme sayılır). Kişisel veri değildir: cihazdan, hesaptan ya da
+ * donanımdan türetilmez, yalnız bu kurulumda bir kez üretilir; hesap silinince yerel veriyle birlikte silinir.
+ */
+export async function kurulumKimligi(): Promise<string> {
+  const onceki = await oku(KURULUM);
+  if (onceki && /^[A-Za-z0-9_-]{16,64}$/.test(onceki)) return onceki;
+  const yeni = rastgeleKimlik(24);
+  await yaz(KURULUM, yeni);
   return yeni;
 }
 

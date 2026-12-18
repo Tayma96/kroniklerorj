@@ -229,8 +229,15 @@ export interface PompaDokumu {
 
 /** Bu işlemin hediye sayılan kısmı ve tavan denetimi (değiştirmez). */
 export function pompaDenetle(satici: Karakter, alici: Karakter, mal: MalId, q: Kalite, adet: number, tutar: number, ay: number, ustCarpan = PAZAR_ADIL_UST): Sonuc<PompaDokumu> {
+  return adilPompaDenetle(satici, alici, adilBirim(mal, q) * adet, tutar, ay, ustCarpan);
+}
+
+/**
+ * Adil değeri verilmiş bir el değiştirmenin hediye payı ve tavan denetimi (pazar malı, hizmet ilanı; değiştirmez).
+ * Aynı kümede (hesap, ocak ya da ortak cihaz/IP izi) bant adil değere kilitlenir; sapma çarpanla tavana sayılır.
+ */
+export function adilPompaDenetle(satici: Karakter, alici: Karakter, adil: number, tutar: number, ay: number, ustCarpan = PAZAR_ADIL_UST): Sonuc<PompaDokumu> {
   const kume = ayniKume(satici, alici);
-  const adil = adilBirim(mal, q) * adet;
   // `ustCarpan`: hediye sayılmayan üst sınır (pazar 3×; dükkân rafı NPC tavanı, tezgah-uclar.ts).
   const bant = kume ? { alt: Math.floor(adil), ust: Math.ceil(adil) } : { alt: Math.floor(adil * PAZAR_ADIL_ALT), ust: Math.ceil(adil * ustCarpan) };
   const carpan = kume ? PAZAR_KUME_CARPANI : 1;
