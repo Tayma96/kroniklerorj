@@ -21,6 +21,8 @@ import { makbuz, sahteDogrulayici } from "./debdebe-yardimci.ts";
 const T0 = Date.UTC(2026, 10, 10, 12);
 const b = (islem: string, urun: UrunId, ek: Record<string, unknown> = {}) => ({ magaza: "google" as const, islemKimligi: islem, urunKimligi: `debdebe_${urun}`, durum: "odendi" as const, zaman: T0, ...ek });
 
+const ortakAnahtar = rsaAnahtari("kid-debdebe");
+
 test("katalog: satılık her ürünün kademesi var, paralı kutu yok, puan kademeden", () => {
   for (const [id, u] of Object.entries(KATALOG)) {
     if ("ayanOzel" in u || "sezonOdulu" in u) assert.equal("kademe" in u, false, id);
@@ -119,7 +121,7 @@ test("süre kısaltma satılmaz: katalogda kısaltma ürünü yok, Debdebe kayna
 });
 
 test("uçlar: satın alma, kuşanma, armağan + teveccüh + rozet, kısaltma stoğu, levha, Y3 iade", async () => {
-  const anahtar = await rsaAnahtari("kid-debdebe");
+  const anahtar = await ortakAnahtar;
   globalThis.fetch = sahteJwks([anahtar]).getir;
   const dogrulayici = sahteDogrulayici();
   const env = { GOOGLE_CLIENT_ID: ISTEMCI, YONETIM_GOOGLE_CLIENT_ID: ISTEMCI, ZAR_YEDEK_IZINLI: "1", OTURUM_ANAHTARI: "o".repeat(48), YONETICI_EPOSTALAR: "berkay@ornek.com" } as Env;
@@ -248,4 +250,31 @@ test("masa plakası yalnız sahip olunan ve kuşanılmış çerçeveyi verir", a
   assert.equal(await plakaCerçevesi(depo, T0), "cerceve_oymali");
   iadeUygula(c, "google:plaka", T0);
   assert.equal(await plakaCerçevesi(depo, T0), undefined);
+});
+
+test("Güvenlik Y2: mağaza doğrulayıcısı yapılandırılmamışken satın alma bayrak ve test makbuzu açık olsa da kesin kapalı", async () => {
+  const anahtar = await ortakAnahtar; // JWKS önbelleği modül düzeyinde: aynı anahtar
+  globalThis.fetch = sahteJwks([anahtar]).getir;
+  // Üretim kurgusu: HesapDO'ya doğrulayıcı verilmez (varsayılan yapilandirilmamisDogrulayici).
+  const env = { GOOGLE_CLIENT_ID: ISTEMCI, ZAR_YEDEK_IZINLI: "1", OTURUM_ANAHTARI: "o".repeat(48), DEBDEBE_ACIK: "1", DEBDEBE_TEST_MAKBUZ: "1" } as Env;
+  env.HESAP = sahteAdAlani((ctx) => new HesapDO(ctx, env));
+  env.DUNYA = sahteAdAlani((ctx) => new DunyaDO(ctx, env));
+  env.YERLESIM = sahteAdAlani((ctx) => new YerlesimDO(ctx, env));
+  env.YONETIM = sahteAdAlani((ctx) => new YonetimDO(ctx, env));
+  const cagir = async (yontem: string, yol: string, s: { govde?: unknown; oturum?: string } = {}) => {
+    const h: Record<string, string> = {};
+    if (s.oturum) h.authorization = `Bearer ${s.oturum}`;
+    const y = await isleyici.fetch(new Request(`https://k.test${yol}`, { method: yontem, headers: h, body: s.govde === undefined ? null : JSON.stringify(s.govde) }), env);
+    return { durum: y.status, govde: (await y.json()) as Record<string, any> };
+  };
+  const t = await jwtImzala(anahtar, googleYuku(Date.now(), { sub: "110000000000000000099", given_name: "Ayşe" }));
+  const oturum = (await cagir("POST", "/v1/giris", { govde: { idToken: t } })).govde.oturum as string;
+  assert.equal((await cagir("POST", "/v1/profil", { oturum, govde: { ad: "Ayşe", cinsiyet: "kadın", yerlesim: "kizilca", istekNo: "profil-000001" } })).durum, 200);
+  for (const [i, mb] of [makbuz("GPA.9001", "cerceve_oymali"), "herhangi-bir-makbuz-metni"].entries()) {
+    const r = await cagir("POST", "/v1/debdebe/satin-al", { oturum, govde: { urun: "cerceve_oymali", magaza: "google", makbuz: mb, istekNo: `satin-y2-00${i}` } });
+    assert.deepEqual([r.durum, r.govde], [503, { hata: "magaza_yapilandirilmamis" }]);
+  }
+  // Aynı istekNo yeniden: başarı önbelleğe girmemiştir, yine kapalı.
+  const tekrar = await cagir("POST", "/v1/debdebe/satin-al", { oturum, govde: { urun: "cerceve_oymali", magaza: "google", makbuz: "x".repeat(20), istekNo: "satin-y2-000" } });
+  assert.equal(tekrar.govde.hata, "magaza_yapilandirilmamis");
 });
