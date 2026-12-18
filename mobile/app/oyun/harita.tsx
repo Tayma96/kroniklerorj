@@ -137,7 +137,7 @@ export default function Harita() {
                   <GameIcon name={KIND_ICON[r.p.kind] || "house"} size={17} color={C.gold} />
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={{ fontFamily: F.display, fontSize: 12.5, color: C.parchment }}>{placeName(r.p.name, lang)} <Text style={{ fontSize: 9, color: C.goldDim }}>{t("kind." + (r.p.kind === "şehir" ? "sehir" : r.p.kind === "kale" ? "kale" : "koy"))}</Text></Text>
+                  <Text style={{ fontFamily: F.display, fontSize: 12.5, color: C.parchment }}>{placeName(r.p.name, lang)} <Text style={{ fontSize: 12, color: C.goldDim }}>{t("kind." + (r.p.kind === "şehir" ? "sehir" : r.p.kind === "kale" ? "kale" : "koy"))}</Text></Text>
                   <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 12, color: C.parchmentMuted, marginTop: 1 }}>{r.ci.governor}</Text>
                 </View>
                 <View style={{ alignItems: "flex-end" }}>

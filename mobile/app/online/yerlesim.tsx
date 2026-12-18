@@ -63,13 +63,13 @@ function YerlesimSatiri({ y, secili, rtl, t, onSec, onerilen = false }: { y: Yer
       <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 13.5, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{tur}{ipuclari.length ? ` · ${ipuclari.join(" · ")}` : ""}</Text>
       {onerilen ? <View style={{ alignSelf: rtl ? "flex-end" : "flex-start", flexDirection: yon(rtl), alignItems: "center", gap: 4, marginTop: 3, paddingHorizontal: 7, paddingVertical: 1, borderRadius: 7, borderWidth: 1, borderColor: C.sage, backgroundColor: "rgba(120,160,110,0.18)" }}>
         <GameIcon name="star" size={11} color={C.sage} />
-        <Text style={{ fontFamily: F.display, fontSize: 10.5, letterSpacing: rtl ? 0 : 0.8, color: C.parchment }}>{t("onl.yer.onerilen")}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 0.8, color: C.parchment }}>{t("onl.yer.onerilen")}</Text>
       </View> : null}
     </View>
     <View style={{ width: 84, gap: 5 }}>
       {dolu ? (
         <View style={{ alignSelf: rtl ? "flex-start" : "flex-end", paddingHorizontal: 7, paddingVertical: 1, borderRadius: 7, backgroundColor: "rgba(200,64,64,0.25)", borderWidth: 1, borderColor: "rgba(200,64,64,0.6)" }}>
-          <Text style={{ fontFamily: F.display, fontSize: 10.5, letterSpacing: rtl ? 0 : 1, color: C.roseDim }}>{t("onl.y.dolu")}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: C.roseDim }}>{t("onl.y.dolu")}</Text>
         </View>
       ) : (
         <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentDim, textAlign: rtl ? "left" : "right" }}>{y.nufus}/{y.evKapasite}</Text>
@@ -157,7 +157,7 @@ function YerlesimEkran() {
           <View key={tur} accessible accessibilityLabel={`${t("onl.tur." + tur)}, ${applyParams(t("onl.y.ev"), [EV[tur]])}`} style={{ flex: 1, alignItems: "center", gap: 2, paddingVertical: 7, paddingHorizontal: 4, borderRadius: 8, borderWidth: 1, borderColor: "rgba(201,162,78,0.3)", backgroundColor: "rgba(14,10,6,0.72)" }}>
             <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 5 }}>
               <GameIcon name={TUR_IKON[tur]} size={14} color={C.gold} />
-              <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 0.5, color: C.parchment }}>{t("onl.tur." + tur)}</Text>
+              <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 0.5, color: C.parchment }}>{t("onl.tur." + tur)}</Text>
             </View>
             <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentMuted }}>{applyParams(t("onl.y.ev"), [EV[tur]])}</Text>
           </View>

@@ -110,7 +110,7 @@ function MenuButton({ icon, label, sub, primary = false, tag, rtl, narrow, onPre
         <GameIcon name={icon} size={22} color={primary ? C.inkOnGold : C.goldBright} />
         {/* Etiket madalyonun altına plaka olarak oturur; dar ekranda başlığı kırpmaz. */}
         {tag && <View style={{ position: "absolute", bottom: -7, minWidth: 40, alignItems: "center", borderWidth: 1, borderColor: C.gold, backgroundColor: C.surface, borderRadius: 3, paddingHorizontal: 4 }}>
-          <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 10, lineHeight: 13, letterSpacing: 1.2, color: C.goldBright }}>{tag}</Text>
+          <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 12, lineHeight: 15, letterSpacing: 0.8, color: C.goldBright }}>{tag}</Text>
         </View>}
       </View>
       <View style={{ flex: 1, minWidth: 0, alignItems: rtl ? "flex-end" : "flex-start" }}>
@@ -243,7 +243,7 @@ export default function MainMenu() {
                   const active = l.code === lang;
                   return <Pressable key={l.code} accessibilityLabel={l.label} accessibilityState={{ selected: active }} onPress={() => { hap("selection"); setLang(l.code); }}
                     style={{ flexGrow: 1, flexBasis: "30%", minHeight: 54, borderRadius: 5, borderWidth: 1, borderColor: active ? C.gold : C.border, backgroundColor: active ? "rgba(221,180,90,0.16)" : "rgba(14,10,6,0.6)", alignItems: "center", justifyContent: "center", paddingVertical: 6, paddingHorizontal: 4 }}>
-                    <Text style={{ fontFamily: F.display, fontSize: 11, lineHeight: 14, letterSpacing: 1.4, color: active ? C.goldBright : C.goldDim }}>{l.code.toUpperCase()}</Text>
+                    <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, letterSpacing: 1.4, color: active ? C.goldBright : C.goldDim }}>{l.code.toUpperCase()}</Text>
                     <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.serif, fontSize: T.body, lineHeight: 19, color: active ? C.goldBright : C.parchment }}>{l.label}</Text>
                   </Pressable>;
                 })}

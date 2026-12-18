@@ -66,8 +66,8 @@ type IletiOgesi = Extract<AkisOgesi, { tur: "ileti" }>;
 const IletiSatiri = memo(function IletiSatiri({ a, benim, rtl, t, lang }: { a: IletiOgesi; benim: boolean; rtl: boolean; t: (k: string) => string; lang: string }) {
   return <View accessible accessibilityLabel={`${a.ad}: ${a.metin}`} style={{ alignSelf: benim ? (rtl ? "flex-start" : "flex-end") : rtl ? "flex-end" : "flex-start", maxWidth: "88%", borderRadius: 10, borderColor: a.balon ? "#F3D27A" : benim ? "rgba(243,210,122,0.6)" : "rgba(201,162,78,0.3)", borderWidth: a.balon ? 1.5 : 1, backgroundColor: a.balon ? "rgba(88,30,40,0.92)" : benim ? "rgba(70,50,22,0.92)" : "rgba(20,14,8,0.88)", paddingHorizontal: 10, paddingVertical: 7, gap: 2 }}>
     <View style={{ flexDirection: yon(rtl), gap: 8, alignItems: "baseline" }}>
-      <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 11.5, color: benim ? C.goldBright : C.gold }}>{benim ? t("onl.han.sen") : a.ad}</Text>
-      <Text style={{ fontFamily: F.serif, fontSize: 11.5, color: C.parchmentMuted }}>{zamanYaz(a.zaman, lang)}</Text>
+      <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, color: benim ? C.goldBright : C.gold }}>{benim ? t("onl.han.sen") : a.ad}</Text>
+      <Text style={{ fontFamily: F.serif, fontSize: 12, color: C.parchmentMuted }}>{zamanYaz(a.zaman, lang)}</Text>
     </View>
     <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{a.metin}</Text>
   </View>;
@@ -447,12 +447,13 @@ function MasaEkran() {
       {/* ayaktakinin denetimi: otur / sıra / söz iste; oturan kendi koltuğundan kalkar, sesini açar */}
       <View style={{ marginTop: 10, gap: 8 }}>
         {oturuyor ? <Text style={notStil}>{t("onl.han.koltugunaDokun")}</Text>
-          : <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-            <View style={{ flex: 1 }}>
+          : <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 8 }}>
+            {/* dar ekranda / uzun dilde iki düğme yan yana sığmaz: 200 px altına düşünce alt alta (etiket kesilmesin) */}
+            <View style={{ flexGrow: 1, flexBasis: 200 }}>
               {siradaYer >= 0 ? <CizgiDugme etiket={applyParams(t("onl.han.siradanCik"), [siradaYer + 1])} icon="walk" rtl={rtl} kucuk kapali={!acik} onPress={() => m.kalk()} />
                 : <AltinDugme etiket={t(bosVar ? "onl.han.bosaOtur" : "onl.han.siraGir")} icon={bosVar ? "house" : "hourglass"} rtl={rtl} kapali={!acik} onPress={() => m.otur()} />}
             </View>
-            {ses.gorunur ? <View style={{ flex: 1 }}><CizgiDugme etiket={t(sozIstedim ? "onl.ses.sozGeri" : "onl.ses.sozIste")} icon="star" rtl={rtl} kucuk kapali={!acik} onPress={() => (sozIstedim ? m.sozGeri() : m.sozIste())} /></View> : null}
+            {ses.gorunur ? <View style={{ flexGrow: 1, flexBasis: 200 }}><CizgiDugme etiket={t(sozIstedim ? "onl.ses.sozGeri" : "onl.ses.sozIste")} icon="star" rtl={rtl} kucuk kapali={!acik} onPress={() => (sozIstedim ? m.sozGeri() : m.sozIste())} /></View> : null}
           </View>}
         {susturuldu ? <Not metin={suresiz ? t("onl.han.susturulduSuresiz") : applyParams(t("onl.han.susturulduBitis"), [new Date(d.susturma!.bitis!).toLocaleString(lang)])} rtl={rtl} icon="speaker" /> : null}
         {ses.gorunur && oturuyor && benKesik ? <Not metin={t("onl.ses.kesildin")} rtl={rtl} icon="speaker" /> : null}
@@ -525,7 +526,7 @@ function MasaEkran() {
             style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1, borderColor: deger ? C.goldBright : ONL.frame }}>
             <GameIcon name={ikon} size={15} color={deger ? C.goldBright : C.gold} />
             <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 14.5, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.han.ayar." + alan)}</Text>
-            <Text style={{ fontFamily: F.display, fontSize: 11.5, color: deger ? C.goldBright : C.goldDim }}>{t(deger ? "onl.br.hatirlatAcik" : "onl.br.hatirlatKapali")}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 12, color: deger ? C.goldBright : C.goldDim }}>{t(deger ? "onl.br.hatirlatAcik" : "onl.br.hatirlatKapali")}</Text>
           </Pressable>)}
         <Text style={notStil}>{t("onl.han.ayarNot")}</Text>
         {masa.ayar.hk && !hanciBen ? <Text style={notStil}>{t("onl.han.hanci.kilitliNot")}</Text> : null}
@@ -544,7 +545,7 @@ function MasaEkran() {
           style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1, borderColor: masa.ayar.kilitli ? C.goldBright : ONL.frame, opacity: kilitBekle ? 0.6 : 1 }}>
           <GameIcon name="shield" size={15} color={masa.ayar.kilitli ? C.goldBright : C.gold} />
           <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 14.5, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t(masa.ayar.kilitli ? "onl.han.hanci.kilidiAc" : "onl.han.hanci.kilitle")}</Text>
-          <Text style={{ fontFamily: F.display, fontSize: 11.5, color: masa.ayar.kilitli ? C.goldBright : C.goldDim }}>{t(masa.ayar.kilitli ? "onl.br.hatirlatAcik" : "onl.br.hatirlatKapali")}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 12, color: masa.ayar.kilitli ? C.goldBright : C.goldDim }}>{t(masa.ayar.kilitli ? "onl.br.hatirlatAcik" : "onl.br.hatirlatKapali")}</Text>
         </Pressable>
         <Text style={notStil}>{t("onl.han.hanci.kilitNot")}</Text>
         <Text style={notStil}>{t("onl.han.hanci.not")}</Text>

@@ -140,6 +140,14 @@ jobs:
             echo "::error::Online test ekranlarını açmak için online_sunucu_url girilmeli."
             exit 1
           fi
+      - name: Kalici kanalda cevrimici secimi (yok sayilmasin, acikca dursun)
+        if: inputs.kanal != 'test' && (inputs.online_gelistirme || inputs.online_test_giris || inputs.online_sunucu_url != '')
+        run: |
+          echo "::error::Cevrimici secenekleri yalniz test kanalinda gecerli; latest derlemesi cevrimiciyi kapali gosterir. Kanal 'test' secin ya da secenekleri bosaltin."
+          exit 1
+      - name: Cevrimici ortam denetimi (sunucu adresi yoksa derleme durur)
+        working-directory: mobile
+        run: node scripts/online-env-kontrol.cjs
       - name: Expo prebuild (android native uret)
         working-directory: mobile
         run: npx expo prebuild --platform android --no-install --non-interactive

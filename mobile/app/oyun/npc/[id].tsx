@@ -498,7 +498,7 @@ function EylemTasi({ icon, label, tag, tone = C.gold, dim, onPress }: { icon: st
       <GameIcon name={icon} size={24} color={tone} />
     </View>
     {tag ? <View style={{ position: "absolute", top: 0, right: 2, minWidth: 24, height: 19, paddingHorizontal: 5, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "#120C06", borderWidth: 1, borderColor: tone }}>
-      <Text style={{ fontFamily: F.display, fontSize: 11, lineHeight: 14, color: tone }}>{tag}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, color: tone }}>{tag}</Text>
     </View> : null}
     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ marginTop: 5, maxWidth: "100%", paddingHorizontal: 2, fontFamily: F.display, fontSize: 12.5, color: C.parchment, textAlign: "center" }}>{label}</Text>
   </Pressable>;

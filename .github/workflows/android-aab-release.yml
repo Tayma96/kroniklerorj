@@ -81,6 +81,10 @@ jobs:
         working-directory: mobile
         run: npm ci --no-audit --no-fund
 
+      - name: Cevrimici ortam denetimi (magaza - sunucu adresi yoksa cevrimici acilamaz, sahte ve test girisi yasak)
+        working-directory: mobile
+        run: node scripts/online-env-kontrol.cjs --magaza
+
       - name: Expo prebuild (android native uret)
         working-directory: mobile
         run: npx expo prebuild --platform android --no-install --non-interactive

@@ -84,7 +84,7 @@ export function KademeRozeti({ kademe, kucuk = false, soluk = false }: { kademe:
     style={[{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: kucuk ? 7 : 9, paddingVertical: kucuk ? 2 : 4, borderRadius: 12,
       borderWidth: q === KADEME_TILSIMLI ? 1.5 : 1, borderColor: s.renk, backgroundColor: s.zemin, opacity: soluk ? 0.5 : 1 }, s.isik && !soluk ? GLOW : null]}>
     <KademeIsareti kademe={q} size={kucuk ? 10 : 12} />
-    <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: kucuk ? 10 : 11, letterSpacing: 0.4, color: s.yazi }}>{ad}</Text>
+    <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: kucuk ? 12 : 12, letterSpacing: 0.4, color: s.yazi }}>{ad}</Text>
   </View>;
 }
 
@@ -107,7 +107,7 @@ export function KademeliRozet({ parti, kucuk = false, sahibi = true }: { parti: 
       <KademeRozeti kademe={q} kucuk={kucuk} />
       {e ? <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.serifItalic, fontSize: 13, color: C.goldBright }}>{`«${lakapAdi(t, e.lakap)}»`}</Text> : null}
       {yadigar ? <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 8, borderWidth: 1, borderColor: ONL.frame }}>
-        <Text style={{ fontFamily: F.display, fontSize: 9.5, letterSpacing: 0.6, color: C.gold }}>{t("onl.es.yadigarEtiket")}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.6, color: C.gold }}>{t("onl.es.yadigarEtiket")}</Text>
       </View> : null}
       <GameIcon name="scroll-open" size={12} color={C.gold} />
     </Pressable>
@@ -117,13 +117,13 @@ export function KademeliRozet({ parti, kucuk = false, sahibi = true }: { parti: 
 
 function Kutu({ baslik, children, rtl, vurgu = false }: { baslik: string; children: ReactNode; rtl: boolean; vurgu?: boolean }) {
   return <View style={{ gap: 6, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: vurgu ? ONL.frameHi : "rgba(201,162,78,0.28)", backgroundColor: vurgu ? "rgba(201,162,78,0.08)" : "rgba(14,10,6,0.55)" }}>
-    <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{baslik}</Text>
+    <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{baslik}</Text>
     {children}
   </View>;
 }
 function Yakinda({ t }: { t: Ceviri }) {
   return <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 8, borderWidth: 1, borderColor: C.parchmentMuted }}>
-    <Text style={{ fontFamily: F.display, fontSize: 9.5, letterSpacing: 0.5, color: C.parchmentMuted }}>{t("onl.es.yakinda")}</Text>
+    <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.5, color: C.parchmentMuted }}>{t("onl.es.yakinda")}</Text>
   </View>;
 }
 
@@ -157,7 +157,7 @@ export function YadigarCizgisi({ e, mal, sahibi = true }: { e: EsyaGorunumu; mal
           {!son || sahibi ? <View style={{ flex: 1, width: 1, backgroundColor: "rgba(201,162,78,0.4)", marginTop: 2 }} /> : null}
         </View>
         <View style={{ flex: 1, paddingBottom: 12, gap: 1 }}>
-          <Text style={{ fontFamily: F.display, fontSize: 10.5, letterSpacing: rtl ? 0 : 0.8, color: C.gold, textAlign: hiza(rtl) }}>{tarih(g.ay)}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 0.8, color: C.gold, textAlign: hiza(rtl) }}>{tarih(g.ay)}</Text>
           <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{metin}</Text>
         </View>
       </Animated.View>;
@@ -229,7 +229,7 @@ export function EsyaKarti({ parti, acik, onKapat, sahibi = true }: { parti: Kade
     </Kutu> : null}
 
     <View style={{ gap: 6 }}>
-      <Text style={{ fontFamily: F.display, fontSize: 11, letterSpacing: rtl ? 0 : 1.2, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.es.merdiven")}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.es.merdiven")}</Text>
       <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 5 }}>
         {KADEME_ADLARI.map((_, i) => <KademeRozeti key={i} kademe={i} kucuk soluk={i !== q} />)}
       </View>
@@ -312,7 +312,7 @@ export function EfsaneviSonucKarti({ s, mal, esya }: { s: EfsaneviSonucu; mal: s
   return <Animated.View entering={belir()} accessibilityLiveRegion="assertive"
     style={[{ gap: 10, padding: 16, borderRadius: 14, borderWidth: 1.5, borderColor: C.goldBright, backgroundColor: tilsim ? "rgba(94,134,168,0.22)" : "rgba(243,210,122,0.1)", alignItems: "center" }, GLOW]}>
     <Madalyon icon={tilsim ? "sun" : "crown"} size={56} aktif />
-    <Text style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 2, color: C.gold, textAlign: "center" }}>{t(tilsim ? "onl.es.ef.tilsimUst" : "onl.es.ef.basariUst")}</Text>
+    <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 2, color: C.gold, textAlign: "center" }}>{t(tilsim ? "onl.es.ef.tilsimUst" : "onl.es.ef.basariUst")}</Text>
     <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 20, lineHeight: 26, color: C.goldBright, textAlign: "center" }}>{ad}</Text>
     <KademeRozeti kademe={s.kademe} />
     <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 22, color: C.parchment, textAlign: "center" }}>{applyParams(t(tilsim ? "onl.es.ef.tilsimMetin" : "onl.es.ef.basariMetin"), [esya.usta, esya.atolye])}</Text>
@@ -341,7 +341,7 @@ export function SansDokumuKutusu({ d }: { d: SansDokumu }) {
     <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", alignItems: "center", gap: 8 }}>
       <Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 13.5, color: C.goldBright, textAlign: hiza(rtl) }}>{baslik}</Text>
       {bant ? <View style={{ paddingHorizontal: 7, paddingVertical: 1, borderRadius: 8, borderWidth: 1, borderColor: ONL.frame }}>
-        <Text style={{ fontFamily: F.display, fontSize: 10.5, letterSpacing: 0.5, color: C.gold }}>{bant}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.5, color: C.gold }}>{bant}</Text>
       </View> : null}
     </View>
     {d.kalemler.map((x) => <View key={x.k} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
@@ -415,7 +415,7 @@ export function AdliEsyaSecici({ mal, esyalar, secili, onSec, adsizVar = true, s
     </Pressable>;
   };
   return <View accessibilityRole="radiogroup" accessibilityLabel={t("onl.es.sec.baslik")} style={{ gap: 6 }}>
-    <Text style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 1.1, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.es.sec.baslik")}</Text>
+    <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.1, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.es.sec.baslik")}</Text>
     {adsizVar ? secenek(null) : null}
     {esyalar.map((e) => secenek(e))}
     <Text style={{ fontFamily: F.serifItalic, fontSize: 12.5, lineHeight: 17, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t(secili ? "onl.es.sec.notSecili" : "onl.es.sec.not")}</Text>

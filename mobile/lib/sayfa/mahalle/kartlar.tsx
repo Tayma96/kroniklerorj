@@ -29,7 +29,7 @@ export function Madalyon({ icon, size = 48, tone = C.gold, dim = false }: { icon
 function Rozet({ icon, text, tone = C.goldDim, fg = C.parchmentDim }: { icon?: string; text: string; tone?: string; fg?: string }) {
   return <View style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, paddingVertical: 2, minHeight: 22, borderRadius: 11, borderWidth: 1, borderColor: tone + "88", backgroundColor: tone + "1F" }}>
     {icon ? <GameIcon name={icon} size={12} color={fg} /> : null}
-    <Text style={{ fontFamily: F.display, fontSize: 11.5, lineHeight: 15, color: fg }}>{text}</Text>
+    <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 15, color: fg }}>{text}</Text>
   </View>;
 }
 

@@ -21,7 +21,7 @@ export function CategoryTabs({ cats, active, onSelect, rtl, label }: { cats: { c
             <GameIcon name={CAT_ICON[c.cat]} size={18} color={on ? tone : C.parchmentMuted} />
           </View>
           {c.ready > 0 ? <View style={{ position: "absolute", top: -5, [rtl ? "left" : "right"]: -9, minWidth: 19, height: 19, paddingHorizontal: 4, borderRadius: 10, backgroundColor: C.sage, borderWidth: 1.5, borderColor: C.bg, alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ fontFamily: F.display, fontSize: 11, lineHeight: 14, color: C.bg }}>{c.ready}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, color: C.bg }}>{c.ready}</Text>
           </View> : null}
         </View>
         <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 15, marginTop: 5, textAlign: "center", color: on ? C.parchment : C.parchmentMuted }}>{c.name}</Text>

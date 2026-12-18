@@ -391,14 +391,13 @@ export default function Dashboard() {
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><GameIcon name="karakter" size={12} color={C.sage} /><Text style={{ fontFamily: F.display, fontSize: 13, color: C.sage }}>{Math.round(p.reputation)}</Text></View>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><GameIcon name="crown" size={12} color={C.goldDim} /><Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchment }}>{fame}</Text></View>
                 </View>
-                <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginTop: 14, marginBottom: 6 }}>{t("yr.highlights").toUpperCase()}</Text>
                 {(() => { // Geçen yıla göre fark (yıl başı anlık görüntüsü) ve önümüzdeki yılın notu
                   const yk = state.yil_karne; if (!yk?.once || yk.t !== yearReport.day) return null;
                   const f = (k: "m" | "r" | "f" | "st" | "sk") => yk.simdi[k] - yk.once![k];
                   const kalem = ([["m", "akce", "char.money"], ["r", "karakter", "soc.reputation.l"], ["f", "crown", "soc.fame.l"], ["st", "fist", "yr.st"], ["sk", "medal", "yr.sk"]] as const).filter(([k]) => f(k));
                   if (!kalem.length) return null;
                   return <View style={{ marginTop: 12 }}>
-                    <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginBottom: 6 }}>{t("yr.fark").toUpperCase()}</Text>
+                    <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginBottom: 6, textAlign: rtl ? "right" : "left" }}>{t("yr.fark").toUpperCase()}</Text>
                     <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", gap: 6 }}>
                       {kalem.map(([k, icon, lab]) => { const v = f(k); return <View key={k} accessible accessibilityLabel={`${t(lab)} ${v > 0 ? "+" : "-"}${Math.abs(v)}`} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 4, paddingVertical: 3, paddingHorizontal: 7, borderRadius: 4, borderWidth: 1, borderColor: C.border }}>
                         <GameIcon name={icon} size={12} color={C.gold} />
@@ -408,13 +407,15 @@ export default function Dashboard() {
                     </View>
                   </View>;
                 })()}
-                {notMetni ? <Text style={{ fontFamily: F.serifItalic, fontSize: 14, color: C.parchmentDim, lineHeight: 20, marginTop: 10 }}><Text style={{ fontFamily: F.display, color: C.goldDim }}>{t("yr.gelecek")}: </Text>{notMetni}</Text> : null}
+                {notMetni ? <Text style={{ fontFamily: F.serifItalic, fontSize: 14, color: C.parchmentDim, lineHeight: 20, marginTop: 10, textAlign: rtl ? "right" : "left" }}><Text style={{ fontFamily: F.display, color: C.goldDim }}>{t("yr.gelecek")}: </Text>{notMetni}</Text> : null}
+                {/* "Yılın izleri" başlığı doğrudan olay listesinin üstünde (fark/not blokları başlığın altına girmesin) */}
+                <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginTop: 14, marginBottom: 6, textAlign: rtl ? "right" : "left" }}>{t("yr.highlights").toUpperCase()}</Text>
                 {yrEvents.length === 0 ? (
-                  <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted }}>{t("yr.none")}</Text>
+                  <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, textAlign: rtl ? "right" : "left" }}>{t("yr.none")}</Text>
                 ) : yrEvents.map((ev, i) => (
-                  <Text key={i} style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentDim, lineHeight: 22, marginBottom: 4 }}>· {renderEvt(ev.k, ev.text, ev.p, lang, t, p.gender === "kadın")}</Text>
+                  <Text key={i} style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentDim, lineHeight: 22, marginBottom: 4, textAlign: rtl ? "right" : "left" }}>{rtl ? "" : "· "}{renderEvt(ev.k, ev.text, ev.p, lang, t, p.gender === "kadın")}{rtl ? " ·" : ""}</Text>
                 ))}
-                <Pressable onPress={() => { hap("tap"); setYearReport(null); }} style={{ marginTop: 16, paddingVertical: 12, borderRadius: 5, backgroundColor: C.gold, alignItems: "center" }}>
+                <Pressable accessibilityRole="button" onPress={() => { hap("tap"); setYearReport(null); }} style={{ marginTop: 16, minHeight: 44, justifyContent: "center", paddingVertical: 12, borderRadius: 5, backgroundColor: C.gold, alignItems: "center" }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: C.inkOnGold, letterSpacing: 1 }}>{t("yr.close")}</Text>
                 </Pressable>
               </Animated.View>
@@ -778,9 +779,9 @@ export default function Dashboard() {
               const cur = i === (state.caravan!.step ?? 0); const done = i < (state.caravan!.step ?? 0);
               return (
                 <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
-                  {i > 0 && <Text style={{ color: done ? C.ember : C.border, fontSize: 10, marginHorizontal: 1 }}>→</Text>}
+                  {i > 0 && <Text style={{ color: done ? C.ember : C.border, fontSize: 12, marginHorizontal: 1 }}>→</Text>}
                   {cur && <GameIcon name="camel" size={10} color={C.ember} />}
-                  <Text style={{ fontFamily: cur ? F.display : F.serif, fontSize: cur ? 10.5 : 9.5, color: cur ? C.ember : done ? C.parchmentMuted : C.parchmentDim }}>{placeName(stop, lang)}</Text>
+                  <Text style={{ fontFamily: cur ? F.display : F.serif, fontSize: cur ? 12 : 12, color: cur ? C.ember : done ? C.parchmentMuted : C.parchmentDim }}>{placeName(stop, lang)}</Text>
                 </View>
               );
             })}

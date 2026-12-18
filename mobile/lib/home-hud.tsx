@@ -58,10 +58,10 @@ export function HudButton({ icon, label, badge, tone = "gold", pulse = false, on
         <GameIcon name={icon} size={size * 0.42} color={tone === "red" ? "#FFD2BE" : tone === "green" ? "#D8F5C2" : C.goldBright} />
       </View>
       {badge != null && badge !== 0 && <View style={{ position: "absolute", top: -2, right: -4, minWidth: 22, height: 22, paddingHorizontal: 5, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: "#B5331F", borderWidth: 2, borderColor: "#FBE3C4" }}>
-        <Text style={{ fontFamily: F.display, fontSize: 11, lineHeight: 14, color: "#FFF4E2" }}>{badge}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, color: "#FFF4E2" }}>{badge}</Text>
       </View>}
     </View>
-    <Text numberOfLines={2} style={{ marginTop: 4, fontFamily: F.display, fontSize: 11.5, lineHeight: 14, color: "#F7EBD2", textAlign: "center", textShadowColor: "#000", textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } }}>{label}</Text>
+    <Text numberOfLines={2} style={{ marginTop: 4, fontFamily: F.display, fontSize: 12, lineHeight: 14, color: "#F7EBD2", textAlign: "center", textShadowColor: "#000", textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } }}>{label}</Text>
   </Pressable>;
 }
 

@@ -25,11 +25,11 @@ export function TehlikeSayaclari() {
   const acik = TEHLIKE_TIPLER.map((k) => ({ k, v: tehlike(p, k) })).filter((x) => x.v > 0);
   if (!acik.length) return null;
   return <View style={{ marginTop: 10 }} accessible accessibilityLabel={`${t("teh.baslik")}. ${acik.map((x) => applyParams(t("teh.a11y"), [t("teh." + x.k), x.v])).join(", ")}. ${t("teh.ipucu")}`}>
-    <Text style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: 1, color: C.parchmentMuted, textAlign: ta, marginBottom: 6 }}>{t("teh.baslik")}</Text>
+    <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.parchmentMuted, textAlign: ta, marginBottom: 6 }}>{t("teh.baslik")}</Text>
     <View style={{ flexDirection: row, flexWrap: "wrap", gap: 6, justifyContent: rtl ? "flex-end" : "flex-start" }}>
       {acik.map((x) => <View key={x.k} style={{ maxWidth: "100%", flexDirection: row, alignItems: "center", gap: 6, minHeight: 30, paddingHorizontal: 10, borderRadius: 15, borderWidth: 1, borderColor: tonu(x.v), backgroundColor: C.surface }}>
         <GameIcon name={TEHLIKE_IKON[x.k]} size={13} color={tonu(x.v)} />
-        <Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, color: C.parchment }}>{t("teh." + x.k)} {x.v}<Text style={{ fontSize: 10, color: C.parchmentMuted }}> / 10</Text></Text>
+        <Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, color: C.parchment }}>{t("teh." + x.k)} {x.v}<Text style={{ fontSize: 12, color: C.parchmentMuted }}> / 10</Text></Text>
       </View>)}
     </View>
     <Text style={{ fontFamily: F.serifItalic, fontSize: 12.5, lineHeight: 17, color: C.parchmentMuted, textAlign: ta, marginTop: 6 }}>{t("teh.ipucu")}</Text>
@@ -71,7 +71,7 @@ export function MkKanca() {
   </MkPanel>;
   const ops = kancaSecenekleri(state, k);
   return <MkPanel red style={{ marginBottom: 10 }}>
-    <MkPanelHeader title={baslik} rtl={rtl} right={<Text style={{ fontFamily: F.display, fontSize: 10.5, letterSpacing: 1, color: C.goldBright, borderWidth: 1, borderColor: C.goldDim, borderRadius: 3, paddingHorizontal: 6, paddingVertical: 2 }}>{t("flow.secimBekliyor")}</Text>} />
+    <MkPanelHeader title={baslik} rtl={rtl} right={<Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.goldBright, borderWidth: 1, borderColor: C.goldDim, borderRadius: 3, paddingHorizontal: 6, paddingVertical: 2 }}>{t("flow.secimBekliyor")}</Text>} />
     <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: C.parchment, paddingHorizontal: 14, paddingBottom: 2, textAlign: ta }}>{renderEvt(`f6b.k.${k.id}.x`, "", govdeParam(state, k.id, k.h), lang, t, female)}</Text>
     <View style={{ gap: 7, paddingHorizontal: 10, paddingTop: 10, paddingBottom: 10 }}>
       {ops.map((o, i) => {

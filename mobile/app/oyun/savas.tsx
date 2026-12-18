@@ -301,7 +301,7 @@ export default function Savas() {
               <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.parchmentMuted }}>{t("cb.flee")}</Text>
             </Pressable>
           )}
-          {bs.lethal ? <View style={{ position: "absolute", right: 12, top: 14, flexDirection: "row", alignItems: "center", gap: 4 }}><GameIcon name="skull" size={12} color={C.blood} /><Text style={{ fontFamily: F.display, fontSize: 11, letterSpacing: 1, color: C.blood }}>{t("cb.lethal")}</Text></View> : null}
+          {bs.lethal ? <View style={{ position: "absolute", right: 12, top: 14, flexDirection: "row", alignItems: "center", gap: 4 }}><GameIcon name="skull" size={12} color={C.blood} /><Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.blood }}>{t("cb.lethal")}</Text></View> : null}
           <Text style={{ fontFamily: F.display, fontSize: 16, color: C.parchment, letterSpacing: 1, textAlign: "center", paddingHorizontal: 64 }}>{bs.enemyName}</Text>
           <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.blood, textAlign: "center", marginTop: 3 }}>
             <Text style={{ fontFamily: F.display, letterSpacing: 0.5, textTransform: "uppercase" }}>{t("cb.arch." + bs.arch)}</Text> · {t("cb.archd." + bs.arch)}

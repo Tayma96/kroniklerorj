@@ -224,7 +224,7 @@ function IsletmeEkran() {
       <Satir etiket={t("onl.isl.bakim")} deger={ak(is.bakim ?? 0)} rtl={rtl} />
     </Cerceve> : <BosKart icon="coins" metin={t("onl.isl.kasaGizli")} rtl={rtl} />}
     {is.tur === "han" && is.npcGeliri ? <Cerceve ic={{ padding: 12, gap: 4 }}>
-      <Text style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.isl.npcGeliri")}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.isl.npcGeliri")}</Text>
       {is.npcGeliri.taban !== undefined ? <Satir etiket={t("onl.isl.g.taban")} deger={ak(is.npcGeliri.taban)} rtl={rtl} /> : null}
       <Satir etiket={t("onl.isl.g.itibar")} deger={`+%${is.npcGeliri.itibarYuzde}`} rtl={rtl} />
       <Satir etiket={t("onl.isl.g.kalite")} deger={`+%${is.npcGeliri.kaliteYuzde}`} rtl={rtl} />
@@ -249,7 +249,7 @@ function IsletmeEkran() {
       <Baslik2 metin={t("onl.isl.muhasebe")} rtl={rtl} ust={8} />
       <Cerceve ic={{ paddingHorizontal: 12, paddingVertical: 4 }}>
         {[...is.defter].reverse().slice(0, 14).map(([a, kalem, tt], i) => <View key={i} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, minHeight: 36, borderTopWidth: i ? 1 : 0, borderColor: "rgba(201,162,78,0.12)" }}>
-          <Text style={{ width: 44, fontFamily: F.display, fontSize: 11.5, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.isl.ayN"), [a])}</Text>
+          <Text style={{ width: 44, fontFamily: F.display, fontSize: 12, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.isl.ayN"), [a])}</Text>
           <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.serif, fontSize: 14, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.isl.df." + kalem)}</Text>
           <Text style={{ fontFamily: F.display, fontSize: 13.5, color: tt > 0 ? C.sage : tt < 0 ? C.ember : C.parchmentMuted }}>{tt > 0 ? `+${tt}` : tt < 0 ? `−${-tt}` : "·"}</Text>
         </View>)}
@@ -259,14 +259,14 @@ function IsletmeEkran() {
 
   const ayar = is && konum ? <View style={{ gap: 10 }}>
     {sahip ? <Cerceve ic={{ padding: 12, gap: 8 }}>
-      <Text style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.isl.ad")}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.isl.ad")}</Text>
       <TextInput value={ad} onChangeText={setAd} maxLength={SINIR.adEnUzun} placeholder={is.ad || t("onl.isl.adYer")} placeholderTextColor={C.parchmentMuted} accessibilityLabel={t("onl.isl.ad")}
         style={{ minHeight: 48, borderRadius: 8, borderWidth: 1, borderColor: ONL.frame, paddingHorizontal: 12, fontFamily: F.serif, fontSize: 16, color: C.parchment, backgroundColor: "rgba(14,10,6,0.7)", textAlign: hiza(rtl) }} />
       <Not metin={applyParams(t("onl.isl.adNot"), [SINIR.adEnKisa, SINIR.adEnUzun, is.adUcretsizKalan ?? 0])} rtl={rtl} />
       <CizgiDugme etiket={t("onl.isl.adKaydet")} icon="scroll" rtl={rtl} kucuk kapali={bekliyor || [...ad.trim()].length < SINIR.adEnKisa} onPress={() => { void komut("ad", { ad: ad.trim() }); }} />
     </Cerceve> : null}
     {yonetici ? <Cerceve ic={{ padding: 12, gap: 10 }}>
-      <Text style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.isl.tezyin")}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.isl.tezyin")}</Text>
       {TEZYIN_GRUPLARI.map((g: TezyinGrubu) => {
         const katalog = TEZYIN[g] as Record<string, { fiyat: number; itibar: number }>;
         return <View key={g} style={{ gap: 6 }}>
@@ -291,17 +291,17 @@ function IsletmeEkran() {
 
   const personel = is && konum ? <View style={{ gap: 10 }}>
     {is.kalite ? <Cerceve ic={{ padding: 12, gap: 4 }}>
-      <Text style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{applyParams(t("onl.isl.kalite"), [is.kalite.toplam])}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{applyParams(t("onl.isl.kalite"), [is.kalite.toplam])}</Text>
       {is.kalite.dokum.map((d) => <Satir key={d.rol} etiket={`${t("onl.isl.rol." + d.rol)} · ${t("onl.isl.kaynak." + d.kaynak)}`} deger={t("onl.kd." + ["cirak", "kalfa", "usta", "pir"][Math.max(0, Math.min(3, d.kademe))])} rtl={rtl} />)}
     </Cerceve> : null}
     {(is.personel ?? []).length ? (is.personel ?? []).map((s) => <SozlesmeKarti key={s.no} s={s} t={t} rtl={rtl} sahip={sahip} yonetici={yonetici} bekliyor={bekliyor} onKomut={(g) => { void komut("personel", g, undefined, atolyeIsletme); }} npcMaasEnAz={npcMaasEnAz} />)
       : <BosKart icon="family" metin={t("onl.isl.personelYok")} rtl={rtl} />}
     {is.teklifler?.length ? <Cerceve ic={{ padding: 12, gap: 4 }}>
-      <Text style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.isl.bekleyenTeklif")}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.isl.bekleyenTeklif")}</Text>
       {is.teklifler.map((x) => <Satir key={x.n} etiket={`${x.hedef.ad} · ${t("onl.isl.rol." + x.r)}`} deger={applyParams(t("onl.isl.maasAy"), [x.m])} rtl={rtl} />)}
     </Cerceve> : null}
     {yonetici ? <Cerceve ic={{ padding: 12, gap: 10 }}>
-      <Text style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.isl.iseAl")}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.isl.iseAl")}</Text>
       {adaylar.length ? <Secenekler secenekler={adaylar.map((a) => a.id)} secili={isAl.hedef}
         onSec={(h) => { const npc = !adaylar.find((a) => a.id === h)?.oyuncu; setIsAl({ ...isAl, hedef: h, maas: npc && npcMaasEnAz ? Math.max(isAl.maas, npcMaasEnAz) : isAl.maas }); }} etiket={(h) => adaylar.find((a) => a.id === h)?.ad ?? h} ikon={(h) => (adaylar.find((a) => a.id === h)?.oyuncu ? "family" : "hood")} />
         : <BosKart icon="family" metin={t("onl.isl.adayYok")} rtl={rtl} />}
@@ -318,7 +318,7 @@ function IsletmeEkran() {
   const devir = sahip ? <View style={{ gap: 10 }}>
     {dv ? <DevirKarti d={dv} t={t} rtl={rtl} /> : <Yukleniyor metin={t("onl.isl.yukleniyor")} />}
     <Cerceve ic={{ padding: 12, gap: 10 }}>
-      <Text style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.isl.devirTeklif")}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.isl.devirTeklif")}</Text>
       {oyuncuAdaylar.length ? <Secenekler secenekler={oyuncuAdaylar.map((a) => a.id)} secili={devirF.alici} onSec={(h) => setDevirF({ ...devirF, alici: h })} etiket={(h) => oyuncuAdaylar.find((a) => a.id === h)?.ad ?? h} ikon={() => "family"} />
         : <BosKart icon="family" metin={t("onl.isl.aliciYok")} rtl={rtl} />}
       <Sayac etiket={t("onl.isl.devirFiyat")} deger={devirF.fiyat} en={0} cok={SINIR.transferEnCok} adim={10} onDegis={(n) => setDevirF({ ...devirF, fiyat: n })} />

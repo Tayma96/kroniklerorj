@@ -103,7 +103,7 @@ export const puanYazi = (v: number) => (v > 0 ? "+" + v : String(v));
 
 function RolEtiketi({ text, tone }: { text: string; tone: string }) {
   return <View style={{ maxWidth: "100%", marginTop: 4, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, borderWidth: 1, borderColor: tone + "88", backgroundColor: tone + "1C" }}>
-    <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 11.5, lineHeight: 15, letterSpacing: 0.4, color: tone }}>{text}</Text>
+    <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 12, lineHeight: 15, letterSpacing: 0.4, color: tone }}>{text}</Text>
   </View>;
 }
 

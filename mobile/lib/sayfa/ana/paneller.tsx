@@ -73,8 +73,9 @@ export function MkHero({ source, topInset, seasonIcon, title, sub, rtl, onBook, 
 // Panel zemini opak: sahnenin açık tonlarına bindiğinde yazılar telefonda okunmaz oluyordu. Yazılar sabit boyda (Android'de
 // sığdırma küçültmesi göstergeleri okunmaz hale getiriyordu).
 export function MkIdentity({ age, gender, name, role, stats, rtl, onPortrait, portraitLabel }: { age: number; gender: "erkek" | "kadın"; name: string; role: string; stats: { icon: string; label: string; value: string; tone?: string }[]; rtl: boolean; onPortrait: () => void; portraitLabel: string }) {
-  const narrow = useWindowDimensions().width < 360;
   const { lang } = useI18n();
+  // 2×2 düzen: dar ekranda ya da etiket dört sütuna sığmayacak kadar uzunsa (RU "Здоровье" gibi) — etiketler üst üste binmesin.
+  const narrow = useWindowDimensions().width < 360 || stats.some((s) => s.label.length > 7);
   const align = rtl ? "right" as const : "left" as const;
   return <View style={{ marginTop: -40, paddingHorizontal: 14, flexDirection: rtl ? "row-reverse" : "row", alignItems: "flex-start", gap: 10, marginBottom: 10 }}>
     <PressableScale haptic="tap" accessibilityLabel={portraitLabel} onPress={() => { playTap(); onPortrait(); }} style={{ width: 88, height: 88, borderRadius: 44, padding: 2, backgroundColor: "#0E0A06", borderWidth: 2, borderColor: MK.frameHi, shadowColor: "#000", shadowOpacity: 0.6, shadowRadius: 6, elevation: 6 }}>
@@ -86,9 +87,9 @@ export function MkIdentity({ age, gender, name, role, stats, rtl, onPortrait, po
       <View style={{ height: 1, backgroundColor: "rgba(201,162,78,0.4)", marginTop: 6, marginBottom: 7 }} />
       <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: narrow ? "wrap" : "nowrap", rowGap: 7 }}>
         {stats.map((s, i) => { const sep = narrow ? i % 2 === 1 : i > 0; return <View key={s.label} accessible accessibilityLabel={`${s.label}: ${s.value}`} style={{ flex: narrow ? undefined : 1, width: narrow ? "50%" : undefined, minWidth: 0, paddingHorizontal: 5, borderLeftWidth: !rtl && sep ? 1 : 0, borderRightWidth: rtl && sep ? 1 : 0, borderColor: "rgba(201,162,78,0.28)", alignItems: rtl ? "flex-end" : "flex-start" }}>
-          <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 3 }}>
+          <View style={{ alignSelf: "stretch", minWidth: 0, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 3 }}>
             <GameIcon name={s.icon} size={13} color={s.tone || C.goldBright} />
-            <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.serif, fontSize: 11.5, lineHeight: 14, color: "#CDBB98" }}>{s.label}</Text>
+            <Text numberOfLines={1} style={{ flexShrink: 1, minWidth: 0, fontFamily: F.serif, fontSize: 12, lineHeight: 15, color: "#CDBB98", textAlign: align }}>{s.label}</Text>
           </View>
           <Text numberOfLines={1} style={{ marginTop: 1, fontFamily: F.serif, fontSize: 16.5, lineHeight: 20, color: s.tone || "#FFF4DE" }}>{s.value}</Text>
         </View>; })}

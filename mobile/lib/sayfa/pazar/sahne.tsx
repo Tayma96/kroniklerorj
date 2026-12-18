@@ -96,7 +96,7 @@ export function KeseCubugu({ money, buyReady, sellReady, tab, onTab, dots, rtl }
       </View>
       <View style={{ flex: 1, minWidth: 0, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "flex-end", gap: 5 }}>
         <GameIcon name="scales" size={17} color={C.goldDim} />
-        {width >= 370 ? <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 11.5, letterSpacing: 0.8, color: C.goldDim }}>{t("misc.bargain")}</Text> : null}
+        {width >= 370 ? <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, letterSpacing: 0.8, color: C.goldDim }}>{t("misc.bargain")}</Text> : null}
         <Jeton label={t("pazar.tok.buy")} ready={buyReady} />
         <Jeton label={t("pazar.tok.sell")} ready={sellReady} />
       </View>
@@ -111,7 +111,7 @@ export function KeseCubugu({ money, buyReady, sellReady, tab, onTab, dots, rtl }
             <GameIcon name={s.icon} size={21} color={on ? C.goldBright : C.parchmentMuted} />
             {dot ? <View style={{ position: "absolute", top: -2, right: -5, width: 9, height: 9, borderRadius: 5, backgroundColor: dot, borderWidth: 1.5, borderColor: C.bg }} /> : null}
           </View>
-          <Text numberOfLines={2} style={{ marginTop: 3, fontFamily: on ? F.display : F.serif, fontSize: on ? 11.5 : 13, lineHeight: 15, color: on ? C.goldBright : C.parchmentDim, textAlign: "center" }}>{t(s.key)}</Text>
+          <Text numberOfLines={2} style={{ marginTop: 3, fontFamily: on ? F.display : F.serif, fontSize: on ? 12 : 13, lineHeight: 15, color: on ? C.goldBright : C.parchmentDim, textAlign: "center" }}>{t(s.key)}</Text>
         </Pressable>;
       })}
     </View>

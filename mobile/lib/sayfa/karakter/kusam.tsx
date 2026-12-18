@@ -83,7 +83,7 @@ export function KusamSekmesi() {
           <GameIcon name={m.icon} size={24} color={C.parchmentMuted} />
           <View style={{ position: "absolute", width: 60, height: 1.5, backgroundColor: C.blood, transform: [{ rotate: "-40deg" }] }} />
         </View>
-        <Text numberOfLines={1} style={{ marginTop: 5, fontFamily: F.display, fontSize: 10.5, color: C.parchmentMuted }}>{label}</Text>
+        <Text numberOfLines={1} style={{ marginTop: 5, fontFamily: F.display, fontSize: 12, color: C.parchmentMuted }}>{label}</Text>
         <Text numberOfLines={2} style={{ fontFamily: F.serifItalic, fontSize: 12.5, lineHeight: 15, color: C.parchmentMuted, textAlign: "center" }}>{t("char.twoHandTag")}</Text>
       </View>;
     }
@@ -92,7 +92,7 @@ export function KusamSekmesi() {
     const kutu = <View style={{ width: wide ? 50 : 54, height: wide ? 50 : 54, borderRadius: 9, borderWidth: on ? 2 : 1.2, borderStyle: id ? "solid" : "dashed", borderColor: on ? C.goldBright : tone, alignItems: "center", justifyContent: "center", backgroundColor: id ? "rgba(201,162,78,0.13)" : KR.well, shadowColor: C.goldBright, shadowOpacity: on ? 0.55 : 0, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } }}>
       <GameIcon name={ikon} size={wide ? 24 : 26} color={id ? C.gold : C.parchmentMuted} />
       {bonus > 0 ? <View style={{ position: "absolute", top: -7, right: -9, minWidth: 24, height: 18, paddingHorizontal: 4, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: "#120C06", borderWidth: 1, borderColor: m.field === "power" ? C.ember : C.azure }}>
-        <Text style={{ fontFamily: F.display, fontSize: 10.5, lineHeight: 13, color: m.field === "power" ? C.ember : C.frost }}>+{bonus}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, color: m.field === "power" ? C.ember : C.frost }}>+{bonus}</Text>
       </View> : null}
     </View>;
     const ad = id ? t("it." + id) : "—";
@@ -102,7 +102,7 @@ export function KusamSekmesi() {
         : { width: yuvaW, alignItems: "center", justifyContent: "flex-start", paddingVertical: 4, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
       {kutu}
       <View style={wide ? { flex: 1, minWidth: 0 } : { alignItems: "center", maxWidth: "100%" }}>
-        <Text numberOfLines={1} style={{ marginTop: wide ? 0 : 5, fontFamily: F.display, fontSize: 10.5, letterSpacing: 0.3, color: C.parchmentMuted, textAlign: wide ? ta : "center" }}>{label}</Text>
+        <Text numberOfLines={1} style={{ marginTop: wide ? 0 : 5, fontFamily: F.display, fontSize: 12, letterSpacing: 0.3, color: C.parchmentMuted, textAlign: wide ? ta : "center" }}>{label}</Text>
         <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 15.5, color: id ? C.parchment : C.parchmentMuted, textAlign: wide ? ta : "center" }}>{ad}</Text>
       </View>
     </Pressable>;
@@ -135,8 +135,8 @@ export function KusamSekmesi() {
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 16.5, lineHeight: 20, color: C.goldBright, textAlign: ta }}>{t("it." + id)}</Text>
-          <Text style={{ fontFamily: F.display, fontSize: 11.5, lineHeight: 15, color: C.parchmentMuted, textAlign: ta }}>{parcalar.join(" · ")}</Text>
-          {sinif ? <Text style={{ fontFamily: F.display, fontSize: 11.5, lineHeight: 15, color: C.ember, textAlign: ta }}>{t("wc." + sinif)}</Text> : null}
+          <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 15, color: C.parchmentMuted, textAlign: ta }}>{parcalar.join(" · ")}</Text>
+          {sinif ? <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 15, color: C.ember, textAlign: ta }}>{t("wc." + sinif)}</Text> : null}
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel={`${t("misc.remove")}: ${t("it." + id)}`} onPress={() => { hap("tap"); apply((s) => unequipItem(s, secili)); }}
           style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 12, borderRadius: 7, borderWidth: 1, borderColor: "rgba(200,64,64,0.55)", backgroundColor: pressed ? "rgba(200,64,64,0.18)" : "rgba(200,64,64,0.08)", alignItems: "center", justifyContent: "center" })}>
@@ -196,7 +196,7 @@ export function KusamSekmesi() {
                     <View style={{ width: 40, height: 40, borderRadius: 8, borderWidth: 1, borderColor: KR.frame, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(201,162,78,0.1)" }}>
                       <GameIcon name={itemIcon(it)} size={21} color={C.gold} />
                       <View style={{ position: "absolute", bottom: -6, right: -6, minWidth: 22, height: 18, paddingHorizontal: 4, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: "#120C06", borderWidth: 1, borderColor: C.borderHi }}>
-                        <Text style={{ fontFamily: F.display, fontSize: 10.5, lineHeight: 13, color: C.parchment }}>×{p.inventory[k]}</Text>
+                        <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, color: C.parchment }}>×{p.inventory[k]}</Text>
                       </View>
                     </View>
                     <Text numberOfLines={2} style={{ flex: 1, minWidth: 0, fontFamily: F.serif, fontSize: 14.5, lineHeight: 18, color: C.parchment, textAlign: ta }}>{t("it." + k)}</Text>

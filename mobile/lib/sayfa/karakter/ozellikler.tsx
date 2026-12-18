@@ -43,7 +43,7 @@ export function OzelliklerSekmesi() {
     {/* Nitelikler: 2×2 kart; puan varsa her kartta +1 */}
     <Giris i={0}>
       <Pano title={t("char.attrs")} icon="guc" rtl={rtl} right={canAdd ? <View style={{ paddingHorizontal: 9, height: 24, borderRadius: 12, justifyContent: "center", backgroundColor: "rgba(201,162,78,0.2)", borderWidth: 1, borderColor: C.gold }}>
-        <Text style={{ fontFamily: F.display, fontSize: 11.5, lineHeight: 15, color: C.goldBright }}>{p.stat_points} {t("char.points")}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 15, color: C.goldBright }}>{p.stat_points} {t("char.points")}</Text>
       </View> : undefined}>
         <View style={{ flexDirection: row, flexWrap: "wrap", gap: 8 }}>
           {NITELIK.map((n) => {
@@ -61,7 +61,7 @@ export function OzelliklerSekmesi() {
                 <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 12.5, lineHeight: 16, color: C.parchmentDim, textAlign: ta }}>{ad}</Text>
                 <Text numberOfLines={1} style={{ fontFamily: F.serifItalic, fontSize: 14.5, lineHeight: 18, color: n.tone, textAlign: ta }}>{t(statKademeKey(v))}</Text>
                 <Text numberOfLines={3} style={{ fontFamily: F.serif, fontSize: 12, lineHeight: 15, color: C.parchmentMuted, textAlign: ta }}>{t("st.islev." + n.k)}</Text>
-                {kullanim ? <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 11, lineHeight: 14, color: C.goldDim, textAlign: ta, marginTop: 2 }}>{applyParams(t("st.kullanim"), [kullanim], lang)}</Text> : null}
+                {kullanim ? <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, color: C.goldDim, textAlign: ta, marginTop: 2 }}>{applyParams(t("st.kullanim"), [kullanim], lang)}</Text> : null}
               </View>
               <Cubuk pct={Math.min(100, (v / tavan) * 100)} tone={n.tone} h={5} rtl={rtl} />
               {xpNext ? <Cubuk pct={(xp / xpNext) * 100} tone={C.goldBright} h={2} rtl={rtl} /> : null}
@@ -90,7 +90,7 @@ export function OzelliklerSekmesi() {
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={{ fontFamily: F.display, fontSize: 13.5, lineHeight: 17, color: on ? C.goldBright : C.parchment, textAlign: ta }}>{t("niyet." + n.id)}{on ? ` · ${t("niyet.secili")}` : ""}</Text>
                 <Text style={{ fontFamily: F.serifItalic, fontSize: 13.5, lineHeight: 18, color: C.parchmentDim, textAlign: ta }}>{t("niyet." + n.id + ".d")}</Text>
-                <Text style={{ fontFamily: F.display, fontSize: 11, lineHeight: 14, color: C.goldDim, textAlign: ta }}>{t("niyet." + n.id + ".k")}</Text>
+                <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, color: C.goldDim, textAlign: ta }}>{t("niyet." + n.id + ".k")}</Text>
               </View>
             </Pressable>;
           })}
@@ -101,7 +101,7 @@ export function OzelliklerSekmesi() {
     {/* Beceriler — dokununca beceri ağacı */}
     <Giris i={2}>
       <Pano title={t("char.skills")} icon="medal" rtl={rtl} right={perks > 0 ? <View style={{ paddingHorizontal: 9, height: 24, borderRadius: 12, justifyContent: "center", backgroundColor: KR.alert, borderWidth: 1, borderColor: "#FBE3C4" }}>
-        <Text style={{ fontFamily: F.display, fontSize: 11.5, lineHeight: 15, color: "#FFF4E2" }}>{perks}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 15, color: "#FFF4E2" }}>{perks}</Text>
       </View> : undefined}>
         <Pressable accessibilityRole="button" accessibilityLabel={perks > 0 ? `${t("char.skills")}: ${perks} ${t("char.perksAvail")}` : t("char.skills")} onPress={() => { hap("tap"); router.push("/oyun/beceriler"); }}
           style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
@@ -131,7 +131,7 @@ export function OzelliklerSekmesi() {
               style={({ pressed }) => ({ flex: 1, minWidth: 0, alignItems: "center", paddingVertical: 9, paddingHorizontal: 3, borderRadius: 8, borderWidth: on ? 1.5 : 1, borderColor: on ? RENK[x.id] : C.border, backgroundColor: on ? RENK[x.id] + "1A" : KR.well, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
               <GameIcon name={IKON[x.id]} size={18} color={RENK[x.id]} />
               <Text style={{ fontFamily: F.display, fontSize: 19, lineHeight: 24, color: C.parchment, marginTop: 3 }}>{x.deger}</Text>
-              <Text numberOfLines={1} style={{ maxWidth: "100%", fontFamily: F.display, fontSize: 10.5, lineHeight: 13, color: C.parchmentMuted }}>{t("sermaye." + x.id)}</Text>
+              <Text numberOfLines={1} style={{ maxWidth: "100%", fontFamily: F.display, fontSize: 12, lineHeight: 14, color: C.parchmentMuted }}>{t("sermaye." + x.id)}</Text>
               <View style={{ alignSelf: "stretch", marginHorizontal: 6, marginTop: 6 }}><Cubuk pct={x.deger} tone={RENK[x.id]} h={3} rtl={rtl} /></View>
             </Pressable>;
           })}
@@ -159,7 +159,7 @@ export function OzelliklerSekmesi() {
             <View key={key} accessible accessibilityLabel={`${t(key)}: ${Math.round(val)}`} style={{ flex: 1, minWidth: 0, alignItems: "center", paddingVertical: 9, borderRadius: 8, borderWidth: 1, borderColor: C.border, backgroundColor: KR.well, gap: 3 }}>
               <GameIcon name={ic} size={17} color={tone} />
               <Text style={{ fontFamily: F.display, fontSize: 18, lineHeight: 22, color: tone }}>{Math.round(val)}</Text>
-              <Text numberOfLines={1} style={{ maxWidth: "100%", paddingHorizontal: 2, fontFamily: F.display, fontSize: 10.5, lineHeight: 13, color: C.parchmentMuted }}>{t(key)}</Text>
+              <Text numberOfLines={1} style={{ maxWidth: "100%", paddingHorizontal: 2, fontFamily: F.display, fontSize: 12, lineHeight: 14, color: C.parchmentMuted }}>{t(key)}</Text>
             </View>
           ))}
         </View>
@@ -167,7 +167,7 @@ export function OzelliklerSekmesi() {
           <GameIcon name={atHome(p) ? "sehir" : "firsatlar"} size={18} color={C.gold} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontFamily: F.serifItalic, fontSize: 15, lineHeight: 20, color: C.parchment, textAlign: ta }}>{t("percept." + pp.key)}</Text>
-            <Text style={{ fontFamily: F.display, fontSize: 11.5, lineHeight: 16, color: C.parchmentMuted, marginTop: 2, textAlign: ta }}>
+            <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 16, color: C.parchmentMuted, marginTop: 2, textAlign: ta }}>
               {(atHome(p) ? t("soc.home") : t("soc.away"))} · {t("soc.recog")}: {yuzdeL(Math.round(pp.recog * 100), lang)}
             </Text>
           </View>

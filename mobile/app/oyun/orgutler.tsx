@@ -219,7 +219,7 @@ export default function Orgutler() {
                 const ri = factionRankIndex(standing); const rank = FACTION_RANKS[ri]; const next = FACTION_RANKS[ri + 1];
                 return (
                   <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: C.border }}>
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><GameIcon name="medal" size={11} color={C.gold} /><Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: C.gold }}>{t("frank." + f.id + "." + ri)} <Text style={{ color: C.parchmentMuted, fontSize: 9 }}>({t("fac.reward")} ×{rank.mult})</Text></Text></View>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><GameIcon name="medal" size={11} color={C.gold} /><Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: C.gold }}>{t("frank." + f.id + "." + ri)} <Text style={{ color: C.parchmentMuted, fontSize: 12 }}>({t("fac.reward")} ×{rank.mult})</Text></Text></View>
                     {next ? <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchmentMuted }}>{t("frank." + f.id + "." + (ri + 1))}: {standing}/{next.min}</Text> : <Text style={{ fontFamily: F.display, fontSize: 13, color: C.sage }}>{t("fac.maxRank")}</Text>}
                   </View>
                 );

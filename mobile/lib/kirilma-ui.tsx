@@ -58,7 +58,7 @@ export function MkKirilma() {
   const ic = sahneIcerik(state, m.kir.tip, m.kir.kisi, r);
   if (!ic) return null;
   return <MkPanel red style={{ marginBottom: 10 }}>
-    <MkPanelHeader title={t("kir.baslik")} rtl={rtl} right={<Text style={{ fontFamily: F.display, fontSize: 10.5, letterSpacing: 1, color: "#F4C9B8", borderWidth: 1, borderColor: "rgba(244,201,184,0.5)", borderRadius: 3, paddingHorizontal: 6, paddingVertical: 2 }}>{t("flow.secimBekliyor")}</Text>} />
+    <MkPanelHeader title={t("kir.baslik")} rtl={rtl} right={<Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: "#F4C9B8", borderWidth: 1, borderColor: "rgba(244,201,184,0.5)", borderRadius: 3, paddingHorizontal: 6, paddingVertical: 2 }}>{t("flow.secimBekliyor")}</Text>} />
     <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: "#FBEBD6", paddingHorizontal: 14, paddingBottom: 2, textAlign: align }}>
       <Text style={{ color: MK.gold }}>{ic.baslik}. </Text>{ic.metin}
     </Text>
@@ -88,7 +88,7 @@ export function MkHal() {
     return { key: "t", icon: "scales", agir: false, txt: r("kir.hal.tuccar") };
   });
   return <View accessibilityRole="summary" accessibilityLabel={`${t("kir.hal.baslik")}: ${satir.map((x) => x.txt).join(", ")}`} style={{ marginHorizontal: MK.side, marginBottom: 10, flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-    <Text style={{ fontFamily: F.display, fontSize: 11, letterSpacing: 1.2, color: MK.muted }}>{t("kir.hal.baslik")}</Text>
+    <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1.2, color: MK.muted }}>{t("kir.hal.baslik")}</Text>
     {satir.map((x) => <View key={x.key} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 5, paddingVertical: 4, paddingHorizontal: 9, borderRadius: 4, borderWidth: 1, borderColor: x.agir ? "rgba(224,138,122,0.55)" : MK.frame, backgroundColor: "rgba(18,13,8,0.88)" }}>
       <GameIcon name={x.icon} size={13} color={x.agir ? "#E08A7A" : MK.gold} />
       <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: "#F4E8CF" }}>{x.txt}</Text>

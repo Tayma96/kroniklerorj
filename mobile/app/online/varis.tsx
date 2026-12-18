@@ -39,7 +39,7 @@ function Bilgi({ icon, etiket, deger, rtl }: { icon: string; etiket: string; deg
   return <View accessible accessibilityLabel={`${etiket}: ${deger}`} style={{ flex: 1, minWidth: 118, flexDirection: yon(rtl), alignItems: "center", gap: 9, padding: 10, borderRadius: 8, borderWidth: 1, borderColor: "rgba(201,162,78,0.25)", backgroundColor: ONL.camKoyu }}>
     <GameIcon name={icon} size={18} color={C.gold} />
     <View style={{ flex: 1 }}>
-      <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 10.5, letterSpacing: rtl ? 0 : 0.8, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{etiket}</Text>
+      <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 0.8, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{etiket}</Text>
       <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 16, color: C.parchment, textAlign: hiza(rtl) }}>{deger}</Text>
     </View>
   </View>;
@@ -60,7 +60,7 @@ function OgrenmeIzi({ gun, rtl, t }: { gun: number; rtl: boolean; t: (k: string)
         })}
       </View>
     </View>
-    <Text style={{ marginTop: 8, fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 1.2, color: C.gold, textAlign: "center" }}>{applyParams(t("onl.v.donem"), [gun, OGRENME_GUNU])}</Text>
+    <Text style={{ marginTop: 8, fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.gold, textAlign: "center" }}>{applyParams(t("onl.v.donem"), [gun, OGRENME_GUNU])}</Text>
   </View>;
 }
 

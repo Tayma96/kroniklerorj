@@ -105,7 +105,7 @@ export function VenueTile({ title, sub, source, r, width, height, rtl, reduced, 
     </>}
     <View pointerEvents="none" style={{ position: "absolute", top: 2, left: 2, right: 2, bottom: 2, borderRadius: 4, borderWidth: 1, borderColor: "rgba(226,182,90,0.22)" }} />
     <View pointerEvents="none" style={[{ position: "absolute", top: 7 }, rtl ? { left: 7 } : { right: 7 }]}><RozetDot r={r} reduced={reduced} /></View>
-    {yeni ? <View pointerEvents="none" style={[{ position: "absolute", top: 8, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 3, backgroundColor: MK.gold }, rtl ? { right: 8 } : { left: 8 }]}><Text style={{ fontFamily: F.display, fontSize: 10.5, letterSpacing: 1, color: C.inkOnGold }}>{yeni}</Text></View> : null}
+    {yeni ? <View pointerEvents="none" style={[{ position: "absolute", top: 8, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 3, backgroundColor: MK.gold }, rtl ? { right: 8 } : { left: 8 }]}><Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.inkOnGold }}>{yeni}</Text></View> : null}
     <View pointerEvents="none" style={{ position: "absolute", left: 10, right: 8, bottom: 7, flexDirection: rtl ? "row-reverse" : "row", alignItems: "flex-end", gap: 4 }}>
       <View style={[{ flex: 1, minWidth: 0, alignItems: rtl ? "flex-end" : "flex-start" }, emblem && !compact ? (rtl ? { paddingLeft: medal + 20 } : { paddingRight: medal + 30 }) : null]}>
         <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 18, lineHeight: 20, color: "#FBF0D9", textShadowColor: "rgba(0,0,0,0.9)", textShadowRadius: 6, textAlign: rtl ? "right" : "left" }}>{title}</Text>

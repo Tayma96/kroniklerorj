@@ -105,7 +105,7 @@ function KademeKarti({ m, i, b, kademeHizmet, yas, yan, rtl, t, bekliyor, onAtla
             </View>
             <View style={{ flex: 1, height: 2, backgroundColor: n === 3 ? "transparent" : n < i.kd ? C.gold : "rgba(201,162,78,0.25)" }} />
           </View>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: F.display, fontSize: dar ? 10.5 : 11.5, color: n === i.kd ? C.goldBright : gecti ? C.parchment : C.parchmentMuted }}>{t("onl.kd." + k)}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: F.display, fontSize: dar ? 12 : 12, color: n === i.kd ? C.goldBright : gecti ? C.parchment : C.parchmentMuted }}>{t("onl.kd." + k)}</Text>
         </View>;
       })}
     </View>
@@ -138,7 +138,7 @@ function KademeKarti({ m, i, b, kademeHizmet, yas, yan, rtl, t, bekliyor, onAtla
     </View>
     {i.kd < 3 ? <>
       <View style={{ gap: 5 }}>
-        <Text style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{applyParams(t("onl.ms.sonraki"), [kademeAdi(t, hedef)])}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{applyParams(t("onl.ms.sonraki"), [kademeAdi(t, hedef)])}</Text>
         {sartlar.map((s) => <View key={s.metin} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
           <View style={{ width: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: s.tamam ? C.sage : ONL.frame, backgroundColor: s.tamam ? C.sage : "transparent" }}>
             {s.tamam ? <Check size={10} /> : null}
@@ -225,7 +225,7 @@ function MeslekEkran() {
             <Text style={{ fontFamily: F.serif, fontSize: 16, lineHeight: 22, color: C.parchmentDim, textAlign: "center" }}>{t("onl.mes." + m.id + ".d")}</Text>
           </View>
           <Cerceve ic={{ padding: 12, gap: 6 }}>
-            <Text style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.ms.dallar")}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.ms.dallar")}</Text>
             <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{m.dallar.map((d) => t(`onl.mes.${m.id}.${d}`)).join(" · ")}</Text>
             <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>{`${t("onl.ms.kimIster")}: ${m.musteri.map((x) => meslekAdi(t, x)).join(", ")}`}</Text>
             <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>{`${t("onl.ms.tedarik")}: ${m.tedarik.map((x) => meslekAdi(t, x)).join(", ")}`}</Text>
@@ -299,7 +299,7 @@ function MeslekEkran() {
           style={{ flex: 1, minHeight: 48, borderRadius: 8, borderWidth: 1.5, borderColor: secili ? C.goldBright : ONL.frame, backgroundColor: secili ? "rgba(90,64,24,0.8)" : "rgba(14,10,6,0.7)", flexDirection: yon(rtl), alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 8 }}>
           <GameIcon name={MESLEK_IKON[id]} size={16} color={secili ? C.goldBright : C.gold} />
           <View style={{ flexShrink: 1 }}>
-            <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 9.5, letterSpacing: 0.6, color: C.gold }}>{t(g === "a" ? "onl.ms.anaSanat" : "onl.ms.yanSanat")}</Text>
+            <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.6, color: C.gold }}>{t(g === "a" ? "onl.ms.anaSanat" : "onl.ms.yanSanat")}</Text>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: F.display, fontSize: 13, color: C.parchment }}>{meslekAdi(t, id)}</Text>
           </View>
         </Pressable>;

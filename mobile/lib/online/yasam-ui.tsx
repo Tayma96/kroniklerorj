@@ -74,7 +74,7 @@ export function AltMenu({ aktif, rtl, t, rozet }: { aktif: Sekme; rtl: boolean; 
             <GameIcon name={s.icon} size={secili ? 23 : 21} color={secili ? C.goldBright : "#E6D6B4"} />
             {rozet?.[s.id] ? <View pointerEvents="none" style={{ position: "absolute", top: -2, right: -6, width: 9, height: 9, borderRadius: 5, backgroundColor: C.goldBright, borderWidth: 1.5, borderColor: "#1B130A" }} /> : null}
           </View>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ marginTop: 3, fontFamily: F.serif, fontSize: dar ? 11 : 12, lineHeight: 16, color: secili ? C.goldBright : "#E6D6B4", textAlign: "center", paddingHorizontal: 2 }}>{t(s.etiket)}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ marginTop: 3, fontFamily: F.serif, fontSize: dar ? 12 : 12, lineHeight: 16, color: secili ? C.goldBright : "#E6D6B4", textAlign: "center", paddingHorizontal: 2 }}>{t(s.etiket)}</Text>
         </Pressable>;
       })}
     </View>
@@ -98,7 +98,7 @@ export function SayfaBasi({ ust, baslik, alt, sag, rtl, sol }: { ust: string; ba
   return <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10 }}>
     {sol}
     <View style={{ flex: 1 }}>
-      <Text style={[{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 2, color: C.goldBright, textAlign: hiza(rtl) }, GOLGE]}>{ust}</Text>
+      <Text style={[{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 2, color: C.goldBright, textAlign: hiza(rtl) }, GOLGE]}>{ust}</Text>
       <Text accessibilityRole="header" numberOfLines={2} style={[{ fontFamily: F.display, fontSize: 25, lineHeight: 32, color: C.parchment, textAlign: hiza(rtl) }, GOLGE]}>{baslik}</Text>
       {alt ? <Text style={[{ fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl) }, GOLGE]}>{alt}</Text> : null}
     </View>
@@ -219,7 +219,7 @@ export function TakatGostergesi({ kalan, tavan, aylik, rtl, t }: { kalan: number
 export function Rozet({ metin, icon, renk = C.gold, dolu = false }: { metin: string; icon?: string; renk?: string; dolu?: boolean }) {
   return <View style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 12, borderWidth: 1, borderColor: renk, backgroundColor: dolu ? renk : "rgba(14,10,6,0.6)" }}>
     {icon ? <GameIcon name={icon} size={12} color={dolu ? C.inkOnGold : renk} /> : null}
-    <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 11, letterSpacing: 0.4, color: dolu ? C.inkOnGold : C.parchment }}>{metin}</Text>
+    <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, letterSpacing: 0.4, color: dolu ? C.inkOnGold : C.parchment }}>{metin}</Text>
   </View>;
 }
 
@@ -287,11 +287,11 @@ export function OgrenmeSeridi({ ogrenme, rtl, t, onSec, secili }: { ogrenme: Ogr
           style={{ width: 46, alignItems: "center", paddingTop: 3 }}>
           <View style={[{ width: P, height: P, borderRadius: P / 2, alignItems: "center", justifyContent: "center", borderWidth: d === "bugun" || vurgu ? 2 : 1.5, borderColor: vurgu ? C.parchment : kenar, backgroundColor: zemin }, d === "bugun" ? GLOW : null]}>
             {d === "tamam" ? <Check size={16} /> : <GameIcon name={SISTEM_IKON[g.sistem] ?? "scroll"} size={17} color={d === "bugun" ? C.goldBright : d === "kacti" ? C.emberSoft : C.parchmentMuted} />}
-            {d === "kacti" ? <View pointerEvents="none" style={{ position: "absolute", top: -3, right: -3, width: 13, height: 13, borderRadius: 7, backgroundColor: C.ember, borderWidth: 1.5, borderColor: "#1B130A", alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ fontFamily: F.display, fontSize: 8.5, lineHeight: 10, color: "#1B130A" }}>!</Text>
+            {d === "kacti" ? <View pointerEvents="none" style={{ position: "absolute", top: -5, right: -5, width: 17, height: 17, borderRadius: 9, backgroundColor: C.ember, borderWidth: 1.5, borderColor: "#1B130A", alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, color: "#1B130A" }}>!</Text>
             </View> : null}
           </View>
-          <Text style={{ marginTop: 4, fontFamily: F.display, fontSize: 10.5, color: d === "bugun" ? C.goldBright : d === "kacti" ? C.emberSoft : d === "tamam" ? C.gold : C.parchmentMuted }}>{applyParams(t("onl.ya.gunKisa"), [g.gun])}</Text>
+          <Text numberOfLines={1} style={{ marginTop: 4, fontFamily: F.display, fontSize: 12, color: d === "bugun" ? C.goldBright : d === "kacti" ? C.emberSoft : d === "tamam" ? C.gold : C.parchmentMuted }}>{applyParams(t("onl.ya.gunKisa"), [g.gun])}</Text>
         </Pressable>;
       })}
     </View>

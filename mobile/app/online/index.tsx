@@ -79,7 +79,7 @@ function GirisEkran() {
         <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/")} />
         <View accessible accessibilityLabel={t(o.sunucuVar ? "onl.g.sunucuAcik" : "onl.g.sunucuHazirlaniyor")} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 7, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: "rgba(201,162,78,0.45)", backgroundColor: "rgba(14,10,6,0.72)" }}>
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: o.sunucuVar ? C.sage : C.emberSoft }} />
-          <Text style={{ fontFamily: F.display, fontSize: 11, letterSpacing: rtl ? 0 : 1, color: C.parchmentDim }}>{t(o.sunucuVar ? "onl.g.sunucuAcik" : "onl.g.sunucuHazirlaniyor")}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: C.parchmentDim }}>{t(o.sunucuVar ? "onl.g.sunucuAcik" : "onl.g.sunucuHazirlaniyor")}</Text>
         </View>
       </View>
 
@@ -134,7 +134,7 @@ function GirisEkran() {
                 </View>
                 <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: dar ? 13 : 14.5, letterSpacing: rtl || dar ? 0 : 1, color: C.parchmentDim }}>{t("onl.g.google")}</Text>
                 <View style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: "rgba(201,162,78,0.22)" }}>
-                  <Text style={{ fontFamily: F.display, fontSize: 10, letterSpacing: rtl ? 0 : 1, color: C.goldBright }}>{t("gir.yakinda")}</Text>
+                  <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: C.goldBright }}>{t("gir.yakinda")}</Text>
                 </View>
               </Pressable>
               <View style={{ flexDirection: yon(rtl), alignItems: "center", justifyContent: "center", gap: 7 }}>

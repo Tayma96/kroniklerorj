@@ -19,7 +19,8 @@ const BASE_HEIR_STATS = { strength: 1, intelligence: 1, charisma: 1, stamina: 2 
 export default function Nesil() {
   const insets = useSafeAreaInsets(); const router = useRouter();
   const { state, apply, varisleDevam } = useGame();
-  const { t, lang } = useI18n();
+  const { t, lang, rtl } = useI18n();
+  const ta = rtl ? "right" as const : "left" as const;
   const [heir, setHeir] = useState<string | null>(null);
   const [will, setWill] = useState<string>(state?.player.will_pref || "esit"); // hanedanda önceden seçilen vasiyet burada varsayılan olur
   const [lw, setLw] = useState<string>("helalles"); // son söz — devir anında bir kez seçilir, vârise temalı iz bırakır
@@ -56,19 +57,22 @@ export default function Nesil() {
               const preview = applyParams(t("nes.preview"), [pv.points, pv.money, pv.rep], lang);
               const accessibilityLabel = [a.ad, t("varis.role." + a.tur), preview, attributes.length ? `${t("char.attrs")}: ${attributes.join(", ")}` : "", skills.length ? `${t("char.skills")}: ${skills.join(", ")}` : "", pv.sabika > 0 ? `${t(p.gender === "kadın" ? "f6.varis.sabika.a" : "f6.varis.sabika.b")}: −${pv.sabika}` : ""].filter(Boolean).join(". ");
               return (
-              <Pressable key={a.key} testID={"heir-" + a.key} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled: !pv.available, selected }} disabled={!pv.available} onPress={() => setHeir(a.key)} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 58, padding: 12, borderRadius: 5, borderWidth: 1, marginBottom: 7, borderColor: selected ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: selected ? "rgba(201,168,76,0.12)" : C.card, opacity: pv.available ? 1 : .58 }}>
+              <Pressable key={a.key} testID={"heir-" + a.key} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled: !pv.available, selected }} disabled={!pv.available} onPress={() => setHeir(a.key)} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 10, minHeight: 58, padding: 12, borderRadius: 5, borderWidth: 1, marginBottom: 7, borderColor: selected ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: selected ? "rgba(201,168,76,0.12)" : C.card, opacity: pv.available ? 1 : .58 }}>
                 <GameIcon name={pv.age >= 13 ? "meslek" : pv.age >= 7 ? "mektep" : "baby"} size={16} color={pv.available ? C.gold : C.parchmentMuted} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchment }}>{a.ad}</Text>
-                  <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.sage, marginTop: 1 }}>{a.tur === "evlat" ? <>{(() => { const nk = "nat." + childNature(a.ad, p.generation, state); const kv = t(nk + ".k"); return evlatKadinMi(a.ad) && kv !== nk + ".k" ? kv : t(nk); })()}{p.child_bond?.[a.ad] != null ? ` · ${t("char.bond")} ${p.child_bond[a.ad]}` : ""}</> : t("varis.role." + a.tur)}</Text>
-                  <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.goldDim, marginTop: 2 }}>{preview}</Text>
-                  {attributes.length > 0 && <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: C.parchmentMuted, marginTop: 3 }}>{t("char.attrs")}: {attributes.join(" · ")}</Text>}
-                  {skills.length > 0 && <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: C.parchmentMuted, marginTop: 2 }}>{t("char.skills")}: {skills.join(" · ")}</Text>}
-                  {pv.sabika > 0 && <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: C.roseDim, marginTop: 2 }}>{t(p.gender === "kadın" ? "f6.varis.sabika.a" : "f6.varis.sabika.b")}: −{pv.sabika} {t("soc.reputation.l")}</Text>}
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchment, textAlign: ta }}>{a.ad}</Text>
+                  <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.sage, marginTop: 1, textAlign: ta }}>{a.tur === "evlat" ? <>{(() => { const nk = "nat." + childNature(a.ad, p.generation, state); const kv = t(nk + ".k"); return evlatKadinMi(a.ad) && kv !== nk + ".k" ? kv : t(nk); })()}{p.child_bond?.[a.ad] != null ? ` · ${t("char.bond")} ${p.child_bond[a.ad]}` : ""}</> : t("varis.role." + a.tur)}</Text>
+                  <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.goldDim, marginTop: 2, textAlign: ta }}>{preview}</Text>
+                  {attributes.length > 0 && <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: C.parchmentMuted, marginTop: 3, textAlign: ta }}>{t("char.attrs")}: {attributes.join(" · ")}</Text>}
+                  {skills.length > 0 && <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: C.parchmentMuted, marginTop: 2, textAlign: ta }}>{t("char.skills")}: {skills.join(" · ")}</Text>}
+                  {pv.sabika > 0 && <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: C.roseDim, marginTop: 2, textAlign: ta }}>{t(p.gender === "kadın" ? "f6.varis.sabika.a" : "f6.varis.sabika.b")}: −{pv.sabika} {t("soc.reputation.l")}</Text>}
+                  {/* devam yaşı, yatırım ve eğitim: ayrı sağ sütun yerine kartın alt satırı (dar ekranda/uzun dilde sol sütun sıkışmasın) */}
+                  <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", columnGap: 10, rowGap: 2, marginTop: 4 }}>
+                    <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.parchmentMuted, textAlign: ta }}>{!pv.available ? t("npc.late") : !pv.ageKnown ? t("evlat.heir.unknown") : pv.children > 0 ? applyParams(t("torun.heir"), [pv.age, pv.children], lang) : applyParams(t("evlat.heir.age"), [pv.age], lang)}</Text>
+                    {a.tur === "evlat" && (p.child_invests?.[a.ad]?.length || 0) > 0 && <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.goldDim }}>{p.child_invests[a.ad].length} {t("nes.invests")}</Text>}
+                    {a.tur === "evlat" && p.child_edu?.[a.ad] && eduLevel(p.child_edu[a.ad].weeks) > 0 && <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.gold }}>{t("edu.track." + p.child_edu[a.ad].track)} {eduLevel(p.child_edu[a.ad].weeks)}</Text>}
+                  </View>
                 </View>
-                <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 22, color: C.parchmentMuted, maxWidth: 105 }}>{!pv.available ? t("npc.late") : !pv.ageKnown ? t("evlat.heir.unknown") : pv.children > 0 ? applyParams(t("torun.heir"), [pv.age, pv.children], lang) : applyParams(t("evlat.heir.age"), [pv.age], lang)}</Text>
-                {a.tur === "evlat" && (p.child_invests?.[a.ad]?.length || 0) > 0 && <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.goldDim }}>{p.child_invests[a.ad].length} {t("nes.invests")}</Text>}
-                {a.tur === "evlat" && p.child_edu?.[a.ad] && eduLevel(p.child_edu[a.ad].weeks) > 0 && <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.gold }}>{t("edu.track." + p.child_edu[a.ad].track)} {eduLevel(p.child_edu[a.ad].weeks)}</Text>}
                 {selected && <Text style={{ color: C.gold }}>✓</Text>}
               </Pressable>
             ); })}

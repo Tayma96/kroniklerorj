@@ -201,10 +201,10 @@ export function MilestoneModal({ visible, type, text, onClose, kok, etkiler }: {
             {celebratory && <Burst color={accent} />}
             <IconPulse icon={meta.icon} color={accent} />
           </View>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10 }}>
-            <View style={{ height: 1, width: 24, backgroundColor: accent + "88" }} />
-            <Text style={{ fontFamily: F.display, fontSize: 11, letterSpacing: 3, color: accent, textTransform: "uppercase" }}>{msTag}</Text>
-            <View style={{ height: 1, width: 24, backgroundColor: accent + "88" }} />
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", alignSelf: "stretch", gap: 8, marginTop: 10 }}>
+            {msTag.length <= 16 && <View style={{ height: 1, width: 24, backgroundColor: accent + "88" }} />}
+            <Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, letterSpacing: msTag.length > 16 ? 1.5 : 3, color: accent, textTransform: "uppercase", textAlign: "center" }}>{msTag}</Text>
+            {msTag.length <= 16 && <View style={{ height: 1, width: 24, backgroundColor: accent + "88" }} />}
           </View>
           <Text style={{ fontFamily: F.serif, fontSize: 16, color: C.parchment, textAlign: "center", lineHeight: 24, marginTop: 14 }}>{text}</Text>
           {/* Hissiyat 3: geri dönen sonucun kökü (hangi karar) ve getirdiği — "rastgele" değil, senin seçiminin karşılığı */}
@@ -219,8 +219,8 @@ export function MilestoneModal({ visible, type, text, onClose, kok, etkiler }: {
               ))}
             </View>
           )}
-          <Pressable onPress={onClose} style={{ marginTop: 22, paddingVertical: 11, paddingHorizontal: 28, borderRadius: 9, borderWidth: 1.5, borderColor: accent + "99", backgroundColor: accent }}>
-            <Text style={{ fontFamily: F.display, fontSize: 12, color: C.inkOnGold, letterSpacing: 1.5 }}>{t("common.continue")}</Text>
+          <Pressable accessibilityRole="button" onPress={onClose} style={{ marginTop: 22, minHeight: 44, justifyContent: "center", paddingVertical: 11, paddingHorizontal: 28, borderRadius: 9, borderWidth: 1.5, borderColor: accent + "99", backgroundColor: accent }}>
+            <Text style={{ fontFamily: F.display, fontSize: 13, color: C.inkOnGold, letterSpacing: 1.5 }}>{t("common.continue")}</Text>
           </Pressable>
         </Animated.View>
       </Pressable>
@@ -239,7 +239,7 @@ export function AchievementToast({ name, icon, onClose }: { name: string | null;
             <GameIcon name={icon} size={20} color={C.gold} />
           </View>
           <View>
-            <Text style={{ fontFamily: F.display, fontSize: 9, letterSpacing: 2, color: C.goldDim }}>{t("ach.unlocked")}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1.5, color: C.goldDim }}>{t("ach.unlocked")}</Text>
             <Text style={{ fontFamily: F.display, fontSize: 14, color: C.gold, marginTop: 2 }}>{name}</Text>
           </View>
         </Animated.View>
@@ -273,17 +273,17 @@ export function EulogyModal({ visible, name, epithet, bornYear, diedYear, age, p
         <ScrollView contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 28, paddingVertical: 40 }}>
         <Animated.View entering={FadeIn.duration(700)} style={{ alignItems: "center", width: "100%", maxWidth: 400 }}>
           <Animated.View entering={FadeInDown.duration(600).delay(150)}><GameIcon name="tombstone" size={32} color={C.parchmentMuted} /></Animated.View>
-          <Animated.Text entering={FadeInDown.duration(600).delay(300)} style={{ fontFamily: F.display, fontSize: 9, letterSpacing: 5, color: C.goldDim, marginTop: 12 }}>{t("eul.eyebrow")}</Animated.Text>
+          <Animated.Text entering={FadeInDown.duration(600).delay(300)} style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 3, color: C.goldDim, marginTop: 12 }}>{t("eul.eyebrow")}</Animated.Text>
           {!!epithet && <Animated.Text entering={FadeInDown.duration(600).delay(450)} style={{ fontFamily: F.serifItalic, fontSize: 14, color: C.gold, marginTop: 10 }}>“{epithet}”</Animated.Text>}
           <Animated.Text entering={FadeInDown.duration(700).delay(600)} style={{ fontFamily: F.display, fontSize: 26, letterSpacing: 1, color: C.parchment, textAlign: "center", marginTop: 4 }}>{name}</Animated.Text>
-          <Animated.Text entering={FadeInDown.duration(600).delay(800)} style={{ fontFamily: F.display, fontSize: 11, letterSpacing: 1.5, color: C.parchmentMuted, marginTop: 8 }}>{bornYear} – {diedYear} · {age} {t("eul.years")}</Animated.Text>
+          <Animated.Text entering={FadeInDown.duration(600).delay(800)} style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1.5, color: C.parchmentMuted, marginTop: 8 }}>{bornYear} – {diedYear} · {age} {t("eul.years")}</Animated.Text>
 
           <Animated.Text entering={FadeIn.duration(800).delay(1000)} style={{ color: C.gold, marginVertical: 16 }}>❧ ⚜ ❧</Animated.Text>
 
           <Animated.Text entering={FadeIn.duration(900).delay(1150)} style={{ fontFamily: F.serif, fontSize: 14.5, color: C.parchmentDim, textAlign: "center", lineHeight: 23 }}>{body.join(" ")}</Animated.Text>
           {ozet && (ozet.anlar.length > 0 || ozet.insanlar.length > 0) && (
             <Animated.View entering={FadeIn.duration(900).delay(1300)} style={{ alignSelf: "stretch", marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.border }}>
-              {ozet.anlar.length > 0 && <Text style={{ fontFamily: F.display, fontSize: 9, letterSpacing: 2, color: C.goldDim, textAlign: "center", marginBottom: 6 }}>{ozet.baslik.toUpperCase()}</Text>}
+              {ozet.anlar.length > 0 && <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1.5, color: C.goldDim, textAlign: "center", marginBottom: 6 }}>{ozet.baslik.toUpperCase()}</Text>}
               {ozet.anlar.map((x, i) => (
                 <Text key={i} style={{ fontFamily: F.serifItalic, fontSize: 12.5, color: C.parchment, textAlign: "center", lineHeight: 19, marginBottom: 8 }}>❧ {x}</Text>
               ))}
@@ -296,22 +296,22 @@ export function EulogyModal({ visible, name, epithet, bornYear, diedYear, age, p
 
           <Animated.View entering={FadeIn.duration(700).delay(1800)} style={{ marginTop: 18 }}>
             <Pressable onPress={shareCard} style={{ paddingVertical: 8, paddingHorizontal: 18, borderRadius: 8, borderWidth: 1, borderColor: "rgba(201,168,76,0.45)", alignItems: "center" }}>
-              <Text style={{ fontFamily: F.display, fontSize: 10.5, letterSpacing: 1, color: C.gold }}>↗ {t("eul.share")}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.gold }}>↗ {t("eul.share")}</Text>
             </Pressable>
           </Animated.View>
           {onReel && (
             <Animated.View entering={FadeIn.duration(700).delay(1850)} style={{ marginTop: 10 }}>
-              <Pressable onPress={onReel} style={{ paddingVertical: 8, paddingHorizontal: 18, borderRadius: 8, borderWidth: 1, borderColor: "rgba(201,168,76,0.45)", alignItems: "center" }}>
-                <Text style={{ fontFamily: F.display, fontSize: 10.5, letterSpacing: 1, color: C.gold }}>❧ {t("eul.reel")}</Text>
+              <Pressable onPress={onReel} style={{ minHeight: 44, justifyContent: "center", paddingVertical: 8, paddingHorizontal: 18, borderRadius: 8, borderWidth: 1, borderColor: "rgba(201,168,76,0.45)", alignItems: "center" }}>
+                <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.gold }}>❧ {t("eul.reel")}</Text>
               </Pressable>
             </Animated.View>
           )}
           <Animated.View entering={FadeInUp.duration(700).delay(1900)} style={{ flexDirection: "row", gap: 10, marginTop: 14, alignSelf: "stretch" }}>
             <Pressable onPress={onChronicle} style={{ flex: 1, paddingVertical: 13, borderRadius: 9, borderWidth: 1, borderColor: C.borderHi, alignItems: "center" }}>
-              <Text style={{ fontFamily: F.display, fontSize: 11, letterSpacing: 1, color: C.parchment }}>{t("eul.chronicle")}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.parchment, textAlign: "center" }}>{t("eul.chronicle")}</Text>
             </Pressable>
             <Pressable onPress={onContinue} style={{ flex: 1.3, paddingVertical: 13, borderRadius: 9, borderWidth: 1.5, borderColor: "rgba(201,168,76,0.6)", backgroundColor: C.gold, alignItems: "center" }}>
-              <Text style={{ fontFamily: F.display, fontSize: 11, letterSpacing: 1, color: C.inkOnGold }}>{hasHeir ? t("eul.continue") : t("eul.newLife")}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.inkOnGold, textAlign: "center" }}>{hasHeir ? t("eul.continue") : t("eul.newLife")}</Text>
             </Pressable>
           </Animated.View>
         </Animated.View>
@@ -331,6 +331,7 @@ export function OpportunityModal({ opp, statVal = 5, onResolve, onPass, progress
 
 // Bilgilendirici tutorial — ilk oyunda bir kez (madde madde temel oynanış). Genel; SP ve başka yerde de kullanılabilir.
 export function TutorialModal({ visible, title, bullets, gotLabel, onClose, skipLabel, onSkip }: { visible: boolean; title: string; bullets: string[]; gotLabel: string; onClose: () => void; skipLabel?: string; onSkip?: () => void }) {
+  const { rtl } = useI18n();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: "rgba(6,4,2,0.92)", alignItems: "center", justifyContent: "center", padding: 24 }}>
@@ -338,13 +339,13 @@ export function TutorialModal({ visible, title, bullets, gotLabel, onClose, skip
           <View style={{ alignItems: "center", marginBottom: 6 }}><GameIcon name="scroll" size={28} color={C.gold} /></View>
           <Text style={{ fontFamily: F.display, fontSize: 16, letterSpacing: 0.5, color: C.gold, textAlign: "center", marginBottom: 14 }}>{title}</Text>
           {bullets.map((b, i) => (
-            <View key={i} style={{ flexDirection: "row", gap: 9, marginBottom: 10, alignItems: "flex-start" }}>
+            <View key={i} style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 9, marginBottom: 10, alignItems: "flex-start" }}>
               <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.gold, marginTop: 6 }} />
-              <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 13.5, color: C.parchment, lineHeight: 19 }}>{b}</Text>
+              <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 13.5, color: C.parchment, lineHeight: 19, textAlign: rtl ? "right" : "left", writingDirection: rtl ? "rtl" : "ltr" }}>{b}</Text>
             </View>
           ))}
-          <Pressable accessibilityRole="button" accessibilityLabel={gotLabel} onPress={onClose} style={{ marginTop: 8, paddingVertical: 13, borderRadius: 9, borderWidth: 1.5, borderColor: "rgba(201,168,76,0.6)", backgroundColor: C.gold, alignItems: "center" }}>
-            <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.inkOnGold }}>{gotLabel}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={gotLabel} onPress={onClose} style={{ marginTop: 8, minHeight: 44, justifyContent: "center", paddingVertical: 12, paddingHorizontal: 14, borderRadius: 9, borderWidth: 1.5, borderColor: "rgba(201,168,76,0.6)", backgroundColor: C.gold, alignItems: "center" }}>
+            <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, lineHeight: 18, color: C.inkOnGold, textAlign: "center" }}>{gotLabel}</Text>
           </Pressable>
           {!!skipLabel && !!onSkip && <Pressable accessibilityRole="button" accessibilityLabel={skipLabel} onPress={onSkip} style={{ marginTop: 6, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
             <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentMuted, textDecorationLine: "underline" }}>{skipLabel}</Text>
@@ -420,7 +421,7 @@ export function PageHeader({ kicker, icon, title, sub }: { kicker?: string; icon
 export function Pill({ text, tone = C.gold }: { text: string; tone?: string }) {
   return (
     <View style={{ paddingVertical: 2, paddingHorizontal: 8, borderRadius: 10, borderWidth: 1, borderColor: tone + "66", backgroundColor: tone + "1A" }}>
-      <Text style={{ fontFamily: F.display, fontSize: 9, letterSpacing: 0.5, color: tone }}>{text}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.5, color: tone }}>{text}</Text>
     </View>
   );
 }

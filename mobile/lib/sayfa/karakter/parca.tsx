@@ -97,10 +97,10 @@ export function Madalyon({ icon, label, a11y, tone = C.gold, tag, done = false, 
       <View pointerEvents="none" style={{ position: "absolute", top: 3, left: 3, right: 3, bottom: 3, borderRadius: 24, borderWidth: 1, borderColor: (done ? C.border : tone) + "55" }} />
       <GameIcon name={icon} size={27} color={done ? C.parchmentMuted : tone} />
       {done ? <View style={{ position: "absolute", bottom: -3, right: -3, width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: "#2F5E35", borderWidth: 1.5, borderColor: "#9FD08A" }}><Tik size={12} /></View> : null}
-      {alert && !done ? <View style={{ position: "absolute", top: -3, right: -3, width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: KR.alert, borderWidth: 1.5, borderColor: "#FBE3C4" }}><Text style={{ fontFamily: F.display, fontSize: 11, lineHeight: 14, color: "#FFF4E2" }}>!</Text></View> : null}
+      {alert && !done ? <View style={{ position: "absolute", top: -3, right: -3, width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: KR.alert, borderWidth: 1.5, borderColor: "#FBE3C4" }}><Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, color: "#FFF4E2" }}>!</Text></View> : null}
     </View>
     {tag && !done ? <View style={{ marginTop: -9, minWidth: 30, height: 18, paddingHorizontal: 6, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: "#120C06", borderWidth: 1, borderColor: tone }}>
-      <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 10.5, lineHeight: 13, color: tone }}>{tag}</Text>
+      <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, color: tone }}>{tag}</Text>
     </View> : <View style={{ height: 9 }} />}
     <Text numberOfLines={2} style={{ marginTop: 4, maxWidth: "100%", paddingHorizontal: 2, fontFamily: F.display, fontSize: 12, lineHeight: 15, color: done ? C.parchmentMuted : C.parchment, textAlign: "center" }}>{label}</Text>
   </Pressable>;
@@ -114,7 +114,7 @@ export function Sekmeler<T extends string>({ items, value, onChange, rtl = false
       return <Pressable key={it.id} accessibilityRole="tab" accessibilityLabel={it.label} accessibilityState={{ selected: on }} onPress={() => { if (!on) { hap("selection"); onChange(it.id); } }}
         style={({ pressed }) => ({ flex: 1, minHeight: 52, alignItems: "center", justifyContent: "center", gap: 3, paddingHorizontal: 2, borderRadius: 6, borderWidth: 1, borderColor: on ? C.gold : "transparent", backgroundColor: on ? "rgba(201,162,78,0.17)" : pressed ? "rgba(201,162,78,0.08)" : "transparent" })}>
         <GameIcon name={it.icon} size={19} color={on ? C.goldBright : C.parchmentMuted} />
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ maxWidth: "100%", fontFamily: F.display, fontSize: 11.5, lineHeight: 14, color: on ? C.goldBright : C.parchmentMuted }}>{it.label}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ maxWidth: "100%", fontFamily: F.display, fontSize: 12, lineHeight: 14, color: on ? C.goldBright : C.parchmentMuted }}>{it.label}</Text>
         {it.dot ? <View style={{ position: "absolute", top: 5, right: 7, width: 9, height: 9, borderRadius: 5, backgroundColor: KR.alert, borderWidth: 1, borderColor: "#FBE3C4" }} /> : null}
       </Pressable>;
     })}

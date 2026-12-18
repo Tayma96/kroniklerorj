@@ -95,7 +95,7 @@ function HunerKarti({ pk, tone, isChosen, dimmed, choosable, onPick }: { pk: Per
           <Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 13, color: isChosen ? tone : C.parchment, textAlign: ta }}>{ad}</Text>
           <View style={{ flexDirection: row, alignItems: "center", gap: 3, paddingHorizontal: 6, minHeight: 20, borderRadius: 10, borderWidth: 1, borderColor: tone + "66" }}>
             <GameIcon name={TUR_IKON[pk.tur]} size={10} color={tone} />
-            <Text style={{ fontFamily: F.display, fontSize: 11, letterSpacing: 0.5, color: tone }}>{tur}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.5, color: tone }}>{tur}</Text>
           </View>
         </View>
         <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: C.parchmentMuted, marginTop: 2, textAlign: ta }}>{etki}</Text>

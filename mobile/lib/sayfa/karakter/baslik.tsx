@@ -85,7 +85,7 @@ export function KarakterGostergeler({ onEmek, onUgras }: { onEmek: () => void; o
               <GameIcon name={c.icon} size={16} color={c.tone} />
               <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.serif, fontSize: 12.5, lineHeight: 15, color: C.parchmentMuted, textAlign: ta }}>{c.label}</Text>
             </View>
-            <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 17, lineHeight: 21, color: C.parchment, textAlign: ta }}>{c.value}{c.max ? <Text style={{ fontSize: 10.5, color: C.parchmentMuted }}> / {c.max}</Text> : null}</Text>
+            <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 17, lineHeight: 21, color: C.parchment, textAlign: ta }}>{c.value}{c.max ? <Text style={{ fontSize: 12, color: C.parchmentMuted }}> / {c.max}</Text> : null}</Text>
             {c.max ? <Cubuk pct={(Number(c.value) / c.max) * 100} tone={c.tone} h={4} rtl={rtl} /> : <View style={{ height: 4 }} />}
           </View>
         ); })}
@@ -101,7 +101,7 @@ export function KarakterGostergeler({ onEmek, onUgras }: { onEmek: () => void; o
         </View>
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: row, justifyContent: "space-between", marginBottom: 4 }}>
-            <Text style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: 1, color: C.parchmentMuted }}>{t("char.careerXp")}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.parchmentMuted }}>{t("char.careerXp")}</Text>
             <Text style={{ fontFamily: F.display, fontSize: 12, color: C.gold }}>{xpInLevel} / 30</Text>
           </View>
           <Cubuk pct={(xpInLevel / 30) * 100} tone={C.goldBright} h={6} rtl={rtl} />

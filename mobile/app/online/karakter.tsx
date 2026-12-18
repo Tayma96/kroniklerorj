@@ -141,7 +141,7 @@ function KarakterEkran() {
           <Cerceve aktif={arttir} ic={{ padding: 10, gap: 8 }}>
             <View accessible accessibilityLabel={`${t("onl.ozellik." + oz)}: ${v}/${OZELLIK_EN_COK}`} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
               <Madalyon icon={OZELLIK_IKON[oz]} size={34} />
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flex: 1, fontFamily: F.display, fontSize: dar ? 11.5 : 12.5, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.ozellik." + oz)}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flex: 1, fontFamily: F.display, fontSize: dar ? 12 : 12.5, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.ozellik." + oz)}</Text>
               <Text style={{ fontFamily: F.display, fontSize: 21, color: C.goldBright }}>{v}</Text>
             </View>
             <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 6 }}>
@@ -205,7 +205,7 @@ function KarakterEkran() {
     {ben.karar ? <Cerceve aktif ic={{ flexDirection: yon(rtl), alignItems: "center", gap: 12, padding: 14 }}>
       <Madalyon icon={KARAR_IKON[ben.karar] ?? "compass"} size={50} aktif />
       <View style={{ flex: 1, gap: 3 }}>
-        <Text style={{ fontFamily: F.display, fontSize: 11, letterSpacing: rtl ? 0 : 1.4, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.ka.secilenYol")}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.4, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.ka.secilenYol")}</Text>
         <Text style={{ fontFamily: F.display, fontSize: 18, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.karar." + ben.karar)}</Text>
         <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.karar." + ben.karar + ".d")}</Text>
       </View>
@@ -239,7 +239,7 @@ function KarakterEkran() {
           <View style={{ flex: 1, gap: 2 }}>
             <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <Text style={{ fontFamily: F.display, fontSize: 13.5, color: C.parchment }}>{`${g.gun}. ${t("onl.ogrenme.sistem." + g.sistem)}`}</Text>
-              <Text style={{ fontFamily: F.display, fontSize: 10, letterSpacing: rtl ? 0 : 1, color: renk }}>{t("onl.ya.durum." + d)}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: renk }}>{t("onl.ya.durum." + d)}</Text>
             </View>
             <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 18, color: C.parchmentDim, textAlign: hiza(rtl) }}>{`${ozetYaz(g.hedef, t, lang)} · ${g.ilerleme}/${g.gerekli}`}</Text>
             <Text style={{ fontFamily: F.serif, fontSize: 13.5, lineHeight: 17, color: d === "tamam" ? C.sage : C.gold, textAlign: hiza(rtl) }}>{applyParams(t(d === "tamam" ? "onl.ya.odulAlindi" : "onl.ya.odul"), [odulYaz(g.odul, t)])}</Text>
@@ -256,7 +256,7 @@ function KarakterEkran() {
           style={({ pressed }) => ({ flexDirection: yon(rtl), alignItems: "center", gap: 12, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderColor: "rgba(201,162,78,0.12)", backgroundColor: pressed ? "rgba(201,162,78,0.08)" : "transparent" })}>
           <KisiYuzu id={h.id} ad={h.ad} boyut={40} {...yuzBilgisi(o.kisiler, h.id)} />
           <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: F.display, fontSize: 10.5, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.rol." + h.rol)}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.rol." + h.rol)}</Text>
             <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 15.5, color: C.parchment, textAlign: hiza(rtl) }}>{h.ad}</Text>
           </View>
           <SatirOku rtl={rtl} />

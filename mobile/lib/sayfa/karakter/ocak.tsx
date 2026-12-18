@@ -28,7 +28,7 @@ function AkrabaMadalyon({ role, name, age, gender, seed, has, olu, late, onPress
         <GameIcon name="iliskiler" size={24} color={C.parchmentMuted} />
       </View>
     )}
-    <Text numberOfLines={1} style={{ marginTop: 2, fontFamily: F.display, fontSize: 10.5, letterSpacing: 0.6, color: C.goldDim }}>{role}</Text>
+    <Text numberOfLines={1} style={{ marginTop: 2, fontFamily: F.display, fontSize: 12, letterSpacing: 0.6, color: C.goldDim }}>{role}</Text>
     <Text numberOfLines={1} style={{ maxWidth: "100%", fontFamily: F.serif, fontSize: 15, lineHeight: 18, color: has && !olu ? C.parchment : C.parchmentMuted, textAlign: "center" }}>{name}</Text>
     {has ? <Text numberOfLines={1} style={{ fontFamily: F.serifItalic, fontSize: 13.5, lineHeight: 16, color: C.parchmentMuted }}>{olu ? late : String(age)}</Text> : null}
   </Pressable>;

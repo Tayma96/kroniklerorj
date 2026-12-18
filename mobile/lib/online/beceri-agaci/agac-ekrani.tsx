@@ -169,7 +169,7 @@ function GereksinimSatiri({ tamam, metin, rtl, t }: { tamam: boolean; metin: str
 
 function YakindaRozeti({ t }: { t: Ceviri }) {
   return <View style={{ paddingHorizontal: 6, height: 18, borderRadius: 9, borderWidth: 1, borderColor: "rgba(224,146,46,0.6)", backgroundColor: "rgba(224,146,46,0.12)", justifyContent: "center" }}>
-    <Text style={{ fontFamily: F.display, fontSize: 10, lineHeight: 13, color: C.emberSoft }}>{t("onl.ba.yakinda")}</Text>
+    <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, color: C.emberSoft }}>{t("onl.ba.yakinda")}</Text>
   </View>;
 }
 
@@ -234,7 +234,7 @@ function Panel({ n, agac, liste, tema, kalan, mesgul, ogren, iptal, kisalt, kisa
     </View>
     <View style={{ flex: 1, gap: 3 }}>
       <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 17, lineHeight: 22, color: C.parchment, textAlign: hiza(rtl) }}>{ad}</Text>
-      {!gizli ? <Text style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 0.6, color: C.goldBright, textAlign: hiza(rtl) }}>{`${kademeAdi(t, n.kademe)} · ${applyParams(t("onl.ba.seviyeN"), [s, n.azami])}`}</Text> : null}
+      {!gizli ? <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 0.6, color: C.goldBright, textAlign: hiza(rtl) }}>{`${kademeAdi(t, n.kademe)} · ${applyParams(t("onl.ba.seviyeN"), [s, n.azami])}`}</Text> : null}
       <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>{gizli ? t("onl.ba.gizliAciklama") : t("onl.ba." + n.id + ".a")}</Text>
     </View>
   </View>;
@@ -243,7 +243,7 @@ function Panel({ n, agac, liste, tema, kalan, mesgul, ogren, iptal, kisalt, kisa
       const lv = i + 1, alindi = lv <= s, siradaki = lv === s + 1;
       return <View key={lv} style={{ flexDirection: yon(rtl), alignItems: "flex-start", gap: 8 }}>
         <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: alindi ? AG.mavi : siradaki ? C.goldBright : "rgba(168,148,110,0.4)", alignItems: "center", justifyContent: "center", backgroundColor: alindi ? "rgba(134,200,240,0.14)" : "transparent" }}>
-          {alindi ? <Check size={12} color={AG.mavi} /> : <Text style={{ fontFamily: F.display, fontSize: 10.5, color: siradaki ? C.goldBright : C.parchmentMuted }}>{lv}</Text>}
+          {alindi ? <Check size={12} color={AG.mavi} /> : <Text style={{ fontFamily: F.display, fontSize: 12, color: siradaki ? C.goldBright : C.parchmentMuted }}>{lv}</Text>}
         </View>
         <BeceriIkon ad={n.ikon} boyut={14} renk={siradaki ? C.goldBright : alindi ? AG.mavi : C.parchmentMuted} vurgu={siradaki ? tema.vurgu : alindi ? AG.mavi : C.parchmentMuted} />
         <View style={{ flex: 1, gap: 3, alignItems: rtl ? "flex-end" : "flex-start" }}>
@@ -317,7 +317,7 @@ function Sekmeler({ aktif, onSec, rtl, t }: { aktif: Sekme; onSec: (s: Sekme) =>
       const sec = s === aktif;
       return <Pressable key={s} accessibilityRole="tab" accessibilityState={{ selected: sec }} accessibilityLabel={t("onl.ba.sekme." + s)} onPress={() => { hap("selection"); onSec(s); }}
         style={{ flex: 1, minHeight: 44, borderRadius: 7, alignItems: "center", justifyContent: "center", paddingHorizontal: 4, backgroundColor: sec ? "rgba(201,162,78,0.22)" : "transparent", borderWidth: sec ? 1 : 0, borderColor: C.goldBright }}>
-        <Text numberOfLines={3} style={{ fontFamily: F.display, fontSize: 11.5, lineHeight: 14, letterSpacing: 0, textAlign: "center", color: sec ? C.goldBright : C.parchmentDim }}>{t("onl.ba.sekme." + s)}</Text>
+        <Text numberOfLines={3} style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, letterSpacing: 0, textAlign: "center", color: sec ? C.goldBright : C.parchmentDim }}>{t("onl.ba.sekme." + s)}</Text>
       </Pressable>;
     })}
   </View>;
@@ -351,7 +351,7 @@ function Gecmis({ g, aktif, acik, onAc, rtl, t }: { g: MeslekiGecmis | null; akt
           <Arma m={x.meslek} boyut={46} aktif={x.meslek === aktif} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontFamily: F.display, fontSize: 16, color: C.parchment, textAlign: hiza(rtl) }}>{`${ad} — ${kd}`}</Text>
-            {x.meslek === aktif ? <Text style={{ fontFamily: F.display, fontSize: 11, color: C.sage, textAlign: hiza(rtl) }}>{t("onl.ba.aktifRozet")}</Text> : null}
+            {x.meslek === aktif ? <Text style={{ fontFamily: F.display, fontSize: 12, color: C.sage, textAlign: hiza(rtl) }}>{t("onl.ba.aktifRozet")}</Text> : null}
           </View>
           <GameIcon name="scroll-open" size={18} color={C.gold} />
         </View>
@@ -376,7 +376,7 @@ function Gecmis({ g, aktif, acik, onAc, rtl, t }: { g: MeslekiGecmis | null; akt
         {kalan.map((m) => <Pressable key={m} accessibilityRole="button" accessibilityLabel={applyParams(t("onl.ba.agaciAc"), [meslekAdi(t, m)])} onPress={() => { hap("selection"); onAc(m); }}
           style={({ pressed }) => ({ width: cipEn, minHeight: 84, borderRadius: 10, borderWidth: 1, borderColor: m === acik ? C.goldBright : "rgba(168,130,63,0.45)", backgroundColor: pressed ? "rgba(36,27,16,0.95)" : "rgba(20,15,10,0.8)", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 6, paddingVertical: 8 })}>
           <Arma m={m} boyut={40} />
-          <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 11.5, lineHeight: 14, textAlign: "center", color: C.parchmentDim }}>{meslekAdi(t, m)}</Text>
+          <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, textAlign: "center", color: C.parchmentDim }}>{meslekAdi(t, m)}</Text>
         </Pressable>)}
       </View>
     </> : null}
@@ -406,7 +406,7 @@ function TumBeceriler({ g, rtl, t }: { g: MeslekiGecmis | null; rtl: boolean; t:
               </View>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={{ fontFamily: F.display, fontSize: 15, color: C.parchment, textAlign: hiza(rtl) }}>{dugumAdi(t, o.dugum)}</Text>
-                <Text style={{ fontFamily: F.display, fontSize: 11.5, color: C.goldBright, textAlign: hiza(rtl) }}>{`${a ? t("onl.ba.bolum." + a.bolum) : ""} · ${o.seviye}/${azami}`}</Text>
+                <Text style={{ fontFamily: F.display, fontSize: 12, color: C.goldBright, textAlign: hiza(rtl) }}>{`${a ? t("onl.ba.bolum." + a.bolum) : ""} · ${o.seviye}/${azami}`}</Text>
                 <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 18, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t(`onl.ba.${o.dugum}.s${o.seviye}`)}</Text>
               </View>
             </View>

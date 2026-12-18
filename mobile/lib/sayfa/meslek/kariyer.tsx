@@ -57,7 +57,7 @@ export function KariyerMerdiveni() {
             return (
               <View key={i} accessible accessibilityLabel={[u, durumAd[durum]].filter(Boolean).join(", ")} style={{ flex: 1, minWidth: 0, alignItems: "center", paddingHorizontal: 2 }}>
                 <Dugum durum={durum} icon={meslekIkonu(p.profession)} no={i + 1} />
-                <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={{ marginTop: 8, fontFamily: F.display, fontSize: 11.5, lineHeight: 15, letterSpacing: 0.3, textAlign: "center", color: renk }}>{u}</Text>
+                <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={{ marginTop: 8, fontFamily: F.display, fontSize: 12, lineHeight: 15, letterSpacing: 0.3, textAlign: "center", color: renk }}>{u}</Text>
               </View>
             );
           })}

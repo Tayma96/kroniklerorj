@@ -88,7 +88,7 @@ function GunHedefi({ g, bugun, rtl, t, lang, bekliyor, onGit }: { g: OgrenmeGunu
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <Text style={{ fontFamily: F.display, fontSize: 15.5, color: C.parchment }}>{t("onl.ogrenme.sistem." + g.sistem)}</Text>
-          <Text style={{ fontFamily: F.display, fontSize: 10.5, letterSpacing: rtl ? 0 : 1, color: durumRenk }}>{`${applyParams(t("onl.ya.gunN"), [g.gun])} · ${t("onl.ya.durum." + d)}`}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: durumRenk }}>{`${applyParams(t("onl.ya.gunN"), [g.gun])} · ${t("onl.ya.durum." + d)}`}</Text>
         </View>
         <Text style={{ fontFamily: F.serif, fontSize: 15.5, lineHeight: 21, color: C.parchmentDim, textAlign: hiza(rtl) }}>{ozetYaz(g.hedef, t, lang)}</Text>
       </View>
@@ -240,7 +240,7 @@ function YasamEkran() {
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, color: MK.ink, textAlign: hiza(rtl) }}>{metin}</Text>
-                  {r > 0 ? <Text style={{ fontFamily: F.display, fontSize: 10.5, letterSpacing: rtl ? 0 : 1, color: isaret ? ISARET_RENK[isaret] : C.goldBright, textAlign: hiza(rtl) }}>
+                  {r > 0 ? <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: isaret ? ISARET_RENK[isaret] : C.goldBright, textAlign: hiza(rtl) }}>
                     {r === 3 ? t("onl.ya.seninle") : t("onl.ya.tanidigin." + (isaret ?? "tanidik"))}
                   </Text> : null}
                 </View>

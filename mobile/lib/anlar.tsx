@@ -33,21 +33,23 @@ async function calindiMi(k: string): Promise<boolean> {
 
 export function AnlarKatmani() {
   const { state } = useGame();
-  const { lang } = useI18n();
+  const { lang, langChosen } = useI18n();
   const insets = useSafeAreaInsets();
   const [altyazi, setAltyazi] = useState<null | { metin: string; tick: number }>(null);
   const kuyruk = useRef<AnId[]>([]);
   const caliyor = useRef(false);
   const dil = useRef(lang); dil.current = lang;
+  // Dil depodan okunmadan (langChosen === null) anlatım başlamaz: yoksa ilk an Türkçe altyazıyla çıkar.
+  const dilHazir = useRef(langChosen !== null); dilHazir.current = langChosen !== null;
   const kimlik = useRef(""); // tohum:nesil — "bir kez" kaydının anahtarı
   if (state) kimlik.current = `${state.seed}:${state.player.generation || 1}`;
 
   const siradaki = () => {
     const id = kuyruk.current.shift(); if (!id) { caliyor.current = false; return; }
     caliyor.current = true;
-    const L = ["tr", "en", "es", "pt", "ar", "ru"].includes(dil.current) ? dil.current : "tr";
-    const parca = `an.${id}.${L}`; const ms = ANLATIM[parca]?.ms ?? 4000;
     setTimeout(() => {
+      const L = ["tr", "en", "es", "pt", "ar", "ru"].includes(dil.current) ? dil.current : "tr"; // dil çalma anında okunur
+      const parca = `an.${id}.${L}`; const ms = ANLATIM[parca]?.ms ?? 4000;
       playNarration(parca);
       setAltyazi({ metin: METIN[id]?.[L] ?? "", tick: Date.now() });
       setTimeout(() => { setAltyazi(null); stopNarration(parca); setTimeout(siradaki, ARA); }, ms + 400);
@@ -55,8 +57,9 @@ export function AnlarKatmani() {
   };
   const tetikle = async (id: AnId, ek = "") => {
     if (await calindiMi(`${kimlik.current}:${id}${ek}`)) return;
-    kuyruk.current.push(id); if (!caliyor.current) siradaki();
+    kuyruk.current.push(id); if (!caliyor.current && dilHazir.current) siradaki();
   };
+  useEffect(() => { if (langChosen !== null && !caliyor.current && kuyruk.current.length) siradaki(); }, [langChosen]);
   useEffect(() => { dis = (id) => { void tetikle(id); }; return () => { dis = null; }; }, []);
 
   // Geçiş izleyici: ilk okumada yalnız kaydeder; nesil değişince (vâris) sıfırlar.

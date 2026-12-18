@@ -46,7 +46,7 @@ function IlanKarti({ x, t, rtl, onIslem, onGeri, bekliyor }: { x: IlanGorunumu; 
         </View>
         <View style={{ alignItems: rtl ? "flex-start" : "flex-end" }}>
           <Text style={{ fontFamily: F.display, fontSize: 17, color: C.goldBright }}>{x.birimFiyat}</Text>
-          <Text style={{ fontFamily: F.serif, fontSize: 11.5, color: C.parchmentMuted }}>{t("onl.pz.birim")}</Text>
+          <Text style={{ fontFamily: F.serif, fontSize: 12, color: C.parchmentMuted }}>{t("onl.pz.birim")}</Text>
         </View>
       </View>
       <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 6 }}>
@@ -196,7 +196,7 @@ function PazarEkran() {
     </View>
 
     {k && p ? <View style={{ marginTop: 14, padding: 12, gap: 6, borderRadius: 10, borderWidth: 1, borderColor: "rgba(201,162,78,0.3)", backgroundColor: "rgba(14,10,6,0.82)" }}>
-      <Text style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.pz.kurallar")}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.pz.kurallar")}</Text>
       <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl) }}>
         {applyParams(t("onl.pz.kuralMetni"), [Math.round(k.bacOrani * 100), k.ilanEnCok, k.sureEnCok, k.adetEnCok])}
       </Text>

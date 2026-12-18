@@ -59,7 +59,7 @@ export function Rozet({ icon, label, tone = C.parchmentDim, dark, rtl }: { icon:
 // Kademe: üç elmas, dolu olanlar ulaşılan kademe.
 export function Kademe({ level, max, label, rtl }: { level: number; max: number; label: string; rtl: boolean }) {
   return <View accessible accessibilityLabel={`${label} ${level}/${max}`} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 7, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 12, backgroundColor: "rgba(8,5,2,0.66)", borderWidth: 1, borderColor: C.goldDim }}>
-    <Text style={{ fontFamily: F.display, fontSize: 11.5, lineHeight: 15, color: C.goldBright }}>{label} {level}</Text>
+    <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 15, color: C.goldBright }}>{label} {level}</Text>
     <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 4 }}>
       {Array.from({ length: max }, (_, k) => <View key={k} style={{ width: 7, height: 7, transform: [{ rotate: "45deg" }], borderWidth: 1, borderColor: C.gold, backgroundColor: k < level ? C.gold : "transparent" }} />)}
     </View>
@@ -109,7 +109,7 @@ export function Sekmeler<K extends string>({ items, value, onChange, rtl }: { it
         <View>
           <GameIcon name={it.icon} size={19} color={on ? C.goldBright : C.parchmentMuted} />
           {it.badge != null ? <View style={{ position: "absolute", top: -8, right: rtl ? undefined : -11, left: rtl ? -11 : undefined, minWidth: 18, height: 17, paddingHorizontal: 4, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: on ? C.gold : C.surface, borderWidth: 1, borderColor: on ? C.goldBright : C.borderHi }}>
-            <Text style={{ fontFamily: F.display, fontSize: 10.5, lineHeight: 13, color: on ? C.inkOnGold : C.parchmentDim }}>{it.badge}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, color: on ? C.inkOnGold : C.parchmentDim }}>{it.badge}</Text>
           </View> : null}
         </View>
         <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: F.display, fontSize: narrow ? 13 : 14, lineHeight: narrow ? 16 : 18, color: on ? C.goldBright : C.parchmentDim, textAlign: "center" }}>{it.label}</Text>

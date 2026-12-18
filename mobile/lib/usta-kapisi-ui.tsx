@@ -34,7 +34,7 @@ export function MkUstaKapisi() {
   const kalan = USTA_KAPISI_ERTELEME - (p.usta_kapisi?.ert || 0) - 1;
   const sec = (i: number) => { playTap(); apply((s) => chooseMonthMektep(s, m.id, i)); };
   return <MkPanel red style={{ marginBottom: 10 }}>
-    <MkPanelHeader title={t("ms.kapi.baslik")} rtl={rtl} right={<Text style={{ fontFamily: F.display, fontSize: 10.5, letterSpacing: 1, color: "#F4C9B8", borderWidth: 1, borderColor: "rgba(244,201,184,0.5)", borderRadius: 3, paddingHorizontal: 6, paddingVertical: 2 }}>{t("flow.secimBekliyor")}</Text>} />
+    <MkPanelHeader title={t("ms.kapi.baslik")} rtl={rtl} right={<Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: "#F4C9B8", borderWidth: 1, borderColor: "rgba(244,201,184,0.5)", borderRadius: 3, paddingHorizontal: 6, paddingVertical: 2 }}>{t("flow.secimBekliyor")}</Text>} />
     <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: "#FBEBD6", paddingHorizontal: 14, paddingBottom: 2, textAlign: align }}>{t("ms.kapi.x")}</Text>
     <View style={{ gap: 7, paddingHorizontal: 10, paddingTop: 10, paddingBottom: 10 }}>
       {adaylar.map((a, i) => {
@@ -49,7 +49,7 @@ export function MkUstaKapisi() {
           <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 8 }}>
             <GameIcon name={meslekIkonu(a.aday.prof)} size={18} color={MK.gold} />
             <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 16, lineHeight: 20, color: "#F4E8CF", textAlign: align }}>{meslek}</Text>
-            <Text numberOfLines={2} style={{ flexShrink: 1, maxWidth: "45%", fontFamily: F.display, fontSize: 11, letterSpacing: 0.5, color: "#E9CBB6" }}>{t("ms.kapi.kaynak." + a.aday.kaynak)}</Text>
+            <Text numberOfLines={2} style={{ flexShrink: 1, maxWidth: "45%", fontFamily: F.display, fontSize: 12, letterSpacing: 0.5, color: "#E9CBB6" }}>{t("ms.kapi.kaynak." + a.aday.kaynak)}</Text>
           </View>
           {!!usta && <Text style={{ fontFamily: F.serif, fontSize: 13.5, lineHeight: 18, color: "#E9CBB6", textAlign: align, marginTop: 3 }}>{usta}</Text>}
           <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: a.tamam ? C.sage : C.emberSoft, textAlign: align, marginTop: 3 }}>{sart}</Text>

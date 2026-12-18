@@ -53,14 +53,15 @@ export function MkDecision() {
     </MkPanel>;
   }
   const tema = ikilemTema(d.id, d.icon);
-  const two = width >= 340 && d.choices.length === 2;
+  // İki sütun yalnız kısa seçeneklerde: uzun dillerde (ar/ru) ve uzun etiketlerde seçenek tam okunsun diye alt alta.
+  const two = width >= 340 && d.choices.length === 2 && lang !== "ru" && lang !== "ar" && d.choices.every((c, i) => text(`dil.${d.id}.c${i}`, c.label).length <= 30);
   return <MkPanel style={{ marginBottom: 10 }}>
     {tema && <View pointerEvents="none" style={{ position: "absolute", top: 0, [rtl ? "left" : "right"]: 0, width: "46%", height: 118, overflow: "hidden" }}>
       <Image accessible={false} source={SAHNE_GORSEL[tema]} resizeMode="cover" style={{ width: "100%", height: "100%", opacity: 0.85 }} />
       <LinearGradient start={{ x: rtl ? 1 : 0, y: 0 }} end={{ x: rtl ? 0 : 1, y: 0 }} colors={["rgba(22,16,10,0.95)", "rgba(22,16,10,0.4)", "rgba(22,16,10,0)"]} style={StyleSheet.absoluteFill} />
       <LinearGradient colors={["rgba(22,16,10,0)", "rgba(22,16,10,0.95)"]} locations={[0.5, 1]} style={StyleSheet.absoluteFill} />
     </View>}
-    <MkPanelHeader title={t("flow.monthDecision")} rtl={rtl} right={<Text style={{ fontFamily: F.display, fontSize: 10.5, letterSpacing: 1, color: "#E08A7A", borderWidth: 1, borderColor: "rgba(224,138,122,0.5)", borderRadius: 3, paddingHorizontal: 6, paddingVertical: 2 }}>{t("flow.secimBekliyor")}</Text>} />
+    <MkPanelHeader title={t("flow.monthDecision")} rtl={rtl} right={<Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: "#E08A7A", borderWidth: 1, borderColor: "rgba(224,138,122,0.5)", borderRadius: 3, paddingHorizontal: 6, paddingVertical: 2 }}>{t("flow.secimBekliyor")}</Text>} />
     <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: MK.ink, paddingHorizontal: 14, paddingRight: rtl ? 14 : tema ? "30%" : 14, paddingLeft: rtl && tema ? "30%" : 14, minHeight: 56, textAlign: rtl ? "right" : "left", textShadowColor: "rgba(0,0,0,0.8)", textShadowRadius: 3 }}>
       <Text style={{ color: MK.gold }}>{text(`dil.${d.id}.t`, d.title)}. </Text>{text(`dil.${d.id}.x`, d.text)}
     </Text>
@@ -74,9 +75,9 @@ export function MkDecision() {
           style={{ flexGrow: 1, flexBasis: two ? "45%" : "100%", minHeight: 58, borderRadius: 4, borderWidth: 1, borderColor: MK.frame, backgroundColor: "rgba(18,13,8,0.88)", flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 8, paddingHorizontal: 9, paddingVertical: 7 }}>
           <View style={{ width: 34, alignItems: "center" }}>{lead ? <GameIcon name={ETKI[lead.k].icon} size={30} color={MK.gold} /> : <Ornament size={22} />}</View>
           <View style={{ flex: 1, minWidth: 0, alignItems: rtl ? "flex-end" : "flex-start" }}>
-            <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 18, color: "#F4E8CF", textAlign: rtl ? "right" : "left" }}>{label}</Text>
-            {list.length > 0 && <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 12.5, lineHeight: 16, color: MK.muted }}>{list.map((x) => `${t(ETKI_LABEL[x.k] || x.k)} ${yonOku(x)}`).join(" · ")}</Text>}
-            {choice.sans !== undefined && <Text style={{ fontFamily: F.serif, fontSize: 12.5, lineHeight: 16, color: MK.muted }}>{applyParams(t("ahi.odds"), [choice.sans])}</Text>}
+            <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 19, color: "#F4E8CF", textAlign: rtl ? "right" : "left" }}>{label}</Text>
+            {list.length > 0 && <Text style={{ fontFamily: F.serif, fontSize: 12.5, lineHeight: 16, color: MK.muted, textAlign: rtl ? "right" : "left" }}>{list.map((x) => `${t(ETKI_LABEL[x.k] || x.k)} ${yonOku(x)}`).join(" · ")}</Text>}
+            {choice.sans !== undefined && <Text style={{ fontFamily: F.serif, fontSize: 12.5, lineHeight: 16, color: MK.muted, textAlign: rtl ? "right" : "left" }}>{applyParams(t("ahi.odds"), [choice.sans])}</Text>}
           </View>
         </PressableScale>;
       })}

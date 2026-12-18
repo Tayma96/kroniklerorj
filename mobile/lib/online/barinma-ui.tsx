@@ -58,7 +58,7 @@ export function ZincirGostergesi({ z, simdi, rtl, t, toparlanmaNotu = true }: { 
     <View accessible accessibilityLabel={`${t("onl.br.zincir")}: ${t("onl.br.asama." + z.asama)}`} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 4 }}>
       {sira.map((a, j) => <View key={a} style={{ flex: 1, gap: 4 }}>
         <View style={{ height: 6, borderRadius: 3, backgroundColor: j < i ? "rgba(214,120,72,0.55)" : j === i ? DURUM_RENK[a] : "rgba(201,162,78,0.18)" }} />
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: F.display, fontSize: 10.5, color: j === i ? C.parchment : C.parchmentMuted, textAlign: "center" }}>{t("onl.br.asama." + a)}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: F.display, fontSize: 12, color: j === i ? C.parchment : C.parchmentMuted, textAlign: "center" }}>{t("onl.br.asama." + a)}</Text>
       </View>)}
     </View>
     {simdiki ? <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t("onl.br.simdiki"), [simdiki])}</Text> : null}
@@ -345,13 +345,13 @@ export function BarinmaKarti() {
           style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, minHeight: 44 }}>
           <GameIcon name="compass" size={15} color={C.gold} />
           <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 14.5, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t("onl.br.otomatikSatir"), [t("onl.br.mod." + g.otomatik.mod)])}</Text>
-          <Text style={{ fontFamily: F.display, fontSize: 11.5, color: C.goldDim, textDecorationLine: "underline" }}>{t("onl.br.degistir")}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 12, color: C.goldDim, textDecorationLine: "underline" }}>{t("onl.br.degistir")}</Text>
         </Pressable>
         {hatirlatmaVarMi() ? <Pressable accessibilityRole="switch" accessibilityState={{ checked: hatirlat }} accessibilityLabel={t("onl.br.hatirlat")} onPress={() => { void hatirlatDegistir(); }}
           style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, minHeight: 44 }}>
           <GameIcon name="hourglass" size={15} color={hatirlat ? C.goldBright : C.goldDim} />
           <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 14.5, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.br.hatirlat")}</Text>
-          <Text style={{ fontFamily: F.display, fontSize: 11.5, color: hatirlat ? C.goldBright : C.goldDim }}>{t(hatirlat ? "onl.br.hatirlatAcik" : "onl.br.hatirlatKapali")}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 12, color: hatirlat ? C.goldBright : C.goldDim }}>{t(hatirlat ? "onl.br.hatirlatAcik" : "onl.br.hatirlatKapali")}</Text>
         </Pressable> : null}
         {not ? <Bant tur="bilgi" metin={not} rtl={rtl} /> : null}
         {hata ? <Bant metin={t(ekHataAnahtari(hata))} rtl={rtl} /> : null}

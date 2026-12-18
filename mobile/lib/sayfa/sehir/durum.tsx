@@ -37,7 +37,7 @@ export function SehirDurumu({ prosperityBase }: { prosperityBase: number }) {
       <Text style={{ flex: 1, fontFamily: F.serifItalic, fontSize: 14.5, lineHeight: 19, color: SK.ink, textAlign: align }}>{t("percept." + pp.key)}</Text>
     </View>
     {events.length > 0 && <View style={{ marginHorizontal: 12, marginBottom: 12, borderRadius: 4, borderWidth: 1, borderColor: SK.hair, backgroundColor: SK.well }}>
-      <Text style={{ fontFamily: F.display, fontSize: 11, letterSpacing: 1.2, color: SK.muted, paddingHorizontal: 10, paddingTop: 8, textAlign: align }}>{t("lev.head")}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1.2, color: SK.muted, paddingHorizontal: 10, paddingTop: 8, textAlign: align }}>{t("lev.head")}</Text>
       {events.map((type, i) => {
         const ev = LOC_EVENT_TYPES[type], bad = ev.prosp + ev.sec < 0;
         return <View key={type} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 9, paddingHorizontal: 10, paddingVertical: 7, borderTopWidth: i ? 1 : 0, borderColor: "rgba(140,107,55,0.3)" }}>
@@ -76,7 +76,7 @@ export function HalkPaneli() {
         <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 12, lineHeight: 15, color: SK.muted }}>{x.label}</Text>
       </View>)}
     </View>
-    <Text style={{ fontFamily: F.display, fontSize: 11, letterSpacing: 1.2, color: SK.muted, paddingHorizontal: 14, marginTop: 12, textAlign: align }}>{t("sehir.services")}</Text>
+    <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1.2, color: SK.muted, paddingHorizontal: 14, marginTop: 12, textAlign: align }}>{t("sehir.services")}</Text>
     <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", columnGap: 14, rowGap: 8, paddingHorizontal: 14, paddingTop: 6 }}>
       {services.map(s => { const pct = Math.round(s.v * 100); return <View key={s.id} accessible accessibilityLabel={`${s.label}: ${yuzdeL(pct, lang)}`} style={{ flexBasis: "44%", flexGrow: 1 }}>
         <View style={{ flexDirection: rtl ? "row-reverse" : "row", justifyContent: "space-between", marginBottom: 3 }}>

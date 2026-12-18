@@ -107,7 +107,7 @@ export function StatStrip({ items, rtl = false, tight = false }: { items: { icon
     {items.map((it, i) => { const sep = grid ? i % 2 === 1 : i > 0; return <View key={it.label} accessible accessibilityLabel={`${it.label}: ${it.value}`} style={{ flex: grid ? undefined : 1, width: grid ? "50%" : undefined, minWidth: 0, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: tight ? 3 : 6, paddingHorizontal: tight ? 3 : 6, borderLeftWidth: !rtl && sep ? 1 : 0, borderRightWidth: rtl && sep ? 1 : 0, borderColor: C.border }}>
       <GameIcon name={it.icon} size={tight ? 16 : width < 360 ? 18 : 22} color={it.tone || C.gold} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: F.serif, fontSize: tight ? 11 : 12, lineHeight: 15, color: C.parchmentMuted }}>{it.label}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: F.serif, fontSize: tight ? 12 : 12, lineHeight: 15, color: C.parchmentMuted }}>{it.label}</Text>
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: F.display, fontSize: tight ? 14 : 16, lineHeight: 20, color: it.tone || C.parchment }}>{it.value}</Text>
         {it.pct != null && <View style={{ height: 4, marginTop: 3, borderRadius: 2, backgroundColor: C.border, overflow: "hidden" }}>
           <LinearGradient start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} colors={[C.goldDim, it.tone || C.gold]} style={{ width: `${Math.max(0, Math.min(100, it.pct))}%`, height: 4 }} />

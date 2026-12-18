@@ -42,7 +42,7 @@ export function BeceriIkon({ ad, boyut, renk, vurgu = C.emberSoft }: { ad: strin
 /** "1/3" seviye rozeti; düğümün alt kenarına biner. */
 export function SeviyeRozeti({ metin, renk, yazi }: { metin: string; renk: string; yazi: string }) {
   return <View style={{ minWidth: 38, height: 19, paddingHorizontal: 7, borderRadius: 7, borderWidth: 1.2, borderColor: renk, backgroundColor: "#15120F", alignItems: "center", justifyContent: "center" }}>
-    <Text style={{ fontFamily: F.display, fontSize: 11, lineHeight: 14, color: yazi }}>{metin}</Text>
+    <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, color: yazi }}>{metin}</Text>
   </View>;
 }
 
@@ -91,7 +91,7 @@ export function Dugum({ n, hali, secili, seviye, oran = 0, kalanMetin, w, h, ad,
       </Svg> : null}
       {ogren && kalanMetin ? <View pointerEvents="none" style={{ position: "absolute", top: -11, alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 6, height: 20, borderRadius: 10, backgroundColor: "#2A1A0C", borderWidth: 1, borderColor: C.emberSoft }}>
         <GameIcon name="hourglass" size={11} color={C.emberSoft} />
-        <Text style={{ fontFamily: F.display, fontSize: 10.5, color: C.parchment }}>{kalanMetin}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchment }}>{kalanMetin}</Text>
       </View> : null}
     </View>
     <View pointerEvents="none" style={{ position: "absolute", top: h - 10 }}>

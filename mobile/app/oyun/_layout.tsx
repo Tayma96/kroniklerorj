@@ -30,7 +30,7 @@ function TabIcon({ name, focused }: { name: string; focused: boolean }) {
 // Menü zemini (mockup): koyu ahşap, üstte altın kenar; sekmeler arasında ince bölmeler (ortada pusula yuvası).
 function TabBackground({ width }: { width: number }) {
   const tab = Math.max(44, (width - 84) / 4);
-  const xs = [tab, tab * 2, tab * 2 + 84 + tab, tab * 2 + 84 + tab * 2].map((x) => x - 0.5);
+  const xs = [tab, tab * 2, tab * 2 + 84 + tab].map((x) => x - 0.5); // yalnız iç bölmeler: son çizgi ekran kenarında 1 px taşırıyordu
   return <View style={{ flex: 1 }}>
     <LinearGradient colors={["#2B1F12", "#1B140B", "#110C07"]} locations={[0, 0.5, 1]} style={{ flex: 1 }} />
     <LinearGradient pointerEvents="none" start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} colors={["#6B4F2A", "#E8C46A", "#6B4F2A"]} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 1.5 }} />
@@ -73,10 +73,10 @@ function SekmeCubugu({ state, navigation, width, bottom, workDue, t }: SekmeProp
           <View>
             <TabIcon name={s.icon} focused={focused} />
             {s.name === "karakter" && workDue ? <View style={{ position: "absolute", top: -5, right: -13, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: "center", justifyContent: "center", backgroundColor: "#B5331F" }}>
-              <Text style={{ fontFamily: F.display, fontSize: 11, lineHeight: 14, color: "#FFF4E2" }}>!</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, color: "#FFF4E2" }}>!</Text>
             </View> : null}
           </View>
-          <Text numberOfLines={1} style={{ marginTop: 3, maxWidth: tab - 4, fontFamily: F.serif, fontSize: small || label.length > 9 ? 10.5 : 12, lineHeight: 15, color: focused ? C.goldBright : "#E6D6B4", textAlign: "center" }}>{label}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.9} style={{ marginTop: 3, maxWidth: tab - 2, fontFamily: F.serif, fontSize: 12, letterSpacing: small && label.length > 8 ? -0.2 : 0, lineHeight: 15, color: focused ? C.goldBright : "#E6D6B4", textAlign: "center" }}>{label}</Text>
         </Pressable>;
       })}
     </View>
@@ -154,7 +154,7 @@ function AdvanceFab({ bottom }: { bottom: number }) {
         </Animated.View>
         {/* Çekirdek eylem ikon-only kalmasın: mikro etiket (a11y metniyle aynı anahtar) */}
         {/* Uzun dillerde (AVANZAR EL MES) etiket yandaki sekme simgelerine taşmasın: düğme sütununa sığdırılır */}
-        <Text numberOfLines={2} style={{ width: narrow ? 80 : 100, textAlign: "center", fontFamily: F.display, fontSize: narrow ? 11 : 12, lineHeight: narrow ? 14 : 17, color: C.goldBright, marginTop: 4 }}>{t(waiting ? "flow.pending" : "adv.kisa")}</Text>
+        <Text numberOfLines={2} style={{ width: narrow ? 80 : 100, textAlign: "center", fontFamily: F.display, fontSize: narrow ? 12 : 12, lineHeight: narrow ? 14 : 17, color: C.goldBright, marginTop: 4 }}>{t(waiting ? "flow.pending" : "adv.kisa")}</Text>
 
       </View>
     </View>

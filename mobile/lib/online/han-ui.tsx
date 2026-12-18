@@ -80,7 +80,7 @@ export function AnonsSeridi({ anons, ad, rtl, t, buyuk = false }: { anons: MasaA
         <GameIcon name={anons.tur === "ikram" ? IKRAM_IKON[anons.oge as IkramId] ?? s.icon : anons.tur === "debdebe" ? debdebeIkon(anons.oge) : s.icon} size={16} color={s.renk} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={[{ fontFamily: F.display, fontSize: 10.5, letterSpacing: rtl ? 0 : 1.2, color: s.renk, textAlign: hiza(rtl) }, GOLGE]}>{t(s.etiket)}</Text>
+        <Text style={[{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: s.renk, textAlign: hiza(rtl) }, GOLGE]}>{t(s.etiket)}</Text>
         <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, color: C.parchment, textAlign: hiza(rtl) }}>{metin}</Text>
         {anons.tur === "debdebe" ? <Text style={{ fontFamily: F.serifItalic, fontSize: 12.5, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.han.anons.yalnizGorunus")}</Text> : null}
       </View>
@@ -108,7 +108,7 @@ export function SecimOgesi({ bicim, metin, secili, kapali = false, erisim, icon,
       </View>
       <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 12.5, lineHeight: 15, color: C.parchment, textAlign: "center" }}>{metin}</Text>
       {fiyat ? <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 12, lineHeight: 15, color: C.goldBright, textAlign: "center" }}>{fiyat}</Text> : null}
-      {ek ? <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 11.5, lineHeight: 14, color: C.parchmentDim, textAlign: "center" }}>{ek}</Text> : null}
+      {ek ? <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 12, lineHeight: 14, color: C.parchmentDim, textAlign: "center" }}>{ek}</Text> : null}
     </> : <>
       <View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: secili ? C.goldBright : C.goldDim, alignItems: "center", justifyContent: "center" }}>
         {secili ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.goldBright }} /> : null}

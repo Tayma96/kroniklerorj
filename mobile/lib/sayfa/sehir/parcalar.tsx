@@ -59,7 +59,7 @@ export function Bar({ pct, low = false, height = 6, rtl = false }: { pct: number
 // ikon değer satırına iner, ad bütün sütunu kullanır.
 export function Gauge({ icon, label, pct, value, unit, low, rtl, sep, stacked }: { icon: string; label: string; pct: number; value: string; unit?: string; low?: boolean; rtl: boolean; sep: boolean; stacked: boolean }) {
   const tone = low ? "#E8796A" : SK.gold;
-  const val = <Text numberOfLines={1} style={{ flex: 1, textAlign: rtl ? "left" : "right", fontFamily: F.display, fontSize: 12.5, lineHeight: 15, color: low ? "#E8796A" : "#F4E8CF" }}>{value}<Text style={{ fontFamily: F.serif, fontSize: 11, color: SK.muted }}>{unit}</Text></Text>;
+  const val = <Text numberOfLines={1} style={{ flex: 1, textAlign: rtl ? "left" : "right", fontFamily: F.display, fontSize: 12.5, lineHeight: 15, color: low ? "#E8796A" : "#F4E8CF" }}>{value}<Text style={{ fontFamily: F.serif, fontSize: 12, color: SK.muted }}>{unit}</Text></Text>;
   return <View accessible accessibilityLabel={`${label}: ${value}${unit || ""}`} style={{ flex: 1, minWidth: 0, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 7, paddingHorizontal: stacked ? 6 : 8, borderLeftWidth: !rtl && sep ? 1 : 0, borderRightWidth: rtl && sep ? 1 : 0, borderColor: "rgba(201,162,78,0.28)" }}>
     {!stacked && <GameIcon name={icon} size={24} color={tone} />}
     <View style={{ flex: 1, minWidth: 0 }}>
