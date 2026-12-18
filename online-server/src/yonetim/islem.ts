@@ -55,7 +55,9 @@ import {
   masaKimligiCoz,
   kanitCoz,
   ilanKimligiCoz,
+  KUYRUK_BUDAMA_TARAMA,
   sikayetGirdisiCoz,
+  SIKAYET_KUME_GUNLUK,
   SIKAYETCI_ACIK_EN_COK,
   SIKAYET_DURUMLARI,
   trGunu,
@@ -63,6 +65,7 @@ import {
   type Sikayet,
   type SikayetDurumu,
 } from "./sikayet.ts";
+import { kumeIziCoz } from "../kume-izi.ts";
 import {
   etkinOzet,
   gerekceCoz,
@@ -129,6 +132,7 @@ const SIKAYET_HEDEF = "sikayetHedef:"; // + hedef → açık şikayet numarası
 const SIKAYETCI_ACIK = "sikayetciAcik:"; // + sikayetci → içinde bulunduğu şikayet numaraları
 const SIKAYET_ISTEK = "sikayetIstek:"; // + sikayetci + "\n" + istekNo → {ozet, sonuc}
 const SIKAYET_GUN = "sikayetGun:"; // + sikayetci → GunlukSayac
+const SIKAYET_KUME = "sikayetKume:"; // + küme izi özeti → GunlukSayac (D6)
 export const YETKISIZ_GIRIS = "yetkisizGiris:"; // + TR günü → sayı
 const DUYURU = "duyuru:"; // + 12 hane → Duyuru
 
@@ -612,7 +616,8 @@ async function sikayetKarar(o: Oturum, govde: unknown): Promise<Sonuc<unknown>> 
  * farklı şikayetçiler birleşir (sayaç), aynı şikayetçi ikinci kez sayılmaz. Şikayetçi başına açık şikayet sınırı ve
  * günlük sınır vardır; kuyruk doluysa yalnız YENİ hedef reddedilir.
  */
-export async function sikayetEkle(b: YonetimBaglami, sikayetci: string, govde: unknown, masaHam?: unknown, ilanHam?: unknown, kanitHam?: unknown): Promise<Sonuc<unknown>> {
+export async function sikayetEkle(b: YonetimBaglami, sikayetci: string, govde: unknown, masaHam?: unknown, ilanHam?: unknown, kanitHam?: unknown, kumeHam?: unknown): Promise<Sonuc<unknown>> {
+  const kume = kumeIziCoz(kumeHam) ?? [];
   const masa = masaKimligiCoz(masaHam);
   const kanit = masa ? kanitCoz(kanitHam) : undefined;
   const ilan = ilanKimligiCoz(ilanHam);
@@ -653,6 +658,15 @@ export async function sikayetEkle(b: YonetimBaglami, sikayetci: string, govde: u
   const sayac = gunlukSay(await b.depo.al<GunlukSayac>(SIKAYET_GUN + sikayetci), b.simdi, sinir);
   if (!sayac.izin) return hata("sikayet_siniri");
   if (benimAcik.length >= SIKAYETCI_ACIK_EN_COK) return hata("sikayet_siniri");
+  // D6: küme izi (aynı ağdan açılmış hesaplar) başına günlük sınır.
+  const kumeAnahtarlari = kume.map((iz) => SIKAYET_KUME + iz);
+  const kumeOnceki = await b.depo.alCok<GunlukSayac>(kumeAnahtarlari);
+  const kumeSayac: Record<string, GunlukSayac> = {};
+  for (const a of kumeAnahtarlari) {
+    const k = gunlukSay(kumeOnceki.get(a), b.simdi, SIKAYET_KUME_GUNLUK);
+    if (!k.izin) return hata("sikayet_siniri");
+    kumeSayac[a] = k.durum;
+  }
 
   const bildirim = { sikayetci, neden, zaman: b.simdi, ...(aciklama ? { aciklama } : {}), ...(masa ? { masa } : {}), ...(ilan ? { ilan } : {}), ...(kanit?.length ? { kanit } : {}) };
   let id: number;
@@ -661,8 +675,17 @@ export async function sikayetEkle(b: YonetimBaglami, sikayetci: string, govde: u
     id = mevcut.id;
     degisiklik[SIKAYET + hane(id)] = bildirimBirlestir(mevcut, bildirim);
   } else {
-    const acik = (await b.depo.al<number[]>(SIKAYET_ACIK)) ?? [];
-    if (acik.length >= ACIK_KUYRUK_EN_COK) return hata("kuyruk_dolu");
+    let acik = (await b.depo.al<number[]>(SIKAYET_ACIK)) ?? [];
+    if (acik.length >= ACIK_KUYRUK_EN_COK) {
+      // D6: dolu kuyrukta en eski tek bildirimli "spam" şikâyeti sistemce kapatılır (gerçek şikâyete yer açılır).
+      const taranan = acik.slice(0, KUYRUK_BUDAMA_TARAMA);
+      const kayitlar = await b.depo.alCok<Sikayet>(taranan.map((i) => SIKAYET + hane(i)));
+      const eski = taranan.map((i) => kayitlar.get(SIKAYET + hane(i))).find((s) => s?.durum === "acik" && s.neden === "spam" && s.sayi === 1);
+      if (!eski) return hata("kuyruk_dolu");
+      acik = acik.filter((i) => i !== eski.id);
+      degisiklik[SIKAYET + hane(eski.id)] = { ...eski, durum: "reddedildi", karar: { kim: "sistem", zaman: b.simdi, gerekce: "kuyruk_budama" } } satisfies Sikayet;
+      if ((await b.depo.al<number>(SIKAYET_HEDEF + eski.hedef)) === eski.id) await b.depo.sil([SIKAYET_HEDEF + eski.hedef]);
+    }
     id = ((await b.depo.al<number>(SAYAC_SIKAYET)) ?? 0) + 1;
     const s: Sikayet = { id, ...bildirim, hedef, durum: "acik", sayi: 1, bildirimler: [bildirim] };
     Object.assign(degisiklik, {
@@ -677,6 +700,7 @@ export async function sikayetEkle(b: YonetimBaglami, sikayetci: string, govde: u
     ...degisiklik,
     [SIKAYETCI_ACIK + sikayetci]: [...benimAcik, id],
     [SIKAYET_GUN + sikayetci]: sayac.durum,
+    ...kumeSayac,
     [anahtar]: { ozet, sonuc },
   });
   return sonuc;
@@ -960,7 +984,7 @@ export async function yonetimIsle(b: YonetimBaglami, ileti: YonetimIleti): Promi
     case "yonet":
       return yonet(b, ileti.yonetici, ileti.uc, ileti.govde, ileti.sorgu ?? {});
     case "sikayetEkle":
-      return sikayetEkle(b, ileti.sikayetci, ileti.govde, ileti.masa, ileti.ilan, ileti.kanit);
+      return sikayetEkle(b, ileti.sikayetci, ileti.govde, ileti.masa, ileti.ilan, ileti.kanit, ileti.kume);
     case "silmeIstegi":
       return silmeIstegiEkle(b, () => (b.silmeIpIzni ? b.silmeIpIzni(ileti.ip) : true), ileti.govde);
     case "hesapSilindi":

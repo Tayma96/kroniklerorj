@@ -15,6 +15,13 @@ export const ACIKLAMA_EN_UZUN = 500;
 export const ACIK_KUYRUK_EN_COK = 2000;
 /** [PARAMETRE] Şikayetçi başına aynı anda açık şikayet sınırı (sahte hesaplarla kuyruk doldurmayı yavaşlatır). */
 export const SIKAYETCI_ACIK_EN_COK = 10;
+/**
+ * [PARAMETRE] Güvenlik D6: hesap küme izi (tuzlu IP özeti; kume-izi.ts) başına günlük yeni şikâyet sınırı. Çoklu hesapla
+ * kuyruk doldurmayı keser; ortak ağdaki (okul, kafe, mobil NAT) birkaç gerçek oyuncuya yetecek kadar geniştir.
+ */
+export const SIKAYET_KUME_GUNLUK = 20;
+/** [PARAMETRE] Kuyruk dolunca budama için taranan en eski açık kayıt sayısı. */
+export const KUYRUK_BUDAMA_TARAMA = 128;
 /** [PARAMETRE] Bir şikayet kaydında saklanan bildirim sayısı; fazlası yalnız `sayi`ya eklenir. */
 export const BILDIRIM_EN_COK = 50;
 /** Türkiye sürekli UTC+3. */

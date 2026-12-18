@@ -665,7 +665,7 @@ export type YonetimIleti =
   | { islem: "anahtarGiris"; ip: string; anahtar: string }
   | { islem: "yonet"; yonetici: YoneticiKimligi; uc: YonetimUcu; govde?: unknown; sorgu?: Record<string, string | null> }
   /** HesapDO → YonetimDO: oyuncu şikayeti. */
-  | { islem: "sikayetEkle"; sikayetci: string; govde: unknown; masa?: { ad: string; no: number }; ilan?: { id: string; metin: string }; kanit?: unknown }
+  | { islem: "sikayetEkle"; sikayetci: string; govde: unknown; masa?: { ad: string; no: number }; ilan?: { id: string; metin: string }; kanit?: unknown; kume?: string[] }
   /** Worker → YonetimDO: girişsiz web silme isteği (`POST /hesap-sil/istek`; IP başına sınır DO'da). */
   | { islem: "silmeIstegi"; ip: string; govde: unknown }
   /** HesapDO → YonetimDO: silinen hesabın kimliği kayıtlarda `anon` ile değiştirilir (yasal saklama, kimliksiz). */

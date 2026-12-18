@@ -5,7 +5,7 @@ import { bellekDepo, type BellekDepo } from "../src/depo.ts";
 import { basarili, hata, type HesapYaptirimi, type Profil, type Sonuc, type YoneticiKimligi, type YonetimUcu } from "../src/tipler.ts";
 import { hizTablosuSay } from "../src/yonetim-do.ts";
 import { yonetimIsle, type YonetimBaglami } from "../src/yonetim/islem.ts";
-import { ACIK_KUYRUK_EN_COK, SIKAYETCI_ACIK_EN_COK } from "../src/yonetim/sikayet.ts";
+import { ACIK_KUYRUK_EN_COK, SIKAYET_KUME_GUNLUK, SIKAYETCI_ACIK_EN_COK } from "../src/yonetim/sikayet.ts";
 import { gerekceCoz, metinTemizle } from "../src/yonetim/yaptirim.ts";
 import type { HizDurumu } from "../src/mantik.ts";
 
@@ -67,7 +67,7 @@ test("madde 2: şikayetçi başına açık sınırı; kuyruk doluyken yeni hedef
   const { depo, sikayet } = ortam();
   await depo.koy({ "param:SIKAYET_GUNLUK": { yigin: [50], surum: 1, gecmis: [] } });
   for (let i = 0; i < SIKAYETCI_ACIK_EN_COK; i++) {
-    assert.ok((await sikayet("do-a", { hedef: `do-h${i}`, neden: "spam", istekNo: no() })).ok);
+    assert.ok((await sikayet("do-a", { hedef: `do-h${i}`, neden: "taciz", istekNo: no() })).ok);
   }
   assert.deepEqual(await sikayet("do-a", { hedef: "do-fazla", neden: "spam", istekNo: no() }), hata("sikayet_siniri"));
 
@@ -80,6 +80,29 @@ test("madde 2: şikayetçi başına açık sınırı; kuyruk doluyken yeni hedef
   assert.equal(birles.deger.birlesti, true);
   const kayit = await depo.al<{ sayi: number }>("sikayet:000000000001");
   assert.equal(kayit?.sayi, 2);
+});
+
+test("Güvenlik D6: küme izi başına günlük şikâyet sınırı; dolu kuyrukta en eski tek bildirimli spam budanır", async () => {
+  const { b, depo } = ortam();
+  await depo.koy({ "param:SIKAYET_GUNLUK": { yigin: [50], surum: 1, gecmis: [] } });
+  const kume = ["AAAAAAAAAAAAAAAA"];
+  const sk = (sikayetci: string, govde: Record<string, unknown>, iz = kume) => yonetimIsle(b, { islem: "sikayetEkle", sikayetci, govde, kume: iz }) as Promise<Sonuc<Record<string, any>>>;
+  // Aynı ağdan açılmış hesaplar (her biri kendi sınırının altında) toplamda küme sınırına takılır.
+  let n = 0;
+  for (let h = 0; n < SIKAYET_KUME_GUNLUK; h++) {
+    for (let i = 0; i < 5 && n < SIKAYET_KUME_GUNLUK; i++, n++) assert.ok((await sk(`do-c${h}`, { hedef: `do-k${n}`, neden: "spam", istekNo: no() })).ok);
+  }
+  assert.deepEqual(await sk("do-c-yeni", { hedef: "do-k-fazla", neden: "spam", istekNo: no() }), hata("sikayet_siniri"));
+  assert.ok((await sk("do-c-yeni", { hedef: "do-k-fazla", neden: "spam", istekNo: no() }, ["BBBBBBBBBBBBBBBB"])).ok, "başka ağ etkilenmez");
+
+  // Kuyruk dolu: en eski tek bildirimli spam (do-k0) sistemce kapanır, gerçek şikâyet girer.
+  const acik = (await depo.al<number[]>("sikayetAcik")) ?? [];
+  await depo.koy({ sikayetAcik: [...acik, ...Array.from({ length: ACIK_KUYRUK_EN_COK - acik.length }, (_, i) => 100_000 + i)] });
+  const gercek = await sk("do-gercek", { hedef: "do-taciz", neden: "taciz", istekNo: no() }, ["CCCCCCCCCCCCCCCC"]);
+  assert.ok(gercek.ok, JSON.stringify(gercek));
+  const budanan = await depo.al<{ durum: string; karar?: { gerekce: string } }>("sikayet:000000000001");
+  assert.deepEqual([budanan?.durum, budanan?.karar?.gerekce], ["reddedildi", "kuyruk_budama"]);
+  assert.equal(((await depo.al<number[]>("sikayetAcik")) ?? []).length, ACIK_KUYRUK_EN_COK);
 });
 
 test("madde 3: HesapDO'ya itilemezse yanıt söyler ve kayda girer; aynı istekNo ya da yaptirim_yok onarır", async () => {

@@ -17,7 +17,7 @@ import { yapilandirilmamisDogrulayici, type MakbuzDogrulayici } from "./debdebe/
 import { SEZON_KAYNAK_PUANI } from "./debdebe/sezon.ts";
 import { siyasetHaberleri, siyasetOku, siyasetYaz, siyasetYoklama } from "./siyaset/hesap-kopru.ts";
 import { adiTazele, ARAMA_DAKIKA_SINIRI, benimNumaram, oyuncuAra, oyuncuSayfasi, type KunyeBaglami } from "./kunye/hesap.ts";
-import { kumeIziEsitle, kumeIziKaydet } from "./kume-izi.ts";
+import { KUME_IZI, kumeIziEsitle, kumeIziKaydet, type KumeIziKaydi } from "./kume-izi.ts";
 import { anonKimlik, silinmisMi, silmeGovdesiCoz, silmeSurecineKat, VERI_DOKUM_ARALIK_MS, type SilmeIzi, type SilmeSonucu, type SilmeSureci } from "./hesap/silme.ts";
 import { onayAlaniVar, onayCoz, onayDurumu, type OnayKaydi } from "./hesap/onay.ts";
 import { isletmeCagir } from "./ic.ts";
@@ -402,6 +402,8 @@ export class HesapDO {
           const profil = await profilGetir(this.#depo);
           if (!profil.ok) return profil;
         }
+        // D6: şikâyetçinin küme izi (tuzlu IP özetleri) YonetimDO'nun küme başına günlük sınırı için gider.
+        const kume = (await this.#depo.al<KumeIziKaydi>(KUME_IZI))?.iz ?? [];
         {
           // Profil yalnız yerel oyuncu kimliği (`o12`) verir: şikayet edenin yerleşiminde hesap kimliğine çözülür.
           // Hesap kimliği biçimi (eski) olduğu gibi geçer.
@@ -411,16 +413,16 @@ export class HesapDO {
             const r = await this.#yerlesime({ islem: "hanPanoIlan", hesapId: ileti.hesapId, ilan: (g as { ilan: string }).ilan });
             if (!r.ok) return r;
             const ilan = r.deger as { hesap: string; id: string; metin: string };
-            return yonetimCagir(this.#env, { islem: "sikayetEkle", sikayetci: ileti.hesapId, govde: { ...g, hedef: ilan.hesap }, ilan: { id: ilan.id, metin: ilan.metin } });
+            return yonetimCagir(this.#env, { islem: "sikayetEkle", sikayetci: ileti.hesapId, kume, govde: { ...g, hedef: ilan.hesap }, ilan: { id: ilan.id, metin: ilan.metin } });
           }
           if (typeof g === "object" && g !== null && !Array.isArray(g) && typeof (g as { hedef?: unknown }).hedef === "string" && /^o[1-9][0-9]{0,8}$/.test((g as { hedef: string }).hedef)) {
             const r = await this.#yerlesime({ islem: "sakinHesabi", hesapId: ileti.hesapId, hedef: (g as { hedef: string }).hedef });
             if (!r.ok) return r;
-            return yonetimCagir(this.#env, { islem: "sikayetEkle", sikayetci: ileti.hesapId, govde: { ...g, hedef: (r.deger as { hesap: string }).hesap }, ...(ileti.masa ? { masa: ileti.masa, ...(ileti.kanit ? { kanit: ileti.kanit } : {}) } : {}) });
+            return yonetimCagir(this.#env, { islem: "sikayetEkle", sikayetci: ileti.hesapId, kume, govde: { ...g, hedef: (r.deger as { hesap: string }).hesap }, ...(ileti.masa ? { masa: ileti.masa, ...(ileti.kanit ? { kanit: ileti.kanit } : {}) } : {}) });
           }
         }
         // H4: masadan gelen şikâyette masa kimliği (yalnız MasaDO koyar; istemci yolu bu alanı taşımaz).
-        return yonetimCagir(this.#env, { islem: "sikayetEkle", sikayetci: ileti.hesapId, govde: ileti.govde, ...(ileti.masa ? { masa: ileti.masa, ...(ileti.kanit ? { kanit: ileti.kanit } : {}) } : {}) });
+        return yonetimCagir(this.#env, { islem: "sikayetEkle", sikayetci: ileti.hesapId, kume, govde: ileti.govde, ...(ileti.masa ? { masa: ileti.masa, ...(ileti.kanit ? { kanit: ileti.kanit } : {}) } : {}) });
       case "duyurular":
         return yonetimCagir(this.#env, { islem: "duyurular" });
       case "profil": {

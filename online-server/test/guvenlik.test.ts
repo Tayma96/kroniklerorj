@@ -1,7 +1,7 @@
 // Güvenlik sertleştirmeleri: hız sınırı yönetim çağrısından önce, gövde akış sınırı, oturum geri alma.
 import test from "node:test";
 import assert from "node:assert/strict";
-import isleyici, { DunyaDO, HesapDO, YerlesimDO } from "../src/index.ts";
+import isleyici, { DunyaDO, HesapDO, YerlesimDO, YonetimDO } from "../src/index.ts";
 import { HIZ_SINIRI, SES_HIZ_SINIRI } from "../src/mantik.ts";
 import { oturumOlustur, oturumDogrula } from "../src/oturum.ts";
 import type { Env } from "../src/tipler.ts";
@@ -127,6 +127,7 @@ function ortam(): Env {
   env.HESAP = sahteAdAlani((ctx) => new HesapDO(ctx, env));
   env.DUNYA = sahteAdAlani((ctx) => new DunyaDO(ctx, env));
   env.YERLESIM = sahteAdAlani((ctx) => new YerlesimDO(ctx, env));
+  env.YONETIM = sahteAdAlani((ctx) => new YonetimDO(ctx, env));
   return env;
 }
 
