@@ -14,7 +14,7 @@ import { aileUyesi,
   nextSettleTier, canUpgradeSettleTier, upgradeSettleTier, propsInLoc,
   PRESTIGE, prestigeCost, fundPrestige, marketLeverMin, marketLeverCost, canManipulateMarket, manipulateMarket,
   acceptDynastyOffer, declineDynastyOffer,
-  feudPeaceCost, feudSuePeace, feudStrike, proposeToHouse, sendEnvoy, ENVOY_COST, canDemandTribute, demandTribute, inflationFactor,
+  feudPeaceCost, feudSuePeace, feudStrike, feudBattleChance, inJail, proposeToHouse, sendEnvoy, ENVOY_COST, canDemandTribute, demandTribute, inflationFactor,
   startPlot, hirePlotHelper, plotCost, plotHelperCost,
   listenWhispers, cutThread, listenCost, cutThreadCost,
   appointOfficer, dismissOfficer, courtAppointCost, courtWage, COURT_OFFICES, CourtOffice,
@@ -29,6 +29,7 @@ import { aileUyesi,
 import { generateDynasties, houseName as rivalHouseName, localFirstName } from "../../lib/world";
 import { professionNameL, placeName } from "../../lib/locale-data";
 import { GameIcon } from "../../lib/icons";
+import { yzOran } from "../../lib/yuzlesme";
 import { C, F } from "../../lib/theme";
 import { Torunlar } from "../../lib/torun-ui";
 import { useI18n, yuzdeL, applyParams, renderEvt } from "../../lib/i18n";
@@ -629,12 +630,22 @@ export default function Hanedan() {
               <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
                 <Pressable accessibilityRole="button" accessibilityLabel={t("feud.sue")} accessibilityState={{ disabled: !!(acted || p.money < cost) }} disabled={acted || p.money < cost} onPress={() => { hap("tap"); apply((s) => feudSuePeace(s)); }} style={{ flex: 1, paddingVertical: 11, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.45)", backgroundColor: "rgba(201,168,76,0.08)", alignItems: "center", opacity: acted || p.money < cost ? 0.4 : 1 }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{t("feud.sue")}</Text>
-                  <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, marginTop: 1 }}>{cost} ⚜</Text>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 1 }}><Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>{cost}</Text><GameIcon name="coins" size={12} color={C.parchmentMuted} /></View>
                 </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel={f.stage >= 3 ? t("feud.battle") : t("feud.strike")} accessibilityState={{ disabled: acted || p.age < 16 }} disabled={acted || p.age < 16} onPress={() => { hap("advance"); apply((s) => feudStrike(s)); }} style={{ flex: 1, paddingVertical: 11, borderRadius: 5, borderWidth: 1, borderColor: "rgba(160,48,42,0.55)", backgroundColor: "rgba(160,48,42,0.14)", alignItems: "center", opacity: acted || p.age < 16 ? 0.4 : 1 }}>
-                  <Text style={{ fontFamily: F.display, fontSize: 13, color: C.blood }}>{f.stage >= 3 ? t("feud.battle") : t("feud.strike")}</Text>
-                  <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, marginTop: 1 }}>{f.stage >= 3 ? t("feud.battleSub") : t("feud.strikeSub")}</Text>
-                </Pressable>
+                {(() => {
+                  // Meydan savaşı ölümcül olabilir: ihtimal sözlü etiketle, uyarı kartta; yaralıyken ve zindanda çıkılmaz.
+                  const meydan = f.stage >= 3;
+                  const kapali = acted || p.age < 16 || inJail(p) || (meydan && p.health < 15);
+                  const oran = meydan ? yzOran(feudBattleChance(state)) : null;
+                  const oranMetni = oran ? `${t("cb.lethal")} · ${applyParams(t("cb.odds"), [t("yz.oran." + oran)])}` : "";
+                  return (
+                    <Pressable accessibilityRole="button" accessibilityLabel={meydan ? `${t("feud.battle")}. ${oranMetni}` : t("feud.strike")} accessibilityState={{ disabled: kapali }} disabled={kapali} onPress={() => { hap("advance"); apply((s) => feudStrike(s)); }} style={{ flex: 1, minHeight: 44, paddingVertical: 11, borderRadius: 5, borderWidth: 1, borderColor: "rgba(160,48,42,0.55)", backgroundColor: "rgba(160,48,42,0.14)", alignItems: "center", opacity: kapali ? 0.4 : 1 }}>
+                      <Text style={{ fontFamily: F.display, fontSize: 13, color: C.blood }}>{meydan ? t("feud.battle") : t("feud.strike")}</Text>
+                      <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, marginTop: 1 }}>{meydan ? t("feud.battleSub") : t("feud.strikeSub")}</Text>
+                      {oran && <Text style={{ fontFamily: F.display, fontSize: 12, color: C.blood, marginTop: 3, textAlign: "center" }}>{oranMetni}</Text>}
+                    </Pressable>
+                  );
+                })()}
               </View>
               {acted && <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 7, textAlign: "center" }}>{t("feud.acted")}</Text>}
             </View>

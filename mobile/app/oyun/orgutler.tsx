@@ -3,9 +3,10 @@ import { View, Text, ScrollView} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useGame } from "../../lib/store";
-import { FACTIONS, factionById, doFactionTask, joinFaction, leaveFaction, joinThreshold, playerWar, supportWar, FACTION_RANKS, factionRankIndex, BEYLIKS, beylikName, defaultRealm, factionHoldsHere, regionOf, factionBanLeft, canUseFactionPower, useFactionPower, FAC_POWER_COST, inCourt, canEnterCourt, enterCourt, leaveCourt, courtRankId, courtSalary, canServeCourt, serveCourt, courtActionCooldownLeft, canCurryFavor, curryFavor, COURT_FAVOR_GIFT_COST } from "../../lib/game";
+import { FACTIONS, factionById, doFactionTask, joinFaction, leaveFaction, joinThreshold, playerWar, supportWar, frontWinChance, FACTION_RANKS, factionRankIndex, BEYLIKS, beylikName, defaultRealm, factionHoldsHere, regionOf, factionBanLeft, canUseFactionPower, useFactionPower, FAC_POWER_COST, inCourt, canEnterCourt, enterCourt, leaveCourt, courtRankId, courtSalary, canServeCourt, serveCourt, courtActionCooldownLeft, canCurryFavor, curryFavor, COURT_FAVOR_GIFT_COST } from "../../lib/game";
 import { C, F } from "../../lib/theme";
 import { GameIcon } from "../../lib/icons";
+import { yzOran } from "../../lib/yuzlesme";
 import { useI18n, applyParams } from "../../lib/i18n";
 import { hap } from "../../lib/haptics";
 import { BackLabel, PageHeader, ScreenFresk } from "../../lib/ui";
@@ -92,11 +93,12 @@ export default function Orgutler() {
               <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 15, color: C.parchment }}>{t("fac."+w.a+".n")} × {t("fac."+w.b+".n")}{w.prize ? ` · ${beylikName(w.prize)} ${t("realm.forControl")}` : ""} · {w.turnsLeft} {t("realm.month")}</Text>
             </View>
           ))}
-          {myWar && (() => { const fought = p.war_support_turn === state.turn; return (
-            <Pressable accessibilityRole="button" accessibilityLabel={fought ? t("fac.frontDone") : t("fac.front")} accessibilityState={{ disabled: !!fought }} disabled={fought} onPress={() => { hap("advance"); apply(supportWar); }} style={{ marginTop: 6, alignSelf: "flex-start", paddingVertical: 8, paddingHorizontal: 16, borderRadius: 5, borderWidth: 1, borderColor: "rgba(168,52,52,0.55)", backgroundColor: "rgba(168,52,52,0.16)", opacity: fought ? 0.5 : 1 }}>
+          {myWar && (() => { const fought = p.war_support_turn === state.turn; const kapali = fought || p.health < 15 || p.age < 16; const oran = yzOran(frontWinChance(p)); return (<>
+            <Pressable accessibilityRole="button" accessibilityLabel={fought ? t("fac.frontDone") : `${t("fac.front")}. ${applyParams(t("cb.odds"), [t("yz.oran." + oran)])}`} accessibilityState={{ disabled: kapali }} disabled={kapali} onPress={() => { hap("advance"); apply(supportWar); }} style={{ marginTop: 6, alignSelf: "flex-start", paddingVertical: 8, paddingHorizontal: 16, borderRadius: 5, borderWidth: 1, borderColor: "rgba(168,52,52,0.55)", backgroundColor: "rgba(168,52,52,0.16)", opacity: kapali ? 0.5 : 1 }}>
               <Text style={{ fontFamily: F.display, fontSize: 13, color: C.blood, letterSpacing: 1 }}>{fought ? t("fac.frontDone") : t("fac.front")}</Text>
             </Pressable>
-          ); })()}
+            {!fought && <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentMuted, marginTop: 4 }}>{applyParams(t("cb.odds"), [t("yz.oran." + oran)])}</Text>}
+          </>); })()}
         </View>
       )}
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 80 }}>

@@ -48,8 +48,14 @@ export default function Savas() {
   const [fledNotice, setFledNotice] = useState(false); // yarım kalmış dövüş çekilme sayıldı
   const fid = useRef(0);
   // Geri tuşu / ekrandan çıkış / arka plan dinleyicileri en güncel dövüşü okusun diye.
-  const live = useRef<{ bs: BattleState | null; applied: boolean; yz: boolean; encId: string }>({ bs: null, applied: false, yz: false, encId: "" });
-  live.current = { bs, applied, yz: !!yz, encId };
+  const live = useRef<{ bs: BattleState | null; applied: boolean; yz: boolean; yzC: YzCozum | null; encId: string }>({ bs: null, applied: false, yz: false, yzC: null, encId: "" });
+  live.current = { bs, applied, yz: !!yz, yzC, encId };
+  // Yüzleşmeden çıkış: çözülmüş kavgasız sonuç (söz, haraç, kaçış) olduğu gibi yazılır; karar verilmemişse ya da kavga
+  // çıkmışsa meydandan çekilme bedeli uygulanır.
+  const yzCikis = (L: typeof live.current) => {
+    const k = L.yzC && !L.yzC.kavga ? L.yzC.kapanis : undefined; const id = L.encId;
+    if (k) apply((s) => applyYuzlesme(s, id, k)); else apply((s) => settleBattlePending(s));
+  };
   const shake = useSharedValue(0);
   const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
   // Sonucu kayda yazan tek yol: zafer/yenilgi (dövüş bittiyse) ya da çekilme (yarıdaysa). Ses ve titreşim yalnız ekranda.
@@ -66,7 +72,8 @@ export default function Savas() {
       const L = live.current;
       if (L.applied) return;
       if (L.bs?.over) commitOutcome(L.bs, L.encId, false);
-      else if (L.bs || L.yz) apply((s) => settleBattlePending(s, L.bs ? L.bs.playerHp : undefined));
+      else if (L.bs) apply((s) => settleBattlePending(s, L.bs!.playerHp));
+      else if (L.yz) yzCikis(L);
     };
   }, []);
   // Android geri tuşu: biten dövüşte sonucu yazar; süren dövüşte çekilme onayını açar; yüzleşmede çekilme sayılır.
@@ -78,7 +85,7 @@ export default function Savas() {
         else setFleeAsk((x) => !x);
         return true;
       }
-      if (L.yz) { apply((s) => settleBattlePending(s)); setApplied(true); setYz(null); setYzC(null); return true; }
+      if (L.yz) { yzCikis(L); setApplied(true); setYz(null); setYzC(null); return true; }
       return false;
     });
     return () => sub.remove();

@@ -5602,11 +5602,18 @@ export function feudSuePeace(prev: GameState): GameState {
   }
   return s;
 }
+// Meydan savaşı (aşama 3) kazanma ihtimali: kartta sözlü şans etiketiyle gösterilir.
+export function feudBattleChance(s: GameState): number {
+  const h = s.feud ? ensureRivals(s).find((x) => x.id === s.feud!.houseId) : null; if (!h) return 0;
+  const allyBoost = (s.allied_houses?.length || 0) > 0 ? 0.1 : 0; // arkanı kollayan hane varsa terazi senden yana
+  return Math.max(0.15, Math.min(0.85, 0.25 + (combatPower(s.player) * 2 - h.power) * 0.008 + allyBoost));
+}
 // Karşılık ver: aşama 1-2'de misilleme (ısıyı yükseltir ama güçlerini kırar), aşama 3'te MEYDAN SAVAŞI (davayı bitirebilir).
 export function feudStrike(prev: GameState): GameState {
   const s = clone(prev); const p = s.player;
-  const f = s.feud; if (!f || p.dead || p.age < 16) return s;
+  const f = s.feud; if (!f || p.dead || p.age < 16 || inJail(p)) return s;
   if (f.act_turn === s.turn) return s; // ayda tek dava hamlesi
+  if (f.stage >= 3 && p.health < 15) return s; // yaralı yatağından meydan savaşına çıkılmaz
   f.act_turn = s.turn;
   const h = ensureRivals(s).find((x) => x.id === f.houseId);
   if (!h) { s.feud = null; return s; }
@@ -5619,8 +5626,7 @@ export function feudStrike(prev: GameState): GameState {
     return s;
   }
   // Meydan savaşı: gücün + müttefiklerin hanenin gücüne karşı. Kazanan davayı bitirir.
-  const allyBoost = (s.allied_houses?.length || 0) > 0 ? 0.1 : 0; // arkanı kollayan hane varsa terazi senden yana
-  const chance = Math.max(0.15, Math.min(0.85, 0.25 + (combatPower(p) * 2 - h.power) * 0.008 + allyBoost));
+  const chance = feudBattleChance(s);
   if (gameRandom(s) < chance) {
     const loot = Math.round(100 * inflationFactor(s)); // savaş tazminatı çağın parasıyla
     s.feud = null;
@@ -6611,6 +6617,7 @@ export function playerWar(s: GameState): FactionWar | null {
   if (!s.player.faction) return null;
   return s.wars.find((w) => w.a === s.player.faction || w.b === s.player.faction) || null;
 }
+export function frontWinChance(p: Player): number { return Math.max(0.2, Math.min(0.9, 0.4 + combatPower(p) * 0.02)); }
 // Cepheye git: loncan için savaş — risk/ödül, savaş skoruna katkı.
 export function supportWar(prev: GameState): GameState {
   const s = clone(prev); const p = s.player;
@@ -6620,8 +6627,7 @@ export function supportWar(prev: GameState): GameState {
   if (p.war_support_turn === s.turn) { push(s, "ocak_savasi", `Bu ay cephede yeterince savaştın; biraz soluklan.`, "kişisel", false, { k: "evj.frontWait" }); return s; }
   p.war_support_turn = s.turn;
   const mine = w.a === p.faction ? "a" : "b";
-  const pw = combatPower(p);
-  const win = gameRandom(s) < Math.max(0.2, Math.min(0.9, 0.4 + pw * 0.02));
+  const win = gameRandom(s) < frontWinChance(p);
   if (win) p.zafer = (p.zafer || 0) + 1; else p.bozgun = (p.bozgun || 0) + 1; // savaş sicili
   gainSkill(s, "combat", 8);
   addStatXp(s, "strength", 3); // cephe tecrübesi gücü geliştirir
