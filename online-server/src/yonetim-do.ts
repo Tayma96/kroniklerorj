@@ -50,7 +50,11 @@ export function hizTablosuSay(
 /** [PARAMETRE] Kurucu anahtarı: IP başına pencerede en çok başarısız deneme ve pencere süresi. */
 export const ANAHTAR_IP_HATA = 5;
 export const ANAHTAR_PENCERE_MS = 15 * 60_000;
-/** [PARAMETRE] Kurucu anahtarı: bütün IP'ler toplamı saatlik başarısız deneme tavanı (dağıtık denemeye karşı). */
+/**
+ * [PARAMETRE] Kurucu anahtarı: bütün IP'ler toplamı saatlik başarısız deneme sayısı; aşılınca yalnız işlem kaydına
+ * yazım durur (kayıt şişmesin). Güvenlik D4: karşılaştırmayı KİLİTLEMEZ; yoksa saldırgan bu kovayı doldurup kurucunun
+ * anahtarla girişini sürekli kapatabilirdi. Deneme sınırı IP başınadır (anahtar ≥32 karakter, kaba kuvvet umutsuz).
+ */
 export const ANAHTAR_GENEL_HATA_SAATLIK = 30;
 
 export interface AnahtarSayaci {
@@ -62,23 +66,25 @@ export function anahtarSayaciYeni(): AnahtarSayaci {
   return { ip: new Map(), genel: { p: -1, n: 0 } };
 }
 
-/** Saf: bu IP şimdi deneyebilir mi (IP penceresi ve genel saatlik tavan dolmadıysa). */
+/** Saf: bu IP şimdi deneyebilir mi (yalnız IP penceresi; genel sayaç başkasını kilitlemez). */
 export function anahtarIzin(s: AnahtarSayaci, ip: string, simdi: number): boolean {
   const p = Math.floor(simdi / ANAHTAR_PENCERE_MS);
-  const g = Math.floor(simdi / 3_600_000);
-  if (s.genel.p === g && s.genel.n >= ANAHTAR_GENEL_HATA_SAATLIK) return false;
   const k = s.ip.get(ip);
   return !(k && k.p === p && k.n >= ANAHTAR_IP_HATA);
 }
 
-/** Saf: başarısız denemeyi sayar; tablo HIZ_TABLOSU_EN_COK'u aşınca eski pencereler atılır. */
-export function anahtarHataSay(s: AnahtarSayaci, ip: string, simdi: number): void {
+/**
+ * Saf: başarısız denemeyi sayar; tablo HIZ_TABLOSU_EN_COK'u aşınca eski pencereler atılır. Dönüş: bu deneme işlem
+ * kaydına yazılsın mı (genel saatlik tavan dolmadıysa).
+ */
+export function anahtarHataSay(s: AnahtarSayaci, ip: string, simdi: number): boolean {
   const p = Math.floor(simdi / ANAHTAR_PENCERE_MS);
   const g = Math.floor(simdi / 3_600_000);
   s.genel = s.genel.p === g ? { p: g, n: s.genel.n + 1 } : { p: g, n: 1 };
   if (!s.ip.has(ip) && s.ip.size >= HIZ_TABLOSU_EN_COK) for (const [k, d] of s.ip) if (d.p < p) s.ip.delete(k);
   const k = s.ip.get(ip);
   s.ip.set(ip, k && k.p === p ? { p, n: k.n + 1 } : { p, n: 1 });
+  return s.genel.n <= ANAHTAR_GENEL_HATA_SAATLIK;
 }
 
 export class YonetimDO {

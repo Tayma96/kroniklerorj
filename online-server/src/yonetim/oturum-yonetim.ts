@@ -42,12 +42,13 @@ export async function anahtarGiris(b: YonetimBaglami, ipHam: unknown, verilen: u
   if (b.anahtarSiniri && !b.anahtarSiniri.izin(ip)) return hata("hiz_siniri");
   const dogru = typeof verilen === "string" && verilen.length > 0 && verilen.length <= 512 && (await anahtarEsit(verilen, b.kurucuAnahtari!));
   if (!dogru) {
-    b.anahtarSiniri?.hata(ip);
+    const kaydet = b.anahtarSiniri?.hata(ip) ?? true;
     const gun = YETKISIZ_GIRIS + trGunu(b.simdi);
-    await b.depo.koy({ [gun]: ((await b.depo.al<number>(gun)) ?? 0) + 1, ...(await kayitHazirla(o, "anahtarGiris", "yetki_yok", { ayrinti: { ip } })) });
+    // D4: `ip` Worker'da tuzlu özettir (ham IP kayda girmez); genel saatlik tavan aşılınca kayıt yazılmaz, sayaç sayar.
+    await b.depo.koy({ [gun]: ((await b.depo.al<number>(gun)) ?? 0) + 1, ...(kaydet ? await kayitHazirla(o, "anahtarGiris", "yetki_yok", { ayrinti: { ipOzeti: ip } }) : {}) });
     return hata("yetki_yok");
   }
   const kurucu: Oturum = { ...o, rol: "kurucu" };
-  await b.depo.koy(await kayitHazirla(kurucu, "anahtarGiris", "tamam", { ayrinti: { ip } }));
+  await b.depo.koy(await kayitHazirla(kurucu, "anahtarGiris", "tamam", { ayrinti: { ipOzeti: ip } }));
   return basarili({ rol: "kurucu", oturumSurumu: await oturumSurumuOku(b, kimlik.eposta) });
 }

@@ -467,7 +467,8 @@ async function yonetimAnahtarGiris(istek: Request, env: Env): Promise<Response> 
   if (!govde.ok) return hataYaniti(govde.hata);
   const verilen = govde.deger.anahtar;
   if (typeof verilen !== "string" || verilen.length === 0 || verilen.length > 512) return hataYaniti("gecersiz_istek");
-  const ip = istek.headers.get("cf-connecting-ip") ?? "bilinmiyor";
+  // D4: YonetimDO'ya ve işlem kaydına ham IP değil, oyuncu küme iziyle aynı tuzlu özet gider (kume-izi.ts).
+  const ip = await izOzeti(oyuncuAnahtari(env) ?? anahtar, "ip", istek.headers.get("cf-connecting-ip") ?? "bilinmiyor");
   const sonuc = await yonetimCagir<{ rol: string; oturumSurumu?: number }>(env, { islem: "anahtarGiris", ip, anahtar: verilen });
   if (!sonuc.ok) return basarisizYanit(sonuc);
   const oturum = await yoneticiOturumuOlustur(KURUCU_ANAHTAR_KIMLIGI, anahtar, Date.now(), sonuc.deger.oturumSurumu ?? 0);

@@ -8,7 +8,7 @@ import { bellekDepo } from "../src/depo.ts";
 import { doAdi, dunyaSurumu, oyuncuOturumAnahtari } from "../src/dunya-surumu.ts";
 import { ETKINLIK_SAAT_EN_COK, ETKINLIK_TURLERI } from "../src/etkinlik/katalog.ts";
 import { basarili, hata, type Env, type Profil, type Sonuc, type YoneticiKimligi, type YonetimUcu } from "../src/tipler.ts";
-import { anahtarHataSay, anahtarIzin, anahtarSayaciYeni, ANAHTAR_IP_HATA } from "../src/yonetim-do.ts";
+import { anahtarHataSay, anahtarIzin, anahtarSayaciYeni, ANAHTAR_GENEL_HATA_SAATLIK, ANAHTAR_IP_HATA } from "../src/yonetim-do.ts";
 import { yonetimIsle, type YonetimBaglami } from "../src/yonetim/islem.ts";
 import { debdebeKayit } from "../src/yonetim/y3.ts";
 import { googleYuku, ISTEMCI, jwtImzala, rsaAnahtari, sahteAdAlani, sahteJwks, type TestAnahtari } from "./yardimci.ts";
@@ -97,6 +97,16 @@ test("kurucu anahtarı: sır yoksa kapalı; yanlış/doğru anahtar kayda girer;
     assert.deepEqual((await giris(ANAHTAR, "10.9.9.9")).govde, { hata: "hiz_siniri" });
     assert.equal((await giris(ANAHTAR, "10.0.0.2")).durum, 200);
 
+    // Güvenlik D4: dağıtık saldırgan genel saatlik tavanı doldurur; kurucu kendi IP'sinden yine girer, kayıt şişmez,
+    // kayıtlarda ham IP yok.
+    for (let i = 0; i < ANAHTAR_GENEL_HATA_SAATLIK + 10; i++) await giris("q".repeat(40), `172.16.${Math.floor(i / 200)}.${i % 200}`);
+    assert.equal((await giris(ANAHTAR, "10.0.0.4")).durum, 200, "genel tavan kurucuyu kilitlemez");
+    const kayit2 = (await cagir("GET", "/yonetim/kayit", { oturum: t1 })).govde.kayitlar as { islem: string; sonuc: string; ayrinti?: Record<string, unknown> }[];
+    const red = kayit2.filter((k) => k.islem === "anahtarGiris" && k.sonuc === "yetki_yok");
+    assert.ok(red.length <= ANAHTAR_GENEL_HATA_SAATLIK + 1, `kayıt şişti: ${red.length}`);
+    const metin = JSON.stringify(kayit2);
+    assert.ok(!metin.includes("10.0.0.") && !metin.includes("172.16."), "işlem kaydında ham IP yok");
+
     // Her yerden çık: eski belirteç düşer, yeni giriş yeni sürümle çalışır.
     assert.equal((await cagir("POST", "/yonetim/oturumlari-kapat", { oturum: t1, govde: { istekNo: no() } })).durum, 200);
     assert.deepEqual((await cagir("GET", "/yonetim/ben", { oturum: t1 })).govde, { hata: "oturum_gecersiz" });
@@ -111,13 +121,18 @@ test("kurucu anahtarı: sır yoksa kapalı; yanlış/doğru anahtar kayda girer;
   }
 });
 
-test("anahtar sayacı (saf): IP penceresi ve genel saatlik tavan", () => {
+test("anahtar sayacı (saf): IP penceresi; genel saatlik tavan yalnız kayıt yazımını durdurur", () => {
   const s = anahtarSayaciYeni();
   const t = 1_000_000_000;
   for (let i = 0; i < ANAHTAR_IP_HATA; i++) { assert.ok(anahtarIzin(s, "a", t)); anahtarHataSay(s, "a", t); }
   assert.equal(anahtarIzin(s, "a", t), false);
   assert.ok(anahtarIzin(s, "b", t));
   assert.ok(anahtarIzin(s, "a", t + 16 * 60_000), "pencere geçince açılır");
+  const g = anahtarSayaciYeni();
+  let yazilan = 0;
+  for (let i = 0; i < ANAHTAR_GENEL_HATA_SAATLIK + 5; i++) if (anahtarHataSay(g, `ip${i}`, t)) yazilan++;
+  assert.equal(yazilan, ANAHTAR_GENEL_HATA_SAATLIK);
+  assert.ok(anahtarIzin(g, "kurucu", t), "genel tavan dolunca da başka IP dener");
 });
 
 test("moderatör kişisel yetkileri: kurucu açar/kapatır; /yonetim/ekonomi yetkisiz moderatöre 403; rolVer verilemez", async () => {

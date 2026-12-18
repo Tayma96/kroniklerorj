@@ -184,7 +184,8 @@ export interface YonetimBaglami {
   /** Kurucu anahtarı (YONETIM_KURUCU_ANAHTARI; ≥32 karakter değilse anahtarla giriş kapalı). */
   kurucuAnahtari?: string;
   /** Kurucu anahtarı denemeleri: IP başına ve genel başarısız deneme sınırı (yonetim-do.ts). */
-  anahtarSiniri?: { izin: (ip: string) => boolean; hata: (ip: string) => void };
+  /** IP (Worker'da tuzlu özet) başına kurucu anahtarı deneme sınırı; `hata` kayda yazılsın mı döner. */
+  anahtarSiniri?: { izin: (ip: string) => boolean; hata: (ip: string) => boolean };
   /** DunyaDO iç çağrısı (oyuncu araması, kimlik özeti). */
   dunyaCagir?: <T>(ileti: DunyaIleti) => Promise<Sonuc<T>>;
   /** YerlesimDO: oyuncu ayrıntısı (salt okuma). */
