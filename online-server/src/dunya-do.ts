@@ -4,7 +4,7 @@
 
 import { doDepo, type Depo } from "./depo.ts";
 import { iletiOku, jsonYanit } from "./ic.ts";
-import { davetCoz, davetOlustur, dunyaKaydiSil, dunyaOzeti, gocKayit, kayitOl, oyuncuBul } from "./mantik.ts";
+import { davetCoz, davetOlustur, dunyaKaydiSil, dunyaOzeti, gocKayit, kayitOl, oyuncuBul, yerlesimNabizYaz } from "./mantik.ts";
 import { hesapAyikla, silinmisMi } from "./hesap/silme.ts";
 import { sayfaliDonustur, islerSurdur, SILME_TARAMA_ONEK, type Donusum, type TaramaIsi } from "./hesap/silme-tarama.ts";
 
@@ -61,6 +61,8 @@ export class DunyaDO {
     switch (ileti.islem) {
       case "ozet":
         return basarili(await dunyaOzeti(this.#depo, simdi));
+      case "yerlesimNabiz":
+        return yerlesimNabizYaz(this.#depo, ileti.yerlesim, ileti.bosMeslek, ileti.hanZiyaretci, simdi);
       case "kayit":
         return kayitOl(this.#depo, ileti.istek, simdi);
       case "davetOlustur":

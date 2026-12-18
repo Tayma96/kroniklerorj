@@ -210,5 +210,5 @@ test("dünya özeti: saat ve doluluk", async () => {
   assert.equal(o.saat.oyunAyi, oyunAyi(SIMDI));
   assert.ok(o.saat.sonrakiDonum > SIMDI);
   const misis = o.beylikler.flatMap((b) => b.yerlesimler).find((y) => y.id === "misis");
-  assert.deepEqual(misis, { id: "misis", ad: "Misis", tur: "sehir", evKapasite: 150, npc: 400, nufus: 1 });
+  assert.deepEqual(misis, { id: "misis", ad: "Misis", tur: "sehir", evKapasite: 150, npc: 400, nufus: 1, bosMeslek: MESLEK_IDLERI.length, hanZiyaretci: 0 });
 });

@@ -44,7 +44,7 @@ ileti yayını, masa başı yetkisi). Durable Object'ler arası çağrılar ger�
 |---|---|---|
 | D1 | Göç ve emanet çekme var (14 Kasım). Açık: göç sırasında han masasına haber; müdavim rozetinin yeni yerde hesaplanması; yalnız son göçün emaneti çekilebilir. | küçük |
 | D2 | Kervan sunucu ve istemcisi var (14 Kasım, §4.7). Açık: navlun, haydut ve muhafız ikinci dilim. | orta |
-| D3 | Ölümde makamın devri (A-04a onay bekliyor). Mülk vârise geçiyor (14 Kasım); oyuncu borcu teklif taşıyıcısıyla geçiyor. | orta |
+| D3 | Ölümde makam: kişiye bağlıdır, vârise geçmez; ölüm ya da vâris geçişi bölge yoklamasıyla (en geç 1 saat, devirde hemen) koltuğu düşürür, NPC naib yürütür ve seçim açılır; vâris aday olabilir (17 Aralık). Mülk vârise geçiyor; oyuncu borcu teklif taşıyıcısıyla geçiyor. | bitti |
 | D4 | Sahipsiz mülk: uzun yoklukta vekile devir ya da kamu açık artırması. | orta |
 | D5 | Öğrenme döneminde meslek tadım turu (Ek A §2.4; kod genel sistem turu yapıyor, D-33 açık). | orta |
 | D6 | Sunucudan push (dönüm, teklif). Barınma için cihazda yerel, isteğe bağlı hatırlatma var (14 Kasım); push için FCM kurulumu Berkay'da. | orta |
@@ -101,8 +101,9 @@ kazanan çoğu zaman başka yerleşimdedir; mülk kaybı emekle uzun sürede tel
 ### 4.5 Göç (D1, ilk sürüm)
 - **Ne:** karakterin yerleşimini kalıcı değiştirmesi (GDD §5 "yollar", D-16 "diğer şehirler"). Ziyaret/yolculuk ve
   kervan ayrı iştir (D2).
-- **Kapılar:** 16 yaş ve üstü, ölü değil; kendi işletmesi yok (önce devreder); makamı yok (önce çekilir); açık darbe
-  tarafı değil; açık borç senedi yok. Göçten sonra 12 oyun ayı (6 gün) yeniden göç yok.
+- **Kapılar:** 16 yaş ve üstü, ölü değil; evli değil (aile göçü yok, ekranda açıklanır); kendi işletmesi yok (önce
+  devreder); makamı yok (önce çekilir); açık darbe tarafı değil; açık borç senedi yok. Göçten sonra 12 oyun ayı (6 gün)
+  yeniden göç yok; göçle gelen yeni yerinde 2 oyun ayı oy veremez (oy kıdemi).
 - **Giden:** akçe (yol bedeli küçük ve sabit, dünyadan çıkar), envanter (taşıma sınırı üstü yerleşimde emanete kalır),
   özellik, beceri, meslek ve beceri ağacı, nam, teveccüh, Kül Yemini, Debdebe (hesapta). **Kalan:** yerleşimin NPC
   görüşleri ve tanıdıklar (yeni yerde sıfırdan; eski yerde "göç etti" anısı), hane NPC'leri (akrabalık kaydı korunur).
@@ -123,7 +124,8 @@ Dayanak: `MESLEK_AGACLARI.md` tüccar ağacı `tuccar.kervan.0–1`, `tuccar.yol
   takılı kalmaz). Hasılat tüccara döner. Akçe yoktan doğmaz: satış mevcut `npcyeSat` kuralıyla yapılır.
 - **Durum (14 Kasım):** sunucu bitti (583 test); istemci ekranı sırada. Haydut/muhafız ve navlun ikinci dilim.
 - **Farm süzgeci:** tüccar başına ayda en çok 2 kervan; aynı mal aynı hedefe ayda bir; varış kotası; kendi yerleşimine
-  kervan yok. Fiyat farkı kıtlıktan gelir, kıtlık satışla kapanır (kendi kendini dengeler).
+  kervan yok. Fiyat farkı kıtlık priminden gelir; prim hedefte o malı üreten **oyuncu** yoksa uygulanır (stoka değil
+  oyuncu sayısına bağlı, satışla kapanmaz). Primli satışı tüccar başına aylık kıtlık kotası sınırlar.
 - **Toplu yük (`tuccar.kervan.1`):** arabayla 30 mal; başkasının malını navlunla taşıma ikinci dilimdir.
 - **Fiyat haberi (`tuccar.yol.0`):** 1 takatle komşu 3 yerleşimin lonca tablosu ve en pahalı 3 malı (1 ay geçerli).
 - **Haydut ve muhafız:** ikinci dilim (asayiş ortak derdi ve asker hizmeti ile birlikte).
@@ -210,6 +212,22 @@ henüz tanımlı değil (Berkay ile birlikte).
   B9 mirasta devir soğuması taşınır; B10 `kn`,`tz`,`ai`,`ef`,`hk`,`hsg`,`kk` ve zaviye/teveccüh yerel kimlikli sayaçları vârise geçer;
   B11 stok tavanını aşan sahipsiz mal yok olur, hazineye akçe yazılmaz (E8'in yerine).
 
+### 4.14 Dünya düzeltmeleri (17 Aralık; testler `siyaset-dunya`, `sultanlik-seyrek`, `yerlesim-nabiz`)
+- **Siyaset oyuncuya açık:** Divan ekranında aday ol/çekil, oy, onay, aday gösterme, yetki paneli (vergi, alarm,
+  bayındırlık, ön talimat, pazar vergisi, esnaf nizamı, ortak dert, azil, özerklik, vekil, çekilme), azil itirazı
+  (Divan/Moğol), darbe hazırlığı (eşik listesi, garnizon, açık ilan/baskın, vazgeç), ileri gelene gizli destek daveti,
+  savunma/ateşkes ve ittifak. Kural sayıları sunucudan (`kurallar`); şans yalnız oy eşitliği kurasında, etiketli.
+- **Seçim kötüye kullanımı:** oy hesap + hane + cihaz/IP kümesi başına tek (son oy geçer); göçle gelen 2 oyun ayı
+  oy veremez; onayda adayın kendi kümesindeki koltuk sayılmaz, aynı kümeden ikinci koltuk tek sayılır. NPC ağırlığı
+  korunur. Kendine oy serbest (gizli oy, kişi başı bir).
+- **Boş beylikler:** Sultanlık alarmı rapor göndermeyen beyliği uyandırır (`uyan`; geri çağrı yok); uyanan bölge NPC
+  valiyle her ay vergi/haraç/rapor gönderir. 1, 2, 5 etkin beylikle 12 ayda Moğol memnun, göstergeler zayıf eşik üstü.
+- **Makam haberi:** atama/düşme/iade haberi bölgede bekler, ana ekran yoklamasıyla (saatte bir) HesapDO'ya alınır,
+  ana ekranda gösterilir, Divan açılınca silinir.
+- **Zaviye** 3 üyeyle açılır. **Görücü** teklifi aynı hesap ya da ortak cihaz/IP izi arasında açılmaz (`ayni_kume`).
+- **Yerleşim önerisi:** YerlesimDO ayda bir nabız (oyuncusuz meslek, son 14 günde hana uğrayan) yollar; seçim
+  ekranı oyuncu sayısı, canlı han ve boş yuvaya göre sıralar, en çok 3 yerleşime "Önerilen" rozeti verir.
+
 ### 4.13 Kanca partisi 2 denetimi (16 Aralık; test `test/kanca-p2-denetim.test.ts`)
 1. Konsinye raf işgali: konsinye satırları rafın en çok %50'si, fiyat ≤ NPC tavanı, sahip `konsinyeIade` ile geri gönderir ve `komisyon {acik}` ile kapatır, 2 dönüm satmayan satır emanetçiye kendiliğinden döner, aynı kümeden emanetçiler tek sayılır.
 2. Hileli tartı raftan düşürmediği adedi en ucuz satırdan seçer (hasılat aynı); bileşik dükkân sim kilidi: bütün haklar açıkken aylık net ≤ 90.
@@ -225,7 +243,7 @@ henüz tanımlı değil (Berkay ile birlikte).
 ## 5. Berkay'ın kararına bağlı gerilimler
 - **Süre kısaltma satışı:** 17 Kasım denetimiyle kaldırıldı (E5); geri getirmek Berkay kararı.
 - **Debdebe armağanı teveccühü:** görünen kademeye tam sayılır; 17 Kasım'dan beri ekonomik etkilere (sipariş önceliği,
-  ahi şartı, NPC müşteri) sayılmaz (E5). Seçim liyakati hâlâ görünen kademeyi okur.
+  ahi şartı, NPC müşteri) ve siyasete (seçim liyakati, ahi başı şartı; `teveccuhEkonomiKademesi`) sayılmaz (E5/B5).
 - **Açık kararların koddaki öneri değerleri:** D-17 edinim eşiği, D-21 yoksunluk değerleri, D-22 uyku, D-23 imaret
   konaklaması koda "öneri" etiketiyle girdi.
 - **Yaş:** handa ve seste yaş sınırı yok (Berkay). Mağaza yaş derecelendirmesi yayın öncesi doğrulanmalı (D-24).

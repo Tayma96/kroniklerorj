@@ -1657,6 +1657,17 @@ export class YerlesimMotoru {
     });
   }
 
+  /** Yerleşim nabzı (DunyaDO'ya ayda bir; yerleşim seçimi önerisi): oyuncusuz meslek sayısı, son 14 günde hana uğrayan oyuncu. */
+  nabiz(simdi: number): { bosMeslek: number; hanZiyaretci: number } {
+    const gun = Math.floor(simdi / (24 * 60 * 60 * 1000));
+    let hanZiyaretci = 0;
+    for (const s of this.kasaba.sakin) {
+      const kar = this.kasaba.kar.get(s.o);
+      if (kar?.md?.g.some((g) => gun - g < 14)) hanZiyaretci++;
+    }
+    return { bosMeslek: loncaTablosu(this.kasaba).filter((x) => x.durum === "bos").length, hanZiyaretci };
+  }
+
   /** Han masası bileti: oyuncunun engellediği ve onu engelleyen oyuncuların hesap kimlikleri (iki yönlü). */
   /** Siyaset (Faz 7/P1): sunucunun doğruladığı siyasi kimlik (yalnız okur; BolgeDO adaylık ve küme için kullanır). */
   async siyasetKimlik(hesapId: string): Promise<Sonuc<unknown>> {

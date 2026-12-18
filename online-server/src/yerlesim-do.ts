@@ -6,7 +6,7 @@ import { doDepo, type Depo } from "./depo.ts";
 import { etkinlikUc, hamiUc, koruUc, mesrepUc, mudavimUc, ortakDertUc, senlikUc, toplulukOku, zaviyeUc } from "./yerlesim/topluluk-uclar.ts";
 import { defterOku, hizmetGeriUc, hizmetHazirlaUc, hizmetIlanUc, hizmetIslemUc, hizmetOku, hizmetTalepTeslimUc, hizmetGorevTeslimUc, ismarlaUc, ismarlamaCevapUc, ismarlamaOku, levhaOku, pazarGeri, pazarIlan, pazarIslem, pazarOku } from "./yerlesim/ekonomi-uclar.ts";
 import { armaganGeri, armaganTeveccuh } from "./yerlesim/armagan-uclar.ts";
-import { iletiOku, isletmeCagir, jsonYanit, yerlesimCagir, yonetimCagir } from "./ic.ts";
+import { dunyaCagir, iletiOku, isletmeCagir, jsonYanit, yerlesimCagir, yonetimCagir } from "./ic.ts";
 import { fiyatOzetiUc, kervanGonder, kervanHaber, kervanOnizle, kervanUzlastir, kervanVarisUc, type KervanCagir } from "./yerlesim/kervan-uclar.ts";
 import { bolgeCagir } from "./siyaset/ic.ts";
 import { BEYLIKLER } from "./dunya-veri.ts";
@@ -29,6 +29,8 @@ export const VERGI_TUR_EN_COK = 2;
  * (kayıtlar çıkış kutusunda kalır; alarm bir sonraki turda sürdürür): hiçbir kayıt kaybolmaz ya da iki kez uygulanmaz.
  */
 export const ALT_ISTEK_EN_COK = 12;
+/** Son nabız gönderilen ay (DunyaDO; yerleşim önerisi). */
+const NABIZ_AYI = "nabiz:ay";
 
 export class YerlesimDO {
   readonly #env: Env;
@@ -542,9 +544,24 @@ export class YerlesimDO {
       await this.#kervanUzlastir(simdi, false);
       await this.#mulkUzlastir(simdi, false);
       await this.#vergiUzlastir(simdi);
+      await this.#nabizGonder(motor, simdi);
     } catch (e) {
       this.#motor = undefined;
       throw e;
+    }
+  }
+
+  /** Yerleşim nabzı DunyaDO'ya ayda en çok bir kez (yerleşim seçimi önerisi); bütçe yetmezse sonraki alarma kalır. */
+  async #nabizGonder(motor: YerlesimMotoru, simdi: number): Promise<void> {
+    if (!this.#env.DUNYA || this.#kalan <= 1) return;
+    const ay = oyunAyi(simdi);
+    if ((await this.#depo.al<number>(NABIZ_AYI)) === ay) return;
+    try {
+      this.#harca();
+      const r = await dunyaCagir(this.#env, { islem: "yerlesimNabiz", yerlesim: motor.kasaba.y, ...motor.nabiz(simdi) });
+      if (r.ok) await this.#depo.koy({ [NABIZ_AYI]: ay });
+    } catch {
+      // en iyi çaba: sonraki ay dönümünde yeniden
     }
   }
 }

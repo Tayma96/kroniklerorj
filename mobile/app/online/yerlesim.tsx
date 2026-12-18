@@ -1,6 +1,6 @@
 // Yerleşim seçimi: 7 beylik (açılır kartlar) → şehir/kasaba/köy, ev kapasitesine göre doluluk. Davet koduyla
 // gelen için ayrı yol (davet.tsx). Seçim POST /v1/profil'e aynı istekNo ile gider; ağ kopsa da iki kez işlenmez.
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { View, Text, ScrollView, ActivityIndicator } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -21,19 +21,50 @@ import { AltinDugme, Bant, Baslik, Cerceve, Doluluk, giris, geriGit, Madalyon, O
 
 const SAHNE = require("../../assets/arka/gurbet_yol.webp");
 const TURLER = ["sehir", "kasaba", "koy"] as const;
+/** [PARAMETRE] Han "canlı" sayılan en az ziyaretçi (son 14 gün). */
+const HAN_CANLI = 2;
+/** [PARAMETRE] En çok kaç yerleşim "önerilen" rozeti alır. */
+const ONERI_EN_COK = 3;
+
+/**
+ * Yerleşim önerisi: yeni oyuncular kümelensin (masa, zaviye, seçim komşu ister). Puan: oyuncu sayısı ağır basar, canlı
+ * han ve boş meslek yuvası (iş bulma) eklenir; dolu yerleşim önerilmez. Dünya boşsa ilk beyliğin şehri önerilir.
+ */
+function yerlesimPuani(y: YerlesimOzeti): number {
+  if (y.nufus >= y.evKapasite) return -1;
+  return y.nufus * 4 + Math.min(y.hanZiyaretci ?? 0, 6) * 2 + Math.min(y.bosMeslek ?? 0, 6) * 0.5;
+}
+function onerilenler(beylikler: readonly BeylikOzeti[]): Set<string> {
+  const hepsi = beylikler.flatMap((b) => b.yerlesimler);
+  const canli = hepsi.filter((y) => y.nufus > 0 && y.nufus < y.evKapasite).sort((a, b) => yerlesimPuani(b) - yerlesimPuani(a) || b.evKapasite - a.evKapasite);
+  if (canli.length) return new Set(canli.slice(0, ONERI_EN_COK).map((y) => y.id));
+  const ilk = hepsi.find((y) => y.tur === "sehir");
+  return new Set(ilk ? [ilk.id] : []);
+}
+
 /** Lejant: tür başına ev kapasitesi (sunucu [PARAMETRE]; liste satırları gerçek değeri gösterir). */
 const EV = { koy: 25, kasaba: 60, sehir: 150 } as const;
 
-function YerlesimSatiri({ y, secili, rtl, t, onSec }: { y: YerlesimOzeti; secili: boolean; rtl: boolean; t: (k: string) => string; onSec: () => void }) {
+function YerlesimSatiri({ y, secili, rtl, t, onSec, onerilen = false }: { y: YerlesimOzeti; secili: boolean; rtl: boolean; t: (k: string) => string; onSec: () => void; onerilen?: boolean }) {
   const dolu = y.nufus >= y.evKapasite;
   const tur = t("onl.tur." + y.tur);
+  const hanCanli = (y.hanZiyaretci ?? 0) >= HAN_CANLI;
+  const ipuclari = [
+    y.nufus > 0 ? applyParams(t("onl.yer.oyuncuVar"), [y.nufus]) : "",
+    hanCanli ? t("onl.yer.hanCanli") : "",
+    (y.bosMeslek ?? 0) > 0 ? applyParams(t("onl.yer.bosYuva"), [y.bosMeslek ?? 0]) : "",
+  ].filter(Boolean);
   return <Pressable disabled={dolu} onPress={onSec} accessibilityRole="radio" accessibilityState={{ checked: secili, disabled: dolu }}
-    accessibilityLabel={applyParams(t("onl.y.satirErisim"), [y.ad, tur, y.nufus, y.evKapasite])}
+    accessibilityLabel={[applyParams(t("onl.y.satirErisim"), [y.ad, tur, y.nufus, y.evKapasite]), onerilen ? t("onl.yer.onerilen") : "", ...ipuclari].filter(Boolean).join(". ")}
     style={({ pressed }) => ({ minHeight: 58, borderRadius: 8, borderWidth: secili ? 1.5 : 1, borderColor: secili ? C.goldBright : "rgba(201,162,78,0.22)", backgroundColor: secili ? "rgba(201,162,78,0.16)" : pressed ? "rgba(201,162,78,0.08)" : "rgba(14,10,6,0.55)", flexDirection: yon(rtl), alignItems: "center", gap: 11, paddingHorizontal: 10, paddingVertical: 8, opacity: dolu ? 0.55 : 1 })}>
     <Madalyon icon={TUR_IKON[y.tur]} size={36} aktif={secili} />
     <View style={{ flex: 1, minWidth: 0 }}>
       <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 15, color: secili ? C.goldBright : C.parchment, textAlign: hiza(rtl) }}>{y.ad}</Text>
-      <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 13.5, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{tur}</Text>
+      <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 13.5, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{tur}{ipuclari.length ? ` · ${ipuclari.join(" · ")}` : ""}</Text>
+      {onerilen ? <View style={{ alignSelf: rtl ? "flex-end" : "flex-start", flexDirection: yon(rtl), alignItems: "center", gap: 4, marginTop: 3, paddingHorizontal: 7, paddingVertical: 1, borderRadius: 7, borderWidth: 1, borderColor: C.sage, backgroundColor: "rgba(120,160,110,0.18)" }}>
+        <GameIcon name="star" size={11} color={C.sage} />
+        <Text style={{ fontFamily: F.display, fontSize: 10.5, letterSpacing: rtl ? 0 : 0.8, color: C.parchment }}>{t("onl.yer.onerilen")}</Text>
+      </View> : null}
     </View>
     <View style={{ width: 84, gap: 5 }}>
       {dolu ? (
@@ -48,7 +79,7 @@ function YerlesimSatiri({ y, secili, rtl, t, onSec }: { y: YerlesimOzeti; secili
   </Pressable>;
 }
 
-function BeylikKarti({ b, acik, secili, rtl, t, onAc, onSec }: { b: BeylikOzeti; acik: boolean; secili?: string; rtl: boolean; t: (k: string) => string; onAc: () => void; onSec: (id: string) => void }) {
+function BeylikKarti({ b, acik, secili, rtl, t, onAc, onSec, oneri }: { b: BeylikOzeti; acik: boolean; secili?: string; rtl: boolean; t: (k: string) => string; onAc: () => void; onSec: (id: string) => void; oneri: Set<string> }) {
   const say = (tur: string) => b.yerlesimler.filter((y) => y.tur === tur).length;
   const nufus = b.yerlesimler.reduce((a, y) => a + y.nufus, 0);
   const kapasite = b.yerlesimler.reduce((a, y) => a + y.evKapasite, 0);
@@ -67,8 +98,8 @@ function BeylikKarti({ b, acik, secili, rtl, t, onAc, onSec }: { b: BeylikOzeti;
     </Pressable>
     {acik ? (
       <View style={{ paddingHorizontal: 10, paddingBottom: 10, gap: 7 }}>
-        {TURLER.flatMap((tur) => b.yerlesimler.filter((y) => y.tur === tur)).map((y) => (
-          <YerlesimSatiri key={y.id} y={y} secili={y.id === secili} rtl={rtl} t={t} onSec={() => { hap("selection"); onSec(y.id); }} />
+        {[...b.yerlesimler].sort((a, c) => Number(oneri.has(c.id)) - Number(oneri.has(a.id)) || yerlesimPuani(c) - yerlesimPuani(a) || TURLER.indexOf(a.tur) - TURLER.indexOf(c.tur)).map((y) => (
+          <YerlesimSatiri key={y.id} y={y} secili={y.id === secili} rtl={rtl} t={t} onerilen={oneri.has(y.id)} onSec={() => { hap("selection"); onSec(y.id); }} />
         ))}
       </View>
     ) : null}
@@ -86,7 +117,12 @@ function YerlesimEkran() {
 
   const secili = o.taslak.yerlesim;
   const bulunan = secili ? yerlesimBul(o.dunya, secili) : undefined;
-  const acikId = acik ?? bulunan?.beylik.id ?? o.dunya?.beylikler[0]?.id ?? null;
+  const oneri = useMemo(() => onerilenler(o.dunya?.beylikler ?? []), [o.dunya]);
+  // Beylikler: önerilen yerleşimi olan önce, sonra toplam oyuncu; ilk açık kart önerilenin beyliği.
+  const beylikler = useMemo(() => [...(o.dunya?.beylikler ?? [])].sort((a, b) =>
+    Number(b.yerlesimler.some((y) => oneri.has(y.id))) - Number(a.yerlesimler.some((y) => oneri.has(y.id)))
+    || b.yerlesimler.reduce((t, y) => t + y.nufus, 0) - a.yerlesimler.reduce((t, y) => t + y.nufus, 0)), [o.dunya, oneri]);
+  const acikId = acik ?? bulunan?.beylik.id ?? beylikler[0]?.id ?? null;
   const taslakTamam = adDogrula(o.taslak.ad).ok && !!o.taslak.cinsiyet;
   const gonderiyor = o.islem === "profil";
 
@@ -151,8 +187,9 @@ function YerlesimEkran() {
         )
       ) : (
         <Animated.View entering={giris(200)} accessibilityRole="radiogroup">
-          {o.dunya.beylikler.map((b) => (
-            <BeylikKarti key={b.id} b={b} acik={b.id === acikId} secili={secili} rtl={rtl} t={t}
+          <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl), marginBottom: 10 }}>{t("onl.yer.oneriNot")}</Text>
+          {beylikler.map((b) => (
+            <BeylikKarti key={b.id} b={b} acik={b.id === acikId} secili={secili} rtl={rtl} t={t} oneri={oneri}
               onAc={() => setAcik(b.id === acikId ? "" : b.id)} onSec={(id) => { setGonderHata(null); o.taslakGuncelle({ yerlesim: id }); }} />
           ))}
         </Animated.View>

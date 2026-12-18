@@ -35,6 +35,7 @@ import { NabizKarti } from "../../lib/online/ekonomi-ui";
 import { SISTEM_IKON, isaretli, olayIkonu, ozetYaz, ruhAnahtari } from "../../lib/online/metin";
 import { hataAnahtari, istekTekrarMi } from "../../lib/online/hata";
 import { DuyuruBandi } from "../../lib/online/play-ui";
+import { SiyasetHaberBandi } from "../../lib/online/siyaset-ui";
 import type { EylemYaniti, Isaret, Olay, OgrenmeGunu, YerlesimDurumu } from "../../lib/online/protokol";
 
 type Ceviri = (k: string) => string;
@@ -184,6 +185,8 @@ function YasamEkran() {
         <EtkinlikBandi />
         {/* Yönetim duyurusu (GET /v1/duyurular; kapatılabilir) */}
         <DuyuruBandi rtl={rtl} />
+        {/* Makam haberi (seçildin / makamın düştü): Divan açılınca kapanır */}
+        <SiyasetHaberBandi ham={y.siyasetHaber} />
 
         {/* Şimdi: en çok üç öneri, her biri tek düğme (tek oyunculudaki uyarı afişinin yeri) */}
         <SimdiRehberi onBarinma={() => kaydir.current?.scrollTo({ y: Math.max(0, barinmaY.current - 12), animated: !isReduceMotion() })} />

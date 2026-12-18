@@ -51,6 +51,10 @@ export interface YerlesimOzeti {
   npc: number;
   /** Bu yerleşimde yaşayan oyuncu sayısı. */
   nufus: number;
+  /** Oyuncusu olmayan meslek (lonca) sayısı: yerleşim nabzı (ayda bir; kurulmamışsa bütün meslekler). */
+  bosMeslek: number;
+  /** Son 14 günde hana uğrayan oyuncu sayısı (yerleşim nabzı). */
+  hanZiyaretci: number;
 }
 
 export interface DunyaOzeti {
@@ -844,6 +848,8 @@ export type YerlesimIleti =
 
 export type DunyaIleti =
   | { islem: "ozet" }
+  /** YerlesimDO → DunyaDO (ayda en çok bir): yerleşim seçimi önerisi için nabız (boş meslek, han ziyaretçisi). */
+  | { islem: "yerlesimNabiz"; yerlesim: string; bosMeslek: number; hanZiyaretci: number }
   | { islem: "kayit"; istek: KayitIstegi }
   | { islem: "davetOlustur"; hesapId: string }
   | { islem: "davetCoz"; kod: string }

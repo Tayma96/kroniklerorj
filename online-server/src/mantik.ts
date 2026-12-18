@@ -5,6 +5,7 @@ import { adAnahtari, adBenzerlikAnahtari, adDogrula, benzerAnahtarlar } from "./
 import { DEPO_TOPLU_SINIR, type Depo } from "./depo.ts";
 import { BEYLIKLER, yerlesimBul } from "./dunya-veri.ts";
 import { oyunAyi, sonrakiDonum, takvim } from "./saat.ts";
+import { MESLEK_IDLERI } from "./icerik/meslekler.ts";
 import {
   basarili,
   hata,
@@ -361,10 +362,24 @@ export async function oyuncuBul(depo: Depo, sorgu: { ad?: unknown; hesap?: unkno
   return profil ? basarili(profil) : hata("kisi_yok");
 }
 
-/** GET /v1/dunya: saat + beylikler ve yerleşimlerin doluluğu. */
+const NABIZ = "nabiz:"; // + yerleşim → { b: boş meslek, h: han ziyaretçisi, ay }
+/** [PARAMETRE] Nabzı bu kadar ay eski olan yerleşim için han ziyaretçisi 0 sayılır (bayat bilgi öneriyi yanıltmasın). */
+export const NABIZ_ESKIME_AY = 4;
+
+/** YerlesimDO nabzı (iç ileti): yerleşim seçimi önerisi için. Sayılar sınırlı tamsayı olmalı. */
+export async function yerlesimNabizYaz(depo: Depo, yerlesim: unknown, bosMeslek: unknown, hanZiyaretci: unknown, simdi: number): Promise<Sonuc<{ tamam: true }>> {
+  if (typeof yerlesim !== "string" || !yerlesimBul(yerlesim)) return hata("yerlesim_gecersiz");
+  const tamsayi = (x: unknown) => typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= 10_000;
+  if (!tamsayi(bosMeslek) || !tamsayi(hanZiyaretci)) return hata("gecersiz_istek");
+  await depo.koy({ [NABIZ + yerlesim]: { b: bosMeslek, h: hanZiyaretci, ay: oyunAyi(simdi) } });
+  return basarili({ tamam: true });
+}
+
+/** GET /v1/dunya: saat + beylikler ve yerleşimlerin doluluğu ve nabzı (yerleşim önerisi). */
 export async function dunyaOzeti(depo: Depo, simdi: number): Promise<DunyaOzeti> {
   const anahtarlar = BEYLIKLER.flatMap((b) => b.yerlesimler.map((y) => NUFUS + y.id));
   const nufuslar = await depo.alCok<number>(anahtarlar);
+  const nabizlar = await depo.alCok<{ b: number; h: number; ay: number }>(BEYLIKLER.flatMap((b) => b.yerlesimler.map((y) => NABIZ + y.id)));
   const ay = oyunAyi(simdi);
   return {
     saat: { simdi, oyunAyi: ay, ...takvim(ay), sonrakiDonum: sonrakiDonum(simdi) },
@@ -378,6 +393,11 @@ export async function dunyaOzeti(depo: Depo, simdi: number): Promise<DunyaOzeti>
         evKapasite: y.evKapasite,
         npc: y.npc,
         nufus: nufuslar.get(NUFUS + y.id) ?? 0,
+        bosMeslek: nabizlar.get(NABIZ + y.id)?.b ?? MESLEK_IDLERI.length,
+        hanZiyaretci: (() => {
+          const n = nabizlar.get(NABIZ + y.id);
+          return n && oyunAyi(simdi) - n.ay <= NABIZ_ESKIME_AY ? n.h : 0;
+        })(),
       })),
     })),
   };

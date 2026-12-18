@@ -52,6 +52,10 @@ export interface YerlesimOzeti {
   npc: number;
   /** Bu yerleşimde yaşayan oyuncu sayısı. */
   nufus: number;
+  /** Oyuncusu olmayan meslek sayısı (yerleşim nabzı; eski sunucuda yok). */
+  bosMeslek?: number;
+  /** Son 14 günde hana uğrayan oyuncu sayısı (yerleşim nabzı; eski sunucuda yok). */
+  hanZiyaretci?: number;
 }
 
 export interface BeylikOzeti {
@@ -285,6 +289,8 @@ export interface YerlesimDurumu {
   donusKarti: Olay[];
   oneriler: { id: string; ad: string; gorus: number }[];
   imlec: number;
+  /** Okunmamış makam haberleri (seçildin / makamın düştü / iade); Divan açılınca sunucuda silinir. Eski sunucuda yok. */
+  siyasetHaber?: unknown;
 }
 /** GET /v1/olaylar?imlec= */
 export interface OlaylarYaniti { olaylar: Olay[]; imlec: number; dahaVar: boolean; eksik: boolean }

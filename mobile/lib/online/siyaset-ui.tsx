@@ -4,16 +4,18 @@
 import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { applyParams } from "../i18n";
 import { C, F } from "../theme";
 import { GameIcon } from "../icons";
 import { DesignPressable as Pressable } from "../design-pressable";
 import { hap } from "../haptics";
-import { Cerceve, CizgiDugme, Madalyon, belir, hiza, yon } from "./ui";
+import { Bant, Cerceve, CizgiDugme, Madalyon, belir, hiza, yon } from "./ui";
 import { Secenekler } from "./toplum-ui";
 import { Rozet } from "./yasam-ui";
 import { ekHataAnahtari, ekHataMi, type EkHata } from "./ek-istemci";
-import { bayindirlikEtkisi, koltukCoz, type AdayGorunumu, type KayitGorunumu, type MakamGorunumu, type SiyasetDurumu, type SiyasetKurallari, type Yetki } from "./siyaset-veri";
+import { useRouter } from "expo-router";
+import { applyParams, useI18n } from "../i18n";
+import { useOnline } from "./durum";
+import { bayindirlikEtkisi, koltukCoz, siyasetHaberleri, type AdayGorunumu, type KayitGorunumu, type MakamGorunumu, type SiyasetDurumu, type SiyasetKurallari, type Yetki } from "./siyaset-veri";
 
 type T = (k: string) => string;
 export interface SiyasetBaglam {
@@ -519,4 +521,28 @@ export function kayitMetni(x: KayitGorunumu, t: T, yerAdi: (id: string) => strin
   }
   const metin = t(anahtar);
   return metin === anahtar ? t("onl.sy.kayitGenel") : applyParams(metin, degerler);
+}
+
+// ---------------------------------------------------------------- ana ekran haberi
+
+/** Ana ekranda okunmamış makam haberleri: seçildin, makamın düştü (neden), iade. "Divan'a git" haberleri kapatır. */
+export function SiyasetHaberBandi({ ham }: { ham: unknown }) {
+  const { t, rtl } = useI18n();
+  const router = useRouter();
+  const online = useOnline();
+  const haberler = siyasetHaberleri(ham).slice(-2);
+  if (haberler.length === 0) return null;
+  const yerAdi = (id: string) => {
+    for (const b of online.dunya?.beylikler ?? []) { const y = b.yerlesimler.find((x) => x.id === id); if (y) return y.ad; }
+    return id;
+  };
+  return <View style={{ gap: 8, marginTop: 12 }}>
+    {haberler.map((h, i) => {
+      const makam = makamAdi(t, h.koltuk, yerAdi);
+      const metin = h.tur === "atandi" ? applyParams(t(h.gecici ? "onl.sy.haber.atandiGecici" : "onl.sy.haber.atandi"), [makam])
+        : h.tur === "iade" ? applyParams(t("onl.sy.haber.iade"), [makam])
+        : applyParams(t("onl.sy.haber.dustu"), [makam, t("onl.sy.neden." + (h.neden ?? "olum"))]);
+      return <Bant key={h.koltuk + h.ay + i} tur="bilgi" rtl={rtl} metin={metin} eylem={i === haberler.length - 1 ? t("onl.sy.haber.git") : undefined} onEylem={() => router.push("/online/siyaset")} />;
+    })}
+  </View>;
 }
