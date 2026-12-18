@@ -130,6 +130,8 @@ export function playToll() { playEffect('matem'); cue({ music: 'cenaze', ambianc
 export function playChime() { playEffect('zil'); }
 export function playWarDrum() { playEffect('davul_cenk'); cue({ music: 'akin', ambiance: 'bozkir' }, 12000); }
 export function playClash() { playEffect('kilic'); }
+export function playBeast() { playEffect('tehlike'); } // hayvan pençesi/dişi: çelik sesi değil tehlike vurgusu
+export function playThud() { playEffect('tas_koy'); } // silahsız darbe: tok vuruş
 export function playDefeat() { playEffect('yenilgi'); }
 export function playCoin() { playEffect('akce_kese'); }
 export function playLullaby() { playEffect('dogum'); cue({ music: 'dogum', ambiance: 'ocak' }, 8000); }

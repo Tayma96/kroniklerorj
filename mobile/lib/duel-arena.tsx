@@ -1,6 +1,6 @@
 // Dövüş arenası: Karagöz perdesi. Arkadan aydınlatılmış perde önünde iki renkli tasvir (oyuncu solda, rakip sağda).
 // Motor (lib/combat.ts) değişmez; arena yalnız son turun sonucunu (log) canlandırır.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, memo } from "react";
 import { View, Text, Image, StyleSheet, useWindowDimensions } from "react-native";
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSequence, withDelay, withRepeat, cancelAnimation, Easing } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
@@ -62,6 +62,19 @@ function lastExchange(bs: BattleState): Exchange {
   return null;
 }
 
+// Tasvir arena dışında tanımlı ve memo'lu: her turda SVG gövde baştan kurulmaz (düşük cihazda kare kaybı olmasın).
+// Animasyonlu stiller paylaşılan değerlere bağlı olduğundan yeniden çizim gerekmeden akar.
+type FigProps = { fill: string; trim: string; shield: boolean; armStyle: object; flashStyle: object };
+const Figure = memo(function Figure({ fill, trim, shield, armStyle, flashStyle }: FigProps) {
+  return <View style={{ width: FIG_W, height: FIG_H }}>
+    <Body fill={fill} trim={trim} />
+    <Animated.View style={[{ position: "absolute", left: 56 - ARM / 2, top: 58 - ARM / 2 }, armStyle]}>
+      <Arm fill={fill} trim={trim} shield={shield} />
+    </Animated.View>
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "#FF4A2A", borderRadius: 30 }, flashStyle]} />
+  </View>;
+});
+
 function Bar({ value, max, color, height = 6 }: { value: number; max: number; color: string; height?: number }) {
   const pct = Math.max(0, Math.min(100, (value / Math.max(1, max)) * 100));
   return <View style={{ height, borderRadius: height / 2, backgroundColor: "rgba(26,15,8,0.55)", overflow: "hidden", borderWidth: 1, borderColor: "rgba(26,15,8,0.8)" }}>
@@ -69,7 +82,7 @@ function Bar({ value, max, color, height = 6 }: { value: number; max: number; co
   </View>;
 }
 
-export function DuelArena({ bs, youLabel, intentLabel, breathLabel, moveLabel, desperateLabel }: { bs: BattleState; youLabel: string; intentLabel: string; breathLabel: string; moveLabel: (m: Move) => string; desperateLabel: string }) {
+export function DuelArena({ bs, youLabel, intentLabel, breathLabel, moveLabel, orLabel, desperateLabel }: { bs: BattleState; youLabel: string; intentLabel: string; breathLabel: string; moveLabel: (m: Move) => string; orLabel: (a: Move, b: Move) => string; desperateLabel: string }) {
   const reduced = useSadeMod();
   const { width } = useWindowDimensions();
   const W = Math.min(width - 24, 460), H = 236;
@@ -123,19 +136,12 @@ export function DuelArena({ bs, youLabel, intentLabel, breathLabel, moveLabel, d
   const sparkStyle = useAnimatedStyle(() => ({ opacity: spark.value, transform: [{ scale: 0.5 + spark.value * 0.9 }] }));
 
   const PL = { fill: "#2F6A63", trim: "#D9A441" }, EN = { fill: "#8A2E24", trim: "#E2B65A" };
-  const intent = MOVES.find((m) => m.id === bs.enemyIntent);
+  // Oyuncunun gördüğü niyet: net ise tek hamle, belirsizse iki aday (gerçek hamle gizli kalır).
+  const intent = MOVES.find((m) => m.id === (bs.intentShown ?? bs.enemyIntent));
+  const alt = bs.intentAlt ? MOVES.find((m) => m.id === bs.intentAlt) : undefined;
+  const intentText = intent ? (alt ? orLabel(intent.id, alt.id) : moveLabel(intent.id)) : "";
   const showShield = bs.lastMove === "savustur";
   const figTop = H - FIG_H - 18;
-  const Figure = ({ side }: { side: "p" | "e" }) => {
-    const c = side === "p" ? PL : EN;
-    return <View style={{ width: FIG_W, height: FIG_H }}>
-      <Body fill={c.fill} trim={c.trim} />
-      <Animated.View style={[{ position: "absolute", left: 56 - ARM / 2, top: 58 - ARM / 2 }, side === "p" ? pArmStyle : eArmStyle]}>
-        <Arm fill={c.fill} trim={c.trim} shield={side === "p" ? showShield : false} />
-      </Animated.View>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "#FF4A2A", borderRadius: 30 }, side === "p" ? pFlashStyle : eFlashStyle]} />
-    </View>;
-  };
 
   return <View style={{ width: W, height: H, alignSelf: "center", borderRadius: 10, overflow: "hidden", borderWidth: 3, borderColor: "#5A3A1C" }}>
     {/* Perde: arkadan vuran kandil ışığı, uzakta soluk sahne */}
@@ -167,15 +173,15 @@ export function DuelArena({ bs, youLabel, intentLabel, breathLabel, moveLabel, d
 
     {/* Rakibin niyeti: başının üstünde */}
     {/* Kısa rozet (hamle adı); niyetin hikâyeli satırı arenanın altında. Dar ekranda sol bilgilere taşmasın diye yalnız ad. */}
-    {!bs.over && intent && <View accessible accessibilityLabel={`${intentLabel} ${moveLabel(intent.id)}${bs.desperate ? " · " + desperateLabel : ""}`} style={{ position: "absolute", top: figTop - 30, right: gap - 6, maxWidth: W * 0.4, flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, backgroundColor: "rgba(26,15,8,0.82)", borderWidth: 1, borderColor: bs.desperate ? "#E05A30" : "#C9A24E" }}>
-      <GameIcon name={bs.desperate ? "flame" : intent.icon} size={14} color={bs.desperate ? "#FF9C6A" : "#F3D27A"} />
-      <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 12, color: "#F6EAD0", flexShrink: 1 }}>{bs.desperate ? `${moveLabel(intent.id)} · ${desperateLabel}` : moveLabel(intent.id)}</Text>
+    {!bs.over && intent && <View accessible accessibilityLabel={`${intentLabel} ${intentText}${bs.desperate ? " · " + desperateLabel : ""}`} style={{ position: "absolute", top: figTop - 30, right: gap - 6, maxWidth: W * 0.4, flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, backgroundColor: "rgba(26,15,8,0.82)", borderWidth: 1, borderColor: bs.desperate ? "#E05A30" : "#C9A24E" }}>
+      <GameIcon name={bs.desperate ? "flame" : alt ? "hourglass" : intent.icon} size={14} color={bs.desperate ? "#FF9C6A" : "#F3D27A"} />
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: F.serif, fontSize: 12, color: "#F6EAD0", flexShrink: 1 }}>{bs.desperate ? `${intentText} · ${desperateLabel}` : intentText}</Text>
     </View>}
 
     {/* Figürler */}
-    <Animated.View style={[{ position: "absolute", left: gap, top: figTop }, pStyle]}><Figure side="p" /></Animated.View>
+    <Animated.View style={[{ position: "absolute", left: gap, top: figTop }, pStyle]}><Figure fill={PL.fill} trim={PL.trim} shield={showShield} armStyle={pArmStyle} flashStyle={pFlashStyle} /></Animated.View>
     <Animated.View style={[{ position: "absolute", right: gap, top: figTop }, eStyle]}>
-      <View style={{ transform: [{ scaleX: -1 }] }}><Figure side="e" /></View>
+      <View style={{ transform: [{ scaleX: -1 }] }}><Figure fill={EN.fill} trim={EN.trim} shield={false} armStyle={eArmStyle} flashStyle={eFlashStyle} /></View>
     </Animated.View>
 
     {/* Kıvılcım: çarpışma noktası */}

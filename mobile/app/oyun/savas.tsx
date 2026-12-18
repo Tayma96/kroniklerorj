@@ -1,17 +1,17 @@
 import { DesignPressable as Pressable } from "../../lib/design-pressable";
 import { SansDokumu } from "../../lib/sans-etiketi";
-import { useState, useRef } from "react";
-import { View, Text, ScrollView, useWindowDimensions } from "react-native";
+import { useState, useRef, useEffect, useMemo } from "react";
+import { View, Text, ScrollView, useWindowDimensions, BackHandler, AppState } from "react-native";
 import Animated, { useSharedValue, useAnimatedStyle, withSequence, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useGame } from "../../lib/store";
 import { ArmyFront } from "../../lib/army-ui";
-import { ENCOUNTERS, efsaneAcik, efsaneSohretSarti, combatPower, armorDefense, weaponClass, hasShield, shieldBlockChance, applyBattleOutcome, nemesisEncounter, applyNemesisOutcome, reconcileNemesis, reconcileCost, diyetBedeli, diyetSansi, diyetOde, kisiProfil, trainCombat, trainCost, startBattleAttempt, inflationFactor, hireGuard, dismissGuards, retinueHireCost, retinueWage, RETINUE_MAX, inJail, Encounter, applyYuzlesme, yuzlesmeHarac, yuzlesmeKese, YUZLESME_YARA } from "../../lib/game";
+import { ENCOUNTERS, efsaneAcik, efsaneSohretSarti, combatPower, armorDefense, weaponClass, hasShield, shieldBlockChance, applyBattleOutcome, nemesisEncounter, applyNemesisOutcome, reconcileNemesis, reconcileCost, diyetBedeli, diyetSansi, diyetOde, kisiProfil, trainCombat, trainCost, startBattleAttempt, inflationFactor, hireGuard, dismissGuards, retinueHireCost, retinueWage, RETINUE_MAX, inJail, Encounter, applyYuzlesme, yuzlesmeHarac, yuzlesmeKese, YUZLESME_YARA, settleBattlePending, noteBattleHp, encounterMinAge, tekeTek, duelPower } from "../../lib/game";
 import { YZ_SECIMLER, YzCozum, YzSecim, yzTuru, yzSans, yzOran, yzCoz, yzUygula } from "../../lib/yuzlesme";
-import { startBattle, stepBattle, battleMoveCost, MOVES, STANCES, BattleState, Move, Stance, CbLogEntry } from "../../lib/combat";
+import { startBattle, stepBattle, battleMoveCost, recoverAmount, battleOdds, enemyMaxHp, MOVES, STANCES, BattleState, Move, Stance, CbLogEntry } from "../../lib/combat";
 import { DuelArena } from "../../lib/duel-arena";
-import { playVictory, playWarDrum, playClash, playDefeat } from "../../lib/sound";
+import { playVictory, playWarDrum, playClash, playDefeat, playBeast, playThud } from "../../lib/sound";
 import { anlat } from "../../lib/anlar";
 import { GameIcon } from "../../lib/icons";
 import { C, F } from "../../lib/theme";
@@ -44,15 +44,75 @@ export default function Savas() {
   // Yüzleşme: dövüşten önce 4 seçenek (ay hakkı girişte yandı; sonuç kavga ya da kavgasız kapanış)
   const [yz, setYz] = useState<{ e: Encounter; rng: number } | null>(null);
   const [yzC, setYzC] = useState<YzCozum | null>(null);
+  const [fleeAsk, setFleeAsk] = useState(false); // dövüş ortasında "meydandan çekil" onayı (geri tuşu da buraya düşer)
+  const [fledNotice, setFledNotice] = useState(false); // yarım kalmış dövüş çekilme sayıldı
   const fid = useRef(0);
+  // Geri tuşu / ekrandan çıkış / arka plan dinleyicileri en güncel dövüşü okusun diye.
+  const live = useRef<{ bs: BattleState | null; applied: boolean; yz: boolean; encId: string }>({ bs: null, applied: false, yz: false, encId: "" });
+  live.current = { bs, applied, yz: !!yz, encId };
   const shake = useSharedValue(0);
   const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
+  // Sonucu kayda yazan tek yol: zafer/yenilgi (dövüş bittiyse) ya da çekilme (yarıdaysa). Ses ve titreşim yalnız ekranda.
+  const commitOutcome = (b: BattleState, id: string, sesli: boolean) => {
+    if (sesli) { if (b.won) playVictory(); else playDefeat(); }
+    if (id === "nemesis") apply((s) => applyNemesisOutcome(s, b.won, b.playerHp));
+    else apply((s) => applyBattleOutcome(s, id, b.won, b.playerHp));
+  };
+  // Açılışta yarım kalmış (uygulama kapanmış) dövüş varsa çekilme olarak kapanır ve oyuncuya söylenir.
+  useEffect(() => {
+    if (state?.player.battle_pending && !live.current.bs && !live.current.yz) { apply((s) => settleBattlePending(s)); setFledNotice(true); }
+    // Ekrandan herhangi bir yolla çıkılırsa sonuç silinmez: biten dövüş yazılır, yarım dövüş çekilme sayılır.
+    return () => {
+      const L = live.current;
+      if (L.applied) return;
+      if (L.bs?.over) commitOutcome(L.bs, L.encId, false);
+      else if (L.bs || L.yz) apply((s) => settleBattlePending(s, L.bs ? L.bs.playerHp : undefined));
+    };
+  }, []);
+  // Android geri tuşu: biten dövüşte sonucu yazar; süren dövüşte çekilme onayını açar; yüzleşmede çekilme sayılır.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      const L = live.current;
+      if (L.bs && !L.applied) {
+        if (L.bs.over) { commitOutcome(L.bs, L.encId, true); setApplied(true); setBs(null); }
+        else setFleeAsk((x) => !x);
+        return true;
+      }
+      if (L.yz) { apply((s) => settleBattlePending(s)); setApplied(true); setYz(null); setYzC(null); return true; }
+      return false;
+    });
+    return () => sub.remove();
+  }, []);
+  // Uygulama arka plana düşerse: biten dövüş yazılır, süren dövüşün kalan canı kayda not edilir (kapanırsa bu canla çekilme).
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (st) => {
+      if (st !== "background" && st !== "inactive") return;
+      const L = live.current;
+      if (!L.bs || L.applied) return;
+      if (L.bs.over) { commitOutcome(L.bs, L.encId, false); setApplied(true); setBs(null); }
+      else { const hp = L.bs.playerHp; apply((s) => noteBattleHp(s, hp)); }
+    });
+    return () => sub.remove();
+  }, []);
+  // Kart tahmini: aynı motorla, kayda dokunmadan kısa simülasyon (oyuncu değişmedikçe yeniden hesaplanmaz).
+  const oddsPlayer = state?.player;
+  // Yalnız dövüşü etkileyen alanlar değişince yeniden hesaplanır (talim/maiyet/kuşam/can); düşük cihazda her apply'da değil.
+  const oddsKey = oddsPlayer ? JSON.stringify([Math.round(oddsPlayer.health), oddsPlayer.stats, oddsPlayer.skills?.combat, oddsPlayer.equipped, oddsPlayer.equipped_q, oddsPlayer.retinue, oddsPlayer.perks, oddsPlayer.fame, oddsPlayer.inventory?.bicak, oddsPlayer.injuries?.length, oddsPlayer.faction, oddsPlayer.dead, state?.story?.nemesis?.power]) : "";
+  const odds = useMemo(() => {
+    const m: Record<string, number> = {};
+    if (!oddsPlayer || oddsPlayer.dead) return m;
+    for (const e of ENCOUNTERS) if (efsaneAcik(oddsPlayer, e)) m[e.id] = battleOdds(oddsPlayer, e);
+    const ne = state ? nemesisEncounter(state) : null;
+    if (ne) m.nemesis = battleOdds(oddsPlayer, ne);
+    return m;
+  }, [oddsKey]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!state) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   const p = state.player;
   const pw = combatPower(p);
   const tooWeak = p.health < 15; // ağır yaralıyken dövüşe girilemez (1 canla 20 canlıymış gibi savaşma tutarsızlığı)
   const foughtThisMonth = p.battle_turn === state.turn; // bu ay bir kez dövüşüldü — para/beceri/itibar farmı önlenir (work/war ile aynı kapı)
-  const canFight = p.age >= 13 && !p.dead && !tooWeak && !foughtThisMonth;
+  const canFight = p.age >= 13 && !p.dead && !tooWeak && !foughtThisMonth && !inJail(p);
+  const ORAN_RENK = { iyi: C.sage, orta: C.gold, zor: C.ember, cokzor: C.blood } as const;
 
   const nemEnc = nemesisEncounter(state);
   // Hasım gerçek bir kişiyse adı her dilde kendi adıyla; kanlı hasımsa kimin kanı için geldiği
@@ -66,14 +126,14 @@ export default function Savas() {
     const e = id === "nemesis" ? nemEnc : ENCOUNTERS.find((x) => x.id === id);
     if (!e) return;
     apply((s) => {
-      if (s.player.dead || inJail(s.player) || s.player.age < 13 || s.player.health < 15 || s.player.battle_turn === s.turn) return s;
-      const next = startBattleAttempt(s);
+      const next = startBattleAttempt(s, id);
+      if (next.player.battle_turn !== s.turn || next.player.battle_pending?.id !== id) return s; // kapı motorda: yaş, can, zindan, efsane, ay hakkı
       const enc = { ...e, title: id === "nemesis" ? nemTitle : gt("enc." + e.id + ".t", e.title) };
       const rng = s.rng_state ?? s.seed;
       setEncId(id); playWarDrum(); anlat("savas"); // hayat başına bir kez anlatıcı
       if (id !== "nemesis" && yzTuru(id)) { setYz({ e: enc, rng }); setYzC(null); } // önce yüzleşme
       else setBs(startBattle(s.player, enc, rng));
-      setApplied(false); setFloats([]);
+      setApplied(false); setFloats([]); setFleeAsk(false); setFledNotice(false);
       return next;
     });
   };
@@ -101,7 +161,12 @@ export default function Savas() {
     if (dE > 0) adds.push({ id: fid.current++, value: `-${dE}`, color: C.ember, left: Math.min(winW - 24, 460) * 0.72, top: 112 });
     if (dY > 0) adds.push({ id: fid.current++, value: `-${dY}`, color: C.blood, left: Math.min(winW - 24, 460) * 0.18, top: 112 });
     if (dE > 0) setSlashKey((k) => k + 1);
-    if (dE > 0 || dY > 0) playClash(); // çelik konuştu — kim vurduysa çınlama aynı
+    // Ses kim vurduğuna göre: hayvan pençesi tehlike vurgusu, silahsız darbe tok, çelik çeliğe kılıç.
+    const hayvan = yzTuru(encId) === "hayvan";
+    const silahli = !!p.equipped?.silah || (p.inventory["bicak"] || 0) > 0;
+    if (dY > 0 && hayvan) playBeast();
+    else if (dY > 0 && !hayvan) playClash();
+    else if (dE > 0) { if (silahli) playClash(); else playThud(); }
     if (adds.length) {
       setFloats((f) => [...f.slice(-3), ...adds]);
       hap(dY > 0 ? "advance" : "tap");
@@ -110,23 +175,32 @@ export default function Savas() {
     setBs(next);
   };
   const finish = () => {
-    if (bs && !applied) {
-      if (bs.won) playVictory(); else playDefeat();
-      if (encId === "nemesis") apply((s) => applyNemesisOutcome(s, bs.won, bs.playerHp));
-      else apply((s) => applyBattleOutcome(s, encId, bs.won, bs.playerHp));
-      setApplied(true);
-    }
-    setBs(null);
+    if (bs && !applied) { commitOutcome(bs, encId, true); setApplied(true); }
+    setBs(null); setFleeAsk(false);
+  };
+  // Meydandan çekil: aldığın yaralar kalır, bedel (kese/sıyrık/şeref) yazılır, ölüm yok.
+  const flee = () => {
+    if (!bs || bs.over || applied) return;
+    const hp = bs.playerHp;
+    hap("advance"); playDefeat();
+    apply((s) => settleBattlePending(s, hp));
+    setApplied(true); setBs(null); setFleeAsk(false);
+  };
+  const fleeCost = (): string => {
+    const tur = yzTuru(encId);
+    if (tur === "eskiya") return applyParams(t("yz.etki.kese"), [yuzlesmeKese(state, encId)]);
+    if (tur === "hayvan") return applyParams(t("yz.etki.yara"), [YUZLESME_YARA]);
+    if (tur === "duello") return t("yz.etki.seref");
+    return t(encId === "nemesis" ? "cb.fleeCost.nemesis" : "cb.fleeCost.meydan");
   };
 
   // Yüzleşme ekranı: durum + 4 seçenek → sonuç anlatısı ve etkisi
   if (yz && !bs) {
     const tur = yzTuru(yz.e.id) || "eskiya";
-    const ORAN_RENK = { iyi: C.sage, orta: C.gold, zor: C.ember, cokzor: C.blood } as const;
     const etkiler: { icon: string; metin: string; renk: string }[] = [];
     if (yzC) {
       const k = yzC.etki || {};
-      if (k.dusmanPay) etkiler.push({ icon: "skull", metin: `${t("yz.rakip")} −${Math.round((30 + yz.e.power * 4) * -k.dusmanPay)}`, renk: C.ember });
+      if (k.dusmanPay) etkiler.push({ icon: "skull", metin: `${t("yz.rakip")} −${Math.round(enemyMaxHp(yz.e.power) * -k.dusmanPay)}`, renk: C.ember });
       if (k.can) etkiler.push({ icon: "healing", metin: `${t("cb.you")} −${Math.abs(k.can)}`, renk: C.blood });
       if (k.nefes) etkiler.push({ icon: "hourglass", metin: `${t("war.breath")} ${k.nefes > 0 ? "+" : "−"}${Math.abs(k.nefes)}`, renk: k.nefes > 0 ? C.sage : C.ember });
       if (k.ustunluk) etkiler.push({ icon: "star", metin: t("yz.ustunluk"), renk: C.gold });
@@ -196,7 +270,13 @@ export default function Savas() {
       <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
         {slashKey > 0 && <Slash key={slashKey} />}
         <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 }}>
-          <Text style={{ fontFamily: F.display, fontSize: 16, color: C.parchment, letterSpacing: 1, textAlign: "center" }}>{bs.enemyName}</Text>
+          {!bs.over && (
+            <Pressable accessibilityRole="button" accessibilityLabel={t("cb.fleeTitle")} onPress={() => { hap("tap"); setFleeAsk((x) => !x); }} hitSlop={6} style={{ position: "absolute", left: 8, top: 4, minHeight: 44, minWidth: 64, justifyContent: "center", paddingHorizontal: 8, zIndex: 2 }}>
+              <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.parchmentMuted }}>{t("cb.flee")}</Text>
+            </Pressable>
+          )}
+          {bs.lethal ? <View style={{ position: "absolute", right: 12, top: 14, flexDirection: "row", alignItems: "center", gap: 4 }}><GameIcon name="skull" size={12} color={C.blood} /><Text style={{ fontFamily: F.display, fontSize: 11, letterSpacing: 1, color: C.blood }}>{t("cb.lethal")}</Text></View> : null}
+          <Text style={{ fontFamily: F.display, fontSize: 16, color: C.parchment, letterSpacing: 1, textAlign: "center", paddingHorizontal: 64 }}>{bs.enemyName}</Text>
           <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.blood, textAlign: "center", marginTop: 3 }}>
             <Text style={{ fontFamily: F.display, letterSpacing: 0.5, textTransform: "uppercase" }}>{t("cb.arch." + bs.arch)}</Text> · {t("cb.archd." + bs.arch)}
           </Text>
@@ -209,7 +289,7 @@ export default function Savas() {
               <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: C.ember, textTransform: "uppercase" }}>{t("wc." + weaponClass(p))}</Text>
             </View>
           ) : null}
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><GameIcon name="crossed-swords" size={11} color={C.parchmentDim} /><Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchmentDim }}>{pw}</Text></View>
+          <View accessible accessibilityLabel={`${t("cb.enemyPower")} ${bs.pp ?? pw}${tekeTek(encId) && (p.retinue || 0) > 0 ? ". " + t("cb.teke") : ""}`} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><GameIcon name="crossed-swords" size={11} color={C.parchmentDim} /><Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchmentDim }}>{bs.pp ?? pw}</Text></View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><GameIcon name="shield" size={11} color={C.azure} /><Text style={{ fontFamily: F.display, fontSize: 13, color: C.azure }}>{armorDefense(p)}</Text></View>
           {hasShield(p) ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><GameIcon name="kite" size={11} color={C.sage} /><Text style={{ fontFamily: F.display, fontSize: 13, color: C.sage }}>{t("cb.block")} {yuzdeL(Math.round(shieldBlockChance(p, stance === "savunmaci") * 100), lang)}</Text></View>
@@ -217,8 +297,15 @@ export default function Savas() {
         </View>
         {/* Arena: Karagöz perdesi — iki tasvir, rakibin niyeti, can/nefes/üstünlük; tur sonucu canlanır */}
         <Animated.View style={[{ paddingHorizontal: 12, position: "relative" }, shakeStyle]}>
-          <DuelArena bs={bs} youLabel={t("cb.you")} intentLabel={t("cb.intent")} breathLabel={`${t("war.breath")} · ${applyParams(t("war.momentum"), [bs.momentum || 0])}`} moveLabel={(m) => t("cb." + m)} desperateLabel={t("cb.desperate")} />
-          {!bs.over && <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, textAlign: "center", marginTop: 6, paddingHorizontal: 8, lineHeight: 21 }}>{t(`cb.tel.${yzTuru(encId) === "hayvan" ? "hayvan" : bs.desperate ? "caresiz" : bs.arch}.${bs.enemyIntent}`)}</Text>}
+          <DuelArena bs={bs} youLabel={t("cb.you")} intentLabel={t("cb.intent")} breathLabel={`${t("war.breath")} · ${applyParams(t("war.momentum"), [bs.momentum || 0])}`} moveLabel={(m) => t("cb." + m)} orLabel={(a, b) => applyParams(t("cb.intentOr"), [t("cb." + a), t("cb." + b)])} desperateLabel={t("cb.desperate")} />
+          {!bs.over && (() => {
+            const shown = bs.intentShown ?? bs.enemyIntent;
+            const okuma = yzOran(bs.readP ?? 0.5);
+            return <>
+              <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, textAlign: "center", marginTop: 6, paddingHorizontal: 8, lineHeight: 21 }}>{bs.intentAlt ? applyParams(t("cb.tel.belirsiz"), [t("cb." + shown), t("cb." + bs.intentAlt)]) : t(`cb.tel.${yzTuru(encId) === "hayvan" ? "hayvan" : bs.desperate ? "caresiz" : bs.arch}.${shown}`)}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.5, color: ORAN_RENK[okuma], textAlign: "center", marginTop: 3 }}>{applyParams(t("cb.read"), [t("yz.oran." + okuma)])}</Text>
+            </>;
+          })()}
           {(bs.repetition || 0) >= 2 && <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.ember, textAlign: "center", marginTop: 4 }}>{t("war.predictable")}</Text>}
           {floats.map((f) => <FloatingNumber key={f.id} value={f.value} color={f.color} left={f.left} top={f.top} />)}
         </Animated.View>
@@ -228,10 +315,31 @@ export default function Savas() {
           ))}
         </ScrollView>
         <View style={{ padding: 16, borderTopWidth: 1, borderTopColor: C.border, paddingBottom: 34 }}>
-          {bs.over ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={bs.won ? t("cb.claim") : t("cb.retreat")} onPress={finish} style={{ paddingVertical: 15, borderRadius: 5, borderWidth: 1.5, borderColor: "rgba(201,168,76,0.55)", backgroundColor: C.gold, alignItems: "center" }}>
-              <Text style={{ fontFamily: F.display, fontSize: 13, color: C.inkOnGold, letterSpacing: 1.5 }}>{bs.won ? t("cb.claim") : t("cb.retreat")}</Text>
-            </Pressable>
+          {bs.over ? (() => {
+            const etiket = bs.won ? t("cb.claim") : bs.lethal ? t("cb.fate") : t("cb.bindWounds");
+            return <>
+              {!bs.won && !bs.lethal && <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, lineHeight: 21, marginBottom: 10, textAlign: "center" }}>{t("cb.downHint")}</Text>}
+              <Pressable accessibilityRole="button" accessibilityLabel={etiket} onPress={finish} style={{ minHeight: 48, justifyContent: "center", paddingVertical: 15, borderRadius: 5, borderWidth: 1.5, borderColor: bs.won || !bs.lethal ? "rgba(201,168,76,0.55)" : "rgba(168,52,52,0.7)", backgroundColor: bs.won || !bs.lethal ? C.gold : "rgba(168,52,52,0.25)", alignItems: "center" }}>
+                <Text style={{ fontFamily: F.display, fontSize: 13, color: bs.won || !bs.lethal ? C.inkOnGold : C.blood, letterSpacing: 1.5 }}>{etiket}</Text>
+              </Pressable>
+            </>;
+          })() : fleeAsk ? (
+            <View accessibilityLiveRegion="polite">
+              <Text style={{ fontFamily: F.display, fontSize: 15, color: C.parchment, textAlign: "center" }}>{t("cb.fleeTitle")}</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 8 }}>
+                <GameIcon name="walk" size={13} color={C.ember} />
+                <Text style={{ fontFamily: F.display, fontSize: 13, color: C.ember, flexShrink: 1 }}>{fleeCost()}</Text>
+              </View>
+              <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, textAlign: "center", marginTop: 4, lineHeight: 21 }}>{t("cb.fleeWounds")}</Text>
+              <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`${t("cb.fleeYes")}. ${fleeCost()}`} onPress={flee} style={{ flex: 1, minHeight: 48, justifyContent: "center", alignItems: "center", borderRadius: 5, borderWidth: 1, borderColor: "rgba(168,52,52,0.6)", backgroundColor: "rgba(168,52,52,0.14)" }}>
+                  <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.blood }}>{t("cb.fleeYes")}</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={t("cb.fleeNo")} onPress={() => { hap("tap"); setFleeAsk(false); }} style={{ flex: 1, minHeight: 48, justifyContent: "center", alignItems: "center", borderRadius: 5, borderWidth: 1.5, borderColor: "rgba(201,168,76,0.55)", backgroundColor: C.gold }}>
+                  <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.inkOnGold }}>{t("cb.fleeNo")}</Text>
+                </Pressable>
+              </View>
+            </View>
           ) : (
             <>
               {/* Duruş seçimi (Vercel portu): saldırı/savunma dengesi */}
@@ -240,13 +348,13 @@ export default function Savas() {
                 {STANCES.map((s) => {
                   const on = stance === s.id;
                   return (
-                    <Pressable accessibilityRole="button" accessibilityLabel={t("cb.stance." + s.id)} accessibilityState={{ selected: on }} key={s.id} onPress={() => { hap("tap"); setStance(s.id); }} style={{ flex: 1, minHeight: 44, justifyContent: "center", alignItems: "center", paddingVertical: 7, borderRadius: 5, borderWidth: 1, borderColor: on ? "rgba(201,168,76,0.7)" : C.border, backgroundColor: on ? "rgba(201,168,76,0.15)" : C.bg }}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`${t("cb.stance." + s.id)}: ${yuzdeL(Math.round(s.atk * 100), lang)} / ${yuzdeL(Math.round(s.def * 100), lang)}`} accessibilityState={{ selected: on }} key={s.id} onPress={() => { hap("tap"); setStance(s.id); }} style={{ flex: 1, minHeight: 44, justifyContent: "center", alignItems: "center", paddingVertical: 7, borderRadius: 5, borderWidth: 1, borderColor: on ? "rgba(201,168,76,0.7)" : C.border, backgroundColor: on ? "rgba(201,168,76,0.15)" : C.bg }}>
                       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: F.display, fontSize: 13, color: on ? C.gold : C.parchmentMuted }}>{t("cb.stance." + s.id)}</Text>
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 }}>
                         <GameIcon name="crossed-swords" size={8} color={C.parchmentDim} />
-                        <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentDim }}>{Math.round(s.atk * 100)}%</Text>
+                        <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentDim }}>{yuzdeL(Math.round(s.atk * 100), lang)}</Text>
                         <GameIcon name="shield" size={8} color={C.parchmentDim} />
-                        <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentDim }}>{Math.round(s.def * 100)}%</Text>
+                        <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentDim }}>{yuzdeL(Math.round(s.def * 100), lang)}</Text>
                       </View>
                     </Pressable>
                   );
@@ -254,13 +362,13 @@ export default function Savas() {
               </View>
               <View style={{ flexDirection: "row", gap: 8 }}>
                 {MOVES.map((m) => (
-                  <Pressable accessibilityRole="button" accessibilityLabel={t("cb." + m.id)} accessibilityState={{ disabled: !!(m.id === "toparlan" && (bs.breath ?? 100) >= (bs.breathMax ?? 100)) }} key={m.id} disabled={m.id === "toparlan" && (bs.breath ?? 100) >= (bs.breathMax ?? 100)} onPress={() => play(m.id)} style={{ opacity: m.id === "toparlan" && (bs.breath ?? 100) >= (bs.breathMax ?? 100) ? 0.45 : 1, flex: 1, alignItems: "center", paddingVertical: 12, borderRadius: 5, borderWidth: 1, borderColor: C.borderHi, backgroundColor: C.card }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("cb." + m.id)} accessibilityState={{ disabled: !!(m.id === "toparlan" && (bs.breath ?? 100) >= (bs.breathMax ?? 100)) }} key={m.id} disabled={m.id === "toparlan" && (bs.breath ?? 100) >= (bs.breathMax ?? 100)} onPress={() => play(m.id)} style={{ minHeight: 44, opacity: m.id === "toparlan" && (bs.breath ?? 100) >= (bs.breathMax ?? 100) ? 0.45 : 1, flex: 1, alignItems: "center", paddingVertical: 12, borderRadius: 5, borderWidth: 1, borderColor: C.borderHi, backgroundColor: C.card }}>
                     <GameIcon name={m.icon} size={20} color={C.gold} />
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchment, marginTop: 5 }}>{t("cb." + m.id)}</Text>
                     {/* Nefes bedeli: ikon + sayı (her dilde dar ekrana sığar); tam metin erişilebilirlik etiketinde */}
                     <View accessible accessibilityLabel={m.id === "toparlan" ? t("war.breath") : applyParams(t("war.cost"), [battleMoveCost(m.id, stance)])} style={{ flexDirection: "row", alignItems: "center", gap: 3, marginTop: 4 }}>
                       <GameIcon name="hourglass" size={10} color={(bs.breath ?? 100) < battleMoveCost(m.id, stance) ? C.ember : C.parchmentMuted} />
-                      <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 15, color: (bs.breath ?? 100) < battleMoveCost(m.id, stance) ? C.ember : C.parchmentMuted }}>{m.id === "toparlan" ? `+${Math.min((bs.breathMax ?? 100) - (bs.breath ?? 100), 26 + (p.skills?.combat || 0))}` : `−${battleMoveCost(m.id, stance)}`}</Text>
+                      <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 15, color: (bs.breath ?? 100) < battleMoveCost(m.id, stance) ? C.ember : C.parchmentMuted }}>{m.id === "toparlan" ? `+${recoverAmount(bs, p)}` : `−${battleMoveCost(m.id, stance)}`}</Text>
                     </View>
                   </Pressable>
                 ))}
@@ -292,9 +400,16 @@ export default function Savas() {
       <Pressable accessibilityRole="button" accessibilityLabel={t("war.soldier")} onPress={() => router.push("/oyun/meslek")} style={{ paddingHorizontal: 16, paddingVertical: 12, minHeight: 44 }}>
         <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, lineHeight: 22 }}>{t("war.soldier")}</Text>
       </Pressable>
-      <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, paddingHorizontal: 16, marginBottom: 10 }}>
+      <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, paddingHorizontal: 16, marginBottom: 4 }}>
         {t("cb.subtitle")} {(p.inventory["bicak"] || 0) > 0 ? t("cb.knifeYes") : t("cb.knifeNo")}
       </Text>
+      <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, paddingHorizontal: 16, marginBottom: 10, lineHeight: 21 }}>{t("cb.lossRule")}</Text>
+        {fledNotice && (
+          <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "rgba(201,168,76,0.08)", borderWidth: 1, borderColor: "rgba(201,168,76,0.4)", borderRadius: 5, padding: 12, marginBottom: 12 }}>
+            <GameIcon name="walk" size={15} color={C.gold} />
+            <Text style={{ flex: 1, fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, lineHeight: 22 }}>{t("cb.fledNotice")}</Text>
+          </View>
+        )}
         {tooWeak && !p.dead && (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "rgba(168,52,52,0.1)", borderWidth: 1, borderColor: "rgba(168,52,52,0.45)", borderRadius: 5, padding: 12, marginBottom: 12 }}>
             <GameIcon name="saglik" size={15} color={C.blood} />
@@ -319,6 +434,11 @@ export default function Savas() {
               <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6, marginRight: 10 }}><GameIcon name="suc" size={13} color={C.blood} /><Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 14, color: C.blood }}>{nemTitle}</Text></View>
               <Text style={{ fontFamily: F.display, fontSize: 13, color: C.blood }}>{t("cb.enemyPower")} {nemEnc.power}</Text>
             </View>
+            <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 6 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><GameIcon name="skull" size={12} color={C.blood} /><Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.blood }}>{t("cb.lethal")}</Text></View>
+              {odds.nemesis !== undefined && <Text style={{ fontFamily: F.display, fontSize: 12, color: ORAN_RENK[yzOran(odds.nemesis)] }}>{applyParams(t("cb.odds"), [t("yz.oran." + yzOran(odds.nemesis))])}</Text>}
+            </View>
+            <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, marginTop: 4, lineHeight: 21 }}>{t("cb.lethalDesc")}</Text>
             {nemOlen ? <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, marginTop: 5 }}>{applyParams(t("cb.kanFor"), [yakAdi(nem?.yak, nemOlen.npc.gender), nemOlen.npc.name])}</Text> : null}
             <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 5 }}>{applyParams(t("cb.nemDesc"), [nemAdi])} {t("cb.settleTime")}</Text>
             {(() => {
@@ -421,24 +541,42 @@ export default function Savas() {
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 10 }}>
               <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim }}>{t("cb.legendBook")}</Text>
               {won.map((id) => (
-                <Text key={id} style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.goldBright }}>❧ {gt("enc." + id + ".t", id)}</Text>
+                <View key={id} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><GameIcon name="star" size={11} color={C.goldBright} /><Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.goldBright }}>{gt("enc." + id + ".t", id)}</Text></View>
               ))}
             </View>
           );
         })()}
         {ENCOUNTERS.filter((e) => efsaneAcik(p, e)).map((e) => {
-          const tooStrong = e.power > pw + 8;
+          const oran = odds[e.id] !== undefined ? yzOran(odds[e.id]) : null;
+          const genc = p.age < encounterMinAge(e.id);
+          const can = canFight && !genc;
+          const kazanildi = !!(p.enc_won && p.enc_won[e.id]);
+          const tekrarEfsane = !!e.minFame && kazanildi; // efsane ikinci kez: yarı akçe, şöhretsiz
+          const odul = Math.round(e.reward * inflationFactor(state) * (tekrarEfsane ? 0.5 : 1));
+          const gucu = duelPower(p, e.id);
           return (
             <View key={e.id} style={{ backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 10 }}>
-              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                <Text style={{ fontFamily: F.display, fontSize: 14, color: C.parchment }}>{gt("enc." + e.id + ".t", e.title)}{p.enc_won && p.enc_won[e.id] ? " ❧" : ""}</Text>
-                <Text style={{ fontFamily: F.display, fontSize: 13, color: tooStrong ? C.blood : C.goldDim }}>{t("cb.enemyPower")} {e.power}</Text>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 5 }}>
+                  <Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 14, color: C.parchment }}>{gt("enc." + e.id + ".t", e.title)}</Text>
+                  {kazanildi ? <GameIcon name="star" size={11} color={C.goldBright} /> : null}
+                </View>
+                <Text style={{ fontFamily: F.display, fontSize: 13, color: C.goldDim }}>{t("cb.enemyPower")} {e.power}</Text>
               </View>
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 5, lineHeight: 22 }}>{gt("enc." + e.id + ".d", e.desc)}</Text>
-              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 10 }}>
-                <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.goldDim }}>{t("cb.reward")} +{Math.round(e.reward * inflationFactor(state))}⚜ · {t("cb.fame")} +{e.fame}</Text>
-                <Pressable accessibilityRole="button" accessibilityLabel={t("cb.fight")} accessibilityState={{ disabled: !!(!canFight) }} disabled={!canFight} onPress={() => begin(e.id)} style={{ paddingVertical: 8, paddingHorizontal: 16, borderRadius: 5, borderWidth: 1, borderColor: "rgba(168,52,52,0.55)", backgroundColor: canFight ? "rgba(168,52,52,0.14)" : C.card }}>
-                  <Text style={{ fontFamily: F.display, fontSize: 13, color: canFight ? C.blood : C.parchmentMuted, letterSpacing: 1 }}>{t("cb.fight")}</Text>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10, marginTop: 6 }}>
+                {oran && <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.5, color: ORAN_RENK[oran] }}>{applyParams(t("cb.odds"), [t("yz.oran." + oran)])}</Text>}
+                {tekeTek(e.id) && (p.retinue || 0) > 0 && <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentDim }}>{t("cb.teke")} · {gucu}</Text>}
+              </View>
+              {genc && <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.ember, marginTop: 4 }}>{t("cb.tooYoungWar")}</Text>}
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 10, gap: 8 }}>
+                <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4 }}>
+                  <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.goldDim }}>{t("cb.reward")} +{odul}</Text>
+                  <GameIcon name="coins" size={12} color={C.goldDim} />
+                  {!tekrarEfsane && <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.goldDim }}>· {t("cb.fame")} +{e.fame}</Text>}
+                </View>
+                <Pressable accessibilityRole="button" accessibilityLabel={`${t("cb.fight")}: ${gt("enc." + e.id + ".t", e.title)}${oran ? ". " + applyParams(t("cb.odds"), [t("yz.oran." + oran)]) : ""}`} accessibilityState={{ disabled: !can }} disabled={!can} onPress={() => begin(e.id)} style={{ minHeight: 44, justifyContent: "center", paddingVertical: 8, paddingHorizontal: 16, borderRadius: 5, borderWidth: 1, borderColor: "rgba(168,52,52,0.55)", backgroundColor: can ? "rgba(168,52,52,0.14)" : C.card }}>
+                  <Text style={{ fontFamily: F.display, fontSize: 13, color: can ? C.blood : C.parchmentMuted, letterSpacing: 1 }}>{t("cb.fight")}</Text>
                 </Pressable>
               </View>
             </View>
