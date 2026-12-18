@@ -54,7 +54,10 @@ function hayat(tur) {
     let a = p.money;
     if (p.hunger < 35) { s = g.eat(s); kay.yemek += s.player.money - a; }
     a = s.player.money;
-    if (p.age >= 13 && p.profession !== "işsiz" && s.player.hunger >= 30) { s = g.work(s); kay.calisma += s.player.money - a; }
+    // F4 usta kapısı (T3 ölçüm düzeltmesi): her politika kapıda şartı tutan ilk adayı (yoksa ilkini) seçer; kapı
+    // açılmamışsa ya da ırgatlık yılındaysa işsiz de ırgat olarak çalışır (canWork). Eskiden pasif seçmediği için aç ölüyordu.
+    try { if (g.ustaKapisiAcik(s)) { const oz = g.ustaAdayOzeti(s); const i = Math.max(0, oz.findIndex((x) => x.tamam && x.npc)); s = g.ustaKapisiSec(s, oz.length ? i : 3); } } catch (e) {}
+    if (s.player.hunger >= 30 && (g.canWork ? g.canWork(s) : (s.player.age >= 13 && s.player.profession !== "işsiz"))) { a = s.player.money; s = g.work(s); kay.calisma += s.player.money - a; }
     if (usta) { a = servet(s.player); try { const d = g.sinavDurumu(s); if (d && d.hazir) s = g.ustalikSinavi(s).state; } catch (e) {} kay.kart += servet(s.player) - a; }
     a = servet(s.player);
     s = g.advance(s, 1);
