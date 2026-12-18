@@ -194,6 +194,9 @@ function YetkiPaneli({ m, b, vekilMi }: { m: MakamGorunumu; b: SiyasetBaglam; ve
   const [hedef, setHedef] = useState<(typeof HEDEFLER)[number]>("moral");
   const [tutar, setTutar] = useState<string | null>(null);
   const [sure, setSure] = useState<string>("6");
+  // Ön talimatın seçimleri bayındırlıktan ayrı tutulur (aynı panelde iki ayrı karar).
+  const [hedefT, setHedefT] = useState<(typeof HEDEFLER)[number]>("arz");
+  const [tutarT, setTutarT] = useState<string | null>(null);
   const [nizam, setNizam] = useState<string | null>(null);
   const [azilHedef, setAzilHedef] = useState<string | null>(null);
   const [gerekce, setGerekce] = useState<string | null>(null);
@@ -247,14 +250,14 @@ function YetkiPaneli({ m, b, vekilMi }: { m: MakamGorunumu; b: SiyasetBaglam; ve
   }
   if (has("talimat") && m.butce) {
     const secenek = [5, 10, 20, 40].filter((x) => x <= m.butce!.aylik).map(String);
-    const sec = tutar && secenek.includes(tutar) ? tutar : secenek[0] ?? "5";
+    const sec = tutarT && secenek.includes(tutarT) ? tutarT : secenek[0] ?? "5";
     bloklar.push(<YetkiBlok key="tal" rtl={rtl} baslik={t("onl.sy.y.talimat")} alt={t("onl.sy.y.talimat.alt")}>
       {m.talimat ? <Not rtl={rtl} renk={C.goldBright} metin={applyParams(t("onl.sy.talimatVar"), [t("onl.siyaset.gosterge." + m.talimat.hedef), m.talimat.tutar, m.talimat.bitis])} /> : null}
-      <Secenekler secenekler={HEDEFLER} secili={hedef} onSec={setHedef} etiket={(x) => t("onl.siyaset.gosterge." + x)} />
-      <Secenekler secenekler={secenek} secili={sec} onSec={setTutar} etiket={(x) => applyParams(t("onl.sy.akceAylik"), [x])} />
+      <Secenekler secenekler={HEDEFLER} secili={hedefT} onSec={setHedefT} etiket={(x) => t("onl.siyaset.gosterge." + x)} />
+      <Secenekler secenekler={secenek} secili={sec} onSec={setTutarT} etiket={(x) => applyParams(t("onl.sy.akceAylik"), [x])} />
       <Secenekler secenekler={["3", "6", "12"].filter((x) => Number(x) <= K.bayindirlik.talimatEnUzun)} secili={sure} onSec={setSure} etiket={(x) => applyParams(t("onl.sy.aySayi"), [x])} />
       <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-        <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.sy.talimatVer")} rtl={rtl} kucuk kapali={mesgul} onPress={() => islem({ islem: "yetki", makam: m.id, yetki: "talimat", hedef, tutar: Number(sec), sure: Number(sure) }, t("onl.sy.yetkiTamam"))} /></View>
+        <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.sy.talimatVer")} rtl={rtl} kucuk kapali={mesgul} onPress={() => islem({ islem: "yetki", makam: m.id, yetki: "talimat", hedef: hedefT, tutar: Number(sec), sure: Number(sure) }, t("onl.sy.yetkiTamam"))} /></View>
         {m.talimat ? <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.sy.talimatKaldir")} rtl={rtl} kucuk kapali={mesgul} onPress={() => islem({ islem: "yetki", makam: m.id, yetki: "talimat", talimat: null }, t("onl.sy.yetkiTamam"))} /></View> : null}
       </View>
     </YetkiBlok>);

@@ -17,6 +17,7 @@ import {
   type Rastgele,
 } from "../src/mantik.ts";
 import { oyunAyi } from "../src/saat.ts";
+import { MESLEK_IDLERI } from "../src/icerik/meslekler.ts";
 import type { KayitIstegi, Profil, Sonuc } from "../src/tipler.ts";
 
 const SIMDI = Date.UTC(2026, 10, 10, 12, 0, 0);
