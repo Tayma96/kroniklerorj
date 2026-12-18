@@ -62,7 +62,7 @@ function engelMetni(t: Ceviri, n: DugumGorunumu): string | null {
 }
 const BECERI_HATA: Partial<Record<OnlineHata, string>> = {
   ogrenme_suruyor: "onl.ba.neden.suren", on_kosul_eksik: "onl.ba.neden.onKosul", seviye_tavan: "onl.ba.neden.tam", dugum_gizli: "onl.ba.neden.gizli",
-  hizlandirma_yok: "onl.ba.h.hizlandirmaYok", hizlandirma_kapali: "onl.ba.kisaltDebdebe", ogrenme_yok: "onl.ba.h.ogrenmeYok",
+  hizlandirma_yok: "onl.ba.h.hizlandirmaYok", hizlandirma_kapali: "onl.ba.kisaltDebdebe", debdebe_kapali: "onl.ba.kisaltDebdebe", ogrenme_yok: "onl.ba.h.ogrenmeYok",
   yeniden_bos: "onl.ba.h.yenidenBos", puan_yok: "onl.h.puanYok", kademe_kapali: "onl.h.kademeKapali", para_yok: "onl.ba.h.paraYok",
 };
 const hataMetni = (t: Ceviri, kod: OnlineHata) => t(BECERI_HATA[kod] ?? hataAnahtari(kod));
@@ -197,9 +197,11 @@ function KucukDugme({ etiket, icon, onPress, rtl, kapali }: { etiket: string; ic
   </Pressable>;
 }
 
-function Panel({ n, agac, liste, tema, kalan, mesgul, ogren, iptal, kisalt, rtl, t, genis, bildirim }: {
+function Panel({ n, agac, liste, tema, kalan, mesgul, ogren, iptal, kisalt, kisaltmaStok, kisaltDebdebe, rtl, t, genis, bildirim }: {
   n: DugumGorunumu; agac: BeceriAgaci; liste: readonly DugumGorunumu[]; tema: AgacTema; kalan: { oran: number; dk: number } | null; mesgul: boolean;
   ogren: () => void; iptal: () => void; kisalt: () => void; rtl: boolean; t: Ceviri; genis: boolean; bildirim: string | null;
+  /** Mağaza açık ve stokta Debdebe kısaltması varsa (yoksa düğme görünmez). */
+  kisaltmaStok: { urun: string; adet: number } | null; kisaltDebdebe: () => void;
 }) {
   const hali = haliOf(n), gizli = hali === "gizli";
   const s = n.seviye;
@@ -267,7 +269,8 @@ function Panel({ n, agac, liste, tema, kalan, mesgul, ogren, iptal, kisalt, rtl,
         <KucukDugme etiket={t(ogr.egitimleKisaldi ? "onl.ba.kisaldi" : "onl.ba.kisaltEgitim")} icon="hourglass" rtl={rtl} kapali={mesgul || ogr.egitimleKisaldi} onPress={kisalt} />
         <KucukDugme etiket={t("onl.ba.vazgec")} icon="scroll" rtl={rtl} kapali={mesgul} onPress={iptal} />
       </View>
-      <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{`${t("onl.ba.kisaltDebdebe")} · ${t("onl.ba.vazgecNot")}`}</Text>
+      {kisaltmaStok ? <View style={{ flexDirection: yon(rtl) }}><KucukDugme etiket={applyParams(t("onl.ba.kisaltDebdebeDugme"), [kisaltmaStok.adet])} icon="gems" rtl={rtl} kapali={mesgul} onPress={kisaltDebdebe} /></View> : null}
+      <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.ba.vazgecNot")}</Text>
     </View>;
   } else if (hali === "tam") {
     eylem = <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, minHeight: 44 }}>
@@ -429,7 +432,7 @@ function bildirimMetni(t: Ceviri, b: Bildirim | null): string | null {
   if (!b) return null;
   switch (b.tur) {
     case "bitti": return applyParams(t("onl.ba.bitti"), [dugumAdi(t, b.id), b.seviye]);
-    case "kisaldi": return t("onl.ba.kisaldiNot");
+    case "kisaldi": return t(b.debdebe ? "onl.ba.kisaldiDebdebe" : "onl.ba.kisaldiNot");
     case "yeniden": return applyParams(t("onl.ba.yenidenBitti"), [b.iade, b.bedel]);
     case "hata": return hataMetni(t, b.kod);
   }
@@ -537,7 +540,7 @@ export function BeceriAgaciEkrani() {
       {sekme === "aktif" && agac && n ? <View style={{ maxHeight: Math.round(height * 0.5) + ins.bottom, paddingBottom: ins.bottom, backgroundColor: "rgba(16,12,9,0.97)" }}>
         <ScrollView bounces={false} contentContainerStyle={{ flexGrow: 0 }}>
           <Panel key={n.id} n={n} agac={agac} liste={liste} tema={tema} kalan={b.agac?.ogrenme?.dugum === n.id ? b.kalan : null} mesgul={b.mesgul}
-            ogren={() => void b.ogren(n.id)} iptal={() => void b.iptal()} kisalt={() => void b.kisalt()} rtl={rtl} t={t} genis={genis} bildirim={bildirimMetni(t, b.bildirim)} />
+            ogren={() => void b.ogren(n.id)} iptal={() => void b.iptal()} kisalt={() => void b.kisalt()} kisaltmaStok={b.kisaltmaStok} kisaltDebdebe={() => void b.kisaltDebdebe()} rtl={rtl} t={t} genis={genis} bildirim={bildirimMetni(t, b.bildirim)} />
         </ScrollView>
       </View> : null}
     </Sahne>

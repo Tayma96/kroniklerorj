@@ -8,6 +8,7 @@ import { istekNoUret } from "../depo";
 import { onizlemeMi } from "../kapi";
 import { yerelSahteBeceri } from "./sahte-beceri";
 import type { BeceriAgaci, BeceriIstemci, MeslekiGecmis } from "./beceri-veri";
+import { useDebdebeIstemci } from "../debdebe-veri";
 
 export type Sekme = "aktif" | "gecmis" | "tum";
 
@@ -22,7 +23,7 @@ export const ilkSekme = (): Sekme => { const s = parametre("osekme"); return s =
 export const onizlemeMeslegi = (): string | null => parametre("meslek");
 export const ilkDugum = (m: MeslekId): string | null => { const s = parametre("odugum"); return s ? (s.includes(".") ? s : `${m}.${s}`) : null; };
 
-export type Bildirim = { tur: "bitti"; id: string; seviye: number } | { tur: "kisaldi" } | { tur: "yeniden"; iade: number; bedel: number } | { tur: "hata"; kod: OnlineHata };
+export type Bildirim = { tur: "bitti"; id: string; seviye: number } | { tur: "kisaldi"; debdebe?: boolean } | { tur: "yeniden"; iade: number; bedel: number } | { tur: "hata"; kod: OnlineHata };
 
 export function useBeceri(acik: MeslekId, m: MeslekId) {
   const o = useOnline();
@@ -37,6 +38,17 @@ export function useBeceri(acik: MeslekId, m: MeslekId) {
   const yerelBitis = useRef<number | null>(null);
   const meslekRef = useRef(m);
   meslekRef.current = m;
+  // Debdebe süre kısaltması: yalnız mağaza açıkken ve stokta kısaltma varsa görünür (sunucu katalogda da gizler).
+  const db = useDebdebeIstemci();
+  const [kisaltmaStok, setKisaltmaStok] = useState<{ urun: string; adet: number } | null>(null);
+  const debdebeYukle = useCallback(async () => {
+    if (!o.oturum) { setKisaltmaStok(null); return; }
+    const r = await db.oku();
+    if (!r.ok || !r.deger.acik) { setKisaltmaStok(null); return; }
+    const urunler = r.deger.katalog.filter((x) => x.tur === "kisaltma").map((x) => ({ urun: x.id, adet: r.deger.ben.stok[x.id] ?? 0 })).filter((x) => x.adet > 0);
+    setKisaltmaStok(urunler[0] ? { urun: urunler[0].urun, adet: urunler.reduce((a, x) => a + x.adet, 0) } : null);
+  }, [db, o.oturum]);
+  useEffect(() => { void debdebeYukle(); }, [debdebeYukle]);
 
   const yukle = useCallback(async () => {
     const r = await k.agac(meslekRef.current);
@@ -94,6 +106,12 @@ export function useBeceri(acik: MeslekId, m: MeslekId) {
     ogren: (dugum: string) => calistir(() => k.ogren({ meslek: m, dugum, istekNo: istekNoUret() })),
     iptal: () => calistir(() => k.iptal({ istekNo: istekNoUret() })),
     kisalt: () => calistir(() => k.hizlandir({ kaynak: "egitim", istekNo: istekNoUret() }), () => setBildirim({ tur: "kisaldi" })),
+    /** Stoktaki Debdebe kısaltması (mağaza kapalıyken ya da stok yokken null; düğme görünmez). */
+    kisaltmaStok,
+    kisaltDebdebe: () => {
+      if (!kisaltmaStok) return Promise.resolve();
+      return calistir(() => k.hizlandir({ kaynak: "debdebe", urun: kisaltmaStok.urun, istekNo: istekNoUret() }), () => setBildirim({ tur: "kisaldi", debdebe: true })).then(debdebeYukle);
+    },
     yeniden: () => calistir(() => k.yeniden({ meslek: m, istekNo: istekNoUret() }), (d) => setBildirim({ tur: "yeniden", iade: d.iadePuan, bedel: d.bedel.toplam })),
   };
 }

@@ -364,6 +364,8 @@ export class YerlesimDO {
         return armaganTeveccuh(motor, ileti.hesapId, ileti.govde);
       case "armaganGeri":
         return armaganGeri(motor, ileti.hesapId, ileti.govde);
+      case "beceriKisaltmaGeri":
+        return motor.beceriKisaltmaGeri(ileti.hesapId, ileti.govde);
       case "sakinHesabi":
         return motor.sakinHesabi(ileti.hesapId, ileti.hedef);
       case "engeller": {

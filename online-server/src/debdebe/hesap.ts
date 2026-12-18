@@ -23,6 +23,7 @@ import {
   plakaSusu as kozmetikPlakaSusu,
   iadeUygula,
   istekBul,
+  kisaltmaHarcamaEkle,
   istekYaz,
   kusan,
   rozetEkle,
@@ -36,7 +37,7 @@ import {
   type Rozet,
 } from "./cosmetic.ts";
 import { denePaketi } from "./dene.ts";
-import { DEBDEBE_SEVIYELERI, FIYAT_KADEMELERI, katalogGorunumu, magazaUrunKimligi, seviyeAdi, urun, urunBul, urunPuani } from "./katalog.ts";
+import { DEBDEBE_SEVIYELERI, FIYAT_KADEMELERI, KISALTMA_AYARI, katalogGorunumu, magazaUrunKimligi, seviyeAdi, urun, urunBul, urunPuani } from "./katalog.ts";
 import type { LevhaYazimi } from "./levha.ts";
 import { AKCE_LEVHA_ORANI } from "./levha.ts";
 import { magazaCoz, makbuzDenetle, MAKBUZ_EN_UZUN, type MakbuzDogrulayici } from "./makbuz.ts";
@@ -115,7 +116,7 @@ export async function debdebeOku(b: DebdebeBaglami): Promise<Sonuc<unknown>> {
   const sz = sezonKaydi(c.sz, b.simdi);
   return basarili({
     acik: b.acik,
-    katalog: katalogGorunumu(),
+    katalog: katalogGorunumu(b.acik),
     fiyatKademeleri: FIYAT_KADEMELERI,
     seviyeler: DEBDEBE_SEVIYELERI.map((s) => s.ad),
     ben: benGorunumu(c, b.simdi),
@@ -325,15 +326,19 @@ export async function hizlandir(b: DebdebeBaglami, govde: unknown): Promise<Sonu
   if (onceki) return basarili(onceki);
   if ((c.st[id] ?? 0) < 1) return hata("stok_yok");
   const u = urun(id);
-  const kisaltma = { ...(u.kisaltmaDk ? { dk: u.kisaltmaDk } : {}), ...(u.kisaltmaOran ? { oran: u.kisaltmaOran } : {}) };
+  const kisaltma = { ...(u.kisaltmaDk ? { dk: u.kisaltmaDk } : {}), ...(u.kisaltmaOran ? { oran: u.kisaltmaOran } : {}), tavan: KISALTMA_AYARI.ogrenmeBasina };
   const r = await b.yerlesime({ islem: "beceriHizlandir", hesapId: b.hesapId, govde: { kaynak: "debdebe", kisaltma, istekNo: no.deger } });
   if (!r.ok) return r;
   c = await oku(b.depo);
   const yarisan = istekBul(c, no.deger);
   if (yarisan) return basarili(yarisan);
+  if ((c.st[id] ?? 0) < 1) return hata("stok_yok"); // arada iade düştüyse (yerleşim yanıtı istekNo'yla saklı kalır)
   c.st[id] = (c.st[id] ?? 0) - 1;
   const stok = c.st[id]!;
   if (stok === 0) delete c.st[id];
+  // Tüketim izi: iade gelirse bu süre geri eklenir (iadeIsle).
+  const ms = Math.max(0, Math.floor(Number((r.deger as { kisaltmaMs?: unknown }).kisaltmaMs) || 0));
+  kisaltmaHarcamaEkle(c, { i: no.deger, u: id, ms, z: b.simdi });
   const yanit = { ...(r.deger as Record<string, unknown>), urun: id, stok: Math.max(0, stok) };
   istekYaz(c, no.deger, yanit);
   await kaydet(b.depo, c);
@@ -384,6 +389,13 @@ export async function iadeIsle(b: DebdebeBaglami, islem: unknown): Promise<Sonuc
   const deneme = await oku(b.depo);
   const on = iadeUygula(deneme, islem, b.simdi);
   if (!on.ok) return on;
+  const kh = on.deger.kisaltma;
+  if (kh && kh.ms > 0) {
+    // Tüketilmiş kısaltma iadesi: süre geri eklenir (sürüyorsa öğrenmeye, yoksa sonraki öğrenmeye; yerleşimde
+    // istekNo'lu, tekrar güvenli). Karakter öldüyse ya da profil yoksa geri alınacak öğrenme yoktur.
+    const geri = await b.yerlesime({ islem: "beceriKisaltmaGeri", hesapId: b.hesapId, govde: { ms: kh.ms, istekNo: await kisaKimlik(`kgeri:${b.hesapId}:${kh.i}`) } });
+    if (!geri.ok && geri.hata !== "olu" && geri.hata !== "sakin_yok" && geri.hata !== "profil_yok") return geri;
+  }
   const a = on.deger.armagan;
   if (a) {
     const geri = await b.yerlesimeDogrudan(a.y, { islem: "armaganGeri", hesapId: a.h, govde: { tutar: a.t, istekNo: await kisaKimlik(`geri:${a.id}`) } });
@@ -392,7 +404,7 @@ export async function iadeIsle(b: DebdebeBaglami, islem: unknown): Promise<Sonuc
     if (!rz.ok && rz.hata !== "hesap_yok") return rz;
   }
   const c = await oku(b.depo);
-  const r = iadeUygula(c, islem, b.simdi, a?.id);
+  const r = iadeUygula(c, islem, b.simdi, a?.id ?? kh?.i);
   if (!r.ok) return r;
   if (!r.deger.tekrar) await kaydet(b.depo, c);
   return basarili({ ...r.deger, ben: benGorunumu(c, b.simdi) });

@@ -97,15 +97,15 @@ function DebdebeEkran() {
         <Text style={{ fontFamily: F.display, color: C.parchment }}>{urunAdi(t, o.urun)}</Text>
         <Text style={{ fontFamily: F.serif, color: o.sahip ? C.sage : o.acik ? C.gold : C.parchmentMuted, fontSize: 12 }}>{t(o.sahip ? "onl.db.odulSahip" : o.acik ? "onl.db.odulAcik" : "onl.db.odulKilitli")}</Text>
       </Cerceve>)}
-      <Baslik2 metin={t("onl.db.katalog")} rtl={rtl} sag={<Text style={{ color: C.gold }}>{veri.katalog.length}</Text>} />
+      <Baslik2 metin={t("onl.db.katalog")} rtl={rtl} sag={<Text style={{ color: C.gold }}>{veri.katalog.filter((x) => veri.acik || x.tur !== "kisaltma").length}</Text>} />
       <View style={{ gap: 8 }}>
-        {veri.katalog.map((x) => {
+        {veri.katalog.filter((x) => veri.acik || x.tur !== "kisaltma").map((x) => {
           const seciliMi = x.id === secili;
           const sahipMi = veri.ben.sahip.includes(x.id);
           const stok = veri.ben.stok[x.id] ?? 0;
           return <Cerceve key={x.id} aktif={seciliMi} ic={{ padding: 11, gap: 7 }}>
             <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
-              <Madalyon icon={x.tur === "ayan" ? "crown" : x.tur === "sezon" ? "book-open" : x.tur === "armagan" ? "gift" : "sparkles"} size={36} aktif={sahipMi} />
+              <Madalyon icon={x.tur === "ayan" ? "crown" : x.tur === "sezon" ? "book-open" : x.tur === "armagan" ? "gift" : x.tur === "kisaltma" ? "hourglass" : "sparkles"} size={36} aktif={sahipMi} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={{ fontFamily: F.display, color: C.parchment, fontSize: 14, textAlign: hiza(rtl) }}>{urunAdi(t, x.id)}</Text>
                 <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12 }}>{t("onl.db.tur." + x.tur)}{x.yuva ? " · " + t("onl.db.yuva." + x.yuva) : ""}</Text>
@@ -113,6 +113,8 @@ function DebdebeEkran() {
               {sahipMi ? <Text style={{ fontFamily: F.display, color: C.sage, fontSize: 11 }}>{t("onl.db.sahipOl")}</Text> : stok > 0 ? <Text style={{ fontFamily: F.display, color: C.gold }}>{applyParams(t("onl.db.stok"), [stok])}</Text> : null}
             </View>
             {x.fiyat ? <Text style={{ fontFamily: F.serif, color: C.gold, fontSize: 12 }}>{applyParams(t("onl.db.fiyatReferans"), [x.fiyat.usd.toFixed(2), x.fiyat.tl.toFixed(2)])}</Text> : null}
+            {x.kisaltmaDk ? <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12 }}>{applyParams(t("onl.db.kisaltmaDk"), [x.kisaltmaDk])}</Text> : null}
+            {x.kisaltmaOran ? <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12 }}>{applyParams(t("onl.db.kisaltmaOran"), [Math.round(x.kisaltmaOran * 100)])}</Text> : null}
             {x.teveccuh ? <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12 }}>{applyParams(t("onl.db.teveccuh"), [x.teveccuh])}</Text> : null}
             <View style={{ flexDirection: yon(rtl), gap: 7 }}>
               <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.db.dene")} icon="eye" rtl={rtl} kucuk kapali={yukleniyor} onPress={() => void deneAc(x.id)} /></View>

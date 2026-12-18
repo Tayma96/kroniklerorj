@@ -6,15 +6,15 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import isleyici, { DunyaDO, HesapDO, YerlesimDO, YonetimDO } from "../src/index.ts";
 import type { Env } from "../src/tipler.ts";
-import { bosCosmetic, iadeUygula, kusan, satinAlimUygula, gorunenler } from "../src/debdebe/cosmetic.ts";
-import { KATALOG, urunPuani, seviyeAdi, type UrunId } from "../src/debdebe/katalog.ts";
+import { bosCosmetic, iadeUygula, kisaltmaHarcamaEkle, kusan, satinAlimUygula, gorunenler } from "../src/debdebe/cosmetic.ts";
+import { KATALOG, KISALTMA_AYARI, katalogGorunumu, urunPuani, seviyeAdi, type UrunId } from "../src/debdebe/katalog.ts";
 import { makbuzDenetle } from "../src/debdebe/makbuz.ts";
 import { denePaketi } from "../src/debdebe/dene.ts";
 import { sezonIlerle, sezonKaydi, SEZON_GUNLUK_TAVAN } from "../src/debdebe/sezon.ts";
-import { beceriHizlandir } from "../src/yerlesim/beceri.ts";
+import { beceriHizlandir, beceriIptal, beceriKisaltmaGeri } from "../src/yerlesim/beceri.ts";
 import type { Karakter } from "../src/yerlesim/tipler.ts";
 import type { Depo } from "../src/depo.ts";
-import { plakaCerçevesi } from "../src/debdebe/hesap.ts";
+import { iadeIsle, plakaCerçevesi } from "../src/debdebe/hesap.ts";
 import { googleYuku, ISTEMCI, jwtImzala, rsaAnahtari, sahteAdAlani, sahteJwks } from "./yardimci.ts";
 import { makbuz, sahteDogrulayici } from "./debdebe-yardimci.ts";
 
@@ -111,13 +111,71 @@ test("Sezon Defteri: oynayarak ilerler, aynı istek iki kez saymaz, günlük tav
   assert.equal(satinAlimUygula(c, "sezon_ucretli", b("google:10", "sezon_ucretli"), T0).ok, false);
 });
 
-test("süre kısaltma satılmaz: katalogda kısaltma ürünü yok, Debdebe kaynağı her zaman kapalı", () => {
-  const k = { bo: { t: "o", m: "demirci", d: "demirci.aletcilik", s: 1, b: T0, e: T0 + 120 * 60_000, p: 1 } } as unknown as Karakter;
+test("süre kısaltma (Berkay 17 Aralık): katalogdan gelen miktar kalan süreyi kısaltır, öğrenme başına tavanlı", () => {
+  const DK = 60_000;
+  const k = { bo: { t: "o", m: "demirci", d: "demirci.aletcilik", s: 1, b: T0, e: T0 + 120 * DK, p: 1 } } as unknown as Karakter;
   const yok = () => undefined;
-  assert.deepEqual(beceriHizlandir(k, "debdebe", T0, yok), { ok: false, hata: "hizlandirma_kapali" });
-  assert.deepEqual(beceriHizlandir(k, "debdebe", T0, yok, { dk: 30 }), { ok: false, hata: "hizlandirma_kapali" });
-  assert.equal(k.bo!.e, T0 + 120 * 60_000);
-  assert.ok(!Object.values(KATALOG).some((u) => (u.tur as string) === "kisaltma"));
+  assert.deepEqual(beceriHizlandir(k, "debdebe", T0, yok), { ok: false, hata: "hizlandirma_kapali" }, "miktarsız (HesapDO dışı) çağrı");
+  const r1 = beceriHizlandir(k, "debdebe", T0, yok, { dk: 30, tavan: 2 });
+  assert.ok(r1.ok && r1.deger.kaynak === "debdebe" && r1.deger.kisaltmaMs === 30 * DK);
+  assert.equal(k.bo!.e, T0 + 90 * DK);
+  const r2 = beceriHizlandir(k, "debdebe", T0, yok, { oran: 0.5, tavan: 2 });
+  assert.ok(r2.ok && r2.deger.kisaltmaMs === 45 * DK);
+  assert.deepEqual(beceriHizlandir(k, "debdebe", T0, yok, { dk: 30, tavan: 2 }), { ok: false, hata: "hizlandirma_yok" }, "öğrenme başına tavan");
+  assert.equal(k.bo!.e, T0 + 45 * DK);
+  // Kalandan uzun kısaltma öğrenmeyi bitirir; fazlası yazılmaz, puan/ön koşul atlanmaz.
+  const k2 = { bo: { t: "o", m: "demirci", d: "demirci.aletcilik", s: 1, b: T0, e: T0 + 10 * DK, p: 1 } } as unknown as Karakter;
+  const r3 = beceriHizlandir(k2, "debdebe", T0, yok, { dk: 30, tavan: 2 });
+  assert.ok(r3.ok && r3.deger.kisaltmaMs === 10 * DK && r3.deger.tamamlanan !== null);
+  assert.ok(Object.values(KATALOG).some((u) => (u.tur as string) === "kisaltma"));
+  assert.equal(KISALTMA_AYARI.ogrenmeBasina >= 1, true);
+});
+
+test("süre kısaltma iadesi: tüketilmiş kısaltmanın süresi geri eklenir (sürüyorsa öğrenmeye, yoksa sonrakine; iptal borcu silmez)", async () => {
+  const DK = 60_000;
+  // Yerleşim tarafı: süren öğrenme uzar; yoksa borç sonraki öğrenmeye eklenir ve iptalde borca döner.
+  const k = { bo: { t: "o", m: "demirci", d: "demirci.aletcilik", s: 1, b: T0, e: T0 + 60 * DK, p: 1 } } as unknown as Karakter;
+  assert.ok(beceriKisaltmaGeri(k, 30 * DK, T0).ok);
+  assert.equal(k.bo!.e, T0 + 90 * DK);
+  assert.equal(k.bo!.kb, 30 * DK);
+  assert.ok(beceriIptal(k, T0).ok);
+  assert.equal(k.bkb, 30 * DK, "iptal edilen öğrenmenin borcu korunur");
+  const bos = { } as unknown as Karakter;
+  assert.deepEqual(beceriKisaltmaGeri(bos, 0, T0), { ok: false, hata: "gecersiz_istek" });
+  assert.ok(beceriKisaltmaGeri(bos, 5 * DK, T0).ok);
+  assert.equal(bos.bkb, 5 * DK);
+
+  // Hesap tarafı: harcama izi → iade → yerleşime süre geri; stok eksiye düşmez; ikinci iade tekrar sayılır.
+  const c = bosCosmetic();
+  assert.ok(satinAlimUygula(c, "kisaltma_30dk", b("google:K1", "kisaltma_30dk"), T0).ok);
+  c.st.kisaltma_30dk = 0;
+  delete c.st.kisaltma_30dk;
+  kisaltmaHarcamaEkle(c, { i: "istek-000099", u: "kisaltma_30dk", ms: 30 * DK, z: T0 });
+  const veri = new Map<string, unknown>([["cosmetic", c]]);
+  const depo = { al: async (a: string) => structuredClone(veri.get(a)), koy: async (o: Record<string, unknown>) => { for (const [a, v] of Object.entries(o)) veri.set(a, structuredClone(v)); } } as unknown as Depo;
+  const cagrilar: unknown[] = [];
+  const bag = { depo, hesapId: "h1", simdi: T0, acik: true, yerlesime: async (i: unknown) => { cagrilar.push(i); return { ok: true, deger: {} }; } } as unknown as Parameters<typeof iadeIsle>[0];
+  const r = await iadeIsle(bag, "google:K1");
+  assert.ok(r.ok, JSON.stringify(r));
+  assert.equal(cagrilar.length, 1);
+  const ileti = cagrilar[0] as { islem: string; govde: { ms: number; istekNo: string } };
+  assert.equal(ileti.islem, "beceriKisaltmaGeri");
+  assert.equal(ileti.govde.ms, 30 * DK);
+  const sonra = veri.get("cosmetic") as typeof c;
+  assert.equal(sonra.st.kisaltma_30dk ?? 0, 0, "stok eksiye düşmez");
+  assert.equal(sonra.kh?.[0]?.g, true);
+  const tekrar = await iadeIsle(bag, "google:K1");
+  assert.ok(tekrar.ok && (tekrar.deger as { tekrar: boolean }).tekrar);
+  // Harcanmamış kısaltmanın iadesi yalnız stoğu düşer.
+  const c2 = bosCosmetic();
+  assert.ok(satinAlimUygula(c2, "kisaltma_yarim", b("google:K2", "kisaltma_yarim"), T0).ok);
+  const i2 = iadeUygula(c2, "google:K2", T0);
+  assert.ok(i2.ok && i2.deger.kisaltma === undefined && (c2.st.kisaltma_yarim ?? 0) === 0);
+});
+
+test("süre kısaltma ürünü mağaza kapalıyken katalog görünümünde yok", () => {
+  assert.ok(!katalogGorunumu(false).some((x) => x.tur === "kisaltma"));
+  assert.ok(katalogGorunumu(true).some((x) => x.tur === "kisaltma"));
 });
 
 test("uçlar: satın alma, kuşanma, armağan + teveccüh + rozet, kısaltma stoğu, levha, Y3 iade", async () => {
@@ -196,8 +254,11 @@ test("uçlar: satın alma, kuşanma, armağan + teveccüh + rozet, kısaltma sto
   assert.equal(tv(), 120, "Debdebe armağanı teveccühü tutarıyla");
   assert.equal((depo.veri.get(`o:${ayse.o}`) as Karakter).pa >= 0, true);
 
-  // Süre kısaltma ürünü yok (E5).
-  assert.notEqual((await al(ayse.oturum, "kisaltma_30dk", makbuz("GPA.1003", "kisaltma_30dk"))).durum, 200);
+  // Süre kısaltma (Berkay 17 Aralık): satın alınır, stokta durur; süren öğrenme yoksa harcanmaz.
+  const ks = await al(ayse.oturum, "kisaltma_30dk", makbuz("GPA.1003", "kisaltma_30dk"));
+  assert.equal(ks.durum, 200, JSON.stringify(ks.govde));
+  assert.deepEqual((await cagir("POST", "/v1/beceri/hizlandir", { oturum: ayse.oturum, govde: { kaynak: "debdebe", urun: "kisaltma_30dk", istekNo: no() } })).govde, { hata: "ogrenme_yok" });
+  assert.equal((await cagir("GET", "/v1/debdebe", { oturum: ayse.oturum })).govde.ben.stok.kisaltma_30dk, 1, "başarısız kısaltma stok yemez");
 
   // Levha: görünmek isteğe bağlı; adlar, tutar yok.
   assert.equal((await cagir("POST", "/v1/debdebe/levha-gorunur", { oturum: ayse.oturum, govde: { gorunur: true, istekNo: no() } })).govde.levhaGorunur, true);
@@ -213,7 +274,7 @@ test("uçlar: satın alma, kuşanma, armağan + teveccüh + rozet, kısaltma sto
   const yo = (await cagir("POST", "/yonetim/giris", { govde: { idToken: yt } })).govde.oturum as string;
   const liste = await cagir("GET", "/yonetim/debdebe", { oturum: yo });
   assert.equal(liste.durum, 200, JSON.stringify(liste.govde));
-  assert.equal(liste.govde.islemler.length, 5, "kısaltma ürünü yok (E5)");
+  assert.equal(liste.govde.islemler.length, 6, "kısaltma alımı dahil");
   const iade = (islem: string, gerekce = "Mağaza iadesi onaylandı") => cagir("POST", "/yonetim/debdebe-iade", { oturum: yo, govde: { islem, gerekce, istekNo: no() } });
   // Kurucu hiçbir şeyle sınırlanmaz (Berkay kuralı): kendi satın alımını da iade edebilir (moderatöre yasak).
   assert.equal((await iade("google:GPA.3001")).durum, 200);

@@ -165,7 +165,7 @@ export function sahteBeceriIstemci(bekle: () => Promise<void> = async () => {}, 
       const o = s.bo;
       if (kaynak !== "egitim" && kaynak !== "debdebe") return hata("kaynak_gecersiz");
       if (!o || o.t !== "o") return hata("ogrenme_yok");
-      if (kaynak === "debdebe") return hata("hizlandirma_kapali");
+      if (kaynak === "debdebe") return hata("hizlandirma_kapali"); // önizlemede mağaza yok
       if (o.k === 1) return hata("hizlandirma_yok");
       const kisaltmaMs = Math.floor((o.e - simdi) * 0.3);
       o.e -= kisaltmaMs;

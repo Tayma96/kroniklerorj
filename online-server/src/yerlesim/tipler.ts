@@ -199,6 +199,8 @@ export interface Karakter {
   hd?: HanedanKaydi;
   /** Beceri ağacı v2: tek öğrenme sırası (bütün meslekler için; yoksa boş). */
   bo?: BeceriOgrenme;
+  /** İade edilmiş Debdebe kısaltmasının sonraki öğrenmeye eklenecek süresi (ms; eski kayıtta yok). */
+  bkb?: number;
   /** Başarı sayaçları (artar, hiç azalmaz): tarif:<id>, is:<id>, sat:akce, teslim:<mal> → adet/akçe. */
   bs?: Record<string, number>;
   /** Kazanılmış kalıcı unvanlar (unvan kimlikleri). */
@@ -244,6 +246,8 @@ export interface BeceriOgrenme {
   k?: 1;
   /** Debdebe kısaltması kullanım sayısı (öğrenme başına tavanlı). */
   dk?: number;
+  /** Bu öğrenmeye eklenmiş iade edilmiş kısaltma süresi (ms; iptalde `Karakter.bkb`ye döner). */
+  kb?: number;
 }
 
 /** Anı: [tür, ilk yük, ay]. Yük zamanla söner (yarı ömür). */

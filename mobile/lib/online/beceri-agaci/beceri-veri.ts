@@ -91,7 +91,8 @@ export interface MeslekiGecmis {
 
 export interface OgrenYaniti { ogrenme: OgrenmeGorunumu; beceri: BeceriPuaniV2; beceriOzet: BeceriOzeti }
 export interface IptalYaniti { iptal: { meslek: MeslekId; dugum: string; seviye: number }; iadePuan: number }
-export interface HizlandirYaniti { kaynak: "egitim"; usta: string; oran: number; kisaltmaMs: number; ogrenme: OgrenmeGorunumu | null }
+/** Sunucu beceri.ts HizlandirmaSonucu: "egitim" ustayla; "debdebe" stoktan (usta null; `urun`/`stok` HesapDO'dan). */
+export interface HizlandirYaniti { kaynak: "egitim" | "debdebe"; usta: string | null; oran: number; kisaltmaMs: number; ogrenme: OgrenmeGorunumu | null; urun?: string; stok?: number }
 export interface YenidenYaniti {
   meslek: MeslekId;
   sifirlanan: { dugum: string; seviye: number }[];
@@ -105,7 +106,8 @@ export interface BeceriIstemci {
   agac(meslek: MeslekId): Promise<Sonuc<BeceriAgaci>>;
   ogren(istek: { meslek: MeslekId; dugum: string; istekNo: string }): Promise<Sonuc<OgrenYaniti>>;
   iptal(istek: { istekNo: string }): Promise<Sonuc<IptalYaniti>>;
-  hizlandir(istek: { kaynak: "egitim" | "debdebe"; istekNo: string }): Promise<Sonuc<HizlandirYaniti>>;
+  /** `urun`: Debdebe kısaltma ürünü (yalnız kaynak "debdebe"; miktar sunucuda katalogdan). */
+  hizlandir(istek: { kaynak: "egitim" | "debdebe"; urun?: string; istekNo: string }): Promise<Sonuc<HizlandirYaniti>>;
   yeniden(istek: { meslek: MeslekId; istekNo: string }): Promise<Sonuc<YenidenYaniti>>;
   /** Mesleki geçmiş (profil yanıtından ya da sahte durumdan); bilinmiyorsa null. */
   gecmis(): Promise<Sonuc<MeslekiGecmis | null>>;
@@ -129,7 +131,7 @@ export function beceriAgaciMi(v: unknown): v is BeceriAgaci {
 }
 export const ogrenYanitiMi = (v: unknown): v is OgrenYaniti => nesne(v) && ogrenmeMi(v.ogrenme);
 export const iptalYanitiMi = (v: unknown): v is IptalYaniti => nesne(v) && nesne(v.iptal) && sayi(v.iadePuan);
-export const hizlandirYanitiMi = (v: unknown): v is HizlandirYaniti => nesne(v) && v.kaynak === "egitim" && (v.ogrenme === null || ogrenmeMi(v.ogrenme));
+export const hizlandirYanitiMi = (v: unknown): v is HizlandirYaniti => nesne(v) && (v.kaynak === "egitim" || v.kaynak === "debdebe") && sayi(v.kisaltmaMs) && (v.ogrenme === null || ogrenmeMi(v.ogrenme));
 export const yenidenYanitiMi = (v: unknown): v is YenidenYaniti => nesne(v) && typeof v.meslek === "string" && Array.isArray(v.sifirlanan) && sayi(v.iadePuan);
 export function meslekiGecmisMi(v: unknown): v is MeslekiGecmis {
   return nesne(v) && Array.isArray(v.meslekler) && sayi(v.toplamBeceri) && Array.isArray(v.unvanlar);

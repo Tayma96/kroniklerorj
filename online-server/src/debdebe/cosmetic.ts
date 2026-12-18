@@ -87,6 +87,25 @@ export interface Cosmetic {
   ag?: GunlukSayac;
   /** istekNo → yanıt (son IST_EN_COK). */
   ist?: [string, unknown][];
+  /** Harcanan Debdebe süre kısaltmaları (son KISALTMA_IZ_EN_COK; iadede süre geri eklenir). */
+  kh?: KisaltmaHarcamasi[];
+}
+
+/** Harcanmış süre kısaltması: istekNo, ürün, kısaltılan süre (ms), an; `g` iade edilip süresi geri eklendi. */
+export interface KisaltmaHarcamasi {
+  i: string;
+  u: UrunId;
+  ms: number;
+  z: number;
+  g?: true;
+}
+
+/** [PARAMETRE] Tutulan en çok kısaltma harcaması izi. */
+export const KISALTMA_IZ_EN_COK = 50;
+
+export function kisaltmaHarcamaEkle(c: Cosmetic, h: KisaltmaHarcamasi): void {
+  const l = [...(c.kh ?? []), h];
+  c.kh = l.slice(-KISALTMA_IZ_EN_COK);
 }
 
 export function bosCosmetic(): Cosmetic {
@@ -215,6 +234,8 @@ export interface IadeSonucu {
   stok?: number;
   /** Stok bitmişse ve ürün armağansa: geri alınacak son verilen armağan (teveccüh ve rozet). */
   armagan?: VerilenArmagan;
+  /** Stok bitmişse ve ürün kısaltmaysa: süresi geri eklenecek son harcama. */
+  kisaltma?: KisaltmaHarcamasi;
   ayanBitis?: number;
   tekrar: boolean;
 }
@@ -238,9 +259,14 @@ export function iadeUygula(c: Cosmetic, islem: string, simdi: number, secilen?: 
     case "kisaltma": {
       const st = c.st[k.u] ?? 0;
       const verilen = u.tur === "armagan" && st <= 0 ? [...(c.ar ?? [])].reverse().find((a) => a.u === k.u && !a.geri && (secilen === undefined || a.id === secilen)) : undefined;
+      const harcanan = u.tur === "kisaltma" && st <= 0 ? [...(c.kh ?? [])].reverse().find((h) => h.u === k.u && !h.g && (secilen === undefined || h.i === secilen)) : undefined;
       if (verilen) {
         verilen.geri = true;
         sonuc.armagan = verilen;
+      } else if (harcanan) {
+        // Tüketilmiş kısaltma: stok eksiye düşmez, süresi geri eklenir (çağıran yerleşime yazdırır).
+        harcanan.g = true;
+        sonuc.kisaltma = harcanan;
       } else {
         c.st[k.u] = st - 1;
         if (c.st[k.u] === 0) delete c.st[k.u];

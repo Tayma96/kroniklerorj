@@ -33,7 +33,7 @@ export const YENIDEN_AKCE_PUAN = 2;
 export const YENIDEN_SURE_DK = 24 * 60;
 export const HIZLANDIRMA_KAYNAKLARI = ["egitim", "debdebe"] as const;
 /** Debdebe kısaltması: miktar HesapDO'daki katalogdan gelir (oyun modülü Debdebe verisini okumaz). */
-export type DebdebeKisaltma = { dk?: number; oran?: number };
+export type DebdebeKisaltma = { dk?: number; oran?: number; tavan?: number };
 const DK = 60_000;
 
 // ---------------------------------------------------------------- etki bağları
@@ -162,8 +162,11 @@ export function beceriOgren(k: Karakter, meslekHam: unknown, dugumHam: unknown, 
   if (engel) return hata(engel.hata);
   ilerleme(k, d.meslek);
   const s = d.seviyeler[dugumSeviyesi(k, d.id)]!;
-  const bo: BeceriOgrenme = { t: "o", m: d.meslek, d: d.id, s: dugumSeviyesi(k, d.id) + 1, b: simdi, e: simdi + s.sureDk * DK, p: s.bedel };
+  // İade edilmiş Debdebe kısaltmasının süresi (borç) bu öğrenmeye eklenir; iptalde borca geri döner.
+  const borc = Math.max(0, Math.floor(k.bkb ?? 0));
+  const bo: BeceriOgrenme = { t: "o", m: d.meslek, d: d.id, s: dugumSeviyesi(k, d.id) + 1, b: simdi, e: simdi + s.sureDk * DK + borc, p: s.bedel, ...(borc ? { kb: borc } : {}) };
   k.bo = bo;
+  delete k.bkb;
   return basarili({ ogrenme: beceriOgrenmeDurumu(k, simdi)! });
 }
 
@@ -173,6 +176,8 @@ export function beceriIptal(k: Karakter, simdi: number): Sonuc<{ iptal: { meslek
   const bo = k.bo;
   if (!bo || bo.t !== "o") return hata("ogrenme_yok");
   delete k.bo;
+  // İade borcu iptalle silinmez: sonraki öğrenmeye taşınır (iade-sonrası-bedava süre olmasın).
+  if (bo.kb) k.bkb = (k.bkb ?? 0) + bo.kb;
   return basarili({ iptal: { meslek: bo.m, dugum: bo.d, seviye: bo.s }, iadePuan: bo.p });
 }
 
@@ -190,15 +195,29 @@ export type HizlandirmaSonucu = {
 
 /**
  * Süre kısaltma. "egitim": ustası varsa kalan süre ustanın kademesine göre kısalır (öğrenme başına bir kez).
- * "debdebe" (gerçek para): her zaman `hizlandirma_kapali` (parayla bekleme atlama yok).
+ * "debdebe" (Berkay'ın 17 Aralık gelir kararı): miktar HesapDO'daki katalogdan gelir (sabit dakika ya da kalan sürenin
+ * payı); öğrenme başına `tavan` kez. Stok ve mağaza denetimi HesapDO'dadır (`debdebe/hesap.ts` hizlandir). Puan, ön
+ * koşul ve kademe şartı atlanmaz; yalnız süre kısalır.
  */
-export function beceriHizlandir(k: Karakter, kaynak: unknown, simdi: number, ustaBul: EgitimUstasi, _debdebe?: DebdebeKisaltma): Sonuc<HizlandirmaSonucu> {
+export function beceriHizlandir(k: Karakter, kaynak: unknown, simdi: number, ustaBul: EgitimUstasi, debdebe?: DebdebeKisaltma): Sonuc<HizlandirmaSonucu> {
   if (typeof kaynak !== "string" || !(HIZLANDIRMA_KAYNAKLARI as readonly string[]).includes(kaynak)) return hata("kaynak_gecersiz");
   ogrenmeTamamla(k, simdi);
   const bo = k.bo;
   if (!bo || bo.t !== "o") return hata("ogrenme_yok");
-  // Tasarım (17 Kasım denetimi E5): gerçek parayla bekleme atlanmaz; Debdebe kısaltma ürünü yoktur.
-  if (kaynak === "debdebe") return hata("hizlandirma_kapali");
+  if (kaynak === "debdebe") {
+    const dk = typeof debdebe?.dk === "number" && Number.isFinite(debdebe.dk) && debdebe.dk > 0 ? debdebe.dk : 0;
+    const oran = typeof debdebe?.oran === "number" && debdebe.oran > 0 && debdebe.oran < 1 ? debdebe.oran : 0;
+    const tavan = Number.isInteger(debdebe?.tavan) && debdebe!.tavan! >= 1 ? debdebe!.tavan! : 1;
+    if (!dk && !oran) return hata("hizlandirma_kapali");
+    if ((bo.dk ?? 0) >= tavan) return hata("hizlandirma_yok");
+    const kalan = bo.e - simdi;
+    const kisaltmaMs = Math.min(kalan, Math.floor(dk ? dk * DK : kalan * oran));
+    if (kisaltmaMs <= 0) return hata("hizlandirma_yok");
+    bo.e -= kisaltmaMs;
+    bo.dk = (bo.dk ?? 0) + 1;
+    const tamamlanan = ogrenmeTamamla(k, simdi);
+    return basarili({ kaynak: "debdebe", usta: null, oran: kisaltmaMs / kalan, kisaltmaMs, ogrenme: beceriOgrenmeDurumu(k, simdi), tamamlanan });
+  }
   if (bo.k === 1) return hata("hizlandirma_yok");
   const u = ustaBul(bo.m);
   const oran = u ? EGITIM_KISALTMA[u.kademe] ?? 0 : 0;
@@ -208,6 +227,24 @@ export function beceriHizlandir(k: Karakter, kaynak: unknown, simdi: number, ust
   bo.k = 1;
   const tamamlanan = ogrenmeTamamla(k, simdi);
   return basarili({ kaynak: "egitim", usta: u.o, oran, kisaltmaMs, ogrenme: beceriOgrenmeDurumu(k, simdi), tamamlanan });
+}
+
+/**
+ * Debdebe kısaltması iadesi (HesapDO iadeIsle'den): kısaltılan süre geri eklenir. Öğrenme ya da yeniden düzenleme
+ * beklemesi sürüyorsa bitişi uzar; yoksa süre borç olarak sonraki öğrenmeye eklenir (`bkb`). Tekrar güvenliği
+ * çağıranın istekNo'sundadır.
+ */
+export function beceriKisaltmaGeri(k: Karakter, msHam: unknown, simdi: number): Sonuc<{ uzatilan: number; borc: number }> {
+  if (typeof msHam !== "number" || !Number.isInteger(msHam) || msHam < 1 || msHam > 30 * 24 * 60 * DK) return hata("gecersiz_istek");
+  ogrenmeTamamla(k, simdi);
+  const bo = k.bo;
+  if (bo) {
+    bo.e += msHam;
+    if (bo.t === "o") bo.kb = (bo.kb ?? 0) + msHam;
+    return basarili({ uzatilan: msHam, borc: k.bkb ?? 0 });
+  }
+  k.bkb = (k.bkb ?? 0) + msHam;
+  return basarili({ uzatilan: 0, borc: k.bkb });
 }
 
 export type YenidenSonucu = {

@@ -101,7 +101,7 @@ export const SUNUCU_HATALARI = [
   "yapilandirma_eksik", "sunucu_hatasi",
   // Beceri ağacı v2 (online-server yerlesim/beceri.ts)
   "meslek_degisim_dolu", "dugum_gecersiz", "dugum_gizli", "seviye_tavan", "on_kosul_eksik", "ogrenme_suruyor", "ogrenme_yok",
-  "kaynak_gecersiz", "hizlandirma_kapali", "hizlandirma_yok", "yeniden_bos",
+  "kaynak_gecersiz", "hizlandirma_kapali", "hizlandirma_yok", "yeniden_bos", "debdebe_kapali", "urun_gecersiz",
   // P5 siyaset: darbe çatışması ve iki taraflı ateşkes.
   "darbe_kapali", "devlet_talep_var", "taraf_degil", "deger_sinir_disi", "stok_yok", "arac_yok", "ayni_kume",
   // istekNo tekrarsızlık penceresi (online-server yerlesim/istek-defteri.ts): işlem zaten yapıldı, yanıtı saklı değil.

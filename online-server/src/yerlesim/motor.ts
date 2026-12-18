@@ -47,7 +47,7 @@ import { acikMi, ogrenmeDurumu, ogrenmeIlerle, sayacArtir } from "./ogrenme.ts";
 import { dilCoz, kisiAdi, kisiCoz, meslekGorunumu, npcAdi, npcKimlik, oyuncuRef, paramYaz, yas } from "./ortak.ts";
 import { loncaTablosu, oyuncuSayaci } from "./lonca.ts";
 import { KADEME_HIZMET, beceriGorunumu, kademeAtla, meslekKaydi, meslekSec, yanSec } from "./meslek.ts";
-import { agacGorunumu, beceriHizlandir, beceriIptal, beceriOgren, beceriOzeti, beceriYeniden, mesleki, ogrenmeTamamla } from "./beceri.ts";
+import { agacGorunumu, beceriHizlandir, beceriIptal, beceriKisaltmaGeri, beceriOgren, beceriOzeti, beceriYeniden, mesleki, ogrenmeTamamla } from "./beceri.ts";
 import { acikEtkiler, basariSay, hakAcik } from "./beceri-etki.ts";
 import { aylikTakat, halGorunumu } from "./hal.ts";
 import { barinmaDonumu, barinmaGorunumu, otomatikAyarla, tesisKonakla } from "./barinma.ts";
@@ -1256,6 +1256,17 @@ export class YerlesimMotoru {
       else r = beceriYeniden(kar, govde.meslek, simdi, hanedanKasabasi(this.kasaba));
       if (!r.ok) return r;
       return basarili({ ...r.deger, beceri: beceriGorunumu(kar), beceriOzet: beceriOzeti(kar, simdi) });
+    }, "beceri");
+  }
+
+  /** Debdebe kısaltması iadesi (yalnız HesapDO): kısaltılan süre geri eklenir; istekNo'lu, tekrar güvenli. */
+  async beceriKisaltmaGeri(hesapId: string, govde: unknown): Promise<Sonuc<unknown>> {
+    if (!nesneMi(govde)) return hata("gecersiz_istek");
+    const simdi = this.#simdi;
+    return this.#tekrarGuvenli(hesapId, govde, (kar) => {
+      const r = beceriKisaltmaGeri(kar, govde.ms, simdi);
+      if (!r.ok) return r;
+      return basarili({ ...r.deger, beceriOzet: beceriOzeti(kar, simdi) });
     }, "beceri");
   }
 

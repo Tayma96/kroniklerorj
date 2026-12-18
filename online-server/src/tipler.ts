@@ -831,6 +831,8 @@ export type YerlesimIleti =
   | (BarinmaIletisi & { yerlesim: string })
   /** Debdebe armağanı teveccühü ve iadede geri alınması (HesapDO gönderir; istemci ulaşamaz). */
   | { islem: "armaganTeveccuh" | "armaganGeri"; yerlesim: string; hesapId: string; govde: unknown }
+  /** Debdebe kısaltması iadesi: kısaltılan süre öğrenmeye geri eklenir (HesapDO gönderir; istemci ulaşamaz). */
+  | { islem: "beceriKisaltmaGeri"; yerlesim: string; hesapId: string; govde: unknown }
   | (ToplulukIletisi & { yerlesim: string })
   /** HesapDO → YerlesimDO (masa bileti sonrası): müdavim han ziyareti; istemci doğrudan ulaşamaz. */
   | { islem: "mudavimZiyaret"; yerlesim: string; hesapId: string; han?: unknown }

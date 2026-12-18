@@ -62,6 +62,19 @@ export interface Urun {
   bitis?: string;
 }
 
+/**
+ * [PARAMETRE — BERKAY AYARLAR] Debdebe süre kısaltması (17 Aralık gelir kararı: zaman parayla satın alınabilir).
+ * Bütün sayılar burada: ürünlerin fiyat kademesi ve kısalttığı süre KATALOG'daki `kisaltma_*` satırlarında, öğrenme
+ * başına en çok kaç Debdebe kısaltması kullanılabileceği burada. Yalnız öğrenme süresi kısalır; beceri puanı, ön koşul
+ * ve kademe şartı hiçbir yolla atlanmaz. Mağaza (`DEBDEBE_ACIK` + makbuz doğrulayıcısı) kapalıyken satılmaz, harcanmaz
+ * ve istemcide görünmez. İade: tüketilmiş kısaltma iade edilirse süre geri eklenir (sürüyorsa öğrenmeye, yoksa sonraki
+ * öğrenmeye; `debdebe/hesap.ts` iadeIsle).
+ */
+export const KISALTMA_AYARI = {
+  /** Bir öğrenmede en çok Debdebe kısaltması (usta eğitimi bundan ayrıdır, öğrenme başına bir kez). */
+  ogrenmeBasina: 2,
+} as const;
+
 /** [PARAMETRE] Katalog. Kimlikler küçük harf + alt çizgi (mağaza ürün kimliği kuralına uyar). */
 export const KATALOG = {
   // Portre çerçevesi
@@ -102,7 +115,9 @@ export const KATALOG = {
   armagan_sini: { tur: "armagan", kademe: "kademe_199", teveccuh: 45 },
   armagan_sancak: { tur: "armagan", kademe: "kademe_299", teveccuh: 70 },
   armagan_hilat: { tur: "armagan", kademe: "kademe_499", teveccuh: 120 },
-  // Süre kısaltma ürünü yok (17 Kasım denetimi E5: gerçek parayla bekleme atlanmaz).
+  // Süre kısaltma (Berkay'ın 17 Aralık gelir kararı; değerleri aşağıdaki KISALTMA_AYARI'ndan gelir).
+  kisaltma_30dk: { tur: "kisaltma", kademe: "kademe_099", kisaltmaDk: 30 },
+  kisaltma_yarim: { tur: "kisaltma", kademe: "kademe_299", kisaltmaOran: 0.5 },
   // Ayan (aylık) ve Sezon Defteri ücretli izi
   ayan_aylik: { tur: "ayan", kademe: "kademe_399" },
   sezon_ucretli: { tur: "sezon", kademe: "kademe_499" },
@@ -166,9 +181,9 @@ export const AYAN_RAHATLIK = {
   takim: 3,
 } as const;
 
-/** Katalog görünümü (istemci metni `debdebe.urun.<id>`). */
-export function katalogGorunumu() {
-  return (Object.keys(KATALOG) as UrunId[]).map((id) => {
+/** Katalog görünümü (istemci metni `debdebe.urun.<id>`). Mağaza kapalıyken (`acik` false) kısaltma ürünleri listelenmez. */
+export function katalogGorunumu(acik = true) {
+  return (Object.keys(KATALOG) as UrunId[]).filter((id) => acik || urun(id).tur !== "kisaltma").map((id) => {
     const u = urun(id);
     return {
       id,

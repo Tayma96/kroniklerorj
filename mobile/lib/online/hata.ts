@@ -60,7 +60,7 @@ const ANAHTAR: Partial<Record<OnlineHata, string>> = {
   deger_sinir_disi: "onl.h.degerSinirDisi",
   // Beceri ağacı v2 (ağaç ekranı kendi tablosuyla daha ayrıntılı anlatır; öbür ekranlar buradan).
   ogrenme_suruyor: "onl.ba.neden.suren", on_kosul_eksik: "onl.ba.neden.onKosul", seviye_tavan: "onl.ba.neden.tam", dugum_gizli: "onl.ba.neden.gizli",
-  hizlandirma_yok: "onl.ba.h.hizlandirmaYok", hizlandirma_kapali: "onl.ba.kisaltDebdebe", ogrenme_yok: "onl.ba.h.ogrenmeYok", yeniden_bos: "onl.ba.h.yenidenBos",
+  hizlandirma_yok: "onl.ba.h.hizlandirmaYok", hizlandirma_kapali: "onl.ba.kisaltDebdebe", debdebe_kapali: "onl.ba.kisaltDebdebe", ogrenme_yok: "onl.ba.h.ogrenmeYok", yeniden_bos: "onl.ba.h.yenidenBos",
   dugum_gecersiz: "onl.h.dugumGecersiz", kaynak_gecersiz: "onl.h.kaynakGecersiz",
   eylem_gecersiz: "onl.h.eylemGecersiz",
   imlec_gecersiz: "onl.h.genel",
