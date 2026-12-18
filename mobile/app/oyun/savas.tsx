@@ -1,13 +1,13 @@
 import { DesignPressable as Pressable } from "../../lib/design-pressable";
 import { SansDokumu } from "../../lib/sans-etiketi";
-import { useState, useRef, useEffect, useMemo } from "react";
-import { View, Text, ScrollView, useWindowDimensions, BackHandler, AppState } from "react-native";
+import { useState, useRef, useEffect } from "react";
+import { View, Text, ScrollView, useWindowDimensions, BackHandler, AppState, InteractionManager } from "react-native";
 import Animated, { useSharedValue, useAnimatedStyle, withSequence, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useGame } from "../../lib/store";
 import { ArmyFront } from "../../lib/army-ui";
-import { ENCOUNTERS, efsaneAcik, efsaneSohretSarti, combatPower, armorDefense, weaponClass, hasShield, shieldBlockChance, applyBattleOutcome, nemesisEncounter, applyNemesisOutcome, reconcileNemesis, reconcileCost, diyetBedeli, diyetSansi, diyetOde, kisiProfil, trainCombat, trainCost, startBattleAttempt, inflationFactor, hireGuard, dismissGuards, retinueHireCost, retinueWage, RETINUE_MAX, inJail, Encounter, applyYuzlesme, yuzlesmeHarac, yuzlesmeKese, YUZLESME_YARA, settleBattlePending, noteBattleHp, encounterMinAge, tekeTek, duelPower } from "../../lib/game";
+import { ENCOUNTERS, efsaneAcik, efsaneSohretSarti, combatPower, armorDefense, weaponClass, hasShield, shieldBlockChance, applyBattleOutcome, nemesisEncounter, applyNemesisOutcome, reconcileNemesis, reconcileCost, diyetBedeli, diyetSansi, diyetOde, kisiProfil, trainCombat, trainCost, startBattleAttempt, inflationFactor, hireGuard, dismissGuards, retinueHireCost, retinueWage, RETINUE_MAX, inJail, Encounter, applyYuzlesme, yuzlesmeHarac, yuzlesmeKese, YUZLESME_YARA, settleBattlePending, noteBattleHp, encounterMinAge, tekeTek, duelPower, sporKarsilasma } from "../../lib/game";
 import { YZ_SECIMLER, YzCozum, YzSecim, yzTuru, yzSans, yzOran, yzCoz, yzUygula } from "../../lib/yuzlesme";
 import { startBattle, stepBattle, battleMoveCost, recoverAmount, battleOdds, enemyMaxHp, MOVES, STANCES, BattleState, Move, Stance, CbLogEntry } from "../../lib/combat";
 import { DuelArena } from "../../lib/duel-arena";
@@ -21,6 +21,8 @@ import { FloatingNumber, Slash } from "../../lib/fx";
 import { BackLabel, PageHeader, ProgressBar, ScreenFresk } from "../../lib/ui";
 
 
+const ODDS_CACHE = new Map<string, Record<string, number>>(); // oyuncu-dövüş anahtarı → kart tahminleri (en çok 8 kayıt)
+
 export default function Savas() {
   const insets = useSafeAreaInsets(); const router = useRouter();
   const { width: winW } = useWindowDimensions();
@@ -30,9 +32,11 @@ export default function Savas() {
   // i18n anahtarı yoksa encounter'ın kendi (TR) verisini kullan.
   const gt = (key: string, fb: string) => { const v = t(key); return v === key ? fb : v; };
   // Savaş log'u (combat.ts'ten dile bağımsız {k,p}) render anında çevrilir: { mv } → hamle adı, { lk } → alt-anahtar.
+  // Hayvan karşılaşmasında hamle adları hayvana göre: oyuncu "Vur / Yana sıçra / Üstüne yürü", hayvan "Atılma / Dolanma / Çöküş".
+  const mvAd = (m: Move, kim: "sen" | "o"): string => yzTuru(encId) === "hayvan" && m !== "toparlan" ? t(`cb.${kim === "sen" ? "hv" : "hve"}.${m}`) : t("cb." + m);
   const renderCb = (e: CbLogEntry): string =>
-    applyParams(t(e.k), (e.p || []).map((x): string | number => {
-      if (x && typeof x === "object") return "mv" in x ? t("cb." + x.mv) : t(x.lk);
+    applyParams(t(e.k), (e.p || []).map((x, i): string | number => {
+      if (x && typeof x === "object") return "mv" in x ? mvAd(x.mv, i === 2 ? "o" : "sen") : t(x.lk);
       return x;
     }));
   const [bs, setBs] = useState<BattleState | null>(null);
@@ -105,13 +109,28 @@ export default function Savas() {
   const oddsPlayer = state?.player;
   // Yalnız dövüşü etkileyen alanlar değişince yeniden hesaplanır (talim/maiyet/kuşam/can); düşük cihazda her apply'da değil.
   const oddsKey = oddsPlayer ? JSON.stringify([Math.round(oddsPlayer.health), oddsPlayer.stats, oddsPlayer.skills?.combat, oddsPlayer.equipped, oddsPlayer.equipped_q, oddsPlayer.retinue, oddsPlayer.perks, oddsPlayer.fame, oddsPlayer.inventory?.bicak, oddsPlayer.injuries?.length, oddsPlayer.faction, oddsPlayer.dead, state?.story?.nemesis?.power]) : "";
-  const odds = useMemo(() => {
+  // Ekranı bloklamasın: geçiş animasyonu bittikten sonra, karşılaşma başına bir kare ayrılarak hesaplanır; aynı oyuncu
+  // durumu için modül önbelleğinden döner (ekrana yeniden girişte tekrar hesap yok). Etiket hazır olunca görünür.
+  const [odds, setOdds] = useState<Record<string, number>>(() => ODDS_CACHE.get(oddsKey) || {});
+  useEffect(() => {
+    const hazir = ODDS_CACHE.get(oddsKey);
+    if (hazir) { setOdds(hazir); return; }
+    setOdds({});
+    if (!oddsPlayer || oddsPlayer.dead || !state) return;
+    const pl = oddsPlayer;
+    const list: Encounter[] = ENCOUNTERS.filter((e) => efsaneAcik(pl, e));
+    const ne = nemesisEncounter(state); if (ne) list.push(ne);
     const m: Record<string, number> = {};
-    if (!oddsPlayer || oddsPlayer.dead) return m;
-    for (const e of ENCOUNTERS) if (efsaneAcik(oddsPlayer, e)) m[e.id] = battleOdds(oddsPlayer, e);
-    const ne = state ? nemesisEncounter(state) : null;
-    if (ne) m.nemesis = battleOdds(oddsPlayer, ne);
-    return m;
+    let iptal = false; let zaman: ReturnType<typeof setTimeout> | undefined;
+    const adim = (i: number) => {
+      if (iptal) return;
+      if (i >= list.length) { ODDS_CACHE.set(oddsKey, m); if (ODDS_CACHE.size > 8) ODDS_CACHE.delete(ODDS_CACHE.keys().next().value!); return; }
+      m[list[i].id] = battleOdds(pl, list[i]);
+      setOdds({ ...m });
+      zaman = setTimeout(() => adim(i + 1), 0);
+    };
+    const is = InteractionManager.runAfterInteractions(() => adim(0));
+    return () => { iptal = true; is.cancel(); if (zaman) clearTimeout(zaman); };
   }, [oddsKey]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!state) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   const p = state.player;
@@ -198,7 +217,7 @@ export default function Savas() {
     if (tur === "eskiya") return applyParams(t("yz.etki.kese"), [yuzlesmeKese(state, encId)]);
     if (tur === "hayvan") return applyParams(t("yz.etki.yara"), [YUZLESME_YARA]);
     if (tur === "duello") return t("yz.etki.seref");
-    return t(encId === "nemesis" ? "cb.fleeCost.nemesis" : "cb.fleeCost.meydan");
+    return t(encId === "nemesis" ? "cb.fleeCost.nemesis" : sporKarsilasma(encId) ? "cb.fleeCost.spor" : "cb.fleeCost.meydan");
   };
 
   // Yüzleşme ekranı: durum + 4 seçenek → sonuç anlatısı ve etkisi
@@ -304,12 +323,12 @@ export default function Savas() {
         </View>
         {/* Arena: Karagöz perdesi — iki tasvir, rakibin niyeti, can/nefes/üstünlük; tur sonucu canlanır */}
         <Animated.View style={[{ paddingHorizontal: 12, position: "relative" }, shakeStyle]}>
-          <DuelArena bs={bs} youLabel={t("cb.you")} intentLabel={t("cb.intent")} breathLabel={`${t("war.breath")} · ${applyParams(t("war.momentum"), [bs.momentum || 0])}`} moveLabel={(m) => t("cb." + m)} orLabel={(a, b) => applyParams(t("cb.intentOr"), [t("cb." + a), t("cb." + b)])} desperateLabel={t("cb.desperate")} />
+          <DuelArena bs={bs} youLabel={t("cb.you")} intentLabel={t("cb.intent")} breathLabel={`${t("war.breath")} · ${applyParams(t("war.momentum"), [bs.momentum || 0])}`} moveLabel={(m) => mvAd(m, "o")} orLabel={(a, b) => applyParams(t("cb.intentOr"), [mvAd(a, "o"), mvAd(b, "o")])} desperateLabel={t("cb.desperate")} pWeapon={weaponClass(p) ?? ((p.inventory["bicak"] || 0) > 0 ? "hizli" : "yumruk")} eWeapon={yzTuru(encId) === "hayvan" ? "pence" : "kesici"} />
           {!bs.over && (() => {
             const shown = bs.intentShown ?? bs.enemyIntent;
             const okuma = yzOran(bs.readP ?? 0.5);
             return <>
-              <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, textAlign: "center", marginTop: 6, paddingHorizontal: 8, lineHeight: 21 }}>{bs.intentAlt ? applyParams(t("cb.tel.belirsiz"), [t("cb." + shown), t("cb." + bs.intentAlt)]) : t(`cb.tel.${yzTuru(encId) === "hayvan" ? "hayvan" : bs.desperate ? "caresiz" : bs.arch}.${shown}`)}</Text>
+              <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, textAlign: "center", marginTop: 6, paddingHorizontal: 8, lineHeight: 21 }}>{bs.intentAlt ? applyParams(t("cb.tel.belirsiz"), [mvAd(shown, "o"), mvAd(bs.intentAlt, "o")]) : t(`cb.tel.${yzTuru(encId) === "hayvan" ? "hayvan" : bs.desperate ? "caresiz" : bs.arch}.${shown}`)}</Text>
               <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.5, color: ORAN_RENK[okuma], textAlign: "center", marginTop: 3 }}>{applyParams(t("cb.read"), [t("yz.oran." + okuma)])}</Text>
             </>;
           })()}
@@ -325,7 +344,7 @@ export default function Savas() {
           {bs.over ? (() => {
             const etiket = bs.won ? t("cb.claim") : bs.lethal ? t("cb.fate") : t("cb.bindWounds");
             return <>
-              {!bs.won && !bs.lethal && <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, lineHeight: 21, marginBottom: 10, textAlign: "center" }}>{t("cb.downHint")}</Text>}
+              {!bs.won && !bs.lethal && <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, lineHeight: 21, marginBottom: 10, textAlign: "center" }}>{t(sporKarsilasma(encId) ? "cb.sportHint" : "cb.downHint")}</Text>}
               <Pressable accessibilityRole="button" accessibilityLabel={etiket} onPress={finish} style={{ minHeight: 48, justifyContent: "center", paddingVertical: 15, borderRadius: 5, borderWidth: 1.5, borderColor: bs.won || !bs.lethal ? "rgba(201,168,76,0.55)" : "rgba(168,52,52,0.7)", backgroundColor: bs.won || !bs.lethal ? C.gold : "rgba(168,52,52,0.25)", alignItems: "center" }}>
                 <Text style={{ fontFamily: F.display, fontSize: 13, color: bs.won || !bs.lethal ? C.inkOnGold : C.blood, letterSpacing: 1.5 }}>{etiket}</Text>
               </Pressable>
@@ -369,9 +388,9 @@ export default function Savas() {
               </View>
               <View style={{ flexDirection: "row", gap: 8 }}>
                 {MOVES.map((m) => (
-                  <Pressable accessibilityRole="button" accessibilityLabel={t("cb." + m.id)} accessibilityState={{ disabled: !!(m.id === "toparlan" && (bs.breath ?? 100) >= (bs.breathMax ?? 100)) }} key={m.id} disabled={m.id === "toparlan" && (bs.breath ?? 100) >= (bs.breathMax ?? 100)} onPress={() => play(m.id)} style={{ minHeight: 44, opacity: m.id === "toparlan" && (bs.breath ?? 100) >= (bs.breathMax ?? 100) ? 0.45 : 1, flex: 1, alignItems: "center", paddingVertical: 12, borderRadius: 5, borderWidth: 1, borderColor: C.borderHi, backgroundColor: C.card }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={mvAd(m.id, "sen")} accessibilityState={{ disabled: !!(m.id === "toparlan" && (bs.breath ?? 100) >= (bs.breathMax ?? 100)) }} key={m.id} disabled={m.id === "toparlan" && (bs.breath ?? 100) >= (bs.breathMax ?? 100)} onPress={() => play(m.id)} style={{ minHeight: 44, opacity: m.id === "toparlan" && (bs.breath ?? 100) >= (bs.breathMax ?? 100) ? 0.45 : 1, flex: 1, alignItems: "center", paddingVertical: 12, borderRadius: 5, borderWidth: 1, borderColor: C.borderHi, backgroundColor: C.card }}>
                     <GameIcon name={m.icon} size={20} color={C.gold} />
-                    <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchment, marginTop: 5 }}>{t("cb." + m.id)}</Text>
+                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: F.display, fontSize: 13, color: C.parchment, marginTop: 5 }}>{mvAd(m.id, "sen")}</Text>
                     {/* Nefes bedeli: ikon + sayı (her dilde dar ekrana sığar); tam metin erişilebilirlik etiketinde */}
                     <View accessible accessibilityLabel={m.id === "toparlan" ? t("war.breath") : applyParams(t("war.cost"), [battleMoveCost(m.id, stance)])} style={{ flexDirection: "row", alignItems: "center", gap: 3, marginTop: 4 }}>
                       <GameIcon name="hourglass" size={10} color={(bs.breath ?? 100) < battleMoveCost(m.id, stance) ? C.ember : C.parchmentMuted} />

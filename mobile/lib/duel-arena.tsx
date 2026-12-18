@@ -6,6 +6,7 @@ import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSequence, w
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path, Circle, Ellipse, G } from "react-native-svg";
 import type { BattleState, Move } from "./combat";
+import type { WClass } from "./world";
 import { MOVES } from "./combat";
 import { GameIcon } from "./icons";
 import { useSadeMod } from "./use-sade-mod";
@@ -32,14 +33,46 @@ function Body({ fill, trim }: { fill: string; trim: string }) {
   </Svg>;
 }
 
-// Kol + kılıç (omuz, kutunun ortasında; dönme omuz çevresinde olur). Savuştururken kalkan görünür.
-function Arm({ fill, trim, shield }: { fill: string; trim: string; shield: boolean }) {
+// Elde tutulan: kuşanılan silahın sınıfı (kesici kılıç, hızlı hançer, ezici gürz/balta, delici mızrak, menzilli yay),
+// silahsızsa yumruk, hayvanda pençe. Görsel varlık eklemeden aynı SVG kolda çizilir.
+export type ElSilah = WClass | "yumruk" | "pence";
+const STEEL = "#E9E2D0", WOOD = "#8A5A2B";
+function Weapon({ kind, trim, ink }: { kind: ElSilah; trim: string; ink: string }) {
+  switch (kind) {
+    case "hizli": return <G>
+      <Path d="M71 53 L74 51 L75 63 L72 64 Z" fill={trim} stroke={ink} strokeWidth="1" />
+      <Path d="M74 57 L88 42 L89 45 L77 60 Z" fill={STEEL} stroke={ink} strokeWidth="1.2" />
+    </G>;
+    case "ezici": return <G>
+      <Path d="M72 59 L92 37 L95 40 L75 62 Z" fill={WOOD} stroke={ink} strokeWidth="1.2" />
+      <Circle cx="94" cy="37" r="6.5" fill="#6E6A62" stroke={ink} strokeWidth="1.4" />
+      <Path d="M94 28 L94 31 M101 37 L98 37 M94 46 L94 43 M87 37 L90 37" stroke={ink} strokeWidth="2" />
+    </G>;
+    case "delici": return <G>
+      <Path d="M58 72 L95 30 L97 32 L60 74 Z" fill={WOOD} stroke={ink} strokeWidth="1.1" />
+      <Path d="M93 27 L100 20 L99 31 Z" fill={STEEL} stroke={ink} strokeWidth="1.2" />
+    </G>;
+    case "menzilli": return <G>
+      <Path d="M78 30 Q96 57 78 84" fill="none" stroke={WOOD} strokeWidth="3.2" />
+      <Path d="M78 30 L78 84" stroke="#F3E6C8" strokeWidth="0.9" />
+    </G>;
+    case "yumruk": return <Circle cx="74" cy="57" r="5" fill={trim} stroke={ink} strokeWidth="1.3" />;
+    case "pence": return <G>
+      <Path d="M73 52 Q82 46 86 38 M75 57 Q86 53 91 46 M74 62 Q85 62 90 56" fill="none" stroke="#F3E6C8" strokeWidth="2.4" strokeLinecap="round" />
+    </G>;
+    default: return <G>
+      <Path d="M70 52 L74 50 L76 66 L72 67 Z" fill={trim} stroke={ink} strokeWidth="1" />
+      <Path d="M74 57 L99 30 L100 33 L77 60 Z" fill={STEEL} stroke={ink} strokeWidth="1.2" />
+    </G>;
+  }
+}
+// Kol + elindeki (omuz, kutunun ortasında; dönme omuz çevresinde olur). Savuştururken kalkan görünür.
+function Arm({ fill, trim, shield, weapon }: { fill: string; trim: string; shield: boolean; weapon: ElSilah }) {
   const ink = "#1A0F08";
   return <Svg width={ARM} height={ARM} viewBox="0 0 100 100">
     <G>
       <Path d="M50 47 L72 54 L70 61 L49 55 Z" fill={fill} stroke={ink} strokeWidth="1.4" />
-      <Path d="M70 52 L74 50 L76 66 L72 67 Z" fill={trim} stroke={ink} strokeWidth="1" />
-      <Path d="M74 57 L99 30 L100 33 L77 60 Z" fill="#E9E2D0" stroke={ink} strokeWidth="1.2" />
+      <Weapon kind={weapon} trim={trim} ink={ink} />
     </G>
     {shield && <G>
       <Circle cx="66" cy="62" r="15" fill={trim} stroke={ink} strokeWidth="1.8" />
@@ -64,12 +97,12 @@ function lastExchange(bs: BattleState): Exchange {
 
 // Tasvir arena dışında tanımlı ve memo'lu: her turda SVG gövde baştan kurulmaz (düşük cihazda kare kaybı olmasın).
 // Animasyonlu stiller paylaşılan değerlere bağlı olduğundan yeniden çizim gerekmeden akar.
-type FigProps = { fill: string; trim: string; shield: boolean; armStyle: object; flashStyle: object };
-const Figure = memo(function Figure({ fill, trim, shield, armStyle, flashStyle }: FigProps) {
+type FigProps = { fill: string; trim: string; shield: boolean; weapon: ElSilah; armStyle: object; flashStyle: object };
+const Figure = memo(function Figure({ fill, trim, shield, weapon, armStyle, flashStyle }: FigProps) {
   return <View style={{ width: FIG_W, height: FIG_H }}>
     <Body fill={fill} trim={trim} />
     <Animated.View style={[{ position: "absolute", left: 56 - ARM / 2, top: 58 - ARM / 2 }, armStyle]}>
-      <Arm fill={fill} trim={trim} shield={shield} />
+      <Arm fill={fill} trim={trim} shield={shield} weapon={weapon} />
     </Animated.View>
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "#FF4A2A", borderRadius: 30 }, flashStyle]} />
   </View>;
@@ -82,7 +115,7 @@ function Bar({ value, max, color, height = 6 }: { value: number; max: number; co
   </View>;
 }
 
-export function DuelArena({ bs, youLabel, intentLabel, breathLabel, moveLabel, orLabel, desperateLabel }: { bs: BattleState; youLabel: string; intentLabel: string; breathLabel: string; moveLabel: (m: Move) => string; orLabel: (a: Move, b: Move) => string; desperateLabel: string }) {
+export function DuelArena({ bs, youLabel, intentLabel, breathLabel, moveLabel, orLabel, desperateLabel, pWeapon, eWeapon }: { bs: BattleState; youLabel: string; intentLabel: string; breathLabel: string; moveLabel: (m: Move) => string; orLabel: (a: Move, b: Move) => string; desperateLabel: string; pWeapon: ElSilah; eWeapon: ElSilah }) {
   const reduced = useSadeMod();
   const { width } = useWindowDimensions();
   const W = Math.min(width - 24, 460), H = 236;
@@ -179,9 +212,9 @@ export function DuelArena({ bs, youLabel, intentLabel, breathLabel, moveLabel, o
     </View>}
 
     {/* Figürler */}
-    <Animated.View style={[{ position: "absolute", left: gap, top: figTop }, pStyle]}><Figure fill={PL.fill} trim={PL.trim} shield={showShield} armStyle={pArmStyle} flashStyle={pFlashStyle} /></Animated.View>
+    <Animated.View style={[{ position: "absolute", left: gap, top: figTop }, pStyle]}><Figure fill={PL.fill} trim={PL.trim} shield={showShield} weapon={pWeapon} armStyle={pArmStyle} flashStyle={pFlashStyle} /></Animated.View>
     <Animated.View style={[{ position: "absolute", right: gap, top: figTop }, eStyle]}>
-      <View style={{ transform: [{ scaleX: -1 }] }}><Figure fill={EN.fill} trim={EN.trim} shield={false} armStyle={eArmStyle} flashStyle={eFlashStyle} /></View>
+      <View style={{ transform: [{ scaleX: -1 }] }}><Figure fill={EN.fill} trim={EN.trim} shield={false} weapon={eWeapon} armStyle={eArmStyle} flashStyle={eFlashStyle} /></View>
     </Animated.View>
 
     {/* Kıvılcım: çarpışma noktası */}

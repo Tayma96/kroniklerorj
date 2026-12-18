@@ -3,6 +3,16 @@
 import type { Lang } from "./locale-data";
 const rows: Record<string, string[]> = {
   // ── Taktik dövüş: okuma, yenilgi, çekilme, kart tahmini ──
+  // Hayvan karşılaşması: hamle adları insan düellosundan ayrı (aynı taş-kağıt-makas: vur > çöküş, sıçra > atılma, üstüne yürü > dolanma)
+  "cb.hv.hamle": ["Vur", "Strike", "Golpe", "Golpe", "ضربة", "Удар"],
+  "cb.hv.savustur": ["Yana sıçra", "Sidestep", "Esquivar", "Esquivar", "تفادٍ", "Отскок"],
+  "cb.hv.ozel": ["Üstüne yürü", "Drive it back", "Acometer", "Investir", "اندفاع", "Натиск"],
+  "cb.hve.hamle": ["Atılma", "Lunge", "Embestida", "Investida", "انقضاض", "Бросок"],
+  "cb.hve.savustur": ["Dolanma", "Circling", "Rodeo", "Rodeio", "مراوغة", "Кружение"],
+  "cb.hve.ozel": ["Çöküş", "Rearing crash", "Embate", "Esmagamento", "انقضاضٌ ساحق", "Обрушение"],
+  "cb.sportHint": ["Yarışmayı kaybettin: hafif bir yara, ölüm ya da soygun yok.", "You lost the contest: a light wound, no death and no robbery.", "Perdiste la competición: una herida leve, sin muerte ni robo.", "Perdeste a competição: um ferimento leve, sem morte nem roubo.", "خسارة في المنافسة: جرحٌ خفيف، لا موت ولا سرقة.", "Состязание проиграно: лёгкая рана, без смерти и грабежа."],
+  "cb.fleeCost.spor": ["Şeref −1", "Honor −1", "Honor −1", "Honra −1", "الشرف −1", "Честь −1"],
+  "evj.battleLoseSport": ["%1: Yarışmayı kaybettin (−%2 can); meydanın alkışı rakibe gitti.", "%1: You lost the contest (−%2 health); the crowd cheered your rival.", "%1: Perdiste la competición (−%2 salud); la plaza aplaudió al rival.", "%1: Perdeste a competição (−%2 de vida); a praça aplaudiu o rival.", "%1: خسارة المنافسة (−%2 صحة)؛ وذهب تصفيق الميدان إلى الخصم.", "%1: Состязание проиграно (−%2 здоровья); площадь рукоплескала сопернику."],
   "cb.read": ["Okuma: %1", "Read: %1", "Lectura: %1", "Leitura: %1", "القراءة: %1", "Чтение: %1"],
   "cb.intentOr": ["%1 ya da %2", "%1 or %2", "%1 o %2", "%1 ou %2", "%1 أو %2", "%1 или %2"],
   "cb.tel.belirsiz": ["Niyeti tam seçilemiyor: ya %1 ya %2. İkisini birden karşılayan hamle güvenlidir.", "The intent is unclear: %1 or %2. A move that answers both is safe.", "La intención no se distingue: %1 o %2. Un movimiento que responda a ambos es seguro.", "A intenção não é clara: %1 ou %2. Um movimento que responda aos dois é seguro.", "النيّة غير واضحة: إمّا %1 أو %2. الحركة التي تواجه الاثنين معًا آمنة.", "Намерение неясно: %1 или %2. Ход, отвечающий на оба, безопасен."],

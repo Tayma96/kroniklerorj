@@ -245,7 +245,7 @@ export function sensibleMove(bs: BattleState): Move {
   if (!b) return BEATER[a];
   return beats(a, b) ? a : b; // iki adaydan birini yener, öbürüne denk gelir
 }
-export function battleOdds(p: Player, e: Encounter, n = 24): number {
+export function battleOdds(p: Player, e: Encounter, n = 12): number {
   if (!(p.health > 0)) return 0;
   let won = 0;
   for (let i = 0; i < n; i++) {

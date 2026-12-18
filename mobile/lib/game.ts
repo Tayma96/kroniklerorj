@@ -3368,7 +3368,7 @@ export function rumorAction(prev: GameState, rumorId: string, eylem: "yuzles" | 
   }
   return s;
 }
-export interface StoryProgress { active: { id: string; stage: string } | null; completed: string[]; tension: number; nemesis?: { name: string; power: number; id?: string; olen?: string; yak?: KanYak; nesil?: number; kt?: number } | null; flags?: Record<string, boolean>; lull?: number; breath?: number; }
+export interface StoryProgress { active: { id: string; stage: string } | null; completed: string[]; tension: number; nemesis?: { name: string; power: number; id?: string; olen?: string; yak?: KanYak; nesil?: number; kt?: number } | null; nemesis_used?: string[]; /* son uydurma hasım adları: tekrar gelmesin (opsiyonel) */ flags?: Record<string, boolean>; lull?: number; breath?: number; }
 export interface WorkshopOrder { recipeId: string; good: string; city: string; pay: number; acceptedTurn: number; }
 export interface GameState {
   turn: number; seed: number; player: Player; history: GameEvent[];
@@ -12050,6 +12050,9 @@ export function retinuePower(p: Player): number { return (p.retinue || 0) * (has
 export function duelPower(p: Player, encId: string): number { return tekeTek(encId) ? combatPower(p) - retinuePower(p) : combatPower(p); }
 // Meydan çatışmaları (sınır, akın, kuşatma) için yaş sınırı: 13 yaşında haydutla ya da yiğitle kozlaşılır, orduyla değil.
 const SAVAS_KARSILASMA = new Set(["sinir", "akin", "kusatma"]);
+// Sportif yarışma (cirit): yenilgi hafif yara ve alkışın rakibe gitmesidir; soygun, ağır yara, hasım yok.
+const SPOR_KARSILASMA = new Set(["turnuva"]);
+export function sporKarsilasma(id: string): boolean { return SPOR_KARSILASMA.has(id); }
 export function encounterMinAge(id: string): number { return SAVAS_KARSILASMA.has(id) ? 16 : 13; }
 // Kuşanılı zırhın toplam savunması (gövde + kalkan + miğfer + eldiven + çizme). Savaşta hasarı azaltır.
 export function armorDefense(p: Player): number {
@@ -12176,6 +12179,7 @@ function kacisBedeli(s: GameState, encId: string, title: string) {
   else if (tur === "hayvan") { p.health = Math.max(1, p.health - YUZLESME_YARA); push(s, "savaş", `${title}: kaçarken yaralandın.`, "kişisel", false, { k: "evj.yz.kacb.hayvan", p: [{ enc: encId }, YUZLESME_YARA] }); }
   else if (tur === "duello") { p.honor = Math.max(0, p.honor - 4); p.fame = Math.max(0, p.fame - 2); bumpNam(p, "mert", -4); push(s, "savaş", `${title}: meydandan çekildin; adın korkakla anıldı.`, "kişisel", false, { k: "evj.yz.kacb.duello", p: [{ enc: encId }] }); }
   else if (encId === "nemesis") { p.honor = Math.max(0, p.honor - 3); bumpNam(p, "mert", -3); if (s.story) s.story.tension = Math.min(100, (s.story.tension || 0) + 3); push(s, "nemesis", `Hesaplaşmadan çekildin; hasım bunu herkese anlatacak.`, "kişisel", false, { k: "evj.flee.nemesis" }); }
+  else if (sporKarsilasma(encId)) { p.honor = Math.max(0, p.honor - 1); push(s, "savaş", `${title}: meydandan çekildin.`, "kişisel", false, { k: "evj.flee.meydan", p: [{ enc: encId }] }); }
   else { p.honor = Math.max(0, p.honor - 2); bumpNam(p, "mert", -2); push(s, "savaş", `${title}: meydandan çekildin.`, "kişisel", false, { k: "evj.flee.meydan", p: [{ enc: encId }] }); }
 }
 // Bekleyen (yarıda bırakılmış) dövüşü "çekilme" olarak kapatır. hp: dövüşte kalan can (bilinmiyorsa kayıtlı can).
@@ -12230,6 +12234,12 @@ export function applyBattleOutcome(prev: GameState, id: string, won: boolean, fi
     p.health = Math.max(floor, Math.min(Math.round(finalHp), p.health)); // zafer canı giriş canını aşamaz (15-19 canla girip 20 ile çıkma kapalı)
     maybeInjure(s, false);
     push(s, "savaş_zafer", `${e.title}: Zafer senin! (+${reward} akçe${tekrar ? "" : ", şöhretin arttı"}.)`, "kişisel", true, tekrar ? { k: "evj.battleWinAgain", p: [{ enc: e.id }, reward] } : { k: "evj.battleWin2", p: [{ enc: e.id }, reward, { sfx: "enc." + e.id + ".w" }] });
+  } else if (sporKarsilasma(id)) {
+    const giris = Math.max(1, Math.round(p.health));
+    const kalan = Math.max(1, giris - Math.min(10, Math.round(giris * 0.12))); // cirit sopası: hafif bere
+    p.health = kalan;
+    push(s, "savaş_yenilgi", `${e.title}: yarışmayı kaybettin.`, "kişisel", false, { k: "evj.battleLoseSport", p: [{ enc: e.id }, giris - kalan] });
+    maybeInjure(s, false);
   } else {
     const giris = Math.max(1, Math.round(p.health));
     const kalan = Math.max(hasPerk(p, "yilmaz") ? 5 : 1, Math.min(giris, Math.max(Math.round(finalHp), Math.round(giris * 0.25))));
@@ -12241,7 +12251,12 @@ export function applyBattleOutcome(prev: GameState, id: string, won: boolean, fi
     maybeInjure(s, true);
     // Yenilgi bir düşmanlık doğurabilir (nemesis) — hayvan övünmez.
     if (tur !== "hayvan" && s.story && !s.story.nemesis && gameRandom(s) < 0.4) {
-      const name = `${NEMESIS_NAMES[Math.floor(gameRandom(s) * NEMESIS_NAMES.length)]}`;
+      // Aynı ad kısa sürede yeniden gelmesin: bu ömürde son kullanılan dört ad dışından seçilir.
+      const used = s.story.nemesis_used || [];
+      const pool = NEMESIS_NAMES.filter((x) => !used.includes(x));
+      const secim = pool.length ? pool : NEMESIS_NAMES;
+      const name = secim[Math.floor(gameRandom(s) * secim.length)];
+      s.story.nemesis_used = [...used.filter((x) => x !== name), name].slice(-4);
       s.story.nemesis = { name, power: Math.min(40, e.power + 4) };
       push(s, "nemesis", `${name} seni yendiğiyle övünüyor; bir gün hesaplaşacaksınız.`, "kişisel", true, { k: "evj.nemTaunt", p: [name] });
     }
@@ -14755,6 +14770,7 @@ export function migrate(s: GameState): GameState {
   if (p.grandchild_time_turn !== undefined && !Number.isFinite(p.grandchild_time_turn)) p.grandchild_time_turn = undefined;
   if (p.child_letters !== undefined) p.child_letters = Array.isArray(p.child_letters) ? p.child_letters.filter((x: any) => x && typeof x.id === "string" && Number.isFinite(x.sent) && Number.isFinite(x.due) && x.due >= x.sent).slice(-2) : undefined;
   if (p.family_news !== undefined && !(p.family_news && typeof p.family_news.id === "string" && Number.isFinite(p.family_news.q))) p.family_news = undefined;
+  if (s.story && (s.story as any).nemesis_used !== undefined && !(Array.isArray((s.story as any).nemesis_used) && (s.story as any).nemesis_used.every((x: unknown) => typeof x === "string"))) delete (s.story as any).nemesis_used;
   if (p.battle_pending !== undefined && !(p.battle_pending && typeof p.battle_pending.id === "string" && Number.isFinite(p.battle_pending.turn) && (p.battle_pending.hp === undefined || Number.isFinite(p.battle_pending.hp)))) delete p.battle_pending; // yarım dövüş kaydı: bozuksa düşer
   if (!p.stats || typeof p.stats !== "object") p.stats = { strength: 1, intelligence: 1, charisma: 1, stamina: 1 };
   for (const k of ["strength", "intelligence", "charisma", "stamina"]) if (!Number.isFinite(p.stats[k])) p.stats[k] = 1;
