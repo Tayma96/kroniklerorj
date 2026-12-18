@@ -19,7 +19,7 @@ const stubs={
   'expo-sharing':`export const isAvailableAsync=async()=>false,shareAsync=async()=>{};`,
   '@shopify/react-native-skia':`export const Skia={},ImageFormat={},TileMode={},FontStyle={};`,
   'expo-constants':`export default {expoConfig:{version:'preview'}};`,
-  'react-native-webrtc':`throw new Error('web-yok')`,'expo-secure-store':`throw new Error('web-yok')`,'expo-notifications':`throw new Error('web-yok')`,'@react-native-google-signin/google-signin':`throw new Error('web-yok')`,'expo-haptics':`export const impactAsync=()=>{},notificationAsync=()=>{},selectionAsync=()=>{},ImpactFeedbackStyle={},NotificationFeedbackType={};`
+  'react-native-webrtc':`throw new Error('web-yok')`,'expo-crypto':`export const getRandomValues=(a)=>crypto.getRandomValues(a),getRandomBytes=(n)=>crypto.getRandomValues(new Uint8Array(n)),randomUUID=()=>crypto.randomUUID(),CryptoDigestAlgorithm={SHA256:'SHA-256'},digestStringAsync=async()=>'';`,'expo-secure-store':`throw new Error('web-yok')`,'expo-notifications':`throw new Error('web-yok')`,'@react-native-google-signin/google-signin':`throw new Error('web-yok')`,'expo-haptics':`export const impactAsync=()=>{},notificationAsync=()=>{},selectionAsync=()=>{},ImpactFeedbackStyle={},NotificationFeedbackType={};`
 };
 const pages=[];
 function collect(dir){for(const item of fs.readdirSync(dir,{withFileTypes:true})){const file=path.join(dir,item.name);if(item.isDirectory())collect(file);else if(file.endsWith('.tsx')&&item.name!=='_layout.tsx')pages.push(file);}}
