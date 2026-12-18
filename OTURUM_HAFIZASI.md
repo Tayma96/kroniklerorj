@@ -32,11 +32,13 @@
 ## Tek oyunculu yeniden yapılanma (17 Kasım, bu hesap)
 - Berkay tek oyunculuda tam yetki verdi; çevrimiçi öbür hesapta. Plan `docs/tek-oyunculu/TASARIM.md` (K1–K10, F0–F10), denetimler `docs/tek-oyunculu/denetim/`. Yeni hikâye yok. Bitti ve apk'de: F0 tek zar, F1 stat/niyet, F2 hüner ağacı, F3 mektep/medrese/icazet, F4 usta kapısı/meslek/lonca, F5 işletme/vakıf/ekonomi, F6 danışan sesler/NPC girişimi/husumet/savaş bedeli/sabıka/tehlike sayaçları/divan. Sırada F7 Ocak. Commit footer'sız (mobile/AGENTS.md).
 
-## Yayın hazırlığı (17 Aralık, bu hesap — tek ve çevrimiçi ikisi de)
-- Denetimler ve şemalar `docs/yayin/` (denetim-tek, denetim-online, han-dukkan, oynanabilirlik, play-hazirlik, qa-taban, play-konsol-cevaplari). Berkay'ın işleri tek listede: `docs/yayin/BERKAY-YAPACAKLAR.md`.
-- Yapıldı: hesap silme (uygulama + Google'lı web), veri dökümü, 426 güncelleme kapısı, koşul onayı (sürüm 2), duyuru bandı, Google giriş kablolaması, hancı moderasyonu, NPC müdavim, vitrin→ısmarla, protokol uyum testi; SP usta kapısı kilidi, tohumlu zar, öğretici/ipuçları/sıradaki adım/reşit anı/yıl karnesi farkı, çocuklukta boş ay ~0.33; 20+ yeni yumuşak ses (ElevenLabs ~125 kredi); varlıklar 79→48 MB (WebP); CI 300 hayat paralel; mağaza metinleri 6 dil.
-- Doğrulama 330dbbd: tsc, i18n, dil-karisma, migrate, gdd-baseline, olu-karar temiz; 300 hayat HATA 0 (10,4 dk); sunucu 959/959.
-- Sonra: F7 Ocak, 5 sekmeli gezinme, pazarlık, isteğe bağlı mülk kapatma, çalışana hizmet eylemi, 104 boşta çevrimiçi kanca. Cihazda/320 px görülmedi.
+## Yayın hazırlığı — DEVİR NOTU (18 Aralık, haftalık limit bitti)
+- apk = 7a7e311 (17 Aralık, doğrulanmış). Oturum dalı `claude/upbeat-ptolemy-quj32r` apk'nin İLERİSİNDE ve henüz DOĞRULANMADI; apk'ye birleştirmeden önce: tsc, i18n-icon-check, dil-karisma, migrate, gdd-baseline (değiştiyse gerekçeyle `--kaydet`), olu-karar, 300 hayat `run-parallel.cjs`, sunucu `npm test`.
+- Raporlar `docs/yayin/` (denetim-*, han-dukkan, oynanabilirlik, play-*, qa-taban, guvenlik, online-dunya, ekonomi-butun, meslekler, savas-dovus, gorsel-qa); Berkay'ın işleri `BERKAY-YAPACAKLAR.md` (+ `ZAR_SIRRI` artık zorunlu).
+- BİTTİ (oturum dalında): savaş/dövüş düzeltmeleri (848f384), güvenlik düzeltmeleri (92b5b13), çevrimiçi dünya/siyaset ekranları (8500fdb), siyaset dil incelemesi (21dd773).
+- YARIM (ara kayıtlar oturum dalında; kaldığı yerden sürdür): meslek düzeltmeleri (docs/yayin/meslekler.md öneri 1–7), ekonomi düzeltmeleri (ekonomi-butun.md; Debdebe süre kısaltma ürünü Berkay kararıyla UYGULANACAK), görsel QA düzeltmeleri (gorsel-qa.md; {0} biçimi temizlendi), siyaset arayüz inceleme düzeltmeleri (3550d67 ara kayıt).
+- YAPILMADI: savaş için bağımsız oyun testi (`docs/yayin/oyun-testi-savas.md` yazılmadı), meslek/ekonomi/siyaset bağımsız oyun testleri; sonra tam doğrulama ve apk birleştirmesi.
+- Sonra (yayın sonrası): F7 Ocak, 5 sekmeli gezinme, pazarlık, mülk kapatma, çalışana hizmet eylemi, 104 boşta çevrimiçi kanca, savaş vizyonu (savas-dovus.md §6b).
 
 ## Berkay'da
 - `GOOGLE_CLIENT_ID`, FCM, Play ürünleri/ödeme; test APK'sı ve 5–10 kişilik cihaz denemesi (ses dahil).
