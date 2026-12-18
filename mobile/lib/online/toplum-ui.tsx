@@ -129,7 +129,7 @@ export function TeklifKarti({ x, ay, benId, toplum, onKisi }: { x: TeklifGorunum
     </View>)}
     {x.emanet > 0 && (acik || x.durum === "surer") ? <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.tp.emanet"), [x.emanet])}</Text> : null}
     {acik ? <View style={{ gap: 4, paddingTop: 2, borderTopWidth: 1, borderColor: ONL.cizgiSoluk }}>
-      <Text style={{ fontFamily: F.display, fontSize: 11.5, color: C.gold, textAlign: hiza(rtl) }}>{applyParams(t("onl.tp.sonCevap"), [ayFarki(t, x.sonAy, ay)])}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 12, color: C.gold, textAlign: hiza(rtl) }}>{applyParams(t("onl.tp.sonCevap"), [ayFarki(t, x.sonAy, ay)])}</Text>
       <Text style={{ fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>{varsayilanYaz(t, x)}</Text>
     </View> : null}
     {kapali ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13.5, color: C.parchmentMuted, textAlign: hiza(rtl) }}>
@@ -193,7 +193,7 @@ export function Secenekler<T extends string>({ secenekler, secili, onSec, etiket
 function Alan({ baslik, children }: { baslik: string; children: ReactNode }) {
   const { rtl } = useI18n();
   return <View style={{ gap: 8 }}>
-    <Text style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{baslik}</Text>
+    <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{baslik}</Text>
     {children}
   </View>;
 }
@@ -326,21 +326,21 @@ export function TeklifFormu({ p, baslangic, onBitti }: { p: OyuncuProfili; basla
       <Sayac etiket={t("onl.tp.f.isUcret")} deger={isUcret} en={1} cok={Math.max(1, Math.min(TOPLUM_SINIR.isEnCok, para))} onDegis={setIsUcret} birim={t("onl.tp.akceBirim")} />
       {isUcret > para ? <Bant tur="bilgi" metin={applyParams(t("onl.tp.f.paraAz"), [para])} rtl={rtl} /> : null}
       {isTuru === "arabuluculuk" ? <>
-        <Text style={{ fontFamily: F.display, fontSize: 11.5, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.tp.f.arabuluculukNpc")}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.tp.f.arabuluculukNpc")}</Text>
         {npcAdaylari.length ? <Secenekler secenekler={npcAdaylari.map((x) => x.id)} secili={arabuluculukNpc} onSec={setArabuluculukNpc} etiket={(id) => npcAdaylari.find((x) => x.id === id)?.ad ?? id} ikon={() => "user"} />
           : <BosKart icon="users" metin={t("onl.tp.f.arabuluculukNpcYok")} rtl={rtl} />}
-        <Text style={{ fontFamily: F.display, fontSize: 11.5, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.tp.f.arabuluculukBedel")}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.tp.f.arabuluculukBedel")}</Text>
         <Secenekler secenekler={["ozur", "helallik", "ortakIs", "tazminat"] as const} secili={arabuluculukBedel} onSec={setArabuluculukBedel} etiket={(x) => t("onl.tp.arabuluculukBedel." + x)} />
         {arabuluculukBedel === "tazminat" ? <Sayac etiket={t("onl.tp.f.arabuluculukTazminat")} deger={arabuluculukMiktar} en={1} cok={15} onDegis={setArabuluculukMiktar} birim={t("onl.tp.akceBirim")} /> : null}
         <Text style={{ fontFamily: F.serifItalic, fontSize: 13.5, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.tp.f.arabuluculukNot")}</Text>
       </> : null}
       {isTuru === "mektup" ? <>
-        <Text style={{ fontFamily: F.display, fontSize: 11.5, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.tp.f.mektupHedef")}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.tp.f.mektupHedef")}</Text>
         <Text style={{ fontFamily: F.serifItalic, fontSize: 12.5, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.tp.f.mektupDostlar")}</Text>
         {(toplum.gelen?.dostluk.dostlar.length ?? 0) > 0 ? <Secenekler secenekler={toplum.gelen!.dostluk.dostlar.map((x) => x.id)} secili={mektupHedef} onSec={setMektupHedef} etiket={(id) => toplum.gelen!.dostluk.dostlar.find((x) => x.id === id)?.ad ?? id} /> : null}
         <TextInput value={mektupHedef} onChangeText={setMektupHedef} placeholder={t("onl.tp.f.mektupHedefOrnek")} placeholderTextColor={C.parchmentMuted}
           autoCapitalize="none" autoCorrect={false} maxLength={10} style={{ minHeight: 44, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, paddingHorizontal: 11, color: C.parchment, backgroundColor: ONL.cipZemin, fontFamily: F.serif, textAlign: hiza(rtl) }} />
-        <Text style={{ fontFamily: F.display, fontSize: 11.5, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.tp.f.mektupMetni")}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.tp.f.mektupMetni")}</Text>
         <TextInput value={mektupMetni} onChangeText={setMektupMetni} placeholder={t("onl.tp.f.mektupMetniOrnek")} placeholderTextColor={C.parchmentMuted}
           multiline maxLength={240} textAlignVertical="top" style={{ minHeight: 92, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, padding: 11, color: C.parchment, backgroundColor: ONL.cipZemin, fontFamily: F.serif, textAlign: hiza(rtl) }} />
         <Text style={{ fontFamily: F.serif, fontSize: 12, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.tp.f.mektupSayac"), [mektupMetni.trim().length])}</Text>
@@ -357,7 +357,7 @@ export function TeklifFormu({ p, baslangic, onBitti }: { p: OyuncuProfili; basla
     </Alan> : null}
 
     <View style={{ gap: 6, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: ONL.cizgi, backgroundColor: ONL.cipZemin }}>
-      <Text style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.tp.f.onizleme")}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.tp.f.onizleme")}</Text>
       {onizleme.map((s, i) => <Text key={i} style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl) }}>{s}</Text>)}
     </View>
     {hata ? <Bant metin={t(hataAnahtari(hata))} rtl={rtl} /> : null}

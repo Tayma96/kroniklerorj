@@ -152,7 +152,7 @@ function SiyasetEkran() {
           {(["arz", "moral", "guvenlik"] as const).map((ad) => {
             const g = gosterge[ad];
             return <View key={ad} style={{ flex: 1, borderWidth: 1, borderColor: C.border, borderRadius: 8, padding: 8, gap: 3 }}>
-              <Text style={{ fontFamily: F.display, fontSize: 11, color: C.parchmentDim, textAlign: "center" }}>{t("onl.siyaset.gosterge." + ad)}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentDim, textAlign: "center" }}>{t("onl.siyaset.gosterge." + ad)}</Text>
               <Text style={{ fontFamily: F.display, fontSize: 20, color: C.goldBright, textAlign: "center" }}>{g?.deger ?? "—"}</Text>
             </View>;
           })}
@@ -261,7 +261,7 @@ function SiyasetEkran() {
           <View style={{ flexDirection: yon(rtl), justifyContent: "space-between", alignItems: "center", gap: 8 }}>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchment, textAlign: hiza(rtl) }}>{x.ad ?? beylikAdi(x.bolge)}</Text>
-              {x.durum === "aktif" || x.durum === "kabulBekliyor" ? <Text style={{ fontFamily: F.serif, fontSize: 11, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.siyaset.ittifakSonAy"), [x.sonAy])}</Text> : null}
+              {x.durum === "aktif" || x.durum === "kabulBekliyor" ? <Text style={{ fontFamily: F.serif, fontSize: 12, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.siyaset.ittifakSonAy"), [x.sonAy])}</Text> : null}
             </View>
             <Rozet metin={t("onl.siyaset.ittifakDurum." + x.durum)} renk={x.durum === "aktif" ? C.sage : C.goldBright} />
           </View>
@@ -281,7 +281,7 @@ function SiyasetEkran() {
           </View> : null}
         </View>)}
         {devletBeyi && !devlet.ittifakTalep ? <>
-          <Text style={{ fontFamily: F.display, fontSize: 11.5, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.siyaset.ittifakHedef")}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 12, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.siyaset.ittifakHedef")}</Text>
           <Secenekler secenekler={ittifakSecenekleri} secili={ittifakHedef || null} onSec={setIttifakHedef} etiket={beylikAdi} />
           <CizgiDugme etiket={t("onl.siyaset.ittifakGonder")} icon="scroll" rtl={rtl} kapali={yukleniyor || !ittifakHedef}
             onPress={() => void islem({ islem: "devletYonet", tur: "ittifak", hedefBolge: ittifakHedef }, t("onl.siyaset.ittifakGonderildi"))} />
@@ -291,7 +291,7 @@ function SiyasetEkran() {
 
     <Baslik2 metin={t("onl.siyaset.kayitlar")} rtl={rtl} />
     {durum?.kayit.slice(-12).reverse().map((x, i) => <View key={x.n ?? i} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, paddingVertical: 7, borderBottomWidth: 1, borderColor: C.border }}>
-      <Text style={{ minWidth: 28, fontFamily: F.display, fontSize: 11, color: C.goldDim, textAlign: hiza(rtl) }}>{x.ay ?? ""}</Text>
+      <Text style={{ minWidth: 28, fontFamily: F.display, fontSize: 12, color: C.goldDim, textAlign: hiza(rtl) }}>{x.ay ?? ""}</Text>
       <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 13, lineHeight: 18, color: C.parchmentDim, textAlign: hiza(rtl) }}>{kayitMetni(x, t, yerAdi)}</Text>
     </View>)}
     <CizgiDugme etiket={t("onl.siyaset.yenile")} icon="hourglass" rtl={rtl} kucuk kapali={yukleniyor} onPress={() => void yenile()} />

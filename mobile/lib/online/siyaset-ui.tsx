@@ -328,11 +328,11 @@ function YetkiPaneli({ m, b, vekilMi }: { m: MakamGorunumu; b: SiyasetBaglam; ve
           onPress={() => islem({ islem: "ozerklikBirak" }, t("onl.sy.yetkiTamam"))} /> : null}
       </> : <>
         {o?.karar ? <Not rtl={rtl} kucuk renk={C.parchmentMuted} metin={applyParams(t("onl.sy.ozSonKarar"), [t("onl.sy.ozKarar." + o.karar.tur), o.karar.skor])} /> : null}
-        <Text style={{ fontFamily: F.display, fontSize: 11.5, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.sy.ozIndirim")}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.sy.ozIndirim")}</Text>
         <Secenekler secenekler={ind(K.ozerklik.indirimEnAz, K.ozerklik.indirimEnCok)} secili={oz.indirim} onSec={(x) => setOz((v) => ({ ...v, indirim: x }))} etiket={(x) => `%${Math.round(Number(x) * 100)}`} />
-        <Text style={{ fontFamily: F.display, fontSize: 11.5, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.sy.ozSure")}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.sy.ozSure")}</Text>
         <Secenekler secenekler={sureler} secili={oz.sure} onSec={(x) => setOz((v) => ({ ...v, sure: x }))} etiket={(x) => applyParams(t("onl.sy.aySayi"), [x])} />
-        <Text style={{ fontFamily: F.display, fontSize: 11.5, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.sy.ozAsker")}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.sy.ozAsker")}</Text>
         <Secenekler secenekler={Array.from({ length: K.ozerklik.askerEnCok + 1 }, (_, i) => String(i))} secili={oz.asker} onSec={(x) => setOz((v) => ({ ...v, asker: x }))} etiket={(x) => x} />
         <IkiAdim etiket={t("onl.sy.ozBasvur")} icon="scroll" yikici={false} rtl={rtl} kapali={mesgul} onayla={t("onl.sy.ozBasvur")} vazgec={t("onl.sy.vazgec")}
           uyari={applyParams(t("onl.sy.ozBasvurUyari"), [Math.round(Number(oz.indirim) * 100), oz.sure, oz.asker, K.ozerklik.sogumaAy])}
