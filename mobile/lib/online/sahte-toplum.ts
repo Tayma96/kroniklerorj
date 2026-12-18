@@ -229,7 +229,7 @@ export function sahteToplumKur(kasabaAl: () => SahteKasaba | null, meslekAl: () 
         const kurucu = benAd();
         zaviyeBen = {
           id: "z1", ad, arma: { sekil: i.sekil ?? "kalkan", renk: i.renk ?? "al" }, durum: "kuruluyor",
-          kurulus: ay(), uyeSayisi: 1, sinir: { enAz: 5, enCok: 30 }, ahiBasi: null,
+          kurulus: ay(), uyeSayisi: 1, sinir: { enAz: 3, enCok: 30 }, ahiBasi: null,
           yonetici: { id: benId(), ad: kurucu.ad, vekil: true },
           uyeler: [{ id: benId(), ad: kurucu.ad, meslek: null, katilis: ay(), rol: "kurucu" }],
           kasa: 0, kasaDefteri: [], davetler: [], oyum: null, oyEsigi: 3, ustaCirak: [], rolum: "yonetici",
@@ -262,7 +262,7 @@ export function sahteToplumKur(kasabaAl: () => SahteKasaba | null, meslekAl: () 
       }
       if (zaviyeBen) {
         zaviyeBen.uyeSayisi = zaviyeBen.uyeler.length;
-        zaviyeBen.durum = zaviyeBen.uyeSayisi >= 5 ? "acik" : "kuruluyor";
+        zaviyeBen.durum = zaviyeBen.uyeSayisi >= 3 ? "acik" : "kuruluyor";
         zaviyeKasabada = [{ id: zaviyeBen.id, ad: zaviyeBen.ad, arma: zaviyeBen.arma, uyeSayisi: zaviyeBen.uyeSayisi, durum: zaviyeBen.durum, ahiBasi: zaviyeBen.ahiBasi?.ad ?? null }];
       }
       return basarili({ zaviye: zaviyeBen });

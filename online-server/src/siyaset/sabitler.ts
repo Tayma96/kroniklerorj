@@ -126,7 +126,14 @@ export const SECIM = {
   denemeEnCok: 3,
   /** Ardışık en çok dönem (aynı küme). */
   ardisikEnCok: 2,
+  /** Oy vermek için en az yaş. */
+  oyYas: 16,
+  /** Göçle gelen oy için yerleşimde en az bu kadar oyun ayı geçirmiş olmalı (1 oyun ayı = 12 gerçek saat). */
+  oyKidemAy: 2,
 } as const;
+
+/** [PARAMETRE] Hesap başına tutulan teslim edilmemiş makam haberi. */
+export const BILDIRIM_EN_COK = 10;
 
 /** [PARAMETRE] Liyakat dökümü (aday gösterme ve NPC onayı). */
 export const LIYAKAT = {

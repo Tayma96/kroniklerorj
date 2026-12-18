@@ -1681,6 +1681,8 @@ export class YerlesimMotoru {
       haklar: [...haklar].sort(),
       // B3: hesap kümesi izi (cihaz/IP tuzlu özeti; ham değer yok) küme anahtarlarına girer.
       ...(kar.kk?.length ? { kk: [...kar.kk] } : {}),
+      // Son göç ayı: oy kıdemi (SECIM.oyKidemAy) bu aydan sayılır; yerlinin yok.
+      ...(kar.gg !== undefined ? { gg: kar.gg } : {}),
       // H12: adres veren geçerli kira. Veri hazır; henüz hiçbir kapı (makam adaylığı) buna bağlı değil.
       ikamet: ikametVar(kar, k.y, this.#simdi),
     });

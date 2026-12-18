@@ -12,7 +12,7 @@ import { ittifakBozAl, ittifakIstekAl, ittifakOnayAl, ittifakYanitAl, ittifakOna
 import { diplomasiReddedildi } from "./siyaset/diplomasi-red.ts";
 import { ganimetKesildi, ganimetOdendi, ganimetSiradaki, ganimetUlasilamadi } from "./siyaset/ganimet-kuyruk.ts";
 import { bolgeCagir, sultanlikCagir } from "./siyaset/ic.ts";
-import { kimlikGor } from "./siyaset/makam.ts";
+import { bildirimAl, kimlikGor } from "./siyaset/makam.ts";
 import { KAYIT } from "./siyaset/sabitler.ts";
 import type { BolgeDurumu, BolgeIleti, KayitSatiri, SultanlikOzeti } from "./siyaset/tipler.ts";
 import { basarili, HATA_DURUMU, hata, type Env, type Sonuc } from "./tipler.ts";
@@ -246,6 +246,12 @@ export class BolgeDO {
   async #isle(ileti: BolgeIleti, simdi: number): Promise<Sonuc<unknown>> {
     const d = await this.#ac(ileti.bolge, simdi);
     if (!d) return hata("bolge_gecersiz");
+    if (ileti.islem === "uyan") {
+      // Sultanlığın uyandırması: kurulur (#ac), geride kaldıysa ayları hemen alarmda işler. Burada Sultanlığa geri
+      // çağrı yapılmaz (DO→DO döngüsel bekleme yok); rapor bölgenin kendi alarmından gider.
+      if (d.ay < oyunAyi(simdi)) await this.#ctx.storage.setAlarm(simdi + 1000);
+      return basarili({ ay: d.ay });
+    }
     await this.#yetistir(d, simdi);
     // İç bölge iletilerinde karşı DO'ya geri çağrı yapma: DO→DO döngüsel beklemeyi önle.
     if (!["taninmaIstekAl", "taninmaYanitAl", "ittifakIstekAl", "ittifakYanitAl", "ittifakOnayAl", "ittifakBozAl"].includes(ileti.islem)) await this.#gonderDiplomasi(d);
@@ -290,6 +296,8 @@ export class BolgeDO {
         if (ileti.kimlik) {
           const kn = d.kn;
           kimlikGor(d, ileti.kimlik, simdi);
+          // Divan'ı açan oyuncu haberlerini kayıtta görür: teslim edilmiş sayılır (ana ekranda yinelenmez).
+          if (ileti.kimlik.bolge === d.id) bildirimAl(d, ileti.hesapId);
           await this.#kaydet(d, kn);
         }
         // Yalnız oyuncu isteğinde (HesapDO): yerleşimden gelen kimliksiz görünüm çağrısında yerleşime geri dönülmez.
@@ -325,12 +333,19 @@ export class BolgeDO {
         return basarili(yanit);
       }
       case "yoklama": {
-        for (const k of d.koltuklar) {
-          if (k.s.hesap === ileti.hesapId) k.s.sg = simdi;
-          if (k.v?.hesap === ileti.hesapId) k.v.sg = simdi;
+        // Kimlikli yoklama: ölü ya da vâris geçmiş tutucunun koltuğu düşer (kimlikGor), yaşayanın varlığı tazelenir.
+        const kn = d.kn;
+        if (ileti.kimlik && ileti.kimlik.hesap === ileti.hesapId) kimlikGor(d, ileti.kimlik, simdi);
+        else {
+          for (const k of d.koltuklar) {
+            if (k.s.hesap === ileti.hesapId) k.s.sg = simdi;
+            if (k.v?.hesap === ileti.hesapId) k.v.sg = simdi;
+          }
         }
-        await this.#kaydet(d, d.kn);
-        return basarili({ tamam: true });
+        const bildirimler = bildirimAl(d, ileti.hesapId);
+        await this.#kaydet(d, kn);
+        const makam = d.koltuklar.some((k) => (!k.s.npc && k.s.hesap === ileti.hesapId) || k.v?.hesap === ileti.hesapId);
+        return basarili({ tamam: true, bildirimler, makam });
       }
       case "vergiYatir": {
         if (typeof ileti.anahtar !== "string" || ileti.anahtar.length === 0 || ileti.anahtar.length > 128) return hata("gecersiz_istek");

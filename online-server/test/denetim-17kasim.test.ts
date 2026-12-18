@@ -78,7 +78,7 @@ test("E1 sim: devir döngüsüyle aktarım armağan tavanını aşamaz", () => {
 import { ZAVIYE_EN_AZ, ZAVIYE_YATIR_AYLIK, zaviyeIslem } from "../src/yerlesim/lonca-grup.ts";
 
 function zaviyeKur(k: Kasaba): Karakter[] {
-  const uyeler = Array.from({ length: ZAVIYE_EN_AZ }, (_, i) => oyuncuEkle(k, i + 1, k.ay - 20 * 12));
+  const uyeler = Array.from({ length: Math.max(ZAVIYE_EN_AZ, 5) }, (_, i) => oyuncuEkle(k, i + 1, k.ay - 20 * 12));
   uyeler.forEach((u, i) => {
     u.pa = 1000;
     u.e = 90000 + i;

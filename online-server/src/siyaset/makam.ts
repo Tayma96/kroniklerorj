@@ -11,8 +11,8 @@ import { BEYLIKLER } from "../dunya-veri.ts";
 import { karma, tohumlu } from "../yerlesim/rastgele.ts";
 import { teveccuhEtkisi } from "../yerlesim/teveccuh.ts";
 import type { HataKodu } from "../tipler.ts";
-import { GUN_MS, LIYAKAT, MAKAMLAR, SART, SECIM, YOKLUK_GUN, type MakamTuru, type Yetki } from "./sabitler.ts";
-import type { Aday, BolgeDurumu, KayitSatiri, Koltuk, Metin, Neden, Secim, SiyasiKimlik, Tutucu } from "./tipler.ts";
+import { BILDIRIM_EN_COK, GUN_MS, LIYAKAT, MAKAMLAR, SART, SECIM, YOKLUK_GUN, type MakamTuru, type Yetki } from "./sabitler.ts";
+import type { Aday, BolgeDurumu, KayitSatiri, Koltuk, Metin, Neden, Secim, SiyasetBildirimi, SiyasiKimlik, Tutucu } from "./tipler.ts";
 
 // ---------------------------------------------------------------- kayıt
 
@@ -29,6 +29,20 @@ export function kayitEkle(
   d.kayit.push(s);
   if (d.kayit.length > 100) d.kayit.splice(0, d.kayit.length - 100);
   return s;
+}
+
+/** Oyuncuya makam haberi bırakır (yoklama ya da Divan görünümü teslim eder; hesap başına sınırlı). */
+export function bildirimEkle(d: BolgeDurumu, hesap: string, b: SiyasetBildirimi): void {
+  const liste = ((d.bildirim ??= {})[hesap] ??= []);
+  liste.push(b);
+  if (liste.length > BILDIRIM_EN_COK) liste.splice(0, liste.length - BILDIRIM_EN_COK);
+}
+
+/** Hesabın bekleyen haberlerini teslim eder ve siler. */
+export function bildirimAl(d: BolgeDurumu, hesap: string): SiyasetBildirimi[] {
+  const liste = d.bildirim?.[hesap] ?? [];
+  if (d.bildirim && hesap in d.bildirim) delete d.bildirim[hesap];
+  return liste;
 }
 
 // ---------------------------------------------------------------- kimlik, küme, liyakat
@@ -188,6 +202,7 @@ export function ata(d: BolgeDurumu, k: Koltuk, t: Tutucu, ay: number, gecici: bo
     if (g.length > 10) g.splice(0, g.length - 10);
   }
   if (k.tur === "vali") delete d.ozerklik?.cevapSon; // yeni vali şartlı teklifi devralmaz
+  if (!t.npc && t.hesap) bildirimEkle(d, t.hesap, { ay, tur: "atandi", koltuk: k.id, ...(gecici ? { gecici: true } : {}) });
   kayitEkle(d, ay, "atama", t.kisi, { k: "kayit.atama", p: { makam: k.id, ad: t.ad, gecici, npc: t.npc } }, { koltuk: k.id });
 }
 
@@ -196,6 +211,7 @@ export function bosalt(d: BolgeDurumu, k: Koltuk, ay: number, neden: string): vo
   const eski = k.s;
   const surenSecim = k.secim;
   ata(d, k, npcTutucu(`${k.id}:${ay}:${neden}`), ay, true);
+  if (!eski.npc && eski.hesap) bildirimEkle(d, eski.hesap, { ay, tur: "dustu", koltuk: k.id, neden });
   kayitEkle(d, ay, "bosalma", eski.kisi, { k: "kayit.bosalma", p: { makam: k.id, ad: eski.ad, neden } }, { koltuk: k.id });
   if (surenSecim) {
     surenSecim.adaylar = surenSecim.adaylar.filter((a) => a.hesap !== eski.hesap);
@@ -243,9 +259,26 @@ export interface OnaySayimi {
   gereken: number;
 }
 
+/**
+ * Bu aday için oy sayılan onay koltukları: adayın kendi kümesinden (kendisi, hanesi, ortak cihaz/IP izi) koltuk
+ * çıkar (çıkar çatışması; yeter sayıya da girmez); aynı kümeden ikinci oyuncu koltuğu sayılmaz (alt hesapla çoklu onay yok).
+ */
+export function onayKoltuklari(d: BolgeDurumu, k: Koltuk, aday: Pick<Aday, "kume">): Koltuk[] {
+  const gorulen: string[] = [];
+  const sonuc: Koltuk[] = [];
+  for (const x of onaylayanKoltuklar(d, k)) {
+    if (!x.s.npc) {
+      if (kumeKesisir(x.s.kume, aday.kume) || kumeKesisir(x.s.kume, gorulen)) continue;
+      gorulen.push(...x.s.kume);
+    }
+    sonuc.push(x);
+  }
+  return sonuc;
+}
+
 export function onaySay(d: BolgeDurumu, k: Koltuk, aday: Aday): OnaySayimi {
   const s = k.secim!;
-  const koltuklar = onaylayanKoltuklar(d, k);
+  const koltuklar = onayKoltuklari(d, k, aday);
   let evet = 0;
   let hayir = 0;
   let katilan = 0;

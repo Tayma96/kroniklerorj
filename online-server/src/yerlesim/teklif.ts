@@ -27,7 +27,7 @@ import { kaliteYuzdesi } from "./kanca-kalite.ts";
 import { acikNpcTeklifi, npcBorcTahsil, npcKabul } from "./npc-teklif.ts";
 import { kisiAdi, kisiCoz, npcAdi, npcKimlik, oyuncuRef } from "./ortak.ts";
 import { haneTaniklari, soylentiEkle } from "./soylenti.ts";
-import { sakinTeveccuhYaz, teveccuhEkle } from "./teveccuh.ts";
+import { kumeIziOrtak, sakinTeveccuhYaz, teveccuhEkle } from "./teveccuh.ts";
 import { OYUNCU_TEKLIF_TURLERI, teklifCoz, teklifKimlik, toplumAl, type OyuncuTeklifTuru, type Sartlar, type Teklif } from "./toplum.ts";
 import type { Karakter, Kasaba, OlayTaslagi } from "./tipler.ts";
 
@@ -239,6 +239,8 @@ export function teklifOlustur(k: Kasaba, gon: Karakter, alici: Karakter, govde: 
   if (karakterYasi(gon, ay) < TEKLIF_YASI || karakterYasi(alici, ay) < TEKLIF_YASI) return hata("yas_kapisi");
   if (t_ === "gorucu" && (karakterYasi(gon, ay) < GORUCU_YASI || karakterYasi(alici, ay) < GORUCU_YASI)) return hata("yas_kapisi");
   if (t_ === "is" && (gon.h === alici.h || (gon.e !== 0 && gon.e === alici.e))) return hata("ayni_kume");
+  // Görücü: aynı hesap ya da ortak cihaz/IP izi (alt hesap) arasında evlilik yok; eş payıyla servet aklanmasın (vasiyet).
+  if (t_ === "gorucu" && (gon.h === alici.h || kumeIziOrtak(gon.kk, alici.kk))) return hata("ayni_kume");
   const acik = (k.tp?.tk ?? []).filter((t) => t.d === "acik");
   if (acik.filter((t) => t.g === gon.o).length >= TEKLIF_ACIK_EN_COK) return hata("teklif_siniri");
   if (acik.filter((t) => t.a === alici.o).length >= GELEN_ACIK_EN_COK) return hata("teklif_siniri");

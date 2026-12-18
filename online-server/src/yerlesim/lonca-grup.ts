@@ -25,7 +25,7 @@ import { toplulukAl, type ToplulukKaydi } from "./topluluk-kayit.ts";
 import type { Karakter, Kasaba, OlayTaslagi } from "./tipler.ts";
 
 /** [PARAMETRE] Üye sayısı aralığı, kasaba başı zaviye sayısı, kurucu yaşı, kuruluş bedeli (akçe, dünyadan çıkar). */
-export const ZAVIYE_EN_AZ = 5;
+export const ZAVIYE_EN_AZ = 3;
 export const ZAVIYE_EN_COK = 30;
 export const ZAVIYE_KASABA_EN_COK = 12;
 export const ZAVIYE_YAS = 16;

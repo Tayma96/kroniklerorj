@@ -202,9 +202,9 @@ test("müdavim: seri gerekmez, aynı gün bir kez, ara vermek rozeti sıfırlama
   assert.equal(sonra.sayi, 1);
 });
 
-test("zaviye: kuruluş bedeli, 5 kişiyle açılır, kasa akçeyi korur, kıdem ve yetki", () => {
+test("zaviye: kuruluş bedeli, en az üyeyle açılır, kasa akçeyi korur, kıdem ve yetki", () => {
   const k = testKasabasi("develi", 400);
-  const uyeler = Array.from({ length: ZAVIYE_EN_AZ }, (_, i) => oyuncuEkle(k, i + 1, k.ay - 20 * 12));
+  const uyeler = Array.from({ length: Math.max(ZAVIYE_EN_AZ, 5) }, (_, i) => oyuncuEkle(k, i + 1, k.ay - 20 * 12));
   uyeler.forEach((u, i) => {
     u.pa = 100;
     u.e = 90000 + i;
@@ -214,11 +214,14 @@ test("zaviye: kuruluş bedeli, 5 kişiyle açılır, kasa akçeyi korur, kıdem 
   assert.ok(zaviyeIslem(k, ku, { islem: "kur", ad: "Demirciler", sekil: "kalkan", renk: "al" }, ay).ok);
   assert.equal(ku.pa, 100 - ZAVIYE_KURULUS_BEDELI);
   assert.deepEqual(zaviyeIslem(k, ku, { islem: "yatir", tutar: 10 }, ay), { ok: false, hata: "zaviye_kuruluyor" });
-  for (const u of digerleri) {
+  for (const [i, u] of digerleri.entries()) {
+    // Az oyunculu dünya: kasa ZAVIYE_EN_AZ (3) üyede açılır; öncesinde kuruluyor.
+    if (i + 1 < ZAVIYE_EN_AZ) assert.deepEqual(zaviyeIslem(k, ku, { islem: "yatir", tutar: 1 }, ay), { ok: false, hata: "zaviye_kuruluyor" });
     assert.ok(zaviyeIslem(k, ku, { islem: "davet", hedef: u.o }, ay).ok);
     assert.deepEqual(zaviyeIslem(k, u, { islem: "davet", hedef: ku.o }, ay), { ok: false, hata: "zaviye_yok" });
     assert.ok(zaviyeIslem(k, u, { islem: "katil", zaviye: "z1" }, ay).ok);
   }
+  assert.equal(ZAVIYE_EN_AZ, 3, "az oyunculu dünya: zaviye 3 üyeyle açılır");
   const toplam = () => uyeler.reduce((a, u) => a + u.pa, 0) + k.tl!.zv[0]!.ks;
   const t0 = toplam();
   assert.ok(zaviyeIslem(k, digerleri[0]!, { islem: "yatir", tutar: 40 }, ay).ok);

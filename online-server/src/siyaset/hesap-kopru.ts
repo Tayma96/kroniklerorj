@@ -1,20 +1,21 @@
 // HesapDO → YerlesimDO (doğrulanmış siyasi kimlik) → BolgeDO. İstemcinin kimlik/yetki iddiası kabul edilmez.
-// Makam sahibi hesabın varlığı (yokluk kademesi) ana ekran isteklerinde seyrek yoklamayla BolgeDO'ya bildirilir.
+// Ana ekran isteklerinde seyrek yoklama: makam varlığı, ölüm devri ve makam haberleri (bkz. siyasetYoklama).
 
 import type { Depo } from "../depo.ts";
 import { profilGetir, yerlesimeIlet } from "../mantik.ts";
 import { hata, type Env, type Sonuc, type YerlesimIleti } from "../tipler.ts";
 import { bolgeVar } from "./bolge.ts";
 import { bolgeCagir } from "./ic.ts";
-import { KAYIT } from "./sabitler.ts";
-import type { SiyasiKimlik } from "./tipler.ts";
+import type { SiyasetBildirimi, SiyasiKimlik } from "./tipler.ts";
 
-const MAKAM = "siyaset:makam";
-
-interface MakamIzi {
-  bolge: string;
-  an: number;
-}
+/** Eski sürümün makam izi (artık yazılmaz; görülünce silinir). */
+const ESKI_MAKAM = "siyaset:makam";
+const YOKLAMA = "siyaset:yoklama";
+const HABER = "siyaset:haber";
+/** [PARAMETRE] Ana ekran isteklerinde bölge yoklamasının en sık aralığı (makam varlığı, ölüm devri, makam haberi). */
+export const SIYASET_YOKLAMA_MS = 60 * 60 * 1000;
+/** [PARAMETRE] Saklanan okunmamış makam haberi. */
+export const SIYASET_HABER_EN_COK = 10;
 
 async function kimlikAl(depo: Depo, hesapId: string, cagir: (i: YerlesimIleti) => Promise<Sonuc<unknown>>): Promise<Sonuc<SiyasiKimlik>> {
   const profil = await profilGetir(depo);
@@ -22,15 +23,6 @@ async function kimlikAl(depo: Depo, hesapId: string, cagir: (i: YerlesimIleti) =
   const r = await yerlesimeIlet(depo, { islem: "siyasetKimlik", hesapId }, cagir);
   if (!r.ok) return r;
   return { ok: true, deger: { ...(r.deger as Omit<SiyasiKimlik, "bolge">), bolge: profil.deger.beylik } };
-}
-
-async function izYaz(depo: Depo, sonuc: Sonuc<unknown>, simdi: number): Promise<void> {
-  if (!sonuc.ok) return;
-  const v = sonuc.deger as { gorunum?: { benim?: { makamlar: string[]; vekillikler: string[] }; bolge?: { id: string } }; benim?: { makamlar: string[]; vekillikler: string[] }; bolge?: { id: string } };
-  const g = v.gorunum ?? v;
-  if (!g.benim || !g.bolge) return;
-  if (g.benim.makamlar.length + g.benim.vekillikler.length > 0) await depo.koy({ [MAKAM]: { bolge: g.bolge.id, an: simdi } satisfies MakamIzi });
-  else if (await depo.al(MAKAM)) await depo.sil([MAKAM]);
 }
 
 export async function siyasetOku(
@@ -48,7 +40,8 @@ export async function siyasetOku(
   if (!bolgeVar(bolge)) return hata("bolge_gecersiz");
   const sayfa = sayfaHam != null && /^[0-9]{1,6}$/.test(sayfaHam) ? Number(sayfaHam) : null;
   const r = await bolgeCagir(env, { islem: "gorunum", bolge, hesapId, kimlik: k.deger, kayitSayfa: sayfa });
-  if (bolge === k.deger.bolge) await izYaz(depo, r, simdi);
+  // Kendi bölgesinin Divan'ını açan oyuncu makam haberlerini görmüş sayılır; görünüm varlığı da tazeler.
+  if (r.ok && bolge === k.deger.bolge) await depo.koy({ [YOKLAMA]: simdi, [HABER]: [] });
   return r;
 }
 
@@ -56,20 +49,46 @@ export async function siyasetYaz(depo: Depo, env: Env, hesapId: string, govde: u
   if (typeof govde !== "object" || govde === null || Array.isArray(govde)) return hata("gecersiz_istek");
   const k = await kimlikAl(depo, hesapId, cagir);
   if (!k.ok) return k;
-  const r = await bolgeCagir(env, { islem: "yaz", bolge: k.deger.bolge, hesapId, kimlik: k.deger, govde });
-  await izYaz(depo, r, simdi);
-  return r;
+  return bolgeCagir(env, { islem: "yaz", bolge: k.deger.bolge, hesapId, kimlik: k.deger, govde });
 }
 
-/** Makam sahibi hesap: en çok KAYIT.yoklamaMs'de bir "buradayım" (yokluk kademesi; vekil/devir buna bağlı). */
-export async function siyasetYoklama(depo: Depo, env: Env, hesapId: string, simdi: number): Promise<void> {
+/**
+ * Bölge yoklaması (ana ekran isteğinde en çok SIYASET_YOKLAMA_MS'de bir; `zorla` ile devirden hemen sonra): doğrulanmış
+ * kimlikle BolgeDO'ya gider. Makam sahibinin varlığı tazelenir, ölen ya da vâris geçmiş tutucunun koltuğu düşer
+ * (seçim açılır), bekleyen makam haberleri HesapDO'ya alınır ve ana ekranda gösterilir. En iyi çabadır.
+ */
+export async function siyasetYoklama(
+  depo: Depo,
+  env: Env,
+  hesapId: string,
+  simdi: number,
+  cagir: (i: YerlesimIleti) => Promise<Sonuc<unknown>>,
+  zorla = false,
+): Promise<void> {
   if (!env.BOLGE) return;
-  const iz = await depo.al<MakamIzi>(MAKAM);
-  if (!iz || simdi - iz.an < KAYIT.yoklamaMs) return;
-  await depo.koy({ [MAKAM]: { bolge: iz.bolge, an: simdi } });
+  const an = await depo.al<number>(YOKLAMA);
+  if (!zorla && an !== undefined && simdi - an < SIYASET_YOKLAMA_MS) return;
+  await depo.koy({ [YOKLAMA]: simdi });
+  if (await depo.al(ESKI_MAKAM)) await depo.sil([ESKI_MAKAM]);
   try {
-    await bolgeCagir(env, { islem: "yoklama", bolge: iz.bolge, hesapId });
+    const k = await kimlikAl(depo, hesapId, cagir);
+    if (!k.ok || !bolgeVar(k.deger.bolge)) return;
+    const r = await bolgeCagir<{ bildirimler?: SiyasetBildirimi[] }>(env, { islem: "yoklama", bolge: k.deger.bolge, hesapId, kimlik: k.deger });
+    const yeni = r.ok && Array.isArray(r.deger.bildirimler) ? r.deger.bildirimler : [];
+    if (yeni.length === 0) return;
+    const eski = (await depo.al<SiyasetHaberi[]>(HABER)) ?? [];
+    const liste = [...eski, ...yeni.map((b) => ({ ...b, bolge: k.deger.bolge }))].slice(-SIYASET_HABER_EN_COK);
+    await depo.koy({ [HABER]: liste });
   } catch {
     // yoklama en iyi çabadır
   }
+}
+
+export interface SiyasetHaberi extends SiyasetBildirimi {
+  bolge: string;
+}
+
+/** Okunmamış makam haberleri (ana ekran yanıtına eklenir; Divan açılınca silinir). */
+export async function siyasetHaberleri(depo: Depo): Promise<SiyasetHaberi[]> {
+  return (await depo.al<SiyasetHaberi[]>(HABER)) ?? [];
 }

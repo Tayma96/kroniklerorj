@@ -270,7 +270,10 @@ export function darbeGorunumu(d: BolgeDurumu, kimlik?: SiyasiKimlik) {
   if (!p) return null;
   const katilimci = !!kimlik && (kimlik.kisi === p.baslatanKisi || p.destekler.some((x) => x.hesap === kimlik.hesap) || (p.savunma ?? []).some((x) => x.hesap === kimlik.hesap));
   const yayin = ["ilan", "catışma", "ateskes", "bastirildi", "pat", "basarili", "mogol"].includes(p.durum);
-  if (!katilimci && !yayin) return null;
+  // İleri gelen (şehir beyi / ahi başı koltuğunun oyuncu sahibi): gizli hazırlıkta desteği istenen kişidir; planın
+  // varlığını ve eşiği görür (hazırlık izleri `ileriGelen` görünürlüğündedir), ama kimin destek verdiğini görmez.
+  const ileriGelen = !!kimlik && p.durum === "hazirlik" && d.koltuklar.some((k) => (k.tur === "sehirBeyi" || k.tur === "ahiBasi") && !k.s.npc && k.s.hesap === kimlik.hesap && k.s.kisi === kimlik.kisi);
+  if (!katilimci && !yayin && !ileriGelen) return null;
   const esik = darbeEsigi(d).dokum;
   return {
     id: p.id, durum: p.durum, mod: p.mod ?? null,
@@ -285,6 +288,7 @@ export function darbeGorunumu(d: BolgeDurumu, kimlik?: SiyasiKimlik) {
       // Bu hesabın işlenmemiş ganimet adımı var mı (göç kapısı: kesintiden göçle kaçılmasın).
       benimGanimet: (d.ganimetGiden ?? []).some((is) => [...is.kaybedenler, ...is.kazananlar].some((x) => x.hesap === kimlik.hesap && !x.bitti)),
     } : {}),
+    ...(ileriGelen && !katilimci ? { davet: true, esik } : {}),
     ...(katilimci ? { esik, destekler: p.destekler.length, savunma: (p.savunma ?? []).length, garnizonSadakati: p.garnizonSadakati, yatirilan: p.yatirilan, izler: p.izler } : {}),
   };
 }

@@ -22,7 +22,9 @@ import {
   koltukBul,
   kumeKesisir,
   kumeAnahtarlari,
+  bildirimEkle,
   onaylayanKoltuklar,
+  onayKoltuklari,
   onaySay,
   oySay,
   secimAc,
@@ -47,11 +49,31 @@ import {
   ORTAK_DERT,
   OZERKLIK,
   PAZAR,
+  SECIM,
   VERGI,
   YETKILER,
   type Yetki,
 } from "./sabitler.ts";
 import type { AzilKaydi, BolgeDurumu, BolgeRaporu, Koltuk, SiyasiKimlik, SultanlikOzeti } from "./tipler.ts";
+
+/** Oy hakkı denetimi (null = verebilir): yer, yaş, göçle gelende yerleşim kıdemi. */
+export function oyEngeli(d: BolgeDurumu, k: Koltuk, kimlik: SiyasiKimlik): HataKodu | null {
+  if (kimlik.olu) return "olu";
+  if (!yerUygun(d, k, kimlik) || kimlik.yas < SECIM.oyYas) return "oy_hakki_yok";
+  if (kimlik.gg !== undefined && d.ay - kimlik.gg < SECIM.oyKidemAy) return "oy_kidem_yok";
+  return null;
+}
+
+/** Onay hakkı (null = verebilir): onaylayan koltuğun sahibi olmak ve adayla aynı kümeden olmamak. */
+function onayKoltuklarim(d: BolgeDurumu, k: Koltuk, kimlik: SiyasiKimlik): { koltuklar: Koltuk[]; engel: HataKodu | null } {
+  const s = k.secim;
+  const aday = s?.adaylar.find((a) => a.kisi === s.gosterilen);
+  const benim = onaylayanKoltuklar(d, k).filter((x) => !x.s.npc && x.s.hesap === kimlik.hesap && x.s.kisi === kimlik.kisi);
+  if (benim.length === 0) return { koltuklar: [], engel: "oy_hakki_yok" };
+  const sayilan = aday ? onayKoltuklari(d, k, aday) : benim;
+  const koltuklar = benim.filter((x) => sayilan.includes(x));
+  return { koltuklar, engel: koltuklar.length === 0 ? "kume_cakisma" : null };
+}
 
 export type Gosterge = "arz" | "moral" | "guvenlik";
 const GOSTERGELER: readonly Gosterge[] = ["arz", "moral", "guvenlik"];
@@ -338,6 +360,7 @@ function itirazlariCoz(d: BolgeDurumu, ay: number): void {
     // Eski tutucu, dönemi bitmediyse ve küme kuralı izin veriyorsa koltuğuna döner.
     const cakisir = d.koltuklar.some((x) => x.id !== k.id && MAKAMLAR[x.tur].kume && MAKAMLAR[k.tur].kume && !x.s.npc && kumeKesisir(x.s.kume, a.eski.kume));
     if (a.eskiDonem[1] > ay && !cakisir) {
+      if (!a.eski.npc && a.eski.hesap) bildirimEkle(d, a.eski.hesap, { ay, tur: "iade", koltuk: k.id });
       k.s = a.eski;
       k.ds = a.eskiDonem[0];
       k.dn = a.eskiDonem[1];
@@ -539,21 +562,34 @@ export function bolgeEylem(d: BolgeDurumu, kimlik: SiyasiKimlik, g: Govde, simdi
       const k = koltukBul(d, g.makam);
       const s = k?.secim;
       if (!k || !s || s.asama !== "oy") return hata("secim_kapali");
-      if (!yerUygun(d, k, kimlik) || kimlik.yas < 16) return hata("oy_hakki_yok");
+      const engel = oyEngeli(d, k, kimlik);
+      if (engel) return hata(engel);
       if (!s.adaylar.some((a) => a.kisi === g.aday)) return hata("aday_uygun_degil");
-      // Kişi (hesap) başına tek oy; son ana kadar değiştirilebilir.
+      // Hesap + küme başına tek oy (aynı hesap, hane ya da ortak cihaz/IP izi): aynı kümeden önceki oy düşer, yenisi
+      // geçer. Son ana kadar değiştirilebilir. NPC ileri gelenlerin ağırlığı oySay'da ayrıca eklenir.
+      const kume = kumeAnahtarlari(kimlik);
+      const oyKume = (s.oyKume ??= {});
+      let dusen = 0;
+      for (const h of Object.keys(s.oylar)) {
+        if (h !== kimlik.hesap && kumeKesisir(oyKume[h] ?? [`h:${h}`], kume)) {
+          delete s.oylar[h];
+          dusen++;
+        }
+      }
       s.oylar[kimlik.hesap] = g.aday as string;
+      oyKume[kimlik.hesap] = kume;
       if (!s.oyHesap.includes(kimlik.hesap)) s.oyHesap.push(kimlik.hesap);
-      return basarili({ islem: "oy", makam: k.id, dokum: oySay(k) });
+      return basarili({ islem: "oy", makam: k.id, dokum: { ...oySay(k), kumeDusen: dusen } });
     }
     case "onay": {
       const k = koltukBul(d, g.makam);
       const s = k?.secim;
       if (!k || !s || s.asama !== "onay") return hata("secim_kapali");
       if (typeof g.evet !== "boolean") return hata("gecersiz_istek");
-      // Onay büyük karardır: yalnız ileri gelen koltuğun sahibi (vekil değil) oy verir; her koltuk bir oy.
-      const koltuklar = onaylayanKoltuklar(d, k).filter((x) => !x.s.npc && x.s.hesap === kimlik.hesap && x.s.kisi === kimlik.kisi);
-      if (koltuklar.length === 0) return hata("oy_hakki_yok");
+      // Onay büyük karardır: yalnız ileri gelen koltuğun sahibi (vekil değil) oy verir; her koltuk bir oy. Adayla aynı
+      // kümedeki koltuk oy veremez ve aynı kümeden ikinci koltuk sayılmaz (onayKoltuklari).
+      const { koltuklar, engel } = onayKoltuklarim(d, k, kimlik);
+      if (engel) return hata(engel);
       for (const x of koltuklar) s.oylar[x.id] = g.evet ? "evet" : "hayir";
       const aday = s.adaylar.find((a) => a.kisi === s.gosterilen);
       return basarili({ islem: "onay", makam: k.id, dokum: aday ? onaySay(d, k, aday) : null });
@@ -712,6 +748,15 @@ function tutucuOzeti(t: { ad: string; npc: boolean; kisi: string }) {
   return { ad: t.ad, npc: t.npc, ...(t.npc ? {} : { kisi: t.kisi }) };
 }
 
+function gosterenMi(d: BolgeDurumu, k: Koltuk, kimlik: SiyasiKimlik, simdi: number): boolean {
+  const g = MAKAMLAR[k.tur].gosteren;
+  if (!g || g === "sultan") return false;
+  const gk = turKoltugu(d, g);
+  if (!gk) return false;
+  const e = etkinKisi(d, gk, simdi);
+  return e.neden === "sahip" && e.t.hesap === kimlik.hesap && e.t.kisi === kimlik.kisi;
+}
+
 export function koltukGorunumu(d: BolgeDurumu, k: Koltuk, simdi: number, kimlik?: SiyasiKimlik) {
   const t = MAKAMLAR[k.tur];
   const e = etkinKisi(d, k, simdi);
@@ -744,9 +789,21 @@ export function koltukGorunumu(d: BolgeDurumu, k: Koltuk, simdi: number, kimlik?
           onay: aday && s.asama === "onay" ? onaySay(d, k, aday) : null,
           oy: s.asama === "oy" ? oySay(k) : null,
           benimOyum: kimlik ? (s.oylar[kimlik.hesap] ?? null) : null,
+          /** Bu kişinin oy/onay hakkı: "uygun" ya da engel kodu (aşama dışında null). */
+          oyHakki: kimlik && s.asama === "oy" ? (oyEngeli(d, k, kimlik) ?? "uygun") : null,
+          onayHakki: kimlik && s.asama === "onay" ? (onayKoltuklarim(d, k, kimlik).engel ?? "uygun") : null,
+          benimOnayim: kimlik && s.asama === "onay" ? (onayKoltuklarim(d, k, kimlik).koltuklar.map((x) => s.oylar[x.id]).find((x) => x !== undefined) ?? null) : null,
+          /** Bu kişinin göstermesini bekleyen aşama (yetki "goster"): gösteren koltuğun etkin sahibi mi. */
+          gosterebilir: !!kimlik && s.asama === "gosterme" && gosterenMi(d, k, kimlik, simdi),
         }
       : null,
     uygunluk: kimlik ? (adayUygunMu(d, k, kimlik) ?? "uygun") : null,
+    /** Gösterme ve itiraz kuralı; seçim kuralının açıklaması (istemci metni). */
+    gosteren: t.gosteren ?? null,
+    onaylayanlar: t.onaylayanlar ?? [],
+    sart: t.sart,
+    enAzYas: t.enAzYas,
+    donemAy: t.donemAy,
   };
 }
 

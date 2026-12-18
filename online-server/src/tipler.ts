@@ -384,6 +384,8 @@ export const HATA_DURUMU = {
   kume_cakisma: 409,
   ardisik_donem: 409,
   oy_hakki_yok: 403,
+  /** Göçle gelen sakin yerleşimde oy kıdemini doldurmadı (SECIM.oyKidemAy). */
+  oy_kidem_yok: 403,
   sinir_asildi: 409,
   vekil_gecersiz: 400,
   itiraz_yok: 404,

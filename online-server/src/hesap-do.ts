@@ -15,7 +15,7 @@ import { ikramOdeyici } from "./han/yerlesim-kopru.ts";
 import * as debdebe from "./debdebe/hesap.ts";
 import { yapilandirilmamisDogrulayici, type MakbuzDogrulayici } from "./debdebe/makbuz.ts";
 import { SEZON_KAYNAK_PUANI } from "./debdebe/sezon.ts";
-import { siyasetOku, siyasetYaz, siyasetYoklama } from "./siyaset/hesap-kopru.ts";
+import { siyasetHaberleri, siyasetOku, siyasetYaz, siyasetYoklama } from "./siyaset/hesap-kopru.ts";
 import { adiTazele, ARAMA_DAKIKA_SINIRI, benimNumaram, oyuncuAra, oyuncuSayfasi, type KunyeBaglami } from "./kunye/hesap.ts";
 import { kumeIziEsitle, kumeIziKaydet } from "./kume-izi.ts";
 import { anonKimlik, silinmisMi, silmeGovdesiCoz, silmeSurecineKat, VERI_DOKUM_ARALIK_MS, type SilmeIzi, type SilmeSonucu, type SilmeSureci } from "./hesap/silme.ts";
@@ -466,8 +466,12 @@ export class HesapDO {
         return oyuncuSayfasi(this.#kunye(ileti.hesapId, simdi), ileti.numara, ileti.dil);
       case "devir": {
         const r = await this.#yerlesime(ileti);
-        // Vâris geçti: numara aynı kalır, ad dizini yeni karakterin adıyla tazelenir (en iyi çaba).
-        if (r.ok) await adiTazele(this.#kunye(ileti.hesapId, simdi)).catch(() => undefined);
+        // Vâris geçti: numara aynı kalır, ad dizini yeni karakterin adıyla tazelenir (en iyi çaba). Ölünün makamı
+        // hemen düşer (zorlanmış yoklama; makam kişiye bağlıdır, vârise geçmez, seçim açılır).
+        if (r.ok) {
+          await adiTazele(this.#kunye(ileti.hesapId, simdi)).catch(() => undefined);
+          await siyasetYoklama(this.#depo, this.#env, ileti.hesapId, simdi, (i) => yerlesimCagir(this.#env, i), true);
+        }
         return r;
       }
       case "davetOlustur":
@@ -475,8 +479,12 @@ export class HesapDO {
       case "davetCoz":
         return dunyaCagir(this.#env, { islem: "davetCoz", kod: ileti.kod });
       case "yerlesim":
-        await siyasetYoklama(this.#depo, this.#env, ileti.hesapId, simdi);
-        return this.#yerlesime({ islem: "durum", hesapId: ileti.hesapId, dil: ileti.dil });
+        await siyasetYoklama(this.#depo, this.#env, ileti.hesapId, simdi, (i) => yerlesimCagir(this.#env, i));
+        const r = await this.#yerlesime({ islem: "durum", hesapId: ileti.hesapId, dil: ileti.dil });
+        if (!r.ok || typeof r.deger !== "object" || r.deger === null) return r;
+        // Okunmamış makam haberleri (seçildin, makamın düştü) ana ekranda gösterilir; Divan açılınca silinir.
+        const haber = await siyasetHaberleri(this.#depo);
+        return haber.length > 0 ? basarili({ ...(r.deger as Record<string, unknown>), siyasetHaber: haber }) : r;
       // Siyaset (Faz 7 + Ek B P1-P4): kimlik yerleşimden doğrulanır, iş BolgeDO'dadır.
       case "siyaset":
         return siyasetOku(this.#depo, this.#env, ileti.hesapId, ileti.bolge, ileti.kayitSayfa, simdi, (i) => yerlesimCagir(this.#env, i));

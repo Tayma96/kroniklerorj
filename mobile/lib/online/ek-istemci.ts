@@ -26,7 +26,7 @@ export const EK_HATALAR = [
   "vekil_gecersiz", "itiraz_yok", "itiraz_kapali", "ozerklik_var", "ozerklik_yok", "darbe_var", "darbe_yok", "darbe_esik_eksik",
   "darbe_soguma", "devlet_yok", "devlet_kapali", "soguma", "gerekce_gecersiz",
   "sahne_acik", "sahne_yok", "sahne_yasak", "soz_verilmedi", "masa_mesgul", "atisma_yok", "atisma_suruyor", "sira_degil",
-  "oylama_kapali", "oy_verildi", "oy_hakki_yok",
+  "oylama_kapali", "oy_verildi", "oy_hakki_yok", "oy_kidem_yok",
   "han_gecersiz", "han_yok", "han_siniri",
   "etkinlik_yok", "etkinlik_katildin",
   "olu", "evli", "akraba_evlilik", "gorus_yetersiz", "vasiyet_gecersiz", "varis_gecersiz", "devir_yok", "devir_degisti",

@@ -3,7 +3,9 @@
 // İnce sarmalayıcıdır; kurallar src/siyaset/sultanlik.ts'dedir.
 
 import { doDepo, type Depo } from "./depo.ts";
+import { BEYLIKLER } from "./dunya-veri.ts";
 import { iletiOku, jsonYanit } from "./ic.ts";
+import { bolgeCagir } from "./siyaset/ic.ts";
 import { AY_MS, DUNYA_BASLANGICI_MS } from "./saat.ts";
 import { SULTANLIK_GECIKME_MS } from "./siyaset/sabitler.ts";
 import { raporAl, sultanlikAyiSimdi, sultanlikGorunumu, sultanlikKur, sultanlikOzeti, sultanlikYetistir } from "./siyaset/sultanlik.ts";
@@ -16,10 +18,12 @@ export class SultanlikDO {
   readonly #depo: Depo;
   readonly #ctx: DurableObjectState;
   readonly #saat: () => number;
+  readonly #env: Env;
   #durum: SultanlikDurumu | undefined;
 
-  constructor(ctx: DurableObjectState, _env: Env, saat: () => number = () => Date.now()) {
+  constructor(ctx: DurableObjectState, env: Env, saat: () => number = () => Date.now()) {
     this.#ctx = ctx;
+    this.#env = env;
     this.#depo = doDepo(ctx.storage);
     this.#saat = saat;
   }
@@ -31,6 +35,26 @@ export class SultanlikDO {
 
   async alarm(): Promise<void> {
     await this.#isle({ islem: "ozet" }, this.#saat());
+    await this.#uyandir();
+  }
+
+  /**
+   * Bu ay raporu gelmeyen beylikleri uyandırır: hiç oyuncu girmemiş beyliğin BolgeDO'su hiç kurulmaz ve "rapor eksik"
+   * sayılırdı (Moğol gerilimi, ödenemeyen talep, seferde → bütün göstergeler çöker). Uyanan bölge kurulur ve kendi
+   * alarmıyla her ay NPC valiyle vergi/haraç/rapor gönderir. Yanıt beklenmez (en iyi çaba); bölge geri çağırmaz.
+   */
+  async #uyandir(): Promise<void> {
+    const d = this.#durum;
+    if (!d || !this.#env.BOLGE) return;
+    for (const b of BEYLIKLER) {
+      const r = d.raporlar[b.id];
+      if (r && r.ay >= d.ay) continue;
+      try {
+        await bolgeCagir(this.#env, { islem: "uyan", bolge: b.id });
+      } catch {
+        // sonraki ay yeniden denenir
+      }
+    }
   }
 
   async #isle(ileti: SultanlikIleti, simdi: number): Promise<Sonuc<unknown>> {

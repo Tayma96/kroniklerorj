@@ -39,6 +39,18 @@ export interface SiyasiKimlik {
   ikamet?: boolean;
   /** Hesap kümesi izi (B3; cihaz/IP tuzlu özetleri): küme anahtarlarına girer (eski yanıtta yok). */
   kk?: string[];
+  /** Son göç ayı (karakterle taşınır): oy kıdemi bu aydan sayılır (eski yanıtta yok = yerleşimin yerlisi). */
+  gg?: number;
+}
+
+/** Oyuncuya bırakılan makam haberi (yoklamayla HesapDO'ya teslim edilir; ana ekranda gösterilir). */
+export interface SiyasetBildirimi {
+  ay: number;
+  tur: "atandi" | "dustu" | "iade";
+  koltuk: string;
+  gecici?: boolean;
+  /** Düşme nedeni: olum, yokluk, azil, cekilme, darbeBastirildi, mogolMud. */
+  neden?: string;
 }
 
 /** Makamı tutan kişi; NPC ise kurumun tutucusudur (boş makam toplumu kilitlemez). */
@@ -76,6 +88,8 @@ export interface Secim {
   oylar: Record<string, string>;
   /** Oy veren hesaplar (kişi başı tek oy; vâris yeniden oy veremez). */
   oyHesap: string[];
+  /** Oy veren hesabın küme anahtarları (hesap/hane/cihaz-IP izi): aynı kümeden tek oy sayılır (eski kayıtta yok). */
+  oyKume?: Record<string, string[]>;
   deneme: number;
 }
 
@@ -336,6 +350,8 @@ export interface BolgeDurumu {
   /** Son işlem kayıtları (tamamı sayfalarda). */
   kayit: KayitSatiri[];
   kn: number;
+  /** Hesap → teslim edilmemiş makam haberleri (yoklama ya da Divan görünümü teslim eder; eski kayıtta yok). */
+  bildirim?: Record<string, SiyasetBildirimi[]>;
 }
 
 export interface BolgeRaporu {
@@ -378,7 +394,9 @@ export interface SultanlikDurumu {
 export type BolgeIleti =
   | { islem: "gorunum"; bolge: string; hesapId: string; kimlik?: SiyasiKimlik; kayitSayfa?: number | null; simdi?: number }
   | { islem: "yaz"; bolge: string; hesapId: string; kimlik: SiyasiKimlik; govde: unknown }
-  | { islem: "yoklama"; bolge: string; hesapId: string }
+  | { islem: "yoklama"; bolge: string; hesapId: string; kimlik?: SiyasiKimlik }
+  /** SultanlikDO → BolgeDO: rapor göndermeyen (hiç kurulmamış ya da geride kalmış) bölgeyi uyandırır; geri çağrı yapmaz. */
+  | { islem: "uyan"; bolge: string }
   /** Faz 6 kancası: oyuncu/mülk vergisi vali kasasına (anahtar ile tekrar güvenli; akçe çağıranda düşülmüş olmalı). */
   | { islem: "vergiYatir"; bolge: string; anahtar: string; tutar: number; yerlesim: string }
   /** Yalnız DO'lar arası iç iletiler; Worker'ın oyuncu API yönlendiricisinden sunulmaz. */
