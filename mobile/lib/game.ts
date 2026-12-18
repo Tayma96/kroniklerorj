@@ -6851,19 +6851,19 @@ export const IMZA_ODUL_OLCEK = 0.35;
 export interface ProfAction { stat: keyof Stats; reward: number; fame: number; rep: number; honor: number; riskHealth: number; skill: SkillKey; nam?: keyof Nam; namAmt?: number; }
 export const PROF_ACTIONS: Record<string, ProfAction> = {
   çiftçi:   { stat: "stamina",      reward: 52, fame: 1, rep: 3, honor: 0, riskHealth: 0, skill: "crafting" },
-  demirci:  { stat: "strength",     reward: 55, fame: 4, rep: 1, honor: 0, riskHealth: 4, skill: "crafting" },
+  demirci:  { stat: "strength",     reward: 55, fame: 4, rep: 2, honor: 0, riskHealth: 4, skill: "crafting" },
   tüccar:   { stat: "charisma",     reward: 55, fame: 2, rep: 2, honor: 0, riskHealth: 0, skill: "trade" },
-  balıkçı:  { stat: "stamina",      reward: 45, fame: 1, rep: 1, honor: 0, riskHealth: 5, skill: "trade" },
-  avcı:     { stat: "strength",     reward: 55, fame: 2, rep: 1, honor: 0, riskHealth: 5, skill: "combat" },
+  balıkçı:  { stat: "stamina",      reward: 45, fame: 1, rep: 2, honor: 0, riskHealth: 5, skill: "trade" },
+  avcı:     { stat: "strength",     reward: 50, fame: 2, rep: 2, honor: 0, riskHealth: 5, skill: "combat" },
   marangoz: { stat: "intelligence", reward: 48, fame: 2, rep: 2, honor: 0, riskHealth: 0, skill: "crafting" },
-  çoban:    { stat: "stamina",      reward: 50, fame: 1, rep: 1, honor: 0, riskHealth: 0, skill: "trade" },
+  çoban:    { stat: "stamina",      reward: 50, fame: 1, rep: 2, honor: 0, riskHealth: 0, skill: "trade" },
   fırıncı:  { stat: "intelligence", reward: 55, fame: 1, rep: 2, honor: 0, riskHealth: 0, skill: "crafting" },
-  asker:    { stat: "strength",     reward: 40, fame: 4, rep: 1, honor: 4, riskHealth: 7, skill: "combat", nam: "mert", namAmt: 3 },
+  asker:    { stat: "strength",     reward: 40, fame: 4, rep: 2, honor: 1, riskHealth: 7, skill: "combat", nam: "mert", namAmt: 1 },
   müzisyen: { stat: "charisma",     reward: 58, fame: 5, rep: 2, honor: 0, riskHealth: 0, skill: "social" },
-  şifacı:   { stat: "intelligence", reward: 45, fame: 3, rep: 5, honor: 4, riskHealth: 6, skill: "social", nam: "dindar", namAmt: 3 },
+  şifacı:   { stat: "intelligence", reward: 45, fame: 3, rep: 3, honor: 1, riskHealth: 6, skill: "social", nam: "dindar", namAmt: 1 },
   katip:    { stat: "intelligence", reward: 45, fame: 2, rep: 3, honor: 0, riskHealth: 0, skill: "social" },
-  kuyumcu:  { stat: "intelligence", reward: 55, fame: 4, rep: 1, honor: 0, riskHealth: 0, skill: "crafting" },
-  dokumacı: { stat: "intelligence", reward: 55, fame: 2, rep: 2, honor: 0, riskHealth: 0, skill: "crafting" },
+  kuyumcu:  { stat: "intelligence", reward: 55, fame: 4, rep: 2, honor: 0, riskHealth: 0, skill: "crafting" },
+  dokumacı: { stat: "intelligence", reward: 52, fame: 2, rep: 2, honor: 0, riskHealth: 0, skill: "crafting" },
   hancı:    { stat: "charisma",     reward: 55, fame: 2, rep: 2, honor: 0, riskHealth: 0, skill: "trade" },
 };
 // Meslek kartının "ne işe yarar" rozetleri: hepsi motorun gerçek verisinden (imza ödülü, sınav statları, yol etkisi, talep).
@@ -6912,7 +6912,7 @@ export function professionAction(prev: GameState): GameState {
     if (a.nam && a.namAmt) bumpNam(p, a.nam, a.namAmt);
     gainSkill(s, a.skill, 10); addStatXp(s, a.stat, 5);
     if (crit) {
-      reward = Math.round(reward * 1.8); unEkle(p, "fame", 3); if (kademeOf(p) < 3) p.career_xp += 1; // ustalık eseri zirveye dek hizmeti bir ay öne alır; usta yolu (90·126·180) yalnız tezgâhta geçen aylarla dolar
+      reward = Math.round(reward * 1.8); unEkle(p, "fame", 3); // kariyer tecrübesi yalnız tezgâhta geçen aylarla dolar (usta yolu 90·126·180 ≈ 28 yaşında pir)
       p.money += reward;
       { const cv = chance(s, 0.5); push(s, "çalışma", cv ? `Elinden çıkan iş dilden dile gezdi; ustalar bile "kim yaptı" diye sordu (+${reward} akçe).` : `Mesleğinde bir ustalık eseri ortaya koydun; nâmın diyara yayıldı (+${reward} akçe).`, "kişisel", true, { k: cv ? "prof.actCrit2" : "prof.actCrit", p: [reward] }); }
     } else {
@@ -10184,8 +10184,8 @@ export function sinavAsamaGirdisi(s: GameState, asama: SinavAsamaId, hedef = kad
   if (asama === "ustalik") return { stat: st, beceri: dom, zorluk: 7 + 3 * hedef, ekKalemler: ek([{ etiket: "ms.kalem.usta", deger: usta }, { etiket: "ms.kalem.eksik", deger: hedef === 1 && p.usta_kapisi?.eksik ? -2 : 0 }, ...hunerKalemleri(p, "sinav", st)]) };
   if (asama === "sohbet") { const ss = sinavSohbetGirdisi(p.profession); return { stat: ss.stat, beceri: ss.beceri, zorluk: 6 + 3 * hedef, ekKalemler: ek([{ etiket: "ms.kalem.lonca", deger: lonca }]) }; }
   const nm = p.nam || ({} as Nam);
-  return { zorluk: 3 * hedef, ekKalemler: ek([
-    { etiket: "ms.kalem.itibar", deger: Math.max(-3, Math.min(6, Math.round(p.reputation / 12))) },
+  return { zorluk: 2 * hedef + (hedef >= 3 ? 1 : 0), ekKalemler: ek([ // ahlak her kademede biraz daha aranır (2/4/7); itibar en çok +4 sayılır — mesleğin imza ödülü sınavı tek başına taşımasın
+    { etiket: "ms.kalem.itibar", deger: Math.max(-3, Math.min(4, Math.round(p.reputation / 12))) },
     { etiket: "ms.kalem.seref", deger: unKademesi("honor", p.honor) },
     { etiket: "ms.kalem.nam", deger: Math.max(-3, Math.min(3, Math.round(((nm.mert || 0) + (nm.dindar || 0) + (nm.comert || 0)) / 40 - (nm.zalim || 0) / 20))) },
     { etiket: "ms.kalem.usta", deger: usta }, { etiket: "ms.kalem.lonca", deger: lonca }]) };
