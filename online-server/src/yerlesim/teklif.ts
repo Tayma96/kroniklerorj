@@ -132,6 +132,8 @@ function ilerleme(kar: Karakter, m: MeslekId) {
 
 /** Çıraklık şartları (oluşturma ve kabulde aynı denetim). */
 function cirakDenetle(k: Kasaba, u: Karakter, c: Karakter, m: MeslekId, ay: number, kabul: boolean): Sonuc<null> {
+  // Pir sayacı (iki oyuncu çırağı kalfa) kendi alt hesabıyla doldurulamaz: aynı hesap, ocak ya da cihaz/IP izi aynı küme.
+  if (ayniKume(u, c)) return hata("ayni_kume");
   if ((ilerleme(u, m)?.kd ?? 0) < USTA_KADEME_EN_AZ) return hata("kademe_kapali");
   if (karakterYasi(c, ay) < TEKLIF_YASI) return hata("yas_kapisi");
   if ((ilerleme(c, m)?.kd ?? 0) > 0) return hata("hedef_uygun_degil");

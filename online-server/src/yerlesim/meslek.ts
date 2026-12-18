@@ -167,7 +167,8 @@ export function meslekSec(k: Karakter, id: unknown, ay: number): Sonuc<MeslekKay
   return basarili(kayit);
 }
 
-/** Eski yan meslek seçimi (v2'de etkisiz etiket; geriye uyum). */
+/** Yan meslek: tecrübe çarpanı yoktur (tecrübe faaliyetin mesleğine tam yazılır); sipariş teslimi ve ısmarlama (malMeslegindeMi),
+ * çıraklık kabulü (teklif.ts) için sayılır; o mesleğin malı kasaba stoğundan alınamaz. */
 export function yanSec(k: Karakter, id: unknown, ay: number): Sonuc<MeslekKaydi> {
   const m = meslekBul(id);
   if (!m) return hata("meslek_gecersiz");

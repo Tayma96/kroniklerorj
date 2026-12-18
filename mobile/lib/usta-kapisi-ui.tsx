@@ -8,7 +8,7 @@ import { pendingMonthScene, chooseMonthMektep } from "./month-scene";
 import { ustaAdayOzeti, meslekSarti, meslekSermaye, USTA_KAPISI_ERTELEME } from "./game";
 import { professionNameL, traitL } from "./locale-data";
 import { MkPanel, MkPanelHeader } from "./home-mockup-ui";
-import { yolEtkiMetni, meslekIkonu } from "./sayfa/meslek/ortak";
+import { yolEtkiMetni, meslekIkonu, MeslekRozetleri } from "./sayfa/meslek/ortak";
 import { GameIcon } from "./icons";
 import { MK } from "./mk-sus";
 import { playTap } from "./sound";
@@ -54,6 +54,7 @@ export function MkUstaKapisi() {
           {!!usta && <Text style={{ fontFamily: F.serif, fontSize: 13.5, lineHeight: 18, color: "#E9CBB6", textAlign: align, marginTop: 3 }}>{usta}</Text>}
           <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: a.tamam ? C.sage : C.emberSoft, textAlign: align, marginTop: 3 }}>{sart}</Text>
           <Text style={{ fontFamily: F.serifItalic, fontSize: 13, lineHeight: 17, color: MK.muted, textAlign: align, marginTop: 2 }}>{vaat}</Text>
+          <MeslekRozetleri id={a.aday.prof} t={t} lang={lang} rtl={rtl} tone={MK.gold} mt={5} />
         </PressableScale>;
       })}
       <PressableScale haptic="selection" accessibilityLabel={`${t("ms.kapi.henuz")}. ${applyParams(t("ms.kapi.henuz.d"), [Math.max(0, kalan)], lang)}`} onPress={() => sec(3)}

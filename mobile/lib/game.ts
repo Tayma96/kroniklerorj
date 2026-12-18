@@ -1509,7 +1509,7 @@ export interface Faction {
 }
 export const FACTIONS: Faction[] = [
   { id: "tuccar", name: "Tüccarlar Loncası", icon: "pazar", blurb: "İpek yolunun akçesi onların avucunda döner.", stat: "charisma", joinRep: 30, perk: "Pazarda alış fiyatları senin için biraz düşer.", task: { label: "Kervan hesabı tut", reward: 28, standing: 10, desc: "Loncanın defterlerini denkleştir." }, taskAlts: ["Kervana refakat et", "Pazar kavgasını yatıştır", "Gece ambar sayımına gir", "Kalp akçeyi ayıkla", "Uzak iskeleyle pazarlığa otur", "Bozuk tartıları mühürlet", "Yağmur basan ambarı kurtar"] },
-  { id: "demirci", name: "Demirciler Loncası", icon: "anvil", blurb: "Köz ve örs; her kılıcın ve sabanın atası.", stat: "strength", joinRep: 30, perk: "İşten kazancın artar (zanaat eli).", task: { label: "Ocakta körük çek", reward: 24, standing: 10, desc: "Usta için ağır bir sipariş bitir." }, taskAlts: ["Nal siparişini yetiştir", "Çırakları çalıştır", "Köprü zincirini döv", "Su dolabının milini döv", "Caminin şamdanlarını onar", "Zindan kapısına yeni kilit döv", "Körüğe yeni deri geçir"] },
+  { id: "demirci", name: "Demirciler Loncası", icon: "anvil", blurb: "Köz ve örs; her kılıcın ve sabanın atası.", stat: "strength", joinRep: 30, perk: "Demirci, marangoz ya da dokumacıysan işten kazancın +%12 (zanaat eli).", task: { label: "Ocakta körük çek", reward: 24, standing: 10, desc: "Usta için ağır bir sipariş bitir." }, taskAlts: ["Nal siparişini yetiştir", "Çırakları çalıştır", "Köprü zincirini döv", "Su dolabının milini döv", "Caminin şamdanlarını onar", "Zindan kapısına yeni kilit döv", "Körüğe yeni deri geçir"] },
   { id: "asker", name: "Asker Ocağı", icon: "karakter", blurb: "Sınır boylarının kalkanı; sancağın gölgesi.", stat: "strength", joinRep: 40, perk: "Suç ve tehlikede sağlık kaybın azalır.", task: { label: "Devriyeye çık", reward: 32, standing: 12, desc: "Gece nöbetinde yolları kolla." }, taskAlts: ["Sur nöbetine dur", "Yol kesen çeteyi dağıt", "Panayır asayişini tut", "Kaçakçı geçidini kapat", "Elçi kafilesine kalkan ol", "Yerinden oynayan sınır taşlarını dik", "Gece fenerleriyle sur devri yürü"] },
   { id: "sifaci", name: "Şifacılar Meclisi", icon: "healing", blurb: "Ot, dua ve sabır; canın sessiz bekçileri.", stat: "intelligence", joinRep: 30, perk: "Her ay az da olsa sağlık tazelenir.", task: { label: "Hastalara bak", reward: 18, standing: 10, desc: "Köyün dermansızlarına şifa dağıt." }, taskAlts: ["Dağdan ot getir", "Loğusa evine koş", "Salgın çadırında nöbet tut", "Kırık çıkık sar", "Kervansaray hamamını ilaçla", "Mahpuslara hekimlik et", "Gelen kervanı karantinada yokla"] },
   { id: "ahi", name: "Ahi Zaviyesi", icon: "orgutler", blurb: "Esnafın ortak ocağı: çiftçiden fırıncıya, ozandan balıkçıya herkesin peştamalı burada bağlanır.", stat: "charisma", joinRep: 30, perk: "Peştamal sınavında lonca kefili olur; zaviye ara sıra sofrasını açar.", task: { label: "Zaviyede aş dağıt", reward: 20, standing: 10, desc: "Yolcuya ve yoksula zaviye sofrasını kur." }, taskAlts: ["Yeni gelen çırağa yol göster", "Esnaf arasındaki kırgınlığı tatlıya bağla", "Zaviyenin odununu taşı", "Yaşlı bir ustanın tezgâhına yardım et"] }, // F4: meslek loncası olmayan beş meslek için esnafın genel loncası (siyasete karışmaz)
@@ -3873,7 +3873,7 @@ export const MESLEK_YOLU_ESIK = [90, 126, 180] as const;
 // mülk geliri (propAylikTahmin + ay kapanışı), satış (sellItem/pazarlık tabanı), zar kalemleri (hunerKalemleri, zanaat kalitesi,
 // divan hizmeti, cephe), görüş (gorus), aylık tik (meslekYoluAyTick), şenlik (applyDilemma), mülk onarımı (repairCost).
 export type YolEtki = "mulk_tarla" | "kitlik_yiyecek" | "silah_kalite" | "kervan_zar" | "divan_zar" | "aile_saglik" | "cephe_guc" | "mulk_han"
-  | "senlik_itibar" | "taki_fiyat" | "mahalle_gorus" | "yol_zar" | "onarim" | "kumas_fiyat";
+  | "senlik_itibar" | "taki_fiyat" | "mahalle_gorus" | "yol_zar" | "onarim" | "kumas_fiyat" | "suru";
 export interface MeslekYolu { id: string; etki: YolEtki; oran: number; }
 export const MESLEK_YOLLARI: Record<string, MeslekYolu> = {
   çiftçi: { id: "çiftçi", etki: "mulk_tarla", oran: 0.06 },       // tarla/bağ geliri +%6/güç
@@ -3882,8 +3882,8 @@ export const MESLEK_YOLLARI: Record<string, MeslekYolu> = {
   tüccar: { id: "tüccar", etki: "kervan_zar", oran: 1 },          // kervan zarına kalem
   avcı: { id: "avcı", etki: "yol_zar", oran: 1 },                 // yol olayı zarına kalem
   marangoz: { id: "marangoz", etki: "onarim", oran: 0.1 },        // mülk onarımı −%10/güç
-  çoban: { id: "çoban", etki: "yol_zar", oran: 1 },               // sürüyle yol bilen: yol olayı zarına kalem
-  fırıncı: { id: "fırıncı", etki: "mahalle_gorus", oran: 1.5 },   // mahalle (aynı yerleşim) görüşü +1.5/güç
+  çoban: { id: "çoban", etki: "suru", oran: 6 },                  // canlı servet: mevsimde bir güç başına 6 akçelik yün/kuzu; kıtlıkta sofraya peynir
+  fırıncı: { id: "fırıncı", etki: "mahalle_gorus", oran: 2 },     // mahalle (aynı yerleşim) görüşü +2/güç; kıtlıkta ayda +1 itibar
   asker: { id: "asker", etki: "cephe_guc", oran: 1 },             // cephe çarpışmasında saldırı gücü +1/güç
   müzisyen: { id: "müzisyen", etki: "senlik_itibar", oran: 1 },   // şenlik kararında +1 itibar/güç
   şifacı: { id: "şifacı", etki: "aile_saglik", oran: 0.08 },      // ayda +1 sağlık; eşin vefat ihtimali −%8/güç
@@ -3972,9 +3972,36 @@ export function meslekYoluMulkCarpani(p: Player, type: string): number {
 // Aylık yol etkisi: balıkçının sofrası (kıtlıkta üç katı), şifacının ocağı (sağlık).
 function meslekYoluAyTick(s: GameState) {
   const p = s.player; if (p.dead || inJail(p)) return;
+  const me = s.marketEvent && (s.marketEvent.until ?? 0) > s.turn ? s.marketEvent.key : null; const kit = me === "kuraklik" || me === "kithasat";
   const bal = meslekYoluEtkiVar(p, "kitlik_yiyecek");
-  if (bal) { const me = s.marketEvent && (s.marketEvent.until ?? 0) > s.turn ? s.marketEvent.key : null; const kit = me === "kuraklik" || me === "kithasat"; p.hunger = Math.min(100, p.hunger + Math.round(MESLEK_YOLLARI.balıkçı.oran * bal * (kit ? 3 : 1))); }
+  if (bal) { // ağdan sofraya; sofraya sığmayan balık heybeye girer (en çok 3) — kıtlıkta etkisi günlükte yazar
+    const ek = Math.round(MESLEK_YOLLARI.balıkçı.oran * bal * (kit ? 3 : 1)); const tasan = p.hunger + ek - 100;
+    p.hunger = Math.min(100, p.hunger + ek);
+    if (tasan >= 5 && (p.inventory.balik || 0) < 3) p.inventory.balik = (p.inventory.balik || 0) + 1;
+    if (kit) push(s, "çalışma", `Kıtlıkta ağların sofranı doyurdu (+${ek} tokluk).`, "kişisel", false, { k: "ms.balikci.kitlik", p: [ek] });
+  }
+  const sg = meslekYoluEtkiVar(p, "suru");
+  if (sg) { // çobanın canlı serveti: mevsimde bir yün/kuzu geliri; kıtlıkta ve koyun vebasında sürü sofraya peynir koyar
+    if (s.turn % 3 === 0) { const a = Math.round(MESLEK_YOLLARI.çoban.oran * sg * inflationFactor(s)); p.money += a; push(s, "çalışma", `Sürünün yünü ve kuzuları satıldı (+${a} akçe).`, "kişisel", false, { k: "ms.suru.gelir", p: [a] }); }
+    if ((kit || me === "koyunveba") && (p.inventory.peynir || 0) < 3) p.inventory.peynir = (p.inventory.peynir || 0) + 1;
+  }
+  if (meslekYoluEtkiVar(p, "mahalle_gorus") && (kit || me === "gocmenakini")) unEkle(p, "reputation", 1); // kıtlıkta ekmeği narhtan veren fırıncı
   if (meslekYoluEtkiVar(p, "aile_saglik") && p.health < 95) p.health = Math.min(100, p.health + 1);
+}
+// Piyasa talebi (her mesleğin dış kancası): mesleğin malını ya da hizmetini arayan piyasa olayı sürerken ücret +%15.
+// Olay başlarken mesleğe uyan oyuncuya bir satır düşer; etki iş önizlemesinin "bağlar ve hünerler" payında görünür.
+export const MESLEK_TALEP: Record<string, string[]> = {
+  çiftçi: ["kithasat", "kuraklik"], demirci: ["savas", "loncagrev"], tüccar: ["ipekkerv", "kervanb"], balıkçı: ["kuraklik", "tuzyolu"],
+  avcı: ["deritalep", "sogukdalg"], marangoz: ["ormanyang", "sogukdalg"], çoban: ["koyunveba", "tuzyolu"], fırıncı: ["gocmenakini", "kithasat"],
+  asker: ["savas"], müzisyen: ["panayir", "dugunmev"], şifacı: ["kervanb", "sogukdalg"], katip: ["loncagrev", "yolkapan"],
+  kuyumcu: ["dugunmev", "panayir"], dokumacı: ["dugunmev", "sogukdalg"], hancı: ["panayir", "ipekkerv"],
+};
+export const MESLEK_TALEP_PAYI = 0.15;
+export function meslekTalepVar(s: GameState, prof = s.player.profession): boolean { const ev = s.marketEvent; return !!ev && (ev.until ?? 0) > s.turn && !!ev.key && (MESLEK_TALEP[prof] || []).includes(ev.key); }
+export function meslekTalepPayi(s: GameState): number { return meslekTalepVar(s) ? MESLEK_TALEP_PAYI : 0; }
+function meslekTalepDuyur(s: GameState, key: string) {
+  const p = s.player; if (p.dead || !(MESLEK_TALEP[p.profession] || []).includes(key)) return;
+  push(s, "çalışma", `Piyasa senin zanaatını arıyor: talep sürdükçe ücretin yüzde 15 artar.`, "kişisel", true, { k: p.profession === "fırıncı" && (key === "kithasat" || key === "gocmenakini") ? "ms.talep.firinci" : "ms.talep" });
 }
 const SPOUSE_K = ["Ayşe","Fatma","Zeynep","Emine","Hatice","Elif","Nur","Reyhan"];
 const SPOUSE_E = ["Mehmet","Ahmet","Mustafa","Hasan","Hüseyin","İbrahim","Osman","Yusuf"];
@@ -5899,7 +5926,7 @@ function tickEconomy(s: GameState, announce: boolean) {
   if (!s.marketEvent && gameRandom(s) < 0.07) {
     const ev = MARKET_EVENTS[Math.floor(gameRandom(s) * MARKET_EVENTS.length)];
     s.marketEvent = { goods: ev.goods, mult: ev.mult, until: s.turn + ev.months, key: ev.key };
-    if (announce) push(s, "piyasa", ev.text, "makro", false, { k: "mev." + ev.key });
+    if (announce) { push(s, "piyasa", ev.text, "makro", false, { k: "mev." + ev.key }); meslekTalepDuyur(s, ev.key); }
     // Hasat olayı mülke uğrar: bağ bozumu bağ sahibine, bereketli kırkım tarla sahibine tek seferlik pay bırakır.
     if (announce && !s.player.dead) {
       const harvestProp: Record<string, string> = { bagbozumu: "bag", kirkimzamani: "tarla", bolluk: "tarla", kithasat: "degirmen" }; // kıtlıkta un pahalanır: öğütme ücreti değirmenciye döner
@@ -6669,7 +6696,9 @@ export const HIRSLI_SAGLIK = 3;
 // (seviye başına %2, tavan %36; beceri 11–20 pahalı olduğundan 60 yaşa dek yavaş büyür). Kıdem: usta yolu gücü başına %3
 // (aynı tezgâhta kalanın müşterisi). Lonca üyeliği: kendi meslek loncandaysan +%8 (müşteri ağı).
 export function beceriUcretPayi(p: Player): number { const dom = (PROF_SKILL[p.profession] || "crafting") as SkillKey; return Math.min(0.36, skillLevel(p.skill_xp?.[dom] || 0) * 0.02) + Math.max(0, meslekYoluGucu(p) - 1) * 0.03; }
-export function loncaUcretPayi(p: Player): number { return p.faction && p.faction !== "demirci" && p.faction === npcLonca(p.profession) ? 0.08 : 0; }
+// Demirciler Loncası'nın tek üyelik avantajı ücrettir; bu yüzden kendi zanaatlarında (demirci, marangoz, dokumacı) +%12,
+// öbür loncalar +%8 (yanında kendi üyelik avantajı). Başka meslekten Demirciler üyesine ücret payı yok — baskın seçenek kalkar.
+export function loncaUcretPayi(p: Player): number { return p.faction && p.faction === npcLonca(p.profession) ? (p.faction === "demirci" ? 0.12 : 0.08) : 0; }
 // Önizleme ve gerçek ücret aynı katsayıları kullanır; ekran zar atmaz, kayda dokunmaz.
 export interface WorkForecast {
   base: number; stat: number; statKey: keyof Stats; mult: number; titleMult: number; styleMult: number; inflation: number;
@@ -6684,13 +6713,12 @@ export function workForecast(s: GameState, style: WorkStyle = "normal"): WorkFor
   const pr = professionById(p.profession);
   const stat = effEtki(p, PROF_STAT[p.profession] || "stamina"); // K2: 10 üstü ücrete azalan getiriyle
   let mult = 1;
-  if (p.faction === "demirci") mult += 0.2;
   if (hasPerk(p, "becerikli")) mult += 0.05; // K3: ikincil (asıl etkisi iş olayı zarı)
   if (hasPerk(p, "usta_eli")) mult += 0.05;  // K3: ikincil (asıl etkisi imza zarı)
   { const rk = p.rakip; if (rk && rk.bitti && rk.prof === p.profession) mult += rk.bitti === "ustun" ? 0.1 : rk.bitti === "ortak" ? 0.08 : -0.05; } // çarşının bayrağı: müşteri bayraklı tezgâha gider
   if (p.cirak && p.cirak.prof === p.profession) mult += 0.05; // çırağın eli: tezgâhta bir çift el daha
   mult += esnafAhlaki(p); // ahilik: şerefli esnafa müşteri, adı kötüye çıkana ters bakış
-  mult += beceriUcretPayi(p) + loncaUcretPayi(p); // F4: mesleğin becerisi ve kendi loncanın müşteri ağı (eski tek tip yol payı yerine)
+  mult += beceriUcretPayi(p) + loncaUcretPayi(p) + meslekTalepPayi(s); // F4 + piyasa talebi: mesleğin becerisi ve kendi loncanın müşteri ağı (eski tek tip yol payı yerine)
   mult *= Math.max(0.96, 1 + (effEtki(p, "stamina") - 5) * 0.01); // K2: dayanıklı beden uzun mesaiye dayanır
   const localWar = regionalWarEffects(s, p.location_name);
   const neededCraft = ["demirci", "şifacı"].includes(p.profession) ? 1 + (localWar.foodDemand - 1) * 0.25 : 1;
@@ -6818,24 +6846,32 @@ function rollWorkEvent(s: GameState) {
 // ── Meslek imza eylemi (work() dışında, mesleğe özgü, bekleme süreli, stat-testli) ──
 // Her meslek kendini gösteren büyük bir iş yapar: hasat şenliği, şaheser sipariş, salgınla mücadele, sınır akını…
 export const PROF_ACTION_COOLDOWN = 3; // ay
+// İmza ölçeği: imza büyük bir iştir ama geçimin özü tezgâhtır — yıllık imza geliri yıllık çalışmanın ~%50–70'i (kariyer simi).
+export const IMZA_ODUL_OLCEK = 0.35;
 export interface ProfAction { stat: keyof Stats; reward: number; fame: number; rep: number; honor: number; riskHealth: number; skill: SkillKey; nam?: keyof Nam; namAmt?: number; }
 export const PROF_ACTIONS: Record<string, ProfAction> = {
-  çiftçi:   { stat: "stamina",      reward: 40, fame: 1, rep: 3, honor: 0, riskHealth: 0, skill: "crafting" },
-  demirci:  { stat: "strength",     reward: 60, fame: 4, rep: 1, honor: 0, riskHealth: 4, skill: "crafting" },
-  tüccar:   { stat: "charisma",     reward: 80, fame: 2, rep: 2, honor: 0, riskHealth: 0, skill: "trade" },
+  çiftçi:   { stat: "stamina",      reward: 52, fame: 1, rep: 3, honor: 0, riskHealth: 0, skill: "crafting" },
+  demirci:  { stat: "strength",     reward: 55, fame: 4, rep: 1, honor: 0, riskHealth: 4, skill: "crafting" },
+  tüccar:   { stat: "charisma",     reward: 55, fame: 2, rep: 2, honor: 0, riskHealth: 0, skill: "trade" },
   balıkçı:  { stat: "stamina",      reward: 45, fame: 1, rep: 1, honor: 0, riskHealth: 5, skill: "trade" },
-  avcı:     { stat: "strength",     reward: 50, fame: 2, rep: 1, honor: 0, riskHealth: 5, skill: "combat" },
-  marangoz: { stat: "intelligence", reward: 50, fame: 2, rep: 2, honor: 0, riskHealth: 0, skill: "crafting" },
-  çoban:    { stat: "stamina",      reward: 38, fame: 1, rep: 1, honor: 0, riskHealth: 0, skill: "trade" },
-  fırıncı:  { stat: "intelligence", reward: 36, fame: 1, rep: 2, honor: 0, riskHealth: 0, skill: "crafting" },
-  asker:    { stat: "strength",     reward: 55, fame: 4, rep: 1, honor: 4, riskHealth: 7, skill: "combat", nam: "mert", namAmt: 3 },
-  müzisyen: { stat: "charisma",     reward: 60, fame: 5, rep: 2, honor: 0, riskHealth: 0, skill: "social" },
-  şifacı:   { stat: "intelligence", reward: 50, fame: 3, rep: 5, honor: 4, riskHealth: 6, skill: "social", nam: "dindar", namAmt: 3 },
+  avcı:     { stat: "strength",     reward: 55, fame: 2, rep: 1, honor: 0, riskHealth: 5, skill: "combat" },
+  marangoz: { stat: "intelligence", reward: 48, fame: 2, rep: 2, honor: 0, riskHealth: 0, skill: "crafting" },
+  çoban:    { stat: "stamina",      reward: 50, fame: 1, rep: 1, honor: 0, riskHealth: 0, skill: "trade" },
+  fırıncı:  { stat: "intelligence", reward: 55, fame: 1, rep: 2, honor: 0, riskHealth: 0, skill: "crafting" },
+  asker:    { stat: "strength",     reward: 40, fame: 4, rep: 1, honor: 4, riskHealth: 7, skill: "combat", nam: "mert", namAmt: 3 },
+  müzisyen: { stat: "charisma",     reward: 58, fame: 5, rep: 2, honor: 0, riskHealth: 0, skill: "social" },
+  şifacı:   { stat: "intelligence", reward: 45, fame: 3, rep: 5, honor: 4, riskHealth: 6, skill: "social", nam: "dindar", namAmt: 3 },
   katip:    { stat: "intelligence", reward: 45, fame: 2, rep: 3, honor: 0, riskHealth: 0, skill: "social" },
-  kuyumcu:  { stat: "intelligence", reward: 75, fame: 4, rep: 1, honor: 0, riskHealth: 0, skill: "crafting" },
-  dokumacı: { stat: "intelligence", reward: 48, fame: 2, rep: 2, honor: 0, riskHealth: 0, skill: "crafting" },
-  hancı:    { stat: "charisma",     reward: 50, fame: 2, rep: 2, honor: 0, riskHealth: 0, skill: "trade" },
+  kuyumcu:  { stat: "intelligence", reward: 55, fame: 4, rep: 1, honor: 0, riskHealth: 0, skill: "crafting" },
+  dokumacı: { stat: "intelligence", reward: 55, fame: 2, rep: 2, honor: 0, riskHealth: 0, skill: "crafting" },
+  hancı:    { stat: "charisma",     reward: 55, fame: 2, rep: 2, honor: 0, riskHealth: 0, skill: "trade" },
 };
+// Meslek kartının "ne işe yarar" rozetleri: hepsi motorun gerçek verisinden (imza ödülü, sınav statları, yol etkisi, talep).
+export interface MeslekKimligi { imza: 0 | 1 | 2; sinav: [keyof Stats, keyof Stats]; yol: YolEtki | null; talep: string[]; }
+export function meslekKimligi(id: string): MeslekKimligi {
+  const r = PROF_ACTIONS[id]?.reward ?? 0;
+  return { imza: r >= 55 ? 0 : r >= 48 ? 1 : 2, sinav: [PROF_STAT[id] || "stamina", sinavSohbetGirdisi(id).stat], yol: MESLEK_YOLLARI[id]?.etki ?? null, talep: MESLEK_TALEP[id] || [] };
+}
 export function hasProfAction(p: Player): boolean { return p.profession in PROF_ACTIONS; }
 function profCooldownOf(p: Player): number { return Math.max(1, PROF_ACTION_COOLDOWN - (p.temperament === "hirsli" ? 1 : 0) - (meslekYoluKademesi(p) >= 3 ? 1 : 0)); } // hırslı mizaç ve pirlik işi hızlandırır
 export function profActionReady(p: Player, turn: number): boolean { const l = p.prof_action_turn; return l == null || turn - l >= profCooldownOf(p); }
@@ -6866,7 +6902,7 @@ export function professionAction(prev: GameState): GameState {
   const yolXp0 = p.career_xp; const yolKademe = meslekYoluKademesi(p);
   const ok = zar(s, imzaZarGirdi(p)).basari; // tek zar: meslek statı + meslek yolu kademesi
   if (ok) {
-    let reward = Math.round((a.reward + effEtki(p, a.stat) * 3 + Math.floor(gameRandom(s) * 12)) * titleMult * inflationFactor(s) * (yolKademe >= 3 ? 1.30 : yolKademe >= 2 ? 1.15 : 1));
+    let reward = Math.round((a.reward + effEtki(p, a.stat) * 3 + Math.floor(gameRandom(s) * 12)) * IMZA_ODUL_OLCEK * titleMult * inflationFactor(s) * (yolKademe >= 3 ? 1.30 : yolKademe >= 2 ? 1.15 : 1));
     // Ustalık eseri (büyük başarı): beceri/özellik ve kariyer kademesi yükseldikçe ihtimal artar (%5 → %30).
     // Her meslek için geçerli — efor ve ustalık ödüllendirilir: daha büyük kazanç, fazladan şöhret ve hızlı kariyer.
     const crit = gameRandom(s) < Math.min(0.30, 0.05 + effEtki(p, a.stat) * 0.02 + tier * 0.04);
@@ -6874,19 +6910,20 @@ export function professionAction(prev: GameState): GameState {
     if (a.rep) unEkle(p, "reputation", a.rep);
     if (a.honor) unEkle(p, "honor", a.honor);
     if (a.nam && a.namAmt) bumpNam(p, a.nam, a.namAmt);
-    gainSkill(s, a.skill, 10); addStatXp(s, a.stat, 5); p.career_xp += 1;
+    gainSkill(s, a.skill, 10); addStatXp(s, a.stat, 5);
     if (crit) {
-      reward = Math.round(reward * 1.8); unEkle(p, "fame", 3); p.career_xp += 1;
+      reward = Math.round(reward * 1.8); unEkle(p, "fame", 3); if (kademeOf(p) < 3) p.career_xp += 1; // ustalık eseri zirveye dek hizmeti bir ay öne alır; usta yolu (90·126·180) yalnız tezgâhta geçen aylarla dolar
       p.money += reward;
       { const cv = chance(s, 0.5); push(s, "çalışma", cv ? `Elinden çıkan iş dilden dile gezdi; ustalar bile "kim yaptı" diye sordu (+${reward} akçe).` : `Mesleğinde bir ustalık eseri ortaya koydun; nâmın diyara yayıldı (+${reward} akçe).`, "kişisel", true, { k: cv ? "prof.actCrit2" : "prof.actCrit", p: [reward] }); }
     } else {
       p.money += reward;
       push(s, "çalışma", `Mesleğinde göz dolduran bir iş başardın (+${reward} akçe).`, "kişisel", true, { k: "prof.act." + p.profession + ".win", p: [reward] });
     }
+    if (p.profession === "avcı") { p.inventory.deri = (p.inventory.deri || 0) + 1; push(s, "çalışma", "Avdan bir deri getirdin.", "kişisel", false, { k: "ms.avci.deri" }); } // av malı: satılır ya da zanaatkâra gider
     meslekYoluImzaEtkisi(s, yolKademe);
     meslekYoluEsikKontrol(s, yolXp0);
   } else {
-    const small = Math.round(a.reward * 0.25 * inflationFactor(s)); p.money += small;
+    const small = Math.round(a.reward * 0.25 * IMZA_ODUL_OLCEK * inflationFactor(s)); p.money += small;
     if (a.riskHealth) p.health = Math.max(1, p.health - a.riskHealth);
     p.reputation = Math.max(-100, p.reputation - 1);
     push(s, "çalışma", `Girişimin umduğun gibi gitmedi (+${small} akçe).`, "kişisel", false, { k: "prof.actLose", p: [small] });
@@ -6901,7 +6938,7 @@ function meslekYoluImzaEtkisi(s: GameState, kademe: number) {
   const p = s.player; const f = kademe >= 3 ? 2 : 1;
   if (p.profession === "çiftçi") { p.inventory.bugday = (p.inventory.bugday || 0) + f; p.hunger = Math.min(100, p.hunger + 6 * f); }
   else if (p.profession === "demirci") { gainSkill(s, "crafting", 4 * f); gainSkill(s, "combat", 2 * f); }
-  else if (p.profession === "tüccar") { p.money += Math.round(12 * f * inflationFactor(s)); gainSkill(s, "trade", 4 * f); }
+  else if (p.profession === "tüccar") { p.money += Math.round(5 * f * inflationFactor(s)); gainSkill(s, "trade", 4 * f); }
   else if (p.profession === "balıkçı") { p.hunger = Math.min(100, p.hunger + 8 * f); p.health = Math.min(100, p.health + 2 * f); }
   else if (p.profession === "avcı") { p.hunger = Math.min(100, p.hunger + 5 * f); gainSkill(s, "combat", 5 * f); }
   else if (p.profession === "marangoz") { const pr = [...p.properties].sort((a, b) => a.cond - b.cond)[0]; if (pr) pr.cond = Math.min(100, pr.cond + 8 * f); else gainSkill(s, "crafting", 5 * f); }
@@ -6911,7 +6948,7 @@ function meslekYoluImzaEtkisi(s: GameState, kademe: number) {
   else if (p.profession === "müzisyen") { gainSkill(s, "social", 6 * f); unEkle(p, "fame", f); }
   else if (p.profession === "şifacı") { p.health = Math.min(100, p.health + 6 * f); unEkle(p, "reputation", f); }
   else if (p.profession === "katip") { gainSkill(s, "trade", 5 * f); unEkle(p, "reputation", f); unEkle(p, "honor", f); }
-  else if (p.profession === "kuyumcu") { p.money += Math.round(18 * f * inflationFactor(s)); unEkle(p, "fame", f); }
+  else if (p.profession === "kuyumcu") { p.money += Math.round(6 * f * inflationFactor(s)); unEkle(p, "fame", f); }
   else if (p.profession === "dokumacı") { gainSkill(s, "crafting", 5 * f); unEkle(p, "reputation", f); }
   else if (p.profession === "hancı") { gainSkill(s, "trade", 4 * f); gainSkill(s, "social", 4 * f); unEkle(p, "reputation", f); }
   push(s, "çalışma", `Yılların birikimi işine ayrı bir kuvvet kattı.`, "kişisel", false, { k: "my.effect", p: [{ pr: p.profession }] });
@@ -10135,12 +10172,17 @@ export interface SinavDurumu { hedef: number; hazir: boolean; zirve: boolean; hi
 // Ustanın sözü: seni seven usta kefil olur (+3'e kadar), küs usta aleyhine konuşur (−2'ye kadar).
 export function ustaKalemi(s: GameState): number { const u = ustamKim(s); if (!u) return 0; return Math.max(-2, Math.min(3, Math.round(relWith(s, u.id) / 25))); }
 export function loncaKefili(s: GameState): number { const p = s.player; const L = npcLonca(p.profession); if (!L || p.faction !== L) return 0; return factionRankIndex(p.faction_standing?.[L] || 0) >= 1 ? 2 : 1; }
+// Sohbet aşaması mesleğin kendi statını ikinci kez saymaz: karizma mesleklerinde (tüccar, müzisyen, hancı) ustalar bilgiyi
+// (zekâ) tartar; sosyal beceri mesleğin kendi becerisiyse (müzisyen) sohbette ayrıca sayılmaz. Böylece üç aşama üç ayrı şeyi sınar.
+export function sinavSohbetGirdisi(prof: string): { stat: keyof Stats; beceri?: SkillKey } {
+  return { stat: PROF_STAT[prof] === "charisma" ? "intelligence" : "charisma", beceri: PROF_SKILL[prof] === "social" ? undefined : "social" };
+}
 export function sinavAsamaGirdisi(s: GameState, asama: SinavAsamaId, hedef = kademeOf(s.player) + 1): ZarGirdi {
   const p = s.player; const dom = (PROF_SKILL[p.profession] || "crafting") as SkillKey; const st = PROF_STAT[p.profession] || "stamina";
   const usta = ustaKalemi(s), lonca = loncaKefili(s);
   const ek = (xs: ZarKalemi[]) => xs.filter((k) => k.deger);
   if (asama === "ustalik") return { stat: st, beceri: dom, zorluk: 7 + 3 * hedef, ekKalemler: ek([{ etiket: "ms.kalem.usta", deger: usta }, { etiket: "ms.kalem.eksik", deger: hedef === 1 && p.usta_kapisi?.eksik ? -2 : 0 }, ...hunerKalemleri(p, "sinav", st)]) };
-  if (asama === "sohbet") return { stat: "charisma", beceri: "social", zorluk: 6 + 3 * hedef, ekKalemler: ek([{ etiket: "ms.kalem.lonca", deger: lonca }]) };
+  if (asama === "sohbet") { const ss = sinavSohbetGirdisi(p.profession); return { stat: ss.stat, beceri: ss.beceri, zorluk: 6 + 3 * hedef, ekKalemler: ek([{ etiket: "ms.kalem.lonca", deger: lonca }]) }; }
   const nm = p.nam || ({} as Nam);
   return { zorluk: 3 * hedef, ekKalemler: ek([
     { etiket: "ms.kalem.itibar", deger: Math.max(-3, Math.min(6, Math.round(p.reputation / 12))) },

@@ -20,7 +20,6 @@ const AZALAN_PENCERE_IS = 6;
 const TEMEL_CIKTI = 3;
 const MESLEK_TAKAT_DEGERI = [2, 3, 5, 8];
 const KITLIK_PRIM = 0.5;
-const YAN_CARPAN = 0.5;
 const LONCA_DOLU = 2;
 /** Sunucu meslekler.ts NPC_MESLEK_ESLEME. */
 const NPC_ESLEME: Record<string, MeslekId | null> = {
@@ -230,7 +229,7 @@ export function sahteMeslekKur(kasaba: SahteKasaba, baslangic?: MeslekId, profil
         kar.tk -= TEMEL_TAKAT;
         tz[g.is] = [...(tz[g.is] ?? []).filter((x) => ay - x < AZALAN_PENCERE_IS), ay];
         if (mal) envanterEkle(mal, adet);
-        const carpan = kayit.a === is.meslek ? 1 : kayit.y === is.meslek ? YAN_CARPAN : 0;
+        const carpan = 1; // sunucu: tecrübe faaliyetin mesleğine tam yazılır (yan sanatta yarı hız yok)
         if (carpan) ilerleme(is.meslek).hz += carpan;
         halDegistir("kondisyon", -IS_KONDISYON * TEMEL_TAKAT, "hal.neden.temelIs");
         return basarili({ is: g.is, mal, adet, usta, yamak: !!is.yamak, hizmet: carpan, firsat, takat: kar.tk });
@@ -286,7 +285,7 @@ export function sahteMeslekKur(kasaba: SahteKasaba, baslangic?: MeslekId, profil
           arac = { mal: t.arac.mal, kullanim, omur: ALET_OMRU, asindi };
         }
         envanterEkle(t.cikti[0], adet);
-        const carpan = kayit.a === t.meslek ? 1 : kayit.y === t.meslek ? YAN_CARPAN : 0;
+        const carpan = 1; // sunucu: tecrübe faaliyetin mesleğine tam yazılır (yan sanatta yarı hız yok)
         if (carpan) ilerleme(t.meslek).hz += t.hizmet * carpan;
         halDegistir("kondisyon", -IS_KONDISYON * t.takat, "hal.neden.tarif");
         return basarili({ tarif: t.id, cikti: { mal: t.cikti[0], adet }, girdi: t.girdi, arac, hizmet: t.hizmet * carpan, hal: halGorunumu(), tarifler: tarifler() });
@@ -341,7 +340,7 @@ export function sahteMeslekKur(kasaba: SahteKasaba, baslangic?: MeslekId, profil
         s.alan = { id: benId, ad: profilAdi() };
         s.teslimAy = ay;
         const m = MALLAR[s.mal].meslek;
-        const carpan = kayit.a === m ? 1 : kayit.y === m ? YAN_CARPAN : 0;
+        const carpan = 1; // sunucu: tecrübe faaliyetin mesleğine tam yazılır (yan sanatta yarı hız yok)
         if (carpan) ilerleme(m).hz += SIPARIS_HIZMET * carpan;
         const gonul = halDegistir("gonul", GONUL_SIPARIS, "hal.neden.siparis");
         const gorus: Record<string, number> = { [s.npc]: SIPARIS_ISTEYEN_GORUS };

@@ -10,7 +10,7 @@ import { playTap } from "../../sound";
 import { GameIcon } from "../../icons";
 import { Panel } from "../../ui";
 import { C, F } from "../../theme";
-import { Madalyon, Etiket, Rozet, EylemDugmesi, meslekIkonu, yon, hiza, yolEtkiMetni } from "./ortak";
+import { Madalyon, Etiket, Rozet, EylemDugmesi, meslekIkonu, yon, hiza, yolEtkiMetni, MeslekRozetleri } from "./ortak";
 
 export function MeslekListesi({ onGecti }: { onGecti: () => void }) {
   const { state, apply } = useGame();
@@ -60,6 +60,7 @@ export function MeslekListesi({ onGecti }: { onGecti: () => void }) {
               <GameIcon name="scroll-open" size={15} color={C.gold} />
               <Text style={[{ flex: 1, fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: C.parchment }, hiza(rtl)]}>{t("ms.yol.baslik")}: {yolEtkiMetni(t, lang, pr.id, cur ? meslekYoluGucu(p) : 1)}{cur ? `  ·  ${applyParams(t("ms.yol.guc"), [meslekYoluGucu(p)], lang)}` : ""}</Text>
             </View>
+            <MeslekRozetleri id={pr.id} t={t} lang={lang} rtl={rtl} mt={8} />
             {npcLonca(pr.id) ? <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, marginTop: 4 }}>
               <GameIcon name="banner" size={15} color={C.goldDim} />
               <Text style={[{ flex: 1, fontFamily: F.serif, fontSize: 14.5, lineHeight: 20, color: C.parchmentDim }, hiza(rtl)]}>{applyParams(t("ms.lonca.bagli"), [t("fac." + npcLonca(pr.id) + ".n")], lang)}{p.faction === npcLonca(pr.id) ? `  ·  ${t("org.youMember")}` : ""}</Text>

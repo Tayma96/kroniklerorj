@@ -349,6 +349,24 @@ test("çıraklık: usta ≥ kalfa; çırağa aylık tecrübe; çırak kalfa olun
   assert.deepEqual(u.cs, [`${c.o}:demirci`]);
 });
 
+test("çıraklık: aynı hesap kümesi (hesap, ocak, cihaz/IP izi) usta-çırak olamaz; pir sayacı alt hesapla dolmaz", () => {
+  const { k, a: u, b: c } = kur();
+  assert.ok(meslekSec(u, "demirci", k.ay).ok);
+  assert.ok(meslekSec(c, "demirci", k.ay).ok);
+  u.ms!.s.demirci!.kd = 1;
+  u.h = "cirak-kume-u"; c.h = "cirak-kume-c"; u.e = 811; c.e = 812;
+  const sart = { tur: "cirak", meslek: "demirci" };
+  assert.deepEqual(teklifOlustur(k, u, { ...c, h: u.h }, sart, k.ay), { ok: false, hata: "ayni_kume" }, "aynı hesap");
+  assert.deepEqual(teklifOlustur(k, u, { ...c, e: u.e }, sart, k.ay), { ok: false, hata: "ayni_kume" }, "aynı ocak");
+  assert.deepEqual(teklifOlustur(k, { ...u, kk: ["AAAAAAAAAAAAAAAA"] }, { ...c, kk: ["AAAAAAAAAAAAAAAA"] }, sart, k.ay), { ok: false, hata: "ayni_kume" }, "ortak cihaz/IP izi");
+  // Teklif açıldıktan sonra iz ortaklığı ortaya çıkarsa kabulde de reddedilir.
+  const t = teklifOlustur(k, u, c, sart, k.ay);
+  assert.ok(t.ok, JSON.stringify(t));
+  u.kk = ["BBBBBBBBBBBBBBBB"]; c.kk = ["BBBBBBBBBBBBBBBB"];
+  assert.deepEqual(teklifCevap(k, c, `t${t.deger.teklif.i}`, "kabul", {}, k.ay), { ok: false, hata: "ayni_kume" });
+  assert.equal(u.ms!.s.demirci!.cy ?? 0, 0, "pir sayacı artmaz");
+});
+
 test("ortaklık: tedarik zinciri şartı; gelir payı ortağa aktarılır, aylık tavanlı, toplam akçe değişmez", () => {
   const { k, a, b } = kur();
   assert.ok(tedarikZinciriMi("demirci", "oduncu"));

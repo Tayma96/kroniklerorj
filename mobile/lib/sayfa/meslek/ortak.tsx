@@ -10,7 +10,7 @@ import { GameButton } from "../../ui";
 import { DUR, EASE } from "../../motion";
 import { useSadeMod } from "../../use-sade-mod";
 import { C, F, L } from "../../theme";
-import { meslekYoluEtkiDegeri, meslekYoluYuzdeMi, type SaheserAlani } from "../../game";
+import { meslekYoluEtkiDegeri, meslekYoluYuzdeMi, meslekKimligi, type SaheserAlani } from "../../game";
 import { applyParams, yuzdeL } from "../../i18n";
 import type { Lang } from "../../locale-data";
 
@@ -101,4 +101,21 @@ export function Sekmeler({ secili, sekmeler, onSec, rtl }: { secili: SekmeId; se
 export function yolEtkiMetni(t: (k: string) => string, lang: Lang, id: string, guc: number): string {
   const v = meslekYoluEtkiDegeri(id, guc);
   return applyParams(t("ms.yol." + id), [meslekYoluYuzdeMi(id) ? yuzdeL(v, lang) : String(v)], lang);
+}
+
+// "Ne işe yarar" rozetleri: imza akçesi, sınavın iki statı, yol etkisi ve piyasa talebi (dış kanca). Satır sarar; 320 px'te taşmaz.
+export function MeslekRozetleri({ id, t, lang, rtl, tone = C.gold, mt = 6 }: { id: string; t: (k: string) => string; lang: Lang; rtl: boolean; tone?: string; mt?: number }) {
+  const k = meslekKimligi(id);
+  const rozetler: { icon: string; text: string }[] = [
+    { icon: "coins", text: t("ms.rozet.imza." + k.imza) },
+    { icon: "scroll-open", text: applyParams(t("ms.rozet.sinav"), [t("st." + k.sinav[0]), t("st." + k.sinav[1])], lang) },
+    ...(k.yol ? [{ icon: "compass", text: t("ms.rozet.yol." + k.yol) }] : []),
+    ...(k.talep.length ? [{ icon: "scales", text: t("ms.rozet.kanca." + id) }] : []),
+  ];
+  return <View accessible accessibilityLabel={`${t("ms.rozet.baslik")}: ${rozetler.map((r) => r.text).join(", ")}`} style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 6, marginTop: mt, maxWidth: "100%" }}>
+    {rozetler.map((r) => <View key={r.icon} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 5, maxWidth: "100%", paddingVertical: 3, paddingHorizontal: 9, borderRadius: 12, borderWidth: 1, borderColor: tone + "77", backgroundColor: tone + "1F" }}>
+      <GameIcon name={r.icon} size={13} color={tone} />
+      <Text numberOfLines={2} style={[{ flexShrink: 1, fontFamily: F.display, fontSize: 12, lineHeight: 16, letterSpacing: 0.3, color: tone }, hiza(rtl)]}>{r.text}</Text>
+    </View>)}
+  </View>;
 }
