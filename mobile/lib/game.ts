@@ -189,6 +189,8 @@ export interface Player {
   courtFavor?: number; // hükümdar nezdinde itibar (0-100); düşerse azil
   court_action_turn?: number; // son divan hizmeti turu (bekleme süresi)
   harvestAccum?: number; wageAccum?: number; // pasif gelir/ücret yıllık birikimi (kronik yılda bir özetlenir; aylık spam önlenir)
+  yr_gider?: number; gider_uyari?: boolean; // bu yılın hane ve konum gideri (yıl karnesi) · gider kazancı geçti açıklaması yapıldı mı
+  vakif_ustu?: boolean; // geçen ay sonu itibar vakıf tabanının üstünde miydi (taban düşüşü durdurur, yukarı ışınlamaz)
   grandchildren?: string[]; // adlar korunur; eski kayıtta yaş/ebeveyn bilinmiyorsa kişi uydurulmaz
   grandchild_ids?: string[]; // gerçek torun kimlikleri (aynı ad iki kişiyi birleştirmez)
   grandchild_bond?: Record<string, number>; // kimlik başına bağ
@@ -376,7 +378,9 @@ export function propsInLoc(s: GameState, loc: string): number { return s.player.
 // Aylık yaşam gideri (gerçek hayat filtresi): hane masrafı + mülk/yerleşim bakımı + servete göre
 // artan maiyet/ziyafet/sadaka/vergi yükü. Zengin oldukça gider de büyür → para hep önemli kalır.
 // Bu enflasyon DEĞİL; soylunun kendi yaşam masrafıdır (oyuncu-bazlı, dünya enflasyonundan ayrı).
-export function lifestyleUpkeep(s: GameState): number {
+export function lifestyleUpkeep(s: GameState): number { const g = yasamGideri(s); return Math.max(0, Math.round(g.hane + g.konum)); }
+// Yaşam giderinin iki kalemi: hane (geçim, aile, mülk ve yerleşim bakımı) ve konum (servet büyüdükçe artan maiyet, ziyafet, sadaka, vergi).
+export function yasamGideri(s: GameState): { hane: number; konum: number } {
   const p = s.player; const inf = inflationFactor(s);
   // Hane geçim gideri (yaş + enflasyonla artar). Yetişkinlikte ev kalabalıklaşır: 18'den sonra her yıl +0.15,
   // en çok +6/ay — düşük ücretliyi aç bırakmayacak kadar hafif (ekonomi.cjs: tier-0 ücret ~12+/ay).
@@ -400,8 +404,13 @@ export function lifestyleUpkeep(s: GameState): number {
   if (w > b1) annual += (Math.min(w, b2) - b1) * 0.03; // 5–20 bin arası vergi boşluğu kapandı (aşama 1)
   if (w > b2) annual += (Math.min(w, b3) - b2) * 0.06;
   if (w > b3) annual += (w - b3) * 0.10;
-  u += annual / 12;
-  return Math.max(0, Math.round(u));
+  return { hane: u, konum: annual / 12 };
+}
+// Aylık olağan kazanç: bu ayın mülk neti + normal tempoda bir aylık ücret (iş varsa).
+function aylikKazanc(s: GameState, mulkNet: number): number {
+  const p = s.player; let u = 0;
+  if (irgatMi(s)) u = irgatUcreti(s); else if (p.profession !== "işsiz" && !inJail(p)) { const f = workForecast(s); u = (f.min + f.max) / 2; }
+  return Math.max(0, Math.round(mulkNet + u));
 }
 // ── Tefeci (sarraf) borç sistemi — gerçek ekonomi: nakit sıkışınca ödünç al, ama faiz acımasız işler ──
 // Aylık ~%2.5 (yıllık ~%34, dönem-gerçekçi tefecilik). Tüccar loncası/Tefeci pâyesi şartları yumuşatır.
@@ -820,6 +829,13 @@ export function vakifMulkSayisi(p: Player): number { return (p.properties || [])
 // Bu kuşağın kendi vakfettikleri (vakif_gen yoksa eski kayıt: vakfeden sayılır; devirde atanın kuşağı yazılır).
 export function vakifKendiSayisi(p: Player): number { return (p.properties || []).filter((pr) => pr.vakif && (pr.vakif_gen == null || pr.vakif_gen === p.generation)).length; }
 export function vakifItibarTabani(p: Player): number { return Math.min(VAKIF_TABAN_TAVAN, VAKIF_TABAN_BIRIM * vakifKendiSayisi(p)); }
+// Taban yalnız kaybı durdurur: üstündeyken altına düşürmez; adı zaten tabanın altında olan tabana ayda en çok +2 yaklaşır.
+export const VAKIF_YAKLASMA = 2;
+function vakifTabanTick(p: Player) {
+  const taban = vakifItibarTabani(p); if (taban <= 0) { if (p.vakif_ustu !== undefined) delete p.vakif_ustu; return; }
+  if (p.reputation < taban) p.reputation = p.vakif_ustu ? taban : Math.min(taban, p.reputation + VAKIF_YAKLASMA);
+  p.vakif_ustu = p.reputation >= taban;
+}
 export function vakifMulkVarisItibari(p: Player): number { return Math.min(6, 2 * vakifMulkSayisi(p)); }
 export function vakfedilebilir(s: GameState, index: number): boolean { const p = s.player; const pr = p.properties[index]; return !!pr && !pr.vakif && !p.dead && p.age >= 18 && !inJail(p); }
 export function vakfet(prev: GameState, index: number): GameState {
@@ -827,7 +843,6 @@ export function vakfet(prev: GameState, index: number): GameState {
   if (!vakfedilebilir(s, index)) return s;
   const pr = p.properties[index]; pr.vakif = true; pr.vakif_gen = p.generation;
   unEkle(p, "reputation", 3); unEkle(p, "fame", 2); bumpNam(p, "comert", 3); bumpNam(p, "dindar", 1);
-  if (p.reputation < vakifItibarTabani(p)) p.reputation = vakifItibarTabani(p);
   push(s, "bagis", `${pr.loc}'daki ${(PROPERTY_TYPES[pr.type]?.name || "mülk").toLowerCase()} vakfedildi; vakfiye mühürlendi, gelirinin bir kısmı artık hayra akacak.`, "kişisel", true, { k: "isl.vakfedildi", p: [{ pt2: pr.type }, { pl: pr.loc }] });
   return s;
 }
@@ -2889,7 +2904,7 @@ export function yankiTick(s: GameState) {
 // Yeni seçim eski izlerle konuşur: aynı yöndeyse "seni bu yoldan tanırlar", tam tersiyse kasaba şaşırır.
 // yay: hikâye yayında sonuç değişir (tutarlı: itibar +3 · çelişki: ün +2 itibar −1); ikilemde yarı yarıya yalnız satır + küçük nudge.
 function tutarlilik(s: GameState, et: IzEt, haric: number, yay?: string) {
-  const h = (s.hafiza || []).filter((x) => x.n !== haric && !x.ata && !x.k.startsWith("kapi:"));
+  const h = (s.hafiza || []).filter((x) => x.n !== haric && !x.ata && !x.k.startsWith("kapi:") && !(yay && x.k.startsWith(`arc:${yay}:`))); // yay kendi önceki sahnesini kaynak göstermez
   const ayni = h.filter((x) => x.et === et), zit = h.filter((x) => x.et === IZ_ZIT[et]);
   const p = s.player;
   if (ayni.length >= 2) {
@@ -3460,7 +3475,7 @@ export interface GameState {
   hafiza_seq?: number;
   ogretici?: number; // öğretici görüldü bit alanı (1: ilk ay b1–b3, 2: 13 yaş b4–b6); vârise geçer, yoksa hiç görülmedi
   ipucu?: number; // bağlamsal ipucu şeritleri görüldü bit alanı (IPUCU_BIT); vârise geçer, yoksa hiç görülmedi
-  yil_karne?: { t: number; simdi: YilAnlik; once?: YilAnlik }; // yıl karnesi: bu yıl dönümünde ve bir öncekinde alınan anlık görüntü (fark için)
+  yil_karne?: { t: number; simdi: YilAnlik; once?: YilAnlik; gider?: number }; // yıl karnesi: bu yıl dönümünde ve bir öncekinde alınan anlık görüntü (fark için)
   ach_gor?: string[]; // bildirimi gösterilmiş başarımlar (aynı başarım iki kez bildirilmez); vârise geçer
   yeni_kart?: string[]; // 13 yaşında açılan menü kartlarına bir kerelik "yeni" rozeti (ziyaret edilince düşer)
 }
@@ -4288,6 +4303,9 @@ function cocukAdi(s: GameState): string {
   const bos = h.filter((n) => !yasak.has(n)); const bos2 = h.filter((n) => !p.children.includes(n));
   return rnd(s, bos.length ? bos : bos2.length ? bos2 : h);
 }
+// Evlat kilometre taşları: ilk adım · mektep · çıraklık · yetişkinlik (yaş). gecenBasamak: o yaşta çoktan geride kalmış basamak sayısı.
+const MS_AGES = [1, 7, 13, 18];
+const gecenBasamak = (yas: number) => MS_AGES.filter((a) => yas >= a).length;
 // Evlilikte doğum: iki doğum arası en az bir yıl; doğurganlık yaşla (35'ten sonra) ve evlat sayısıyla azalır; eşle bağ güçlüyse
 // biraz artar, ihmal edilmiş evlilikte yarıya iner. Böylece her hayat aynı kalabalıkta bitmez ve ocağa gösterilen ilgi soya yansır.
 export function dogumOlasiligi(s: GameState): number {
@@ -4325,13 +4343,8 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
   const whoAmIId = (): string => {
     const nm = p.nam || ({} as Nam);
     if (p.crowned) return "crowned";
-    if (p.fear >= 50 || (nm.zalim || 0) >= 50) return "fear";
-    if (p.honor >= 50 || (nm.mert || 0) >= 50) return "honor";
-    if ((nm.comert || 0) >= 50) return "comert";
-    if ((nm.dindar || 0) >= 50) return "dindar";
-    if (p.fame >= 50) return "fame";
-    if (p.reputation >= 40) return "rep";
-    return "plain";
+    const adlar: [string, number, number][] = [["honor", Math.max(p.honor, nm.mert || 0), 50], ["fear", Math.max(p.fear, nm.zalim || 0), 50], ["comert", nm.comert || 0, 50], ["dindar", nm.dindar || 0, 50], ["fame", p.fame, 50], ["rep", p.reputation, 40]];
+    return adlar.filter(([, v, e]) => v >= e).sort((a, b) => b[1] - a[1])[0]?.[0] || "plain"; // en yüksek olan ad kazanır; eşitlikte sıradaki ilk
   };
   const WHOAMI_TR: Record<string, string> = { crowned: "bir hükümdar", fear: "korkulan biri", honor: "şerefli biri", comert: "eli açık biri", dindar: "dindar biri", fame: "tanınan biri", rep: "saygın biri", plain: "sıradan biri" };
   if (p.age >= 40 && fate("40")) { const w = whoAmIId(); push(s, "kader", `Kırkına vardın. Aynaya baktığında ${WHOAMI_TR[w]} görüyorsun. Ömrün yarılandı; bundan sonrası bir miras meselesi.`, "kişisel", true, { k: "evj.fate40", p: [{ wai: w }] }); }
@@ -4410,7 +4423,6 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
   }
   // ── Evlat kilometre taşları: doğumu kayıtlı evlatlar büyürken birer kez anılır — soy sadece isim listesi değil, büyüyen hayatlar ──
   if (!p.dead && p.child_meta?.length) {
-    const MS_AGES = [1, 7, 13, 18]; // ilk adım · mektep · çıraklık · yetişkinlik
     for (const cm of p.child_meta) {
       if (!evlatYasiyor(s, cm.n)) continue;
       const next = cm.ms || 0;
@@ -4651,9 +4663,11 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
     if (p.mother_dead && p.mother) mem.push({ text: `Annen ${p.mother}'in mezar taşına bir avuç su döktün; dilin kendiliğinden bir Fatiha'ya döndü. Gidenler gider, dua kalır.`, k: "mem.motherGrave", p: [ebP(p.mother_id, p.mother)], fn: () => bumpNam(p, "dindar", 1) });
     if (p.father_dead && p.father) mem.push({ text: `Babandan kalan eski aleti eline aldın; sapındaki aşınma tam ${p.father}'in avucunun yeri. Bir zanaat, bir ad, bir de bu iz kaldı ondan.`, k: "mem.fatherGrave", p: [ebP(p.father_id, p.father)] });
     const son = new Set(s.history.filter((e) => e.day >= s.turn - 24 && e.k?.startsWith("mem.")).map((e) => e.k)); // iki yıl içinde aynı anı yinelenmez
-    const tazeMem = mem.filter((x) => !son.has(x.k));
+    const ilk = (k: string) => /^mem\.(first|love$|graying$)/.test(k); // "ilk kez" anıları ömürde bir kez
+    const tazeMem = mem.filter((x) => !son.has(x.k) && !(ilk(x.k) && (p.fates!.includes(x.k) || s.history.some((e) => e.k === x.k)))
+      && !(x.k === "mem.firstWage" && (p.career_xp || 0) > 3) && !(x.k === "mem.love" && (p.married || !!p.gonul)));
     if (tazeMem.length) { // hepsi yakın zamanda yaşandıysa bu ay anı gelmez (aynı anı iki yıl içinde yinelenmez)
-      const m = rnd(s, tazeMem); m.fn?.();
+      const m = rnd(s, tazeMem); m.fn?.(); if (ilk(m.k)) p.fates!.push(m.k);
       push(s, p.age < 13 ? "cocukluk" : "gunluk", m.text, "kişisel", false, { k: m.k, p: m.p });
     }
   }
@@ -4970,6 +4984,13 @@ function claimAchievements(s: GameState) {
   }
 }
 
+// Ölüm satırından sonra aynı ay yazılan kişisel satırlar (hastalık, kapıya gelen, başarım…) düşer; diyarın haberleri kalır.
+function olumSonrasiSus(s: GameState) {
+  const o = s.history.find((e) => e.type === "ölüm" && e.scope === "kişisel" && e.day === s.turn); if (!o || o.q == null) return;
+  const kalir = (e: GameEvent) => e.day !== o.day || e.scope === "makro" || (e.q ?? 0) <= o.q!;
+  s.history = s.history.filter(kalir); if (s.player.omur_anlari) s.player.omur_anlari = s.player.omur_anlari.filter(kalir);
+  s.micro = null;
+}
 export function advance(prev: GameState, n = 1): GameState {
   if (pendingMonthScene(prev)) return prev;
   // Bekleyen yakalanma sahnesinden (donanım-geri vb.) ay ilerleterek kaçılamaz:
@@ -4998,7 +5019,7 @@ export function advance(prev: GameState, n = 1): GameState {
       kethudaTiki(s); // K3 Kethüda: küskünlükler yılda bir yumuşar
       mektepYilSonu(s); // F3: yıl sonu sınavı / icazet
       if (pl.niyet_yil != null && pl.niyet_yil !== oyunYili(s.turn)) { delete pl.niyet; delete pl.niyet_yil; delete pl.niyet_degisti; } // geçen yılın niyeti kapanır; yeni yıl yeni seçim
-      s.yil_karne = { t: s.turn, simdi: yilAnlik(pl), ...(s.yil_karne?.simdi ? { once: s.yil_karne.simdi } : {}) }; // yıl karnesi farkı için
+      s.yil_karne = { t: s.turn, simdi: yilAnlik(pl), ...(s.yil_karne?.simdi ? { once: s.yil_karne.simdi } : {}), ...(pl.yr_gider ? { gider: Math.round(pl.yr_gider) } : {}) }; // yıl karnesi farkı için
       if (pl.yr_money === undefined) pl.yr_money = pl.money;
       else {
         const d = pl.money - pl.yr_money;
@@ -5006,7 +5027,9 @@ export function advance(prev: GameState, n = 1): GameState {
         const key = (d > 20 ? "evj.yearUp" : d < -20 ? "evj.yearDown" : "evj.yearFlat") + v2;
         push(s, "yıl_dönümü", `${pl.age} yaşına bastın. Bu yıl kesen ${d >= 0 ? "+" : "−"}${Math.abs(d)} akçe değişti.`, "kişisel", true, { k: key, p: [pl.age, Math.abs(d)] });
         pl.yr_money = pl.money;
+        if (pl.yr_gider) push(s, "ticaret", `Hane ve konum gideri: ${Math.round(pl.yr_gider)} akçe.`, "kişisel", false, { k: "evj.yearGider", p: [Math.round(pl.yr_gider)] });
       }
+      pl.yr_gider = 0;
     }
     // NPC anıları haftalık söner (travmalar kalıcı); anlamsız geçici girdiler budanır (perf + temizlik).
     if (s.npc_state) for (const id in s.npc_state) {
@@ -5143,7 +5166,7 @@ export function advance(prev: GameState, n = 1): GameState {
     inc = Math.round(inc * pmult);
     if (vakifFonHayir > 0) vakifFonaEkle(s, Math.round(vakifFonHayir * inflationFactor(s)));
     if (s.player.properties.some(isletmeMi)) { isletmeItibarTick(s); isletmeKararTetik(s); } // F5: namdan itibar akışı, mevsim kararı
-    { const taban = vakifItibarTabani(s.player); if (taban > 0 && s.player.reputation < taban) s.player.reputation = taban; } // F5: vakfın kalıcı itibar tabanı
+    vakifTabanTick(s.player); // F5: vakfın kalıcı itibar tabanı
     // Kurulan yerleşimler yavaşça gelişir ve vergi getirir
     if (s.settlements?.length) {
       for (const st of s.settlements) if (st.dev < 100) st.dev = Math.min(100, st.dev + 1);
@@ -5204,7 +5227,9 @@ export function advance(prev: GameState, n = 1): GameState {
     // Aylık geçim gideri (yaş + servetle hafifçe artar) — para birikimini dengeler
     if (s.player.age >= 13 && s.player.money > 0) {
       const upkeep = Math.min(s.player.money, lifestyleUpkeep(s));
-      s.player.money -= upkeep;
+      s.player.money -= upkeep; s.player.yr_gider = (s.player.yr_gider || 0) + upkeep; // yıl karnesinde tek kalem olarak söylenir
+      const kazanc = aylikKazanc(s, inc - wageCost); // servetin gideri aylık kazancı ilk kez geçtiğinde nedeni bir kez söylenir
+      if (!s.player.gider_uyari && upkeep > kazanc && yasamGideri(s).konum >= upkeep / 2) { s.player.gider_uyari = true; push(s, "ticaret", `Hane ve konum giderin bu ay ${upkeep} akçe tuttu, aylık kazancın ise ${kazanc} akçe. Servet büyüdükçe maiyet, ziyafet, sadaka ve vergi de büyür; kese kendiliğinden erir.`, "kişisel", false, { k: "evj.giderAsti", p: [upkeep, kazanc] }); }
     }
     // Sarraf emaneti: yılda bir küçük mudârabe getirisi (sarraf işletir, kârdan pay).
     if ((s.player.deposit || 0) > 0 && s.turn > 0 && s.turn % 12 === 0) {
@@ -5340,6 +5365,7 @@ export function advance(prev: GameState, n = 1): GameState {
       }
     }
   }
+  if (s.player.dead) olumSonrasiSus(s);
   // Kronik budaması dönüm noktalarını (landmark) korur: roman/tarih, çocukluk bölümlerini kaybetmesin.
   // Landmark'lar zaten seyrek (ömürde onlarca) — kayıt boyutu güvenliği bozulmaz; sıradan girdiler en yeni 250'ye kırpılır.
   if (s.history.length > 250) {
@@ -6792,7 +6818,7 @@ export function beceriUcretPayi(p: Player): number { const dom = (PROF_SKILL[p.p
 // öbür loncalar +%8 (yanında kendi üyelik avantajı). Başka meslekten Demirciler üyesine ücret payı yok — baskın seçenek kalkar.
 export function loncaUcretPayi(p: Player): number { return p.faction && p.faction === npcLonca(p.profession) ? (p.faction === "demirci" ? 0.12 : 0.08) : 0; }
 // Hafif iş: ağır hasta (sağlık <20), çok aç (tokluk <15) ya da 70 yaşına varmış usta ayakta kalacak işi yapar. Ücret 3/4 (çırağı
-// olan yaşlı ustada tam), iş sağlık götürmez, tempo seçimi sayılmaz; kazanç en az iki aylık sofra tutar. Zor durumdaki oyuncu dibe çekilmez.
+// olan yaşlı ustada tam), iş sağlık götürmez, tempo seçimi sayılmaz; kazanç en az iki aylık sofra tutar ama aynı kişinin normal ücretini geçmez. Zor durumdaki oyuncu dibe çekilmez.
 export type HafifIs = "ac" | "hasta" | "yasli" | "yasliCirak";
 export const HAFIF_SAGLIK = 20, HAFIF_TOKLUK = 15, HAFIF_YAS = 70, HAFIF_ORAN = 0.75, HAFIF_TABAN = 6;
 export function hafifIs(p: Player): HafifIs | null {
@@ -6806,7 +6832,8 @@ export interface WorkForecast {
   fail: number; hunger: number; health: number; min: number; max: number; lossMin: number; lossMax: number; hafif: HafifIs | null;
 }
 function workWage(f: Pick<WorkForecast, "base" | "stat" | "mult" | "titleMult" | "styleMult" | "inflation" | "hafif">, roll: number): number {
-  return Math.max(f.hafif ? HAFIF_TABAN : 0, Math.round((f.base + f.stat * 2 + roll) * f.mult * f.titleMult * f.styleMult * f.inflation));
+  const tam = (f.base + f.stat * 2 + roll) * f.mult * f.titleMult * f.inflation, u = Math.round(tam * f.styleMult);
+  return f.hafif ? Math.min(Math.max(1, Math.round(tam)), Math.max(HAFIF_TABAN, u)) : Math.max(0, u); // hafif iş aynı kişinin normal ücretini geçmez
 }
 export function workForecast(s: GameState, style: WorkStyle = "normal"): WorkForecast {
   const p = s.player;
@@ -6836,7 +6863,7 @@ export function workForecast(s: GameState, style: WorkStyle = "normal"): WorkFor
 }
 // Irgatlık (usta kapısında "henüz değil" yılı): düşük ücretli genel iş — meslek tecrübesi yok, bedeni pişirir.
 export function irgatMi(s: GameState): boolean { const p = s.player; return !p.dead && p.age >= 13 && p.profession === "işsiz" && (p.usta_kapisi?.sonra ?? -1) > s.turn; }
-export function irgatUcreti(s: GameState): number { const u = Math.round((2 + effEtki(s.player, "stamina")) * inflationFactor(s)); return hafifIs(s.player) ? Math.max(HAFIF_TABAN, Math.round(u * HAFIF_ORAN)) : Math.max(1, u); }
+export function irgatUcreti(s: GameState): number { const u = Math.round((2 + effEtki(s.player, "stamina")) * inflationFactor(s)); return hafifIs(s.player) ? Math.min(Math.max(1, u), Math.max(HAFIF_TABAN, Math.round(u * HAFIF_ORAN))) : Math.max(1, u); }
 
 // Düzen (Hissiyat 4): ay geçerken o ay çalışılmadıysa seçili tarzla çalışılır, açsa yenir. Elle çalışma/yemek her zaman
 // önceliklidir; düzen yalnız unutulanı tamamlar (ayda tek maaş kilidi work() içinde aynı). Kapatılınca eski elle akış.
@@ -7070,7 +7097,7 @@ function meslekYoluImzaEtkisi(s: GameState, kademe: number) {
   else if (p.profession === "kuyumcu") { p.money += Math.round(6 * f * inflationFactor(s)); unEkle(p, "fame", f); }
   else if (p.profession === "dokumacı") { gainSkill(s, "crafting", 5 * f); unEkle(p, "reputation", f); }
   else if (p.profession === "hancı") { gainSkill(s, "trade", 4 * f); gainSkill(s, "social", 4 * f); unEkle(p, "reputation", f); }
-  push(s, "çalışma", `Yılların birikimi işine ayrı bir kuvvet kattı.`, "kişisel", false, { k: "my.effect", p: [{ pr: p.profession }] });
+  if (!sonAnahtarlar(s, "my.effect", 11).size) push(s, "çalışma", `Yılların birikimi işine ayrı bir kuvvet kattı.`, "kişisel", false, { k: "my.effect", p: [{ pr: p.profession }] });
 }
 
 // Eşik törenleri: aşılmış ama kutlanmamış her eşik tek kez kutlanır (yol_toren). Zirve geç gelse, eşik başka bir yoldan
@@ -11043,7 +11070,7 @@ export function continueAsHeir(prev: GameState, willId = "esit", heirName?: stri
       stats, stat_points: startPoints,
       dead: false, location_name: hk ? hk.loc : p.location_name, home_name: hk ? hk.loc : p.home_name || p.location_name, married: !!inheritedSpouse, spouse_name: inheritedSpouse ? kisiIlkAd(inheritedSpouse, (s.dil || "tr") as Lang) : null,
       spouse_id: inheritedSpouse?.id, spouse_seed: inheritedSpouse ? locSeed(inheritedSpouse.id) : undefined, married_turn: inheritedSpouse && hk?.ey != null ? (hk.ey - worldYears(s)) * 12 : undefined,
-      children: ownNames, child_ids: ownChildren.length ? ownIds : undefined, child_meta: ownChildren.length ? ownChildren.map((k, i) => ({ n: ownNames[i], born: (k.dy - worldYears(s)) * 12 })) : undefined,
+      children: ownNames, child_ids: ownChildren.length ? ownIds : undefined, child_meta: ownChildren.length ? ownChildren.map((k, i) => ({ n: ownNames[i], born: (k.dy - worldYears(s)) * 12, ms: gecenBasamak(worldYears(s) - k.dy) })) : undefined, // geride kalan basamak yeniden kutlanmaz
       grandchild_ids: undefined, grandchild_bond: undefined, grandchild_time_turn: undefined, child_letters: undefined, family_news: undefined, kin_ids: heirFamilyData.kin.length ? heirFamilyData.kin : undefined,
       mother: anne?.ad, father: baba?.ad,
       mother_seed: anneSeed, father_seed: babaSeed,
@@ -15033,6 +15060,8 @@ export function migrate(s: GameState): GameState {
   if (sonOlaySirasi > 0 && (!Number.isFinite(s.hseq) || (s.hseq || 0) < sonOlaySirasi)) s.hseq = sonOlaySirasi;
   else if (s.hseq !== undefined && (!Number.isFinite(s.hseq) || s.hseq < 0)) delete s.hseq;
   if (!Array.isArray(p.children)) p.children = [];
+  // Evladın bir yıldan uzun süre önce geçtiği basamaklar sessizce dolar (eski vâris kaydı: büyük çocuk yeniden ilk adımını atmasın).
+  if (Array.isArray(p.child_meta)) for (const cm of p.child_meta) if (cm && Number.isFinite(cm.born)) { const ms = gecenBasamak((s.turn - cm.born) / 12 - 1); if (ms > (cm.ms || 0)) cm.ms = ms; }
   for (const key of ["grandchildren", "grandchild_ids", "kin_ids"]) if (p[key] !== undefined) p[key] = Array.isArray(p[key]) ? p[key].filter((v: unknown) => typeof v === "string") : undefined;
   if (p.parent_bonds !== undefined) p.parent_bonds = p.parent_bonds && typeof p.parent_bonds === "object" && !Array.isArray(p.parent_bonds) ? Object.fromEntries(Object.entries(p.parent_bonds).filter(([, v]) => Number.isFinite(v)).map(([id, v]) => [id, clampParentBond(v as number)])) : undefined;
   if (p.grandchild_bond !== undefined) p.grandchild_bond = p.grandchild_bond && typeof p.grandchild_bond === "object" && !Array.isArray(p.grandchild_bond) ? Object.fromEntries(Object.entries(p.grandchild_bond).filter(([, v]) => Number.isFinite(v)).map(([id, v]) => [id, Math.max(0, Math.min(100, v as number))])) : undefined;
@@ -15086,6 +15115,8 @@ export function migrate(s: GameState): GameState {
     if (Object.keys(temiz).length) p.stat_kullanim = temiz; else delete p.stat_kullanim;
   }
   if (p.karizma_xp !== undefined && !(p.karizma_xp && Number.isFinite(p.karizma_xp.t) && Number.isFinite(p.karizma_xp.n))) delete p.karizma_xp;
+  if (p.yr_gider !== undefined && !(Number.isFinite(p.yr_gider) && p.yr_gider >= 0)) delete p.yr_gider;
+  for (const key of ["gider_uyari", "vakif_ustu"]) if (p[key] !== undefined && typeof p[key] !== "boolean") delete p[key];
   const SAYI_VARSAYILAN: Record<string, number> = { money: 0, health: 60, hunger: 60, reputation: 0, honor: 0, fear: 0, fame: 0 };
   for (const [k, v] of Object.entries(SAYI_VARSAYILAN)) if (!Number.isFinite(p[k])) p[k] = v;
   if (p.crime_heat !== undefined) p.crime_heat = Number.isFinite(p.crime_heat) ? Math.max(0, Math.min(100, Math.round(p.crime_heat))) : undefined;
@@ -15204,7 +15235,7 @@ export function migrate(s: GameState): GameState {
   if (s.ogretici != null && !(Number.isInteger(s.ogretici) && s.ogretici >= 0 && s.ogretici <= 3)) delete s.ogretici; // öğretici bit alanı
   if (s.ipucu != null && !(Number.isInteger(s.ipucu) && s.ipucu >= 0 && s.ipucu <= 15)) delete s.ipucu; // ipucu şeridi bit alanı
   { const an = (x: unknown): x is YilAnlik => !!x && typeof x === "object" && ["m", "r", "f", "h", "st", "sk"].every((k) => Number.isFinite((x as Record<string, unknown>)[k]));
-    const yk = s.yil_karne; if (yk != null && !(typeof yk === "object" && Number.isFinite(yk.t) && an(yk.simdi) && (yk.once == null || an(yk.once)))) delete s.yil_karne; }
+    const yk = s.yil_karne; if (yk != null && !(typeof yk === "object" && Number.isFinite(yk.t) && an(yk.simdi) && (yk.once == null || an(yk.once)) && (yk.gider == null || Number.isFinite(yk.gider)))) delete s.yil_karne; }
   if (s.ach_gor != null) { if (Array.isArray(s.ach_gor)) s.ach_gor = s.ach_gor.filter((x) => typeof x === "string" && x.length <= 64).slice(0, 400); else delete s.ach_gor; }
   if (s.yeni_kart != null) { if (Array.isArray(s.yeni_kart)) s.yeni_kart = s.yeni_kart.filter((x) => typeof x === "string" && x.length <= 32).slice(0, 12); else delete s.yeni_kart; }
   if (s.asabiye != null && !Number.isFinite(s.asabiye)) s.asabiye = undefined; else if (s.asabiye != null) s.asabiye = Math.max(0, Math.min(100, s.asabiye));
