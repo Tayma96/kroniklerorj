@@ -376,7 +376,7 @@ test("P5 çatışma sonucu bağımsız devlet kurar; P6 yönetim kararları ve g
   assert.equal(taninmaIstekAl(hedef, "demirhan", istek.istekId, d.ay, kaynakAd), null);
   assert.equal(taninmaIstekAl(hedef, "demirhan", istek.istekId, d.ay, kaynakAd), null, "aynı istek tekrar güvenli");
   assert.equal(taninmaIstekAl(hedef, "demirhan", "demirhan:another:1", d.ay, kaynakAd), "devlet_talep_var", "bekleyen talep üstüne ikinci talep alınmaz");
-  assert.equal(devletYonet(hedef, aksehirBey, { tur: "taninmaYanit", kaynakBolge: "demirhan", istekId: istek.istekId, karar: "kabul" }), null);
+  assert.equal(devletYonet(hedef, aksehirBey, { tur: "taninmaYanit", kaynakBolge: "demirhan", istekId: istek.istekId, karar: "kabul" }, SIMDI), null);
   assert.equal(hedef.devlet.taninmaGelen?.demirhan?.yanitlandi, true);
   assert.equal(hedef.diplomasiGiden?.[0]?.tur, "taninmaYanit");
   assert.equal(taninmaYanitAl(d, "aksehir", istek.istekId, "kabul", hedef.ay, hedefAd), null);
@@ -386,7 +386,7 @@ test("P5 çatışma sonucu bağımsız devlet kurar; P6 yönetim kararları ve g
   assert.equal(taninmaYanitAl(d, "aksehir", istek.istekId, "ret", hedef.ay, hedefAd), "hedef_uygun_degil", "aynı istek kimliğiyle çelişkili karar reddedilir");
   const yeniTaninma = `demirhan:999999:${hedef.ay}`;
   assert.equal(taninmaIstekAl(hedef, "demirhan", yeniTaninma, hedef.ay, kaynakAd), null);
-  assert.equal(devletYonet(hedef, aksehirBey, { tur: "taninmaYanit", kaynakBolge: "demirhan", istekId: yeniTaninma, karar: "ret" }), null);
+  assert.equal(devletYonet(hedef, aksehirBey, { tur: "taninmaYanit", kaynakBolge: "demirhan", istekId: yeniTaninma, karar: "ret" }, SIMDI), null);
   assert.equal(taninmaIstekAl(hedef, "demirhan", istek.istekId, d.ay, kaynakAd), null, "gecikmiş eski istek yeni yanıtlanmış kaydı ezemez");
   assert.equal(hedef.devlet.taninmaGelen?.demirhan?.istekId, yeniTaninma);
   assert.equal(taninmaYanitAl(d, "aksehir", "sahte-istek", "ret", hedef.ay, hedefAd), "hedef_uygun_degil");
@@ -427,13 +427,13 @@ test("P6 ittifak: iki taraflı istek, kabul teyidi, ret ve süre aşımı idempo
   const kaynak = devletKur("demirhan", kaynakBey);
   const hedef = devletKur("aksehir", hedefBey);
 
-  assert.equal(devletYonet(kaynak, kaynakBey, { tur: "ittifak", hedefBolge: "aksehir" }), null);
+  assert.equal(devletYonet(kaynak, kaynakBey, { tur: "ittifak", hedefBolge: "aksehir" }, SIMDI), null);
   const istek = kaynak.diplomasiGiden?.find((x) => x.tur === "ittifakIstek");
   assert.ok(istek && istek.tur === "ittifakIstek");
   assert.equal(ittifakIstekAl(hedef, "demirhan", istek.istekId, 0, ad("demirhan")), null);
   assert.equal(ittifakIstekAl(hedef, "demirhan", istek.istekId, 0, ad("demirhan")), null, "aynı istek tekrar güvenli");
   assert.equal(ittifakIstekAl(hedef, "demirhan", "sahte-istek", 0, "sahte ad"), "deger_sinir_disi");
-  assert.equal(devletYonet(hedef, hedefBey, { tur: "ittifakYanit", kaynakBolge: "demirhan", istekId: istek.istekId, karar: "kabul" }), null);
+  assert.equal(devletYonet(hedef, hedefBey, { tur: "ittifakYanit", kaynakBolge: "demirhan", istekId: istek.istekId, karar: "kabul" }, SIMDI), null);
   assert.equal(hedef.devlet?.ittifakGelen?.demirhan?.yanitlandi, true);
   assert.equal(hedef.devlet?.ittifaklar?.demirhan?.durum, "kabulBekliyor");
   const ikinciIstek = "demirhan:ikinci:0:ittifak";
@@ -446,7 +446,7 @@ test("P6 ittifak: iki taraflı istek, kabul teyidi, ret ve süre aşımı idempo
   assert.equal(kaynak.devlet?.ittifaklar?.aksehir?.durum, "kabulBekliyor", "kaynak son teyit gelene kadar bekler");
   ittifakOnaylandi(kaynak, "aksehir", istek.istekId);
   assert.equal(kaynak.devlet?.ittifaklar?.aksehir?.durum, "aktif");
-  assert.equal(devletYonet(kaynak, kaynakBey, { tur: "ittifak", hedefBolge: "aksehir" }), "devlet_talep_var", "aktif ittifaka ikinci kez talep gönderilemez");
+  assert.equal(devletYonet(kaynak, kaynakBey, { tur: "ittifak", hedefBolge: "aksehir" }, SIMDI), "devlet_talep_var", "aktif ittifaka ikinci kez talep gönderilemez");
   assert.equal(ittifakYanitAl(kaynak, "aksehir", istek.istekId, "ret", 0, ad("aksehir")), "hedef_uygun_degil", "aynı ittifak isteğine çelişkili yanıt reddedilir");
   const onay = kaynak.diplomasiGiden?.find((x) => x.tur === "ittifakOnay");
   assert.ok(onay && onay.tur === "ittifakOnay");
@@ -459,16 +459,16 @@ test("P6 ittifak: iki taraflı istek, kabul teyidi, ret ve süre aşımı idempo
   const retHedefBey = kimlik("ittifak-ret-hedef", { yerlesim: "yenisehir", bolge: "yenisehir" });
   const retKaynak = devletKur("demirhan", retKaynakBey);
   const retHedef = devletKur("yenisehir", retHedefBey);
-  assert.equal(devletYonet(retKaynak, retKaynakBey, { tur: "ittifak", hedefBolge: "yenisehir" }), null);
+  assert.equal(devletYonet(retKaynak, retKaynakBey, { tur: "ittifak", hedefBolge: "yenisehir" }, SIMDI), null);
   const retIstek = retKaynak.diplomasiGiden?.find((x) => x.tur === "ittifakIstek");
   assert.ok(retIstek && retIstek.tur === "ittifakIstek");
   assert.equal(ittifakIstekAl(retHedef, "demirhan", retIstek.istekId, 0, ad("demirhan")), null);
-  assert.equal(devletYonet(retHedef, retHedefBey, { tur: "ittifakYanit", kaynakBolge: "demirhan", istekId: retIstek.istekId, karar: "ret" }), null);
+  assert.equal(devletYonet(retHedef, retHedefBey, { tur: "ittifakYanit", kaynakBolge: "demirhan", istekId: retIstek.istekId, karar: "ret" }, SIMDI), null);
   assert.equal(ittifakYanitAl(retKaynak, "yenisehir", retIstek.istekId, "ret", 0, ad("yenisehir")), null);
   assert.equal(retKaynak.devlet?.ittifaklar?.yenisehir?.durum, "ret", JSON.stringify({ talep: retKaynak.devlet?.ittifakTalep, yanitlar: retKaynak.devlet?.ittifakYanits, ittifaklar: retKaynak.devlet?.ittifaklar }));
   const yeniIstek = "demirhan:999999:0:ittifak";
   assert.equal(ittifakIstekAl(retHedef, "demirhan", yeniIstek, 0, ad("demirhan")), null);
-  assert.equal(devletYonet(retHedef, retHedefBey, { tur: "ittifakYanit", kaynakBolge: "demirhan", istekId: yeniIstek, karar: "ret" }), null);
+  assert.equal(devletYonet(retHedef, retHedefBey, { tur: "ittifakYanit", kaynakBolge: "demirhan", istekId: yeniIstek, karar: "ret" }, SIMDI), null);
   assert.equal(ittifakIstekAl(retHedef, "demirhan", retIstek.istekId, 0, ad("demirhan")), null, "gecikmiş eski ittifak isteği yeni yanıtı ezemez");
   assert.equal(retHedef.devlet?.ittifakGelen?.demirhan?.istekId, yeniIstek);
   assert.equal(retKaynak.diplomasiGiden?.some((x) => x.tur === "ittifakOnay"), false);
@@ -476,7 +476,7 @@ test("P6 ittifak: iki taraflı istek, kabul teyidi, ret ve süre aşımı idempo
   const sureKaynak = devletKur("demirhan", kimlik("sure-kaynak", { yerlesim: "demirhan", bolge: "demirhan" }));
   const sureHedef = devletKur("yenisehir", kimlik("sure-hedef", { yerlesim: "yenisehir", bolge: "yenisehir" }));
   const sureBey = { kisi: sureKaynak.devlet!.beyKisi, hesap: sureKaynak.devlet!.beyHesap, ad: sureKaynak.devlet!.beyAd, yerlesim: "demirhan", bolge: "demirhan", yas: 30, e: 0, olu: false, nam: 40, teveccuh: 0, haklar: ["bolgeMakami"] } as SiyasiKimlik;
-  assert.equal(devletYonet(sureKaynak, sureBey, { tur: "ittifak", hedefBolge: "yenisehir" }), null);
+  assert.equal(devletYonet(sureKaynak, sureBey, { tur: "ittifak", hedefBolge: "yenisehir" }, SIMDI), null);
   const sureIstek = sureKaynak.diplomasiGiden?.find((x) => x.tur === "ittifakIstek");
   assert.ok(sureIstek && sureIstek.tur === "ittifakIstek");
   assert.equal(ittifakIstekAl(sureHedef, "demirhan", sureIstek.istekId, 0, ad("demirhan")), null);
@@ -512,7 +512,7 @@ test("P6 ittifak: tek taraflı bozma iki bölgede idempotenttir ve eski ileti ye
   kaynak.devlet!.ittifaklar = { aksehir: { durum: "aktif", baslangicAy: 0, sonAy: 12, ad: ad("aksehir"), istekId } };
   hedef.devlet!.ittifaklar = { demirhan: { durum: "aktif", baslangicAy: 0, sonAy: 12, ad: ad("demirhan"), istekId } };
 
-  assert.equal(devletYonet(kaynak, kaynakBey, { tur: "ittifakBoz", hedefBolge: "aksehir" }), null);
+  assert.equal(devletYonet(kaynak, kaynakBey, { tur: "ittifakBoz", hedefBolge: "aksehir" }, SIMDI), null);
   assert.equal(kaynak.devlet!.ittifaklar!.aksehir!.durum, "bozuldu");
   const ileti = kaynak.diplomasiGiden?.find((x) => x.tur === "ittifakBoz");
   assert.ok(ileti && ileti.tur === "ittifakBoz");
@@ -524,7 +524,7 @@ test("P6 ittifak: tek taraflı bozma iki bölgede idempotenttir ve eski ileti ye
   hedef.devlet!.ittifaklar!.demirhan = { durum: "aktif", baslangicAy: 1, sonAy: 13, ad: ad("demirhan"), istekId: yeniIstek };
   assert.equal(ittifakBozAl(hedef, "demirhan", istekId, 2, ad("demirhan")), "hedef_uygun_degil");
   assert.equal(hedef.devlet!.ittifaklar!.demirhan!.durum, "aktif", "eski bozma yeni ittifakı kapatamaz");
-  assert.equal(devletYonet(kaynak, kaynakBey, { tur: "ittifakBoz", hedefBolge: "aksehir" }), "hedef_uygun_degil");
+  assert.equal(devletYonet(kaynak, kaynakBey, { tur: "ittifakBoz", hedefBolge: "aksehir" }, SIMDI), "hedef_uygun_degil");
 });
 
 test("P5 savunma üstün gelirse darbe bastırılır ve vali makamı boşalır", () => {

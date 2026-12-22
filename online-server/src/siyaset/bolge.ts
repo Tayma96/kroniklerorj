@@ -754,16 +754,18 @@ export function bolgeEylem(d: BolgeDurumu, kimlik: SiyasiKimlik, g: Govde, simdi
       return basarili({ islem: "darbeVazgec", dokum: darbeGorunumu(d, kimlik) });
     }
     case "devletYonet": {
-      const h = devletYonet(d, kimlik, g);
+      const h = devletYonet(d, kimlik, g, simdi);
       if (h) return hata(h);
       kayitEkle(d, ay, "devletKarari", kimlik.kisi, { k: "kayit.devletKarari", p: { tur: String(g.tur) } });
-      return basarili({ islem: "devletYonet", dokum: devletGorunumu(d.devlet) });
+      return basarili({ islem: "devletYonet", dokum: devletGorunumu(d, simdi, kimlik) });
     }
     case "devletYemin": {
+      const onceki = d.devlet?.yeminler[kimlik.hesap];
       const h = devletYemin(d, kimlik, g.deger);
       if (h) return hata(h);
-      kayitEkle(d, ay, "devletYemin", kimlik.kisi, { k: "kayit.devletYemin", p: { deger: g.deger as string } });
-      return basarili({ islem: "devletYemin", dokum: devletGorunumu(d.devlet) });
+      // Yemin kişiseldir: kayda kim ve ne seçtiği yazılmaz, yalnız bağlılık bildirildiği (sayı devlet görünümünde).
+      if (g.deger === "bagli" && onceki !== "bagli") kayitEkle(d, ay, "devletYemin", "kurum", { k: "kayit.devletYemin" });
+      return basarili({ islem: "devletYemin", dokum: devletGorunumu(d, simdi, kimlik) });
     }
     case "ozerklikBirak": {
       const r = oyuncuKoltugu(d, vali(d).id, kimlik, simdi);
@@ -917,7 +919,7 @@ export function bolgeGorunumu(d: BolgeDurumu, simdi: number, kimlik?: SiyasiKiml
       harac: { pay: HARAC.pay, indirim: haracIndirimi(d), gecikme: d.gecikme, kademe: HARAC.kademeler[Math.min(3, d.gecikme)] },
       alarm: ALARM.seviyeler[ayarOku(vali(d), "alarm")],
       ozerklik: d.ozerklik ?? null,
-      devlet: devletGorunumu(d.devlet),
+      devlet: devletGorunumu(d, simdi, benim),
       darbe,
     },
     makamlar: d.koltuklar.map((k) => koltukGorunumu(d, k, simdi, benim)),

@@ -5,6 +5,7 @@ import { DARBE, VERGI } from "./sabitler.ts";
 import { GANIMET_AKCE_YUZDE, GANIMET_PENCERE_AY } from "./ganimet.ts";
 import type { DarbeDestekRolu, BolgeDurumu, SiyasiKimlik, DarbeTarafi } from "./tipler.ts";
 import { kumeAnahtarlari, kumeKesisir } from "./makam.ts";
+import { destekcileriSabitle } from "./devlet.ts";
 import type { HataKodu } from "../tipler.ts";
 
 const ACIK = ["hazirlik", "ilan", "catışma"];
@@ -257,12 +258,13 @@ export function darbeAyi(d: BolgeDurumu, ay: number): void {
       beyHesap: p.baslatanHesap,
       beyAd: vali?.s.ad ?? d.id,
       vergiOrani: vali?.ayar.vergiOrani ?? VERGI.baslangic,
-      divan: p.destekler.slice(0, 5).map((x) => ({ kisi: x.kisi, hesap: x.hesap, ad: x.ad, rol: "divan" as const })),
+      divan: p.destekler.filter((x) => !x.dustu).slice(0, 5).map((x) => ({ kisi: x.kisi, hesap: x.hesap, ad: x.ad, rol: "divan" as const })),
       mogol: "harac",
       sultan: "bagimsiz",
       taninma: "taninmadi",
       yeminler: {},
     };
+    destekcileriSabitle(d);
   }
 }
 

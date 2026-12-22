@@ -2,7 +2,8 @@
 import { metinUygunsuzMu } from "../han/filtre.ts";
 import type { HataKodu } from "../tipler.ts";
 import { BEYLIKLER } from "../dunya-veri.ts";
-import type { BagimsizDevlet, BolgeDurumu, SiyasiKimlik } from "./tipler.ts";
+import { GUN_MS, YOKLUK_GUN } from "./sabitler.ts";
+import type { BolgeDurumu, DevletDestekcisi, SiyasiKimlik } from "./tipler.ts";
 
 /** Aynı kaynaktan gelen eski outbox isteği, daha yeni yanıtlanmış isteğin kaydını ezemez. */
 function oncekiIstekMi(oncekiId: string, oncekiAy: number, yeniId: string, yeniAy: number, kaynak: string, tur: "taninma" | "ittifak"): boolean {
@@ -25,8 +26,36 @@ function beyMi(d: BolgeDurumu, kimlik: SiyasiKimlik): boolean {
   return !!d.devlet && d.devlet.beyKisi === kimlik.kisi && d.devlet.beyHesap === kimlik.hesap;
 }
 
+/** [PARAMETRE] Divanın en kalabalık hâli. */
+export const DIVAN_EN_COK = 5;
+
+/** Darbe kaydından kuruluş destekçileri; kayıt devleti kuran sonuçlanmış darbe değilse boş. */
+function darbeDestekcileri(d: BolgeDurumu): DevletDestekcisi[] {
+  const s = d.devlet;
+  const p = d.darbe;
+  if (!s || !p || p.durum !== "basarili" || p.baslatanKisi !== s.beyKisi || p.baslatanHesap !== s.beyHesap) return [];
+  return p.destekler.map((x) => ({ kisi: x.kisi, hesap: x.hesap, ad: x.ad, ...(x.sg !== undefined ? { sg: x.sg } : {}), ...(x.dustu ? { dustu: true as const } : {}) }));
+}
+
+/** Kuruluş destekçilerini devlet kaydına bir kez yazar (kuruluşta; eski kayıtta ilk kimlikli istekte). */
+export function destekcileriSabitle(d: BolgeDurumu): void {
+  if (d.devlet) d.devlet.destekci ??= darbeDestekcileri(d);
+}
+
+/**
+ * Beyin divana çağırabileceği kişiler: devleti kuran darbenin destekçilerinden yaşayan, bölgede kalan, yokluğu devir
+ * süresini aşmayan ve divanda olmayanlar. Sonraki bir darbe hazırlığının destekçileri asla sayılmaz ve listeyi
+ * değiştirmez: bey ne listeden ne "divanEkle" yanıtından kendisine karşı kurulan gizli planı öğrenebilir.
+ */
+function divanAdaylari(d: BolgeDurumu, simdi: number): DevletDestekcisi[] {
+  const s = d.devlet;
+  if (!s) return [];
+  return (s.destekci ?? darbeDestekcileri(d)).filter((x) =>
+    !x.dustu && (x.sg === undefined || simdi - x.sg < YOKLUK_GUN.devir * GUN_MS) && !s.divan.some((y) => y.kisi === x.kisi || y.hesap === x.hesap));
+}
+
 /** Beyin kimlik, vergi, dış ilişki ve tanınma talepleri; kararlar kayıtlı ve açık. */
-export function devletYonet(d: BolgeDurumu, kimlik: SiyasiKimlik, govde: Record<string, unknown>): HataKodu | null {
+export function devletYonet(d: BolgeDurumu, kimlik: SiyasiKimlik, govde: Record<string, unknown>, simdi: number): HataKodu | null {
   const s = d.devlet;
   if (!s) return "devlet_yok";
   if (!beyMi(d, kimlik)) return "yetki_yok";
@@ -61,10 +90,10 @@ export function devletYonet(d: BolgeDurumu, kimlik: SiyasiKimlik, govde: Record<
       return null;
     }
     case "divanEkle": {
-      const destek = d.darbe?.destekler.find((x) => x.kisi === govde.kisi);
+      if (s.divan.some((x) => x.kisi === govde.kisi)) return "devlet_talep_var";
+      const destek = divanAdaylari(d, simdi).find((x) => x.kisi === govde.kisi);
       if (!destek) return "hedef_uygun_degil";
-      if (s.divan.some((x) => x.kisi === destek.kisi || x.hesap === destek.hesap)) return "devlet_talep_var";
-      if (s.divan.length >= 5) return "sinir_asildi";
+      if (s.divan.length >= DIVAN_EN_COK) return "sinir_asildi";
       s.divan.push({ kisi: destek.kisi, hesap: destek.hesap, ad: destek.ad, rol: "divan" });
       return null;
     }
@@ -322,14 +351,21 @@ export function devletYemin(d: BolgeDurumu, kimlik: SiyasiKimlik, deger: unknown
   return null;
 }
 
-export function devletGorunumu(s: BagimsizDevlet | undefined) {
+/**
+ * Devlet görünümü. `divan[].kisi` ve `divanAdaylari` YALNIZ devlet beyine döner (destekçi listesi darbe kaydındandır;
+ * başkasında alanların kendisi yoktur). `yemin.benim` yalnız isteyenin kendi yemini; başkalarınınki toplam sayıdır.
+ */
+export function devletGorunumu(d: BolgeDurumu, simdi: number, kimlik?: SiyasiKimlik) {
+  const s = d.devlet;
   if (!s) return null;
+  const bey = !!kimlik && !kimlik.olu && beyMi(d, kimlik);
   const yeminler = Object.values(s.yeminler);
   return {
     v: s.v, ad: s.ad, kurulusAy: s.kurulusAy,
     bey: { kisi: s.beyKisi, ad: s.beyAd },
     vergiOrani: s.vergiOrani,
-    divan: s.divan.map((x) => ({ ad: x.ad, rol: x.rol })),
+    divan: s.divan.map((x) => ({ ...(bey ? { kisi: x.kisi } : {}), ad: x.ad, rol: x.rol })),
+    ...(bey ? { divanAdaylari: divanAdaylari(d, simdi).map((x) => ({ kisi: x.kisi, ad: x.ad })) } : {}),
     mogol: s.mogol, sultan: s.sultan, sultanSonuc: s.sultanSonuc ?? null, taninma: s.taninma,
     taninmaTalep: s.taninmaHedef ? { hedef: s.taninmaHedef, istekId: s.taninmaIstekId ?? null, sonuc: s.taninmaSonuc ?? null, cevap: s.taninmaCevap ?? null } : null,
     taninmaGelen: Object.entries(s.taninmaGelen ?? {}).map(([bolge, x]) => ({ bolge, ...x })),
@@ -338,6 +374,10 @@ export function devletGorunumu(s: BagimsizDevlet | undefined) {
     ittifakGelen: Object.entries(s.ittifakGelen ?? {}).map(([bolge, x]) => ({ bolge, ...x })),
     ittifakYanits: Object.entries(s.ittifakYanits ?? {}).map(([bolge, x]) => ({ bolge, ...x })),
     ittifaklar: Object.entries(s.ittifaklar ?? {}).map(([bolge, x]) => ({ bolge, ...x })),
-    yemin: { bagli: yeminler.filter((x) => x === "bagli").length, tarafsiz: yeminler.filter((x) => x === "tarafsiz").length },
+    yemin: {
+      bagli: yeminler.filter((x) => x === "bagli").length,
+      tarafsiz: yeminler.filter((x) => x === "tarafsiz").length,
+      benim: kimlik ? (s.yeminler[kimlik.hesap] ?? null) : null,
+    },
   };
 }

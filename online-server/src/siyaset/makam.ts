@@ -11,6 +11,7 @@ import { BEYLIKLER } from "../dunya-veri.ts";
 import { karma, tohumlu } from "../yerlesim/rastgele.ts";
 import { teveccuhEtkisi } from "../yerlesim/teveccuh.ts";
 import type { HataKodu } from "../tipler.ts";
+import { destekcileriSabitle } from "./devlet.ts";
 import { BILDIRIM_EN_COK, GUN_MS, LIYAKAT, MAKAMLAR, MAKAM_KADEMESI, SART, SECIM, YOKLUK_GUN, type MakamTuru, type Yetki } from "./sabitler.ts";
 import type { Aday, BolgeDurumu, KayitSatiri, Koltuk, Metin, Neden, Secim, SiyasetBildirimi, SiyasiKimlik, Tutucu } from "./tipler.ts";
 
@@ -534,4 +535,17 @@ export function kimlikGor(d: BolgeDurumu, kimlik: SiyasiKimlik, simdi: number): 
       else if (i >= 0) s.adaylar[i]!.sg = simdi;
     }
   }
+  // Ölen, vârise geçen ya da başka bölgeye göçen destekçi divana çağrılamaz; divandaysa yeri boşalır.
+  const gitti = (kisi: string): boolean => kimlik.olu || kisi !== kimlik.kisi || kimlik.bolge !== d.id;
+  destekcileriSabitle(d);
+  for (const x of [...(d.darbe?.destekler ?? []), ...(d.devlet?.destekci ?? [])]) {
+    if (x.hesap !== kimlik.hesap) continue;
+    if (gitti(x.kisi)) x.dustu = true;
+    else {
+      delete x.dustu;
+      x.sg = simdi;
+    }
+  }
+  if (d.devlet?.divan.some((x) => x.hesap === kimlik.hesap && gitti(x.kisi)))
+    d.devlet.divan = d.devlet.divan.filter((x) => x.hesap !== kimlik.hesap || !gitti(x.kisi));
 }

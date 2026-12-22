@@ -5,7 +5,11 @@ import assert from "node:assert/strict";
 import { bolgeAyi, bolgeEylem, bolgeGorunumu, bolgeKur, defterTutarli } from "../src/siyaset/bolge.ts";
 import { kayitSuz } from "../src/siyaset/gizli-kayit.ts";
 import { ata, kimlikGor, koltukBul, oyuncuTutucu } from "../src/siyaset/makam.ts";
-import { DARBE, DIVAN_DILEK, SECIM } from "../src/siyaset/sabitler.ts";
+import { bellekDepo } from "../src/depo.ts";
+import { siyasetYoklama } from "../src/siyaset/hesap-kopru.ts";
+import type { Env } from "../src/tipler.ts";
+import { darbeAyi } from "../src/siyaset/darbe.ts";
+import { DARBE, DIVAN_DILEK, GUN_MS, SECIM, YOKLUK_GUN } from "../src/siyaset/sabitler.ts";
 import type { BolgeDurumu, SiyasiKimlik } from "../src/siyaset/tipler.ts";
 
 const SIMDI = 1_800_000_000_000;
@@ -259,4 +263,116 @@ test("Ö7: Divan dileği ayda bir, sınırlı etki, sonuç kayıtta; aynı dilek
     ilerle(e);
     for (const x of ["arz", "moral", "guvenlik"] as const) assert.ok(d.g[x] - e.g[x] <= 6, `${x} ${d.g[x]} ${e.g[x]}`);
   }
+});
+
+/** Kuruluşu tamamlanmış bağımsız devlet: bey + üç destekçi. */
+function devletli() {
+  const d = bolgeKur("demirhan", 0);
+  const bey = kimlik("bey");
+  const ds = [kimlik("d1", { yerlesim: "demirhan" }), kimlik("d2"), kimlik("d3")];
+  const halk = kimlik("sakin");
+  d.darbe = {
+    v: 1, id: "demirhan:darbe:t", durum: "catışma", baslatanKisi: bey.kisi, baslatanHesap: bey.hesap, acilisAy: 0, sogumaSonAy: 0,
+    destekler: ds.map((x) => ({ kisi: x.kisi, hesap: x.hesap, ad: x.ad, koltuk: "k", rol: "sehirBeyi" as const, kume: [`h:${x.hesap}`], ay: 0, sg: SIMDI })),
+    garnizonSadakati: 100, yatirilan: 100, mod: "acik", ilanAy: 0, cozumAy: 1, izler: [],
+  };
+  d.g.moral = 100;
+  d.mesruiyet.puan = 0;
+  darbeAyi(d, 1);
+  assert.equal(d.darbe.durum, "basarili");
+  return { d, bey, ds, halk };
+}
+const devletG = (d: BolgeDurumu, k: SiyasiKimlik | undefined, an = SIMDI) => bolgeGorunumu(d, an, k).bolge.devlet!;
+const cikar = (kisi: string) => ({ islem: "devletYonet", tur: "divanCikar", kisi });
+const ekle = (kisi: string) => ({ islem: "devletYonet", tur: "divanEkle", kisi });
+
+test("Divan adayları ve kişi kimlikleri yalnız devlet beyine döner; ekle/çıkar bu alanlarla uçtan uca çalışır", () => {
+  const { d, bey, ds, halk } = devletli();
+  assert.deepEqual(devletG(d, bey).divan.map((x) => x.kisi), ds.map((x) => x.kisi));
+  assert.deepEqual(devletG(d, bey).divanAdaylari, []);
+  assert.ok(eylem(d, bey, cikar(devletG(d, bey).divan[0]!.kisi!)).ok);
+  const aday = devletG(d, bey).divanAdaylari!;
+  assert.deepEqual(aday, [{ kisi: ds[0]!.kisi, ad: ds[0]!.ad }]);
+  // Bey olmayan (destekçi dahil), başka bölgeden bakan, kimliksiz ve ölmüş bey: alanların kendisi yoktur.
+  for (const k of [halk, ds[0]!, ds[1]!, undefined, { ...bey, bolge: "karasu" }, { ...bey, olu: true }, { ...bey, kisi: "develi/varis" }]) {
+    const g = devletG(d, k);
+    assert.equal("divanAdaylari" in g, false);
+    assert.ok(g.divan.every((x) => !("kisi" in x)));
+  }
+  const yemin = eylem(d, halk, { islem: "devletYemin", deger: "bagli" });
+  assert.ok(yemin.ok && !JSON.stringify(yemin).includes("divanAdaylari"), "yemin yanıtı da sızdırmaz");
+  assert.deepEqual(eylem(d, halk, ekle(aday[0]!.kisi)), { ok: false, hata: "yetki_yok" });
+  assert.ok(eylem(d, bey, ekle(aday[0]!.kisi)).ok);
+  assert.deepEqual(eylem(d, bey, ekle(aday[0]!.kisi)), { ok: false, hata: "devlet_talep_var" });
+  assert.deepEqual(devletG(d, bey).divanAdaylari, []);
+});
+
+test("Divan: ölen, vârise geçen, göçen ya da uzun süre görünmeyen destekçi listede ve divanda kalmaz", () => {
+  for (const degis of [{ olu: true }, { kisi: "demirhan/varis" }, { bolge: "karasu" }]) {
+    const { d, bey, ds } = devletli();
+    assert.ok(eylem(d, bey, cikar(ds[0]!.kisi)).ok);
+    kimlikGor(d, { ...ds[0]!, ...degis }, SIMDI); // aday
+    kimlikGor(d, { ...ds[1]!, ...degis, ...(degis.kisi ? { kisi: "develi/varis2" } : {}) }, SIMDI); // divandaki
+    const g = devletG(d, bey);
+    assert.deepEqual(g.divanAdaylari, []);
+    assert.deepEqual(g.divan.map((x) => x.kisi), [ds[2]!.kisi]);
+    assert.deepEqual(eylem(d, bey, ekle(ds[0]!.kisi)), { ok: false, hata: "hedef_uygun_degil" });
+  }
+  const { d, bey, ds } = devletli();
+  assert.ok(eylem(d, bey, cikar(ds[0]!.kisi)).ok);
+  const gec = SIMDI + YOKLUK_GUN.devir * GUN_MS;
+  assert.deepEqual(devletG(d, bey, gec).divanAdaylari, []);
+  kimlikGor(d, ds[0]!, gec); // dönüp oynayan yeniden çağrılabilir
+  assert.equal(devletG(d, bey, gec).divanAdaylari!.length, 1);
+});
+
+test("Ö4: devlet beyine karşı kurulan yeni gizli hazırlık, divan adaylarından ve divanEkle yanıtından sızmaz", () => {
+  const { d, bey, ds } = devletli();
+  assert.ok(eylem(d, bey, cikar(ds[0]!.kisi)).ok);
+  d.devlet!.sultan = "sultanligaDondu";
+  const vali = kimlik("vali2");
+  const sb = kimlik("sb2", { yerlesim: "demirhan" });
+  otur(d, "vali:demirhan", vali);
+  otur(d, "sehirBeyi:demirhan", sb);
+  d.ay += DARBE.sogumaAy + 1;
+  const once = structuredClone(d);
+  assert.ok(eylem(d, vali, { islem: "darbeHazirla" }).ok);
+  assert.ok(eylem(d, sb, { islem: "darbeDestek", makam: "sehirBeyi:demirhan" }).ok);
+  assert.deepEqual(devletG(d, bey), devletG(once, bey));
+  assert.equal(devletG(d, bey).divanAdaylari!.length, 1, "kuruluş listesi durur");
+  assert.deepEqual(eylem(d, bey, ekle(sb.kisi)), eylem(once, bey, ekle(sb.kisi)));
+  assert.deepEqual(eylem(d, bey, ekle(sb.kisi)), { ok: false, hata: "hedef_uygun_degil" });
+});
+
+test("Yemin: isteyen yalnız kendi yeminini görür; başkasınınki toplam sayıdır ve kayda ad düşmez", () => {
+  const { d, bey, ds, halk } = devletli();
+  assert.equal(devletG(d, halk).yemin.benim, null);
+  assert.ok(eylem(d, halk, { islem: "devletYemin", deger: "bagli" }).ok);
+  assert.ok(eylem(d, ds[0]!, { islem: "devletYemin", deger: "tarafsiz" }).ok);
+  assert.deepEqual(devletG(d, halk).yemin, { bagli: 1, tarafsiz: 1, benim: "bagli" });
+  assert.equal(devletG(d, ds[0]!).yemin.benim, "tarafsiz");
+  for (const k of [bey, undefined, { ...halk, bolge: "karasu" }]) assert.equal(devletG(d, k).yemin.benim, null);
+  const satir = d.kayit.filter((s) => s.tur === "devletYemin");
+  assert.equal(satir.length, 1);
+  assert.equal(JSON.stringify(satir).includes(halk.kisi), false);
+});
+
+test("Göç eden kişi eski bölgesine de bir kez bildirilir (destekçi ve divan kaydı orada düşer)", async () => {
+  const depo = bellekDepo();
+  const giden: string[] = [];
+  const env = { ORTAM: "test", BOLGE: { idFromName: (a: string) => a, get: () => ({ fetch: async (_u: string, i: RequestInit) => {
+    giden.push((JSON.parse(String(i.body)) as { bolge: string }).bolge);
+    return new Response(JSON.stringify({ ok: true, deger: { bildirimler: [] } }));
+  } }) } } as unknown as Env;
+  const kim = async () => ({ ok: true as const, deger: { kisi: "x/y", hesap: "h" } });
+  const yokla = async (beylik: string) => {
+    await depo.koy({ profil: { beylik, yerlesim: "develi", karakter: "h" } });
+    giden.length = 0;
+    await siyasetYoklama(depo, env, "h", SIMDI, kim, true);
+    return [...giden];
+  };
+  assert.deepEqual(await yokla("demirhan"), ["demirhan"]);
+  assert.deepEqual(await yokla("demirhan"), ["demirhan"]);
+  assert.deepEqual(await yokla("aksehir"), ["demirhan", "aksehir"]);
+  assert.deepEqual(await yokla("aksehir"), ["aksehir"]);
 });

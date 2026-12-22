@@ -233,6 +233,9 @@ export interface DarbeDestegi {
   rol: DarbeDestekRolu;
   kume: string[];
   ay: number;
+  /** Son görülme (yokluk devri süresini aşan divana alınamaz; eski kayıtta yok) ve ölüm/vâris/göç işareti. */
+  sg?: number;
+  dustu?: true;
 }
 export interface DarbeIzi {
   ay: number;
@@ -290,6 +293,7 @@ export interface GanimetIsi {
 
 export type MogolBaglantisi = "harac" | "diren";
 export type SultanBaglantisi = "bagimsiz" | "barisTalebi" | "sultanligaDondu";
+export type DevletDestekcisi = Pick<DarbeDestegi, "kisi" | "hesap" | "ad" | "sg" | "dustu">;
 export interface BagimsizDevlet {
   v: 1;
   ad: string;
@@ -299,6 +303,11 @@ export interface BagimsizDevlet {
   beyAd: string;
   vergiOrani: number;
   divan: { kisi: string; hesap: string; ad: string; rol: "divan" }[];
+  /**
+   * Devleti kuranların kuruluştaki anlık listesi (divana çağrılabilenler). Darbe kaydından ayrı durur: yeni bir gizli
+   * hazırlık `darbe`yi değiştirince beyin listesi oynamasın (eski kayıtta yok: destekcileriSabitle yazar).
+   */
+  destekci?: DevletDestekcisi[];
   mogol: MogolBaglantisi;
   sultan: SultanBaglantisi;
   sultanTalepAy?: number;

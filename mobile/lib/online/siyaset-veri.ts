@@ -81,10 +81,17 @@ export interface SiyasetKurallari {
   mogolHakemBedel: number;
 }
 
+/** `divan[].kisi` ve `divanAdaylari` yalnız devlet beyine gelir (divanEkle/divanCikar `kisi` alanına aynen yazılır). */
+export type DevletGorunumu = Record<string, any> & {
+  divan: { ad: string; rol: string; kisi?: string }[];
+  divanAdaylari?: { kisi: string; ad: string }[];
+  yemin: { bagli: number; tarafsiz: number; benim?: "bagli" | "tarafsiz" | null };
+};
+
 export interface SiyasetDurumu {
   ay: number;
   /** `vergiSahibi`: "devlet" iken valinin vergi yetkisi kapalı. */
-  bolge: Record<string, any> & { vergiSahibi?: "vali" | "devlet"; id: string; ad: string; kasa: number; gostergeler: Record<string, { deger: number; kademe: string }> };
+  bolge: Record<string, any> & { devlet?: DevletGorunumu | null; vergiSahibi?: "vali" | "devlet"; id: string; ad: string; kasa: number; gostergeler: Record<string, { deger: number; kademe: string }> };
   makamlar: MakamGorunumu[];
   aziller: AzilGorunumu[];
   kayit: KayitGorunumu[];

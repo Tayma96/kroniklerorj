@@ -12,6 +12,8 @@ import type { SiyasetBildirimi, SiyasiKimlik } from "./tipler.ts";
 const ESKI_MAKAM = "siyaset:makam";
 const YOKLAMA = "siyaset:yoklama";
 const HABER = "siyaset:haber";
+/** Son yoklanan bölge: göçten sonraki ilk yoklama eski bölgeye de gider (divan ve destekçi kaydı orada düşer). */
+const SON_BOLGE = "siyaset:bolge";
 /** [PARAMETRE] Ana ekran isteklerinde bölge yoklamasının en sık aralığı (makam varlığı, ölüm devri, makam haberi). */
 export const SIYASET_YOKLAMA_MS = 60 * 60 * 1000;
 /** [PARAMETRE] Saklanan okunmamış makam haberi. */
@@ -73,11 +75,17 @@ export async function siyasetYoklama(
   try {
     const k = await kimlikAl(depo, hesapId, cagir);
     if (!k.ok || !bolgeVar(k.deger.bolge)) return;
-    const r = await bolgeCagir<{ bildirimler?: SiyasetBildirimi[] }>(env, { islem: "yoklama", bolge: k.deger.bolge, hesapId, kimlik: k.deger });
-    const yeni = r.ok && Array.isArray(r.deger.bildirimler) ? r.deger.bildirimler : [];
+    const son = await depo.al<string>(SON_BOLGE);
+    const yeni: SiyasetHaberi[] = [];
+    for (const bolge of son && son !== k.deger.bolge && bolgeVar(son) ? [son, k.deger.bolge] : [k.deger.bolge]) {
+      const r = await bolgeCagir<{ bildirimler?: SiyasetBildirimi[] }>(env, { islem: "yoklama", bolge, hesapId, kimlik: k.deger });
+      if (!r.ok) continue;
+      if (Array.isArray(r.deger.bildirimler)) yeni.push(...r.deger.bildirimler.map((b) => ({ ...b, bolge })));
+      if (son !== k.deger.bolge && bolge === (son ?? k.deger.bolge)) await depo.koy({ [SON_BOLGE]: k.deger.bolge });
+    }
     if (yeni.length === 0) return;
     const eski = (await depo.al<SiyasetHaberi[]>(HABER)) ?? [];
-    const liste = [...eski, ...yeni.map((b) => ({ ...b, bolge: k.deger.bolge }))].slice(-SIYASET_HABER_EN_COK);
+    const liste = [...eski, ...yeni].slice(-SIYASET_HABER_EN_COK);
     await depo.koy({ [HABER]: liste });
   } catch {
     // yoklama en iyi çabadır
