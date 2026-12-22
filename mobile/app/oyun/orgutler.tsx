@@ -24,7 +24,7 @@ function Bar({ value, max }: { value: number; max: number }) {
 export default function Orgutler() {
   const insets = useSafeAreaInsets(); const router = useRouter();
   const { state, apply } = useGame();
-  const { t, lang } = useI18n();
+  const { t, lang, rtl } = useI18n();
   if (!state) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   const p = state.player;
   const current = factionById(p.faction);
@@ -34,7 +34,7 @@ export default function Orgutler() {
 
   return (
     <ScreenFresk style={{ paddingTop: insets.top }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 }}>
+      <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()}><BackLabel /></Pressable>
         <View style={{ width: 40 }} />
         <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>

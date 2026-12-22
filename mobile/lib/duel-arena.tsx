@@ -143,7 +143,7 @@ function Bar({ value, max, color, height = 6 }: { value: number; max: number; co
 export function DuelArena({ bs, youLabel, intentLabel, breathLabel, moveLabel, orLabel, desperateLabel, pWeapon, eWeapon }: { bs: BattleState; youLabel: string; intentLabel: string; breathLabel: string; moveLabel: (m: Move) => string; orLabel: (a: Move, b: Move) => string; desperateLabel: string; pWeapon: ElSilah; eWeapon: ElSilah }) {
   const reduced = useSadeMod();
   const { width } = useWindowDimensions();
-  const W = Math.min(width - 24, 460), H = 236;
+  const W = Math.min(width - 24, 460), H = width < 364 ? 262 : 236; // dar ekranda üst bilgiler iki satıra iner, niyet rozeti figürün üstünde kalır
   const gap = W * 0.16; // figürlerin kenara uzaklığı
   const pX = useSharedValue(0), eX = useSharedValue(0), pArm = useSharedValue(-25), eArm = useSharedValue(-25);
   const pFlash = useSharedValue(0), eFlash = useSharedValue(0), spark = useSharedValue(0), bob = useSharedValue(0);
@@ -200,6 +200,7 @@ export function DuelArena({ bs, youLabel, intentLabel, breathLabel, moveLabel, o
   const intentText = intent ? (alt ? orLabel(intent.id, alt.id) : moveLabel(intent.id)) : "";
   const showShield = bs.lastMove === "savustur";
   const figTop = H - FIG_H - 18;
+  const dar = W < 340;
 
   return <View style={{ width: W, height: H, alignSelf: "center", borderRadius: 10, overflow: "hidden", borderWidth: 3, borderColor: "#5A3A1C" }}>
     {/* Perde: arkadan vuran kandil ışığı, uzakta soluk sahne */}
@@ -219,21 +220,21 @@ export function DuelArena({ bs, youLabel, intentLabel, breathLabel, moveLabel, o
       <Bar value={bs.playerHp} max={bs.playerMax} color="#3F8E58" />
       <View style={{ height: 4 }} />
       <Bar value={bs.breath ?? 100} max={bs.breathMax ?? 100} color="#4E7FA6" height={4} />
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 }}>
-        <Text style={{ fontFamily: F.serif, fontSize: 12, color: "#3B230E", flexShrink: 1 }}>{breathLabel}</Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 4, rowGap: 2, marginTop: 4 }}>
+        <Text style={{ fontFamily: F.serif, fontSize: 12, lineHeight: 14, color: "#3B230E", maxWidth: "100%" }}>{breathLabel}</Text>
         {[0, 1, 2].map((i) => <View key={i} style={{ width: 8, height: 8, transform: [{ rotate: "45deg" }], borderWidth: 1, borderColor: "#3B230E", backgroundColor: i < (bs.momentum || 0) ? "#B8341F" : "transparent" }} />)}
       </View>
     </View>
     <View style={{ position: "absolute", top: 8, right: 10, width: W * 0.42, alignItems: "flex-end" }}>
-      <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 12, color: "#2A170A" }}>{bs.enemyName} · {Math.max(0, Math.round(bs.enemyHp))}</Text>
+      <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 12, lineHeight: 15, color: "#2A170A", textAlign: "right" }}>{bs.enemyName} · {Math.max(0, Math.round(bs.enemyHp))}</Text>
       <View style={{ alignSelf: "stretch" }}><Bar value={bs.enemyHp} max={bs.enemyMax} color="#B8341F" /></View>
     </View>
 
     {/* Rakibin niyeti: başının üstünde */}
     {/* Kısa rozet (hamle adı); niyetin hikâyeli satırı arenanın altında. Dar ekranda sol bilgilere taşmasın diye yalnız ad. */}
-    {!bs.over && intent && <View accessible accessibilityLabel={`${intentLabel} ${intentText}${bs.desperate ? " · " + desperateLabel : ""}`} style={{ position: "absolute", top: figTop - 30, right: gap - 6, maxWidth: W * 0.4, flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, backgroundColor: "rgba(26,15,8,0.82)", borderWidth: 1, borderColor: bs.desperate ? "#E05A30" : "#C9A24E" }}>
+    {!bs.over && intent && <View accessible accessibilityLabel={`${intentLabel} ${intentText}${bs.desperate ? " · " + desperateLabel : ""}`} style={{ position: "absolute", bottom: H - figTop + 2, right: dar ? 8 : gap - 6, maxWidth: W * (dar ? 0.48 : 0.44), flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, backgroundColor: "rgba(26,15,8,0.82)", borderWidth: 1, borderColor: bs.desperate ? "#E05A30" : "#C9A24E" }}>
       <GameIcon name={bs.desperate ? "flame" : alt ? "hourglass" : intent.icon} size={14} color={bs.desperate ? "#FF9C6A" : "#F3D27A"} />
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: F.serif, fontSize: 12, color: "#F6EAD0", flexShrink: 1 }}>{bs.desperate ? `${intentText} · ${desperateLabel}` : intentText}</Text>
+      <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 12, lineHeight: 14, color: "#F6EAD0", flexShrink: 1 }}>{bs.desperate ? `${intentText} · ${desperateLabel}` : intentText}</Text>
     </View>}
 
     {/* Figürler */}

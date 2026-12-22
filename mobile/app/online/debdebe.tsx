@@ -110,7 +110,7 @@ function DebdebeEkran() {
                 <Text style={{ fontFamily: F.display, color: C.parchment, fontSize: 14, textAlign: hiza(rtl) }}>{urunAdi(t, x.id)}</Text>
                 <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12 }}>{t("onl.db.tur." + x.tur)}{x.yuva ? " · " + t("onl.db.yuva." + x.yuva) : ""}</Text>
               </View>
-              {sahipMi ? <Text style={{ fontFamily: F.display, color: C.sage, fontSize: 11 }}>{t("onl.db.sahipOl")}</Text> : stok > 0 ? <Text style={{ fontFamily: F.display, color: C.gold }}>{applyParams(t("onl.db.stok"), [stok])}</Text> : null}
+              {sahipMi ? <Text style={{ fontFamily: F.display, color: C.sage, fontSize: 12 }}>{t("onl.db.sahipOl")}</Text> : stok > 0 ? <Text style={{ fontFamily: F.display, color: C.gold }}>{applyParams(t("onl.db.stok"), [stok])}</Text> : null}
             </View>
             {x.fiyat ? <Text style={{ fontFamily: F.serif, color: C.gold, fontSize: 12 }}>{applyParams(t("onl.db.fiyatReferans"), [x.fiyat.usd.toFixed(2), x.fiyat.tl.toFixed(2)])}</Text> : null}
             {x.kisaltmaDk ? <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12 }}>{applyParams(t("onl.db.kisaltmaDk"), [x.kisaltmaDk])}</Text> : null}
@@ -120,7 +120,7 @@ function DebdebeEkran() {
               <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.db.dene")} icon="eye" rtl={rtl} kucuk kapali={yukleniyor} onPress={() => void deneAc(x.id)} /></View>
               {sahipMi && x.yuva ? <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.db.kusan")} icon="shirt" rtl={rtl} kucuk kapali={yukleniyor} onPress={() => { setSecili(x.id); void kusan(x); }} /></View> : null}
             </View>
-            {x.satilik ? <Text style={{ fontFamily: F.serif, color: C.parchmentMuted, fontSize: 11.5 }}>{t("onl.db.satinAlKapali")}</Text> : null}
+            {x.satilik ? <Text style={{ fontFamily: F.serif, color: C.parchmentMuted, fontSize: 12 }}>{t("onl.db.satinAlKapali")}</Text> : null}
           </Cerceve>;
         })}
       </View>
@@ -144,7 +144,7 @@ function DebdebeEkran() {
         </> : <Bant tur="bilgi" metin={t("onl.db.deneSahnesiz")} rtl={rtl} />}
       </>}
       <CizgiDugme etiket={t("onl.db.levha")} icon="trophy" rtl={rtl} kucuk onPress={() => router.push("/online/levha")} />
-      <Text style={{ fontFamily: F.serif, color: C.parchmentMuted, fontSize: 11.5 }}>{t("onl.db.kutuYok")}</Text>
+      <Text style={{ fontFamily: F.serif, color: C.parchmentMuted, fontSize: 12 }}>{t("onl.db.kutuYok")}</Text>
     </>}
   </OnlineSayfa>;
 }

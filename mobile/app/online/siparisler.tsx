@@ -129,11 +129,11 @@ function SiparislerEkran() {
         {sonuc.gonul ? <Degisim icon={HAL_IKON.gonul} metin={applyParams(t("onl.hal.degisim.gonul"), [isaretli(sonuc.gonul)])} olumlu={sonuc.gonul > 0} /> : null}
       </View>
       {sonuc.olay ? <View accessible style={{ gap: 6, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: "rgba(226,182,90,0.55)", backgroundColor: "rgba(90,66,22,0.4)" }}>
-        <Text style={{ fontFamily: F.display, fontSize: 11, letterSpacing: rtl ? 0 : 1.2, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.sp.tesekkur")}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.sp.tesekkur")}</Text>
         <Text style={{ fontFamily: F.serifItalic, fontSize: 15.5, lineHeight: 22, color: C.parchment, textAlign: hiza(rtl) }}>{ozetYaz(sonuc.olay.ozet, t, lang)}</Text>
       </View> : null}
       {gorusler.length ? <View style={{ gap: 4 }}>
-        <Text style={{ fontFamily: F.display, fontSize: 11, letterSpacing: rtl ? 0 : 1.2, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.sp.gorus")}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.sp.gorus")}</Text>
         {adli.map(([id, d]) => <Pressable key={id} accessibilityLabel={`${adlar.get(id)}: ${applyParams(t("onl.ey.gorusArti"), [isaretli(d)])}`}
           onPress={() => { setSonuc(null); kisiyeGit(id); }}
           style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, minHeight: 44 }}>

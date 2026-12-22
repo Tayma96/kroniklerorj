@@ -23,7 +23,7 @@ const EKRAN_ADI: Record<string, string> = { index: "tab.home", karakter: "tab.ch
 export default function Ayarlar() {
   const insets = useSafeAreaInsets(); const router = useRouter();
   const { state, resetGame, importSave } = useGame();
-  const { t, lang, setLang } = useI18n();
+  const { t, lang, setLang, rtl } = useI18n();
   const [sound, setSound] = useState(isSoundEnabled());
   const toggleSound = async (v: boolean) => { setSound(v); await setSoundEnabled(v); if (v) playTap(); };
   const [music, setMusicState] = useState(isMusicEnabled());
@@ -63,7 +63,7 @@ export default function Ayarlar() {
   ]);
   return (
     <ScreenFresk style={{ paddingTop: insets.top }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 }}>
+      <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 }}>
         <Pressable onPress={() => router.back()}><Text style={{ color: C.gold, fontFamily: F.display, fontSize: 13 }}>{t("common.back")}</Text></Pressable>
         
         <View style={{ width: 40 }} />

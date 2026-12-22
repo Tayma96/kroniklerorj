@@ -302,7 +302,7 @@ function YasamEkran() {
               const yeni = o.defterOkunan >= 0 && ol.sira > o.defterOkunan;
               const kisi = olayKisisi(ol, ben.id);
               return <Pressable key={ol.sira} disabled={!kisi} accessibilityLabel={ozetYaz(ol.ozet, t, lang)} onPress={() => kisiyeGit(kisi)}
-                style={{ minHeight: 42, flexDirection: yon(rtl), alignItems: "center", gap: 10, paddingHorizontal: 10, paddingVertical: 7, borderTopWidth: i ? 1 : 0, borderColor: "rgba(140,107,55,0.35)" }}>
+                style={{ minHeight: 44, flexDirection: yon(rtl), alignItems: "center", gap: 10, paddingHorizontal: 10, paddingVertical: 7, borderTopWidth: i ? 1 : 0, borderColor: "rgba(140,107,55,0.35)" }}>
                 <View style={{ width: 22, alignItems: "center" }}><GameIcon name={olayIkonu(ol)} size={17} color={yeni ? C.goldBright : MK.gold} /></View>
                 <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 14, lineHeight: 18, color: yeni ? MK.ink : MK.muted, textAlign: hiza(rtl) }}>{ozetYaz(ol.ozet, t, lang)}</Text>
                 {yeni ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.goldBright }} /> : null}

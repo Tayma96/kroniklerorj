@@ -77,7 +77,7 @@ function KronikEkran() {
                 <GameIcon name={TUR_IKON[s.tur] ?? "scroll"} size={15} color={s.tur === "olum" ? C.parchmentMuted : C.goldBright} />
               </View>
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{applyParams(t("onl.kr.tarih"), [tk.yil, tk.ay])}</Text>
+                <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{applyParams(t("onl.kr.tarih"), [tk.yil, tk.ay])}</Text>
                 <Text style={{ fontFamily: s.tur === "esya" ? F.serifItalic : F.serif, fontSize: 15, lineHeight: 21, color: s.tur === "esya" ? C.goldBright : C.parchment, textAlign: hiza(rtl) }}>{metin}</Text>
                 {kn ? <Text style={{ fontFamily: F.serifItalic, fontSize: 12.5, lineHeight: 17, color: C.gold, textAlign: hiza(rtl) }}>{kn}</Text> : null}
               </View>

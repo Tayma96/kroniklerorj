@@ -46,7 +46,7 @@ function SecTitle({ children }: { children: string }) {
 export default function Hanedan() {
   const insets = useSafeAreaInsets(); const router = useRouter();
   const { state, apply } = useGame();
-  const { lang, t } = useI18n();
+  const { lang, t, rtl } = useI18n();
   const [settleName, setSettleName] = useState("");
   const [sekme, setSekme] = useState<"soy" | "taht" | "servet" | "hane">("soy");
   const [throneMsg, setThroneMsg] = useState<null | { ok: boolean; tick: number }>(null);
@@ -72,7 +72,7 @@ export default function Hanedan() {
 
   return (
     <ScreenFresk style={{ paddingTop: insets.top }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12 }}>
+      <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()}><BackLabel /></Pressable>
         <Text style={{ fontFamily: F.display, fontSize: 15, color: C.parchment, letterSpacing: 1 }}>{t("scr.hanedan")}</Text>
         <View style={{ width: 44 }} />

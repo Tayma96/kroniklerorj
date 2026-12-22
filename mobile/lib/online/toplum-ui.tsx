@@ -510,7 +510,7 @@ export function ArabuluculukKarti({ x, toplum }: { x: OyuncuArabuluculukGorunumu
     {(x.durum === "taslak" || x.durum === "imzaBekliyor") && x.rol === "arabulucu" ? <View style={{ gap: 8 }}>
       <Sayac etiket={t("onl.tp.arb.sOder")} deger={sTutari} en={0} cok={100000} onDegis={setSTutari} birim={t("onl.tp.akceBirim")} />
       <Sayac etiket={t("onl.tp.arb.kOder")} deger={kTutari} en={0} cok={100000} onDegis={setKTutari} birim={t("onl.tp.akceBirim")} />
-      <TextInput value={not} onChangeText={setNot} maxLength={240} placeholder={t("onl.tp.arb.not")} placeholderTextColor={C.parchmentMuted} style={{ minHeight: 42, borderWidth: 1, borderColor: ONL.cizgi, borderRadius: 8, padding: 10, color: C.parchment, fontFamily: F.serif, textAlign: hiza(rtl) }} />
+      <TextInput value={not} onChangeText={setNot} maxLength={240} placeholder={t("onl.tp.arb.not")} placeholderTextColor={C.parchmentMuted} style={{ minHeight: 44, borderWidth: 1, borderColor: ONL.cizgi, borderRadius: 8, padding: 10, color: C.parchment, fontFamily: F.serif, textAlign: hiza(rtl) }} />
       <CizgiDugme etiket={t("onl.tp.arb.taslakKaydet")} icon="scroll" rtl={rtl} kucuk onPress={() => { void gonder("taslak", { sTutari, kTutari, not }); }} />
     </View> : null}
     {x.durum === "imzaBekliyor" && taraf && !imzali ? <AltinDugme etiket={t("onl.tp.arb.imzala") + " · v" + x.surum} icon="check-circle" rtl={rtl} bekliyor={toplum.bekliyor("arabuluculuk:" + x.id + ":imza")} onPress={() => { void gonder("imza", { surum: x.surum }); }} /> : null}

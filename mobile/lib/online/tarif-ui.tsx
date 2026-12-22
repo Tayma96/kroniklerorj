@@ -56,20 +56,20 @@ export function TarifKarti({ tf, ev, rtl, t, bekliyor, hata, onYap }: {
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: F.display, fontSize: 13.5, color: C.goldBright }}>{t("onl.tf.yap")}</Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
             <GameIcon name="flame" size={11} color={C.emberSoft} />
-            <Text style={{ fontFamily: F.display, fontSize: 11, color: C.parchmentDim }}>{tf.takat}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentDim }}>{tf.takat}</Text>
           </View>
         </Pressable>
       </View>
     </View>
     {/* Girdi → çıktı */}
     <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-      <Text style={{ fontFamily: F.display, fontSize: 11, letterSpacing: rtl ? 0 : 1, color: C.gold }}>{t("onl.tf.girdi")}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: C.gold }}>{t("onl.tf.girdi")}</Text>
       {girdiler.length ? girdiler.map(([m, n]) => <GirdiCipi key={m} mal={m} gereken={n ?? 0} elde={ev[m] ?? 0} t={t} />)
         : <Text style={{ fontFamily: F.serifItalic, fontSize: 13.5, color: C.parchmentMuted }}>{t("onl.tf.girdiYok")}</Text>}
     </View>
     <View accessible accessibilityLabel={`${t("onl.tf.cikti")}: ${applyParams(t("onl.is.cikti"), [tf.cikti.adet, malAdi(t, tf.cikti.mal)])}`}
       style={{ flexDirection: yon(rtl), flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-      <Text style={{ fontFamily: F.display, fontSize: 11, letterSpacing: rtl ? 0 : 1, color: C.gold }}>{t("onl.tf.cikti")}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: C.gold }}>{t("onl.tf.cikti")}</Text>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: "rgba(226,182,90,0.6)", backgroundColor: "rgba(90,64,24,0.45)" }}>
         <GameIcon name={MAL_IKON[tf.cikti.mal]} size={13} color={C.goldBright} />
         <Text style={{ fontFamily: F.display, fontSize: 13.5, color: C.goldBright }}>{applyParams(t("onl.is.cikti"), [tf.cikti.adet, malAdi(t, tf.cikti.mal)])}</Text>

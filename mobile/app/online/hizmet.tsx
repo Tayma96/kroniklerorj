@@ -104,7 +104,7 @@ function HizmetEkran() {
     <Baslik2 metin={t("onl.hizmet.stok")} rtl={rtl} />
     {durum?.stok.length ? durum.stok.map((x) => <HizmetKarti key={x.id} baslik={t("onl.hizmet.ad." + x.hizmet)} alt={[applyParams(t("onl.hizmet.stokBilgi"), [x.adet, x.kalanAy]), x.kalite ? applyParams(t("onl.k4.hz.kaliteKisa"), [x.kalite]) : "", etkiMetni(t, x.etki)].filter(Boolean).join(" · ")} icon="package" rtl={rtl}>
       <View style={{ flexDirection: yon(rtl), gap: 8, alignItems: "center" }}>
-        <TextInput accessibilityLabel={t("onl.hizmet.fiyat")} keyboardType="number-pad" value={fiyatlar[x.id] ?? String(x.fiyatTaban ?? 1)} onChangeText={(v) => setFiyatlar((p) => ({ ...p, [x.id]: v }))} style={{ flex: 1, minHeight: 42, borderWidth: 1, borderColor: C.goldDim, borderRadius: 8, color: C.parchment, paddingHorizontal: 10, textAlign: hiza(rtl), fontFamily: F.display }} />
+        <TextInput accessibilityLabel={t("onl.hizmet.fiyat")} keyboardType="number-pad" value={fiyatlar[x.id] ?? String(x.fiyatTaban ?? 1)} onChangeText={(v) => setFiyatlar((p) => ({ ...p, [x.id]: v }))} style={{ flex: 1, minHeight: 44, borderWidth: 1, borderColor: C.goldDim, borderRadius: 8, color: C.parchment, paddingHorizontal: 10, textAlign: hiza(rtl), fontFamily: F.display }} />
         <CizgiDugme etiket={t("onl.hizmet.ilanVer")} icon="scroll" rtl={rtl} kucuk kapali={yukleniyor} onPress={() => void islem(() => istemci!.ilan(x.id, 1, sayi(fiyatlar[x.id] ?? "", x.fiyatTaban ?? 1)), t("onl.hizmet.ilanAcildi"))} />
       </View>
     </HizmetKarti>) : <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.hizmet.stokBos")}</Text>}

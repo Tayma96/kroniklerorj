@@ -52,7 +52,7 @@ function IsaretSecici({ kisi, gun, rtl, t, bekliyor, onIsaret }: { kisi: Kisi; g
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10 }}>
       <Text style={{ flex: 1, fontFamily: F.serifItalic, fontSize: 13.5, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t(kisi.tanidik === "dusman" ? "onl.ki.dusmanNot" : "onl.ki.isaretNot")}</Text>
       <Pressable accessibilityLabel={t("onl.ki.cikar")} onPress={() => { hap("tap"); onIsaret(null); }} style={{ paddingHorizontal: 8 }}>
-        <Text style={{ fontFamily: F.display, fontSize: 11.5, color: C.goldDim, textDecorationLine: "underline" }}>{t("onl.ki.cikar")}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, color: C.goldDim, textDecorationLine: "underline" }}>{t("onl.ki.cikar")}</Text>
       </Pressable>
     </View>
   </View>;
@@ -241,7 +241,7 @@ function KisiEkran() {
           style={({ pressed }) => ({ flexDirection: yon(rtl), alignItems: "center", gap: 8, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 24, borderWidth: 1, borderColor: "rgba(201,162,78,0.45)", backgroundColor: pressed ? "rgba(201,162,78,0.18)" : "rgba(14,10,6,0.72)" })}>
           <KisiYuzu id={a.id} ad={a.ad} boyut={34} {...yuzBilgisi(o.kisiler, a.id)} />
           <View>
-            <Text style={{ fontFamily: F.display, fontSize: 10, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.rol." + a.rol)}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.rol." + a.rol)}</Text>
             <Text numberOfLines={1} style={{ maxWidth: 150, fontFamily: F.serif, fontSize: 14.5, color: C.parchment, textAlign: hiza(rtl) }}>{a.ad}</Text>
           </View>
         </Pressable>)}
@@ -257,7 +257,7 @@ function KisiEkran() {
         <View style={{ flex: 1, gap: 4 }}>
           <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 6 }}>
             <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.serif, fontSize: 15, color: C.parchment }}>{b.ad}</Text>
-            <Text style={{ fontFamily: F.display, fontSize: 10.5, color: C.gold }}>{t("onl.rol." + b.tur)}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 12, color: C.gold }}>{t("onl.rol." + b.tur)}</Text>
           </View>
           <GorusOlcegi deger={b.deger} rtl={rtl} yukseklik={5} />
         </View>

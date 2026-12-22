@@ -71,7 +71,7 @@ export function HanPanosu({ istemci }: { istemci: HanIstemci }) {
       <TextInput value={metin} onChangeText={setMetin} placeholder={t("onl.pano.yer")} placeholderTextColor={C.parchmentMuted} multiline maxLength={PANO_METIN_EN_UZUN * 2}
         accessibilityLabel={t("onl.pano.yer")}
         style={{ minHeight: 64, borderRadius: 8, borderWidth: 1, borderColor: ONL.frame, padding: 10, fontFamily: F.serif, fontSize: 15, color: C.parchment, textAlign: hiza(rtl), textAlignVertical: "top" }} />
-      <Text style={{ fontFamily: F.display, fontSize: 11, color: harfSayisi(metin) > PANO_METIN_EN_UZUN ? C.ember : C.goldDim, textAlign: hiza(rtl) }}>{harfSayisi(metin)}/{PANO_METIN_EN_UZUN}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 12, color: harfSayisi(metin) > PANO_METIN_EN_UZUN ? C.ember : C.goldDim, textAlign: hiza(rtl) }}>{harfSayisi(metin)}/{PANO_METIN_EN_UZUN}</Text>
       <CizgiDugme etiket={t("onl.pano.as")} icon="scroll" rtl={rtl} kucuk kapali={bekliyor || !metin.trim() || harfSayisi(metin.trim()) > PANO_METIN_EN_UZUN} onPress={() => { void as(); }} />
       <Text style={{ fontFamily: F.serifItalic, fontSize: 12.5, lineHeight: 17, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.pano.not")}</Text>
       {bilgi ? <Bant tur="bilgi" metin={bilgi} rtl={rtl} /> : null}
@@ -82,7 +82,7 @@ export function HanPanosu({ istemci }: { istemci: HanIstemci }) {
         <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <Rozet icon={IKON[x.tur] ?? "scroll"} metin={t("onl.pano.tur." + x.tur)} />
           <Text style={{ flex: 1, fontFamily: F.display, fontSize: 13, color: C.parchment, textAlign: hiza(rtl) }}>{x.kisi.ad}</Text>
-          <Text style={{ fontFamily: F.display, fontSize: 11, color: C.goldDim }}>{new Date(x.zaman).toLocaleDateString(lang)}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 12, color: C.goldDim }}>{new Date(x.zaman).toLocaleDateString(lang)}</Text>
         </View>
         <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl) }}>{x.metin}</Text>
         {kaldirOnay === x.id ? <Text accessibilityRole="alert" style={{ fontFamily: F.serifItalic, fontSize: 13, color: C.ember, textAlign: hiza(rtl) }}>{t("onl.han.pano.kaldirOnay")}</Text> : null}
@@ -96,7 +96,7 @@ export function HanPanosu({ istemci }: { istemci: HanIstemci }) {
             </>
             : <CizgiDugme etiket={t("onl.han.pano.kaldir")} icon="scroll-open" rtl={rtl} kucuk kapali={bekliyor} onPress={() => { hap("tap"); setKaldirOnay(x.id); }} />) : null}
         </View>
-        <Text style={{ fontFamily: F.serifItalic, fontSize: 11.5, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.pano.bitis"), [new Date(x.bitis).toLocaleDateString(lang)])}</Text>
+        <Text style={{ fontFamily: F.serifItalic, fontSize: 12, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.pano.bitis"), [new Date(x.bitis).toLocaleDateString(lang)])}</Text>
       </Cerceve>)}</View>}
   </>;
 }

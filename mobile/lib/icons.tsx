@@ -21,6 +21,12 @@ export const ICON: Record<string, string> = {
   saglik: "healing", tokluk: "wheat", akce: "coins",
   // Diğer
   evlilik: "ring", dogum: "baby", olum: "tombstone", zafer: "trophy", silah: "crossed-swords",
+  // Çevrimiçi ekranların kullandığı kavram adları (tabloda karşılığı yoktu, ikon sessizce boş kalıyordu)
+  kasaba: "castle", gizli: "eye", award: "medal", gift: "gems", sparkles: "star", shirt: "hood", hammer: "anvil", package: "backpack",
+  store: "house", send: "scroll", unlink: "x", handshake: "ring", flag: "banner", vote: "scroll-open", users: "family",
+  "check-circle": "check", "package-check": "check", "book-open": "scroll-open", "refresh-cw": "hourglass", "hands-helping": "family",
+  "key-round": "shield", "shield-alert": "shield", "hand-heart": "bread", "calendar-heart": "sun", "arrow-down-to-line": "coins",
+  "hand-coins": "coins", "user-plus": "family", "user-minus": "walk", "log-out": "walk",
 };
 
 export function GameIcon({ name, size = 22, color = C.gold }: { name: string; size?: number; color?: string }) {

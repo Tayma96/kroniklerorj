@@ -17,7 +17,7 @@ import { BackLabel, ScreenFresk } from "../../lib/ui";
 export default function Haberler() {
   const insets = useSafeAreaInsets(); const router = useRouter();
   const { state, apply } = useGame();
-  const { lang, t } = useI18n();
+  const { lang, t, rtl } = useI18n();
   useEffect(() => { apply((s) => (s.newsSeenTurn === s.turn ? s : { ...s, newsSeenTurn: s.turn })); }, [state?.turn]); // görüldü: rozet sıfırlanır (aynı tursa yazma yok)
   if (!state) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   const cal = currentCalendar(state.turn);
@@ -30,7 +30,7 @@ export default function Haberler() {
 
   return (
     <ScreenFresk style={{ paddingTop: insets.top }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 }}>
+      <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 }}>
         <Pressable onPress={() => router.back()}><BackLabel /></Pressable>
         
         <View style={{ width: 36 }} />

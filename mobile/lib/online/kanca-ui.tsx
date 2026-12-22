@@ -88,7 +88,7 @@ function KancaSatiri({ kanal, d, g, t, rtl, lang }: { kanal: string; d: KancaDok
       </View>
       <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
         <View style={{ flex: 1 }}><Doluluk nufus={d.deger} kapasite={Math.max(1, d.tavan)} rtl={rtl} ince /></View>
-        <Text style={{ fontFamily: F.display, fontSize: 11.5, color: tavanda ? C.gold : C.parchmentMuted }}>{applyParams(t(tavanda ? "onl.k3.tavanda" : "onl.k3.tavan"), [tavan])}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, color: tavanda ? C.gold : C.parchmentMuted }}>{applyParams(t(tavanda ? "onl.k3.tavanda" : "onl.k3.tavan"), [tavan])}</Text>
       </View>
       {bag ? <Text style={{ fontFamily: F.serif, fontSize: 12.5, lineHeight: 17, color: C.parchmentDim, textAlign: hiza(rtl) }}>{bag}</Text> : null}
     </View>

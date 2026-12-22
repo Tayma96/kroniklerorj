@@ -276,7 +276,7 @@ function IslerEkran() {
                       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: F.display, fontSize: 13.5, color: C.goldBright }}>{t("onl.is.yap")}</Text>
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
                         <GameIcon name="flame" size={11} color={C.emberSoft} />
-                        <Text style={{ fontFamily: F.display, fontSize: 11, color: C.parchmentDim }}>{TEMEL_TAKAT}</Text>
+                        <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentDim }}>{TEMEL_TAKAT}</Text>
                       </View>
                     </Pressable>
                   </View>

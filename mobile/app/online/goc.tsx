@@ -108,7 +108,7 @@ function GocEkran() {
             style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1, borderColor: secili ? C.goldBright : ONL.frame }}>
             <GameIcon name={x.tur === "sehir" ? "castle" : x.tur === "kasaba" ? "house" : "wheat"} size={15} color={secili ? C.goldBright : C.gold} />
             <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 14.5, color: C.parchment, textAlign: hiza(rtl) }}>{x.ad}</Text>
-            <Text style={{ fontFamily: F.display, fontSize: 11.5, color: C.goldDim }}>{t("onl.tur." + x.tur)} · {applyParams(t("onl.goc.nufus"), [x.nufus, x.evKapasite])}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 12, color: C.goldDim }}>{t("onl.tur." + x.tur)} · {applyParams(t("onl.goc.nufus"), [x.nufus, x.evKapasite])}</Text>
           </Pressable>;
         })}
       </Cerceve>)}

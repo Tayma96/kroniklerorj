@@ -46,8 +46,8 @@ export function HalKarti({ hal, ay, rtl, t, lang }: { hal: HalGorunumu; ay: numb
         <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10 }}>
           <Madalyon icon={HAL_IKON[s.g]} size={36} renk={renk} />
           <View style={{ flex: 1, gap: 6 }}>
-            <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
-              <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 14, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.hal." + s.g)}</Text>
+            <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", alignItems: "center", columnGap: 8, rowGap: 4 }}>
+              <Text numberOfLines={1} style={{ flexShrink: 0, fontFamily: F.serif, fontSize: 14, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.hal." + s.g)}</Text>
               <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchmentDim }}>{`${s.deger}/${HAL_TAVAN}`}</Text>
               <View style={{ flex: 1 }} />
               <Rozet metin={durumAdi} renk={renk} dolu={s.durum !== "olagan"} />

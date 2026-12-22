@@ -174,7 +174,7 @@ function GelenEkran() {
           <GameIcon name={SEKME_IKON[s]} size={14} color={sec ? C.goldBright : C.parchmentMuted} />
           <Text style={{ fontFamily: F.display, fontSize: 12.5, color: sec ? C.parchment : C.parchmentDim }}>{t("onl.tp.gk.s." + s)}</Text>
           {sayi[s] ? <View style={{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, alignItems: "center", justifyContent: "center", backgroundColor: s === "gelen" ? C.goldBright : "rgba(201,162,78,0.3)" }}>
-            <Text style={{ fontFamily: F.display, fontSize: 11, color: s === "gelen" ? C.inkOnGold : C.parchment }}>{sayi[s]}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 12, color: s === "gelen" ? C.inkOnGold : C.parchment }}>{sayi[s]}</Text>
           </View> : null}
         </Pressable>;
       })}

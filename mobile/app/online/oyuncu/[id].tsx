@@ -369,7 +369,7 @@ function OyuncuEkran() {
 
     {/* Armağan vitrini */}
     <Baslik2 metin={t("onl.tp.vt.baslik")} rtl={rtl} sag={p.ben ? <Pressable accessibilityRole="button" accessibilityLabel={t("onl.tp.vt.duzenle")} onPress={() => { hap("tap"); setVitrin(true); }} style={{ minHeight: 44, minWidth: 44, justifyContent: "center", paddingHorizontal: 4 }}>
-      <Text style={{ fontFamily: F.display, fontSize: 11.5, color: C.goldBright, textDecorationLine: "underline" }}>{t("onl.tp.vt.duzenleKisa")}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 12, color: C.goldBright, textDecorationLine: "underline" }}>{t("onl.tp.vt.duzenleKisa")}</Text>
     </Pressable> : undefined} />
     {p.vitrin.length ? <Cerceve ic={{ paddingVertical: 2 }}>
       {p.vitrin.map((a, i) => <View key={a.id} style={{ borderTopWidth: i ? 1 : 0, borderColor: "rgba(201,162,78,0.12)" }}><VitrinSatiri a={a} ay={ay} rtl={rtl} t={t} /></View>)}

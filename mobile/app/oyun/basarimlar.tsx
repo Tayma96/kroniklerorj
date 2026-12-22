@@ -29,7 +29,7 @@ const PROG: Record<string, (s: any) => number> = {
 export default function Basarimlar() {
   const insets = useSafeAreaInsets(); const router = useRouter();
   const { state } = useGame();
-  const { t, lang } = useI18n();
+  const { t, lang, rtl } = useI18n();
   if (!state) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   // Bir kez kazanılan rozet kazanılmış kalır: koşul sonradan bozulsa da (kervan vardı, mülk satıldı,
   // eşik yükseldi) claimed listesindeki başarım kilitli görünmez.
@@ -45,7 +45,7 @@ export default function Basarimlar() {
 
   return (
     <ScreenFresk style={{ paddingTop: insets.top }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12 }}>
+      <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12 }}>
         <Pressable onPress={() => router.back()}><BackLabel /></Pressable>
         <Pill text={`${done}/${list.length}`} />
       </View>

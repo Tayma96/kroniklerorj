@@ -43,7 +43,7 @@ function MeslekSatiri({ meslek, unvan, rol, rtl, t }: { meslek: string; unvan: s
   return <View accessible accessibilityLabel={`${rol}: ${metin}`} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10, minHeight: 44 }}>
     <Madalyon icon="anvil" size={34} aktif={unvan === "usta" || unvan === "pir"} />
     <View style={{ flex: 1, gap: 1 }}>
-      <Text style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{rol}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{rol}</Text>
       <Text style={{ fontFamily: F.serif, fontSize: 15.5, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{metin}</Text>
     </View>
   </View>;

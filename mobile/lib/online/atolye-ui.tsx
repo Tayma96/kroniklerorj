@@ -62,7 +62,7 @@ function GirdiCipi({ mal, gereken, depoda, t }: { mal: string; gereken: number; 
     style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, borderWidth: 1,
       borderColor: yeter ? "rgba(122,154,92,0.6)" : "rgba(200,90,64,0.6)", backgroundColor: "rgba(14,10,6,0.6)" }}>
     <GameIcon name={malIkonu(mal)} size={13} color={yeter ? C.sage : C.ember} />
-    <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 11.5, color: C.parchment }}>{`${malAdi(t, mal)} ${depoda}/${gereken}`}</Text>
+    <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, color: C.parchment }}>{`${malAdi(t, mal)} ${depoda}/${gereken}`}</Text>
   </View>;
 }
 

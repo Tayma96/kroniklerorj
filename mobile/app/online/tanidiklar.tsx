@@ -71,7 +71,7 @@ function TanidiklarEkran() {
           style={{ flexDirection: yon(rtl), alignItems: "center", gap: 7, paddingHorizontal: 13, borderRadius: 22, borderWidth: 1, borderColor: aktif ? C.goldBright : "rgba(201,162,78,0.45)", backgroundColor: aktif ? "rgba(201,162,78,0.22)" : "rgba(14,10,6,0.78)" }}>
           {s === "oyuncu" ? <Muhur boyut={14} /> : s !== "hepsi" ? <GameIcon name={ISARET_IKON[s]} size={14} color={aktif ? C.goldBright : C.gold} /> : null}
           <Text style={{ fontFamily: F.display, fontSize: 12.5, color: aktif ? C.goldBright : C.parchment }}>{t("onl.ta.s." + s)}</Text>
-          <Text style={{ fontFamily: F.display, fontSize: 11.5, color: C.parchmentMuted }}>{sayi}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentMuted }}>{sayi}</Text>
         </Pressable>;
       })}
     </ScrollView>

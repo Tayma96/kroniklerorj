@@ -46,7 +46,7 @@ export default function Sosyal() {
   const insets = useSafeAreaInsets(); const router = useRouter();
   const { soz } = useLocalSearchParams<{ soz?: string }>();
   const { state, apply } = useGame();
-  const { t, lang } = useI18n();
+  const { t, lang, rtl } = useI18n();
   const [res, setRes] = useState<null | { event: GameEvent; tick: number }>(null);
   const seen = useRef<number | null>(state ? state.hseq ?? 0 : null); // görülen son olay sırası
 
@@ -77,7 +77,7 @@ export default function Sosyal() {
 
   return (
     <ScreenFresk style={{ paddingTop: insets.top }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 }}>
+      <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 }}>
         <Pressable onPress={() => router.back()}><BackLabel /></Pressable>
         <View style={{ width: 40 }} />
         <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{p.money} ⚜</Text>

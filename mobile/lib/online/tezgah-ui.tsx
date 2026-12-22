@@ -109,7 +109,7 @@ export function Satir({ etiket, deger, renk = C.parchment, rtl }: { etiket: stri
   </View>;
 }
 export function AltBaslik({ metin, rtl }: { metin: string; rtl: boolean }) {
-  return <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{metin}</Text>;
+  return <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{metin}</Text>;
 }
 function Sekme({ etiket, icon, secili, rtl, onPress }: { etiket: string; icon: string; secili: boolean; rtl: boolean; onPress: () => void }) {
   return <Pressable accessibilityRole="tab" accessibilityState={{ selected: secili }} accessibilityLabel={etiket} onPress={() => { if (!secili) { hap("selection"); onPress(); } }}
@@ -200,13 +200,13 @@ function RafHucresi({ s, t, rtl, musteri, onPress }: { s: RafSatiri; t: Ceviri; 
       </View>
       {!musteri && yalnizOyuncu ? <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 5 }}>
         <GameIcon name="family" size={12} color={C.ember} />
-        <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.serif, fontSize: 11.5, lineHeight: 14, color: C.emberSoft, textAlign: hiza(rtl) }}>{t("onl.tz.yalnizOyuncu")}</Text>
+        <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.serif, fontSize: 12, lineHeight: 14, color: C.emberSoft, textAlign: hiza(rtl) }}>{t("onl.tz.yalnizOyuncu")}</Text>
       </View> : null}
       {lakaplar ? <Text numberOfLines={2} style={{ fontFamily: F.serifItalic, fontSize: 12, lineHeight: 15, color: C.goldBright, textAlign: hiza(rtl) }}>{lakaplar}</Text> : null}
-      {s.yapan ? <Text numberOfLines={1} style={{ fontFamily: F.serifItalic, fontSize: 11.5, color: C.gold, textAlign: hiza(rtl) }}>{applyParams(t("onl.eko.yapan"), [s.yapan])}</Text> : null}
+      {s.yapan ? <Text numberOfLines={1} style={{ fontFamily: F.serifItalic, fontSize: 12, color: C.gold, textAlign: hiza(rtl) }}>{applyParams(t("onl.eko.yapan"), [s.yapan])}</Text> : null}
       {s.konsinye ? <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 5 }}>
         <GameIcon name="scroll" size={12} color={C.sage} />
-        <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.serif, fontSize: 11.5, lineHeight: 14, color: C.sage, textAlign: hiza(rtl) }}>{applyParams(t("onl.k4.ks.hucre"), [s.konsinye.ad, s.konsinye.komisyon])}</Text>
+        <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.serif, fontSize: 12, lineHeight: 14, color: C.sage, textAlign: hiza(rtl) }}>{applyParams(t("onl.k4.ks.hucre"), [s.konsinye.ad, s.konsinye.komisyon])}</Text>
       </View> : null}
     </Cerceve>
   </Pressable>;
@@ -359,7 +359,7 @@ export function OnizlemeKarti({ veri, yukleniyor, hata, rtl, t }: { veri: Onizle
   return <View accessibilityLiveRegion="polite" style={{ gap: 6, padding: 10, borderRadius: 8, borderWidth: 1, borderColor: "rgba(201,162,78,0.3)", backgroundColor: "rgba(14,10,6,0.6)" }}>
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
       <GameIcon name="compass" size={14} color={C.gold} />
-      <Text style={{ flex: 1, fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.tz.onizleme")}</Text>
+      <Text style={{ flex: 1, fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.tz.onizleme")}</Text>
       {yukleniyor ? <ActivityIndicator size="small" color={C.gold} accessibilityLabel={t("onl.tz.hesaplaniyor")} /> : null}
     </View>
     {hata && !veri ? <Text style={{ fontFamily: F.serif, fontSize: 13.5, lineHeight: 19, color: C.ember, textAlign: hiza(rtl) }}>{hata}</Text>

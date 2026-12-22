@@ -95,7 +95,7 @@ const iconKeys = new Set();
 for (const m of iconSrc.matchAll(/^\s{2}"([^"]+)":\s*\[/gm)) iconKeys.add(m[1]);
 const iconsSrc = fs.readFileSync(path.join(ROOT, "lib/icons.tsx"), "utf8");
 const alias = {};
-for (const m of iconsSrc.matchAll(/(\w+):\s*"([^"]+)"/g)) alias[m[1]] = m[2];
+for (const m of iconsSrc.matchAll(/(?:"([\w-]+)"|(\w+)):\s*"([^"]+)"/g)) alias[m[1] || m[2]] = m[3];
 const resolves = (n) => iconKeys.has(alias[n] || n);
 console.log(`(bilgi) ICON_PATHS: ${iconKeys.size} ikon · alias: ${Object.keys(alias).length} · sözlük: ${union.size} anahtar · kullanılan: ${usedKeys.size}`);
 // alias haritasının kendisi geçerli mi?
@@ -105,7 +105,9 @@ for (const f of srcFiles) {
   const txt = fs.readFileSync(f, "utf8");
   const rel = path.relative(ROOT, f);
   for (const m of txt.matchAll(/<GameIcon[^>]*\bname="([^"]+)"/g)) if (!resolves(m[1])) badIcons.push(`${m[1]} (${rel})`);
-  for (const m of txt.matchAll(/\bicon:\s*"([^"]+)"/g)) if (!resolves(m[1])) badIcons.push(`icon:${m[1]} (${rel})`);
+  for (const m of txt.matchAll(/\bicon(?::\s*|=\{?)"([^"]+)"/g)) if (!resolves(m[1])) badIcons.push(`icon:${m[1]} (${rel})`);
+  // icon={kosul ? "a" : "b"}: Madalyon, düğme ve rozet gibi sarmalayıcılar da adı GameIcon'a verir
+  for (const m of txt.matchAll(/\bicon=\{([^}\n]*)\}/g)) for (const k of m[1].matchAll(/[?:|]\s*"([\w-]+)"/g)) if (!resolves(k[1])) badIcons.push(`icon=${k[1]} (${rel})`);
 }
 if (badIcons.length) report("IKON-YOK", `${badIcons.length} geçersiz ikon adı:\n  ${[...new Set(badIcons)].join("\n  ")}`);
 

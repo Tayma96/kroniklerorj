@@ -33,7 +33,7 @@ function KisiKutusu({ k, rol, vurgu, rtl, genislik }: { k: { id: string; ad: str
   return <View accessible accessibilityLabel={`${rol}: ${k.ad}${k.yas !== undefined ? ", " + k.yas : ""}`}
     style={{ width: genislik, alignItems: "center", gap: 4, paddingVertical: 8, paddingHorizontal: 4, borderRadius: 10, borderWidth: 1, borderColor: vurgu ? C.goldBright : "rgba(168,130,63,0.45)", backgroundColor: vurgu ? "rgba(70,50,22,0.85)" : "rgba(14,10,6,0.72)" }}>
     <KisiYuzu id={k.id} ad={k.ad} boyut={40} yas={k.yas} cinsiyet={k.cinsiyet} ben={vurgu} />
-    <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: F.display, fontSize: 11.5, lineHeight: 14, color: C.parchment, textAlign: "center" }}>{k.ad}</Text>
+    <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, color: C.parchment, textAlign: "center" }}>{k.ad}</Text>
     <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 12, color: C.parchmentDim, textAlign: hiza(rtl) }}>{k.yas !== undefined ? `${rol} · ${k.yas}` : rol}</Text>
   </View>;
 }
@@ -228,7 +228,7 @@ function HanedanEkran() {
             </View>
           </> : <Text style={{ marginTop: 10, fontFamily: F.serifItalic, fontSize: 13.5, color: C.parchmentMuted, textAlign: "center" }}>{t("onl.hd.cocukYok")}</Text>}
           {h.kardesler.length || h.yegenler.length ? <View style={{ marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderColor: "rgba(201,162,78,0.2)", gap: 6 }}>
-            <Text style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.hd.akrabalar")}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.hd.akrabalar")}</Text>
             <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 6 }}>
               {h.kardesler.map((k) => <Rozet key={k.id} icon="family" metin={`${k.ad} · ${t("onl.hd.kardes")} · ${k.yas}`} />)}
               {h.yegenler.map((k) => <Rozet key={k.id} icon="leaf" metin={`${k.ad} · ${t("onl.hd.yegen")} · ${k.yas}`} />)}
@@ -359,7 +359,7 @@ function HanedanEkran() {
           </View>)}
         </View>
         <View style={{ padding: 10, borderRadius: 8, borderWidth: 1, borderColor: "rgba(201,162,78,0.35)", backgroundColor: "rgba(14,10,6,0.6)", gap: 4 }}>
-          <Text style={{ fontFamily: F.display, fontSize: 11, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.hd.kronikSatiri")}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.hd.kronikSatiri")}</Text>
           <Text style={{ fontFamily: F.serifItalic, fontSize: 14.5, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl) }}>{ozetYaz(onizleme.kronik.ozet, t, lang as Lang)}</Text>
         </View>
         {h?.olu ? <AltinDugme etiket={applyParams(t("onl.hd.devret"), [onizleme.plan.varis.ad])} icon="banner" rtl={rtl} bekliyor={bekliyor} onPress={() => { void devret(); }} />

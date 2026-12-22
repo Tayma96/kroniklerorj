@@ -83,7 +83,7 @@ function ToplulukEkran() {
     <View style={{ flexDirection: yon(rtl), alignItems: "center" }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/sokak")} />
     </View>
-    <SayfaBasi ust={online.yerlesim?.yerlesim.ad ?? online.profil.yerlesim} baslik={t("onl.topluluk.baslik")} alt={t("onl.topluluk.alt")} rtl={rtl} />
+    <SayfaBasi ust={online.yerlesim?.yerlesim.ad ?? online.profil.yerlesim.replace(/^./, (x) => x.toUpperCase())} baslik={t("onl.topluluk.baslik")} alt={t("onl.topluluk.alt")} rtl={rtl} />
     {hata ? <Bant metin={hata} rtl={rtl} /> : null}
     {bilgi ? <Bant tur="bilgi" metin={bilgi} rtl={rtl} /> : null}
     {yukleniyor && !durum ? <Yukleniyor metin={t("onl.topluluk.yukleniyor")} /> : null}
@@ -160,7 +160,7 @@ function ToplulukEkran() {
       </View>
       <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.topluluk.senlik.katilim"), [durum.senlik.simdiki.benim.sayi, durum.senlik.simdiki.benim.kalan])}</Text>
       <View style={{ gap: 3 }}>
-        <Text style={{ fontFamily: F.display, fontSize: 11, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.topluluk.senlik.levha")}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12.5, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.topluluk.senlik.levha")}</Text>
         <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentDim, textAlign: hiza(rtl) }}>
           {durum.senlik.simdiki.levha.length ? durum.senlik.simdiki.levha.slice(0, 8).map((x) => x.ad).join(" · ") : t("onl.topluluk.senlik.levhaBos")}
         </Text>
@@ -198,7 +198,7 @@ function ToplulukEkran() {
     {durum && (durum.hami.hamiOlabilir || durum.hami.yeniGelen) ? <Cerceve ic={{ padding: 12, gap: 8 }}>
       <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 13, textAlign: hiza(rtl) }}>{t(durum.hami.hamiOlabilir ? "onl.topluluk.hami.uygun" : "onl.topluluk.hami.yeniGelen")}</Text>
       <TextInput value={hedefId} onChangeText={setHedefId} autoCapitalize="none" placeholder={t("onl.topluluk.hami.hedef")} placeholderTextColor={C.parchmentMuted}
-        style={{ minHeight: 42, borderWidth: 1, borderColor: C.goldDim, borderRadius: 8, color: C.parchment, paddingHorizontal: 10, textAlign: hiza(rtl), fontFamily: F.display }} />
+        style={{ minHeight: 44, borderWidth: 1, borderColor: C.goldDim, borderRadius: 8, color: C.parchment, paddingHorizontal: 10, textAlign: hiza(rtl), fontFamily: F.display }} />
       <CizgiDugme etiket={t(durum.hami.hamiOlabilir ? "onl.topluluk.hami.teklifVer" : "onl.topluluk.hami.iste")} icon="handshake" rtl={rtl} kapali={yukleniyor || !/^o[1-9][0-9]{0,8}$/.test(hedefId.trim())}
         onPress={() => void gonder(() => istemci.hami({ islem: durum.hami.hamiOlabilir ? "teklif" : "iste", hedef: hedefId.trim(), istekNo: istekNoUret() }), t("onl.topluluk.hami.gonderildi"))} />
     </Cerceve> : null}
@@ -219,7 +219,7 @@ function ToplulukEkran() {
       {!durum.zaviye.benim ? <Cerceve ic={{ padding: 12, gap: 8 }}>
         <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 13, textAlign: hiza(rtl) }}>{t("onl.topluluk.zaviye.kurAciklama")}</Text>
         <TextInput value={zaviyeAd} onChangeText={setZaviyeAd} maxLength={28} placeholder={t("onl.topluluk.zaviye.ad")} placeholderTextColor={C.parchmentMuted}
-          style={{ minHeight: 42, borderWidth: 1, borderColor: C.goldDim, borderRadius: 8, color: C.parchment, paddingHorizontal: 10, textAlign: hiza(rtl), fontFamily: F.display }} />
+          style={{ minHeight: 44, borderWidth: 1, borderColor: C.goldDim, borderRadius: 8, color: C.parchment, paddingHorizontal: 10, textAlign: hiza(rtl), fontFamily: F.display }} />
         <Text style={{ fontFamily: F.display, color: C.goldBright }}>{t("onl.topluluk.zaviye.sekil")}</Text>
         <Secenekler secenekler={["kalkan", "hilal", "yildiz", "lale", "ok", "cark"]} secili={zaviyeSekil} onSec={setZaviyeSekil} etiket={(v) => t("onl.topluluk.zaviye.sekil." + v)} />
         <Text style={{ fontFamily: F.display, color: C.goldBright }}>{t("onl.topluluk.zaviye.renk")}</Text>
@@ -267,7 +267,7 @@ function ToplulukEkran() {
         <CizgiDugme etiket={t("onl.topluluk.zaviye.oyVer")} icon="vote" rtl={rtl} kucuk kapali={yukleniyor || !zaviyeAday} onPress={() => zaviyeEylem("oy", { hedef: zaviyeAday })} />
         <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12 }}>{t(durum.zaviye.ahiSarti.adayim ? "onl.topluluk.zaviye.oyUygun" : "onl.topluluk.zaviye.oyKapali")}</Text>
         <CizgiDugme etiket={t("onl.topluluk.zaviye.ayril")} icon="log-out" rtl={rtl} kucuk kapali={yukleniyor} onPress={() => zaviyeEylem("ayril")} />
-        {durum.zaviye.benim.kasaDefteri?.slice(-5).reverse().map((h, i) => <Text key={h.ay + h.kim + i} style={{ fontFamily: F.serif, color: C.parchmentMuted, fontSize: 11.5 }}>{applyParams(t("onl.topluluk.zaviye.defter"), [h.ay, h.kim, h.alan ?? t("onl.topluluk.zaviye.kasa"), h.tutar])}</Text>)}
+        {durum.zaviye.benim.kasaDefteri?.slice(-5).reverse().map((h, i) => <Text key={h.ay + h.kim + i} style={{ fontFamily: F.serif, color: C.parchmentMuted, fontSize: 12 }}>{applyParams(t("onl.topluluk.zaviye.defter"), [h.ay, h.kim, h.alan ?? t("onl.topluluk.zaviye.kasa"), h.tutar])}</Text>)}
       </Cerceve>}
       <Baslik2 metin={t("onl.topluluk.zaviye.kasabalar")} rtl={rtl} />
       {durum.zaviye.kasabada.map((z) => <Text key={z.id} style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12.5 }}>{z.ad} · {z.uyeSayisi} · {t("onl.topluluk.zaviye.durum." + z.durum)} · {z.ahiBasi ?? "—"}</Text>)}

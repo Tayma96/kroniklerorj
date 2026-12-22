@@ -109,7 +109,7 @@ function DonusEkran() {
     <Animated.View entering={giris(40)} style={{ alignItems: "center", gap: 8 }}>
       <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 7, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, borderWidth: 1, borderColor: "rgba(201,162,78,0.6)", backgroundColor: "rgba(14,10,6,0.62)" }}>
         <GameIcon name="hourglass" size={13} color={C.goldBright} />
-        <Text style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 1.4, color: C.goldBright }}>{applyParams(t("onl.dn.yokluk"), [sureYaz(d.yokluk.ms, t)])}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.4, color: C.goldBright }}>{applyParams(t("onl.dn.yokluk"), [sureYaz(d.yokluk.ms, t)])}</Text>
       </View>
       <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 27, lineHeight: 34, color: C.parchment, textAlign: "center", textShadowColor: "rgba(0,0,0,0.95)", textShadowRadius: 10 }}>{t("onl." + d.baslik)}</Text>
       <Text style={{ fontFamily: F.serif, fontSize: 16, lineHeight: 22, color: C.parchmentDim, textAlign: "center", textShadowColor: "rgba(0,0,0,0.95)", textShadowRadius: 6 }}>{t(d.yokluk.uyku ? "onl.dn.altUyku" : "onl.dn.alt")}</Text>
@@ -160,7 +160,7 @@ function DonusEkran() {
       {d.olanlar.map((x, i) => <View key={x.k + x.an} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 9, borderTopWidth: i ? 1 : 0, borderColor: "rgba(201,162,78,0.12)" }}>
         <GameIcon name="scroll" size={15} color={C.gold} />
         <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{ozetYaz({ k: x.k, p: x.p }, t, lang)}</Text>
-        <Text style={{ fontFamily: F.display, fontSize: 11, color: C.parchmentMuted }}>{applyParams(t("onl.dn.once"), [sureYaz(simdi - x.an, t)])}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentMuted }}>{applyParams(t("onl.dn.once"), [sureYaz(simdi - x.an, t)])}</Text>
       </View>)}
     </Cerceve> : <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.dn.olanYok")}</Text>}
     {d.mola && d.mola > simdi ? <Text style={{ marginTop: 10, fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.br.mola"), [sureYaz(d.mola - simdi, t)])}</Text> : null}

@@ -27,7 +27,7 @@ function relationOf(a: string, b: string): number {
 export default function Harita() {
   const insets = useSafeAreaInsets(); const router = useRouter();
   const { state } = useGame();
-  const { lang, t } = useI18n();
+  const { lang, t, rtl } = useI18n();
   const here = state?.player.location_name || "";
   const [sel, setSel] = useState<string>(regionOf(here) || BEYLIKS[0].id);
 
@@ -74,7 +74,7 @@ export default function Harita() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12 }}>
+      <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12 }}>
         <Pressable onPress={() => router.back()}><BackLabel /></Pressable>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
           <GameIcon name="akce" size={12} color={C.gold} />

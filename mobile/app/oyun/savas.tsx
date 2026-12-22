@@ -24,11 +24,18 @@ import { BackLabel, PageHeader, ProgressBar, ScreenFresk } from "../../lib/ui";
 const ODDS_KARE = 4; // bir kartın örneği kaç kareye bölünür (düşük cihazda kare atlamasın)
 const ODDS_CACHE = new Map<string, Record<string, number>>(); // oyuncu-dövüş anahtarı → kart tahminleri (en çok 8 kayıt)
 
+/** Dar sütundaki hamle/duruş adı: satırda uzun bir ad varsa hepsi iki satırlık yer tutar, böylece alttaki sayılar hizada kalır. */
+function DarEtiket({ metin, renk, uzun }: { metin: string; renk: string; uzun: boolean }) {
+  return <View style={{ minHeight: uzun ? 34 : 18, justifyContent: "center" }}>
+    <Text numberOfLines={2} style={{ fontFamily: uzun ? F.serif : F.display, fontSize: uzun ? 14 : 13, lineHeight: 17, color: renk, textAlign: "center" }}>{metin}</Text>
+  </View>;
+}
+
 export default function Savas() {
   const insets = useSafeAreaInsets(); const router = useRouter();
   const { width: winW } = useWindowDimensions();
   const { state, apply } = useGame();
-  const { t, tg, lang } = useI18n();
+  const { t, tg, lang, rtl } = useI18n();
   const [diyetAcik, setDiyetAcik] = useState(false);
   // i18n anahtarı yoksa encounter'ın kendi (TR) verisini kullan.
   const gt = (key: string, fb: string) => { const v = t(key); return v === key ? fb : v; };
@@ -311,6 +318,8 @@ export default function Savas() {
     return (
       <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
         {slashKey > 0 && <Slash key={slashKey} />}
+        {/* Kısa ekranda sahne ve günlük kayar; duruş ve hamle düğmeleri her zaman altta ve görünür kalır. */}
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 6 }}>
         <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 }}>
           {!bs.over && (
             <Pressable accessibilityRole="button" accessibilityLabel={t("cb.fleeTitle")} onPress={() => { hap("tap"); setFleeAsk((x) => !x); }} hitSlop={6} style={{ position: "absolute", left: 8, top: 4, minHeight: 44, minWidth: 64, justifyContent: "center", paddingHorizontal: 8, zIndex: 2 }}>
@@ -351,12 +360,13 @@ export default function Savas() {
           {(bs.repetition || 0) >= 2 && <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.ember, textAlign: "center", marginTop: 4 }}>{t("war.predictable")}</Text>}
           {floats.map((f) => <FloatingNumber key={f.id} value={f.value} color={f.color} left={f.left} top={f.top} />)}
         </Animated.View>
-        <ScrollView style={{ flex: 1, marginTop: 8 }} contentContainerStyle={{ paddingHorizontal: 16 }}>
+        <View style={{ marginTop: 8, paddingHorizontal: 16 }}>
           {[...bs.log].reverse().map((l, i) => (
             <Text key={i} style={{ fontFamily: F.serif, fontSize: 15, color: i === 0 ? C.parchment : C.parchmentMuted, lineHeight: 22, marginBottom: 5 }}>{renderCb(l)}</Text>
           ))}
+        </View>
         </ScrollView>
-        <View style={{ padding: 16, borderTopWidth: 1, borderTopColor: C.border, paddingBottom: 34 }}>
+        <View style={{ paddingHorizontal: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.border, paddingBottom: 30 }}>
           {bs.over ? (() => {
             const etiket = bs.won ? t("cb.claim") : bs.lethal ? t("cb.fate") : t("cb.bindWounds");
             return <>
@@ -386,27 +396,27 @@ export default function Savas() {
             <>
               {/* Duruş seçimi: sayılar bu turdaki niyetin okunuşuna göre değişir (net / belirsiz) */}
               <Text accessibilityLiveRegion="polite" style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.parchmentMuted, marginBottom: 5 }}><Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5 }}>{t("cb.stanceLabel")}</Text> · {t("cb.stanceHint." + stance)}</Text>
-              <View style={{ flexDirection: "row", gap: 6, marginBottom: 10 }}>
+              <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 6, marginBottom: 10 }}>
                 {STANCES.map((s) => {
                   const on = stance === s.id; const v = s[intentRead(bs)];
                   return (
                     <Pressable accessibilityRole="button" accessibilityLabel={`${t("cb.stance." + s.id)}: ${yuzdeL(Math.round(v.atk * 100), lang)} / ${yuzdeL(Math.round(v.def * 100), lang)}`} accessibilityState={{ selected: on }} key={s.id} onPress={() => { hap("tap"); setStance(s.id); }} style={{ flex: 1, minHeight: 44, justifyContent: "center", alignItems: "center", paddingVertical: 7, borderRadius: 5, borderWidth: 1, borderColor: on ? "rgba(201,168,76,0.7)" : C.border, backgroundColor: on ? "rgba(201,168,76,0.15)" : C.bg }}>
-                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: F.display, fontSize: 13, color: on ? C.gold : C.parchmentMuted }}>{t("cb.stance." + s.id)}</Text>
-                      <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 }}>
+                      <DarEtiket metin={t("cb.stance." + s.id)} renk={on ? C.gold : C.parchmentMuted} uzun={STANCES.some((x) => t("cb.stance." + x.id).length > 7)} />
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 2, marginTop: 2 }}>
                         <GameIcon name="crossed-swords" size={8} color={C.parchmentDim} />
-                        <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentDim }}>{yuzdeL(Math.round(v.atk * 100), lang)}</Text>
+                        <Text style={{ fontFamily: F.serif, fontSize: winW < 350 ? 12.5 : 14, color: C.parchmentDim }}>{yuzdeL(Math.round(v.atk * 100), lang)}</Text>
                         <GameIcon name="shield" size={8} color={C.parchmentDim} />
-                        <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentDim }}>{yuzdeL(Math.round(v.def * 100), lang)}</Text>
+                        <Text style={{ fontFamily: F.serif, fontSize: winW < 350 ? 12.5 : 14, color: C.parchmentDim }}>{yuzdeL(Math.round(v.def * 100), lang)}</Text>
                       </View>
                     </Pressable>
                   );
                 })}
               </View>
-              <View style={{ flexDirection: "row", gap: 8 }}>
+              <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 8 }}>
                 {MOVES.map((m) => (
                   <Pressable accessibilityRole="button" accessibilityLabel={mvAd(m.id, "sen")} accessibilityState={{ disabled: !!(m.id === "toparlan" && (bs.breath ?? 100) >= (bs.breathMax ?? 100)) }} key={m.id} disabled={m.id === "toparlan" && (bs.breath ?? 100) >= (bs.breathMax ?? 100)} onPress={() => play(m.id)} style={{ minHeight: 44, opacity: m.id === "toparlan" && (bs.breath ?? 100) >= (bs.breathMax ?? 100) ? 0.45 : 1, flex: 1, alignItems: "center", paddingVertical: 12, borderRadius: 5, borderWidth: 1, borderColor: C.borderHi, backgroundColor: C.card }}>
                     <GameIcon name={m.icon} size={20} color={C.gold} />
-                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: F.display, fontSize: 13, color: C.parchment, marginTop: 5 }}>{mvAd(m.id, "sen")}</Text>
+                    <View style={{ marginTop: 5 }}><DarEtiket metin={mvAd(m.id, "sen")} renk={C.parchment} uzun={MOVES.some((x) => mvAd(x.id, "sen").length > 7)} /></View>
                     {/* Nefes bedeli: ikon + sayı (her dilde dar ekrana sığar); tam metin erişilebilirlik etiketinde */}
                     <View accessible accessibilityLabel={m.id === "toparlan" ? t("war.breath") : applyParams(t("war.cost"), [battleMoveCost(m.id, stance)])} style={{ flexDirection: "row", alignItems: "center", gap: 3, marginTop: 4 }}>
                       <GameIcon name="hourglass" size={10} color={(bs.breath ?? 100) < battleMoveCost(m.id, stance) ? C.ember : C.parchmentMuted} />
@@ -426,7 +436,7 @@ export default function Savas() {
   return (
     <ScreenFresk style={{ paddingTop: insets.top }}>
 
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 }}>
+      <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()}><BackLabel /></Pressable>
         <View style={{ width: 40 }} />
         <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
@@ -439,45 +449,47 @@ export default function Savas() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 80 }}>
         <PageHeader kicker={t("scr.savas")} title={t("scr.savas")} />
         <ArmyFront />
-      <Pressable accessibilityRole="button" accessibilityLabel={t("war.soldier")} onPress={() => router.push("/oyun/meslek")} style={{ paddingHorizontal: 16, paddingVertical: 12, minHeight: 44 }}>
-        <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, lineHeight: 22 }}>{t("war.soldier")}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("war.soldier")} onPress={() => router.push("/oyun/meslek")} style={{ paddingHorizontal: 14, paddingVertical: 12, minHeight: 44, borderRadius: 5, backgroundColor: "rgba(16,11,6,0.8)", marginTop: 8 }}>
+        <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentDim, lineHeight: 22 }}>{t("war.soldier")}</Text>
       </Pressable>
-      <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, paddingHorizontal: 16, marginBottom: 4 }}>
+      <View style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 5, backgroundColor: "rgba(16,11,6,0.8)", marginTop: 8, marginBottom: 12, gap: 4 }}>
+      <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentDim }}>
         {t("cb.subtitle")} {(p.inventory["bicak"] || 0) > 0 ? t("cb.knifeYes") : t("cb.knifeNo")}
       </Text>
-      <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, paddingHorizontal: 16, marginBottom: 10, lineHeight: 21 }}>{t("cb.lossRule")}</Text>
+      <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentDim, lineHeight: 21 }}>{t("cb.lossRule")}</Text>
+      </View>
         {fledNotice && (
-          <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "rgba(201,168,76,0.08)", borderWidth: 1, borderColor: "rgba(201,168,76,0.4)", borderRadius: 5, padding: 12, marginBottom: 12 }}>
+          <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "rgba(26,19,10,0.9)", borderWidth: 1, borderColor: "rgba(201,168,76,0.4)", borderRadius: 5, padding: 12, marginBottom: 12 }}>
             <GameIcon name="walk" size={15} color={C.gold} />
             <Text style={{ flex: 1, fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, lineHeight: 22 }}>{t("cb.fledNotice")}</Text>
           </View>
         )}
         {tooWeak && !p.dead && (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "rgba(168,52,52,0.1)", borderWidth: 1, borderColor: "rgba(168,52,52,0.45)", borderRadius: 5, padding: 12, marginBottom: 12 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "rgba(38,14,11,0.9)", borderWidth: 1, borderColor: "rgba(168,52,52,0.45)", borderRadius: 5, padding: 12, marginBottom: 12 }}>
             <GameIcon name="saglik" size={15} color={C.blood} />
             <Text style={{ flex: 1, fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, lineHeight: 22 }}>{tg("cb.tooWeak", state.player.gender === "kadın")}</Text>
           </View>
         )}
         {p.age < 13 && !p.dead && (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "rgba(168,52,52,0.1)", borderWidth: 1, borderColor: "rgba(168,52,52,0.45)", borderRadius: 5, padding: 12, marginBottom: 12 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "rgba(38,14,11,0.9)", borderWidth: 1, borderColor: "rgba(168,52,52,0.45)", borderRadius: 5, padding: 12, marginBottom: 12 }}>
             <GameIcon name="savas" size={15} color={C.blood} />
             <Text style={{ flex: 1, fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, lineHeight: 22 }}>{t("cb.tooYoung")}</Text>
           </View>
         )}
         {inJail(p) && !p.dead && (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "rgba(168,52,52,0.1)", borderWidth: 1, borderColor: "rgba(168,52,52,0.45)", borderRadius: 5, padding: 12, marginBottom: 12 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "rgba(38,14,11,0.9)", borderWidth: 1, borderColor: "rgba(168,52,52,0.45)", borderRadius: 5, padding: 12, marginBottom: 12 }}>
             <GameIcon name="suc" size={15} color={C.blood} />
             <Text style={{ flex: 1, fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, lineHeight: 22 }}>{t("cb.inJail")}</Text>
           </View>
         )}
         {foughtThisMonth && !tooWeak && !p.dead && !inJail(p) && (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "rgba(168,52,52,0.1)", borderWidth: 1, borderColor: "rgba(168,52,52,0.45)", borderRadius: 5, padding: 12, marginBottom: 12 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "rgba(38,14,11,0.9)", borderWidth: 1, borderColor: "rgba(168,52,52,0.45)", borderRadius: 5, padding: 12, marginBottom: 12 }}>
             <GameIcon name="savas" size={15} color={C.blood} />
             <Text style={{ flex: 1, fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, lineHeight: 22 }}>{t("cb.foughtMonth")}</Text>
           </View>
         )}
         {nemEnc && (
-          <View style={{ backgroundColor: "rgba(120,20,20,0.15)", borderWidth: 1, borderColor: "rgba(200,60,60,0.6)", borderRadius: 5, padding: 14, marginBottom: 12 }}>
+          <View style={{ backgroundColor: "rgba(40,12,10,0.92)", borderWidth: 1, borderColor: "rgba(200,60,60,0.6)", borderRadius: 5, padding: 14, marginBottom: 12 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
               <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 6, marginRight: 10 }}><GameIcon name="suc" size={13} color={C.blood} /><Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 14, color: C.blood }}>{nemTitle}</Text></View>
               <Text style={{ fontFamily: F.display, fontSize: 13, color: C.blood }}>{t("cb.enemyPower")} {nemEnc.power}</Text>
@@ -529,7 +541,7 @@ export default function Savas() {
           const kd = (state.kanDefteri || []).filter((x) => x.tur !== "canborcu");
           if (!kd.length || p.dead) return null;
           return (
-            <View style={{ backgroundColor: "rgba(120,20,20,0.08)", borderWidth: 1, borderColor: "rgba(200,60,60,0.35)", borderRadius: 5, padding: 13, marginBottom: 12 }}>
+            <View style={{ backgroundColor: "rgba(34,12,10,0.9)", borderWidth: 1, borderColor: "rgba(200,60,60,0.35)", borderRadius: 5, padding: 13, marginBottom: 12 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 6 }}><GameIcon name="tombstone" size={13} color={C.blood} /><Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.blood }}>{t("kd.baslik").toUpperCase()}</Text></View>
               {kd.map((x) => {
                 const k = kisiProfil(state, x.id, lang); if (!k) return null;
@@ -550,7 +562,7 @@ export default function Savas() {
           const tcost = trainCost(state);
           const canTrain = p.money >= tcost && p.train_turn !== state.turn && !p.dead;
           return (
-            <View style={{ backgroundColor: "rgba(224,188,90,0.05)", borderWidth: 1, borderColor: "rgba(224,188,90,0.3)", borderRadius: 5, padding: 13, marginBottom: 12 }}>
+            <View style={{ backgroundColor: "rgba(22,16,9,0.9)", borderWidth: 1, borderColor: "rgba(224,188,90,0.3)", borderRadius: 5, padding: 13, marginBottom: 12 }}>
               <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim }}>{t("cb.trainTitle").toUpperCase()}</Text>
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 3 }}>{t("cb.trainDesc")}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel={applyParams(t("cb.train"), [tcost])} accessibilityState={{ disabled: !!(!canTrain) }} disabled={!canTrain} onPress={() => { hap("tap"); apply((s) => trainCombat(s)); }} style={{ alignSelf: "flex-start", marginTop: 9, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 5, borderWidth: 1, borderColor: canTrain ? "rgba(224,188,90,0.5)" : C.border, backgroundColor: canTrain ? "rgba(224,188,90,0.12)" : "transparent", opacity: canTrain ? 1 : 0.4 }}>
@@ -565,7 +577,7 @@ export default function Savas() {
           const wage = retinueWage(state);
           const canHire = n < RETINUE_MAX && p.money >= hcost && !inJail(p);
           return (
-            <View style={{ backgroundColor: "rgba(127,166,106,0.06)", borderWidth: 1, borderColor: "rgba(127,166,106,0.35)", borderRadius: 5, padding: 13, marginBottom: 12 }}>
+            <View style={{ backgroundColor: "rgba(18,20,12,0.9)", borderWidth: 1, borderColor: "rgba(127,166,106,0.35)", borderRadius: 5, padding: 13, marginBottom: 12 }}>
               <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim }}>{t("ret.title").toUpperCase()}</Text>
               <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, marginTop: 4 }}>{applyParams(t("ret.status"), [n, RETINUE_MAX])}{n > 0 ? " · " + applyParams(t("ret.wage"), [wage]) : ""}</Text>
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 2 }}>{t("ret.desc")}</Text>
