@@ -1,6 +1,6 @@
 // E5–E7 topluluk yüzeyi: meşrep seçimi, ortak dert katkısı, şenlik, hami/müdavim ve zaviye özeti.
 import { useCallback, useEffect, useState } from "react";
-import { View, Text, TextInput, ScrollView } from "react-native";
+import { View, Text, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
 import { useI18n, applyParams } from "../../lib/i18n";
 import { C, F } from "../../lib/theme";
@@ -15,7 +15,9 @@ import { DertEkleri, HazineDefteriKarti, KoruKarti, dertSonucMetni } from "../..
 import { hataAnahtari } from "../../lib/online/hata";
 import { istekNoUret } from "../../lib/online/depo";
 import type { ToplulukDurumu, ZaviyeIstegi } from "../../lib/online/toplum-veri";
-import { Secenekler } from "../../lib/online/toplum-ui";
+import { ayFarki } from "../../lib/online/toplum-ui";
+import { KisiSecici, ZaviyeBolumu, useSecilirKisiler } from "../../lib/online/zaviye-ui";
+import { DertKatkisi, SenlikKatkisi } from "../../lib/online/katki-ui";
 
 type Mesrep = { el: "comert" | "hesapli" | "orta"; cesaret: "temkinli" | "gozupek" | "orta"; gurur: "mutevazi" | "gururlu" | "orta" };
 const EKSENLER: { id: keyof Mesrep; secenekler: readonly string[] }[] = [
@@ -23,7 +25,6 @@ const EKSENLER: { id: keyof Mesrep; secenekler: readonly string[] }[] = [
   { id: "cesaret", secenekler: ["temkinli", "gozupek", "orta"] },
   { id: "gurur", secenekler: ["mutevazi", "gururlu", "orta"] },
 ];
-const MAL_KATKILARI = new Set(["erzak", "malzeme", "alet"]);
 
 function ToplulukEkran() {
   const router = useRouter();
@@ -36,14 +37,7 @@ function ToplulukEkran() {
   const [hata, setHata] = useState<string | null>(null);
   const [bilgi, setBilgi] = useState<string | null>(null);
   const [hedefId, setHedefId] = useState("");
-  const [zaviyeAd, setZaviyeAd] = useState("");
-  const [zaviyeHedef, setZaviyeHedef] = useState("");
-  const [zaviyeTutar, setZaviyeTutar] = useState("10");
-  const zaviyeTutarGecerli = /^\d+$/.test(zaviyeTutar) && Number(zaviyeTutar) >= 1;
-  const [zaviyeSekil, setZaviyeSekil] = useState("kalkan");
-  const [zaviyeRenk, setZaviyeRenk] = useState("al");
-  const [zaviyeAday, setZaviyeAday] = useState("");
-
+  const kisiler = useSecilirKisiler(online.yerlesim);
 
   const yukle = useCallback(async () => {
     if (!online.profil) return;
@@ -71,14 +65,16 @@ function ToplulukEkran() {
     await online.yerlesimYukle(true);
     await yukle();
   };
-  const zaviyeEylem = (islem: ZaviyeIstegi["islem"], ek: Partial<ZaviyeIstegi> = {}, mesaj = "onl.topluluk.zaviye.islemTamam") =>
-    void gonder(() => istemci.zaviye({ islem, ...ek, istekNo: istekNoUret() }), t(mesaj));
+  const zaviyeEylem = (islem: ZaviyeIstegi["islem"], ek: Partial<ZaviyeIstegi> = {}, mesaj = "onl.topluluk.zaviye.islemTamam") => {
+    const istekNo = istekNoUret();
+    void gonder(() => istemci.zaviye({ islem, ...ek, istekNo }), t(mesaj));
+  };
 
   if (!online.profil) return <View style={{ flex: 1, backgroundColor: C.bg, padding: 18, justifyContent: "center" }}>
     <Bant tur="bilgi" metin={t("onl.v.profilYok")} rtl={rtl} eylem={t("onl.p.giriseDon")} onEylem={() => router.replace("/online")} />
   </View>;
 
-  const dertKatilari = durum?.ortakDert.uygunKatkilarim.filter((x) => !MAL_KATKILARI.has(x)) ?? [];
+  const ay = online.yerlesim?.saat.oyunAyi ?? null;
   return <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 28, gap: 12 }}>
     <View style={{ flexDirection: yon(rtl), alignItems: "center" }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/sokak")} />
@@ -133,7 +129,7 @@ function ToplulukEkran() {
         <Madalyon icon="shield-alert" size={38} aktif />
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={{ fontFamily: F.display, fontSize: 15, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.topluluk.dert." + d.tur)}</Text>
-          <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t("onl.topluluk.dert.ilerleme"), [d.puan, d.esik, d.bitis])}</Text>
+          <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t("onl.topluluk.dert.ilerleme"), [d.puan, d.esik, ay === null ? "—" : ayFarki(t, d.bitis, ay)])}</Text>
         </View>
       </View>
       <View style={{ height: 6, borderRadius: 4, backgroundColor: "rgba(201,162,78,0.16)", overflow: "hidden" }}>
@@ -141,10 +137,8 @@ function ToplulukEkran() {
       </View>
       <Text style={{ fontFamily: F.serif, fontSize: 12.5, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.topluluk.dert.katilim"), [d.benim?.kalan ?? 0])}</Text>
       {d.defter.length ? <Text style={{ fontFamily: F.serif, fontSize: 12.5, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t("onl.topluluk.dert.katilanlar"), [d.defter.slice(0, 5).map((x) => x.ad).join(" · ")])}</Text> : null}
-      <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 6 }}>
-        {dertKatilari.map((katki) => <CizgiDugme key={katki} etiket={t("onl.topluluk.katki." + katki)} icon="hand-heart" rtl={rtl} kucuk kapali={yukleniyor || (d.benim?.kalan ?? 0) <= 0}
-          onPress={() => void gonder(() => istemci.ortakDert({ dert: d.id, katki, istekNo: istekNoUret() }), (v) => dertSonucMetni(t, v))} />)}
-      </View>
+      <DertKatkisi d={d} o={durum.ortakDert} y={online.yerlesim} envanter={online.envanter} mesgul={yukleniyor}
+        onKatki={(g) => void gonder(() => istemci.ortakDert({ dert: d.id, ...g, istekNo: istekNoUret() }), (v) => dertSonucMetni(t, v))} />
       <DertEkleri d={d} t={t} rtl={rtl} />
     </Cerceve>) : <Text style={{ fontFamily: F.serif, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.topluluk.dert.bos")}</Text>}
     {durum?.ortakDert.acik.length && typeof durum.ortakDert.kurallar.kamuYuzde === "number" ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.k4.dert.kamu"), [durum.ortakDert.kurallar.kamuYuzde])}</Text> : null}
@@ -155,7 +149,7 @@ function ToplulukEkran() {
         <Madalyon icon="calendar-heart" size={40} aktif />
         <View style={{ flex: 1 }}>
           <Text style={{ fontFamily: F.display, fontSize: 15, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.topluluk.senlik." + durum.senlik.simdiki.tur)}</Text>
-          <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t("onl.topluluk.senlik.bilgi"), [durum.senlik.simdiki.bitis])}</Text>
+          <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t("onl.topluluk.senlik.bilgi"), [ay === null ? "—" : ayFarki(t, durum.senlik.simdiki.bitis, ay)])}</Text>
         </View>
       </View>
       <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.topluluk.senlik.katilim"), [durum.senlik.simdiki.benim.sayi, durum.senlik.simdiki.benim.kalan])}</Text>
@@ -166,8 +160,8 @@ function ToplulukEkran() {
         </Text>
       </View>
       {durum.senlik.simdiki.susleme ? <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.sage, textAlign: hiza(rtl) }}>{applyParams(t("onl.k4.senlik.susleme"), [typeof durum.senlik.kurallar.suslemeMoral === "number" ? durum.senlik.kurallar.suslemeMoral : 2])}</Text> : null}
-      {durum.senlik.simdiki.durum === "acik" ? <CizgiDugme etiket={t("onl.topluluk.senlik.hayir")} icon="coins" rtl={rtl} kucuk kapali={yukleniyor || durum.senlik.simdiki.benim.kalan <= 0}
-        onPress={() => void gonder(() => istemci.senlik({ katki: "hayir", tutar: 1, istekNo: istekNoUret() }), t("onl.topluluk.senlik.katildi"))} /> : null}
+      <SenlikKatkisi s={durum.senlik.simdiki} d={durum} y={online.yerlesim} envanter={online.envanter} mesgul={yukleniyor}
+        onKatki={(g) => void gonder(() => istemci.senlik({ ...g, istekNo: istekNoUret() }), t("onl.topluluk.senlik.katildi"))} />
     </Cerceve> : <Text style={{ fontFamily: F.serif, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.topluluk.senlik.yok")}</Text>}
 
     {durum && (durum.hazineDefteri || durum.koru || online.yerlesim) ? <>
@@ -197,81 +191,17 @@ function ToplulukEkran() {
     {durum?.hami.giden.map((b) => <Text key={b.gonderen + b.acilis} style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.topluluk.hami.bekliyor"), [b.hami.ad, b.cirak.ad])}</Text>)}
     {durum && (durum.hami.hamiOlabilir || durum.hami.yeniGelen) ? <Cerceve ic={{ padding: 12, gap: 8 }}>
       <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 13, textAlign: hiza(rtl) }}>{t(durum.hami.hamiOlabilir ? "onl.topluluk.hami.uygun" : "onl.topluluk.hami.yeniGelen")}</Text>
-      <TextInput value={hedefId} onChangeText={setHedefId} autoCapitalize="none" placeholder={t("onl.topluluk.hami.hedef")} placeholderTextColor={C.parchmentMuted}
-        style={{ minHeight: 44, borderWidth: 1, borderColor: C.goldDim, borderRadius: 8, color: C.parchment, paddingHorizontal: 10, textAlign: hiza(rtl), fontFamily: F.display }} />
-      <CizgiDugme etiket={t(durum.hami.hamiOlabilir ? "onl.topluluk.hami.teklifVer" : "onl.topluluk.hami.iste")} icon="handshake" rtl={rtl} kapali={yukleniyor || !/^o[1-9][0-9]{0,8}$/.test(hedefId.trim())}
-        onPress={() => void gonder(() => istemci.hami({ islem: durum.hami.hamiOlabilir ? "teklif" : "iste", hedef: hedefId.trim(), istekNo: istekNoUret() }), t("onl.topluluk.hami.gonderildi"))} />
+      <Text style={{ fontFamily: F.display, fontSize: 13.5, color: C.goldBright, textAlign: hiza(rtl) }}>{t(durum.hami.hamiOlabilir ? "onl.hm.secTeklif" : "onl.hm.secIste")}</Text>
+      <KisiSecici kisiler={kisiler} secili={hedefId} onSec={setHedefId} ipucu={false} />
+      {kisiler.length ? <CizgiDugme etiket={t(durum.hami.hamiOlabilir ? "onl.topluluk.hami.teklifVer" : "onl.topluluk.hami.iste")} icon="handshake" rtl={rtl} kapali={yukleniyor || !kisiler.some((x) => x.id === hedefId)}
+        onPress={() => void gonder(() => istemci.hami({ islem: durum.hami.hamiOlabilir ? "teklif" : "iste", hedef: hedefId, istekNo: istekNoUret() }), t("onl.topluluk.hami.gonderildi"))} /> : null}
     </Cerceve> : null}
     <Baslik2 metin={t("onl.topluluk.toplumsal")} rtl={rtl} />
     {durum ? <Cerceve ic={{ padding: 12, gap: 8 }}>
       <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.parchment, textAlign: hiza(rtl) }}>{applyParams(t("onl.topluluk.mudavim"), [durum.mudavim.rozet ? t("onl.topluluk.rozet." + durum.mudavim.rozet) : t("onl.topluluk.rozet.yok"), durum.mudavim.ziyaret])}</Text>
       <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.parchment, textAlign: hiza(rtl) }}>{applyParams(t("onl.topluluk.zaviye"), [durum.zaviye.kasabada.length, durum.zaviye.benim ? 1 : 0])}</Text>
     </Cerceve> : null}
-    <Baslik2 metin={t("onl.topluluk.zaviye.baslik")} rtl={rtl} />
-    {durum ? <>
-      {durum.zaviye.davetler.map((d) => <Cerceve key={d.id} ic={{ padding: 11, gap: 8 }}>
-        <Text style={{ fontFamily: F.display, color: C.parchment, textAlign: hiza(rtl) }}>{applyParams(t("onl.topluluk.zaviye.davet"), [d.ad, d.uyeSayisi])}</Text>
-        <View style={{ flexDirection: yon(rtl), gap: 7 }}>
-          <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.topluluk.zaviye.katil")} icon="check" rtl={rtl} kucuk kapali={yukleniyor} onPress={() => zaviyeEylem("katil", { zaviye: d.id })} /></View>
-          <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.topluluk.zaviye.reddet")} icon="x" rtl={rtl} kucuk kapali={yukleniyor} onPress={() => zaviyeEylem("reddet", { zaviye: d.id })} /></View>
-        </View>
-      </Cerceve>)}
-      {!durum.zaviye.benim ? <Cerceve ic={{ padding: 12, gap: 8 }}>
-        <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 13, textAlign: hiza(rtl) }}>{t("onl.topluluk.zaviye.kurAciklama")}</Text>
-        <TextInput value={zaviyeAd} onChangeText={setZaviyeAd} maxLength={28} placeholder={t("onl.topluluk.zaviye.ad")} placeholderTextColor={C.parchmentMuted}
-          style={{ minHeight: 44, borderWidth: 1, borderColor: C.goldDim, borderRadius: 8, color: C.parchment, paddingHorizontal: 10, textAlign: hiza(rtl), fontFamily: F.display }} />
-        <Text style={{ fontFamily: F.display, color: C.goldBright }}>{t("onl.topluluk.zaviye.sekil")}</Text>
-        <Secenekler secenekler={["kalkan", "hilal", "yildiz", "lale", "ok", "cark"]} secili={zaviyeSekil} onSec={setZaviyeSekil} etiket={(v) => t("onl.topluluk.zaviye.sekil." + v)} />
-        <Text style={{ fontFamily: F.display, color: C.goldBright }}>{t("onl.topluluk.zaviye.renk")}</Text>
-        <Secenekler secenekler={["al", "lacivert", "yesil", "altin", "siyah", "beyaz"]} secili={zaviyeRenk} onSec={setZaviyeRenk} etiket={(v) => t("onl.topluluk.zaviye.renk." + v)} />
-        <CizgiDugme etiket={t("onl.topluluk.zaviye.kur")} icon="flag" rtl={rtl} kapali={yukleniyor || zaviyeAd.trim().length < 3}
-          onPress={() => zaviyeEylem("kur", { ad: zaviyeAd.trim(), sekil: zaviyeSekil, renk: zaviyeRenk })} />
-      </Cerceve> : <Cerceve ic={{ padding: 12, gap: 9 }}>
-        <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 9 }}>
-          <Madalyon icon="flag" size={40} aktif />
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: F.display, color: C.goldBright, fontSize: 15, textAlign: hiza(rtl) }}>{durum.zaviye.benim.ad}</Text>
-            <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12.5, textAlign: hiza(rtl) }}>{applyParams(t("onl.topluluk.zaviye.uyeSayisi"), [durum.zaviye.benim.uyeSayisi, durum.zaviye.benim.sinir.enCok])} · {t("onl.topluluk.zaviye.durum." + durum.zaviye.benim.durum)}</Text>
-          </View>
-        </View>
-        <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12.5 }}>{applyParams(t("onl.topluluk.zaviye.kasa"), [durum.zaviye.benim.kasa ?? 0])}</Text>
-        <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12.5 }}>{applyParams(t("onl.topluluk.zaviye.ahi"), [durum.zaviye.benim.ahiBasi?.ad ?? t("onl.topluluk.zaviye.bos")])}</Text>
-        <Baslik2 metin={t("onl.topluluk.zaviye.uyeler")} rtl={rtl} />
-        {durum.zaviye.benim.uyeler.map((u) => <View key={u.id} style={{ flexDirection: yon(rtl), justifyContent: "space-between", gap: 8 }}>
-          <Text style={{ flex: 1, fontFamily: F.serif, color: C.parchment, textAlign: hiza(rtl) }}>{u.ad} · {t("onl.topluluk.zaviye.rol." + u.rol)}</Text>
-          <Text style={{ fontFamily: F.serif, color: C.parchmentDim }}>{u.meslek ?? "—"}</Text>
-        </View>)}
-        {durum.zaviye.benim.davetler?.length ? <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12 }}>{applyParams(t("onl.topluluk.zaviye.bekleyenDavet"), [durum.zaviye.benim.davetler.map((x) => x.ad).join(" · ")])}</Text> : null}
-        <Text style={{ fontFamily: F.display, color: C.goldBright }}>{t("onl.topluluk.zaviye.kasaIslemleri")}</Text>
-        <TextInput value={zaviyeTutar} onChangeText={setZaviyeTutar} keyboardType="number-pad" maxLength={4} placeholder="10" placeholderTextColor={C.parchmentMuted}
-          style={{ minHeight: 44, borderWidth: 1, borderColor: C.goldDim, borderRadius: 8, color: C.parchment, paddingHorizontal: 10, textAlign: hiza(rtl), fontFamily: F.display }} />
-        <View style={{ flexDirection: yon(rtl), gap: 7 }}>
-          <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.topluluk.zaviye.yatir")} icon="arrow-down-to-line" rtl={rtl} kucuk kapali={yukleniyor || !zaviyeTutarGecerli} onPress={() => zaviyeEylem("yatir", { tutar: Number(zaviyeTutar) })} /></View>
-          {durum.zaviye.benim.rolum === "yonetici" ? <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.topluluk.zaviye.ver")} icon="hand-coins" rtl={rtl} kucuk kapali={yukleniyor || !zaviyeTutarGecerli || !/^o[1-9][0-9]{0,8}$/.test(zaviyeHedef.trim())} onPress={() => zaviyeEylem("ver", { hedef: zaviyeHedef.trim(), tutar: Number(zaviyeTutar) })} /></View> : null}
-        </View>
-        {durum.zaviye.benim.rolum === "yonetici" ? <>
-          <Text style={{ fontFamily: F.display, color: C.goldBright }}>{t("onl.topluluk.zaviye.uyeYonetimi")}</Text>
-          <TextInput value={zaviyeHedef} onChangeText={setZaviyeHedef} autoCapitalize="none" placeholder={t("onl.topluluk.zaviye.hedefId")} placeholderTextColor={C.parchmentMuted}
-            style={{ minHeight: 44, borderWidth: 1, borderColor: C.goldDim, borderRadius: 8, color: C.parchment, paddingHorizontal: 10, textAlign: hiza(rtl), fontFamily: F.display }} />
-          <View style={{ flexDirection: yon(rtl), gap: 7 }}>
-            <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.topluluk.zaviye.davetEt")} icon="user-plus" rtl={rtl} kucuk kapali={yukleniyor || !/^o[1-9][0-9]{0,8}$/.test(zaviyeHedef.trim())} onPress={() => zaviyeEylem("davet", { hedef: zaviyeHedef.trim() })} /></View>
-            <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.topluluk.zaviye.cikar")} icon="user-minus" rtl={rtl} kucuk kapali={yukleniyor || !/^o[1-9][0-9]{0,8}$/.test(zaviyeHedef.trim())} onPress={() => zaviyeEylem("cikar", { hedef: zaviyeHedef.trim() })} /></View>
-          </View>
-          <Text style={{ fontFamily: F.display, color: C.goldBright }}>{t("onl.topluluk.zaviye.arma")}</Text>
-          <Secenekler secenekler={["kalkan", "hilal", "yildiz", "lale", "ok", "cark"]} secili={zaviyeSekil} onSec={setZaviyeSekil} etiket={(v) => t("onl.topluluk.zaviye.sekil." + v)} />
-          <Secenekler secenekler={["al", "lacivert", "yesil", "altin", "siyah", "beyaz"]} secili={zaviyeRenk} onSec={setZaviyeRenk} etiket={(v) => t("onl.topluluk.zaviye.renk." + v)} />
-          <CizgiDugme etiket={t("onl.topluluk.zaviye.armaKaydet")} icon="shield" rtl={rtl} kucuk kapali={yukleniyor} onPress={() => zaviyeEylem("arma", { sekil: zaviyeSekil, renk: zaviyeRenk })} />
-        </> : null}
-        <Text style={{ fontFamily: F.display, color: C.goldBright }}>{t("onl.topluluk.zaviye.ahiOyu")}</Text>
-        <Secenekler secenekler={durum.zaviye.benim.uyeler.map((u) => u.id)} secili={zaviyeAday} onSec={setZaviyeAday} etiket={(id) => durum.zaviye.benim?.uyeler.find((u) => u.id === id)?.ad ?? id} />
-        <CizgiDugme etiket={t("onl.topluluk.zaviye.oyVer")} icon="vote" rtl={rtl} kucuk kapali={yukleniyor || !zaviyeAday} onPress={() => zaviyeEylem("oy", { hedef: zaviyeAday })} />
-        <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12 }}>{t(durum.zaviye.ahiSarti.adayim ? "onl.topluluk.zaviye.oyUygun" : "onl.topluluk.zaviye.oyKapali")}</Text>
-        <CizgiDugme etiket={t("onl.topluluk.zaviye.ayril")} icon="log-out" rtl={rtl} kucuk kapali={yukleniyor} onPress={() => zaviyeEylem("ayril")} />
-        {durum.zaviye.benim.kasaDefteri?.slice(-5).reverse().map((h, i) => <Text key={h.ay + h.kim + i} style={{ fontFamily: F.serif, color: C.parchmentMuted, fontSize: 12 }}>{applyParams(t("onl.topluluk.zaviye.defter"), [h.ay, h.kim, h.alan ?? t("onl.topluluk.zaviye.kasa"), h.tutar])}</Text>)}
-      </Cerceve>}
-      <Baslik2 metin={t("onl.topluluk.zaviye.kasabalar")} rtl={rtl} />
-      {durum.zaviye.kasabada.map((z) => <Text key={z.id} style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12.5 }}>{z.ad} · {z.uyeSayisi} · {t("onl.topluluk.zaviye.durum." + z.durum)} · {z.ahiBasi ?? "—"}</Text>)}
-    </> : null}
+    {durum ? <ZaviyeBolumu z={durum.zaviye} y={online.yerlesim} mesgul={yukleniyor} eylem={zaviyeEylem} /> : null}
     <CizgiDugme etiket={t("onl.topluluk.yenile")} icon="refresh-cw" rtl={rtl} kucuk kapali={yukleniyor} onPress={() => void yukle()} />
   </ScrollView>;
 }

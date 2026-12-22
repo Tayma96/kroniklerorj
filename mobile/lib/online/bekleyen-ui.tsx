@@ -1,0 +1,58 @@
+// Yaşam ekranı: oyuncudan yanıt bekleyen işler (zaviye daveti, hamilik, ısmarlama). Teklif ve dostluk istekleri
+// GelenKutusuKarti'nda. Defterde böyle bir olay varsa gerçek liste sunucudan okunur; yanıtlanmış ya da süresi
+// geçmiş davet gösterilmez. Dokununca yanıtın verileceği ekran açılır.
+import { useEffect, useState } from "react";
+import { View, Text } from "react-native";
+import { useRouter } from "expo-router";
+import { useI18n, applyParams } from "../i18n";
+import { C, F } from "../theme";
+import { DesignPressable as Pressable } from "../design-pressable";
+import { hap } from "../haptics";
+import { Cerceve, Madalyon, hiza, yon } from "./ui";
+import { Rozet, SatirOku } from "./yasam-ui";
+import { malAdi } from "./toplum-ui";
+import { useOnline } from "./durum";
+import { useEkonomiIstemci } from "./ekonomi-veri";
+import type { Olay } from "./protokol";
+
+interface Bekleyen { id: string; icon: string; metin: string; yol: "/online/topluluk" | "/online/ismarlama" }
+const varMi = (l: Olay[], on: string[]) => l.some((o) => on.some((x) => o.ozet.k.startsWith(x)));
+
+export function BekleyenlerKarti({ olaylar, ust = 14 }: { olaylar: Olay[]; ust?: number }) {
+  const { t, rtl } = useI18n();
+  const router = useRouter();
+  const o = useOnline();
+  const eko = useEkonomiIstemci();
+  const [liste, setListe] = useState<Bekleyen[]>([]);
+  const topluluk = varMi(olaylar, ["olay.zaviye.davet", "olay.hami.teklif", "olay.hami.iste"]);
+  const ismarlama = varMi(olaylar, ["olay.ismarlama.geldi"]);
+  const alindi = o.yerlesimAlindi;
+  useEffect(() => {
+    let canli = true;
+    void (async () => {
+      const [tp, im] = await Promise.all([topluluk ? o.toplumIstemci().toplulukOku() : null, ismarlama ? eko.ismarlamalar() : null]);
+      if (!canli) return;
+      const l: Bekleyen[] = [];
+      if (tp?.ok) {
+        for (const d of tp.deger.zaviye.davetler) l.push({ id: "z" + d.id, icon: "banner", metin: applyParams(t("onl.yb.zaviye"), [d.ad]), yol: "/online/topluluk" });
+        for (const h of tp.deger.hami.gelen) l.push({ id: "h" + h.gonderen, icon: "ring", metin: h.rolum === "hami" ? applyParams(t("onl.yb.hamiIste"), [h.cirak.ad]) : applyParams(t("onl.yb.hamiTeklif"), [h.hami.ad]), yol: "/online/topluluk" });
+      }
+      if (im?.ok) for (const x of im.deger.gelen) if (x.durum === "acik") l.push({ id: "i" + x.id, icon: "scroll-open", metin: applyParams(t("onl.yb.ismarlama"), [x.musteri.ad, `${x.adet} × ${malAdi(t, x.mal)}`]), yol: "/online/ismarlama" });
+      setListe(l);
+    })();
+    return () => { canli = false; };
+  }, [topluluk, ismarlama, alindi, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!liste.length) return null;
+  return <Cerceve aktif style={{ marginTop: ust }} ic={{ paddingHorizontal: 12, paddingVertical: 6 }}>
+    <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, paddingVertical: 6 }}>
+      <Text accessibilityRole="header" style={{ flex: 1, fontFamily: F.display, fontSize: 14, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.yb.baslik")}</Text>
+      <Rozet metin={String(liste.length)} renk={C.goldBright} dolu />
+    </View>
+    {liste.map((x) => <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={x.metin} accessibilityHint={t("onl.yb.git")} onPress={() => { hap("tap"); router.push(x.yol); }}
+      style={({ pressed }) => ({ minHeight: 52, flexDirection: yon(rtl), alignItems: "center", gap: 10, paddingVertical: 7, borderTopWidth: 1, borderColor: C.border, opacity: pressed ? 0.75 : 1 })}>
+      <Madalyon icon={x.icon} size={34} aktif />
+      <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, color: C.parchment, textAlign: hiza(rtl) }}>{x.metin}</Text>
+      <SatirOku rtl={rtl} />
+    </Pressable>)}
+  </Cerceve>;
+}

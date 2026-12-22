@@ -19,6 +19,7 @@ import { onlineEkranAcik } from "../../lib/online/kapi";
 import { Bant, CizgiDugme, Madalyon, ONL, giris, hiza, yon } from "../../lib/online/ui";
 import { kisiYolu } from "../../lib/online/toplum-veri";
 import { GelenKutusuKarti } from "../../lib/online/toplum-ui";
+import { BekleyenlerKarti } from "../../lib/online/bekleyen-ui";
 import {
   AltMenu, AltPanel, GorusOlcegi, KisiYuzu, MENU_YUKSEKLIK, OgrenmeSeridi, Rozet, SatirOku, TakatGostergesi, YerlesimBekle,
   gorusRengi, gunDurumu, ISARET_RENK, odulYaz, sahneGorseli, useYerlesimEkrani, yuzBilgisi,
@@ -32,7 +33,7 @@ import { isReduceMotion } from "../../lib/perf";
 import { BarinmaKarti } from "../../lib/online/barinma-ui";
 import { EtkinlikBandi } from "../../lib/online/etkinlik-ui";
 import { NabizKarti } from "../../lib/online/ekonomi-ui";
-import { SISTEM_IKON, isaretli, olayIkonu, ozetYaz, ruhAnahtari } from "../../lib/online/metin";
+import { SISTEM_IKON, isaretli, olayIkonu, olayYolu, ozetYaz, ruhAnahtari, yanitBekler } from "../../lib/online/metin";
 import { hataAnahtari, istekTekrarMi } from "../../lib/online/hata";
 import { DuyuruBandi } from "../../lib/online/play-ui";
 import { SiyasetHaberBandi } from "../../lib/online/siyaset-ui";
@@ -131,8 +132,9 @@ function YasamEkran() {
   const isaretler = useMemo(() => new Map((y?.ben.tanidiklar ?? []).map((k) => [k.id, k.isaret] as const)), [y]);
   const kart = useMemo(() => {
     if (!y) return [];
-    return y.donusKarti.map((ol, i) => ({ ol, i, r: yakinlik(ol, y.ben.id, isaretler) })).sort((a, b) => b.r - a.r || a.i - b.i).slice(0, KART_EN_COK);
+    return y.donusKarti.map((ol, i) => ({ ol, i, r: yakinlik(ol, y.ben.id, isaretler), b: Number(yanitBekler(ol, y.ben.id)) })).sort((a, b) => b.b - a.b || b.r - a.r || a.i - b.i).slice(0, KART_EN_COK);
   }, [y, isaretler]);
+  const sonOlaylar = useMemo(() => (y ? [...y.donusKarti, ...o.defter] : []), [y, o.defter]);
   const gerilim = useMemo(() => (y ? gerilimler(y, o.defter) : []), [y, o.defter]);
 
   if (!y) return <YerlesimBekle sekme="yasam" rtl={rtl} t={t} onGiris={() => router.replace("/online")} />;
@@ -145,6 +147,8 @@ function YasamEkran() {
   const kalan = Math.max(0, saat.sonrakiDonum - (saat.simdi + (simdi - o.yerlesimAlindi)));
   const yeniler = [...o.defter].reverse();
   const gorunenDefter = tumDefter ? yeniler : yeniler.slice(0, 8);
+  /** Olay satırına dokununca: işin görüldüğü ekran, yoksa olaydaki kişi. */
+  const olayaGit = (ol: Olay) => { const yol = olayYolu(ol) ?? (olayKisisi(ol, ben.id) ? kisiYolu(olayKisisi(ol, ben.id)!) : null); return yol ? () => { hap("tap"); router.push(yol as Parameters<typeof router.push>[0]); } : null; };
 
   const kisiyeGit = (id: string | null) => { if (id) router.push(kisiYolu(id)); };
   const mektep = async () => {
@@ -224,16 +228,17 @@ function YasamEkran() {
 
         {/* Gelen kutusu: cevap bekleyen teklif ve dostluk istekleri (Faz 3a) */}
         <GelenKutusuKarti ust={14} />
+        <BekleyenlerKarti olaylar={sonOlaylar} />
 
         {/* Dönüş Kartı (tek oyunculudaki "Son Gelişmeler" paneli) */}
         <MkPanel style={panel}>
           <MkPanelHeader title={t("onl.ya.donusKarti")} rtl={rtl} right={kart.length ? <Text style={{ fontFamily: F.display, fontSize: 12, color: C.gold }}>{kart.length}</Text> : undefined} />
           {kart.length ? <View style={{ marginHorizontal: 12, marginBottom: 12, borderRadius: 3, borderWidth: 1, borderColor: "rgba(140,107,55,0.55)", backgroundColor: "rgba(14,10,6,0.5)", overflow: "hidden" }}>
             {kart.map(({ ol, r }, i) => {
-              const kisi = olayKisisi(ol, ben.id);
+              const git = olayaGit(ol);
               const isaret = (ol.kim && isaretler.get(ol.kim)) || (ol.hedef && isaretler.get(ol.hedef)) || null;
               const metin = ozetYaz(ol.ozet, t, lang);
-              return <Pressable key={ol.sira} disabled={!kisi} accessibilityLabel={metin} accessibilityHint={kisi ? t("onl.ya.kisiyeGit") : undefined} onPress={() => { hap("tap"); kisiyeGit(kisi); }}
+              return <Pressable key={ol.sira} disabled={!git} accessibilityRole={git ? "button" : undefined} accessibilityLabel={metin} accessibilityHint={git ? t(olayYolu(ol) ? "onl.yb.git" : "onl.ya.kisiyeGit") : undefined} onPress={git ?? undefined}
                 style={({ pressed }) => ({ minHeight: 44, flexDirection: yon(rtl), alignItems: "center", gap: 10, paddingHorizontal: 10, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderColor: "rgba(140,107,55,0.35)", backgroundColor: pressed ? "rgba(201,162,78,0.08)" : "transparent" })}>
                 <View style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: isaret ? ISARET_RENK[isaret] : r === 3 ? C.goldBright : ONL.frame, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(14,10,6,0.7)" }}>
                   <GameIcon name={olayIkonu(ol)} size={18} color={r === 3 ? C.goldBright : MK.gold} />
@@ -244,7 +249,7 @@ function YasamEkran() {
                     {r === 3 ? t("onl.ya.seninle") : t("onl.ya.tanidigin." + (isaret ?? "tanidik"))}
                   </Text> : null}
                 </View>
-                {kisi ? <SatirOku rtl={rtl} /> : null}
+                {git ? <SatirOku rtl={rtl} /> : null}
               </Pressable>;
             })}
           </View> : <Text style={{ fontFamily: F.serif, fontSize: 14, color: MK.muted, paddingHorizontal: 14, paddingBottom: 14, textAlign: hiza(rtl) }}>{t("onl.ya.kartBos")}</Text>}
@@ -300,8 +305,8 @@ function YasamEkran() {
           {gorunenDefter.length ? <View style={{ marginHorizontal: 12, marginBottom: 12, borderRadius: 3, borderWidth: 1, borderColor: "rgba(140,107,55,0.55)", backgroundColor: "rgba(14,10,6,0.5)", overflow: "hidden" }}>
             {gorunenDefter.map((ol, i) => {
               const yeni = o.defterOkunan >= 0 && ol.sira > o.defterOkunan;
-              const kisi = olayKisisi(ol, ben.id);
-              return <Pressable key={ol.sira} disabled={!kisi} accessibilityLabel={ozetYaz(ol.ozet, t, lang)} onPress={() => kisiyeGit(kisi)}
+              const git = olayaGit(ol);
+              return <Pressable key={ol.sira} disabled={!git} accessibilityRole={git ? "button" : undefined} accessibilityLabel={ozetYaz(ol.ozet, t, lang)} accessibilityHint={git ? t(olayYolu(ol) ? "onl.yb.git" : "onl.ya.kisiyeGit") : undefined} onPress={git ?? undefined}
                 style={{ minHeight: 44, flexDirection: yon(rtl), alignItems: "center", gap: 10, paddingHorizontal: 10, paddingVertical: 7, borderTopWidth: i ? 1 : 0, borderColor: "rgba(140,107,55,0.35)" }}>
                 <View style={{ width: 22, alignItems: "center" }}><GameIcon name={olayIkonu(ol)} size={17} color={yeni ? C.goldBright : MK.gold} /></View>
                 <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 14, lineHeight: 18, color: yeni ? MK.ink : MK.muted, textAlign: hiza(rtl) }}>{ozetYaz(ol.ozet, t, lang)}</Text>

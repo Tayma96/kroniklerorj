@@ -299,6 +299,9 @@ export function TeklifFormu({ p, baslangic, onBitti }: { p: OyuncuProfili; basla
     <Alan baslik={t("onl.tp.f.tur")}>
       <Secenekler secenekler={OYUNCU_TEKLIF_TURLERI} secili={tur} onSec={(x) => { setTur(x); setHata(null); }} etiket={(x) => t("onl.tp.tur." + x)} ikon={(x) => TUR_IKONU[x]} kilit={kapi} />
       {kapi(tur) ? <Bant tur="bilgi" metin={kapi(tur)!} rtl={rtl} /> : <Text style={{ fontFamily: F.serifItalic, fontSize: 14.5, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.tp.f.d." + tur)}</Text>}
+      {/* Kapalı türün nedeni yazılı durur (dokununca seçilemez). */}
+      {OYUNCU_TEKLIF_TURLERI.filter((x) => x !== tur && kapi(x)).map((x) => <Text key={x} style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{`${t("onl.tp.tur." + x)}: ${kapi(x)}`}</Text>)}
+      {tur === "ortak" && p.ortaklik?.meslekler.length ? <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 18, color: C.sage, textAlign: hiza(rtl) }}>{applyParams(t("onl.tp.f.ortakMeslek"), [p.ortaklik.meslekler.map((m) => t("onl.mes." + m)).join(", ")])}</Text> : null}
     </Alan>
 
     {tur === "cirak" ? <Alan baslik={t("onl.tp.f.sartlar")}>

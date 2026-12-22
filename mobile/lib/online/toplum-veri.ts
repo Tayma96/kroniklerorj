@@ -270,6 +270,8 @@ export interface ToplulukDert {
   id: string; tur: string; durum: string; acilis: number; bitis: number; esik: number; puan: number; halk: number;
   defter: { id: string; ad: string; katkilar: string[] }[];
   benim?: { sayi: number; kalan: number; puan: number };
+  /** Katkı türü → bu dertteki puan çarpanı (sunucu ortak-dert.ts dertGorunumu). */
+  carpanlar?: Record<string, number>;
   /** Kanca partisi 2: hancı çağrısıyla gelen halk puanı ve eşik dökümü (önderlik/buyruk indirimi, hazırlık penceresi). */
   halkCagri?: number;
   esikDokum?: { ham: number; kalemler: { kanca: string; d: number; kisiAd: string }[] };
@@ -314,13 +316,17 @@ export interface HayratGorunumu {
   kurallar: { yas: number; denge: number; nam: number; gonul: number; sofraMoral: number; sofraGonul: number; sofraNam: number; sofraAralik: number };
 }
 export type HayratIstegi = { islem: "yaptir"; tur: HayratTuru; istekNo: string } | { islem: "sofra"; istekNo: string };
+/** Sunucu ortak-dert.ts ORTAK_DERT_KURALLARI ve senlik.ts senlikGorunumu `kurallar` alanından kullanılanlar. */
+export interface OrtakDertKurallari { takat?: number; adetEnCok?: number; kamuYuzde?: number; emek?: { taban: number; kademe: number; elEmegi: number }; mallar?: Partial<Record<string, string[]>>; [k: string]: unknown }
+export interface SenlikKurallari { adetEnCok?: number; hayir?: { enAz: number; enCok: number }; takat?: number; odul?: { gonul: number; nam: number }; suslemeMoral?: number; susMallari?: string[]; [k: string]: unknown }
 export interface ToplulukDurumu {
   mesrep: { secildi: boolean; secimAcik: boolean; kapali?: string; eksenler: { eksen: string; secili: string; uclar: { uc: string; etkiler: { k: string; tur: string; p: Record<string, number> }[] }[] }[] };
   hami: { hamiOlabilir: boolean; yeniGelen: boolean; suren: HamiBagGorunumu[]; gelen: HamiBagGorunumu[]; giden: HamiBagGorunumu[]; biten: HamiBagGorunumu[]; buAyHamiNami: number };
-  ortakDert: { acik: ToplulukDert[]; son: ToplulukDert[]; uygunKatkilarim: string[]; kurallar: Record<string, unknown> };
-  senlik: { simdiki: ToplulukSenlik | null; sonKapanan: unknown; kurallar: Record<string, unknown> };
+  ortakDert: { acik: ToplulukDert[]; son: ToplulukDert[]; uygunKatkilarim: string[]; kurallar: OrtakDertKurallari };
+  senlik: { simdiki: ToplulukSenlik | null; sonKapanan: unknown; kurallar: SenlikKurallari };
   mudavim: { rozet: string | null; ziyaret: number; sonraki: { rozet: string; gereken: number } | null; indirim?: { deger: number; tavan: number } };
-  zaviye: { benim: ZaviyeGorunumu | null; davetler: { id: string; ad: string; uyeSayisi: number }[]; kasabada: { id: string; ad: string; arma: { sekil: string; renk: string }; uyeSayisi: number; durum: string; ahiBasi: string | null }[]; ahiSarti: { teveccuhKademe: number; benimKademem: number; adayim: boolean } };
+  zaviye: { benim: ZaviyeGorunumu | null; davetler: { id: string; ad: string; uyeSayisi: number }[]; kasabada: { id: string; ad: string; arma: { sekil: string; renk: string }; uyeSayisi: number; durum: string; ahiBasi: string | null }[]; ahiSarti: { teveccuhKademe: number; benimKademem: number; adayim: boolean };
+    kurallar?: { uye: { enAz: number; enCok: number }; yas: number; kurulusBedeli: number; davetSure: number; yatirEnCok: number; verAylik: number; verKidem: number } };
   gostergeler: { arz: number; moral: number; asayis: number; denge: number; taban: number; tavan: number; dengeler?: { arz: number; moral: number; asayis: number } };
   /** Hayrat ve meydan sofrası (eski sunucuda yok). */
   hayrat?: HayratGorunumu;

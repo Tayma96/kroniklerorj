@@ -670,6 +670,7 @@ function MasaEkran() {
         </Text>
       </View>
       <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.han.eylemAcik." + eylemTur)}</Text>
+      {eylemTur === "meydanOku" && !masa?.ayar.kavgaYasak ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.han.meydanSart")}</Text> : null}
       {eylemTur === "meydanOku" && masa?.ayar.kavgaYasak ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13, color: C.ember, textAlign: hiza(rtl) }}>{t("onl.han.kavgaYasakNot")}</Text> : null}
       {eylemTur === "yemin" ? <Text style={notStil}>{t(o.yerlesim?.ben.muhurlu ? "onl.han.yeminMuhurlu" : "onl.han.yeminMuhursuz")}</Text> : null}
       <Text style={notStil}>{t("onl.han.taniklikNot")}</Text>

@@ -23,7 +23,8 @@ import { NAMLAR, type OnlineHata } from "../../../lib/online/protokol";
 import { useToplum, type Toplum } from "../../../lib/online/toplum-durum";
 import { KunyeyeGecis, NumaraKarti } from "../../../lib/online/kunye-ui";
 import { GelenKutusuKarti, Secenekler, TeklifFormu, armaganYaz, ayFarki, kademeAdi, kapiMetni } from "../../../lib/online/toplum-ui";
-import { SIKAYET_NEDENLERI, TOPLUM_SINIR, kisiYolu, oyuncuKimligiMi, type OyuncuProfili, type OyuncuTeklifTuru, type SikayetNedeni, type VitrinArmagani } from "../../../lib/online/toplum-veri";
+import { istekNoUret } from "../../../lib/online/depo";
+import { SIKAYET_NEDENLERI, TOPLUM_SINIR, kisiYolu, oyuncuKimligiMi, type OyuncuProfili, type OyuncuTeklifTuru, type SikayetNedeni, type VitrinArmagani, type ZaviyeGorunumu } from "../../../lib/online/toplum-veri";
 
 type Ceviri = (k: string) => string;
 type Onay = { tur: "husumet" | "engelle" | "dostlukBitir"; islem: string };
@@ -201,6 +202,16 @@ function OyuncuEkran() {
   const [hata, setHata] = useState<OnlineHata | null>(null);
 
   useEffect(() => { if (id && y) void toplum.oyuncuYukle(id); }, [id, !!y]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Zaviye davet düğmesi: yalnız kendi zaviyesinin yöneticisine görünür; üyelik ve bekleyen davet sunucudan okunur.
+  const [zaviyem, setZaviyem] = useState<ZaviyeGorunumu | null>(null);
+  const [davetEdiliyor, setDavetEdiliyor] = useState(false);
+  const benimSayfam = !!y && id === y.ben.id;
+  useEffect(() => {
+    if (!y || benimSayfam) return;
+    let canli = true;
+    void o.toplumIstemci().toplulukOku().then((r) => { if (canli && r.ok) setZaviyem(r.deger.zaviye.benim); });
+    return () => { canli = false; };
+  }, [id, !!y, benimSayfam]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!y) return <YerlesimBekle rtl={rtl} t={t} onGiris={() => router.replace("/online")} />;
   const geri = () => geriGit(router, "/online/mahalle");
@@ -238,6 +249,18 @@ function OyuncuEkran() {
   const ana = p.meslek.ana;
   const yan = p.meslek.yan;
   const arabulucuAdaylari = p.ortakTanidiklar.filter((k) => oyuncuKimligiMi(k.id) && k.id !== y.ben.id && k.id !== p.id);
+  const zaviyeyeDavet = async () => {
+    setHata(null); setDavetEdiliyor(true);
+    const r = await o.toplumIstemci().zaviye({ islem: "davet", hedef: p.id, istekNo: istekNoUret() });
+    const tz = r.ok ? await o.toplumIstemci().toplulukOku() : null;
+    setDavetEdiliyor(false);
+    if (!r.ok) { hap("error"); setHata(r.hata); return; }
+    hap("success");
+    if (tz?.ok) setZaviyem(tz.deger.zaviye.benim);
+  };
+  const zaviyeNeden = !zaviyem ? null : zaviyem.uyeler.some((u) => u.id === p.id) ? t("onl.zv.profilUye")
+    : zaviyem.davetler?.some((d) => d.id === p.id) ? t("onl.zv.profilBekliyor")
+    : zaviyem.uyeSayisi + (zaviyem.davetler?.length ?? 0) >= zaviyem.sinir.enCok ? t("onl.zv.profilDolu") : null;
   const arabuluculukBaslat = async () => {
     if (!arabulucuId) return;
     setHata(null);
@@ -353,6 +376,7 @@ function OyuncuEkran() {
           <EylemDugmesi icon="scroll-open" baslik={t("onl.tp.teklifVer")} alt={teklifKapi ?? t("onl.tp.teklifVerAlt")} kapali={teklifKapali} rtl={rtl} onPress={() => setForm(OYUNCU_TURLERI.find((x) => !eylem(`teklif.${x}`)?.engel && x !== "hediye") ?? "hediye")} />
           <EylemDugmesi icon="gems" baslik={t("onl.tp.armaganVer")} alt={hediyeKapi ?? applyParams(t("onl.tp.armaganVerAlt"), [TOPLUM_SINIR.hediyeEnCok])} kapali={!!hediyeKapi} rtl={rtl} onPress={() => setForm("hediye")} />
         </> : null}
+        {zaviyem?.rolum === "yonetici" && !p.engelledim ? <EylemDugmesi icon="banner" baslik={t("onl.zv.profilDavet")} alt={zaviyeNeden ?? applyParams(t("onl.zv.profilDavetAlt"), [zaviyem.ad])} kapali={!!zaviyeNeden} bekliyor={davetEdiliyor} rtl={rtl} onPress={() => { void zaviyeyeDavet(); }} /> : null}
         {husumet && !p.engelledim ? <EylemDugmesi icon="crossed-swords" tehlike={husumet.islem !== "kaldir"} baslik={t(husumet.islem === "kaldir" ? "onl.tp.husumet.kaldir" : "onl.tp.husumet.ilan")} alt={t(husumet.islem === "kaldir" ? "onl.tp.husumet.kaldirAlt" : "onl.tp.husumet.ilanAlt")} rtl={rtl} onPress={() => setOnay({ tur: "husumet", islem: husumet.islem ?? "ilan" })} /> : null}
         {(p.husumet.benIlanEttim || p.husumet.oIlanEtti) && !p.engelledim ? <EylemDugmesi icon="scales" baslik={t("onl.tp.arb.baslat")} alt={t("onl.tp.arb.baslatAlt")} rtl={rtl} onPress={() => { setHata(null); setArabulucuAcik(true); }} /> : null}
         {engel ? <EylemDugmesi icon="shield" tehlike={engel.islem !== "kaldir"} baslik={t(engel.islem === "kaldir" ? "onl.tp.engel.kaldir" : "onl.tp.engel.engelle")} alt={t(engel.islem === "kaldir" ? "onl.tp.engel.kaldirAlt" : "onl.tp.engel.engelleAlt")} rtl={rtl} onPress={() => setOnay({ tur: "engelle", islem: engel.islem ?? "engelle" })} /> : null}
