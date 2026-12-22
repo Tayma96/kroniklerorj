@@ -34,9 +34,9 @@ function DarEtiket({ metin, renk, uzun, tek = false }: { metin: string; renk: st
 export default function Savas() {
   const insets = useSafeAreaInsets(); const router = useRouter();
   const { width: winW } = useWindowDimensions();
-  const yon = rtl ? "row-reverse" as const : "row" as const;
   const { state, apply } = useGame();
   const { t, tg, lang, rtl } = useI18n();
+  const yon = rtl ? "row-reverse" as const : "row" as const;
   const [diyetAcik, setDiyetAcik] = useState(false);
   // i18n anahtarı yoksa encounter'ın kendi (TR) verisini kullan.
   const gt = (key: string, fb: string) => { const v = t(key); return v === key ? fb : v; };
