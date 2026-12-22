@@ -391,6 +391,15 @@ export const HATA_DURUMU = {
   zaten_aday: 409,
   kume_cakisma: 409,
   ardisik_donem: 409,
+  /** Ortaklık: ana meslekler ne aynı ne de tedarik zinciriyle bağlı. */
+  ortaklik_meslek: 409,
+  /** Bu iki kişi arasında zaten süren bir ortaklık var. */
+  ortaklik_var: 409,
+  /** Düello şartları (meydan okurken denetlenir; yerlesim/duello.ts). */
+  duello_yas: 409,
+  duello_sure: 409,
+  duello_hane: 409,
+  duello_takat: 409,
   /** Üst makamı tutan kişi alt makama aday olamaz (MAKAM_KADEMESI). */
   ust_makam_var: 409,
   /** Bağımsız devlet varken vergi oranını devletin beyi koyar; valinin yetkisi kapalı. */
@@ -817,6 +826,8 @@ export type YerlesimIleti =
   | { islem: "masaVitrin"; yerlesim: string; hesapId: string }
   /** H1: han keşif sırası için oyuncunun dostları ve hane üyeleri (hesap kimlikleri). */
   | { islem: "hanTanidiklar"; yerlesim: string; hesapId: string }
+  /** Düello şartları (HesapDO meydan okumayı masaya iletmeden sorar; yazmaz). */
+  | { islem: "duelloKapisi"; yerlesim: string; hesapId: string; hedef: string }
   /** H7: HesapDO → YerlesimDO ziyafet ödemesi ve etkisi (masa kontrolünden sonra; istekNo ile tekrar güvenli). */
   | { islem: "hanZiyafet"; yerlesim: string; hesapId: string; govde: unknown }
   /** H10: ilan panosu (oku/yaz/sil; yazma ve silme istekNo ile tekrar güvenli). */

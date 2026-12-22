@@ -72,6 +72,34 @@ export function duelloKapisi(
   return undefined;
 }
 
+export type MeydanEngeli = "duello_yas" | "duello_sure" | "duello_hane" | "duello_takat" | "olu" | "kisi_yok";
+
+/**
+ * Meydan okurken denetlenen şartlar (kabulde `duelloKapisi` yeniden bakar). Yalnız herkesin görebildiği şartlar kendi
+ * koduyla döner: hedefin takati ve hesap kümesi izi burada açıklanmaz, kabulde kararı verir.
+ */
+export function meydanEngeli(
+  ben: Karakter,
+  hedef: Karakter,
+  sb: Pick<Sakin, "d" | "gi">,
+  sh: Pick<Sakin, "d" | "gi">,
+  ay: number,
+): MeydanEngeli | undefined {
+  if (olduMu(ben)) return "olu";
+  if (olduMu(hedef)) return "kisi_yok";
+  if (ben.e !== 0 && ben.e === hedef.e) return "duello_hane";
+  for (const k of [ben, hedef]) {
+    const y = karakterYasi(k, ay);
+    if (y < DUELLO_YAS_EN_AZ || y > DUELLO_YAS_EN_COK) return "duello_yas";
+  }
+  for (const s of [sb, sh]) if (ay - girisAyi(s) < DUELLO_YERLESIM_AY_EN_AZ) return "duello_sure";
+  // Okuma ucudur: tazeleme kopyada yapılır, karakter değişmez.
+  const kopya = structuredClone(ben);
+  takatTazele(kopya, ay);
+  if (kopya.tk < DUELLO_TAKAT) return "duello_takat";
+  return undefined;
+}
+
 function dokum(k: Karakter, ay: number, zar: number): DuelloDokumu {
   const oz = (n: (typeof OZELLIKLER)[number]) => k.oz[OZELLIKLER.indexOf(n)] ?? 0;
   const d: Record<DuelloKalemi, number> = {

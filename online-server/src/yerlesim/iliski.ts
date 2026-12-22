@@ -6,6 +6,7 @@ import type { Dil } from "../icerik/adlar.ts";
 import { basarili, hata, type Sonuc } from "../tipler.ts";
 import { engelliMi } from "./engel.ts";
 import { NAMLAR, adlandir, karakterYasi } from "./karakter.ts";
+import { olduMu } from "./hanedan.ts";
 import { npcAdi, npcKimlik, oyuncuRef } from "./ortak.ts";
 import { haneTaniklari, mekanTaniklari, soylentiEkle } from "./soylenti.ts";
 import { ciftSirala, toplumAl, type OyuncuBagi, type Toplum } from "./toplum.ts";
@@ -58,6 +59,24 @@ function redler(t: Toplum): NonNullable<Toplum["rd"]> {
   return (t.rd ??= []);
 }
 
+/** Dostun durumu: `oldu` hayatta değil, `gitti` yerleşimden ayrılmış; yaşayan sakinse undefined. */
+export function dostDurumu(k: Kasaba, o: string): "oldu" | "gitti" | undefined {
+  const kar = k.kar.get(o);
+  if (kar && olduMu(kar)) return "oldu";
+  return k.sakin.some((s) => s.o === o) ? undefined : kar?.gc ? "gitti" : "oldu";
+}
+
+/** Dostluk bağını tek yandan siler (karşı taraf ölmüş ya da ayrılmış olabilir). Bağ yoksa false. */
+export function dostluguSil(k: Kasaba, ben: Karakter, o: string): boolean {
+  const t = toplumAl(k);
+  if (bagBul(t, ben.o, o)?.d !== "dost") return false;
+  bagSil(t, ben.o, o);
+  if (ben.tn[o] === "dost") ben.tn[o] = "tanidik";
+  const diger = k.kar.get(o);
+  if (diger?.tn[ben.o] === "dost") diger.tn[ben.o] = "tanidik";
+  return true;
+}
+
 /**
  * POST /v1/dostluk: iste | kabul | ret | bitir. Karşılıklı istek kendiliğinden dostluk olur. Dost olunca iki
  * tarafın tanıdık işareti "dost" olur; bitince "tanidik" kalır. Olaylar: istek (alıcıya özel), dostluk (herkese).
@@ -83,6 +102,7 @@ export function dostlukIslem(
   };
   switch (islem) {
     case "iste": {
+      if (olduMu(o)) return hata("kisi_yok");
       if (engelliMi(t, ben.o, o.o)) return hata("engelli");
       if (karakterYasi(ben, ay) < ILISKI_YASI || karakterYasi(o, ay) < ILISKI_YASI) return hata("yas_kapisi");
       if (b?.d === "dost") return basarili({ bag: "dost", olaylar });
@@ -120,10 +140,7 @@ export function dostlukIslem(
       return basarili({ bag: null, olaylar });
     }
     case "bitir":
-      if (b?.d !== "dost") return hata("istek_yok");
-      bagSil(t, ben.o, o.o);
-      if (ben.tn[o.o] === "dost") ben.tn[o.o] = "tanidik";
-      if (o.tn[ben.o] === "dost") o.tn[ben.o] = "tanidik";
+      if (!dostluguSil(k, ben, o.o)) return hata("istek_yok");
       return basarili({ bag: null, olaylar });
     default:
       return hata("gecersiz_istek");

@@ -150,6 +150,24 @@ test("oyuncular arası uçlar: profil, dostluk, teklif/cevap, gelen, husumet, en
     assert.equal((await cagir("GET", `/v1/oyuncu/${aId}`, { oturum: zehra })).govde.engelledim, true);
     const k = await yaz("/v1/engelle", { hedef: aId, islem: "kaldir" }, zehra);
     assert.deepEqual(k.govde.engellenenler, []);
+
+    // Ölen dost (vârisi devralmış: sakin dizininde yok): adıyla durur, silinebilir, ikinci istek aynı yanıtı verir.
+    const yKayit = [...yerlesimler.ornekler.entries()][0]!;
+    const depo = yKayit[1].depolama;
+    const olen = structuredClone(depo.veri.get(`o:${zId}`)) as Nesne;
+    Object.assign(olen, { o: "o99", ad: "Rahmetli Ali", h: "eski-hesap", hd: { ...olen.hd, ol: olen.d + 200 } });
+    depo.veri.set("o:o99", olen);
+    const tp = depo.veri.get("tp") as Nesne;
+    tp.ob.push({ a: aId, b: "o99", d: "dost", ay: 1 });
+    depo.veri.set("tp", tp);
+    yerlesimler.ornekler.set(yKayit[0], { ornek: new YerlesimDO({ id: env.YERLESIM.idFromString(yKayit[0]), storage: depo } as DurableObjectState, env, () => saat), depolama: depo });
+    const gO = (await cagir("GET", "/v1/gelen", { oturum: ayse })).govde;
+    assert.deepEqual(gO.dostluk.dostlar, [{ id: "o99", ad: "Rahmetli Ali", ay: 1, durum: "oldu" }]);
+    const sil = await yaz("/v1/dostluk", { hedef: "o99", islem: "bitir" }, ayse, "olen-dost-1");
+    assert.deepEqual([sil.durum, sil.govde.bag], [200, null], JSON.stringify(sil.govde));
+    assert.deepEqual((await yaz("/v1/dostluk", { hedef: "o99", islem: "bitir" }, ayse, "olen-dost-1")).govde, sil.govde);
+    assert.equal((await cagir("GET", "/v1/gelen", { oturum: ayse })).govde.dostluk.dostlar.length, 0);
+    assert.equal((await yaz("/v1/dostluk", { hedef: "o98", islem: "bitir" }, ayse)).govde.hata, "kisi_yok");
   } finally {
     globalThis.fetch = eskiFetch;
   }

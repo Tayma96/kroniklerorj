@@ -8,9 +8,9 @@
 import type { Dil } from "../icerik/adlar.ts";
 import { MALLAR, malBul, type MalId } from "../icerik/mallar.ts";
 import { ARACI_BEDELLERI, type AraciBedeli } from "./bilgi.ts";
-import { meslekBul, type MeslekId } from "../icerik/meslekler.ts";
+import { MESLEKLER_ONLINE, meslekBul, type MeslekId } from "../icerik/meslekler.ts";
 import { TARIFLER } from "../icerik/tarifler.ts";
-import { basarili, hata, type Sonuc } from "../tipler.ts";
+import { basarili, hata, type HataKodu, type Sonuc } from "../tipler.ts";
 import { varsayilanSonuc } from "./duzen.ts";
 import { engelliMi } from "./engel.ts";
 import { AZALAN_PENCERE, getiriCarpani } from "./eylem.ts";
@@ -146,14 +146,29 @@ function cirakDenetle(k: Kasaba, u: Karakter, c: Karakter, m: MeslekId, ay: numb
   return basarili(null);
 }
 
-function ortakDenetle(k: Kasaba, a: Karakter, b: Karakter): Sonuc<null> {
+/** Ortaklık şartları (oluşturma, kabul ve profil bildirimi aynı denetimi kullanır). Her ret kendi koduyla döner. */
+export function ortakDenetle(k: Kasaba, a: Karakter, b: Karakter): Sonuc<null> {
   const ma = a.ms?.a;
   const mb = b.ms?.a;
   if (!ma || !mb) return hata("meslek_yok");
-  if (!tedarikZinciriMi(ma, mb)) return hata("teklif_gecersiz");
+  if (!tedarikZinciriMi(ma, mb)) return hata("ortaklik_meslek");
+  if (surenler(k, a.o, "ortak").some((t) => t.g === b.o || t.a === b.o)) return hata("ortaklik_var");
   if (surenler(k, a.o, "ortak").length >= ORTAK_EN_COK || surenler(k, b.o, "ortak").length >= ORTAK_EN_COK) return hata("tavan_doldu");
-  if (surenler(k, a.o, "ortak").some((t) => t.g === b.o || t.a === b.o)) return hata("teklif_gecersiz");
   return basarili(null);
+}
+
+/** Ana mesleği verilen meslekle ortak olabilen meslekler (profil bildirimi; ekran "kiminle olur" diye gösterir). */
+export function ortakMeslekleri(m: MeslekId): MeslekId[] {
+  return (Object.keys(MESLEKLER_ONLINE) as MeslekId[]).filter((x) => tedarikZinciriMi(m, x));
+}
+
+/**
+ * Profilde önceden bildirilen ortaklık durumu: olur mu, olmazsa hangi kodla; `meslekler` senin ana mesleğinle ortak
+ * olabilen meslekler (meslek uymuyorsa kiminle olacağı da görünür).
+ */
+export function ortaklikGorunumu(k: Kasaba, ben: Karakter, o: Karakter): { uygun: boolean; neden: HataKodu | null; meslekler: MeslekId[] } {
+  const r = ortakDenetle(k, ben, o);
+  return { uygun: r.ok, neden: r.ok ? null : r.hata, meslekler: ben.ms?.a ? ortakMeslekleri(ben.ms.a) : [] };
 }
 
 /** Karşılıklı armağan döngüsü: alıcı son pencere içinde gönderene armağan verdiyse (ya da açık armağanı varsa). */

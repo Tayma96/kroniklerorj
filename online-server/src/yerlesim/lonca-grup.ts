@@ -166,8 +166,10 @@ export function zaviyeIslem(k: Kasaba, kar: Karakter, govde: Record<string, unkn
       if (hedefKar.o === kar.o) return hata("kendi_hedef");
       if (engelliMi(k.tp, kar.o, hedefKar.o)) return hata("engelli");
       if (zaviyesi(tl, hedefKar.o)) return hata("zaviye_var");
+      // Bekleyen davet varken yineleme başarılı ama sessizdir: yeni bildirim düşmez, davetin ayı uzamaz.
+      if (benim.dv.some(([o]) => o === hedefKar.o)) return sonuc(benim, []);
       if (benim.u.length + benim.dv.length >= ZAVIYE_EN_COK) return hata("zaviye_dolu");
-      if (!benim.dv.some(([o]) => o === hedefKar.o)) benim.dv.push([hedefKar.o, ay]);
+      benim.dv.push([hedefKar.o, ay]);
       return sonuc(benim, [{ t: "zaviye", w: kar.o, h: hedefKar.o, g: hedefKar.o, n: 5, k: "olay.zaviye.davet", p: { kisi: oyuncuRef(kar), zaviye: benim.ad } }]);
     }
     case "katil":

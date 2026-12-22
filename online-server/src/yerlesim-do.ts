@@ -376,6 +376,8 @@ export class YerlesimDO {
       }
       case "hanlar":
         return motor.hanlar(ileti.hesapId, await this.#depo.al<DolulukKaydi>(DOLULUK));
+      case "duelloKapisi":
+        return motor.duelloKapisi(ileti.hesapId, ileti.hedef);
       case "hanTanidiklar":
         return motor.hanTanidiklar(ileti.hesapId);
       case "hanOlayi":

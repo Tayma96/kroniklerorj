@@ -48,6 +48,8 @@ export const TOPLUM_HATA_ANAHTARI: Partial<Record<OnlineHata, string>> = {
   teklif_siniri: "onl.h.teklifSiniri",
   taraf_degil: "onl.h.tarafDegil",
   ayni_kume: "onl.h.ayniKume",
+  ortaklik_meslek: "onl.hh.ortaklik_meslek",
+  ortaklik_var: "onl.hh.ortaklik_var",
   kendine: "onl.h.kendine",
   engelli: "onl.h.engelli",
   tavan_doldu: "onl.h.tavanDoldu",

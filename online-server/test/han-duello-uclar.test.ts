@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import isleyici, { DunyaDO, HesapDO, MasaDO, YerlesimDO, YonetimDO } from "../src/index.ts";
 import { yerlesimCagir } from "../src/ic.ts";
+import { oyunAyi } from "../src/saat.ts";
 import type { Env } from "../src/tipler.ts";
 import { hibernasyonlu, sahteAraclar, type SahteWebSoket } from "./han-yardimci.ts";
 import { googleYuku, ISTEMCI, jwtImzala, rsaAnahtari, sahteAdAlani, sahteJwks } from "./yardimci.ts";
@@ -55,6 +56,33 @@ test("H6 uçtan uca: meydan okuma teklif olur, kabul düelloya gider; kapı tutm
   await yolla(b, { t: "otur" });
   const eylem = (oturum: string, govde: Record<string, unknown>) => cagir("POST", "/v1/han/eylem", { oturum, govde: { masa: 1, istekNo: no(), ...govde } });
 
+  // Tur3: şartlar artık meydan okurken denetlenir; 12 yaşında istek masaya hiç gitmez, günlük tavandan da düşmez.
+  const t0 = await eylem(ayse.oturum, { tur: "meydanOku", hedef: bora.hesap });
+  assert.deepEqual([t0.durum, t0.govde.hata], [409, "duello_yas"]);
+
+  // İkisi de 20 yaşında ve yerleşimde eski; Bora'nın takati yok (yalnız kabulde belli olur).
+  const yId = env.YERLESIM.idFromName("yerlesim:kizilca");
+  const kayit = yerlesim.ornekler.get(yId.toString())!;
+  const ay = oyunAyi(Date.now());
+  const sakinler = kayit.depolama.veri.get("s") as Record<string, any>[];
+  for (const s of sakinler) {
+    const kar = kayit.depolama.veri.get(`o:${s.o}`) as Record<string, any>;
+    Object.assign(kar, { d: ay - 240, tk: s.h === bora.hesap ? 0 : 3, ta: ay + 1 });
+    Object.assign(s, { d: ay - 240, gi: ay - 100, e: s.h === bora.hesap ? 9001 : 9002 });
+    kar.e = s.e;
+    kayit.depolama.veri.set(`o:${s.o}`, kar);
+  }
+  // Yedi gün şartı: Bora yeni gelmişse açık kodla reddedilir.
+  const yenile = () => yerlesim.ornekler.set(yId.toString(), { ornek: new YerlesimDO({ id: yId, storage: kayit.depolama } as DurableObjectState, env), depolama: kayit.depolama });
+  const bs = sakinler.find((s) => s.h === bora.hesap)!;
+  bs.gi = ay;
+  kayit.depolama.veri.set("s", sakinler);
+  yenile();
+  assert.equal((await eylem(ayse.oturum, { tur: "meydanOku", hedef: bora.hesap })).govde.hata, "duello_sure");
+  bs.gi = ay - 100;
+  kayit.depolama.veri.set("s", sakinler);
+  yenile();
+
   const t1 = await eylem(ayse.oturum, { tur: "meydanOku", hedef: bora.hesap });
   assert.equal(t1.durum, 200, JSON.stringify(t1.govde));
   assert.equal(t1.govde.olay.durum, "teklif");
@@ -64,7 +92,7 @@ test("H6 uçtan uca: meydan okuma teklif olur, kabul düelloya gider; kapı tutm
   const duello = async (oturum: string) =>
     ((await cagir("GET", "/v1/olaylar", { oturum })).govde.olaylar as any[]).filter((o) => o.ozet.k.startsWith("olay.han.duello"));
   const ad = await duello(ayse.oturum);
-  assert.deepEqual(ad.map((o) => [o.ozet.k, o.ozet.p.neden]), [["olay.han.duelloOlmadi", "yas"]], "12 yaşında düello olmaz");
+  assert.deepEqual(ad.map((o) => [o.ozet.k, o.ozet.p.neden]), [["olay.han.duelloOlmadi", "takat"]], "takat yetmezse düello olmaz");
   assert.equal((await duello(bora.oturum)).length, 1);
   const olay = k1.govde.olay;
   const tekrar = await yerlesimCagir(env, { islem: "hanOlayi", yerlesim: "kizilca", hesapId: bora.hesap, govde: { anahtar: `${olay.masa}#${olay.no}`, olay } });

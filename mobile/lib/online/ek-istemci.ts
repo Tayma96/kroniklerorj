@@ -14,7 +14,7 @@ import { EKO_MULK_HATALARI } from "./eko-hata";
 export const EK_HATALAR = [
   "engelli", "kendi_hedef", "korunan_hesap", "kendini_sikayet", "uzaklastirildi", "susturuldu", "yetki_yok", "sikayet_gecersiz", "sikayet_siniri",
   "masa_gecersiz", "masa_kapali", "masa_kalabalik", "koltuk_dolu", "zaten_oturuyor", "oturmuyor", "metin_gecersiz",
-  "hedef_masada_degil", "kavga_yasak", "masa_kilitli", "teklif_dustu",
+  "hedef_masada_degil", "kavga_yasak", "masa_kilitli", "teklif_dustu", "duello_yas", "duello_sure", "duello_hane", "duello_takat",
   "goc_ayni_yer", "goc_yas", "goc_soguma", "goc_aile", "goc_mulk", "goc_makam", "goc_darbe", "goc_borc", "goc_sozlesme", "goc_acik_is", "goc_suruyor", "goc_hedef_kayitli", "emanet_yok", "ziyafet_konuk_az", "davet_gerekli", "tavan_doldu",
   "sandik_yok", "sandik_dolu", "ozel_oda_yok", "gorusme_yok", "gorusme_dolu", "gorusme_siniri", "sart_gecersiz",
   "kervan_ayni_yer", "kervan_yuk_gecersiz", "kervan_yuk_siniri", "kervan_bedel_yok", "kervan_aylik_siniri", "kervan_mal_hedef", "kervan_ulasilamadi", "olay_yok", "atildi", "eylem_siniri", "ikram_gecersiz", "ikram_kapali", "yukseltme_gerekli",

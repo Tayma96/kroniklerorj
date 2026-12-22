@@ -95,6 +95,8 @@ export interface TeveccuhGorunumu { kademe: number; puan: number; sonrakiEsik: n
 export interface VitrinArmagani { id: string; kimden: KisiAdi; ay: number; akce?: number; mal?: MalId; adet?: number; yapan: KisiAdi | null }
 /** Oyuncu profilindeki eylem: dostluk (iste|kabul|bekliyor|bitir), teklif.<tür>, husumet (ilan|kaldir), engelle (engelle|kaldir), sikayet. */
 export interface OyuncuEylemi { tur: string; islem?: string; acik: boolean; engel?: string }
+/** Dost satırı: `durum` ölmüş ("oldu") ya da yerleşimden ayrılmış ("gitti") dostta bulunur; bağ yine de silinebilir (dostluk "bitir"). */
+export type DostKisi = AyliKisi & { durum?: "oldu" | "gitti" };
 export interface ProfilHusumeti { id: string; ad: string; yon: "ilanEtti" | "hedef"; ay: number }
 
 /** GET /v1/oyuncu/:id (kendin için ben: true, eylemler boş). */
@@ -120,6 +122,8 @@ export interface OyuncuProfili {
   teveccuh: TeveccuhGorunumu;
   vitrin: VitrinArmagani[];
   eylemler: OyuncuEylemi[];
+  /** Ortaklık önceden bildirilir (yalnız başkasının profilinde): olur mu, neden olmaz (hata kodu), senin mesleğine uyan meslekler. */
+  ortaklik?: { uygun: boolean; neden: string | null; meslekler: string[] };
   /** Künye numarası (8 hane; sunucu sayı gönderir, eski sunucu hiç göndermez): varsa künyeye doğrudan geçilir. */
   numara?: number | string;
 }
@@ -153,7 +157,7 @@ export interface GelenYaniti {
   suren: TeklifGorunumu[];
   kapanan: TeklifGorunumu[];
   arabuluculuk?: OyuncuArabuluculukGorunumu[];
-  dostluk: { gelen: AyliKisi[]; giden: AyliKisi[]; dostlar: AyliKisi[] };
+  dostluk: { gelen: AyliKisi[]; giden: AyliKisi[]; dostlar: DostKisi[] };
   husumetler: (AyliKisi & { yon: "ilanEttim" | "ilanEdildi" })[];
   soylentiler: SoylentiGorunumu[];
   engellenenler: KisiAdi[];

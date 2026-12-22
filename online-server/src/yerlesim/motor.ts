@@ -59,12 +59,15 @@ import { siparisDonumu, siparisGorunumu, siparisTeslim, type Siparis } from "./s
 import { tarifListesi, tarifYap } from "./tarif.ts";
 import { sirliZar } from "./zar-sirri.ts";
 import { kumeIziCoz } from "../kume-izi.ts";
-import { TANIDIK_EN_COK, dostlukIslem, husumetIslem, husumetListesi, oyuncuProfili, bagGorunumu, acikHusumet } from "./iliski.ts";
+import { meydanEngeli } from "./duello.ts";
+import { TANIDIK_EN_COK, dostDurumu, dostlukIslem, dostluguSil, husumetIslem, husumetListesi, oyuncuProfili, bagGorunumu, acikHusumet } from "./iliski.ts";
 import { duzenGorunumu, duzenGuncelle } from "./duzen.ts";
 import { engelKaldir, engelle, engelListesi, engelliMi } from "./engel.ts";
 import { mekanTaniklari, soylentiEkle, soylentiGorunumu, yalanla } from "./soylenti.ts";
 import {
   ciraklikUstasi,
+  ortakDenetle,
+  ortaklikGorunumu,
   TEKLIF_YASI,
   GORUCU_YASI,
   ortakPayi,
@@ -1474,7 +1477,10 @@ export class YerlesimMotoru {
     const ekle = (tur: string, islem: string | undefined, e: string | undefined) =>
       liste.push({ tur, ...(islem ? { islem } : {}), acik: e === undefined, ...(e ? { engel: e } : {}) });
     ekle("dostluk", bag === "dost" ? "bitir" : bag === "istekGeldi" ? "kabul" : bag === "istekGonderildi" ? "bekliyor" : "iste", bag === "dost" ? undefined : kapi(TEKLIF_YASI));
-    for (const tur of OYUNCU_TEKLIF_TURLERI) ekle(`teklif.${tur}`, undefined, kapi(tur === "gorucu" ? GORUCU_YASI : TEKLIF_YASI));
+    for (const tur of OYUNCU_TEKLIF_TURLERI) {
+      const ortak = tur === "ortak" ? ortakDenetle(this.kasaba, kar, o) : undefined;
+      ekle(`teklif.${tur}`, undefined, kapi(tur === "gorucu" ? GORUCU_YASI : TEKLIF_YASI) ?? (ortak && !ortak.ok ? ortak.hata : undefined));
+    }
     ekle("husumet", acikHusumet(t, kar.o, o.o) ? "kaldir" : "ilan", undefined);
     ekle("engelle", (t?.eg[kar.o] ?? []).includes(o.o) ? "kaldir" : "engelle", undefined);
     ekle("sikayet", undefined, undefined);
@@ -1499,6 +1505,7 @@ export class YerlesimMotoru {
       teveccuh: teveccuhGorunumu(o, ay),
       ismarlamaSicili: ismarlamaSicili(o),
       vitrin: vitrinGorunumu(o),
+      ...(o.o === kar.o ? {} : { ortaklik: ortaklikGorunumu(this.kasaba, kar, o) }),
       eylemler: o.o === kar.o ? [] : this.#oyuncuEylemleri(kar, o, ay),
     });
   }
@@ -1506,6 +1513,16 @@ export class YerlesimMotoru {
   /** POST /v1/dostluk {hedef, islem: iste|kabul|ret|bitir, istekNo}. */
   async dostluk(hesapId: string, govde: unknown): Promise<Sonuc<unknown>> {
     if (!nesneMi(govde)) return hata("gecersiz_istek");
+    // Ölen ya da göç eden dost artık sakin değildir; bağ kaydı yine de adıyla durur ve silinebilir.
+    const eski = kisiCoz(govde.hedef);
+    if (govde.islem === "bitir" && eski?.tur === "oyuncu" && !this.#sakinKimligi(govde.hedef)) {
+      await this.#yukle([eski.o]);
+      return this.#tekrarGuvenli(hesapId, govde, (kar, _s, _ay, ek) => {
+        if (!dostluguSil(this.kasaba, kar, eski.o)) return hata("kisi_yok");
+        ek.toplum = true;
+        return basarili({ hedef: eski.o, bag: null });
+      }, "teklif");
+    }
     return this.#karsilikli(hesapId, govde, (kar, o, ay, ek) => {
       const r = dostlukIslem(this.kasaba, kar, o, govde.islem, ay);
       if (!r.ok) return r;
@@ -1613,10 +1630,13 @@ export class YerlesimMotoru {
     const arabuluculukDosyalari = oyuncuArabuluculukAl(toplumAl(k))
       .filter(x => x.s === kar.o || x.k === kar.o || x.ar === kar.o);
     const arabuluculukTaraflari = arabuluculukDosyalari.flatMap(x => [x.s, x.k, x.ar]);
-    const yuklenecekler = [...new Set([...mektupHedefleri, ...arabuluculukTaraflari])];
+    // Ölen ya da göç eden dost sakin dizininde yoktur; adı arşivdeki karakterinden okunur.
+    const eskiDostlar = (t?.ob ?? []).filter((b) => b.a === kar.o || b.b === kar.o).map((b) => (b.a === kar.o ? b.b : b.a))
+      .filter((o) => !k.sakin.some((s) => s.o === o));
+    const yuklenecekler = [...new Set([...mektupHedefleri, ...arabuluculukTaraflari, ...eskiDostlar])];
     if (yuklenecekler.length) await this.#yukle(yuklenecekler);
     const g = (x: (typeof benim)[number]) => teklifGorunumu(k, x, kar.o, dil);
-    const ad = (id: string) => ({ id, ad: k.sakin.find((s) => s.o === id)?.ad ?? "?" });
+    const ad = (id: string) => ({ id, ad: k.sakin.find((s) => s.o === id)?.ad ?? k.kar.get(id)?.ad ?? "?" });
     const bagli = (t?.ob ?? []).filter((b) => b.a === kar.o || b.b === kar.o);
     const diger = (b: { a: string; b: string }) => (b.a === kar.o ? b.b : b.a);
     return basarili({
@@ -1634,7 +1654,10 @@ export class YerlesimMotoru {
       dostluk: {
         gelen: bagli.filter((b) => b.d === "istek" && b.g !== kar.o).map((b) => ({ ...ad(diger(b)), ay: b.ay })),
         giden: bagli.filter((b) => b.d === "istek" && b.g === kar.o).map((b) => ({ ...ad(diger(b)), ay: b.ay })),
-        dostlar: bagli.filter((b) => b.d === "dost").map((b) => ({ ...ad(diger(b)), ay: b.ay })),
+        dostlar: bagli.filter((b) => b.d === "dost").map((b) => {
+          const durum = dostDurumu(k, diger(b));
+          return { ...ad(diger(b)), ay: b.ay, ...(durum ? { durum } : {}) };
+        }),
       },
       husumetler: (t?.hu ?? [])
         .filter((h) => h.d === "acik" && (h.g === kar.o || h.h === kar.o))
@@ -1825,6 +1848,19 @@ export class YerlesimMotoru {
     if (!s) return hata("sakin_yok");
     const yerel = new Set(hanTanidikKimlikleri(this.kasaba, s.o, s.e));
     return basarili({ hesaplar: this.kasaba.sakin.filter((x) => x.h !== hesapId && yerel.has(x.o)).map((x) => x.h).sort() });
+  }
+
+  /** Meydan okuma şartları (HesapDO, masaya iletmeden önce sorar); yazmaz. */
+  async duelloKapisi(hesapId: string, hedefHesap: string): Promise<Sonuc<unknown>> {
+    const r = await this.#oyuncu(hesapId);
+    if (!r.ok) return r;
+    const h = this.kasaba.sakin.find((x) => x.h === hedefHesap);
+    if (!h) return hata("kisi_yok");
+    await this.#yukle([h.o]);
+    const hedef = this.kasaba.kar.get(h.o);
+    if (!hedef) return hata("kisi_yok");
+    const engel = meydanEngeli(r.deger.kar, hedef, r.deger.s, h, this.kasaba.ay);
+    return engel ? hata(engel) : basarili({});
   }
 
   /**

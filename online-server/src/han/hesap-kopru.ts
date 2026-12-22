@@ -51,6 +51,8 @@ export interface HanHesapBaglami {
   plakaSusleri?: () => Promise<{ cerceve?: string; balon?: string; masaSusu?: string }>;
   /** H1: yerleşimdeki dostlar ve hane üyeleri (hesap kimlikleri; tek iç çağrı). Yoksa tanıdık sayısı 0. */
   tanidikSor?: TanidikListeleyici;
+  /** Düello şartları (yaş, yedi gün, hane, kendi takati): meydan okuma masaya gitmeden sorulur. Yoksa kabulde bakılır. */
+  duelloSor?: (yerlesim: string, hedef: string) => Promise<Sonuc<unknown>>;
   /** H3: hesabın oluşturulma anı (HesapDO kaydından; istemci veremez). */
   hesapOlusturma?: () => Promise<number | undefined>;
   /** H7: ziyafet ödemesi ve etkisi (YerlesimDO `hanZiyafet`). Yoksa ziyafet `gecersiz_istek`. */
@@ -295,6 +297,10 @@ async function hanEylemiSirada(b: HanHesapBaglami, govde: unknown): Promise<Sonu
   // Günlük tavan hesap başınadır: bütün hanlar aynı sayacı paylaşır (4.9).
   const sayac = gunlukSay(await b.depo.al<GunlukSayac>(EYLEM_SAYAC), b.simdi, HAN_EYLEM_GUNLUK);
   if (!sayac.izin) return hata("eylem_siniri");
+  if (girdi.deger.tur === "meydanOku" && girdi.deger.hedef && girdi.deger.hedef !== b.hesapId && b.duelloSor) {
+    const kapi = await b.duelloSor(yer.deger.yerlesim, girdi.deger.hedef);
+    if (!kapi.ok) return kapi;
+  }
   const ad = masaAdiYer(yer.deger, girdi.deger.masa);
   const sonuc = (await b.masaCagir(ad, { islem: "eylem", masa: ad, hesap: b.hesapId, girdi: girdi.deger })) as Sonuc<{ olay: MasaOlayi }>;
   if (!sonuc.ok) return sonuc;

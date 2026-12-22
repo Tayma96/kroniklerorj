@@ -713,6 +713,7 @@ export class HesapDO {
       engelSor: (yerlesim, han) => yerlesimCagir(env, { islem: "engeller", yerlesim, hesapId, ...(han && han !== 1 ? { han } : {}) }),
       hanlarSor: (yerlesim) => yerlesimCagir(env, { islem: "hanlar", yerlesim, hesapId }),
       dolulukYaz: (yerlesim, kayitlar) => yerlesimCagir(env, { islem: "masaDoluluk", yerlesim, hesapId, govde: { kayitlar } }),
+      duelloSor: (yerlesim, hedef) => yerlesimCagir(env, { islem: "duelloKapisi", yerlesim, hesapId, hedef }),
       tanidikSor: (yerlesim) => yerlesimCagir(env, { islem: "hanTanidiklar", yerlesim, hesapId }),
       hesapOlusturma: async () => (await hesapKaydi(this.#depo))?.olusturma,
       ziyafetOde: (yerlesim, govde) => yerlesimCagir(env, { islem: "hanZiyafet", yerlesim, hesapId, govde }),
