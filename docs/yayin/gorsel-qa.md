@@ -157,3 +157,25 @@ Biçim: **ekran · genişlik · dil · görüntü** — muhtemel kaynak — düz
 3. #8 için CI kuralı; #6, #7, #9, #10.
 4. Küçük yazı tabanı (#12) ve kesilmeler (#13–#17) tek bir "dar ekran" turunda; ardından cihazda 320 dp doğrulama.
 5. `design-preview.cjs`'i güncel koda uydur (scratch'teki taslak listesi yukarıda) ki bu tarama CI'da tekrar koşabilsin.
+
+## Düzeltme sonrası (22 Aralık 2026)
+
+Ekranlar düzeltmelerden sonra 320×700 ve 390×844'te tr / ar / ru yeniden çizildi (görüntüler: `gorsel-qa/sonra/`).
+Son ölçümde yatay taşma, 44 px altı düğme ve sayfa hatası yok. Tarayıcı önizlemesidir; cihaz denemesinin yerine geçmez.
+
+**Kapananlar**
+- ENGEL ve ÖNEMLİ listesindeki metin, taşma, düğme boyu ve başlık bulguları; `{0}` yer tutucuları ve 12 px altı yazılar.
+- İlk kez çizilenler: usta kapısı, peştamal sınavı, kervan, yıl niyeti, bölge siyaseti, hayrat ve meydan sofrası,
+  dükkânda devralma uyarısı, tapu pazarında "satılığı kalmadı" satırı, savaş listesi, yüzleşme, haraç seçimi, dövüş, efsaneler.
+- Savaş: kısa ekranda hamle düğmeleri alt menünün altında kalıyordu; artık hep görünür, üst bölüm kayar. "Üstüne yürü" ve
+  "التقاط الأنفاس" iki satırda tam okunur. Anlatıcı yazısı düğmeleri örtmez. Talim ve maiyet kartları fotoğraf üstünde okunur.
+- Çevrimiçi ekranlarda ~45 ikon adı tabloda yoktu ve sessizce boş çiziliyordu; hepsi geldi, `i18n-icon-check` artık yakalar.
+- Dükkân etkilerinde meslek adı ham anahtardı ("ciftci"); altı dilde kendi adıyla.
+
+**Açık kalanlar**
+- 320×700'de dövüşün niyet cümlesi kısmen katlanır, kaydırınca okunur; niyetin kısa adı sahnedeki rozettedir.
+- KÜÇÜK listesinden: Rusça para adı iki türlü (Монета / акче), Arapça haraç düğmesinde "قطعة نقدية" (başka yerde "أقجة"),
+  giriş logosu her dilde Türkçe, bazı yer adları ru/ar'da Latin harfli.
+- Kasaba haritası etiketleri (`mahalle`, `harita`) ve lonca tablosu 12 px altında; sütunlar dar olduğu için dokunulmadı.
+- Pazar, topluluk ve siyaset ekranları bu turdan sonra değişti; yeniden çizilecek.
+- 12 px'e çıkarılan bazı çevrimiçi ekranlar (hanedan, siparişler, gelen, kronik, künye, debdebe, tanıdıklar) hiç çizilmedi.

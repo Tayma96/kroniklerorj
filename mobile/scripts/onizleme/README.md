@@ -17,7 +17,7 @@ Bağımlılıklar (bir kez, oturum başına): `mkdir -p $SP/webview && cd $SP/we
    Sorgu: `screen=` rota (`/oyun`, `/oyun/nesil`, `/online/mulk`, `/online/isletme/[id]&p_id=develi.han.4`…), `lang=`,
    `sim=<yaş>` (motorla o yaşa ilerletir; `isci=0` usta kapısını seçmez, `ay=1` ay kartı kurar, `meslek=`, `tohum=`),
    `yas=<yaş>` (yalnız yaşı değiştirir), `ipucu=tam`, `hesap=1` (çevrimiçi Hesabı sil bölümü), `state=child|ruler|dead|war`,
-   `kart=<kart kimliği>` (ay kartını doğrudan açar, ör. `usta`), `haber=1` (Yaşam'da makam haberleri),
+   `kart=<kart kimliği>` (ay kartını doğrudan açar, ör. `usta`), `haber=1` (Yaşam'da makam haberleri), `kepenk=1` (oyuncunun dükkânı 24 aydır satışsız),
    `osiyaset=sade|bey|vali|darbe|devlet` (`/online/siyaset`; veri sunucunun gerçek motorundan, `siyaset-tohum.mjs`).
    İsteğe bağlı: `tikla` (metin, `__ROLE_LASTBTN_DIALOG`, yeni oyun için `__TABn`), `js` (çekim öncesi kod), `kaydir` (px), `bekle` (ms), `h` (görünüm yüksekliği; uzun sayfa için 4300).
 3. Çekim: `DIR=$SP/webview/qa npm run design:qa -- $SP/qa-cikti isler.json` (`YAVAS=4` → 4× CPU).

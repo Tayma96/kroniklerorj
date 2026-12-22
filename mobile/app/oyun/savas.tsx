@@ -27,7 +27,7 @@ const ODDS_CACHE = new Map<string, Record<string, number>>(); // oyuncu-dövüş
 /** Dar sütundaki hamle/duruş adı: satırda uzun bir ad varsa hepsi iki satırlık yer tutar, böylece alttaki sayılar hizada kalır. */
 function DarEtiket({ metin, renk, uzun, tek = false }: { metin: string; renk: string; uzun: boolean; tek?: boolean }) {
   return <View style={{ minHeight: uzun && !tek ? 34 : 18, justifyContent: "center" }}>
-    <Text numberOfLines={2} style={{ fontFamily: uzun ? F.serif : F.display, fontSize: uzun ? 14 : 13, lineHeight: 17, color: renk, textAlign: "center" }}>{metin}</Text>
+    <Text numberOfLines={2} style={{ fontFamily: uzun ? F.serif : F.display, fontSize: 13, lineHeight: 17, color: renk, textAlign: "center" }}>{metin}</Text>
   </View>;
 }
 
@@ -260,12 +260,12 @@ export default function Savas() {
               {YZ_SECIMLER.map((o) => {
                 const oran = yzOran(yzSans(state, yz.e, o.id));
                 return (
-                  <Pressable key={o.id} onPress={() => yzSec(o.id)} accessibilityRole="button" accessibilityLabel={`${o.harf}. ${t(`yz.${tur}.${o.id}`)}. ${t("yz.oran." + oran)}`} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, paddingVertical: 12, paddingHorizontal: 12, marginBottom: 8, borderRadius: 6, borderWidth: 1, borderColor: C.borderHi, backgroundColor: C.card }}>
+                  <Pressable key={o.id} onPress={() => yzSec(o.id)} accessibilityRole="button" accessibilityLabel={`${o.harf}. ${t(`yz.${tur}.${o.id}`)}. ${t("yz.oran." + oran)}`} style={{ flexDirection: yon, alignItems: "center", gap: 12, minHeight: 64, paddingVertical: 12, paddingHorizontal: 12, marginBottom: 8, borderRadius: 6, borderWidth: 1, borderColor: C.borderHi, backgroundColor: C.card }}>
                     <View style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: "rgba(201,168,76,0.6)", alignItems: "center", justifyContent: "center" }}>
                       <Text style={{ fontFamily: F.display, fontSize: 15, color: C.gold }}>{o.harf}</Text>
                     </View>
                     <View style={{ flex: 1 }}>
-                      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                      <View style={{ flexDirection: yon, alignItems: "center", gap: 6 }}>
                         <GameIcon name={o.icon} size={13} color={C.gold} />
                         <Text style={{ fontFamily: F.display, fontSize: 15, color: C.parchment, flex: 1 }}>{t(`yz.${tur}.${o.id}`)}</Text>
                         <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.5, color: ORAN_RENK[oran] }}>{t("yz.oran." + oran)}</Text>
@@ -278,15 +278,15 @@ export default function Savas() {
             </>
           ) : (
             <View style={{ borderRadius: 6, borderWidth: 1, borderColor: yzC.sonuc === "basarisiz" ? "rgba(168,52,52,0.6)" : yzC.sonuc === "basari" ? "rgba(201,168,76,0.6)" : C.borderHi, backgroundColor: C.card, padding: 16 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 }}>
+              <View style={{ flexDirection: yon, alignItems: "center", gap: 6, marginBottom: 8 }}>
                 <GameIcon name={YZ_SECIMLER.find((o) => o.id === yzC.secim)?.icon || "crossed-swords"} size={13} color={C.gold} />
                 <Text style={{ fontFamily: F.display, fontSize: 14, color: C.gold }}>{t(`yz.${tur}.${yzC.secim}`)}</Text>
               </View>
               <Text style={{ fontFamily: F.serif, fontSize: 17, color: C.parchment, lineHeight: 26 }}>{t(yzC.metin)}</Text>
               {etkiler.length > 0 && (
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
+                <View style={{ flexDirection: yon, flexWrap: "wrap", gap: 8, marginTop: 12 }}>
                   {etkiler.map((x, i) => (
-                    <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingVertical: 5, paddingHorizontal: 9, borderRadius: 4, borderWidth: 1, borderColor: C.border }}>
+                    <View key={i} style={{ flexDirection: yon, alignItems: "center", gap: 5, paddingVertical: 5, paddingHorizontal: 9, borderRadius: 4, borderWidth: 1, borderColor: C.border }}>
                       <GameIcon name={x.icon} size={11} color={x.renk} />
                       <Text style={{ fontFamily: F.display, fontSize: 13, color: x.renk }}>{x.metin}</Text>
                     </View>
@@ -413,7 +413,7 @@ export default function Savas() {
                   );
                 })}
               </View>
-              <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 8 }}>
+              <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 5 }}>
                 {MOVES.map((m) => (
                   <Pressable accessibilityRole="button" accessibilityLabel={mvAd(m.id, "sen")} accessibilityState={{ disabled: !!(m.id === "toparlan" && (bs.breath ?? 100) >= (bs.breathMax ?? 100)) }} key={m.id} disabled={m.id === "toparlan" && (bs.breath ?? 100) >= (bs.breathMax ?? 100)} onPress={() => play(m.id)} style={{ minHeight: 44, opacity: m.id === "toparlan" && (bs.breath ?? 100) >= (bs.breathMax ?? 100) ? 0.45 : 1, flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 5, borderWidth: 1, borderColor: C.borderHi, backgroundColor: C.card }}>
                     <GameIcon name={m.icon} size={20} color={C.gold} />
