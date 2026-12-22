@@ -81,6 +81,7 @@ export interface Player {
   professions_tried?: string[]; // denenen meslekler — koleksiyon başarımları için ömürlük iz (vârise geçmez: her hayat kendi yolunu yürür)
   capstones?: string[]; // zirvesine varılan meslekler — capstone sahnesi meslek başına bir kez düşer
   meslek_pirleri?: string[]; // mesleğinin zirvesinden sonra aynı yolda kök salıp "pir" olunan hayat yolları
+  yol_emek?: Record<string, YolEmek>; yol_toren?: string[]; // meslek başına zirvedeki ay ve emek · kutlanmış eşikler ("kok:<meslek>", "pir:<meslek>")
   cities_visited?: string[]; // ayak basılan yerleşimler — koleksiyon başarımları için ömürlük iz
   inv_q?: Record<string, Partial<Record<QualityTier, number>>>; // eşya kalite kırılımı (quality.py portu; sıradan izlenmez)
   last_study_turn?: number; lesson_count?: number; // mektep: sınav sayacı (eski gate; enerji sistemine taşındı)
@@ -337,11 +338,18 @@ export function zar(s: GameState, g: ZarGirdi): ZarOnizleme & { basari: boolean 
 // Mülk: konuma bağlı (loc) + kondisyon (cond 0..100) + kademe (level 1..3). Gelir refah×kondisyon×kademe.
 export interface Property { type: string; loc: string; cond: number; level?: number; workers?: string[]; ledger?: { y: number; net: number; months?: number }[]; ledger_accum?: { y: number; net: number; months: number }; tenant?: boolean; guard?: boolean; fallow_until?: number; fertile_until?: number; isl?: Isletme; vakif?: boolean; vakif_gen?: number; } // F5: isl = işletme ayarı (han/dükkân/atölye), vakif = vakfedilmiş (satılamaz, gelirin %40'ı hayra)
 export const PROP_MAX_LEVEL = 3;
-export function propUpgradeCost(pr: Property): number { return Math.round((PROPERTY_TYPES[pr.type]?.cost || 100) * (pr.level || 1) * 0.8); }
+// Yükseltme bedeli: alım bedelinin %80'i × kademe çarpanı × enflasyon (kazanç sabit olduğundan çarpan yumuşak; gelir gibi bedel de çağla yürür).
+export const PROP_YUKSELT_CARPAN = [1, 1.3, 1.6, 2];
+export function propUpgradeCost(s: GameState, pr: Property): number { return Math.round((PROPERTY_TYPES[pr.type]?.cost || 100) * 0.8 * PROP_YUKSELT_CARPAN[Math.min(PROP_YUKSELT_CARPAN.length, pr.level || 1) - 1] * inflationFactor(s)); }
+// Yükseltmenin aylık katkısı ve kendini ödeme süresi (yıl): propAylikTahmin farkından. yer: işçi yeri gerçekten artıyor mu.
+export function propYukseltmeTahmini(s: GameState, pr: Property): { bedel: number; ek: number; yil: number | null; yer: boolean } {
+  const sonra = { ...pr, level: (pr.level || 1) + 1 }, bedel = propUpgradeCost(s, pr), ek = propAylikTahmin(s, sonra) - propAylikTahmin(s, pr);
+  return { bedel, ek, yil: ek > 0 ? Math.max(1, Math.round(bedel / (ek * 12))) : null, yer: propWorkerSlots(sonra) > propWorkerSlots(pr) };
+}
 export function upgradeProperty(prev: GameState, index: number): GameState {
   const s = clone(prev); const p = s.player; const pr = p.properties[index];
-  if (p.dead || !pr || (pr.level || 1) >= PROP_MAX_LEVEL) return s;
-  const cost = propUpgradeCost(pr); if (p.money < cost) return s;
+  if (p.dead || inJail(p) || !pr || (pr.level || 1) >= PROP_MAX_LEVEL) return s; // zindandan iskele kurulmaz
+  const cost = propUpgradeCost(s, pr); if (p.money < cost) return s;
   p.money -= cost; pr.level = (pr.level || 1) + 1;
   { const uv = chance(s, 0.5); push(s, "mülk", uv ? `İskele kuruldu, duvar yükseldi; ${pr.loc}'daki ${(PROPERTY_TYPES[pr.type]?.name || "mülk").toLowerCase()} artık ${pr.level}. kademede — komşular "maşallah" dedi (−${cost} akçe).` : `${PROPERTY_TYPES[pr.type]?.name || "Mülk"} (${pr.loc}) büyütüldü — kademe ${pr.level} (−${cost} akçe).`, "kişisel", true, { k: uv ? "evj.propUp2" : "evj.propUp", p: [{ pt2: pr.type }, { pl: pr.loc }, pr.level || 1, cost] }); }
   return s;
@@ -569,6 +577,21 @@ export function setFallow(prev: GameState, index: number): GameState {
   return s;
 }
 // Mülk bekçisi: aylık ücret (4 akçe taban, enflasyonlu) karşılığı yağma olasılığı üçte bire, yangın riski yarıdan aza iner.
+// Düşman hanelerin sabotajında bekçi ihtimali de hasarı da yarıya indirir (tickDynasties, tickFeud).
+export const HANE_SABOTAJ = 22, DAVA_SABOTAJ = 24;
+function sabotajUgra(s: GameState, h: RivalHouse, hasar: number): Property | null {
+  const p = s.player; const pr = p.properties[Math.floor(gameRandom(s) * p.properties.length)];
+  if (pr.guard && gameRandom(s) < 0.5) { push(s, "mülk", `Bekçi ${pr.loc}'daki mülke yanaşan ${h.name} adamlarını geri çevirdi.`, "kişisel", false, { k: "evj.bekciTuttu", p: [{ hn: h.nameIdx }, { pt2: pr.type }, { pl: pr.loc }] }); return null; }
+  pr.cond = Math.max(15, pr.cond - (pr.guard ? hasar / 2 : hasar));
+  return pr;
+}
+// Mülke göz diken haneler (ekranda uyarı): tutumu −25'in altındaki düşman haneler ve mal aşamasındaki dava.
+export interface MulkHusumeti { nameIdx: number; dava: boolean }
+export function mulkHusumetleri(s: GameState): MulkHusumeti[] {
+  if (!s.player.properties.length || s.player.dead) return [];
+  return (s.rivals || []).flatMap((h): MulkHusumeti[] => (h.id === s.feud?.houseId ? (s.feud.stage === 2 ? [{ nameIdx: h.nameIdx, dava: true }] : []) : (h.tutum ?? 0) <= HANE_HUSUMET_ESIK ? [{ nameIdx: h.nameIdx, dava: false }] : []));
+}
+export const HANE_HUSUMET_ESIK = -25;
 export function setGuard(prev: GameState, index: number, on: boolean): GameState {
   const s = clone(prev); const p = s.player; const pr = p.properties[index];
   if (!pr || p.dead || !!pr.guard === on) return s;
@@ -716,10 +739,10 @@ export interface IslSecimEtki { para?: number; nam?: number; itibar?: number; et
 // Bedeller taban gelirin katıdır (B = taban × enflasyon). zar: o seçeneğin sonucu zarla belirlenir (ok/bas).
 export const ISL_KARAR_SECIM: Record<IslKararId, [{ ok: IslSecimEtki; bas?: IslSecimEtki }, { ok: IslSecimEtki; bas?: IslSecimEtki }]> = {
 // Denge (F5): iki seçeneğin beklenen değeri (1 itibar ≈ 1B, 1 nam ≈ 0.1B, brüt ≈ 2B/ay, zar ≈ %50) birbirine yakın, türü farklı.
-  kervan:   [{ ok: { para: -0.8, etki: { m: 1.25, ay: 3 }, nam: 2 } }, { ok: { para: 1.2, nam: -4 } }],
-  muhtesip: [{ ok: { nam: 4, itibar: 1 }, bas: { para: -1.0, nam: -4 } }, { ok: { para: -0.4, nam: 3 } }],
+  kervan:   [{ ok: { para: -0.6, etki: { m: 1.35, ay: 3 }, nam: 3 } }, { ok: { para: 1.2, nam: -4 } }],
+  muhtesip: [{ ok: { nam: 8, itibar: 2 }, bas: { para: -0.8, nam: -2 } }, { ok: { para: -0.4, nam: 3 } }],
   rakip:    [{ ok: { etki: { m: 0.9, ay: 4 } } }, { ok: { etki: { m: 0.8, ay: 3 }, nam: 4 } }],
-  zam:      [{ ok: { para: -0.5, nam: 2 } }, { ok: {}, bas: { kalfaGider: true, nam: -2 } }],
+  zam:      [{ ok: { para: -0.5, nam: 2 } }, { ok: { nam: 2 }, bas: { kalfaGider: true, nam: -2 } }],
   kitlik:   [{ ok: { para: 2.5, nam: -3, itibar: -1 } }, { ok: { nam: 3, itibar: 1, comert: 1 } }],
   siparis:  [{ ok: { para: 2.0, nam: 4 }, bas: { para: -0.6, nam: -3 } }, { ok: { para: 0.8 } }],
 };
@@ -1477,7 +1500,7 @@ export function hireWorker(prev: GameState, index: number, npcId: string): GameS
   if (!npc || npc.age < 14) return s; // çocuk işçi olmaz (çırak yaşı altı işe alınamaz)
   pr.workers.push(npcId);
   remember(s, { id: npc.id, name: npc.name }, "ise_alinma"); // kovulmanın aynası: ekmeğine kapı açanı da unutmaz
-  push(s, "mülk", `${npc?.name || "Bir işçi"}, ${PROPERTY_TYPES[pr.type]?.name || "mülkünde"} (${pr.loc}) işe alındı.`, "kişisel", true, { k: "evj.workerHired", p: [npc?.name || "Bir işçi", { pt2: pr.type }, { pl: pr.loc }] });
+  push(s, "mülk", `${npc?.name || "Bir işçi"}, ${PROPERTY_TYPES[pr.type]?.name || "mülkünde"} (${pr.loc}) işe alındı.`, "kişisel", true, { k: "evj.workerHired", p: [npcP(s, npc), { pt2: pr.type }, { pl: pr.loc }] });
   return s;
 }
 // Ücreti ödenemeyen işçiler: her biri bunu anısına yazar; görüşü dibe vuran işi bırakır. Kronik üç ayda bir.
@@ -3395,7 +3418,7 @@ export interface GameState {
   mpRealm?: boolean; // çok oyuncu: beylik hakimiyeti SUNUCUDA → yerel ocak-beylik savaşı bastırılır (paralel gerçeklik olmaz)
   rivals?: RivalHouse[]; // rakip hanedanların yaşayan gücü (zamanla değişir + hamle yapar)
   pretender?: { houseId: string; strength: number } | null; // taht iddiacısı: taçtayken beliren rakip hanedan — bastır ya da uzlaş, yoksa iç savaş
-  caravan: { invested: number; dest: string; route?: string[]; step?: number; lost?: number; returnTurn?: number; good?: string; spread?: number; insured?: boolean; risk?: number } | null; // F5 risk: rotanın yağma çarpanı
+  caravan: { invested: number; dest: string; route?: string[]; step?: number; lost?: number; returnTurn?: number; good?: string; spread?: number; insured?: boolean; risk?: number; yolKar?: number } | null; // F5 risk: rotanın yağma çarpanı · yolKar: tüccar yolunun kâr payı (%)
   workshopOrder?: WorkshopOrder; // kabul edilmiş kasaba siparişi; vade yok, teslim edilene veya oyuncu vazgeçene dek yaşar
   econ: number; // piyasa çarpanı (kıtlık>1, bolluk<1)
   settlements?: Settlement[]; // hanedanın kurduğu yerleşimler
@@ -3868,6 +3891,19 @@ export function meslekBecerisi(id: string): SkillKey { return (PROF_SKILL[id] ||
 // yeni loncada sıfırdan başlatır; pirlik ise ömürlük kayda geçer. Böylece kısa süreli meslek gezmek yerine
 // bir işi yıllarca sürdürmek de hükümdarlık kadar görünür bir son hedef olur.
 export const MESLEK_YOLU_ESIK = [90, 126, 180] as const;
+// Pirlik yalnız geçen ay değildir: 180 meslek ayı + zirvede geçen süre + bir emek (yetişmiş çırak · şaheser · zirvede imza işleri; biri yeter).
+export const PIR_ZIRVE_AY = 108;
+export const PIR_IMZA = 30;
+export interface YolEmek { ay: number; imza: number; cirak?: number; saheser?: number }
+export interface PirSartlari { tezgah: [number, number]; zirve: [number, number]; imza: [number, number]; cirak: boolean; saheser: boolean; emek: boolean; tamam: boolean }
+function yolZirvesinde(p: Player): boolean { return !p.dead && kademeOf(p) >= 3 && (p.capstones || []).includes(p.profession); }
+function yolEmegi(p: Player): YolEmek { const y = (p.yol_emek = p.yol_emek || {}); return (y[p.profession] = y[p.profession] || { ay: 0, imza: 0 }); }
+export function pirSartlari(p: Player): PirSartlari {
+  const e = p.yol_emek?.[p.profession] || { ay: 0, imza: 0 };
+  const tezgah: [number, number] = [Math.min(MESLEK_YOLU_ESIK[2], p.career_xp || 0), MESLEK_YOLU_ESIK[2]], zirve: [number, number] = [Math.min(PIR_ZIRVE_AY, e.ay), PIR_ZIRVE_AY], imza: [number, number] = [Math.min(PIR_IMZA, e.imza), PIR_IMZA];
+  const cirak = !!e.cirak, saheser = !!e.saheser, emek = cirak || saheser || imza[0] >= PIR_IMZA;
+  return { tezgah, zirve, imza, cirak, saheser, emek, tamam: yolZirvesinde(p) && tezgah[0] >= tezgah[1] && zirve[0] >= zirve[1] && emek };
+}
 // F4 (K5): her meslek yolunun kendine özgü etkisi — tek tip ücret payı yerine mevcut bir sisteme bağlanır. Güç çıraklıktan
 // başlar (1) ve her yol eşiği (usta 90 · ocak 126 · pir 180) büyütür (2/3/4). "oran" güç başına çarpan/miktar; zar kalemi
 // [1,1,2,3]; etkinin oyuncuya cümlesi "ms.yol.<id>" (değer %1/%2 ile meslekYoluEtkiDegeri'nden). Uygulama yerleri:
@@ -3896,8 +3932,8 @@ export const MESLEK_YOLLARI: Record<string, MeslekYolu> = {
 export type SaheserAlani = "bereket" | "zanaat" | "ticaret" | "savas" | "sosyal" | "saglik";
 export interface SaheserSecenegi { id: string; prof: string; alan: SaheserAlani; }
 export interface SaheserKaydi extends SaheserSecenegi { yapan: string; nesil: number; turn: number; }
-// Selçuklu dünyasına oturan, mesleğe özgü iki ömür eseri. Her pir bir ömürde yalnız birini
-// tamamlayabilir; eser hanedan defterinde kalır ve alanına göre sonraki vârisi yetiştirir.
+// Selçuklu dünyasına oturan, mesleğe özgü iki ömür eseri. Kök salmış her usta bir ömürde yalnız
+// birini tamamlayabilir; eser hanedan defterinde kalır ve alanına göre sonraki vârisi yetiştirir.
 export const SAHESERLER: SaheserSecenegi[] = [
   { id: "yedi_yil_tohumu", prof: "çiftçi", alan: "bereket" }, { id: "sarnicli_harman", prof: "çiftçi", alan: "saglik" },
   { id: "alaca_kilic", prof: "demirci", alan: "savas" }, { id: "kirilmaz_saban", prof: "demirci", alan: "zanaat" },
@@ -3920,7 +3956,7 @@ export function saheserBedeli(s: GameState): number { return Math.round(220 * in
 export function neslinSaheseri(s: GameState): SaheserKaydi | undefined { return (s.saheserler || []).find((x) => x.nesil === s.player.generation); }
 export function saheserYapabilir(s: GameState, id: string): boolean {
   const sec = SAHESERLER.find((x) => x.id === id), p = s.player;
-  return !!sec && sec.prof === p.profession && !p.dead && meslekYoluKademesi(p) >= 3 && !neslinSaheseri(s) && p.money >= saheserBedeli(s);
+  return !!sec && sec.prof === p.profession && !p.dead && meslekYoluKademesi(p) >= 2 && !neslinSaheseri(s) && p.money >= saheserBedeli(s); // kök salmış ocakta açılır: şaheser pirliğin emek yollarından biridir
 }
 export function saheserYap(prev: GameState, id: string): GameState {
   const s = clone(prev), sec = SAHESERLER.find((x) => x.id === id);
@@ -3928,17 +3964,16 @@ export function saheserYap(prev: GameState, id: string): GameState {
   const p = s.player, bedel = saheserBedeli(s);
   p.money -= bedel; unEkle(p, "fame", 8); unEkle(p, "reputation", 6); unEkle(p, "honor", 3);
   const kayit: SaheserKaydi = { ...sec, yapan: p.name, nesil: p.generation, turn: s.turn };
-  (s.saheserler = s.saheserler || []).push(kayit);
+  (s.saheserler = s.saheserler || []).push(kayit); yolEmegi(p).saheser = 1;
   push(s, "şaheser", `${p.name}, ömrünün şaheserini tamamladı.`, "kişisel", true, { k: "se.made", p: [p.name, { tq: "se." + id + ".n" }] });
+  meslekYoluTorenleri(s);
   return s;
 }
 export function saheserMirasAlanlari(s: GameState): Set<SaheserAlani> { return new Set((s.saheserler || []).map((x) => x.alan)); }
 export function meslekYoluKademesi(p: Player, id = p.profession): number {
   if ((p.meslek_pirleri || []).includes(id)) return id === p.profession && kademeOf(p) >= 3 ? 3 : 0;
   if (id !== p.profession || !(p.capstones || []).includes(id) || kademeOf(p) < 3) return 0;
-  if (p.career_xp >= MESLEK_YOLU_ESIK[2]) return 3;
-  if (p.career_xp >= MESLEK_YOLU_ESIK[1]) return 2;
-  return 1;
+  return p.career_xp >= MESLEK_YOLU_ESIK[1] ? 2 : 1; // pirlik yalnız törenle (meslekYoluTorenleri) kayda geçer
 }
 export function meslekYoluIlerleme(p: Player): number {
   if (meslekYoluKademesi(p) === 3) return MESLEK_YOLU_ESIK[2];
@@ -3960,6 +3995,7 @@ export function meslekYoluEtkiDegeri(id: string, guc: number, s?: GameState): nu
   const y = MESLEK_YOLLARI[id]; if (!y) return 0; const g = Math.max(1, guc);
   if (["kervan_zar", "yol_zar", "divan_zar"].includes(y.etki)) return Math.round([0, 1, 1, 2, 3][g] * 8); // kalem başına %8
   if (y.etki === "suru") return Math.round(y.oran * g * (s ? inflationFactor(s) : 1));
+  if (y.etki === "silah_kalite") return y.oran * g; // kalite zarına motor buçuklu ekler: 1,5 / 3 / 4,5 / 6
   return y.oran < 1 ? Math.round(y.oran * g * 100) : Math.round(y.oran * g);
 }
 export function meslekYoluYuzdeMi(id: string): boolean { const y = MESLEK_YOLLARI[id]; return !!y && (y.oran < 1 || ["kervan_zar", "yol_zar", "divan_zar"].includes(y.etki)); }
@@ -3977,6 +4013,7 @@ export function meslekYoluMulkCarpani(p: Player, type: string): number {
 // Aylık yol etkisi: balıkçının sofrası (kıtlıkta üç katı), şifacının ocağı (sağlık).
 function meslekYoluAyTick(s: GameState) {
   const p = s.player; if (p.dead || inJail(p)) return;
+  if (yolZirvesinde(p)) { yolEmegi(p).ay += 1; meslekYoluTorenleri(s); } // zirvede geçen süre (zindan sayılmaz)
   const me = s.marketEvent && (s.marketEvent.until ?? 0) > s.turn ? s.marketEvent.key : null; const kit = me === "kuraklik" || me === "kithasat";
   const bal = meslekYoluEtkiVar(p, "kitlik_yiyecek");
   if (bal) { // ağdan sofraya; sofraya sığmayan balık heybeye girer (en çok 3) — kıtlıkta etkisi günlükte yazar
@@ -4658,7 +4695,7 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
       const idx = p.properties.findIndex((pr2) => pr2.cond < 60);
       if (idx >= 0) {
         const pr2 = p.properties[idx];
-        const rcost = repairCost(pr2, p);
+        const rcost = repairCost(s, pr2);
         if (p.money >= rcost + 40) { // kâhya keseyi dibine kadar boşaltmaz
           p.money -= rcost; pr2.cond = 100;
           push(s, "mülk", `Kâhya ${pr2.loc}'daki mülkü kendiliğinden onarttı (−${rcost} akçe); "beyim duymadan dam akmasın" demiş.`, "kişisel", false, { k: "evj.kahyaRepair", p: [{ pl: pr2.loc }, rcost] });
@@ -5410,13 +5447,12 @@ function tickDynasties(s: GameState, announce: boolean) {
   if (announce) tickCourt(s);
   // Düşman hane sabotajı: tutumu çok düşük bir hane oyuncunun mülküne el uzatır (gerçek zarar).
   if (announce && p.properties.length) {
-    const foes = rivals.filter((h) => (h.tutum ?? 0) <= -25 && h.id !== s.feud?.houseId); // dava hanesi ayrı işlenir (tickFeud) — çifte sabotaj olmasın
+    const foes = rivals.filter((h) => (h.tutum ?? 0) <= HANE_HUSUMET_ESIK && h.id !== s.feud?.houseId); // dava hanesi ayrı işlenir (tickFeud) — çifte sabotaj olmasın
     if (foes.length && gameRandom(s) < 0.12) {
       const h = foes[Math.floor(gameRandom(s) * foes.length)];
-      const pr = p.properties[Math.floor(gameRandom(s) * p.properties.length)];
-      pr.cond = Math.max(15, pr.cond - 22);
-      h.tutum = Math.max(-100, (h.tutum ?? 0) - 3);
-      push(s, "hanedan_haber", `${h.name} adamları ${PROPERTY_TYPES[pr.type]?.name || "mülküne"} (${pr.loc}) zarar verdi; hesap büyüyor.`, "makro", true, { k: "evj.houseSabotage", p: [{ hn: h.nameIdx }, { pt2: pr.type }, { pl: pr.loc }] });
+      const pr = sabotajUgra(s, h, HANE_SABOTAJ);
+      if (pr) h.tutum = Math.max(-100, (h.tutum ?? 0) - 3);
+      if (pr) push(s, "hanedan_haber", `${h.name} adamları ${PROPERTY_TYPES[pr.type]?.name || "mülküne"} (${pr.loc}) zarar verdi; hesap büyüyor.`, "makro", true, { k: "evj.houseSabotage", p: [{ hn: h.nameIdx }, { pt2: pr.type }, { pl: pr.loc }] });
     }
   }
   // İttifak kopuşu: müttefik hanenin tutumu dibe vurursa el sıkışma bozulur (ittifak sonsuz bayrak değil, yaşayan bağ).
@@ -5578,9 +5614,8 @@ function tickFeud(s: GameState, rivals: RivalHouse[]) {
     p.reputation = Math.max(-100, p.reputation - 2);
     push(s, "kan_davası", `${h.name} çarşıda adını çamura buladı; dava sinsice işliyor.`, "makro", false, { k: "evj.feud.taunt", p: [{ hn: h.nameIdx }] });
   } else if (f.stage === 2 && p.properties.length && gameRandom(s) < 0.14) {
-    const pr = p.properties[Math.floor(gameRandom(s) * p.properties.length)];
-    pr.cond = Math.max(15, pr.cond - 25);
-    push(s, "kan_davası", `${h.name} adamları gece ${PROPERTY_TYPES[pr.type]?.name || "mülküne"} (${pr.loc}) dadandı; dava mala sıçradı.`, "makro", true, { k: "evj.feud.sabotage", p: [{ hn: h.nameIdx }, { pt2: pr.type }, { pl: pr.loc }] });
+    const pr = sabotajUgra(s, h, DAVA_SABOTAJ);
+    if (pr) push(s, "kan_davası", `${h.name} adamları gece ${PROPERTY_TYPES[pr.type]?.name || "mülküne"} (${pr.loc}) dadandı; dava mala sıçradı.`, "makro", true, { k: "evj.feud.sabotage", p: [{ hn: h.nameIdx }, { pt2: pr.type }, { pl: pr.loc }] });
   } else if (f.stage === 3 && gameRandom(s) < 0.09) {
     const guard = rosterAt(s, p.location_name).find((n) => relWith(s, n.id) >= 50);
     if (guard && gameRandom(s) < 0.4) {
@@ -5954,7 +5989,18 @@ function tickEconomy(s: GameState, announce: boolean) {
 
 // Kervan saldırı şansı (Vercel caravan._attack_chance portu): taban %12,
 // itibar/savaş/ticaret becerisi/korku ile değişir, %3–40 arası kıstırılır.
-function caravanAttackChance(s: GameState): number {
+export const KERVAN_BASKIN_TABAN = 0.03;
+function caravanAttackChance(s: GameState): number { return Math.max(KERVAN_BASKIN_TABAN, Math.min(0.4, kervanHamBaskin(s, s.caravan?.route?.[s.caravan.step ?? 0] || s.caravan?.dest))); }
+// Tüccarın yolu: yol payı önce baskın ihtimalini indirir; ihtimal tabana inince artan payın yarısı kâr olur (kervanın ilk 2.500
+// akçesine, çağın fiyatıyla). Kervan yola çıkarken kilitlenir (caravan.yolKar): ekrandaki sayı varışta ödenen sayıdır.
+export const KERVAN_YOL_KAR = 0.5, KERVAN_YOL_SERMAYE = 2500;
+export function kervanYolPayi(s: GameState, dest?: string): { baskin: number; kar: number; enCok: number } {
+  const yol = meslekYoluZarKalemi(s.player, "kervan_zar").reduce((a, k) => a + k.deger, 0) * ZAR_ADIM;
+  const tasan = Math.max(0, Math.min(yol, KERVAN_BASKIN_TABAN - kervanHamBaskin(s, dest)));
+  const kar = Math.round(tasan * KERVAN_YOL_KAR * 100);
+  return { baskin: Math.round((yol - tasan) * 100), kar, enCok: Math.round(kar / 100 * KERVAN_YOL_SERMAYE * inflationFactor(s)) };
+}
+function kervanHamBaskin(s: GameState, stop?: string): number {
   const p = s.player;
   let c = 0.12;
   if (p.reputation >= 55) c -= 0.04; // itibar "Saygın" kademesi (Hissiyat 2)
@@ -5964,13 +6010,12 @@ function caravanAttackChance(s: GameState): number {
   c -= hunerOranEki(p, "kervan");        // K3: Güvenli Kervan/Bezirgân kalemi (kalem başına %8)
   if (p.fear >= 55) c -= 0.03;           // korkulan biri ("Korkulan" kademesi) daha az gözü kara saldırı çeker
   c -= (p.retinue || 0) * 0.02;          // maiyet kılıçları kervanla yürür — eşkıya iştahı kırılır
-  const stop = s.caravan?.route?.[s.caravan.step ?? 0] || s.caravan?.dest;
   if (stop && crownTreaty(s, regionOf(stop))) c -= 0.04;
   if (s.wars.some((w) => w.turnsLeft > 0)) c += 0.08; // diyar savaştaysa yollar tehlikeli
   const front = s.realmArmyWar;
   if (front && !front.winner && stop && [front.attacker, front.defender].includes(regionOf(stop))) c += 0.06;
   if (stop) c += regionalWarEffects(s, stop).roadRisk;
-  return Math.max(0.03, Math.min(0.4, c));
+  return c;
 }
 // Saldırı kaybı oranı (Vercel caravan._attack_outcome portu): savunma = güç×0.4 + dövüş×0.6.
 function caravanLossPct(s: GameState): number {
@@ -6026,7 +6071,9 @@ function tickCaravan(s: GameState) {
   // yalnız arbitraj dilimini büyütür — doymuş pazarda usta tüccar bile ancak başabaş çıkar.
   const sapma = gameRandom(s) * 0.2 - 0.05; // K3 Keskin Göz: kötü pazar sürprizi (eksi sapma) olmaz — RNG tüketimi aynı
   const mult = Math.max(0.4, 0.92 + 0.5 * (effSpread - 1) * (1 + becEtki(p, "trade") * 0.05) * (hasPerk(p, "tuccar_prensi") ? 1.5 : 1) + (hasPerk(p, "keskin_goz") ? Math.max(0, sapma) : sapma) + (crownTreaty(s, regionOf(c.dest))?.kind === "ticaret" ? 0.06 : 0));
-  const ret = Math.round(c.invested * mult);
+  const yolPay = Math.round((c.yolKar || 0) / 100 * Math.min(c.invested, KERVAN_YOL_SERMAYE * inflationFactor(s))); // tüccarın yolu: taban ihtimalden artan ustalık
+  const ret = Math.round(c.invested * mult) + yolPay;
+  if (yolPay > 0) push(s, "kervan", `Ustalığın kervan kârına ${yolPay} akçe kattı.`, "kişisel", false, { k: "evj.carYol", p: [yolPay] });
   p.money += ret; gainSkill(s, "trade", 10);
   if (c.good) addTradePressure(s, c.dest, c.good, -Math.min(0.20, c.invested / 20000)); // getirdiğin mal hedefte arzı bollaştırır (kalıcı iz, sönümlü)
   const paid = c.invested + (c.lost ?? 0); const net = ret - paid; // gerçek kâr/zarar (yağma dahil)
@@ -6169,7 +6216,8 @@ export function launchCaravan(prev: GameState, amount: number, insured = false, 
   for (let i = 0; i < nwp; i++) waypoints.push(pool.splice(Math.floor(gameRandom(s) * pool.length), 1)[0]);
   const route = [origin, ...waypoints, dest];
   p.money -= amount + prim;
-  s.caravan = { invested: amount, dest, route, step: 0, lost: 0, good: arb?.good, spread: arb?.spread, insured, risk: arb?.risk };
+  const yolKar = kervanYolPayi(s, dest).kar;
+  s.caravan = { invested: amount, dest, route, step: 0, lost: 0, good: arb?.good, spread: arb?.spread, insured, risk: arb?.risk, ...(yolKar ? { yolKar } : {}) };
   if (insured) push(s, "kervan", `Tüccarlar Loncası kervana kefil oldu; prim peşin ödendi (−${prim} akçe). Yağmada kaybın üçte ikisi lonca kesesinden döner.`, "kişisel", false, { k: "evj.carInsured", p: [prim] });
   const carried = arb ? { i: arb.good } : { i: "bugday" };
   { const cl2 = gameRandom(s) < 0.5; push(s, "kervan", cl2 ? `Develer sabah ezanında çöktürüldü, denkler bağlandı; ${amount} akçelik yük yolda: ${route.join(" → ")}. ${route.length - 1} konak sürecek.` : `${amount} akçelik kervan yola çıktı: ${route.join(" → ")}. ${route.length - 1} konak sürecek.`, "kişisel", false, { k: cl2 ? "evj.carLaunch2" : "evj.carLaunch", p: [amount, { route }, route.length - 1, carried] }); }
@@ -6782,7 +6830,6 @@ export function work(prev: GameState, style: WorkStyle = "normal"): GameState {
   const forecast = workForecast(s, style);
   let earn = workWage(forecast, Math.floor(gameRandom(s) * 6));
   const xp0 = kariyerXp(p); // kazanılmış unvanın xp'si (mesajdaki unvan hizmet süresinden değil peştamaldan gelir)
-  const yolXp0 = p.career_xp;
   p.career_xp += 1;
   const yarim = style === "kaytarici";
   gainSkill(s, PROF_SKILL[p.profession] || "crafting", yarim ? 4 : 8);
@@ -6801,7 +6848,7 @@ export function work(prev: GameState, style: WorkStyle = "normal"): GameState {
     { const wv2 = chance(s, 0.5); push(s, "çalışma", wv2 ? `${careerTitle(p.profession, xp0)} olarak ter döktün; ay sonunda avucunda ${earn} akçe vardı.` : `${careerTitle(p.profession, xp0)} olarak çalıştın, ${earn} akçe kazandın.`, "kişisel", false, { k: wv2 ? "evj.work2" : "evj.work", p: [{ c: [p.profession, xp0] }, earn] }); }
   }
   if (pr) sinavCagrisi(s); // Ahilik: hizmet dolunca lonca peştamal sınavına çağırır — kademe kendiliğinden yükselmez
-  if (pr) meslekYoluEsikKontrol(s, yolXp0);
+  if (pr) meslekYoluTorenleri(s);
   if (pr) rakipDogum(s); // kalfalıkta çarşıda bir rakip belirir
   if (!failed && !(pr && tezgahTetik(s)) && chance(s, 0.3)) rollWorkEvent(s); // önce mesleğin kendi kararı (tezgâh), yoksa %30 mini-olay
   return s;
@@ -6891,9 +6938,24 @@ export function canProfAction(s: GameState): boolean {
 // İş mini olayı ve imza eyleminin zorluğu (F0 geçişi: eski ortalama başarı korunur).
 export const IS_OLAYI_ZORLUK = 4;
 export const IMZA_ZORLUK = 4;
-export function imzaZarGirdi(p: Player): ZarGirdi {
+// İmza işinin iki yolu: "sağlam" (bilinen iş) ve "iddialı" (daha zor zar; akçesi ve şöhreti büyük, itibarı aynı; kalınca malzeme
+// ve itibar gider). Pirlik emeği ve itibar arayan sağlamı, eline güvenip ün ve akçe arayan iddialıyı seçer.
+export type ImzaYolu = "saglam" | "iddiali";
+export const IMZA_IDDIA_ZORLUK = 3, IMZA_IDDIA_ODUL = 1.6, IMZA_IDDIA_SOHRET = 2, IMZA_IDDIA_ITIBAR = 3;
+export interface ImzaOnizleme { zar: ZarOnizleme; akce: [number, number]; sohret: number; itibar: number; seref: number; kayip: { akce: number; itibar: number; saglik: number } }
+function imzaOdulu(s: GameState, yol: ImzaYolu, ek: number): number {
+  const p = s.player, a = PROF_ACTIONS[p.profession], pr = professionById(p.profession), yk = meslekYoluKademesi(p);
+  return Math.round((a.reward + effEtki(p, a.stat) * 3 + ek) * IMZA_ODUL_OLCEK * (TITLE_MULT[pr ? careerTier(pr, kariyerXp(p)) : 0] || 1) * inflationFactor(s) * (yk >= 3 ? 1.30 : yk >= 2 ? 1.15 : 1) * (yol === "iddiali" ? IMZA_IDDIA_ODUL : 1));
+}
+// Ekrandaki sayılar motorun uyguladığı sayılardır (kayıp akçe: sağlamda küçük teselli +, iddialıda malzeme −).
+export function imzaOnizleme(s: GameState, yol: ImzaYolu): ImzaOnizleme | null {
+  const p = s.player, a = PROF_ACTIONS[p.profession]; if (!a) return null; const id = yol === "iddiali";
+  const kucuk = Math.round(a.reward * (id ? 0.5 : 0.25) * IMZA_ODUL_OLCEK * inflationFactor(s));
+  return { zar: zarOrani(s, imzaZarGirdi(p, yol)), akce: [imzaOdulu(s, yol, 0), imzaOdulu(s, yol, 11)], sohret: a.fame * (id ? IMZA_IDDIA_SOHRET : 1), itibar: a.rep, seref: a.honor, kayip: { akce: id ? -kucuk : kucuk, itibar: id ? IMZA_IDDIA_ITIBAR : 1, saglik: a.riskHealth } };
+}
+export function imzaZarGirdi(p: Player, yol: ImzaYolu = "saglam"): ZarGirdi {
   const a = PROF_ACTIONS[p.profession]; const yk = meslekYoluKademesi(p);
-  return { stat: a?.stat || "intelligence", zorluk: IMZA_ZORLUK, ekKalemler: [...(yk >= 2 ? [{ etiket: "zar.kalem.meslekYolu", deger: yk >= 3 ? 2 : 1 }] : []), ...hunerKalemleri(p, "imza")] };
+  return { stat: a?.stat || "intelligence", zorluk: IMZA_ZORLUK + (yol === "iddiali" ? IMZA_IDDIA_ZORLUK : 0), ekKalemler: [...(yk >= 2 ? [{ etiket: "zar.kalem.meslekYolu", deger: yk >= 3 ? 2 : 1 }] : []), ...hunerKalemleri(p, "imza")] };
 }
 // İş mini olayları mesleğin olay havuzundaki statlarla sınanır: her farklı stat için önizleme (RNG yok).
 export function isOlayiOranlari(s: GameState): ZarOnizleme[] {
@@ -6901,26 +6963,27 @@ export function isOlayiOranlari(s: GameState): ZarOnizleme[] {
   const statlar = [...new Set(pool.map((e) => e.stat))];
   return statlar.map((stat) => zarOrani(s, { stat, zorluk: IS_OLAYI_ZORLUK, ekKalemler: hunerKalemleri(s.player, "is") }));
 }
-export function professionAction(prev: GameState): GameState {
+export function professionAction(prev: GameState, yol: ImzaYolu = "saglam"): GameState {
   const s = clone(prev); const p = s.player;
   if (!canProfAction(s)) return s;
   const a = PROF_ACTIONS[p.profession]; const pr = professionById(p.profession);
-  const tier = pr ? careerTier(pr, kariyerXp(p)) : 0; const titleMult = TITLE_MULT[tier] || 1;
+  const tier = pr ? careerTier(pr, kariyerXp(p)) : 0; const onz = imzaOnizleme(s, yol)!;
   p.prof_action_turn = s.turn; p.hunger = Math.max(0, p.hunger - 8);
-  const yolXp0 = p.career_xp; const yolKademe = meslekYoluKademesi(p);
-  const ok = zar(s, imzaZarGirdi(p)).basari; // tek zar: meslek statı + meslek yolu kademesi
+  const yolKademe = meslekYoluKademesi(p);
+  const ok = zar(s, imzaZarGirdi(p, yol)).basari; // tek zar: meslek statı + meslek yolu kademesi
   if (ok) {
-    let reward = Math.round((a.reward + effEtki(p, a.stat) * 3 + Math.floor(gameRandom(s) * 12)) * IMZA_ODUL_OLCEK * titleMult * inflationFactor(s) * (yolKademe >= 3 ? 1.30 : yolKademe >= 2 ? 1.15 : 1));
+    let reward = imzaOdulu(s, yol, Math.floor(gameRandom(s) * 12));
     // Ustalık eseri (büyük başarı): beceri/özellik ve kariyer kademesi yükseldikçe ihtimal artar (%5 → %30).
     // Her meslek için geçerli — efor ve ustalık ödüllendirilir: daha büyük kazanç, fazladan şöhret ve hızlı kariyer.
     const crit = gameRandom(s) < Math.min(0.30, 0.05 + effEtki(p, a.stat) * 0.02 + tier * 0.04);
-    if (a.fame) unEkle(p, "fame", a.fame);
+    if (onz.sohret) unEkle(p, "fame", onz.sohret);
     if (a.rep) unEkle(p, "reputation", a.rep);
     if (a.honor) unEkle(p, "honor", a.honor);
+    if (yolZirvesinde(p)) yolEmegi(p).imza += 1; // pirliğin emek yolu: zirvede başarılan imza işi
     if (a.nam && a.namAmt) bumpNam(p, a.nam, a.namAmt);
     gainSkill(s, a.skill, 10); addStatXp(s, a.stat, 5);
     if (crit) {
-      reward = Math.round(reward * 1.8); unEkle(p, "fame", 3); // kariyer tecrübesi yalnız tezgâhta geçen aylarla dolar (usta yolu 90·126·180 ≈ 28 yaşında pir)
+      reward = Math.round(reward * 1.8); unEkle(p, "fame", 3); // kariyer tecrübesi yalnız tezgâhta geçen aylarla dolar (usta yolu 90·126·180)
       p.money += reward;
       { const cv = chance(s, 0.5); push(s, "çalışma", cv ? `Elinden çıkan iş dilden dile gezdi; ustalar bile "kim yaptı" diye sordu (+${reward} akçe).` : `Mesleğinde bir ustalık eseri ortaya koydun; nâmın diyara yayıldı (+${reward} akçe).`, "kişisel", true, { k: cv ? "prof.actCrit2" : "prof.actCrit", p: [reward] }); }
     } else {
@@ -6929,12 +6992,13 @@ export function professionAction(prev: GameState): GameState {
     }
     if (p.profession === "avcı") { p.inventory.deri = (p.inventory.deri || 0) + 1; push(s, "çalışma", "Avdan bir deri getirdin.", "kişisel", false, { k: "ms.avci.deri" }); } // av malı: satılır ya da zanaatkâra gider
     meslekYoluImzaEtkisi(s, yolKademe);
-    meslekYoluEsikKontrol(s, yolXp0);
+    meslekYoluTorenleri(s);
   } else {
-    const small = Math.round(a.reward * 0.25 * IMZA_ODUL_OLCEK * inflationFactor(s)); p.money += small;
+    const once = p.money; p.money = Math.max(0, p.money + onz.kayip.akce); const fark = p.money - once;
     if (a.riskHealth) p.health = Math.max(1, p.health - a.riskHealth);
-    p.reputation = Math.max(-100, p.reputation - 1);
-    push(s, "çalışma", `Girişimin umduğun gibi gitmedi (+${small} akçe).`, "kişisel", false, { k: "prof.actLose", p: [small] });
+    p.reputation = Math.max(-100, p.reputation - onz.kayip.itibar);
+    if (yol === "iddiali") push(s, "çalışma", `İddialı iş elinde kaldı; malzeme de söz de gitti (−${-fark} akçe).`, "kişisel", false, { k: "prof.iddiaLose", p: [-fark, onz.kayip.itibar] });
+    else push(s, "çalışma", `Girişimin umduğun gibi gitmedi (+${fark} akçe).`, "kişisel", false, { k: "prof.actLose", p: [fark] });
   }
   return s;
 }
@@ -6962,17 +7026,20 @@ function meslekYoluImzaEtkisi(s: GameState, kademe: number) {
   push(s, "çalışma", `Yılların birikimi işine ayrı bir kuvvet kattı.`, "kişisel", false, { k: "my.effect", p: [{ pr: p.profession }] });
 }
 
-function meslekYoluEsikKontrol(s: GameState, oncekiXp: number) {
-  const p = s.player;
-  if (!(p.capstones || []).includes(p.profession) || kademeOf(p) < 3) return;
-  if (oncekiXp < MESLEK_YOLU_ESIK[1] && p.career_xp >= MESLEK_YOLU_ESIK[1]) {
+// Eşik törenleri: aşılmış ama kutlanmamış her eşik tek kez kutlanır (yol_toren). Zirve geç gelse, eşik başka bir yoldan
+// aşılsa ya da eski kayıt açılsa da tören ve ödül kaybolmaz, ikinci kez de verilmez.
+function meslekYoluTorenleri(s: GameState) {
+  const p = s.player, id = p.profession; if (!yolZirvesinde(p)) return;
+  const yeni = (ad: string) => { const k = ad + ":" + id; if ((p.yol_toren || []).includes(k)) return false; (p.yol_toren = p.yol_toren || []).push(k); return true; };
+  const pirMi = (p.meslek_pirleri || []).includes(id);
+  if ((p.career_xp >= MESLEK_YOLU_ESIK[1] || pirMi) && yeni("kok")) {
     unEkle(p, "fame", 4); unEkle(p, "reputation", 5);
-    push(s, "meslek_yolu", `Tezgâhın artık yalnız sana değil çevrendekilere de geçim veriyor; mesleğinde kök saldın.`, "kişisel", true, { k: "my.root", p: [{ pr: p.profession }] });
+    push(s, "meslek_yolu", `Tezgâhın artık yalnız sana değil çevrendekilere de geçim veriyor; mesleğinde kök saldın.`, "kişisel", true, { k: "my.root", p: [{ pr: id }] });
   }
-  if (oncekiXp < MESLEK_YOLU_ESIK[2] && p.career_xp >= MESLEK_YOLU_ESIK[2] && !(p.meslek_pirleri || []).includes(p.profession)) {
-    (p.meslek_pirleri = p.meslek_pirleri || []).push(p.profession);
+  if ((pirMi || pirSartlari(p).tamam) && yeni("pir")) {
+    if (!pirMi) (p.meslek_pirleri = p.meslek_pirleri || []).push(id);
     unEkle(p, "fame", 12); unEkle(p, "reputation", 10); unEkle(p, "honor", 8);
-    push(s, "meslek_yolu", `Bir hükümdarın tâcı yok belki; fakat senin eserlerinde, yetiştirdiğin ellerde ve halkın dilinde kalan bir ömrün var. Mesleğinin piri oldun.`, "kişisel", true, { k: "my.pir", p: [{ pr: p.profession }] });
+    push(s, "meslek_yolu", `Yılların emeği, eserlerin ve yetiştirdiklerin seni mesleğinin piri yaptı.`, "kişisel", true, { k: "my.pir", p: [{ pr: id }] });
   }
 }
 
@@ -7279,10 +7346,12 @@ function cirakMezun(s: GameState) {
   const p = s.player; const c = p.cirak; if (!c || c.ilerleme < 100) return;
   p.cirak = undefined; p.cirak_yetisen = (p.cirak_yetisen || 0) + 1; p.cirak_bekle = s.turn + 12;
   p.yetistirilen_cirak = (p.yetistirilen_cirak || 0) + 1; // F4: ocağın kuşaklar boyu yetiştirdiği çırak sayacı (Ocak için)
+  if (c.prof === p.profession) { const e = yolEmegi(p); e.cirak = (e.cirak || 0) + 1; }
   { const k = c.id ? nufusHazirla(s).k[c.id] : undefined; if (k && k.ol == null) { k.usta = true; k.prof = c.prof; } } // peştamallı usta: senin yetiştirdiğin
   unEkle(p, "fame", 3); unEkle(p, "reputation", 3);
   sowSeed(s, { kaynak: "cirak_vefa", hmin: 36, hmax: 120, agirlik: "orta", nesil: false, etki: { money: 40, reputation: 3 } });
   push(s, "cirak", "Çırağın peştamal kuşandı.", "kişisel", true, { k: "evj.cirak.pestamal" + ckG(c.g), p: [ckAd(c), p.cirak_yetisen] });
+  meslekYoluTorenleri(s);
 }
 function cirakTick(s: GameState) {
   const p = s.player; const c = p.cirak;
@@ -7498,6 +7567,13 @@ export function negotiatedBuy(prev: GameState, id: string, price: number): GameS
   push(s, "ticaret", `Pazarlıkla ${g.name} aldın (${price} akçe).`, "kişisel", false, { k: "evj.buyHaggle", p: [{ i: id }, price] });
   return s;
 }
+// Bir birimin satışında ele geçen akçe (etiket = motor): piyasa × kalite × meslek yolu (kuyumcu takı, dokumacı kıyafet), Dilbaz, tezgâh.
+export function satisFiyati(s: GameState, id: string, taban: number, tier: string = "siradan"): number {
+  let sell = Math.max(1, Math.round(marketPrice(taban, s.econ) * goodPriceMult(s, id) * (QUALITY_MULT[tier as keyof typeof QUALITY_MULT] ?? 1) * meslekYoluSatisCarpani(s.player, id))); // 0 akçeye satış/envanter sızıntısı önlenir
+  if (hasPerk(s.player, "dilbaz")) sell = Math.round(sell * 1.1);
+  if (stallActive(s)) sell = Math.round(sell * 1.2); // tezgâh sahibinin malı göz önünde: satış kârlı
+  return sell;
+}
 export function sellItem(prev: GameState, id: string): GameState {
   const s = clone(prev); const p = s.player;
   if (p.dead) return s;
@@ -7506,9 +7582,7 @@ export function sellItem(prev: GameState, id: string): GameState {
   // Kalite kademeli malda en iyi birimi sat; fiyata kalite çarpanı uygula.
   const tier = QUALITY_GOODS.has(id) ? takeQualityUnit(p, id) : "siradan";
   p.inventory[id] -= 1; if (p.inventory[id] <= 0) delete p.inventory[id];
-  let sell = Math.max(1, Math.round(marketPrice(g.sell, s.econ) * goodPriceMult(s, id) * QUALITY_MULT[tier] * meslekYoluSatisCarpani(p, id))); // F4: kuyumcu takı, dokumacı kıyafet · 0 akçeye satış/envanter sızıntısı önlenir (diğer fiyat fonksiyonlarıyla tutarlı)
-  if (hasPerk(p, "dilbaz")) sell = Math.round(sell * 1.1);
-  if (stallActive(s)) sell = Math.round(sell * 1.2); // tezgâh sahibinin malı göz önünde: satış kârlı
+  const sell = satisFiyati(s, id, g.sell, tier);
   p.money += sell; addTradePressure(s, p.location_name, id, -0.045); // satış yerel arzı artırır → fiyat düşer
   if (p.trade_xp_turn !== s.turn) { p.trade_xp_turn = s.turn; gainSkill(s, "trade", 5); } // al-sat XP: tur başına tek (buğday al-sat döngüsüyle beceri farmı kapatıldı);
   const qNote = tier !== "siradan" ? ` (${QUALITY_LABEL[tier]})` : "";
@@ -8512,14 +8586,20 @@ export const ALL_PROFS = PROFS;
 // Meslek değiştir (13+). Yeni bir zanaata geçersin.
 // F4 (K5): meslek değiştirmenin bedeli — ekranda açık yazılır, motor aynısını uygular.
 export const MESLEK_DEGISIM_TASIMA = 0.3;
+export const MESLEK_DEGISIM_TAVAN = 45; // taşınan tecrübe en çok 45 ay: yeni loncada ilk sınav hazırdır, ötekiler yine hizmet ister
 export function meslekDegisimBedeli(s: GameState, prof: string): { xpOnce: number; xpSonra: number; kademeOnce: number; sermaye: number } {
-  const p = s.player; return { xpOnce: p.career_xp || 0, xpSonra: Math.floor((p.career_xp || 0) * MESLEK_DEGISIM_TASIMA), kademeOnce: kademeOf(p), sermaye: meslekSermaye(s, prof) };
+  const p = s.player; return { xpOnce: p.career_xp || 0, xpSonra: Math.min(MESLEK_DEGISIM_TAVAN, Math.floor((p.career_xp || 0) * MESLEK_DEGISIM_TASIMA)), kademeOnce: kademeOf(p), sermaye: meslekSermaye(s, prof) };
 }
 export function changeProfession(prev: GameState, prof: string): GameState {
   const s = clone(prev); const p = s.player;
-  if (p.dead || p.age < 13 || prof === p.profession || !PROFS.includes(prof)) return s;
+  if (p.dead || inJail(p) || p.age < 13 || prof === p.profession || !PROFS.includes(prof)) return s; // zindandan zanaat değişmez
   if (mektepEvresi(p) === "medrese") return s; // F3: medrese talebesi meslek tutmaz (meslek 17'de)
   if (!meslegeUygun(s, prof)) { push(s, "meslek_değişimi", `${cap(prof)} olmaya henüz ehil değilsin; önce ehliyetini göster.`, "kişisel", false, { k: "evj.mesRet", p: [{ pr: prof }] }); return s; }
+  if (ustaKapisiAcik(s)) { // usta kapısı açıkken hangi ekrandan seçilirse seçilsin çıraklık aynı kapıdan başlar (aynı puan, gerçek usta)
+    const ad = p.usta_kapisi!.adaylar!; let i = ad.findIndex((a) => a.prof === prof);
+    if (i < 0) { i = 2; ad[2] = { id: ustaBul(s, prof, new Set(ad.map((a) => a.id))).id, prof, kaynak: "cevre" }; }
+    return ustaKapisiSec(s, i);
+  }
   { const ser = meslekSermaye(s, prof); if (ser > 0) { p.money -= ser; push(s, "meslek_değişimi", `Tezgâh hakkı ve alet edevat için ${ser} akçe sermaye koydun.`, "kişisel", false, { k: "evj.mesSermaye", p: [ser] }); } }
   if (!p.professions_tried) p.professions_tried = [];
   // Ayrıldığın meslek de sayılır (doğumda doğrudan atanan ilk meslek kaybolmasın — markVisit'teki kalkış kaydının analoğu).
@@ -10146,17 +10226,17 @@ export function mulkSarti(s: GameState, type: string): { ok: boolean; itibar: nu
 export function buyProperty(prev: GameState, type: string): GameState {
   const s = clone(prev); const p = s.player; const t = PROPERTY_TYPES[type];
   const cost = propBuyCost(s, type);
-  if (!t || p.dead || p.age < MULK_YAS || p.money < cost || !mulkSarti(s, type).ok) return s;
+  if (!t || p.dead || inJail(p) || p.age < MULK_YAS || p.money < cost || !mulkSarti(s, type).ok) return s;
   p.money -= cost; p.properties.push({ type, loc: p.location_name, cond: 100, ...((ISLETME_TIPLERI as readonly string[]).includes(type) ? { isl: { f: 1, q: 0, nam: 40 } } : {}) }); // F5: yeni işletme az tanınır (nam 40)
   { const pv = chance(s, 0.5); push(s, "mülk_alım", pv ? `Anahtar avucuna düştü; ${p.location_name}'deki ${t.name.toLowerCase()} artık senin. Eşik ilk kez senin adınla aşıldı.` : `${p.location_name}'de ${t.name} satın aldın. Adına bir tapu daha.`, "kişisel", true, { k: pv ? "evj.propBuy2" : "evj.propBuy", p: [{ pl: p.location_name }, { pt2: type }] }); }
   return s;
 }
 // Onarım bedeli (eksik kondisyonla orantılı).
-export function repairCost(pr: Property, p?: Player): number { return Math.max(1, Math.round((PROPERTY_TYPES[pr.type]?.cost || 100) * 0.3 * (100 - pr.cond) / 100 * (p && hasPerk(p, "tamirci") ? 0.5 : 1) * (p ? 1 - MESLEK_YOLLARI.marangoz.oran * meslekYoluEtkiVar(p, "onarim") : 1))); } // F4: marangozun onarımı // K3 Tamirci: yarı fiyat
+export function repairCost(s: GameState, pr: Property): number { const p = s.player; return Math.max(1, Math.round((PROPERTY_TYPES[pr.type]?.cost || 100) * 0.3 * (100 - pr.cond) / 100 * inflationFactor(s) * (hasPerk(p, "tamirci") ? 0.5 : 1) * (1 - MESLEK_YOLLARI.marangoz.oran * meslekYoluEtkiVar(p, "onarim")))); } // F4: marangozun onarımı // K3 Tamirci: yarı fiyat
 export function repairProperty(prev: GameState, index: number): GameState {
   const s = clone(prev); const p = s.player; const pr = p.properties[index];
-  if (p.dead || !pr || pr.cond >= 100) return s;
-  const cost = repairCost(pr, p); if (p.money < cost) return s;
+  if (p.dead || inJail(p) || !pr || pr.cond >= 100) return s;
+  const cost = repairCost(s, pr); if (p.money < cost) return s;
   p.money -= cost; pr.cond = 100;
   { const rv = chance(s, 0.5); push(s, "mülk", rv ? `Usta kalfasıyla gelip ${pr.loc}'daki ${(PROPERTY_TYPES[pr.type]?.name || "mülk").toLowerCase()} damını, direğini elden geçirdi (−${cost} akçe); "on yıl daha gider" dedi.` : `${PROPERTY_TYPES[pr.type]?.name || "Mülk"} (${pr.loc}) onarıldı (−${cost} akçe).`, "kişisel", false, { k: rv ? "evj.propRepair2" : "evj.propRepair", p: [{ pt2: pr.type }, { pl: pr.loc }, cost] }); }
   return s;
@@ -10251,6 +10331,7 @@ export function ustalikSinavi(prev: GameState, _yol?: number): { state: GameStat
       const odul = Math.round(60 * inflationFactor(s)); p.money += odul;
       { const cv2 = chance(s, 0.5); push(s, "terfi", cv2 ? `Tezgâha girdiğinde bütün çıraklar ayağa kalktı: artık ${pr.tiers[d.hedef]} sensin. Lonca reisi keseyi uzatırken gözlerini kaçırdı — ustalık önünde herkes çıraktır (+${odul} akçe).` : `Mesleğinin zirvesine vardın: ${pr.tiers[d.hedef]} olarak adın diyarda anılıyor; lonca şerefine bir kese açtı (+${odul} akçe).`, "kişisel", true, { k: cv2 ? "evj.capstone2" : "evj.capstone", p: [{ c: [p.profession, d.hedef * 30] }, odul] }); }
     }
+    meslekYoluTorenleri(s); // hizmeti çoktan dolmuş usta kök salma törenini zirvede yaşar
     return { state: s, basari: true, asamalar };
   }
   p.sinav_kalma = (p.sinav_kalma || 0) + 1; p.sinav_bekle = s.turn + SINAV_BEKLEME; p.sinav_cagri = undefined; // altı ay sonra yeniden çağrı düşsün (önceden söz verilip çağrılmıyordu)
@@ -10749,6 +10830,25 @@ export function heirPreview(prev: GameState, heirRef: string, willId = "esit", s
   return { points, money, age: family.age, ageKnown: family.ageKnown, children: family.ids.length, available: !!chosen?.uygun, rep: finalRep, stats, skills, sabika, honor: nat === "dindar" ? 5 : 0 };
 }
 
+// Vasiyetle vârise geçecek mülkler: vakıf bölünmez (mütevellilik vârise geçer); öbürleri DEĞERE göre bölünür — toplam değerin
+// vasiyet oranına en yakın pay seçilir (en az bir mülk, eşitlikte vâris kazanır). Alım sırası etkisizdir. Ekran ve motor bunu kullanır.
+function mulkDegeri(pr: Property): number { return Math.max(1, Math.round((PROPERTY_TYPES[pr.type]?.cost || 0) * (1 + ((pr.level || 1) - 1) * 0.5) * (0.5 + pr.cond / 200) / 100)); }
+export function mirasMulkleri(p: Player, willId = "esit"): Property[] {
+  const frac = (WILL_STYLES.find((w) => w.id === willId) || WILL_STYLES[0]).frac, vakif = p.properties.filter((pr) => pr.vakif);
+  const sirali = p.properties.filter((pr) => !pr.vakif).map((pr) => ({ pr, d: mulkDegeri(pr), a: `${pr.type}|${pr.loc}|${pr.level || 1}|${pr.cond}|${pr.tenant ? 1 : 0}|${pr.workers?.length || 0}` })).sort((x, y) => y.d - x.d || (x.a < y.a ? -1 : x.a > y.a ? 1 : 0));
+  if (!sirali.length) return vakif;
+  const toplam = sirali.reduce((a, x) => a + x.d, 0), hedef = toplam * frac;
+  const yol: (number[] | undefined)[] = Array(toplam + 1); yol[0] = []; // toplam değer → o değere ulaşan ilk (en değerli önce) mülk kümesi
+  sirali.forEach((x, i) => { for (let v = toplam - x.d; v >= 0; v--) { const y = yol[v]; if (y && !yol[v + x.d]) yol[v + x.d] = [...y, i]; } });
+  let en = -1; for (let v = 1; v <= toplam; v++) if (yol[v] && (en < 0 || Math.abs(v - hedef) <= Math.abs(en - hedef))) en = v;
+  const secili = new Set(yol[en]!.map((i) => sirali[i].pr));
+  return [...vakif, ...p.properties.filter((pr) => secili.has(pr))];
+}
+// Vasiyet ekranı: geçecek/toplam mülk ve vârisin eline geçecek aylık net (atanın mesleği ve hünerleri vârise geçmez).
+export function mirasOnizleme(s: GameState, willId = "esit"): { gecen: number; toplam: number; net: number } {
+  const props = mirasMulkleri(s.player, willId), v: GameState = { ...s, player: { ...s.player, properties: props, profession: "işsiz", perks: [] } };
+  return { gecen: props.length, toplam: s.player.properties.length, net: props.reduce((a, pr) => a + propAylikTahmin(v, pr), 0) };
+}
 export function continueAsHeir(prev: GameState, willId = "esit", heirName?: string, lastWordsId?: string, soyYetenek?: string): GameState {
   const s = clone(prev); const p = s.player;
   const candidates = varisAdayDetaylari(s).filter((x) => x.uygun);
@@ -10759,8 +10859,7 @@ export function continueAsHeir(prev: GameState, willId = "esit", heirName?: stri
   const will = WILL_STYLES.find((w) => w.id === willId) || WILL_STYLES[0];
   const netWealth = Math.max(0, (p.money + (p.deposit || 0)) - (p.debt || 0)); // ödenmemiş borç mirastan düşülür (borç ölümle silinmez)
   const inheritMoney = Math.floor(netWealth * will.frac) + 20; // emanet de mirasa dahil
-  const serbest = p.properties.filter((pr) => !pr.vakif);
-  const props = [...p.properties.filter((pr) => pr.vakif), ...serbest.slice(0, Math.max(1, Math.ceil(serbest.length * will.frac)))]; // vasiyet oranı mülke de işler; kalan hisseler kardeşlere dağılır. F5: vakıf bölünmez, mütevellilik vârise geçer
+  const props = mirasMulkleri(p, will.id); // vasiyet oranı mülke değerce işler; kalan hisseler kardeşlere dağılır. F5: vakıf bölünmez
   // Tur-bazlı mülk damgaları vârisin sıfırdan başlayan takvimine yeniden tabanlanır (devir rebase):
   // nadas/bereket süresi kaldığı yerden sürer; süresi geçmiş damga temizlenir. (Kiracı ve bekçi tur bağımsız — olduğu gibi kalır.)
   for (const pr of props) {
@@ -14968,8 +15067,25 @@ export function migrate(s: GameState): GameState {
   if (p.meslek_pirleri !== undefined) p.meslek_pirleri = Array.isArray(p.meslek_pirleri) ? [...new Set(p.meslek_pirleri.filter((x: unknown) => typeof x === "string" && PROFS.includes(x as string)))] : undefined;
   if (!p.injuries) p.injuries = [];
   if (!Number.isFinite(p.career_xp)) p.career_xp = 0;
-  // Yeni meslek yolu öncesinde aynı meslekte 180+ ay çalışmış usta eski kaydı açınca emeğini yeniden kanıtlamak zorunda kalmaz.
-  if (p.career_xp >= MESLEK_YOLU_ESIK[2] && Array.isArray(p.capstones) && p.capstones.includes(p.profession) && (p.kademe ?? 3) >= 3 && !(p.meslek_pirleri || []).includes(p.profession)) (p.meslek_pirleri = p.meslek_pirleri || []).push(p.profession);
+  // Pirlik emeği göçü (tek sefer: yol_emek yoksa eski kayıttır). Eski kuralla kazanılmış pirlik (180 ay) geri alınmaz; hiç yaşanmamış
+  // tören ay kapanışında ödülüyle gelir (meslekYoluTorenleri). Yaşanmış sayılan eşikler yol_toren'e yazılır, ikinci kez kutlanmaz.
+  if (p.yol_emek === undefined && Array.isArray(p.capstones) && p.capstones.length) {
+    const id = p.profession, pirler: string[] = p.meslek_pirleri || [], zirvede = p.capstones.includes(id) && (p.kademe ?? 3) >= 3;
+    const toren = new Set<string>([...p.capstones, ...pirler].filter((m: string) => m !== id || !zirvede).flatMap((m: string) => ["kok:" + m, "pir:" + m]));
+    p.yol_emek = {};
+    if (zirvede) {
+      const h: GameEvent[] = Array.isArray(s.history) ? s.history : [], ilk = h.some((e) => !!e?.k?.startsWith("evj.capstone") && (e.p?.[0] as { c?: [string, number] })?.c?.[0] === id);
+      const kacti = (k: string) => ilk && !h.some((e) => e?.k === k && (e.p?.[0] as { pr?: string })?.pr === id); // zirve anı kronikte duruyor ama tören yok
+      const ay = Math.max(0, p.career_xp - MESLEK_YOLU_ESIK[0]), hak = p.career_xp >= MESLEK_YOLU_ESIK[2], pirdi = pirler.includes(id);
+      p.yol_emek[id] = { ay, imza: Math.floor(ay / 6), ...(p.cirak_yetisen ? { cirak: p.cirak_yetisen } : {}) };
+      if (p.career_xp >= MESLEK_YOLU_ESIK[1] && !(hak && !pirdi) && !kacti("my.root")) toren.add("kok:" + id);
+      if (pirdi && !kacti("my.pir")) toren.add("pir:" + id);
+      if (hak && !pirdi) p.meslek_pirleri = [...pirler, id];
+    }
+    p.yol_toren = [...toren];
+  }
+  if (p.yol_emek !== undefined) { const y = p.yol_emek && typeof p.yol_emek === "object" ? p.yol_emek : {}; p.yol_emek = Object.fromEntries(Object.entries(y).filter(([k, v]: [string, any]) => PROFS.includes(k) && v && Number.isFinite(v.ay) && Number.isFinite(v.imza))); }
+  if (p.yol_toren !== undefined) p.yol_toren = Array.isArray(p.yol_toren) ? p.yol_toren.filter((x: unknown) => typeof x === "string") : [];
   if (!p.nam) p.nam = { comert: 0, zalim: 0, capkin: 0, dindar: 0, mert: 0 };
   if (!p.child_invests) p.child_invests = {};
   if (!p.equipped) p.equipped = { silah: null, zirh: null };

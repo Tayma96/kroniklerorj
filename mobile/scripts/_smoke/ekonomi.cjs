@@ -32,7 +32,7 @@ const BUYUK = ["dukkan", "atolye", "han", "degirmen"];
 function mulkPolitikasi(s, kay, alimlar, sonAlimYil, planli) {
   const p = s.player;
   // Bakım: 60 altına düşen mülkü onar (pay korunarak)
-  p.properties.forEach((pr, i) => { if (pr.cond < 60 && s.player.money >= g.repairCost(pr) + pay(s) / 2) { const a = s.player.money; s = g.repairProperty(s, i); kay.mulk += s.player.money - a; } });
+  p.properties.forEach((pr, i) => { if (pr.cond < 60 && s.player.money >= g.repairCost(s, pr) + pay(s) / 2) { const a = s.player.money; s = g.repairProperty(s, i); kay.mulk += s.player.money - a; } });
   // Ev kiraya verilir (kira 0.7 → 1.25)
   s.player.properties.forEach((pr, i) => { if (pr.type === "ev" && !pr.tenant) s = g.setTenant(s, i, true); });
   const yil = Math.floor(s.turn / 12);
