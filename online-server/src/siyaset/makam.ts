@@ -135,7 +135,13 @@ export function kumeCakisir(d: BolgeDurumu, koltukId: string, kume: readonly str
 }
 
 /** Bu küme bu makama atanamaz: küme çakışması ya da kişinin üst makamı var. */
-const atanamaz = (d: BolgeDurumu, k: Koltuk, kume: readonly string[]): boolean => kumeCakisir(d, k.id, kume) || ustMakamVar(d, k, kume);
+const atanamaz = (d: BolgeDurumu, k: Koltuk, kume: readonly string[]): boolean => kumeCakisir(d, k.id, kume) || ustMakamVar(d, k, kume) || darbeYasagi(d, k, kume) !== null;
+
+/** Darbesi bastırılıp bu makamdan düşen kümenin yasağı: serbest kalacağı ay ya da null. */
+export function darbeYasagi(d: BolgeDurumu, k: Koltuk, kume: readonly string[]): { son: number } | null {
+  const y = (k.darbeYasagi ?? []).find((x) => d.ay < x.son && kumeKesisir(x.kume, kume));
+  return y ? { son: y.son } : null;
+}
 
 // ---------------------------------------------------------------- dönem sınırı
 
@@ -175,6 +181,7 @@ export function adayUygunMu(d: BolgeDurumu, k: Koltuk, kimlik: SiyasiKimlik): Ha
   if (t.sart === "teveccuh" && kimlik.teveccuh < SART.ahiTeveccuh && !kimlik.haklar.includes(KETHUDA_HAKKI)) return "aday_uygun_degil";
   const kume = kumeAnahtarlari(kimlik);
   if (ustMakamVar(d, k, kume)) return "ust_makam_var";
+  if (darbeYasagi(d, k, kume)) return "darbe_yasagi";
   if (kumeCakisir(d, k.id, kume)) return "kume_cakisma";
   if (beklemede(d, k, kume)) return "ardisik_donem";
   return null;
@@ -410,7 +417,7 @@ export function goster(d: BolgeDurumu, k: Koltuk, adayKisi: unknown, ay: number,
   const a = gosterilebilir(d, k).find((x) => x.kisi === adayKisi);
   if (!a) {
     const x = s.adaylar.find((y) => y.kisi === adayKisi);
-    return !x ? "aday_uygun_degil" : ustMakamVar(d, k, x.kume) ? "ust_makam_var" : beklemede(d, k, x.kume) ? "ardisik_donem" : "kume_cakisma";
+    return !x ? "aday_uygun_degil" : ustMakamVar(d, k, x.kume) ? "ust_makam_var" : darbeYasagi(d, k, x.kume) ? "darbe_yasagi" : beklemede(d, k, x.kume) ? "ardisik_donem" : "kume_cakisma";
   }
   gosterAta(d, k, a, ay, kim);
   return null;

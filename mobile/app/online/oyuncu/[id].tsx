@@ -88,14 +88,14 @@ function MeslekiGecmis({ p, rtl, t, onMeslek }: { p: OyuncuProfili; rtl: boolean
   </Cerceve>;
 }
 
-function VitrinSatiri({ a, ay, rtl, t, secim }: { a: VitrinArmagani; ay: number; rtl: boolean; t: Ceviri; secim?: { secili: boolean; onSec: () => void; kilit: boolean } }) {
+function VitrinSatiri({ a, ay, rtl, t, lang, secim }: { a: VitrinArmagani; ay: number; rtl: boolean; t: Ceviri; lang: Lang; secim?: { secili: boolean; onSec: () => void; kilit: boolean } }) {
   const icerik = armaganYaz(t, a);
-  const etiket = `${applyParams(t("onl.tp.vt.kimden"), [a.kimden.ad])}: ${icerik}`;
+  const etiket = `${applyParams(t("onl.tp.vt.kimden"), [a.kimden.ad], lang)}: ${icerik}`;
   const govde = <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 9, minHeight: 44 }}>
     <Madalyon icon={a.mal ? "gems" : "coins"} size={36} aktif={!!a.yapan} />
     <View style={{ flex: 1, gap: 2 }}>
       <Text style={{ fontFamily: F.serif, fontSize: 15.5, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{icerik}</Text>
-      <Text style={{ fontFamily: F.serif, fontSize: 13.5, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{`${applyParams(t("onl.tp.vt.kimden"), [a.kimden.ad])} · ${ayFarki(t, a.ay, ay)}`}</Text>
+      <Text style={{ fontFamily: F.serif, fontSize: 13.5, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{`${applyParams(t("onl.tp.vt.kimden"), [a.kimden.ad], lang)} · ${ayFarki(t, a.ay, ay)}`}</Text>
     </View>
     {secim ? <View style={{ width: 26, height: 26, borderRadius: 6, borderWidth: 1.5, borderColor: secim.secili ? C.goldBright : ONL.frame, alignItems: "center", justifyContent: "center", backgroundColor: secim.secili ? C.goldBright : "transparent", opacity: secim.kilit ? 0.4 : 1 }}>
       {secim.secili ? <GameIcon name="star" size={13} color={C.inkOnGold} /> : null}
@@ -107,7 +107,7 @@ function VitrinSatiri({ a, ay, rtl, t, secim }: { a: VitrinArmagani; ay: number;
 
 /** Kendi vitrinini düzenle: gösterilen + gelen kutusundaki kabul edilmiş armağanlar; en çok 6 seçilir. */
 function VitrinDuzenle({ p, ay, toplum, onBitti }: { p: OyuncuProfili; ay: number; toplum: Toplum; onBitti: () => void }) {
-  const { t, rtl } = useI18n();
+  const { t, rtl, lang } = useI18n();
   useEffect(() => { if (!toplum.gelen) void toplum.gelenYukle(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const adaylar = useMemo(() => {
     const liste: VitrinArmagani[] = [...p.vitrin];
@@ -131,7 +131,7 @@ function VitrinDuzenle({ p, ay, toplum, onBitti }: { p: OyuncuProfili; ay: numbe
       {adaylar.map((a, i) => {
         const sec = secili.includes(a.id);
         return <View key={a.id} style={{ borderTopWidth: i ? 1 : 0, borderColor: "rgba(201,162,78,0.12)" }}>
-          <VitrinSatiri a={a} ay={ay} rtl={rtl} t={t} secim={{ secili: sec, kilit: !sec && secili.length >= TOPLUM_SINIR.vitrinEnCok, onSec: () => setSecili(sec ? secili.filter((x) => x !== a.id) : [...secili, a.id]) }} />
+          <VitrinSatiri lang={lang} a={a} ay={ay} rtl={rtl} t={t} secim={{ secili: sec, kilit: !sec && secili.length >= TOPLUM_SINIR.vitrinEnCok, onSec: () => setSecili(sec ? secili.filter((x) => x !== a.id) : [...secili, a.id]) }} />
         </View>;
       })}
     </Cerceve> : <BosKart icon="gems" metin={t("onl.tp.vt.bosBen")} rtl={rtl} />}
@@ -143,7 +143,7 @@ function VitrinDuzenle({ p, ay, toplum, onBitti }: { p: OyuncuProfili; ay: numbe
 
 /** Şikayet: neden ve isteğe bağlı açıklama (/v1/sikayet; yöneticilere gider). */
 function SikayetFormu({ p, toplum, onBitti }: { p: OyuncuProfili; toplum: Toplum; onBitti: () => void }) {
-  const { t, rtl } = useI18n();
+  const { t, rtl, lang } = useI18n();
   const [neden, setNeden] = useState<SikayetNedeni | null>(null);
   const [aciklama, setAciklama] = useState("");
   const [hata, setHata] = useState<OnlineHata | null>(null);
@@ -396,7 +396,7 @@ function OyuncuEkran() {
       <Text style={{ fontFamily: F.display, fontSize: 12, color: C.goldBright, textDecorationLine: "underline" }}>{t("onl.tp.vt.duzenleKisa")}</Text>
     </Pressable> : undefined} />
     {p.vitrin.length ? <Cerceve ic={{ paddingVertical: 2 }}>
-      {p.vitrin.map((a, i) => <View key={a.id} style={{ borderTopWidth: i ? 1 : 0, borderColor: "rgba(201,162,78,0.12)" }}><VitrinSatiri a={a} ay={ay} rtl={rtl} t={t} /></View>)}
+      {p.vitrin.map((a, i) => <View key={a.id} style={{ borderTopWidth: i ? 1 : 0, borderColor: "rgba(201,162,78,0.12)" }}><VitrinSatiri lang={lang} a={a} ay={ay} rtl={rtl} t={t} /></View>)}
     </Cerceve> : <BosKart icon="gems" metin={t(p.ben ? "onl.tp.vt.bosBen" : "onl.tp.vt.bos")} rtl={rtl} />}
 
     {/* Mesleki geçmiş */}

@@ -111,8 +111,9 @@ export interface Koltuk {
   ayar: Record<string, number>;
   /** Ön talimat: aylık bayındırlık (kapsam, süre ve harcama sınırı görünür). */
   talimat?: { hedef: string; tutar: number; bitis: number };
-  /** Bu ayın harcaması: [ay, tutar]. */
+  /** Bu ayın harcaması: [ay, tutar]; göstergelere dağılımı (azalan getiri gösterge başına; eski kayıtta yok). */
   harcanan: [number, number];
+  hedefHarcama?: [ay: number, tutar: Record<string, number>];
   /** Bu dönemdeki azil sayısı (azleden olarak) ve yetki kullanımı (sicil: ihmal denetimi). */
   azil: number;
   is: number;
@@ -120,6 +121,8 @@ export interface Koltuk {
   yd: number;
   /** Son bir dönem içinde bu makamı bırakanlar: dönem sayacı sürer, sınırı dolduran rakip varken bekler. */
   eskiler?: { kume: string[]; ay: number; ardisik: number }[];
+  /** Darbesi bastırılanlar bu makama `son` ayına dek dönemez (eski kayıtta yok). */
+  darbeYasagi?: { kume: string[]; son: number }[];
   /** Divan temsilcisi: bu ay taşınan dilek (ay dönümünde karara bağlanır) ve son kararlar. */
   dilek?: { hedef: string; ay: number };
   dilekler?: DilekSonucu[];

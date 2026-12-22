@@ -7,7 +7,7 @@ import { View, Text, useWindowDimensions } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import Animated from "react-native-reanimated";
 import Svg, { Line } from "react-native-svg";
-import { applyParams } from "../i18n";
+import { applyParams, useI18n } from "../i18n";
 import { C, F } from "../theme";
 import { GameIcon } from "../icons";
 import { hap } from "../haptics";
@@ -343,6 +343,7 @@ function Bitis({ o, ben, rtl, t }: { o: OyunGorunumu; ben: string | null; rtl: b
  * (`?oyun=katil`) masaya oturulur ve bekleyen oyuna katılınır (bir kez).
  */
 export function MasaOyunPaneli({ m, ben, oturuyor, acik, mesgul, rtl, t }: { m: Masa; ben: string | null; oturuyor: boolean; acik: boolean; mesgul: boolean; rtl: boolean; t: Ceviri }) {
+  const { lang } = useI18n();
   const o = m.durum.oyun;
   useMasaOyunSesi(o, ben);
   const bekle = m.durum.oyunBekle;
@@ -464,7 +465,7 @@ export function MasaOyunPaneli({ m, ben, oturuyor, acik, mesgul, rtl, t }: { m: 
       <View accessibilityLiveRegion="polite" style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: siraBende ? 1.5 : 1, borderColor: siraBende ? C.goldBright : "rgba(168,130,63,0.4)", backgroundColor: siraBende ? "rgba(90,64,24,0.7)" : "rgba(14,10,6,0.7)" }}>
         <GameIcon name={siraBende ? "star" : "hourglass"} size={17} color={siraBende ? C.goldBright : C.gold} />
         <Text style={{ flex: 1, fontFamily: F.display, fontSize: 14.5, lineHeight: 20, color: siraBende ? C.goldBright : C.parchment, textAlign: hiza(rtl) }}>
-          {siraBende ? t("onl.mo.sira.sende") : siradaki ? applyParams(t(siradaki.yok !== undefined ? "onl.mo.sira.yok" : "onl.mo.sira.onda"), [siradaki.ad]) : t("onl.mo.sira.aciliyor")}
+          {siraBende ? t("onl.mo.sira.sende") : siradaki ? applyParams(t(siradaki.yok !== undefined ? "onl.mo.sira.yok" : "onl.mo.sira.onda"), [siradaki.ad], lang) : t("onl.mo.sira.aciliyor")}
         </Text>
       </View>
       {siraBende ? <Text style={notStil(rtl)}>{t("onl.mo.sira.acele")}</Text> : null}

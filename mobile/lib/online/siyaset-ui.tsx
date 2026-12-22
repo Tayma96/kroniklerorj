@@ -31,7 +31,7 @@ export interface SiyasetBaglam {
 }
 
 /** Siyasete özgü hata metni (paylaşılan kodların siyaset bağlamındaki açıklaması önce aranır). */
-export const SIYASET_HATA_METNI = new Set(["oy_hakki_yok", "aday_uygun_degil", "yerlesim_gecersiz", "yas_kapisi", "kume_cakisma", "ardisik_donem", "makam_kapali", "olu", "yetki_yok", "secim_kapali", "hedef_uygun_degil", "sinir_asildi", "kasa_yetersiz", "taraf_degil", "darbe_soguma", "darbe_esik_eksik", "soguma", "ozerklik_var", "oy_kidem_yok", "zaten_aday", "vekil_gecersiz", "itiraz_kapali"]);
+export const SIYASET_HATA_METNI = new Set(["oy_hakki_yok", "aday_uygun_degil", "yerlesim_gecersiz", "yas_kapisi", "kume_cakisma", "ardisik_donem", "darbe_yasagi", "makam_kapali", "olu", "yetki_yok", "secim_kapali", "hedef_uygun_degil", "sinir_asildi", "kasa_yetersiz", "taraf_degil", "darbe_soguma", "darbe_esik_eksik", "soguma", "ozerklik_var", "oy_kidem_yok", "zaten_aday", "vekil_gecersiz", "itiraz_kapali"]);
 export function siyasetHataAnahtari(kod: string): string {
   if (SIYASET_HATA_METNI.has(kod)) return "onl.sy.h." + kod;
   return ekHataAnahtari(kod as EkHata);
@@ -274,9 +274,9 @@ function YetkiPaneli({ m, b, vekilMi }: { m: MakamGorunumu; b: SiyasetBaglam; ve
   if (has("divanDilek") && m.dilek) bloklar.push(<DilekBlok key="dilek" m={m} d={m.dilek} b={b} />);
   if (has("bayindirlik") && m.butce) {
     const kalan = Math.max(0, m.butce.aylik - m.butce.harcanan);
-    const secenek = [5, 10, 20, 40, 60].filter((x) => x <= kalan && x <= kasa).map(String);
+    const secenek = [5, 10, 20, 40, 60, 120, 240].filter((x) => x <= kalan && x <= kasa).map(String);
     const sec = tutar && secenek.includes(tutar) ? tutar : secenek[0] ?? null;
-    const etki = sec ? bayindirlikEtkisi(m.butce.harcanan, Number(sec), K.bayindirlik.etkiTavan) : 0;
+    const etki = sec ? bayindirlikEtkisi(m.butce.hedef ? m.butce.hedef[hedef] ?? 0 : m.butce.harcanan, Number(sec), K.bayindirlik.etkiTavan) : 0;
     bloklar.push(<YetkiBlok key="bay" rtl={rtl} baslik={t("onl.sy.y.bayindirlik")} alt={applyParams(t("onl.sy.y.bayindirlik.alt"), [m.butce.aylik, m.butce.harcanan, kasa])}>
       <Secenekler secenekler={HEDEFLER} secili={hedef} onSec={setHedef} etiket={(x) => t("onl.siyaset.gosterge." + x)} />
       {secenek.length ? <Secenekler secenekler={secenek} secili={sec} onSec={setTutar} etiket={(x) => applyParams(t("onl.sy.akceSayi"), [x])} /> : <Not rtl={rtl} kucuk renk={C.ember} metin={t("onl.sy.butceBitti")} />}

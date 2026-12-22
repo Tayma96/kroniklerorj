@@ -79,7 +79,7 @@ function KarakterEkran() {
           <View style={{ alignItems: "center", gap: 10, paddingTop: 6 }}>
             <Madalyon icon={secim.tur === "puan" ? OZELLIK_IKON[secim.ozellik] : KARAR_IKON[secim.secim]} size={64} aktif />
             <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 21, color: C.parchment, textAlign: "center" }}>
-              {secim.tur === "puan" ? applyParams(t("onl.ka.puanSor"), [t("onl.ozellik." + secim.ozellik)]) : t("onl.karar." + secim.secim)}
+              {secim.tur === "puan" ? applyParams(t("onl.ka.puanSor"), [t("onl.ozellik." + secim.ozellik)], lang) : t("onl.karar." + secim.secim)}
             </Text>
             <Text style={{ fontFamily: F.serif, fontSize: 16, lineHeight: 22, color: C.parchmentDim, textAlign: "center" }}>
               {secim.tur === "puan" ? t("onl.ozellik." + secim.ozellik + ".d") : t("onl.karar." + secim.secim + ".d")}
@@ -148,7 +148,7 @@ function KarakterEkran() {
               <View style={{ flex: 1, flexDirection: yon(rtl), gap: 2 }}>
                 {Array.from({ length: OZELLIK_EN_COK }, (_, i) => <View key={i} style={{ flex: 1, height: 6, borderRadius: 2, backgroundColor: i < v ? C.gold : "rgba(201,162,78,0.16)" }} />)}
               </View>
-              {arttir ? <Pressable accessibilityLabel={applyParams(t("onl.ka.puanSor"), [t("onl.ozellik." + oz)])} onPress={() => { hap("tap"); setHata(null); setSecim({ tur: "puan", ozellik: oz }); }}
+              {arttir ? <Pressable accessibilityLabel={applyParams(t("onl.ka.puanSor"), [t("onl.ozellik." + oz)], lang)} onPress={() => { hap("tap"); setHata(null); setSecim({ tur: "puan", ozellik: oz }); }}
                 style={{ width: 44, height: 44, margin: -7, alignItems: "center", justifyContent: "center" }}>
                 <View style={[{ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: C.gold, borderWidth: 1, borderColor: C.goldBright }, GLOW]}>
                   <Text style={{ fontFamily: F.display, fontSize: 18, lineHeight: 20, color: C.inkOnGold }}>+</Text>

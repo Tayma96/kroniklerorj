@@ -16,7 +16,7 @@ export const EK_HATALAR = [
   "stok_yok", "ilan_gecersiz", "ilan_kapandi", "ilan_siniri",
   "debdebe_kapali", "armagan_siniri", "urun_gecersiz", "yuva_gecersiz", "yuva_kapali", "sahip_degil", "islem_yok",
   // Siyaset (online-server/src/siyaset): seçim, makam, itiraz, özerklik, darbe, devlet
-  "bolge_gecersiz", "makam_yok", "makam_kapali", "secim_kapali", "zaten_aday", "kume_cakisma", "ardisik_donem", "ust_makam_var", "devlet_vergisi", "sinir_asildi",
+  "bolge_gecersiz", "makam_yok", "makam_kapali", "secim_kapali", "zaten_aday", "kume_cakisma", "ardisik_donem", "darbe_yasagi", "ust_makam_var", "devlet_vergisi", "sinir_asildi",
   "vekil_gecersiz", "itiraz_yok", "itiraz_kapali", "ozerklik_var", "ozerklik_yok", "darbe_var", "darbe_yok", "darbe_esik_eksik",
   "darbe_soguma", "devlet_yok", "devlet_kapali", "soguma", "gerekce_gecersiz",
   "sahne_acik", "sahne_yok", "sahne_yasak", "soz_verilmedi", "masa_mesgul", "atisma_yok", "atisma_suruyor", "sira_degil",

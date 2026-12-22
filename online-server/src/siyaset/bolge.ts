@@ -207,16 +207,27 @@ function mesruiyetHesapla(d: BolgeDurumu): void {
   });
 }
 
-/** Bayındırlık harcaması: bütçe sınırı (aylık tavan), azalan getiri (karekök), akçe dünyadan çıkar. */
+/** Makamın bu ayki bayındırlık sınırı: sabit pay + açık kasanın payı (harcadıkça küçülmez; gizli darbe ikmali sınırdan sezilmez). */
+export function butceTavani(d: BolgeDurumu, k: Koltuk): number {
+  const taban = BAYINDIRLIK.ayTavan[k.tur] ?? 0;
+  const pay = BAYINDIRLIK.kasaPayi[k.tur] ?? 0;
+  const harcanan = k.harcanan[0] === d.ay ? k.harcanan[1] : 0;
+  return Math.floor((taban + pay * (acikKasa(d) + harcanan)) * (ozerklikEtkin(d) && k.tur === "vali" ? BAYINDIRLIK.ozerklikCarpan : 1));
+}
+
+/** Bayındırlık harcaması: bütçe sınırı (aylık tavan), gösterge başına azalan getiri (karekök), akçe dünyadan çıkar. */
 function bayindir(d: BolgeDurumu, k: Koltuk, hedef: Gosterge, tutar: number, ay: number, kim: string): Sonuc<{ harcanan: number; etki: number; kalanButce: number }> {
   if (k.harcanan[0] !== ay) k.harcanan = [ay, 0];
-  const tavan = Math.floor((BAYINDIRLIK.ayTavan[k.tur] ?? 0) * (ozerklikEtkin(d) && k.tur === "vali" ? BAYINDIRLIK.ozerklikCarpan : 1));
+  const tavan = butceTavani(d, k);
+  const hh = k.hedefHarcama?.[0] === ay ? k.hedefHarcama[1] : {};
+  const hedefte = hh[hedef] ?? 0;
   if (k.harcanan[1] + tutar > tavan) return hata("sinir_asildi");
   if (d.kasa < tutar) return hata("kasa_yetersiz");
-  const once = Math.min(BAYINDIRLIK.etkiTavan, Math.floor(Math.sqrt(k.harcanan[1])));
-  const sonra = Math.min(BAYINDIRLIK.etkiTavan, Math.floor(Math.sqrt(k.harcanan[1] + tutar)));
+  const once = Math.min(BAYINDIRLIK.etkiTavan, Math.floor(Math.sqrt(hedefte)));
+  const sonra = Math.min(BAYINDIRLIK.etkiTavan, Math.floor(Math.sqrt(hedefte + tutar)));
   akceCik(d, tutar, "bayindirlik", ay, kim, k.id);
   k.harcanan[1] += tutar;
+  k.hedefHarcama = [ay, { ...hh, [hedef]: hedefte + tutar }];
   gostergeEkle(d, hedef, sonra - once);
   return basarili({ harcanan: tutar, etki: sonra - once, kalanButce: tavan - k.harcanan[1] });
 }
@@ -270,7 +281,7 @@ export function bolgeAyi(d: BolgeDurumu, ay: number, simdi: number, ozet?: Sulta
   for (const g of GOSTERGELER) gostergeEkle(d, g, me[g]);
   // 2. Ön talimat: kapsamı, süresi ve bütçe sınırı içinde, sahip yokken de işler.
   for (const k of d.koltuklar) {
-    if (k.talimat && ay < k.talimat.bitis) bayindir(d, k, k.talimat.hedef as Gosterge, Math.min(k.talimat.tutar, d.kasa), ay, "talimat");
+    if (k.talimat && ay < k.talimat.bitis) bayindir(d, k, k.talimat.hedef as Gosterge, Math.min(k.talimat.tutar, d.kasa, butceTavani(d, k)), ay, "talimat");
   }
   // 3. Vergi → vali kasası.
   const vergi = vergiDokumu(d);
@@ -310,6 +321,11 @@ export function bolgeAyi(d: BolgeDurumu, ay: number, simdi: number, ozet?: Sulta
     const valiKoltugu = koltukBul(d, `vali:${d.id}`);
     if (valiKoltugu && valiKoltugu.s.kisi === d.darbe.baslatanKisi) {
       bosalt(d, valiKoltugu, ay, d.darbe.durum === "mogol" ? "mogolMud" : "darbeBastirildi");
+      // Düşen, aynı makama soğuma süresi dolmadan ne aday olur ne atanır.
+      valiKoltugu.darbeYasagi = [
+        ...(valiKoltugu.darbeYasagi ?? []).filter((x) => x.son > ay),
+        { kume: d.darbe.baslatanKume ?? [`h:${d.darbe.baslatanHesap}`], son: ay + DARBE.makamYasakAy },
+      ];
     }
   }
   if (darbeOnce === "catışma" && d.darbe?.sonuc) {
@@ -491,12 +507,12 @@ function yetkiKullan(d: BolgeDurumu, kimlik: SiyasiKimlik, g: Govde, ay: number,
         return basarili({ islem: "yetki", makam: k.id, dokum: { talimat: null } });
       }
       const hedef = gostergeCoz(g.hedef);
-      const tutar = tamsayi(g.tutar, 1, BAYINDIRLIK.ayTavan[k.tur] ?? 0);
+      const tutar = tamsayi(g.tutar, 1, butceTavani(d, k));
       const sure = tamsayi(g.sure, 1, BAYINDIRLIK.talimatEnUzun);
       if (!hedef || tutar === null || sure === null) return hata("deger_sinir_disi");
       k.talimat = { hedef, tutar, bitis: ay + sure };
       kaydet({ hedef, tutar, sure });
-      return basarili({ islem: "yetki", makam: k.id, dokum: { talimat: k.talimat, butceSiniri: BAYINDIRLIK.ayTavan[k.tur] } });
+      return basarili({ islem: "yetki", makam: k.id, dokum: { talimat: k.talimat, butceSiniri: butceTavani(d, k) } });
     }
     case "pazarVergisi":
     case "esnafNizami": {
@@ -824,7 +840,7 @@ export function koltukGorunumu(d: BolgeDurumu, k: Koltuk, simdi: number, kimlik?
   const e = etkinKisi(d, k, simdi);
   const s = k.secim;
   const aday = s?.adaylar.find((a) => a.kisi === s.gosterilen);
-  const butce = BAYINDIRLIK.ayTavan[k.tur];
+  const butce = BAYINDIRLIK.ayTavan[k.tur] === undefined ? undefined : butceTavani(d, k);
   return {
     id: k.id,
     tur: k.tur,
@@ -841,7 +857,7 @@ export function koltukGorunumu(d: BolgeDurumu, k: Koltuk, simdi: number, kimlik?
     talimat: k.talimat ?? null,
     /** Bu dönem yapılan azil (azleden olarak) ve kalan hak. */
     azil: { yapilan: k.azil, kalan: Math.max(0, AZIL.donemEnCok - k.azil) },
-    butce: butce === undefined ? null : { aylik: butce, harcanan: k.harcanan[0] === d.ay ? k.harcanan[1] : 0 },
+    butce: butce === undefined ? null : { aylik: butce, harcanan: k.harcanan[0] === d.ay ? k.harcanan[1] : 0, hedef: k.hedefHarcama?.[0] === d.ay ? k.hedefHarcama[1] : {} },
     itiraz: t.itiraz,
     kume: t.kume,
     secim: s
@@ -889,7 +905,7 @@ export const SIYASET_KURALLARI = {
   esnaf: ESNAF,
   ortakDert: ORTAK_DERT,
   divanDilek: DIVAN_DILEK,
-  bayindirlik: { ayTavan: BAYINDIRLIK.ayTavan, etkiTavan: BAYINDIRLIK.etkiTavan, talimatEnUzun: BAYINDIRLIK.talimatEnUzun, ozerklikCarpan: BAYINDIRLIK.ozerklikCarpan },
+  bayindirlik: { ayTavan: BAYINDIRLIK.ayTavan, kasaPayi: BAYINDIRLIK.kasaPayi, etkiTavan: BAYINDIRLIK.etkiTavan, talimatEnUzun: BAYINDIRLIK.talimatEnUzun, ozerklikCarpan: BAYINDIRLIK.ozerklikCarpan },
   azil: { gerekceler: AZIL.gerekceler.filter((g) => g !== "harac"), dogrulanabilir: ["ihmal", "yokluk"], ihmalAy: AZIL.ihmalAy, donemEnCok: AZIL.donemEnCok, itirazAy: AZIL.itirazAy, haksizMesruiyet: MESRUIYET.haksizAzil },
   ozerklik: { indirimEnAz: OZERKLIK.indirimEnAz, indirimEnCok: OZERKLIK.indirimEnCok, sureEnAz: OZERKLIK.sureEnAz, sureEnCok: OZERKLIK.sureEnCok, askerEnCok: OZERKLIK.askerEnCok, sogumaAy: OZERKLIK.sogumaAy },
   darbe: { yatirimEnAz: DARBE.yatirimEnAz, yatirimEnCok: DARBE.yatirimEnCok, yatirimBirim: DARBE.yatirimBirim, sadakatBirim: DARBE.sadakatBirim, garnizonEsik: DARBE.garnizonEsik, hazineRezerv: DARBE.hazineRezerv, dusukMesruiyet: DARBE.dusukMesruiyet, ahiDestekMin: DARBE.ahiDestekMin, valiDestekAhiEsik: DARBE.valiDestekAhiEsik, sogumaAy: DARBE.sogumaAy, tebligAy: DARBE.tebligAy, sonucFarki: DARBE.sonucFarki },

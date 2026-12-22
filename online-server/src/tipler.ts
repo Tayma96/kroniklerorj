@@ -405,6 +405,8 @@ export const HATA_DURUMU = {
   zaten_aday: 409,
   kume_cakisma: 409,
   ardisik_donem: 409,
+  /** Darbesi bastırılan, düştüğü makama bir süre dönemez. */
+  darbe_yasagi: 409,
   /** Ortaklık: ana meslekler ne aynı ne de tedarik zinciriyle bağlı. */
   ortaklik_meslek: 409,
   /** Bu iki kişi arasında zaten süren bir ortaklık var. */

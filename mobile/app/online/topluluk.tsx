@@ -28,6 +28,9 @@ const EKSENLER: { id: keyof Mesrep; secenekler: readonly string[] }[] = [
   { id: "gurur", secenekler: ["mutevazi", "gururlu", "orta"] },
 ];
 
+/** Bu ekranda yetki, zaviye yöneticiliğidir. */
+const toplulukHatasi = (h: Parameters<typeof hataAnahtari>[0]) => ((h as string) === "yetki_yok" ? "onl.hata.yetki_yok" : hataAnahtari(h));
+
 function ToplulukEkran() {
   const router = useRouter();
   const ins = useSafeAreaInsets();
@@ -47,7 +50,7 @@ function ToplulukEkran() {
     setYukleniyor(true);
     const r = await istemci.toplulukOku();
     setYukleniyor(false);
-    if (!r.ok) { setHata(t(hataAnahtari(r.hata))); return; }
+    if (!r.ok) { setHata(t(toplulukHatasi(r.hata))); return; }
     setDurum(r.deger);
     setSecim({
       el: (r.deger.mesrep.eksenler.find((x) => x.eksen === "el")?.secili ?? "orta") as Mesrep["el"],
@@ -63,7 +66,7 @@ function ToplulukEkran() {
     setHata(null); setBilgi(null); setYukleniyor(true);
     const r = await yap();
     setYukleniyor(false);
-    if (!r.ok) { hap("error"); setHata(t(hataAnahtari(r.hata as never))); return; }
+    if (!r.ok) { hap("error"); setHata(t(toplulukHatasi(r.hata as never))); return; }
     hap("success"); setBilgi(typeof mesaj === "string" ? mesaj : `${t("onl.topluluk.katkiYapildi")} ${mesaj((r.deger ?? {}) as Record<string, unknown>)}`);
     await online.yerlesimYukle(true);
     await yukle();

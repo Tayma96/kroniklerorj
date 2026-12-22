@@ -161,7 +161,7 @@ function KunyeEkran() {
       <Text style={{ fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: C.parchmentMuted, textAlign: hiza(rtl), paddingHorizontal: 4 }}>{t("onl.kn.benNot")}</Text>
     </Animated.View> : !olu ? <>
       <Baslik2 metin={t("onl.kn.ey.baslik")} rtl={rtl} />
-      {k.ayniYerlesim ? <YakinEylemler k={k} /> : <BosKart icon="compass" rtl={rtl} metin={applyParams(t("onl.kn.ey.uzak"), [k.ad, k.yerlesim.ad])} />}
+      {k.ayniYerlesim ? <YakinEylemler k={k} /> : <BosKart icon="compass" rtl={rtl} metin={applyParams(t("onl.kn.ey.uzak"), [k.ad, k.yerlesim.ad], lang)} />}
     </> : null}
 
     {/* Meslek */}
@@ -211,7 +211,7 @@ function KunyeEkran() {
         </Pressable>;
       })}
     </Cerceve> : <BosKart icon="scales" rtl={rtl} metin={t(k.ben ? "onl.kn.isletmeYokBen" : "onl.kn.isletmeYok")} />}
-    {k.isletmeler.length && !isletmeAcik ? <Text style={{ marginTop: 8, fontFamily: F.serifItalic, fontSize: 13.5, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl), paddingHorizontal: 4 }}>{applyParams(t("onl.kn.isletmeUzak"), [k.yerlesim.ad])}</Text> : null}
+    {k.isletmeler.length && !isletmeAcik ? <Text style={{ marginTop: 8, fontFamily: F.serifItalic, fontSize: 13.5, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl), paddingHorizontal: 4 }}>{applyParams(t("onl.kn.isletmeUzak"), [k.yerlesim.ad], lang)}</Text> : null}
 
     <View style={{ marginTop: 16, flexDirection: yon(rtl), gap: 10, paddingHorizontal: 4 }}>
       <GameIcon name="scroll-open" size={15} color={ONL.gold} />

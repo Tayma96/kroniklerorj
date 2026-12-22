@@ -545,6 +545,47 @@ test("P5 savunma üstün gelirse darbe bastırılır ve vali makamı boşalır",
   bolgeAyi(d, d.ay + 1, SIMDI);
   assert.equal(d.darbe?.durum, "bastirildi");
   assert.equal(koltukBul(d, "vali:demirhan")?.s.npc, true);
+
+  // Bağımsız test 9: bastırılan darbenin sahibi aynı makama 12 ay dönemez. Yasak kaydı olmasa iki ayda dönüyordu.
+  const yasaksiz = structuredClone(d);
+  delete koltukBul(yasaksiz, "vali:demirhan")!.darbeYasagi;
+  valiYap(yasaksiz, vali);
+  assert.equal(koltukBul(yasaksiz, "vali:demirhan")!.s.hesap, vali.hesap, "yeniden üretim: yasaksız kayıtta iki ay sonra dönüş");
+  const dustu = d.ay;
+  assert.deepEqual(eylem(d, vali, { islem: "aday", makam: "vali:demirhan" }), { ok: false, hata: "darbe_yasagi" });
+  for (let i = 1; i < 12; i++) bolgeAyi(d, dustu + i, SIMDI);
+  assert.deepEqual(eylem(d, vali, { islem: "aday", makam: "vali:demirhan" }), { ok: false, hata: "darbe_yasagi" });
+  bolgeAyi(d, dustu + 12, SIMDI);
+  const son = eylem(d, vali, { islem: "aday", makam: "vali:demirhan" });
+  assert.ok(son.ok || son.hata !== "darbe_yasagi");
+});
+
+test("bayındırlık sınırı kasayla büyür, etki gösterge başına azalır, harcama deftere yazılır (bağımsız test 8)", () => {
+  const d = bolgeKur("demirhan", 0);
+  const a = kimlik("o1");
+  valiYap(d, a);
+  const harca = (hedef: string, tutar: number) => eylem(d, a, { islem: "yetki", makam: "vali:demirhan", yetki: "bayindirlik", hedef, tutar });
+  akceGir(d, 3000 - d.kasa, "bagis", d.ay, "test");
+  assert.equal(d.kasa, 3000);
+  const gorunum = () => (bolgeGorunumu(d, SIMDI, a) as any).makamlar.find((x: any) => x.id === "vali:demirhan").butce;
+  assert.equal(gorunum().aylik, 360, "60 + kasanın %10'u");
+  const satir = d.kayit.length;
+  for (const g of ["arz", "moral", "guvenlik"]) d.g[g as "arz"] = 40;
+  assert.ok(harca("arz", 64).ok);
+  assert.ok(harca("moral", 64).ok);
+  assert.ok(harca("arz", 100).ok);
+  assert.deepEqual([d.g.arz, d.g.moral, d.g.guvenlik], [48, 48, 40], "gösterge başına en çok 8");
+  assert.equal(gorunum().aylik, 360, "harcadıkça sınır küçülmez");
+  assert.equal(gorunum().harcanan, 228);
+  assert.deepEqual(harca("guvenlik", 133), { ok: false, hata: "sinir_asildi" });
+  assert.ok(harca("guvenlik", 132).ok);
+  assert.equal(d.kasa, 3000 - 360);
+  assert.ok(d.kayit.length >= satir + 4);
+  assert.ok(defterTutarli(d));
+  // Boş kasada eski sınır.
+  const z = bolgeKur("demirhan", 0);
+  z.kasa = 0;
+  assert.equal((bolgeGorunumu(z, SIMDI, a) as any).makamlar.find((x: any) => x.id === "vali:demirhan").butce.aylik, 60);
 });
 
 

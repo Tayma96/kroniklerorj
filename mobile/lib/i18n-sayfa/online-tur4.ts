@@ -47,6 +47,10 @@ export const rows: Record<string, string[]> = {
   "onl.hal.neden.emek": v("geçen ay çalışmak", "working last month", "haber trabajado el mes pasado", "ter trabalhado no mês passado", "العمل في الشهر الماضي", "работа в прошлом месяце"),
   "onl.hal.neden.hane": v("hanesiyle yaşamak", "living with a household", "vivir con su hogar", "viver com a casa", "العيش مع أهل البيت", "жизнь с домочадцами"),
 
+  // Siyaset
+  "onl.hh.darbe_yasagi": v("Bastırılan darbenden sonra bu makama 12 ay dönemezsin.", "After your failed coup you cannot return to this office for 12 months.", "Tras tu golpe fallido no puedes volver a este cargo en 12 meses.", "Depois do seu golpe fracassado, você não pode voltar a este cargo por 12 meses.", "بعد فشل انقلابك لا يمكنك العودة إلى هذا المنصب لمدة 12 شهرًا.", "После подавленного переворота вернуться на эту должность нельзя 12 месяцев."),
+  "onl.sy.h.darbe_yasagi": v("Bastırılan darbenden sonra bu makama 12 ay dönemezsin.", "After your failed coup you cannot return to this office for 12 months.", "Tras tu golpe fallido no puedes volver a este cargo en 12 meses.", "Depois do seu golpe fracassado, você não pode voltar a este cargo por 12 meses.", "بعد فشل انقلابك لا يمكنك العودة إلى هذا المنصب لمدة 12 شهرًا.", "После подавленного переворота вернуться на эту должность нельзя 12 месяцев."),
+
   // Dükkân rafı
   "onl.tz.neden.pahali": v("Buranın halkı bu mala güç yetiremez; raftan yalnız oyuncular alır. Daha büyük yerleşimde satılabilir.", "The people here cannot afford this good; only players will buy it from the shelf. It may sell in a larger settlement.", "La gente de aquí no puede pagar este bien; solo lo comprarán jugadores. En un lugar más grande podría venderse.", "O povo daqui não pode pagar este bem; só jogadores o comprarão. Num lugar maior ele pode ser vendido.", "لا يقدر أهل هذا المكان على ثمن هذه السلعة؛ لن يشتريها من الرف إلا اللاعبون. قد تُباع في بلدة أكبر.", "Здешним жителям этот товар не по карману; с полки его купят только игроки. В большем поселении он может продаваться."),
 

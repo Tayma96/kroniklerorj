@@ -25,6 +25,7 @@ export const debdebeIkon = (id: string) => DEBDEBE_IKON[id.replace(/^armagan_/, 
 export function hanHataAnahtari(kod: EkHata): string {
   if (kod === "taraf_degil") return "onl.han.atisma.tarafDegil";
   if (kod === "stok_yok") return "onl.han.ag.stokYok";
+  if (kod === "yetki_yok") return "onl.han.h.yetkiYok";
   return ekHataAnahtari(kod);
 }
 const GOLGE = { textShadowColor: "rgba(0,0,0,0.95)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } };

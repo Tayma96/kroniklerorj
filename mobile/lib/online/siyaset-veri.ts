@@ -46,7 +46,8 @@ export interface MakamGorunumu {
   yetkiler: { y: Yetki; vekil: boolean; kapali?: string }[];
   ayar: Record<string, number>;
   talimat: { hedef: string; tutar: number; bitis: number } | null;
-  butce: { aylik: number; harcanan: number } | null;
+  /** `hedef`: bu ay göstergelere giden akçe (azalan getiri gösterge başına; eski sunucuda yok). */
+  butce: { aylik: number; harcanan: number; hedef?: Record<string, number> } | null;
   azil?: { yapilan: number; kalan: number };
   itiraz: "divan" | "mogol";
   kume: boolean;

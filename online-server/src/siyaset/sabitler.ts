@@ -226,6 +226,8 @@ export const BAYINDIRLIK = {
   hedefler: ["arz", "moral", "guvenlik"],
   /** Makam başına aylık harcama sınırı (akçe); özerklikte çarpan. */
   ayTavan: { vali: 60, sehirBeyi: 20 } as Readonly<Record<string, number>>,
+  /** Valinin sınırına kasanın bu payı eklenir (biriken kasa harcanabilsin). */
+  kasaPayi: { vali: 0.1 } as Readonly<Record<string, number>>,
   ozerklikCarpan: 1.5,
   /** Etki = floor(sqrt(tutar)) puan, ayda gösterge başına en çok bu kadar. */
   etkiTavan: 8,
@@ -315,6 +317,8 @@ export const DARBE = {
   savunmaAhiPuan: 3,
   savunmaPuanTavan: 30,
   sogumaAy: 6,
+  /** Darbesi bastırılan, düştüğü makama bu kadar oyun ayı dönemez. */
+  makamYasakAy: 12,
 } as const;
 
 export const OZERKLIK = {
