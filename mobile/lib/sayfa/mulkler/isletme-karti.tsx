@@ -6,7 +6,7 @@ import { View, Text, Modal } from "react-native";
 import { DesignPressable as Pressable } from "../../design-pressable";
 import {
   isletmeAyari, isletmeDurumu, isletmeMi, setIsletmeAyar, propAylikTahmin, propWorkerSlots,
-  ISL_KARAR_SECIM, ISL_KARAR_IKON, islKararZarSecimi, islKararOnizleme, resolveIsletmeKarari, type IslSecimEtki, PROPERTY_TYPES, inflationFactor,
+  ISL_KARAR_SECIM, ISL_KARAR_IKON, islKararZarSecimi, islKararOnizleme, resolveIsletmeKarari, islKaliteKilitli, islKalfayaBirakilir, islKalfaGeriAl, ISL_KARARLAR, type IslSecimEtki, PROPERTY_TYPES, inflationFactor,
   vakfedilebilir, vakfet, vakifItibarTabani, VAKIF_TABAN_BIRIM, VAKIF_TABAN_TAVAN, type GameState, type Property, type IslKararId,
 } from "../../game";
 import { placeName } from "../../locale-data";
@@ -22,23 +22,24 @@ import { Madalyon, fmt, signed } from "./parca";
 type Act = (fn: (s: GameState) => GameState, coin?: boolean) => void;
 
 // Üç seçenekli seçici (radio): her seçeneğin altında o ayarla tahmini aylık net görünür.
-function Secici({ baslik, deger, etiketler, ipuclari, tahminler, onSec }: { baslik: string; deger: number; etiketler: string[]; ipuclari: string[]; tahminler: number[]; onSec: (v: number) => void }) {
+function Secici({ baslik, deger, etiketler, ipuclari, tahminler, onSec, kilit }: { baslik: string; deger: number; etiketler: string[]; ipuclari: string[]; tahminler: number[]; onSec: (v: number) => void; kilit?: string }) {
   const { t, lang } = useI18n(); const { row, ta } = yon(lang);
   return <View style={{ gap: 6 }}>
     <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 13, color: C.goldDim, textAlign: ta }}>{baslik}</Text>
     <View accessibilityRole="radiogroup" accessibilityLabel={baslik} style={{ flexDirection: row, gap: 6 }}>
       {etiketler.map((et, v) => {
         const on = v === deger;
-        return <Pressable key={v} accessibilityRole="radio" accessibilityState={{ selected: on, checked: on }}
-          accessibilityLabel={applyParams(t("isl.secimEtiket"), [baslik, et, signed(tahminler[v], lang)], lang)} accessibilityHint={ipuclari[v]}
+        return <Pressable key={v} disabled={!!kilit && !on} accessibilityRole="radio" accessibilityState={{ selected: on, checked: on, disabled: !!kilit && !on }}
+          accessibilityLabel={applyParams(t("isl.secimEtiket"), [baslik, et, signed(tahminler[v], lang)], lang)} accessibilityHint={kilit || ipuclari[v]}
           onPress={() => { if (!on) { hap("selection"); playTap(); onSec(v); } }}
-          style={({ pressed }) => ({ flex: 1, minHeight: 52, alignItems: "center", justifyContent: "center", paddingVertical: 6, paddingHorizontal: 4, borderRadius: 7, borderWidth: on ? 1.5 : 1, borderColor: on ? C.gold : pressed ? C.borderHi : C.border, backgroundColor: on ? C.cardHi : C.surface })}>
+          style={({ pressed }) => ({ flex: 1, minHeight: 52, opacity: kilit && !on ? 0.45 : 1, alignItems: "center", justifyContent: "center", paddingVertical: 6, paddingHorizontal: 4, borderRadius: 7, borderWidth: on ? 1.5 : 1, borderColor: on ? C.gold : pressed ? C.borderHi : C.border, backgroundColor: on ? C.cardHi : C.surface })}>
           <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 13, color: on ? C.goldBright : C.parchmentDim }}>{et}</Text>
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.89} style={{ fontFamily: F.serif, fontSize: 13.5, color: tahminler[v] >= 0 ? C.sage : C.blood }}>{signed(tahminler[v], lang)}</Text>
         </Pressable>;
       })}
     </View>
     <Text style={{ fontFamily: F.serifItalic, fontSize: 13.5, lineHeight: 18, color: C.parchmentMuted, textAlign: ta }}>{ipuclari[deger]}</Text>
+    {kilit ? <Text style={{ fontFamily: F.serif, fontSize: 13.5, lineHeight: 18, color: C.ember, textAlign: ta }}>{kilit}</Text> : null}
   </View>;
 }
 
@@ -77,7 +78,7 @@ export function IsletmePaneli({ state, pr, i, act }: { state: GameState; pr: Pro
     <Secici baslik={t("isl.fiyat")} deger={a.f} etiketler={[t("isl.f0"), t("isl.f1"), t("isl.f2")]} ipuclari={[t("isl.f0.ip"), t("isl.f1.ip"), t("isl.f2.ip")]}
       tahminler={[0, 1, 2].map((f) => tahmin({ f }))} onSec={(f) => act((s) => setIsletmeAyar(s, i, "f", f))} />
     <Secici baslik={t("isl.kalite")} deger={a.q} etiketler={[t("isl.q0"), t("isl.q1"), t("isl.q2")]} ipuclari={[t("isl.q0.ip"), t("isl.q1.ip"), t("isl.q2.ip")]}
-      tahminler={[0, 1, 2].map((q) => tahmin({ q }))} onSec={(q) => act((s) => setIsletmeAyar(s, i, "q", q))} />
+      tahminler={[0, 1, 2].map((q) => tahmin({ q }))} onSec={(q) => act((s) => setIsletmeAyar(s, i, "q", q))} kilit={islKaliteKilitli(pr) ? t("isl.kaliteKilit") : undefined} />
 
     <View style={{ gap: 3 }}>
       <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchment, textAlign: ta }}>{applyParams(t("isl.kadro"), [kadro, slot], lang)}</Text>
@@ -87,6 +88,7 @@ export function IsletmePaneli({ state, pr, i, act }: { state: GameState; pr: Pro
       <Text style={{ fontFamily: F.serifItalic, fontSize: 13, lineHeight: 18, color: C.parchmentMuted, textAlign: ta }}>{t("isl.kadroIp")}</Text>
     </View>
 
+    <KalfaListesi pr={pr} i={i} act={act} />
     {id && ISL_KARAR_SECIM[id] ? <KararKarti state={state} pr={pr} i={i} id={id} B={B} act={act} /> : null}
     {!id && a.son ? <View style={{ flexDirection: row, alignItems: "center", gap: 8 }}>
       <GameIcon name={ISL_KARAR_IKON[a.son.id as IslKararId] || "scroll"} size={15} color={C.parchmentDim} />
@@ -111,6 +113,7 @@ function etkiMetni(e: IslSecimEtki, B: number, t: (k: string) => string, lang: "
 // Bekleyen mevsim kararı: iki seçenek; zarlı seçenekte görünür şans etiketi (önizleme = motorun sonucu).
 function KararKarti({ state, pr, i, id, B, act }: { state: GameState; pr: Property; i: number; id: IslKararId; B: number; act: Act }) {
   const { t, lang } = useI18n(); const { row, ta } = yon(lang);
+  const [hep, setHep] = useState(false); const birakilir = islKalfayaBirakilir(pr, id);
   const zarC = islKararZarSecimi(id); const onz = zarC >= 0 ? islKararOnizleme(state, pr) : null;
   return <View style={{ gap: 8, padding: 10, borderRadius: 8, borderWidth: 1, borderColor: C.gold, backgroundColor: C.cardHi }}>
     <View style={{ flexDirection: row, alignItems: "center", gap: 8 }}>
@@ -128,7 +131,7 @@ function KararKarti({ state, pr, i, id, B, act }: { state: GameState; pr: Proper
       return <View key={c} style={{ gap: 6 }}>
         {c === zarC && onz ? <SansEtiketi zar={onz} baslik="isl.zarBaslik" /> : null}
         <Pressable accessibilityRole="button" accessibilityLabel={[t("isl.k." + id + ".c" + c), ...satirlar.map((x) => x[0])].join(", ")}
-          onPress={() => act((s) => resolveIsletmeKarari(s, i, c), tutar > 0)}
+          onPress={() => act((s) => resolveIsletmeKarari(s, i, c, hep), tutar > 0)}
           style={({ pressed }) => ({ minHeight: 48, flexDirection: row, alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 7, borderWidth: 1, borderColor: pressed ? C.goldBright : C.borderHi, backgroundColor: pressed ? C.surface : C.card })}>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text style={{ fontFamily: F.serif, fontSize: T.body, lineHeight: 20, color: C.parchment, textAlign: ta }}>{t("isl.k." + id + ".c" + c)}</Text>
@@ -137,6 +140,32 @@ function KararKarti({ state, pr, i, id, B, act }: { state: GameState; pr: Proper
         </Pressable>
       </View>;
     })}
+    {birakilir ? <Pressable accessibilityRole="switch" accessibilityState={{ checked: hep }} accessibilityLabel={t("isl.kalfaHep")} accessibilityHint={t("isl.kalfaHepIp")} onPress={() => { hap("selection"); playTap(); setHep(!hep); }}
+      style={({ pressed }) => ({ minHeight: 48, flexDirection: row, alignItems: "center", gap: 10, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 7, borderWidth: 1, borderColor: hep ? C.gold : pressed ? C.borderHi : C.border, backgroundColor: C.surface })}>
+      <View style={{ width: 22, height: 22, alignItems: "center", justifyContent: "center", borderRadius: 5, borderWidth: 1.5, borderColor: hep ? C.gold : C.borderHi }}>{hep ? <GameIcon name="check" size={14} color={C.gold} /> : null}</View>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Text style={{ fontFamily: F.display, fontSize: 13.5, color: hep ? C.goldBright : C.parchment, textAlign: ta }}>{t("isl.kalfaHep")}</Text>
+        <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 18, color: C.parchmentMuted, textAlign: ta }}>{t("isl.kalfaHepIp")}</Text>
+      </View>
+    </Pressable> : null}
+  </View>;
+}
+
+// Kalfaya bırakılmış konular: hangi yol seçildiği ve geri alma.
+function KalfaListesi({ pr, i, act }: { pr: Property; i: number; act: Act }) {
+  const { t, lang } = useI18n(); const { row, ta } = yon(lang);
+  const liste = ISL_KARARLAR.filter((id) => pr.isl?.kalfa?.[id] !== undefined); if (!liste.length) return null;
+  return <View style={{ gap: 6 }}>
+    <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 13, color: C.goldDim, textAlign: ta }}>{t("isl.kalfaListe")}</Text>
+    {liste.map((id) => <View key={id} style={{ flexDirection: row, alignItems: "center", gap: 8 }}>
+      <GameIcon name={ISL_KARAR_IKON[id]} size={15} color={C.parchmentDim} />
+      <Text style={{ flex: 1, minWidth: 0, fontFamily: F.serif, fontSize: 13.5, lineHeight: 18, color: C.parchmentDim, textAlign: ta }}>{t("isl.k." + id + ".t")}: {t("isl.k." + id + ".c" + pr.isl!.kalfa![id])}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${t("isl.kalfaGeri")}: ${t("isl.k." + id + ".t")}`} onPress={() => act((s) => islKalfaGeriAl(s, i, id))}
+        style={({ pressed }) => ({ minHeight: 44, minWidth: 44, justifyContent: "center", paddingHorizontal: 10, borderRadius: 7, borderWidth: 1, borderColor: pressed ? C.gold : C.border })}>
+        <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{t("isl.kalfaGeri")}</Text>
+      </Pressable>
+    </View>)}
+    {!pr.workers?.length ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13, lineHeight: 18, color: C.ember, textAlign: ta }}>{t("isl.kalfaBosta")}</Text> : null}
   </View>;
 }
 

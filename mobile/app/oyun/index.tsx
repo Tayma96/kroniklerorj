@@ -408,6 +408,7 @@ export default function Dashboard() {
                   </View>;
                 })()}
                 {state.yil_karne?.gider && state.yil_karne.t === yearReport.day ? <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.parchmentDim, lineHeight: 20, marginTop: 10, textAlign: rtl ? "right" : "left" }}>{applyParams(t("evj.yearGider"), [state.yil_karne.gider], lang)}</Text> : null}
+                {state.yil_karne?.kalfa && state.yil_karne.t === yearReport.day ? <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.parchmentDim, lineHeight: 20, marginTop: 6, textAlign: rtl ? "right" : "left" }}>{applyParams(t(state.yil_karne.kalfa.para < 0 ? "isl.kalfaOzetEksi" : "isl.kalfaOzet"), [state.yil_karne.kalfa.n, Math.abs(state.yil_karne.kalfa.para)], lang)}</Text> : null}
                 {notMetni ? <Text style={{ fontFamily: F.serifItalic, fontSize: 14, color: C.parchmentDim, lineHeight: 20, marginTop: 10, textAlign: rtl ? "right" : "left" }}><Text style={{ fontFamily: F.display, color: C.goldDim }}>{t("yr.gelecek")}: </Text>{notMetni}</Text> : null}
                 {/* "Yılın izleri" başlığı doğrudan olay listesinin üstünde (fark/not blokları başlığın altına girmesin) */}
                 <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginTop: 14, marginBottom: 6, textAlign: rtl ? "right" : "left" }}>{t("yr.highlights").toUpperCase()}</Text>

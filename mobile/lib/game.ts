@@ -190,6 +190,7 @@ export interface Player {
   court_action_turn?: number; // son divan hizmeti turu (bekleme süresi)
   harvestAccum?: number; wageAccum?: number; // pasif gelir/ücret yıllık birikimi (kronik yılda bir özetlenir; aylık spam önlenir)
   yr_gider?: number; gider_uyari?: boolean; // bu yılın hane ve konum gideri (yıl karnesi) · gider kazancı geçti açıklaması yapıldı mı
+  isl_kalfa_yil?: { n: number; para: number }; // bu yıl kalfanın sahibinin yerine verdiği karar sayısı ve keseye etkisi (yıl karnesi)
   vakif_ustu?: boolean; // geçen ay sonu itibar vakıf tabanının üstünde miydi (taban düşüşü durdurur, yukarı ışınlamaz)
   grandchildren?: string[]; // adlar korunur; eski kayıtta yaş/ebeveyn bilinmiyorsa kişi uydurulmaz
   grandchild_ids?: string[]; // gerçek torun kimlikleri (aynı ad iki kişiyi birleştirmez)
@@ -647,14 +648,17 @@ export const ISLETME_SINIR = 3;
 export const ISLETME_KADRO_TAVAN = 3;
 export interface Isletme {
   f: number; q: number; nam: number; // fiyat 0-2 · kalite 0-2 · işletme namı 0-100
-  karar?: string; kz?: number; km?: number; // bekleyen mevsim kararı · önceden atılmış zar · son karar mevsimi
+  karar?: string; kz?: number; // bekleyen mevsim kararı · önceden atılmış zar
+  konu?: Record<string, number>; // konu → en son geldiği tur (aynı konu 12 ay yinelenmez; sıra en uzun süredir kart almamış işletmede)
+  kalfa?: Record<string, number>; // konu → kalfaya bırakılan seçenek (0/1); kart açılmadan uygulanır, geri alınabilir
   son?: { id: string; c: number; ok: boolean; t: number }; // son kararın özeti
   etki?: { m: number; until: number }; // kararın geçici gelir çarpanı
   goc?: number; // eski kayıttan geçiş: bu tura dek çevre çarpanı dar bantta (ilk yıl gelir ±%10)
 }
 export const ISL_FIYAT_TALEP = [1.35, 1, 0.62];
 export const ISL_FIYAT_MARJ = [0.85, 1, 1.35];
-export const ISL_KALITE_GELIR = [1, 1.25, 1.5]; // müşteri başına gelir
+// Müşteri başına gelir: kalite primini müşteri işletmenin namına göre öder (nam 40'ta her basamak +%25; tanınmış işletmede daha çok).
+export const islKaliteGelir = (q: number, nam: number) => 1 + q * 0.25 * (0.36 + nam * 0.016);
 export const ISL_KALITE_GIDER = [0, 0.24, 0.55]; // müşteri başına gider (taban gelirin katı; ucuzda kalite kâr etmez, pahalıda eder)
 export const ISL_TALEP_KAT = 0.72; // talep ölçeği: olağan fiyatta talep kalfasız kapasiteye yakın, ucuzda aşar, pahalıda altında kalır
 export const ISL_KALFA_KAPASITE = 0.8; // kalfa başına kapasite (× emek): ucuz fiyatın fazla müşterisini karşılar
@@ -709,8 +713,8 @@ export function isletmeHesap(s: GameState, pr: Property, base: number, cpl: numb
   const hizmet = Math.min(talep, kapasite);
   const etki = a.etki && a.etki.until > s.turn ? a.etki.m : 1;
   const uyum = isletmeUyumu(s.player, pr.type);
-  const brut = base * cpl * hizmet * ISL_FIYAT_MARJ[a.f] * ISL_KALITE_GELIR[a.q] * uyum * etki;
-  const gider = base * hizmet * ISL_KALITE_GIDER[a.q];
+  const brut = base * cpl * hizmet * ISL_FIYAT_MARJ[a.f] * islKaliteGelir(a.q, a.nam) * uyum * etki;
+  const gider = base * hizmet * ISL_KALITE_GIDER[a.q] * (1 + ((pr.level || 1) - 1) * 0.3); // büyüyen işletmenin iyi malzemesi de pahalanır
   return { talep, kapasite, hizmet, brut, gider, trafik, rakip, uyum, tip };
 }
 // Ekran için: ay kapanışıyla aynı girdilerle (bakım, kademe, şehir refahı/güvenliği) işletme hesabı.
@@ -720,10 +724,12 @@ export function isletmeDurumu(s: GameState, pr: Property): IsletmeHesap {
   const cpl = (0.75 + prosp / 200) * (pr.cond / 100) * (1 + ((pr.level || 1) - 1) * 0.5);
   return isletmeHesap(s, pr, PROPERTY_TYPES[pr.type]?.income || 0, cpl, prosp, sec);
 }
+// Karar kartı açıkken kalite kilitlidir: kart gelince kaliteyi bir anlığına yükseltip şansı şişirmek olmaz. Kart çözülünce açılır.
+export function islKaliteKilitli(pr: Property): boolean { return !!pr.isl?.karar; }
 export function setIsletmeAyar(prev: GameState, index: number, alan: "f" | "q", deger: number): GameState {
   const s = clone(prev); const pr = s.player.properties[index];
   if (!pr || !isletmeMi(pr) || s.player.dead || ![0, 1, 2].includes(deger)) return s;
-  const a = { ...isletmeAyari(pr) }; if (a[alan] === deger) return s;
+  const a = { ...isletmeAyari(pr) }; if (a[alan] === deger || (alan === "q" && islKaliteKilitli(pr))) return s;
   a[alan] = deger; pr.isl = a;
   return s;
 }
@@ -743,23 +749,36 @@ function isletmeItibarTick(s: GameState) {
   if (sans > 0 && r < sans) { p.isl_rep_turn = s.turn; unEkle(p, "reputation", 1); }
   else if (kotu && r > 0.92) { p.isl_rep_turn = s.turn; unEkle(p, "reputation", -1); }
 }
-// ── Mevsim kararı: her mevsim başında işletme başına en çok bir kart (bekleyen kart süresizdir, cezası yoktur) ──
-export const ISL_KARARLAR = ["kervan", "muhtesip", "rakip", "zam", "kitlik", "siparis"] as const;
+// ── Mevsim kararı: bütün işletmeler için mevsimde en çok bir kart; en uzun süredir kart almamış işletme önce. Bekleyen kart
+// süresizdir, cezası yoktur ve çözülmeden yenisi gelmez. Son dört konu nam 50'den sonra açılır.
+export const ISL_KARARLAR = ["kervan", "muhtesip", "rakip", "zam", "kitlik", "siparis", "vitrin", "veresiye", "toptan", "ozel"] as const;
 export type IslKararId = typeof ISL_KARARLAR[number];
+export const ISL_NAMLI_KONULAR: readonly string[] = ["vitrin", "veresiye", "toptan", "ozel"];
+export const ISL_NAMLI_ESIK = 50, ISL_KONU_ARA = 12;
 export interface IslSecimEtki { para?: number; nam?: number; itibar?: number; etki?: { m: number; ay: number }; kalfaGider?: boolean; comert?: number }
 // Bedeller taban gelirin katıdır (B = taban × enflasyon). zar: o seçeneğin sonucu zarla belirlenir (ok/bas).
 export const ISL_KARAR_SECIM: Record<IslKararId, [{ ok: IslSecimEtki; bas?: IslSecimEtki }, { ok: IslSecimEtki; bas?: IslSecimEtki }]> = {
-// Denge (F5): iki seçeneğin beklenen değeri (1 itibar ≈ 1B, 1 nam ≈ 0.1B, brüt ≈ 2B/ay, zar ≈ %50) birbirine yakın, türü farklı.
+// Denge: 1 nam ≈ 0,1B, ayrılan kalfa ≈ 0,1B (islSecimDegeri). Zarlı seçenek şans %50 iken risksizden %10–25 iyi, %30 iken kötüdür
+// (tek-tur3-check K3); itibar üstüne gelir.
   kervan:   [{ ok: { para: -0.6, etki: { m: 1.35, ay: 3 }, nam: 3 } }, { ok: { para: 1.2, nam: -4 } }],
-  muhtesip: [{ ok: { nam: 8, itibar: 2 }, bas: { para: -0.8, nam: -2 } }, { ok: { para: -0.4, nam: 3 } }],
+  muhtesip: [{ ok: { nam: 6, itibar: 1 }, bas: { para: -1.1, nam: -5 } }, { ok: { para: -0.7, nam: 1 } }],
   rakip:    [{ ok: { etki: { m: 0.9, ay: 4 } } }, { ok: { etki: { m: 0.8, ay: 3 }, nam: 4 } }],
-  zam:      [{ ok: { para: -0.5, nam: 2 } }, { ok: { nam: 2 }, bas: { kalfaGider: true, nam: -2 } }],
+  zam:      [{ ok: { para: -0.9, nam: 1 } }, { ok: { nam: 2 }, bas: { para: -1.3, kalfaGider: true, nam: -2 } }],
   kitlik:   [{ ok: { para: 2.5, nam: -3, itibar: -1 } }, { ok: { nam: 3, itibar: 1, comert: 1 } }],
-  siparis:  [{ ok: { para: 2.0, nam: 4 }, bas: { para: -0.6, nam: -3 } }, { ok: { para: 0.8 } }],
+  siparis:  [{ ok: { para: 2.6, nam: 4 }, bas: { para: -0.8, nam: -3 } }, { ok: { para: 0.8 } }],
+  vitrin:   [{ ok: { para: -1.2, etki: { m: 1.15, ay: 6 } } }, { ok: { para: 0.4 } }],
+  veresiye: [{ ok: { para: -0.6, nam: 9 } }, { ok: { para: 0.6, nam: -3 } }],
+  toptan:   [{ ok: { para: -1, etki: { m: 1.2, ay: 4 } } }, { ok: { etki: { m: 1.05, ay: 4 } } }],
+  ozel:     [{ ok: { para: 1.5, nam: -8 } }, { ok: { nam: 6 } }],
 };
-export const ISL_KARAR_IKON: Record<IslKararId, string> = { kervan: "camel", muhtesip: "scales", rakip: "crossed-swords", zam: "iliskiler", kitlik: "wheat", siparis: "scroll" };
+// Bir sonucun akçe karşılığı (B cinsinden; itibar sayılmaz): denge denetimi kullanır. Aylık brüt ≈ 1,8B.
+export function islSecimDegeri(e: IslSecimEtki): number { return (e.para || 0) + 0.1 * (e.nam || 0) + (e.etki ? (e.etki.m - 1) * 1.8 * e.etki.ay : 0) - (e.kalfaGider ? 0.1 : 0); }
+export const ISL_KARAR_IKON: Record<IslKararId, string> = { kervan: "camel", muhtesip: "scales", rakip: "crossed-swords", zam: "iliskiler", kitlik: "wheat", siparis: "scroll", vitrin: "star", veresiye: "book", toptan: "backpack", ozel: "medal" };
 function islKitlikVar(s: GameState): boolean { const me = s.marketEvent && (s.marketEvent.until ?? 0) > s.turn ? s.marketEvent.key : null; return me === "kuraklik" || me === "kithasat"; }
 export function islKararUygun(s: GameState, pr: Property, id: IslKararId): boolean {
+  const a = isletmeAyari(pr); if (ISL_NAMLI_KONULAR.includes(id) && a.nam < ISL_NAMLI_ESIK) return false;
+  if (a.konu?.[id] !== undefined && s.turn - a.konu[id] < ISL_KONU_ARA) return false; // aynı konu bir yıl dönmez
+  if (a.etki && a.etki.until > s.turn && ISL_KARAR_SECIM[id].some((x) => x.ok.etki)) return false; // süren gelir etkisi yenisiyle ezilmesin
   if (id === "kervan" || id === "kitlik") return (pr.type === "han" || pr.type === "dukkan") && (id === "kervan" || islKitlikVar(s));
   if (id === "zam") return (pr.workers?.length || 0) > 0;
   if (id === "siparis") return pr.type === "atolye" || pr.type === "han";
@@ -781,32 +800,35 @@ export function islKararBasari(s: GameState, pr: Property, c: number): boolean {
   const o = islKararOnizleme(s, pr); return !o || (a.kz ?? 0) < o.oran;
 }
 function isletmeKararTetik(s: GameState) {
-  if (s.turn % 3 !== 0) return;
-  const mevsim = s.turn / 3; let yeni = 0;
-  s.player.properties.forEach((pr) => {
-    if (!isletmeMi(pr)) return;
-    const a = pr.isl = { ...isletmeAyari(pr) };
-    if (a.karar || a.km === mevsim) return;
-    a.km = mevsim;
-    if (gameRandom(s) >= 0.6) return;
-    const havuz = ISL_KARARLAR.filter((id) => id !== a.son?.id && islKararUygun(s, pr, id));
-    if (!havuz.length) return;
-    a.karar = havuz[Math.floor(gameRandom(s) * havuz.length)]; a.kz = gameRandom(s); yeni++;
-    push(s, "isletme", `${pr.loc}'daki ${(PROPERTY_TYPES[pr.type]?.name || "işletme").toLowerCase()} için bir karar bekliyor.`, "kişisel", false, { k: "isl.kararGeldi", p: [{ pt2: pr.type }, { pl: pr.loc }, { tk: "isl.k." + a.karar + ".t" }] });
-  });
-  return yeni;
+  const p = s.player; if (s.turn % 3 !== 0) return;
+  const isl = p.properties.filter(isletmeMi); if (isl.some((pr) => pr.isl?.karar)) return; // bekleyen kart çözülmeden yenisi gelmez
+  if (gameRandom(s) >= 0.6) return;
+  const sonKart = (pr: Property) => Math.max(-1e9, ...Object.values(pr.isl?.konu || {}), pr.isl?.son?.t ?? -1e9);
+  const adaylar = isl.map((pr) => ({ pr, t: sonKart(pr), havuz: ISL_KARARLAR.filter((id) => islKararUygun(s, pr, id)) })).filter((x) => x.havuz.length).sort((x, y) => x.t - y.t);
+  if (!adaylar.length) return;
+  const { pr, havuz } = adaylar[0]; const a = pr.isl = { ...isletmeAyari(pr) };
+  const id = havuz[Math.floor(gameRandom(s) * havuz.length)]; a.konu = { ...a.konu, [id]: s.turn }; a.karar = id; a.kz = gameRandom(s);
+  const c = islKalfaSecimi(pr, id); // kalfaya bırakılmış konu: kart açılmaz, karar uygulanır (kese bedele yetmiyorsa kart sahibine gelir)
+  if (c != null) {
+    const sec = ISL_KARAR_SECIM[id][c], B = islBirim(s, pr), enKotu = Math.min(sec.ok.para || 0, sec.bas?.para ?? 0);
+    if (p.money >= -Math.round(enKotu * B)) { const r = islKararUygula(s, pr, id, c); const o = p.isl_kalfa_yil || { n: 0, para: 0 }; p.isl_kalfa_yil = { n: o.n + 1, para: o.para + r.para }; return; }
+  }
+  push(s, "isletme", `${pr.loc}'daki ${(PROPERTY_TYPES[pr.type]?.name || "işletme").toLowerCase()} için bir karar bekliyor.`, "kişisel", false, { k: "isl.kararGeldi", p: [{ pt2: pr.type }, { pl: pr.loc }, { tk: "isl.k." + id + ".t" }] });
 }
-export function resolveIsletmeKarari(prev: GameState, index: number, c: number): GameState {
-  const s = clone(prev); const p = s.player; const pr = p.properties[index];
-  if (!pr || p.dead || !isletmeMi(pr) || (c !== 0 && c !== 1)) return s;
-  const a = pr.isl = { ...isletmeAyari(pr) }; const id = a.karar as IslKararId | undefined;
-  if (!id || !ISL_KARAR_SECIM[id]) return s;
-  const zarli = islKararZarSecimi(id) === c;
-  const ok = islKararBasari(s, pr, c);
-  if (zarli) { const g = islKararZarGirdi(s, pr, id); if (g?.stat) statKullanimIsle(p, g.stat, s.turn); }
-  const sec = ISL_KARAR_SECIM[id][c]; const e = ok ? sec.ok : (sec.bas || sec.ok);
-  const B = (PROPERTY_TYPES[pr.type]?.income || 0) * inflationFactor(s);
-  if (e.para) { const d = Math.round(e.para * B); if (d < 0 && p.money < -d) { p.debt = (p.debt || 0) + (-d - p.money); if (!p.loan_turn) p.loan_turn = s.turn; p.money = 0; } else p.money += d; }
+export function islBirim(s: GameState, pr: Property): number { return (PROPERTY_TYPES[pr.type]?.income || 0) * inflationFactor(s); }
+// "Kalfa hep böyle yapsın": işçisi olan işletmede konu başına kalıcı seçim. Zam istemek kalfanın kendi işidir, kalfaya bırakılmaz.
+export function islKalfayaBirakilir(pr: Property, id: string): boolean { return isletmeMi(pr) && id !== "zam" && (pr.workers?.length || 0) > 0; }
+export function islKalfaSecimi(pr: Property, id: string): 0 | 1 | null { const c = pr.isl?.kalfa?.[id]; return (c === 0 || c === 1) && islKalfayaBirakilir(pr, id) ? c : null; }
+export function islKalfaGeriAl(prev: GameState, index: number, id: string): GameState {
+  const s = clone(prev); const pr = s.player.properties[index]; if (!pr?.isl?.kalfa || s.player.dead) return s;
+  const { [id]: _, ...kalan } = pr.isl.kalfa; pr.isl = { ...pr.isl, kalfa: Object.keys(kalan).length ? kalan : undefined };
+  return s;
+}
+// Kararın bütün sonucu (elle seçilen ve kalfanın verdiği aynı işlevden geçer). Dönen para: keseye etkisi.
+function islKararUygula(s: GameState, pr: Property, id: IslKararId, c: 0 | 1): { ok: boolean; para: number } {
+  const p = s.player, a = pr.isl = { ...isletmeAyari(pr) }, ok = islKararBasari(s, pr, c);
+  const sec = ISL_KARAR_SECIM[id][c]; const e = ok ? sec.ok : (sec.bas || sec.ok); const d = e.para ? Math.round(e.para * islBirim(s, pr)) : 0;
+  if (d < 0 && p.money < -d) { p.debt = (p.debt || 0) + (-d - p.money); if (!p.loan_turn) p.loan_turn = s.turn; p.money = 0; } else p.money += d;
   if (e.nam) a.nam = islKis(a.nam + e.nam, 0, 100);
   if (e.itibar) unEkle(p, "reputation", e.itibar);
   if (e.comert) bumpNam(p, "comert", e.comert);
@@ -815,8 +837,19 @@ export function resolveIsletmeKarari(prev: GameState, index: number, c: number):
     const gid = pr.workers[pr.workers.length - 1]; pr.workers = pr.workers.slice(0, -1);
     const k = nufusOf(s).k[gid]; if (k) remember(s, { id: gid, name: kisiAdi(k, "tr") }, "ucret_odenmedi");
   }
-  if (zarli) gainSkill(s, islKararZarGirdi(s, pr, id)?.beceri || "trade", 4);
   a.son = { id, c, ok, t: s.turn }; a.karar = undefined; a.kz = undefined;
+  return { ok, para: d };
+}
+export function resolveIsletmeKarari(prev: GameState, index: number, c: number, hep = false): GameState {
+  const s = clone(prev); const p = s.player; const pr = p.properties[index];
+  if (!pr || p.dead || !isletmeMi(pr) || (c !== 0 && c !== 1)) return s;
+  const id = pr.isl?.karar as IslKararId | undefined;
+  if (!id || !ISL_KARAR_SECIM[id]) return s;
+  const zarli = islKararZarSecimi(id) === c, g = zarli ? islKararZarGirdi(s, pr, id) : null;
+  if (g?.stat) statKullanimIsle(p, g.stat, s.turn);
+  if (hep && islKalfayaBirakilir(pr, id)) pr.isl = { ...pr.isl!, kalfa: { ...pr.isl!.kalfa, [id]: c } };
+  const { ok } = islKararUygula(s, pr, id, c);
+  if (zarli) gainSkill(s, g?.beceri || "trade", 4);
   push(s, "isletme", "İşletmede bir karar verdin.", "kişisel", false, { k: "isl.k." + id + ".r" + c + (ok ? "" : "x"), p: [{ pt2: pr.type }, { pl: pr.loc }] });
   return s;
 }
@@ -3475,7 +3508,7 @@ export interface GameState {
   hafiza_seq?: number;
   ogretici?: number; // öğretici görüldü bit alanı (1: ilk ay b1–b3, 2: 13 yaş b4–b6); vârise geçer, yoksa hiç görülmedi
   ipucu?: number; // bağlamsal ipucu şeritleri görüldü bit alanı (IPUCU_BIT); vârise geçer, yoksa hiç görülmedi
-  yil_karne?: { t: number; simdi: YilAnlik; once?: YilAnlik; gider?: number }; // yıl karnesi: bu yıl dönümünde ve bir öncekinde alınan anlık görüntü (fark için)
+  yil_karne?: { t: number; simdi: YilAnlik; once?: YilAnlik; gider?: number; kalfa?: { n: number; para: number } }; // yıl karnesi: bu yıl dönümünde ve bir öncekinde alınan anlık görüntü (fark için)
   ach_gor?: string[]; // bildirimi gösterilmiş başarımlar (aynı başarım iki kez bildirilmez); vârise geçer
   yeni_kart?: string[]; // 13 yaşında açılan menü kartlarına bir kerelik "yeni" rozeti (ziyaret edilince düşer)
 }
@@ -5019,7 +5052,7 @@ export function advance(prev: GameState, n = 1): GameState {
       kethudaTiki(s); // K3 Kethüda: küskünlükler yılda bir yumuşar
       mektepYilSonu(s); // F3: yıl sonu sınavı / icazet
       if (pl.niyet_yil != null && pl.niyet_yil !== oyunYili(s.turn)) { delete pl.niyet; delete pl.niyet_yil; delete pl.niyet_degisti; } // geçen yılın niyeti kapanır; yeni yıl yeni seçim
-      s.yil_karne = { t: s.turn, simdi: yilAnlik(pl), ...(s.yil_karne?.simdi ? { once: s.yil_karne.simdi } : {}), ...(pl.yr_gider ? { gider: Math.round(pl.yr_gider) } : {}) }; // yıl karnesi farkı için
+      s.yil_karne = { t: s.turn, simdi: yilAnlik(pl), ...(s.yil_karne?.simdi ? { once: s.yil_karne.simdi } : {}), ...(pl.yr_gider ? { gider: Math.round(pl.yr_gider) } : {}), ...(pl.isl_kalfa_yil?.n ? { kalfa: pl.isl_kalfa_yil } : {}) }; // yıl karnesi farkı için
       if (pl.yr_money === undefined) pl.yr_money = pl.money;
       else {
         const d = pl.money - pl.yr_money;
@@ -5027,9 +5060,10 @@ export function advance(prev: GameState, n = 1): GameState {
         const key = (d > 20 ? "evj.yearUp" : d < -20 ? "evj.yearDown" : "evj.yearFlat") + v2;
         push(s, "yıl_dönümü", `${pl.age} yaşına bastın. Bu yıl kesen ${d >= 0 ? "+" : "−"}${Math.abs(d)} akçe değişti.`, "kişisel", true, { k: key, p: [pl.age, Math.abs(d)] });
         pl.yr_money = pl.money;
+        if (pl.isl_kalfa_yil?.n) push(s, "isletme", `Kalfalar bu yıl ${pl.isl_kalfa_yil.n} kararı senin yerine verdi.`, "kişisel", false, { k: "isl.kalfaOzet" + (pl.isl_kalfa_yil.para < 0 ? "Eksi" : ""), p: [pl.isl_kalfa_yil.n, Math.abs(pl.isl_kalfa_yil.para)] });
         if (pl.yr_gider) push(s, "ticaret", `Hane ve konum gideri: ${Math.round(pl.yr_gider)} akçe.`, "kişisel", false, { k: "evj.yearGider", p: [Math.round(pl.yr_gider)] });
       }
-      pl.yr_gider = 0;
+      pl.yr_gider = 0; delete pl.isl_kalfa_yil;
     }
     // NPC anıları haftalık söner (travmalar kalıcı); anlamsız geçici girdiler budanır (perf + temizlik).
     if (s.npc_state) for (const id in s.npc_state) {
@@ -10942,7 +10976,7 @@ export function continueAsHeir(prev: GameState, willId = "esit", heirName?: stri
     if (pr.fallow_until !== undefined) pr.fallow_until = Math.max(1, pr.fallow_until - prev.turn);
     if (pr.fertile_until !== undefined) { const kalan = pr.fertile_until - prev.turn; if (kalan > 0) pr.fertile_until = kalan; else pr.fertile_until = undefined; }
     if (pr.vakif && pr.vakif_gen == null) pr.vakif_gen = p.generation; // F5: vakfın kurucusu atadır; taban vârise geçmez
-    if (pr.isl) { const a = pr.isl = { ...pr.isl }; if (a.etki) { const k = a.etki.until - prev.turn; a.etki = k > 0 ? { ...a.etki, until: k } : undefined; } a.goc = undefined; a.km = undefined; if (a.son) a.son = { ...a.son, t: a.son.t - prev.turn }; } // F5: işletme damgaları
+    if (pr.isl) { const a = pr.isl = { ...pr.isl }; if (a.etki) { const k = a.etki.until - prev.turn; a.etki = k > 0 ? { ...a.etki, until: k } : undefined; } a.goc = undefined; if (a.konu) a.konu = Object.fromEntries(Object.entries(a.konu).map(([k, t]) => [k, t - prev.turn])); if (a.son) a.son = { ...a.son, t: a.son.t - prev.turn }; } // F5: işletme damgaları
   }
   const gen = p.generation + 1;
   const surname = knownHeir ? (knownHeir.sa || kisiSoyad(knownHeir, lang)) : p.surname;
@@ -15115,6 +15149,7 @@ export function migrate(s: GameState): GameState {
     if (Object.keys(temiz).length) p.stat_kullanim = temiz; else delete p.stat_kullanim;
   }
   if (p.karizma_xp !== undefined && !(p.karizma_xp && Number.isFinite(p.karizma_xp.t) && Number.isFinite(p.karizma_xp.n))) delete p.karizma_xp;
+  if (p.isl_kalfa_yil !== undefined && !(p.isl_kalfa_yil && Number.isFinite(p.isl_kalfa_yil.n) && Number.isFinite(p.isl_kalfa_yil.para))) delete p.isl_kalfa_yil;
   if (p.yr_gider !== undefined && !(Number.isFinite(p.yr_gider) && p.yr_gider >= 0)) delete p.yr_gider;
   for (const key of ["gider_uyari", "vakif_ustu"]) if (p[key] !== undefined && typeof p[key] !== "boolean") delete p[key];
   const SAYI_VARSAYILAN: Record<string, number> = { money: 0, health: 60, hunger: 60, reputation: 0, honor: 0, fear: 0, fame: 0 };
@@ -15160,7 +15195,9 @@ export function migrate(s: GameState): GameState {
   }
   // F5: eski han/dükkân sahipleri eski gelirle aynı ayarla (olağan fiyat, sade kalite = ek gider yok, nam 50) işletmeye geçer; ilk yıl çevre çarpanı dar bantta.
   for (const pr of p.properties) if (pr && isletmeMi(pr) && (!pr.isl || typeof pr.isl !== "object")) pr.isl = { f: 1, q: 0, nam: 50, goc: (s.turn || 0) + 12 };
-  for (const pr of p.properties) if (pr?.isl) { const a = pr.isl; if (![0, 1, 2].includes(a.f)) a.f = 1; if (![0, 1, 2].includes(a.q)) a.q = 1; if (!Number.isFinite(a.nam)) a.nam = 50; a.nam = Math.max(0, Math.min(100, a.nam)); if (a.karar && !(ISL_KARARLAR as readonly string[]).includes(a.karar)) { a.karar = undefined; a.kz = undefined; } }
+  for (const pr of p.properties) if (pr?.isl) { const a = pr.isl; if (![0, 1, 2].includes(a.f)) a.f = 1; if (![0, 1, 2].includes(a.q)) a.q = 1; if (!Number.isFinite(a.nam)) a.nam = 50; a.nam = Math.max(0, Math.min(100, a.nam)); if (a.karar && !(ISL_KARARLAR as readonly string[]).includes(a.karar)) { a.karar = undefined; a.kz = undefined; }
+    delete a.km; // eski mevsim damgası: sıra artık konu damgalarından
+    for (const [key, uygun] of [["konu", (v: unknown) => Number.isFinite(v)], ["kalfa", (v: unknown) => v === 0 || v === 1]] as const) if (a[key] !== undefined) { const o = a[key] && typeof a[key] === "object" ? Object.fromEntries(Object.entries(a[key]).filter(([k, v]) => (ISL_KARARLAR as readonly string[]).includes(k) && uygun(v))) : {}; if (Object.keys(o).length) a[key] = o; else delete a[key]; } }
   if (p.generation === undefined) p.generation = 1;
   if (!p.skills) p.skills = { combat: 0, trade: 0, crafting: 0, social: 0 };
   if (!p.skill_xp) p.skill_xp = { combat: 0, trade: 0, crafting: 0, social: 0 };
@@ -15235,7 +15272,7 @@ export function migrate(s: GameState): GameState {
   if (s.ogretici != null && !(Number.isInteger(s.ogretici) && s.ogretici >= 0 && s.ogretici <= 3)) delete s.ogretici; // öğretici bit alanı
   if (s.ipucu != null && !(Number.isInteger(s.ipucu) && s.ipucu >= 0 && s.ipucu <= 15)) delete s.ipucu; // ipucu şeridi bit alanı
   { const an = (x: unknown): x is YilAnlik => !!x && typeof x === "object" && ["m", "r", "f", "h", "st", "sk"].every((k) => Number.isFinite((x as Record<string, unknown>)[k]));
-    const yk = s.yil_karne; if (yk != null && !(typeof yk === "object" && Number.isFinite(yk.t) && an(yk.simdi) && (yk.once == null || an(yk.once)) && (yk.gider == null || Number.isFinite(yk.gider)))) delete s.yil_karne; }
+    const yk = s.yil_karne; if (yk != null && !(typeof yk === "object" && Number.isFinite(yk.t) && an(yk.simdi) && (yk.once == null || an(yk.once)) && (yk.gider == null || Number.isFinite(yk.gider)) && (yk.kalfa == null || (Number.isFinite(yk.kalfa.n) && Number.isFinite(yk.kalfa.para))))) delete s.yil_karne; }
   if (s.ach_gor != null) { if (Array.isArray(s.ach_gor)) s.ach_gor = s.ach_gor.filter((x) => typeof x === "string" && x.length <= 64).slice(0, 400); else delete s.ach_gor; }
   if (s.yeni_kart != null) { if (Array.isArray(s.yeni_kart)) s.yeni_kart = s.yeni_kart.filter((x) => typeof x === "string" && x.length <= 32).slice(0, 12); else delete s.yeni_kart; }
   if (s.asabiye != null && !Number.isFinite(s.asabiye)) s.asabiye = undefined; else if (s.asabiye != null) s.asabiye = Math.max(0, Math.min(100, s.asabiye));
