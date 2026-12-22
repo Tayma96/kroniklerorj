@@ -169,18 +169,33 @@ export function firsatMaliyeti(k: Karakter, id: IsId, oyuncuSayisi: (m: MeslekId
   return { toplam: kalemler.reduce((a, x) => a + x.d, 0), kalemler };
 }
 
+/** İşin şu an neden yapılamadığı (istemci düğmeyi kapatır ve nedeni yazar); yapılabiliyorsa null. */
+export type IsEngeli = "dugum_kapali" | "arac_yok" | "verim_yok";
+function isEngeli(id: IsId, v: Verim): IsEngeli | null {
+  if (!v.acik) return "dugum_kapali";
+  if (id === "onarim" && !v.mal) return "arac_yok";
+  return v.adet <= 0 ? "verim_yok" : null;
+}
+
 /** GET önizlemesi: her iş için şimdiki ve sonraki verim, açık mı, fırsat dökümü. */
 export function temelIsOnizleme(k: Karakter, oyuncuSayisi: (m: MeslekId) => number, ay: number, p?: CalismaParametreleri) {
-  return (Object.keys(TEMEL_ISLER) as IsId[]).map((id) => ({
-    is: id,
-    meslek: TEMEL_ISLER[id].meslek,
-    dugum: IS_KILIDI[id]?.dugum ?? null,
-    seviye: IS_KILIDI[id]?.seviye ?? null,
-    ...verim(k, id, ay, p),
-    ucret: kapiUcreti(k, id, ay),
-    takat: TEMEL_TAKAT,
-    firsat: firsatMaliyeti(k, id, oyuncuSayisi, ay, p),
-  }));
+  return (Object.keys(TEMEL_ISLER) as IsId[]).map((id) => {
+    const v = verim(k, id, ay, p);
+    const engel = isEngeli(id, v);
+    return {
+      is: id,
+      meslek: TEMEL_ISLER[id].meslek,
+      dugum: IS_KILIDI[id]?.dugum ?? null,
+      seviye: IS_KILIDI[id]?.seviye ?? null,
+      ...v,
+      // Onarılacak aşınmış araç yoksa onarım kapalıdır (beceri değil araç eksik: neden `engel`de).
+      acik: v.acik && engel !== "arac_yok",
+      engel,
+      ucret: kapiUcreti(k, id, ay),
+      takat: TEMEL_TAKAT,
+      firsat: firsatMaliyeti(k, id, oyuncuSayisi, ay, p),
+    };
+  });
 }
 
 export type TemelIsSonucu = {
@@ -208,9 +223,8 @@ export function temelIsYap(k: Karakter, idHam: unknown, oyuncuSayisi: (m: Meslek
   if (!id) return hata("eylem_gecersiz");
   if (karakterYasi(k, ay) < TEMEL_IS_YASI) return hata("yas_kapisi");
   const v = verim(k, id, ay, p);
-  if (!v.acik) return hata("dugum_kapali");
-  if (id === "onarim" && !v.mal) return hata("arac_yok");
-  if (v.adet <= 0 || (!v.mal && !v.yamak)) return hata("verim_yok");
+  const engel = isEngeli(id, v);
+  if (engel) return hata(engel);
   takatTazele(k, ay);
   const firsat = firsatMaliyeti(k, id, oyuncuSayisi, ay, p);
   const kapi = kapiUcreti(k, id, ay);

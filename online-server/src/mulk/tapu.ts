@@ -32,6 +32,7 @@ import {
   TRANSFER_EN_COK,
   hanYuvaSayisi,
   isletmeCoz,
+  isletmeEtiketi,
   isletmeKimligi,
   type MulkTuru,
 } from "./kurallar.ts";
@@ -799,5 +800,5 @@ export type MulkHata = HataKodu;
 
 /** Devralınan işletmenin kasa + emaneti eski sahibe ulaştı (bilgi). */
 export function devralmaKasaOlayi(o: string, isletme: string, tutar: number, ad?: unknown): OlayTaslagi {
-  return { t: "tezgah", w: o, h: "", g: o, n: 3, k: "olay.tezgah.devralmaKasasi", p: { isletme, tutar, ad: typeof ad === "string" ? ad : "" } };
+  return { t: "tezgah", w: o, h: "", g: o, n: 3, k: "olay.tezgah.devralmaKasasi", p: { isletme, tutar, ad: typeof ad === "string" ? ad : "", ...isletmeEtiketi(isletme) } };
 }

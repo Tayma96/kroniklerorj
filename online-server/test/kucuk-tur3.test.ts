@@ -7,6 +7,7 @@ import { dostDurumu, dostlukIslem, dostluguSil } from "../src/yerlesim/iliski.ts
 import { zaviyeIslem } from "../src/yerlesim/lonca-grup.ts";
 import { meslekSec } from "../src/yerlesim/meslek.ts";
 import { ortaklikGorunumu, teklifCevap, teklifOlustur } from "../src/yerlesim/teklif.ts";
+import { temelIsOnizleme, temelIsYap } from "../src/yerlesim/temel-is.ts";
 import { oyuncuEkle, testKasabasi } from "./kasaba-yardimci.ts";
 
 test("zaviye: bekleyen davet yinelenince başarılı ama sessiz; reddedince yeniden davet bildirim düşürür", () => {
@@ -80,4 +81,19 @@ test("meydan okuma: yaş, yedi gün, hane ve kendi takati baştan denetlenir; he
   const once = structuredClone(a);
   assert.equal(meydanEngeli({ ...a, tk: 0, ta: k.ay }, b, eski, eski, k.ay), "duello_takat");
   assert.deepEqual(a, once);
+});
+
+test("onarım: aşınmış araç yokken kapalı ve nedenli (arac_yok); araç aşınınca açılır; önizleme ile uç aynı kodu verir", () => {
+  const k = testKasabasi("develi", 300);
+  const a = oyuncuEkle(k, 1, k.ay - 240);
+  a.tk = 5;
+  const satir = (is: string) => temelIsOnizleme(a, () => 0, k.ay).find((x) => x.is === is)!;
+  assert.deepEqual([satir("onarim").acik, satir("onarim").engel], [false, "arac_yok"]);
+  assert.deepEqual(temelIsYap(a, "onarim", () => 0, k.ay), { ok: false, hata: "arac_yok" });
+  assert.deepEqual([satir("odun").acik, satir("odun").engel], [true, null]);
+  assert.deepEqual([satir("sertOdun").acik, satir("sertOdun").engel], [false, "dugum_kapali"]);
+  a.ev = { ...a.ev, alet: 1 };
+  a.as = { alet: 3 };
+  assert.deepEqual([satir("onarim").acik, satir("onarim").engel, satir("onarim").mal], [true, null, "alet"]);
+  assert.ok(temelIsYap(a, "onarim", () => 0, k.ay).ok);
 });

@@ -159,12 +159,19 @@ const metinAnahtari = (kHam: string, p: Record<string, unknown>) =>
   KIMSESIZ.has(kHam) && !p.isteyen ? kHam + "Kimsesiz" : esyaAnahtar(ucgenBarinmaAnahtar(k4Anahtar(kHam, p), p));
 /** Çevrilmiş ham şablon (denetim betiği için). */
 export const sablon = (k: string, p: Record<string, unknown>, t: Ceviri) => t("onl." + metinAnahtari(k, p));
+/** Adsız işletme: "Atölye, 2 numara (Develi)" (tür ve numara kimlikten, yerleşim adı sunucudan gelir). */
+function isletmeAdiYaz(p: Record<string, unknown>, t: Ceviri, lang: Lang): string | undefined {
+  const m = typeof p.isletme === "string" ? /\.(han|dukkan|atolye)\.(\d+)$/.exec(p.isletme) : null;
+  if (!m) return undefined;
+  const ad = applyParams(t("onl.mk.yuvaAd"), [t("onl.mk.tur." + m[1]), Number(m[2])], lang);
+  return typeof p.yer === "string" && p.yer ? `${ad} (${p.yer})` : ad;
+}
 function sablonYaz(kHam: string, p: Record<string, unknown>, t: Ceviri, lang: Lang): string {
   const k = metinAnahtari(kHam, p);
   const anahtar = "onl." + k;
   const metin = t(anahtar);
   if (metin === anahtar) return t("onl.olay.bilinmeyen");
-  return applyParams(metin, paramSirasi(kHam, p).map((ad) => degerYaz(ad, p[ad], t, lang, k)), lang);
+  return applyParams(metin, paramSirasi(kHam, p).map((ad) => (ad === "ad" && !p.ad ? isletmeAdiYaz(p, t, lang) : undefined) ?? degerYaz(ad, p[ad], t, lang, k)), lang);
 }
 
 /** Olay özeti ya da eylem sonucu; `ek` sunucunun koymadığı parametreleri (ör. hedefin adı) ekler. */

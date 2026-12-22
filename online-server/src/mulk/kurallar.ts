@@ -2,7 +2,7 @@
 // gizli sayı yoktur; etkiler istemciye döküm olarak döner. Ortak çekirdek: han, dükkân ve atölye aynı modeli kullanır,
 // yalnız taban gelir, bakım ve kapasite tabloları ayrıdır (§17 "Ortak çekirdek").
 
-import type { YerlesimTuru } from "../dunya-veri.ts";
+import { yerlesimBul, type YerlesimTuru } from "../dunya-veri.ts";
 import type { Kademe, MeslekId } from "../icerik/meslekler.ts";
 
 export const MULK_TURLERI = ["han", "dukkan", "atolye"] as const;
@@ -206,6 +206,12 @@ export function isletmeCoz(ham: unknown): { id: string; yerlesim: string; tur: M
   const m = KIMLIK_DESENI.exec(ham);
   if (!m) return undefined;
   return { id: ham, yerlesim: m[1]!, tur: m[2] as MulkTuru, no: Number(m[3]) };
+}
+
+/** Bildirimde adsız işletmeyi ayırt eden etiket: türü, numarası ve yerleşimin adı (adı olan işletmede de gönderilir). */
+export function isletmeEtiketi(isletme: string): Record<string, string | number> {
+  const c = isletmeCoz(isletme);
+  return c ? { isletmeTur: c.tur, no: c.no, yer: yerlesimBul(c.yerlesim)?.ad ?? c.yerlesim } : {};
 }
 
 export function seviyeSirasi(puan: number): number {

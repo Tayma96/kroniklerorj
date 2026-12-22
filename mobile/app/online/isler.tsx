@@ -44,8 +44,8 @@ function AkceDokumu({ dokum, baslik, rtl, t, lang }: { dokum: Dokum; baslik: str
 }
 
 /** Liste satırı: sunucu önizlemesi varsa ondan, yoksa (eski sunucu) yerel tablodan. */
-type IsSatiri = { is: IsId; meslek: string; mal: MalId | null; usta: boolean; yamak: boolean; acik: boolean; dugum: string | null; seviye: number | null; adet: number | null; sonraki: number | null; ucret: TemelIsSatiri["ucret"] };
-const satirdan = (s: TemelIsSatiri): IsSatiri => ({ is: s.is, meslek: s.meslek, mal: s.mal, usta: s.usta, yamak: s.yamak, acik: s.acik, dugum: s.dugum, seviye: s.seviye, adet: s.adet, sonraki: s.sonraki, ucret: s.ucret ?? null });
+type IsSatiri = { is: IsId; meslek: string; mal: MalId | null; usta: boolean; yamak: boolean; acik: boolean; dugum: string | null; seviye: number | null; adet: number | null; sonraki: number | null; ucret: TemelIsSatiri["ucret"]; engel?: string | null };
+const satirdan = (s: TemelIsSatiri): IsSatiri => ({ is: s.is, meslek: s.meslek, mal: s.mal, usta: s.usta, yamak: s.yamak, acik: s.acik, dugum: s.dugum, seviye: s.seviye, adet: s.adet, sonraki: s.sonraki, ucret: s.ucret ?? null, engel: s.engel ?? null });
 const tablodan = (is: IsId): IsSatiri => {
   const x = TEMEL_ISLER[is];
   return { is, meslek: x.meslek, mal: x.mal, usta: !!x.usta, yamak: !!x.yamak, acik: !x.usta, dugum: null, seviye: null, adet: null, sonraki: null, ucret: null };
@@ -259,7 +259,7 @@ function IslerEkran() {
             const alt = x.mal ? applyParams(t("onl.is.verir"), [t("onl.mal." + x.mal)]) : x.is === "onarim" ? t("onl.is.onarimAlt")
               : !x.ucret ? t("onl.is.yamakAlt") : x.ucret.kalan > 0 ? applyParams(t("onl.is.kapiAlt"), [x.ucret.birim, x.ucret.kalan]) : t("onl.is.kapiBitti");
             const verim = x.acik && x.adet !== null && x.mal ? applyParams(t("onl.is.verim"), [x.adet, x.sonraki ?? 0]) : null;
-            const kilit = !x.acik && x.dugum ? applyParams(t("onl.is.kilit"), [t("onl.ba." + x.dugum), x.seviye ?? 1]) : !x.acik ? t("onl.is.h.kilitli") : null;
+            const kilit = x.engel === "arac_yok" ? t("onl.is.h.aracYok") : !x.acik && x.dugum ? applyParams(t("onl.is.kilit"), [t("onl.ba." + x.dugum), x.seviye ?? 1]) : !x.acik ? t("onl.is.h.kilitli") : null;
             return <Animated.View key={x.is} entering={giris(n * 40)}>
               <Cerceve ic={{ padding: 12, gap: 10 }}>
                 <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10 }}>

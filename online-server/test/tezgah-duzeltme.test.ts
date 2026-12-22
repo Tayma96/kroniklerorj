@@ -202,7 +202,11 @@ test("5–6: devralma: 59 ay faaliyetsizlikte red, 60'ta kabul; satış reddetti
   mulkDefteri(k).cik.k = [];
   const uyari: [string, unknown][] = [];
   for (let ay = AY + 1; ay <= AY + 59; ay++) {
-    for (const o of tezgahDonumu(k, ay)) if (o.k === "olay.tezgah.devralmaUyari" && o.p?.isletme === id) uyari.push([o.w, o.p.kalan]);
+    for (const o of tezgahDonumu(k, ay)) if (o.k === "olay.tezgah.devralmaUyari" && o.p?.isletme === id) {
+      uyari.push([o.w, o.p.kalan]);
+      // Adsız işletmede de hangisi olduğu belli: tür, numara, yerleşim adı.
+      assert.deepEqual([o.p.isletmeTur, o.p.no, o.p.yer], ["dukkan", 1, "Kızılca"]);
+    }
   }
   assert.deepEqual(uyari, [["o1", 24], ["o1", 12], ["o1", 3]], "sahip önceden üç kez uyarılır");
   assert.equal(mulkDefteri(k).tz![id]!.kk, 59);

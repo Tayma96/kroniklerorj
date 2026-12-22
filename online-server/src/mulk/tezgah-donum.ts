@@ -13,7 +13,7 @@ import type { Kasaba, OlayTaslagi } from "../yerlesim/tipler.ts";
 import { iadeCoz } from "./iade.ts";
 import { bosTezgah, partiToplam, type Tezgah } from "./depo.ts";
 import { talepCoz, yolcuCoz, type Dukkan, type TalepSatiri, type YolcuHani } from "./hane-butcesi.ts";
-import { ITIBAR_BASLANGIC, NPC_HAN_NO, isletmeCoz, isletmeKimligi } from "./kurallar.ts";
+import { ITIBAR_BASLANGIC, NPC_HAN_NO, isletmeCoz, isletmeEtiketi, isletmeKimligi } from "./kurallar.ts";
 import { rafBos, rafSatilabilir, raftanSat } from "./raf.ts";
 import { hanNolari, mulkDefteri, vergiAyir } from "./tapu.ts";
 import { CIKIS_EN_COK, cikisAc } from "./transfer.ts";
@@ -285,7 +285,7 @@ export function tezgahDonumu(k: Kasaba, ay: number): OlayTaslagi[] {
 function devralmaUyarisi(olaylar: OlayTaslagi[], id: string, tapu: { s: string; y?: { ad?: string } }, kk: number): void {
   const kalan = DEVRALMA_KEPENK_AY - kk;
   if (!DEVRALMA_UYARI_KALAN.includes(kalan)) return;
-  olaylar.push({ t: "tezgah", w: tapu.s, h: "", g: tapu.s, n: 5, k: "olay.tezgah.devralmaUyari", p: { isletme: id, ad: tapu.y?.ad ?? "", kepenkAy: kk, kalan } });
+  olaylar.push({ t: "tezgah", w: tapu.s, h: "", g: tapu.s, n: 5, k: "olay.tezgah.devralmaUyari", p: { isletme: id, ad: tapu.y?.ad ?? "", ...isletmeEtiketi(id), kepenkAy: kk, kalan } });
 }
 
 /**

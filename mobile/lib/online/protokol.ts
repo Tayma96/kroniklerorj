@@ -487,6 +487,8 @@ export interface TemelIsYaniti extends YazmaOrtak {
 /** GET /v1/yerlesim ben.temelIsler satırı (sunucu temel-is.ts temelIsOnizleme). */
 export interface TemelIsSatiri {
   is: IsId; meslek: MeslekId; dugum: string | null; seviye: number | null; mal: MalId | null; adet: number; sonraki: number;
+  /** Şu an neden yapılamaz (hata koduyla aynı): "dugum_kapali" | "arac_yok" | "verim_yok"; yapılabiliyorsa null. */
+  engel?: string | null;
   usta: boolean; yamak: boolean; acik: boolean; tekrar: number; pencere: number; takat: number; firsat: Dokum;
   arac: { mal: string; arti: number; var: boolean; kalite: number } | null;
   /** Kapı müşterisi: birim ücret, bu ay kalan ve aylık müşteri sayısı (yalnız ana hizmet mesleğinin kendi işinde). */

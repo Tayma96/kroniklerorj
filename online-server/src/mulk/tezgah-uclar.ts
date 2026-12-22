@@ -22,7 +22,7 @@ import { basarili, hata, type Sonuc } from "../tipler.ts";
 import { bosTezgah, depoAdedi, depoGorunumu, depoKapasitesi, depodanAl, depoyaKoy, tasimaCoz, tezgahBosalt, type RafSatiri, type Tezgah } from "./depo.ts";
 import { adil, npcTavani, talepCoz, type Dukkan, type TalepSatiri } from "./hane-butcesi.ts";
 import type { Kisi } from "./isletme.ts";
-import { EDINIM_FIYATI, ITIBAR_BASLANGIC, KISI_MULK_EN_COK, MULK_YUVA, isletmeCoz, type MulkTuru, type Yetki } from "./kurallar.ts";
+import { EDINIM_FIYATI, ITIBAR_BASLANGIC, KISI_MULK_EN_COK, MULK_YUVA, isletmeCoz, isletmeEtiketi, type MulkTuru, type Yetki } from "./kurallar.ts";
 import { fiyatBandi, fiyatGecerli, rafAdedi, rafBos, rafEsyaAlanlari, rafSatilabilir, rafSatirSiniri, rafaKoy, raftanAl, raftanSat, satirBul, satirGorunumu } from "./raf.ts";
 import { secilebilirToplam, esyaKimligiCoz, secimEksigi } from "./depo.ts";
 import { hakAcik } from "../yerlesim/beceri-etki.ts";
@@ -747,7 +747,7 @@ export function devral(k: Kasaba, kar: Karakter, isletme: string, an: number, is
   let iade = 0;
   if (tz) konsinyeIade(k, tz);
   if (tz) malIade(k, tapu.s, (h) => (iade = tezgahBosalt(tz, h)));
-  (md.ob ??= []).push({ t: "tezgah", w: tapu.s, h: kar.o, g: tapu.s, n: 5, k: "olay.tezgah.devralindi", p: { isletme, ad: tapu.y?.ad ?? "", bedel, mal: iade, kepenkAy: tz?.kk ?? 0 } });
+  (md.ob ??= []).push({ t: "tezgah", w: tapu.s, h: kar.o, g: tapu.s, n: 5, k: "olay.tezgah.devralindi", p: { isletme, ad: tapu.y?.ad ?? "", ...isletmeEtiketi(isletme), bedel, mal: iade, kepenkAy: tz?.kk ?? 0 } });
   (md.tz ??= {})[isletme] = bosTezgah(0);
   md.t[isletme] = { s: kar.o, h: kar.h, ts, a: k.ay, f: sart.fiyat, eb: sart.fiyat };
   delete md.od[isletme];
