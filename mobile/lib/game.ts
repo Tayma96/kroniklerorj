@@ -578,11 +578,11 @@ export function setFallow(prev: GameState, index: number): GameState {
 }
 // Mülk bekçisi: aylık ücret (4 akçe taban, enflasyonlu) karşılığı yağma olasılığı üçte bire, yangın riski yarıdan aza iner.
 // Düşman hanelerin sabotajında bekçi ihtimali de hasarı da yarıya indirir (tickDynasties, tickFeud).
-export const HANE_SABOTAJ = 22, DAVA_SABOTAJ = 24;
+export const HANE_SABOTAJ = 22, DAVA_SABOTAJ = 25;
 function sabotajUgra(s: GameState, h: RivalHouse, hasar: number): Property | null {
   const p = s.player; const pr = p.properties[Math.floor(gameRandom(s) * p.properties.length)];
   if (pr.guard && gameRandom(s) < 0.5) { push(s, "mülk", `Bekçi ${pr.loc}'daki mülke yanaşan ${h.name} adamlarını geri çevirdi.`, "kişisel", false, { k: "evj.bekciTuttu", p: [{ hn: h.nameIdx }, { pt2: pr.type }, { pl: pr.loc }] }); return null; }
-  pr.cond = Math.max(15, pr.cond - (pr.guard ? hasar / 2 : hasar));
+  pr.cond = Math.max(15, pr.cond - (pr.guard ? Math.floor(hasar / 2) : hasar));
   return pr;
 }
 // Mülke göz diken haneler (ekranda uyarı): tutumu −25'in altındaki düşman haneler ve mal aşamasındaki dava.
@@ -7041,6 +7041,7 @@ function meslekYoluImzaEtkisi(s: GameState, kademe: number) {
 // aşılsa ya da eski kayıt açılsa da tören ve ödül kaybolmaz, ikinci kez de verilmez.
 function meslekYoluTorenleri(s: GameState) {
   const p = s.player, id = p.profession; if (!yolZirvesinde(p)) return;
+  yolEmegi(p); // zirveye çıkan herkesin emek kaydı açılır (eski kayıt göçü yeni ustayı eski sanmasın)
   const yeni = (ad: string) => { const k = ad + ":" + id; if ((p.yol_toren || []).includes(k)) return false; (p.yol_toren = p.yol_toren || []).push(k); return true; };
   const pirMi = (p.meslek_pirleri || []).includes(id);
   if ((p.career_xp >= MESLEK_YOLU_ESIK[1] || pirMi) && yeni("kok")) {
