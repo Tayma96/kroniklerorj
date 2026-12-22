@@ -39,6 +39,7 @@ function ToplulukEkran() {
   const [zaviyeAd, setZaviyeAd] = useState("");
   const [zaviyeHedef, setZaviyeHedef] = useState("");
   const [zaviyeTutar, setZaviyeTutar] = useState("10");
+  const zaviyeTutarGecerli = /^\d+$/.test(zaviyeTutar) && Number(zaviyeTutar) >= 1;
   const [zaviyeSekil, setZaviyeSekil] = useState("kalkan");
   const [zaviyeRenk, setZaviyeRenk] = useState("al");
   const [zaviyeAday, setZaviyeAday] = useState("");
@@ -243,15 +244,15 @@ function ToplulukEkran() {
         {durum.zaviye.benim.davetler?.length ? <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12 }}>{applyParams(t("onl.topluluk.zaviye.bekleyenDavet"), [durum.zaviye.benim.davetler.map((x) => x.ad).join(" · ")])}</Text> : null}
         <Text style={{ fontFamily: F.display, color: C.goldBright }}>{t("onl.topluluk.zaviye.kasaIslemleri")}</Text>
         <TextInput value={zaviyeTutar} onChangeText={setZaviyeTutar} keyboardType="number-pad" maxLength={4} placeholder="10" placeholderTextColor={C.parchmentMuted}
-          style={{ minHeight: 40, borderWidth: 1, borderColor: C.goldDim, borderRadius: 8, color: C.parchment, paddingHorizontal: 10, textAlign: hiza(rtl), fontFamily: F.display }} />
+          style={{ minHeight: 44, borderWidth: 1, borderColor: C.goldDim, borderRadius: 8, color: C.parchment, paddingHorizontal: 10, textAlign: hiza(rtl), fontFamily: F.display }} />
         <View style={{ flexDirection: yon(rtl), gap: 7 }}>
-          <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.topluluk.zaviye.yatir")} icon="arrow-down-to-line" rtl={rtl} kucuk kapali={yukleniyor || !/^\\d+$/.test(zaviyeTutar) || Number(zaviyeTutar) < 1} onPress={() => zaviyeEylem("yatir", { tutar: Number(zaviyeTutar) })} /></View>
-          {durum.zaviye.benim.rolum === "yonetici" ? <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.topluluk.zaviye.ver")} icon="hand-coins" rtl={rtl} kucuk kapali={yukleniyor || !zaviyeHedef} onPress={() => zaviyeEylem("ver", { hedef: zaviyeHedef, tutar: Number(zaviyeTutar) })} /></View> : null}
+          <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.topluluk.zaviye.yatir")} icon="arrow-down-to-line" rtl={rtl} kucuk kapali={yukleniyor || !zaviyeTutarGecerli} onPress={() => zaviyeEylem("yatir", { tutar: Number(zaviyeTutar) })} /></View>
+          {durum.zaviye.benim.rolum === "yonetici" ? <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.topluluk.zaviye.ver")} icon="hand-coins" rtl={rtl} kucuk kapali={yukleniyor || !zaviyeTutarGecerli || !/^o[1-9][0-9]{0,8}$/.test(zaviyeHedef.trim())} onPress={() => zaviyeEylem("ver", { hedef: zaviyeHedef.trim(), tutar: Number(zaviyeTutar) })} /></View> : null}
         </View>
         {durum.zaviye.benim.rolum === "yonetici" ? <>
           <Text style={{ fontFamily: F.display, color: C.goldBright }}>{t("onl.topluluk.zaviye.uyeYonetimi")}</Text>
           <TextInput value={zaviyeHedef} onChangeText={setZaviyeHedef} autoCapitalize="none" placeholder={t("onl.topluluk.zaviye.hedefId")} placeholderTextColor={C.parchmentMuted}
-            style={{ minHeight: 40, borderWidth: 1, borderColor: C.goldDim, borderRadius: 8, color: C.parchment, paddingHorizontal: 10, textAlign: hiza(rtl), fontFamily: F.display }} />
+            style={{ minHeight: 44, borderWidth: 1, borderColor: C.goldDim, borderRadius: 8, color: C.parchment, paddingHorizontal: 10, textAlign: hiza(rtl), fontFamily: F.display }} />
           <View style={{ flexDirection: yon(rtl), gap: 7 }}>
             <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.topluluk.zaviye.davetEt")} icon="user-plus" rtl={rtl} kucuk kapali={yukleniyor || !/^o[1-9][0-9]{0,8}$/.test(zaviyeHedef.trim())} onPress={() => zaviyeEylem("davet", { hedef: zaviyeHedef.trim() })} /></View>
             <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.topluluk.zaviye.cikar")} icon="user-minus" rtl={rtl} kucuk kapali={yukleniyor || !/^o[1-9][0-9]{0,8}$/.test(zaviyeHedef.trim())} onPress={() => zaviyeEylem("cikar", { hedef: zaviyeHedef.trim() })} /></View>
