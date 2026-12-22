@@ -153,7 +153,7 @@ function Benim({ b, z, kisiler, daha, saat, para, benId, mesgul, eylem }: {
         <KisiSecici kisiler={digerleri} secili={alan} onSec={setAlan} ipucu={false} kilit={(id) => (kidemli(id) ? null : t(hataAnahtari("kidem_yetersiz")))} />
         <AdetSecici etiket={t("onl.kt.akce")} deger={Math.min(ver, verCok)} cok={verCok} onDegis={setVer} rtl={rtl} t={t} />
         <CizgiDugme etiket={t("onl.topluluk.zaviye.ver")} icon="hand-coins" rtl={rtl} kucuk kapali={mesgul || !digerleri.some((x) => x.id === alan)} onPress={() => eylem("ver", { hedef: alan, tutar: Math.min(ver, verCok) }, "onl.zv.verildi")} />
-      </> : null}
+      </> : yonetici && digerleri.length ? <Text style={satir}>{t("onl.zv.kasaBos")}</Text> : null}
       {b.kasaDefteri?.length ? <>
         <Text accessibilityRole="header" style={alt}>{t("onl.zv.kasaDefteri")}</Text>
         {b.kasaDefteri.slice(-5).reverse().map((h, i) => <Text key={h.ay + h.kim + i} style={satir}>{applyParams(t("onl.topluluk.zaviye.defter"), [tarih(h.ay), adi(h.alan === null ? h.kim : null, h.kimAd), adi(h.alan, h.alanAd), h.tutar])}</Text>)}

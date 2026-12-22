@@ -6,7 +6,8 @@ import { useI18n, applyParams } from "../i18n";
 import { C, F } from "../theme";
 import { DesignPressable as Pressable } from "../design-pressable";
 import { hap } from "../haptics";
-import { CizgiDugme, hiza, yon } from "./ui";
+import { Bant, CizgiDugme, hiza, yon } from "./ui";
+import { hataAnahtari } from "./hata";
 import { KisiYuzu } from "./yasam-ui";
 import { ucgenOyunculari } from "./ucgen-veri";
 import { useToplum } from "./toplum-durum";
@@ -65,9 +66,15 @@ const ILK = 8;
 export function KisiSecici({ kisiler, secili, onSec, kilit, ipucu = true, daha = null }: { daha?: (() => void) | null; kisiler: readonly SecilirKisi[]; secili: string; onSec: (id: string) => void; kilit?: (id: string) => string | null; ipucu?: boolean }) {
   const { t, rtl, lang } = useI18n();
   const router = useRouter();
+  const toplum = useToplum();
   const [hepsi, setHepsi] = useState(false);
   const not = { fontFamily: F.serif, fontSize: 13, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) } as const;
   const ara = <CizgiDugme etiket={t("onl.ks.ara")} icon="family" rtl={rtl} kucuk onPress={() => router.push("/online/cevrem")} />;
+  // Gelen kutusu (dost listesi) henüz okunmadıysa "kimse yok" denmez.
+  const gelenHata = toplum.gelen ? null : toplum.hataOf("gelen");
+  if (!kisiler.length && !toplum.gelen) return gelenHata
+    ? <Bant metin={t(hataAnahtari(gelenHata))} rtl={rtl} eylem={t("onl.yenidenDene")} onEylem={() => { void toplum.gelenYukle(); }} />
+    : <Text style={not}>{t("onl.topluluk.yukleniyor")}</Text>;
   if (!kisiler.length) return <View style={{ gap: 8 }}><Text style={not}>{t("onl.ks.bos")}</Text>{ara}</View>;
   const gorunen = hepsi ? kisiler : kisiler.slice(0, ILK);
   return <View style={{ gap: 6 }}>

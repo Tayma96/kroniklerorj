@@ -1,7 +1,7 @@
 // Çevrimiçi akışın ortak görsel parçaları: sahne zemini, altın çerçeveli panel, madalyon, adım izi, düğmeler,
 // doluluk çubuğu, hata bandı. Dil yeni oyun ekranıyla aynıdır; lib/home-mockup-ui içe aktarılmaz (o modül tek
 // oyunculu motoru çeker), gereken birkaç ton burada kopyalanır.
-import { type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { View, Text, Image, ActivityIndicator, StyleSheet, useWindowDimensions, type ImageSourcePropType, type StyleProp, type ViewStyle } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path, Circle } from "react-native-svg";
@@ -10,6 +10,7 @@ import { GameIcon } from "../icons";
 import { C, F } from "../theme";
 import { hap } from "../haptics";
 import { isReduceMotion } from "../perf";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FadeIn, FadeInUp, FadeOut, ZoomIn } from "react-native-reanimated";
 
 export const ONL = {
@@ -213,6 +214,16 @@ export function Doluluk({ nufus, kapasite, rtl, ince = false }: { nufus: number;
 }
 
 /** Hata ya da bilgi bandı; isteğe bağlı eylem düğmesiyle. */
+/** Uzun ekranlarda işlemin sonucu: kaydırmadan bağımsız, altta hep görünür. Başarı birkaç saniyede kapanır, hata kalır. */
+export function SonucSeridi({ hata, bilgi, onBilgiSil, rtl }: { hata: string | null; bilgi: string | null; onBilgiSil: () => void; rtl: boolean }) {
+  useEffect(() => { if (!bilgi) return; const z = setTimeout(onBilgiSil, 7000); return () => clearTimeout(z); }, [bilgi]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ins = useSafeAreaInsets();
+  if (!hata && !bilgi) return null;
+  return <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: ins.bottom + 8, gap: 6, backgroundColor: C.bg, borderTopWidth: 1, borderColor: C.border }}>
+    {hata ? <Bant metin={hata} rtl={rtl} /> : null}
+    {bilgi ? <Bant tur="bilgi" metin={bilgi} rtl={rtl} /> : null}
+  </View>;
+}
 export function Bant({ metin, rtl, tur = "hata", eylem, onEylem, eylem2, onEylem2 }: { metin: string; rtl: boolean; tur?: "hata" | "bilgi"; eylem?: string; onEylem?: () => void; eylem2?: string; onEylem2?: () => void }) {
   const hata = tur === "hata";
   return <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ borderRadius: 8, borderWidth: 1, borderColor: hata ? "rgba(200,64,64,0.7)" : "rgba(201,162,78,0.5)", backgroundColor: hata ? "rgba(60,16,12,0.88)" : "rgba(22,16,10,0.88)", padding: 12, gap: 10 }}>

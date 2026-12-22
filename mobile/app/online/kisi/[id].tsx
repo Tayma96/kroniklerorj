@@ -51,7 +51,7 @@ function IsaretSecici({ kisi, gun, rtl, t, bekliyor, onIsaret }: { kisi: Kisi; g
     {not ? <Bant tur="bilgi" metin={not} rtl={rtl} /> : null}
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10 }}>
       <Text style={{ flex: 1, fontFamily: F.serifItalic, fontSize: 13.5, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t(kisi.tanidik === "dusman" ? "onl.ki.dusmanNot" : "onl.ki.isaretNot")}</Text>
-      <Pressable accessibilityLabel={t("onl.ki.cikar")} onPress={() => { hap("tap"); onIsaret(null); }} style={{ paddingHorizontal: 8 }}>
+      <Pressable accessibilityLabel={t("onl.ki.cikar")} onPress={() => { hap("tap"); onIsaret(null); }} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 8 }}>
         <Text style={{ fontFamily: F.display, fontSize: 12, color: C.goldDim, textDecorationLine: "underline" }}>{t("onl.ki.cikar")}</Text>
       </Pressable>
     </View>

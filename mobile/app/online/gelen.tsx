@@ -16,6 +16,7 @@ import { OnlineKapisi } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { Bant, Cerceve, CizgiDugme, GeriDugme, geriGit, hiza, yon } from "../../lib/online/ui";
 import { Baslik2, BosKart, KisiYuzu, OnlineSayfa, Rozet, SatirOku, TakatHapi, YerlesimBekle, Yukleniyor, sahneGorseli, useYerlesimEkrani } from "../../lib/online/yasam-ui";
+import { IkiAdim } from "../../lib/online/siyaset-ui";
 import { hataAnahtari } from "../../lib/online/hata";
 import type { KisiAdi, OnlineHata } from "../../lib/online/protokol";
 import { useToplum } from "../../lib/online/toplum-durum";
@@ -119,8 +120,8 @@ function GelenEkran() {
         {g.dostluk.dostlar.length ? <Cerceve ic={{ paddingVertical: 2 }}>
           {g.dostluk.dostlar.map((k, i) => <View key={k.id} style={{ borderTopWidth: i ? 1 : 0, borderColor: "rgba(201,162,78,0.12)" }}>
             {/* Ölen ya da göçen dostun sayfası açılmaz; bağ buradan silinir. */}
-            <KisiSatiri k={k} alt={k.durum ? t("onl.tp.gk.dost." + k.durum) : applyParams(t("onl.tp.gk.dostOldu"), [ayFarki(t, k.ay, ay)])} rtl={rtl} onPress={k.durum ? undefined : () => git(k.id)}
-              sag={k.durum ? <CizgiDugme etiket={t("onl.tp.gk.dostSil")} icon="x" rtl={rtl} kucuk kapali={toplum.bekliyor(`dostluk:${k.id}:bitir`)} onPress={() => { void toplum.dostluk(k.id, "bitir"); }} /> : undefined} />
+            <KisiSatiri k={k} alt={k.durum ? t("onl.tp.gk.dost." + k.durum) : applyParams(t("onl.tp.gk.dostOldu"), [ayFarki(t, k.ay, ay)])} rtl={rtl} onPress={k.durum ? undefined : () => git(k.id)} />
+            {k.durum ? <View style={{ paddingHorizontal: 10, paddingBottom: 8 }}><IkiAdim etiket={t("onl.tp.gk.dostSil")} uyari={applyParams(t("onl.tp.gk.dostSilUyari"), [k.ad])} onayla={t("onl.tp.gk.dostSil")} vazgec={t("onl.zv.vazgec")} icon="x" rtl={rtl} kapali={toplum.bekliyor(`dostluk:${k.id}:bitir`)} onPress={() => { void toplum.dostluk(k.id, "bitir"); }} /></View> : null}
           </View>)}
         </Cerceve> : <BosKart icon="family" metin={t("onl.tp.gk.dostYok")} rtl={rtl} />}
         {g.husumetler.length ? <>

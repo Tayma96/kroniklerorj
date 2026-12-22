@@ -2,13 +2,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { View, Text, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useI18n, applyParams } from "../../lib/i18n";
 import { C, F } from "../../lib/theme";
 import { hap } from "../../lib/haptics";
 import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi, useOnline } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
-import { Bant, Cerceve, CizgiDugme, GeriDugme, Madalyon, geriGit, hiza, yon } from "../../lib/online/ui";
+import { Bant, Cerceve, CizgiDugme, GeriDugme, Madalyon, SonucSeridi, geriGit, hiza, yon } from "../../lib/online/ui";
 import { Baslik2, SayfaBasi, Yukleniyor } from "../../lib/online/yasam-ui";
 import { HayratKarti } from "../../lib/online/hayrat-ui";
 import { DertEkleri, HazineDefteriKarti, KoruKarti, dertSonucMetni } from "../../lib/online/k4-ui";
@@ -29,6 +30,7 @@ const EKSENLER: { id: keyof Mesrep; secenekler: readonly string[] }[] = [
 
 function ToplulukEkran() {
   const router = useRouter();
+  const ins = useSafeAreaInsets();
   const { t, rtl } = useI18n();
   const online = useOnline();
   const istemci = online.toplumIstemci();
@@ -79,13 +81,11 @@ function ToplulukEkran() {
   const hamiBagli = new Set((durum ? [...durum.hami.suren, ...durum.hami.giden, ...durum.hami.gelen] : []).flatMap((b) => [b.hami.id, b.cirak.id]));
   const hamiAdaylari = kisiler.filter((x) => !hamiBagli.has(x.id));
   const ay = online.yerlesim?.saat.oyunAyi ?? null;
-  return <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 28, gap: 12 }}>
+  return <View style={{ flex: 1, backgroundColor: C.bg }}><ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: ins.top + 12, paddingBottom: ins.bottom + 28, gap: 12 }}>
     <View style={{ flexDirection: yon(rtl), alignItems: "center" }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/sokak")} />
     </View>
     <SayfaBasi ust={online.yerlesim?.yerlesim.ad ?? online.profil.yerlesim.replace(/^./, (x) => x.toUpperCase())} baslik={t("onl.topluluk.baslik")} alt={t("onl.topluluk.alt")} rtl={rtl} />
-    {hata ? <Bant metin={hata} rtl={rtl} /> : null}
-    {bilgi ? <Bant tur="bilgi" metin={bilgi} rtl={rtl} /> : null}
     {yukleniyor && !durum ? <Yukleniyor metin={t("onl.topluluk.yukleniyor")} /> : null}
 
     <Baslik2 metin={t("onl.topluluk.gostergeler")} rtl={rtl} />
@@ -207,7 +207,9 @@ function ToplulukEkran() {
     </Cerceve> : null}
     {durum ? <ZaviyeBolumu kisiler={kisiler} daha={daha} z={durum.zaviye} y={online.yerlesim} mesgul={yukleniyor} eylem={zaviyeEylem} /> : null}
     <CizgiDugme etiket={t("onl.topluluk.yenile")} icon="refresh-cw" rtl={rtl} kucuk kapali={yukleniyor} onPress={() => void yukle()} />
-  </ScrollView>;
+  </ScrollView>
+    <SonucSeridi hata={hata} bilgi={bilgi} onBilgiSil={() => setBilgi(null)} rtl={rtl} />
+  </View>;
 }
 
 export default function OnlineTopluluk() {

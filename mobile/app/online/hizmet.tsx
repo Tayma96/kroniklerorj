@@ -3,13 +3,14 @@ import { useCallback, useEffect, useState } from "react";
 import { View, Text, TextInput, ScrollView } from "react-native";
 import type { ReactNode } from "react";
 import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useI18n, applyParams } from "../../lib/i18n";
 import { C, F } from "../../lib/theme";
 import { hap } from "../../lib/haptics";
 import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi, useOnline } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
-import { Bant, Cerceve, CizgiDugme, GeriDugme, Madalyon, geriGit, hiza, yon } from "../../lib/online/ui";
+import { Bant, Cerceve, CizgiDugme, GeriDugme, Madalyon, SonucSeridi, geriGit, hiza, yon } from "../../lib/online/ui";
 import { Baslik2, Rozet, SayfaBasi, Yukleniyor } from "../../lib/online/yasam-ui";
 import { ekHataAnahtari } from "../../lib/online/ek-istemci";
 import { useHizmetIstemci, type HizmetDurumu, type HizmetIstemci, type HizmetIslemYaniti } from "../../lib/online/hizmet-veri";
@@ -38,6 +39,7 @@ function HizmetKarti({ baslik, alt, icon, rtl, children }: { baslik: string; alt
 
 function HizmetEkran() {
   const router = useRouter();
+  const ins = useSafeAreaInsets();
   const { t, rtl, lang } = useI18n();
   const online = useOnline();
   const istemci = useHizmetIstemci();
@@ -73,14 +75,12 @@ function HizmetEkran() {
     <Bant tur="bilgi" metin={t("onl.v.profilYok")} rtl={rtl} eylem={t("onl.p.giriseDon")} onEylem={() => router.replace("/online")} />
   </View>;
 
-  return <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, gap: 12 }}>
+  return <View style={{ flex: 1, backgroundColor: C.bg }}><ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: ins.top + 12, paddingBottom: ins.bottom + 24, gap: 12 }}>
     <View style={{ flexDirection: yon(rtl), alignItems: "center" }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/sokak")} />
     </View>
     <SayfaBasi ust={online.yerlesim?.yerlesim.ad ?? online.profil.yerlesim} baslik={t("onl.hizmet.baslik")} alt={t("onl.hizmet.alt")} rtl={rtl} />
     {!istemci ? <Bant tur="bilgi" metin={t("onl.hizmet.onizlemeYok")} rtl={rtl} /> : null}
-    {hata ? <Bant metin={hata} rtl={rtl} /> : null}
-    {sonuc ? <Bant tur="bilgi" metin={sonuc} rtl={rtl} /> : null}
     {yukleniyor && !durum ? <Yukleniyor metin={t("onl.hizmet.yukleniyor")} /> : null}
 
     <Baslik2 metin={t("onl.hizmet.katalog")} rtl={rtl} sag={durum ? <Text style={{ fontFamily: F.display, color: C.gold }}>{durum.katalog.length}</Text> : undefined} />
@@ -136,12 +136,15 @@ function HizmetEkran() {
       return <HizmetKarti key={x.id} baslik={t("onl.hizmet.ad." + x.hizmet)}
         alt={[applyParams(t("onl.hizmet.npcTalepBilgi"), [t("onl.hizmet.npcTalepKisi"), x.odul, ayTarihi(t, x.sonAy)]), x.oncelik ? t("onl.k4.hz.oncelik") : ""].filter(Boolean).join(" · ")}
         icon="scroll-open" rtl={rtl}>
+        {stokVar ? null : <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.hizmet.npcTalepStokYok")}</Text>}
         <CizgiDugme etiket={t("onl.hizmet.npcTalepTeslim")} icon="hands-helping" rtl={rtl} kucuk kapali={yukleniyor || !stokVar}
           onPress={() => void islem(() => istemci!.talepTeslim(x.id), t("onl.hizmet.npcTalepTamam"))} />
       </HizmetKarti>;
     }) : <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.hizmet.npcTalepBos")}</Text>}
         <CizgiDugme etiket={t("onl.hizmet.yenile")} icon="refresh-cw" rtl={rtl} kucuk kapali={yukleniyor} onPress={() => void yukle()} />
-  </ScrollView>;
+  </ScrollView>
+    <SonucSeridi hata={hata} bilgi={sonuc} onBilgiSil={() => setSonuc(null)} rtl={rtl} />
+  </View>;
 }
 
 export default function OnlineHizmet() {

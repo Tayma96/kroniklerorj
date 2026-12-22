@@ -8,7 +8,7 @@ import { hap } from "../../lib/haptics";
 import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi, useOnline } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
-import { Bant, Cerceve, CizgiDugme, GeriDugme, Madalyon, ONL, geriGit, hiza, yon } from "../../lib/online/ui";
+import { Bant, Cerceve, CizgiDugme, GeriDugme, Madalyon, ONL, SonucSeridi, geriGit, hiza, yon } from "../../lib/online/ui";
 import { ayTarihi } from "../../lib/online/metin";
 import { Baslik2, BosKart, Hap, OnlineSayfa, SayfaBasi, Yukleniyor, YerlesimBekle, sahneGorseli } from "../../lib/online/yasam-ui";
 import { Secenekler } from "../../lib/online/toplum-ui";
@@ -113,15 +113,13 @@ function IsmarlamaEkran() {
   };
 
   if (!y) return <YerlesimBekle rtl={rtl} t={t} onGiris={() => router.replace("/online")} />;
-  return <OnlineSayfa gorsel={sahneGorseli(y.yerlesim.tur, y.saat.mevsim)} oran={0.3} rtl={rtl} t={t}>
+  return <OnlineSayfa gorsel={sahneGorseli(y.yerlesim.tur, y.saat.mevsim)} oran={0.3} rtl={rtl} t={t} alt={<SonucSeridi hata={hata} bilgi={bilgi} onBilgiSil={() => setBilgi(null)} rtl={rtl} />}>
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/isim")} />
       <View style={{ flex: 1 }} />
       <Hap icon="coins" metin={String(y.ben.para)} erisim={applyParams(t("onl.ya.paraErisim"), [y.ben.para])} />
     </View>
     <SayfaBasi ust={y.yerlesim.ad} baslik={t("onl.im.baslik")} alt={t("onl.im.alt")} rtl={rtl} />
-    {hata ? <Bant metin={hata} rtl={rtl} /> : null}
-    {bilgi ? <Bant tur="bilgi" metin={bilgi} rtl={rtl} /> : null}
     <Baslik2 metin={t("onl.im.yeni")} rtl={rtl} />
     <Cerceve ic={{ padding: 12, gap: 9 }}>
       <Text style={{ fontFamily: F.display, color: C.parchment, fontSize: 13 }}>{t("onl.im.ustaSec")}</Text>

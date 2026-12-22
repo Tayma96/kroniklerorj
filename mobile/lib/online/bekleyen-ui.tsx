@@ -38,7 +38,8 @@ export function BekleyenlerKarti({ olaylar, ust = 14 }: { olaylar: Olay[]; ust?:
         for (const h of tp.deger.hami.gelen) l.push({ id: "h" + h.gonderen, icon: "ring", metin: h.rolum === "hami" ? applyParams(t("onl.yb.hamiIste"), [h.cirak.ad]) : applyParams(t("onl.yb.hamiTeklif"), [h.hami.ad]), yol: "/online/topluluk" });
       }
       if (im?.ok) for (const x of im.deger.gelen) if (x.durum === "acik") l.push({ id: "i" + x.id, icon: "scroll-open", metin: applyParams(t("onl.yb.ismarlama"), [x.musteri.ad, `${x.adet} × ${malAdi(t, x.mal)}`]), yol: "/online/ismarlama" });
-      setListe(l);
+      // Okunamayan kaynağın eski satırları durur: geçici ağ hatası bekleyen daveti ekrandan silmez.
+      setListe((eski) => [...eski.filter((x) => (x.id[0] === "i" ? ismarlama && !im?.ok : topluluk && !tp?.ok)), ...l]);
     })();
     return () => { canli = false; };
   }, [topluluk, ismarlama, alindi, t]); // eslint-disable-line react-hooks/exhaustive-deps
