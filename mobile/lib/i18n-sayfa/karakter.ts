@@ -1,7 +1,7 @@
 // "karakter" sayfasının çevirileri: "anahtar": [tr, en, es, pt, ar, ru]. Anahtar öneki: "karakter.".
 export const rows: Record<string, string[]> = {
   "karakter.sekme.oz": ["Özellikler", "Traits", "Rasgos", "Traços", "السمات", "Черты"],
-  "karakter.sekme.kusam": ["Kuşam", "Gear", "Equipo", "Arsenal", "العُدّة", "Снаряжение"],
+  "karakter.sekme.kusam": ["Kuşam", "Gear", "Equipo", "Arsenal", "العُدّة", "Арсенал"],
   "karakter.sekme.ocak": ["Ocak", "Hearth", "Hogar", "Lar", "الدار", "Очаг"],
   "karakter.sekme.seruven": ["Serüven", "Journey", "Andanzas", "Jornada", "المسيرة", "Путь"],
   "karakter.buAy": ["Bu Ay", "This Month", "Este mes", "Este mês", "هذا الشهر", "В этом месяце"],

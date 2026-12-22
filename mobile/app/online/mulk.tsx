@@ -53,7 +53,7 @@ function YuvaKarti({ x, m, benId, t, rtl, bekliyor, hata, onEdin, onAc }: { x: Y
       <Madalyon icon={x.npc ? "banner" : x.arsa ? "house" : MULK_IKON[x.tur]} size={44} aktif={benim} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 15, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{baslik}</Text>
-        <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 13.5, lineHeight: 18, color: C.parchmentDim, textAlign: hiza(rtl) }}>{altSatir}</Text>
+        <Text numberOfLines={4} style={{ fontFamily: F.serif, fontSize: 13.5, lineHeight: 18, color: C.parchmentDim, textAlign: hiza(rtl) }}>{altSatir}</Text>
       </View>
     </View>
     <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 6 }}>

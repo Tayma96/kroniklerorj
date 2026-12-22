@@ -55,7 +55,7 @@ function Taraf({ p, ad, renk, vurgu, kazanan, rtl, t }: { p: Plaka | undefined; 
         <GameIcon name="trophy" size={11} color={C.goldBright} />
       </View> : null}
     </View>
-    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ maxWidth: "94%", fontFamily: F.display, fontSize: 12, color: renk, textAlign: "center" }}>{ad}</Text>
+    <Text numberOfLines={2} style={{ maxWidth: "94%", fontFamily: F.display, fontSize: 12, color: renk, textAlign: "center" }}>{ad}</Text>
     {vurgu ? <Text style={{ fontFamily: F.serif, fontSize: 12, color: C.parchmentDim }}>{t("onl.han.atisma.siraBunda")}</Text> : null}
   </View>;
 }

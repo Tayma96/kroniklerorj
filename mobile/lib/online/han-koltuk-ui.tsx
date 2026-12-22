@@ -98,7 +98,7 @@ function Koltuk({ p, no, genislik, ben, benOturuyor, isaret, t, onPress }: {
     <View pointerEvents="none" style={{ position: "absolute", top: 4, width: boyut + 12, height: boyut + 12, borderRadius: (boyut + 12) / 2, backgroundColor: p?.masaSusu ? "rgba(122,40,48,0.55)" : "rgba(58,38,18,0.55)", borderWidth: 1, borderColor: p?.masaSusu ? "rgba(243,210,122,0.6)" : "rgba(168,130,63,0.35)" }} />
     {p && isaret ? <>
       <View style={ben ? GLOW : null}><KoltukPortresi p={p} boyut={boyut} ben={ben} i={isaret} /></View>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[adStil, { color: isaret.sessiz ? C.parchmentMuted : ben ? C.goldBright : C.parchment }]}>{ben ? t("onl.han.sen") : p.ad}</Text>
+      <Text numberOfLines={2} style={[adStil, { color: isaret.sessiz ? C.parchmentMuted : ben ? C.goldBright : C.parchment }]}>{ben ? t("onl.han.sen") : p.ad}</Text>
       <IsaretSirasi i={isaret} />
     </> : <>
       <View style={{ width: boyut, height: boyut, borderRadius: boyut / 2, borderWidth: 1.5, borderStyle: "dashed", borderColor: bosKapali ? "rgba(168,130,63,0.45)" : C.gold, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(14,10,6,0.6)" }}>

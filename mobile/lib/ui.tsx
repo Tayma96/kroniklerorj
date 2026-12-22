@@ -406,15 +406,16 @@ export function ProgressBar({ value, max, color, h = 5 }: { value: number; max: 
 
 // ── Vercel Kit bileşenleri (PageHeader / Panel / Pill) ──
 export function PageHeader({ kicker, icon, title, sub }: { kicker?: string; icon?: string; title: string; sub?: string }) {
+  const { rtl } = useI18n(), ta = rtl ? "right" as const : "left" as const;
   const path = usePathname(), design = screenDesign(path);
   return (
     <Animated.View entering={FadeInDown.duration(320).easing(EASE.decel)} style={{ marginBottom: 14, paddingTop: design.family === "system" ? 8 : 64, paddingHorizontal: 2 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 8 }}>
         <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(18,12,6,0.75)", borderWidth: 1.5, borderColor: C.gold }}><GameIcon name={design.icon} size={18} color={C.goldBright} /></View>
         {!!kicker && kicker !== title && <Text style={{ flexShrink: 1, fontFamily: F.serif, fontSize: 15, color: "#F1E2C2", textShadowColor: "#000", textShadowRadius: 6 }}>{kicker}</Text>}
       </View>
-      <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 30, lineHeight: 38, color: "#F7EBD2", marginTop: 6, textShadowColor: "rgba(0,0,0,0.95)", textShadowRadius: 10, textShadowOffset: { width: 0, height: 2 } }}>{title}</Text>
-      {!!sub && <Text style={{ fontFamily: F.serif, fontSize: 16, lineHeight: 23, color: "#EBDDBF", marginTop: 2, textShadowColor: "#000", textShadowRadius: 6 }}>{sub}</Text>}
+      <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 30, lineHeight: 38, color: "#F7EBD2", textAlign: ta, marginTop: 6, textShadowColor: "rgba(0,0,0,0.95)", textShadowRadius: 10, textShadowOffset: { width: 0, height: 2 } }}>{title}</Text>
+      {!!sub && <Text style={{ fontFamily: F.serif, fontSize: 16, lineHeight: 23, color: "#EBDDBF", textAlign: ta, marginTop: 2, textShadowColor: "#000", textShadowRadius: 6 }}>{sub}</Text>}
     </Animated.View>
   );
 }

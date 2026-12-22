@@ -39,8 +39,8 @@ function Bilgi({ icon, etiket, deger, rtl }: { icon: string; etiket: string; deg
   return <View accessible accessibilityLabel={`${etiket}: ${deger}`} style={{ flex: 1, minWidth: 118, flexDirection: yon(rtl), alignItems: "center", gap: 9, padding: 10, borderRadius: 8, borderWidth: 1, borderColor: "rgba(201,162,78,0.25)", backgroundColor: ONL.camKoyu }}>
     <GameIcon name={icon} size={18} color={C.gold} />
     <View style={{ flex: 1 }}>
-      <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 0.8, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{etiket}</Text>
-      <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 16, color: C.parchment, textAlign: hiza(rtl) }}>{deger}</Text>
+      <Text numberOfLines={3} style={{ fontFamily: F.serif, fontSize: 12.5, lineHeight: 15, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{etiket}</Text>
+      <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, textAlign: hiza(rtl) }}>{deger}</Text>
     </View>
   </View>;
 }

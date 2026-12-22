@@ -33,7 +33,7 @@ function TapuKarti({ id, state, apply, delay }: { id: string; state: GameState; 
     <View style={{ height: 88 }}>
       <Image accessible={false} source={mulkImage(id)} resizeMode="cover" style={{ width: "100%", height: "100%", opacity: can ? 1 : 0.75 }} />
       <LinearGradient pointerEvents="none" colors={["rgba(8,5,2,0)", "rgba(8,5,2,0.9)"]} locations={[0.3, 1]} style={StyleSheet.absoluteFill} />
-      <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ position: "absolute", left: 8, right: 8, bottom: 5, fontFamily: F.display, fontSize: 16, lineHeight: 21, color: C.parchment, textAlign: rtl ? "right" : "left", textShadowColor: "rgba(0,0,0,0.9)", textShadowRadius: 6 }}>{name}</Text>
+      <Text accessibilityRole="header" numberOfLines={2} style={{ position: "absolute", left: 8, right: 8, bottom: 5, fontFamily: F.display, fontSize: 16, lineHeight: 21, color: C.parchment, textAlign: rtl ? "right" : "left", textShadowColor: "rgba(0,0,0,0.9)", textShadowRadius: 6 }}>{name}</Text>
       {owned > 0 && <View style={{ position: "absolute", top: 6, right: rtl ? undefined : 6, left: rtl ? 6 : undefined, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10, backgroundColor: C.gold }}>
         <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 15, color: C.inkOnGold }}>{applyParams(t("mulkler.ownedN"), [owned], lang)}</Text>
       </View>}

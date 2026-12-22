@@ -139,9 +139,9 @@ function KarakterEkran() {
         const arttir = ben.ozellikPuani > 0 && puanAcik && v < OZELLIK_EN_COK;
         return <View key={oz} style={{ width: "49%" }}>
           <Cerceve aktif={arttir} ic={{ padding: 10, gap: 8 }}>
-            <View accessible accessibilityLabel={`${t("onl.ozellik." + oz)}: ${v}/${OZELLIK_EN_COK}`} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
-              <Madalyon icon={OZELLIK_IKON[oz]} size={34} />
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flex: 1, fontFamily: F.display, fontSize: dar ? 12 : 12.5, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.ozellik." + oz)}</Text>
+            <View accessible accessibilityLabel={`${t("onl.ozellik." + oz)}: ${v}/${OZELLIK_EN_COK}`} style={{ flexDirection: yon(rtl), alignItems: "center", gap: dar ? 5 : 8 }}>
+              <Madalyon icon={OZELLIK_IKON[oz]} size={dar ? 28 : 34} />
+              <Text numberOfLines={1} style={{ flex: 1, fontFamily: dar ? F.serif : F.display, fontSize: 12.5, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.ozellik." + oz)}</Text>
               <Text style={{ fontFamily: F.display, fontSize: 21, color: C.goldBright }}>{v}</Text>
             </View>
             <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 6 }}>
@@ -190,12 +190,12 @@ function KarakterEkran() {
         return <View key={n} accessible accessibilityLabel={`${t("onl.nam." + n)}: ${v}/100`} style={{ width: "49%", flexDirection: yon(rtl), alignItems: "center", gap: 8, padding: 10, borderRadius: 10, borderWidth: 1, borderColor: "rgba(201,162,78,0.25)", backgroundColor: ONL.cam }}>
           <GameIcon name={NAM_IKON[n]} size={17} color={C.gold} />
           <View style={{ flex: 1, gap: 4 }}>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: F.display, fontSize: 12, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.nam." + n)}</Text>
-            <View style={{ height: 5, borderRadius: 3, backgroundColor: "rgba(201,162,78,0.14)", overflow: "hidden", flexDirection: yon(rtl) }}>
+            <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 13.5, lineHeight: 17, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.nam." + n)}</Text>
+            <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 7 }}><View style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: "rgba(201,162,78,0.14)", overflow: "hidden", flexDirection: yon(rtl) }}>
               <View style={{ width: `${Math.max(v, v > 0 ? 3 : 0)}%`, backgroundColor: C.sage }} />
             </View>
+            <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchmentDim }}>{v}</Text></View>
           </View>
-          <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchmentDim }}>{v}</Text>
         </View>;
       })}
     </View>

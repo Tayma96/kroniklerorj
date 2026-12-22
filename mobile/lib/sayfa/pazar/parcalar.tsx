@@ -46,13 +46,14 @@ export function EylemDugmesi({ label, sub, icon, tone = C.gold, disabled = false
 export function TicaretDugmesi({ verb, price, tone, disabled, haggleDisabled, onPress, onHaggle, a11y, haggleA11y, rtl }: {
   verb: string; price?: number; tone: string; disabled: boolean; haggleDisabled: boolean; onPress: () => void; onHaggle: () => void; a11y: string; haggleA11y: string; rtl: boolean;
 }) {
+  const uzun = verb.length > 5; // "Продать": fiil ve fiyat iki satıra iner
   const start = rtl ? { borderTopLeftRadius: 0, borderBottomLeftRadius: 0 } : { borderTopRightRadius: 0, borderBottomRightRadius: 0 };
   const end = rtl ? { borderTopRightRadius: 0, borderBottomRightRadius: 0 } : { borderTopLeftRadius: 0, borderBottomLeftRadius: 0 };
   return <View style={{ flex: 1, minWidth: 0, flexDirection: rtl ? "row-reverse" : "row" }}>
     <Pressable accessibilityLabel={a11y} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [dugmeStil(pressed, tone, disabled, true), start, { flex: 1, minWidth: 0 }]}>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 14, letterSpacing: price != null ? 0 : 0.6, color: disabled ? C.parchmentMuted : tone === C.gold ? C.goldBright : tone }}>
-        {verb}{price != null ? <Text style={{ fontSize: 13, color: disabled ? C.parchmentMuted : C.parchment }}>{" " + price + "⚜"}</Text> : null}
+      <Text numberOfLines={uzun ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.86} style={{ flexShrink: 1, textAlign: "center", fontFamily: uzun ? F.serif : F.display, fontSize: 14, letterSpacing: price != null || uzun ? 0 : 0.6, color: disabled ? C.parchmentMuted : tone === C.gold ? C.goldBright : tone }}>
+        {verb}{price != null ? <Text style={{ fontSize: 13, color: disabled ? C.parchmentMuted : C.parchment }}>{(uzun ? "\n" : " ") + price + "⚜"}</Text> : null}
       </Text>
     </Pressable>
     <Pressable accessibilityLabel={haggleA11y} accessibilityState={{ disabled: haggleDisabled }} disabled={haggleDisabled} onPress={onHaggle}

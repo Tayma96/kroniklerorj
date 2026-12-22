@@ -259,7 +259,7 @@ function YasamEkran() {
                 <KisiYuzu id={g.id} ad={g.ad} boyut={46} isaret={g.isaret} oyuncu={g.oyuncu} {...yuzBilgisi(o.kisiler, g.id)} />
                 <View style={{ flex: 1, gap: 5 }}>
                   <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
-                    <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 15, color: C.parchment }}>{g.ad}</Text>
+                    <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 15, color: C.parchment, textAlign: hiza(rtl) }}>{g.ad}</Text>
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: gorusRengi(g.gorus) }}>{isaretli(g.gorus)}</Text>
                   </View>
                   <GorusOlcegi deger={g.gorus} rtl={rtl} />

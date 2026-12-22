@@ -202,7 +202,7 @@ function IsletmeEkran() {
       <Madalyon icon={MULK_IKON[is.tur]} size={50} aktif={is.durum === "acik"} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 17, lineHeight: 22, color: C.parchment, textAlign: hiza(rtl) }}>{is.ad || t("onl.mk.tur." + is.tur)}</Text>
-        <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 13.5, color: C.parchmentDim, textAlign: hiza(rtl) }}>{`${t("onl.mk.tur." + is.tur)} · ${applyParams(t("onl.isl.sahibi"), [is.sahip.ad])}`}</Text>
+        <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 13.5, color: C.parchmentDim, textAlign: hiza(rtl) }}>{`${t("onl.mk.tur." + is.tur)} · ${applyParams(t("onl.isl.sahibi"), [is.sahip.ad])}`}</Text>
       </View>
     </View>
     <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 6 }}>
@@ -416,7 +416,7 @@ function IsletmeEkran() {
           <View accessibilityRole="tablist" style={{ flexDirection: yon(rtl), gap: 6, marginTop: tezgahli ? 0 : 14, marginBottom: 12 }}>
             {bolumler.map((b) => <Pressable key={b} accessibilityRole="tab" accessibilityState={{ selected: bolum === b }} accessibilityLabel={t("onl.isl.b." + b)} onPress={() => { hap("selection"); setBolum(b); setHata(null); setBilgi(null); }}
               style={{ flex: 1, minHeight: 44, borderRadius: 8, borderWidth: bolum === b ? 1.5 : 1, borderColor: bolum === b ? C.goldBright : "rgba(201,162,78,0.35)", backgroundColor: bolum === b ? "rgba(201,162,78,0.2)" : "rgba(14,10,6,0.7)", alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: F.display, fontSize: 12.5, color: bolum === b ? C.parchment : C.parchmentDim }}>{t("onl.isl.b." + b)}</Text>
+              <Text numberOfLines={1} style={{ fontFamily: t("onl.isl.b." + b).length > 6 ? F.serif : F.display, fontSize: 12.5, color: bolum === b ? C.parchment : C.parchmentDim }}>{t("onl.isl.b." + b)}</Text>
             </Pressable>)}
           </View>
           {bolum === "kasa" ? kasa : bolum === "ayar" ? ayar : bolum === "personel" ? personel : devir}
