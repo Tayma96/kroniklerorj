@@ -180,6 +180,8 @@ export interface Karakter {
   hv?: [ay: number, akce: number];
   ha?: [ay: number, akce: number];
   hg?: Record<string, number[]>;
+  /** Aynı kişiyle bu ay adil fiyattan sapma ve ondan alınan mallar (aktarim-sayac.ts; eski kayıtta yok). */
+  sp?: import("./aktarim-sayac.ts").AktarimSayaci;
   /** Oyuncu hanlarına bu ayki ikram/ziyafet ödemesi (armağan tavanı denetimi): [ay, işletme → akçe]. */
   hho?: [ay: number, isletme: Record<string, number>];
   /** Han sahibinin bu ayki armağan sayılmayan (serbest) han geliri toplamı [ay, akçe] (B4; tapu.ts hanHediyesi). */

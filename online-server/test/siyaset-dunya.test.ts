@@ -129,6 +129,8 @@ test("görücü: aynı hesap ya da ortak cihaz/IP izi arasında evlilik teklifi 
   const k = testKasabasi("develi", 200);
   const a = oyuncuEkle(k, 1, k.ay - 20 * 12);
   const b = oyuncuEkle(k, 2, k.ay - 20 * 12);
+  Object.assign(a, { e: 901, an: 0, ba: 0, pa: 50 });
+  Object.assign(b, { e: 902, an: 0, ba: 0 });
   a.kk = ["iz-ortak"];
   b.kk = ["iz-ortak"];
   assert.deepEqual(teklifOlustur(k, a, b, { tur: "gorucu" }, k.ay), { ok: false, hata: "ayni_kume" });

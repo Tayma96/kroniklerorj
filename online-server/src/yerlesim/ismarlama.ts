@@ -21,7 +21,7 @@ import { karakterYasi } from "./karakter.ts";
 import { hizmetEkle } from "./meslek.ts";
 import { malMeslegindeMi } from "./npc-taban.ts";
 import { oyuncuRef } from "./ortak.ts";
-import { ekonomiAl, esyaKimligi, pompaDenetle, pompaYaz, secimNedeni, type PompaDokumu } from "./pazar-tahta.ts";
+import { adilBirim, ekonomiAl, esyaKimligi, pompaDenetle, pompaYaz, secimNedeni, type PompaDokumu } from "./pazar-tahta.ts";
 import { TEKLIF_YASI } from "./teklif.ts";
 import { ayniKume } from "./teveccuh.ts";
 import type { Karakter, Kasaba, OlayTaslagi } from "./tipler.ts";
@@ -90,6 +90,13 @@ function olay(k: string, n: number, p: OlayTaslagi["p"], w: string, h: string, g
   return { t: "ismarlama", w, h, g, n, k, p };
 }
 
+/** Aynı iki kişi arasında süren ısmarlamaların en az kaliteye göre adil değerden toplam sapması. */
+function bekleyenSapma(liste: readonly Ismarlama[], usta: string, musteri: string): number {
+  return liste
+    .filter((x) => SUREN.includes(x.d) && ((x.u === usta && x.m === musteri) || (x.u === musteri && x.m === usta)))
+    .reduce((t, x) => t + Math.abs(x.uc - Math.round(adilBirim(x.ml, x.q) * x.n)), 0);
+}
+
 /** POST /v1/ismarlama {hedef (usta), mal, adet, kalite?, sure, ucret}: ücret emanete kilitlenir. */
 export function ismarla(k: Kasaba, musteri: Karakter, usta: Karakter, g: Record<string, unknown>, ay: number): Sonuc<{ ismarlama: Ismarlama; olaylar: OlayTaslagi[]; pompa: PompaDokumu }> {
   if (musteri.o === usta.o) return hata("kendine");
@@ -102,12 +109,13 @@ export function ismarla(k: Kasaba, musteri: Karakter, usta: Karakter, g: Record<
     return hata("ismarlama_gecersiz");
   const q = g.kalite === undefined ? 0 : g.kalite;
   if (!kaliteMi(q)) return hata("ismarlama_gecersiz");
-  if (!malMeslegindeMi(usta, mal)) return hata("meslek_yok");
+  if (!malMeslegindeMi(usta, mal)) return hata("usta_yapamaz");
   const ek = ekonomiAl(k);
   if (ek.is.filter((x) => x.m === musteri.o && SUREN.includes(x.d)).length >= ISMARLAMA_MUSTERI_EN_COK) return hata("ismarlama_siniri");
   if (ek.is.filter((x) => x.u === usta.o && x.d === "acik").length >= ISMARLAMA_USTA_EN_COK) return hata("ismarlama_siniri");
   // Pompa ön denetimi (gerçek sayım teslimde): ücret adil bandın çok üstündeyse hemen söylenir.
-  const pompa = pompaDenetle(usta, musteri, mal, q, g.adet, g.ucret, ay);
+  // Y1: aynı iki kişinin henüz teslim edilmemiş ısmarlamalarındaki sapma da sayılır (teslimde usta mağdur olmasın).
+  const pompa = pompaDenetle(usta, musteri, mal, q, g.adet, g.ucret, ay, undefined, bekleyenSapma(ek.is, usta.o, musteri.o));
   if (!pompa.ok) return pompa;
   if (musteri.pa < g.ucret) return hata("para_yok");
   musteri.pa -= g.ucret;
@@ -189,7 +197,7 @@ export function ismarlamaCevap(
       if (q === null) return hata(kaliteHam !== undefined && kaliteMi(kaliteHam) && esya === undefined ? (secimNedeni(ben, ism.ml, kaliteHam, ism.n) ?? "mal_yok") : "mal_yok");
       const pompa = pompaDenetle(ben, diger, ism.ml, q, ism.n, ism.e, ay);
       if (!pompa.ok) return pompa;
-      pompaYaz(ben, diger, pompa.deger, ay);
+      pompaYaz(ben, diger, pompa.deger, ay, ism.ml);
       kaliteliEkle(diger, ism.ml, elDegistir(kaliteliCikar(ben, ism.ml, ism.n, q, esya)!, ay, "ismarlama", diger.ad));
       const ucret = ism.e;
       ben.pa += ucret;

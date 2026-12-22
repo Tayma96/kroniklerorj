@@ -146,3 +146,7 @@ export function girisUygula(
 export function defterBuda(defter: GirisDefteri, an: number): void {
   for (const [i, [, t]] of Object.entries(defter.g)) if (an - t > GIRIS_SAKLAMA_MS) delete defter.g[i];
 }
+
+/** Yerleşimin olay akışına yazılabilecek personel bildirimleri (tapu.ts girisIsle yalnız bunları kabul eder). */
+export const PERSONEL_OLAYLARI = ["olay.is.teklif", "olay.is.kabul", "olay.is.red", "olay.is.gecikti", "olay.is.gecikti.isveren", "olay.is.fesih", "olay.is.fesih.isveren", "olay.is.cikarildi", "olay.is.istifa"] as const;
+export type PersonelOlayKodu = (typeof PERSONEL_OLAYLARI)[number];

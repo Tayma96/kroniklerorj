@@ -33,6 +33,7 @@ import { depoKancasi, dukkanHKancasi, meslekOyuncuSayaci, npcDokumu, saticilar }
 import { bilgiKancasi, kancaDokumu, kancaHesapla, kancaKisileri } from "./kanca.ts";
 import type { MalzemeIndirimi } from "./atolye.ts";
 import type { MeslekId } from "../icerik/meslekler.ts";
+import { aktarimGorunumu } from "../yerlesim/aktarim-sayac.ts";
 import { pompaDenetle, pompaYaz } from "../yerlesim/pazar-tahta.ts";
 import { trGunu } from "../yonetim/sikayet.ts";
 import { CIKIS_EN_COK, cikisAc } from "./transfer.ts";
@@ -308,6 +309,8 @@ export function tezgahGorunumu(k: Kasaba, kar: Karakter, isletme: string): Sonuc
           ...(ozanOvebilir(kar) ? { namYayma: { ...ovguDegeri(kar), kalan: Math.max(0, NAM_YAYMA_AYLIK - ozanAylik(md, kar.o, k.ay)), takat: NAM_YAYMA_TAKAT } } : {}),
         }
       : {}),
+    // Y1: bu ay bu dükkân sahibiyle kalan serbest sapma ve ona bu ay sattığım (geri alırsam adil fiyat geçerli) mallar.
+    ...(tur === "dukkan" && tapu.s !== kar.o ? { kisi: { ...aktarimGorunumu(kar, tapu.h, k.ay), geriMallar: [...new Set(t.r.map((s) => s.m))].filter((m) => aktarimGorunumu(kar, tapu.h, k.ay, m).geriSatis) } } : {}),
     izin: {
       depoKoy: iz.depoKoy,
       depoAl: iz.depoAl,
@@ -699,7 +702,7 @@ export function satinAl(k: Kasaba, kar: Karakter, isletme: string, govde: unknow
   const q = s.q;
   const p = raftanSat(t, s, adet as number, esya)!;
   kaliteliEkle(kar, mal, elDegistir(p, k.ay, "satis", kar.ad));
-  if (pompa?.ok && satici) pompaYaz(satici, kar, pompa.deger, k.ay);
+  if (pompa?.ok && satici) pompaYaz(satici, kar, pompa.deger, k.ay, s.m);
   // Satış kepengi açar; devralma sayacını yalnız kendi kümesi dışındaki alıcıya satış sıfırlar.
   t.os = k.ay;
   if (!c.deger.kume) {

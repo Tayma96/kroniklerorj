@@ -632,6 +632,7 @@ export class HesapDO {
       // Hanedan (Faz 7): ileti aynen yerleşime gider.
       case "vasiyet":
       case "evlilik":
+      case "ayril":
       case "kronikYaz":
       case "hanedan":
       case "devirOnizle":

@@ -49,6 +49,7 @@ import {
   cikisAc,
   defterBuda,
   girisUygula,
+  PERSONEL_OLAYLARI,
   transferDurumu,
   type CevapDurumu,
   type CikisKaydi,
@@ -599,6 +600,14 @@ export function girisIsle(k: Kasaba, x: CikisKaydi, an: number): { durum: CevapD
         if (tz && tz.gk === undefined) tz.gk = tapu.y?.seviye ?? 0;
         tapu.y = y;
       }
+      return { durum: "kabul" };
+    }
+    if (x.t === "personelOlay") {
+      // Personel bildirimi (Y4): yalnız bilinen anahtarlar, yalnız ilgilisine; akçe taşımaz.
+      const { k: anahtar, kime, p } = x.y as { k?: string; kime?: string; p?: OlayTaslagi["p"] };
+      const kod = PERSONEL_OLAYLARI.find((a) => a === anahtar);
+      if (!kod || typeof kime !== "string" || !k.sakin.some((s) => s.o === kime)) return { durum: "kabul" };
+      (md.ob ??= []).push({ t: "personel", w: "", h: kime, g: kime, n: kod.startsWith("olay.is.fesih") || kod.startsWith("olay.is.gecikti") ? 4 : 3, k: kod, p: { isletme, ...isletmeEtiketi(isletme), ...p } });
       return { durum: "kabul" };
     }
     if (x.t === "iflas") {

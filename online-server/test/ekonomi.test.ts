@@ -252,7 +252,7 @@ test("ısmarlama: aynı hane ve kendine kapalı; ücret emanette; teslimde ödem
   const yan = yetiskin(k, 3, "demirci");
   yan.e = m.e;
   assert.deepEqual(ismarla(k, m, yan, { mal: "nal", adet: 2, sure: 2, ucret: 16 }, k.ay), { ok: false, hata: "ayni_kume" });
-  assert.deepEqual(ismarla(k, m, u, { mal: "tahil", adet: 2, sure: 2, ucret: 6 }, k.ay), { ok: false, hata: "meslek_yok" });
+  assert.deepEqual(ismarla(k, m, u, { mal: "tahil", adet: 2, sure: 2, ucret: 6 }, k.ay), { ok: false, hata: "usta_yapamaz" });
   const g = { mal: "nal", adet: 2, sure: 2, ucret: 20, kalite: 1 };
   const r = ismarla(k, m, u, g, k.ay);
   assert.ok(r.ok, JSON.stringify(r));

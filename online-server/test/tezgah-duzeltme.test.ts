@@ -74,7 +74,6 @@ test("1 KRİTİK: devir fiyatı iade edilmez; devral yalnız beyliğe ödenen be
   void t0;
 });
 
-import { HEDIYE_ALMA_AYLIK } from "../src/yerlesim/teklif.ts";
 import { satinAl } from "../src/mulk/tezgah-uclar.ts";
 import { tezgahDonumu } from "../src/mulk/tezgah-donum.ts";
 import { talepCoz } from "../src/mulk/hane-butcesi.ts";
@@ -101,12 +100,11 @@ test("2: raf satışında armağan tavanı: üst banttan şaheser satışı ayl�
   assert.ok(rafIslem(k, a, id, { islem: "koy", mal: "kilic", kalite: 3, adet: 10, fiyat: 285 }).ok);
   b.pa = 5000;
   assert.deepEqual(satinAl(k, b, id, { satir: 1, adet: 1 }, AN, "s-0000001", 0), { ok: false, hata: "pompa_siniri" });
-  // 163 → birim başı hediye 20: üç alış (60) geçer, dördüncü aylık tavanı aşar.
+  // 163 → üst banttan 20, adilden 68 sapma: ilk alış geçer (hediye 20); ikincide aynı kişiyle serbest pay (60) bitmiştir,
+  // sapmanın tamamı armağandır ve aylık tavanı aşar (Y1).
   assert.ok(rafIslem(k, a, id, { islem: "fiyat", satir: 1, fiyat: 163 }).ok);
   assert.ok(satinAl(k, b, id, { satir: 1, adet: 1 }, AN, "s-0000002", 0).ok);
-  assert.ok(satinAl(k, b, id, { satir: 1, adet: 1 }, AN, "s-0000003", 0).ok);
-  assert.ok(satinAl(k, b, id, { satir: 1, adet: 1 }, AN, "s-0000004", 0).ok);
-  assert.equal(a.ha?.[1], HEDIYE_ALMA_AYLIK, "alıcıdan satıcıya hediye sayacı tavanda");
+  assert.equal(a.ha?.[1], 20, "alıcıdan satıcıya hediye sayacı");
   assert.deepEqual(satinAl(k, b, id, { satir: 1, adet: 1 }, AN, "s-0000005", 0), { ok: false, hata: "pompa_siniri" });
   // Aynı küme: adil üstü hiç geçmez.
   const c = yetiskin(k, 3);

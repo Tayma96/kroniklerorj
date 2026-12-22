@@ -126,7 +126,7 @@ test("B1: tazminat yalnız kıdemli sözleşmeye, armağan tavanıyla; aynı çi
     aktarilan += (c.deger as { tazminat: number }).tazminat;
   }
   assert.equal(aktarilan, 0, "kıdemsiz sözleşmede tazminat yok");
-  assert.equal(is.cik.k.length, 0);
+  assert.equal(is.cik.k.filter((x) => x.a > 0).length, 0);
 
   // Kıdemli (bir tam ay çalışılmış): tazminat armağan tavanına sayılır; tavan yoksa çıkarma reddedilir.
   const k1 = ise(AY, "x");

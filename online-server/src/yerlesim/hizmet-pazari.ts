@@ -5,7 +5,7 @@ import { aileEtkisi, enIyiBirim, esyaAilesi, girdiToklugu } from "./esya.ts";
 import { aracAsindir, type Asinma } from "./tarif.ts";
 import { esyaKilidi } from "./kalite.ts";
 import { envanterEkle } from "./npc-taban.ts";
-import { CAN_YARALI_ESIGI, halAl, halDegistir, type Hal } from "./hal.ts";
+import { CAN_YARALI_ESIGI, HAL_TAVAN, halAl, halDegistir, type Hal } from "./hal.ts";
 import { hizmetEkle } from "./meslek.ts";
 import { ayniKume } from "./teveccuh.ts";
 import { cesitYaz } from "./cesit.ts";
@@ -366,27 +366,13 @@ export function hizmetIlanGeri(
   return basarili({ ilan, iade: stok && stok.sa >= ay ? iade : 0 });
 }
 
-/** Satın alma: alıcı ödemesi, satıcı geliri, hizmet etkisi ve satıcı tecrübesi tek ekonomi yazımında gerçekleşir. */
-export function hizmetIlanIsle(
-  ek: EkonomiKaydi,
-  alici: Karakter,
-  satici: Karakter | undefined,
-  id: unknown,
-  adetHam: unknown,
-  ay: number,
-): Sonuc<{ ilan: HizmetIlan; adet: number; tutar: number; etki: Partial<Hal>; hizmetPuani: number; odul: number; onarim: Record<string, number> | null; isleme: Record<string, number> | null }> {
-  const ilan = hizmetIlanBul(ek, id);
-  if (!ilan) return hata("ilan_yok");
-  if (ilan.d !== "acik" || ilan.sa < ay || ilan.n < 1) return hata("ilan_kapandi");
-  if (!satici || satici.o !== ilan.o) return hata("ilan_kapandi");
-  if (satici.o === alici.o) return hata("ilan_gecersiz");
-  if (!Number.isInteger(adetHam) || (adetHam as number) < 1 || (adetHam as number) > HIZMET_ALIM_ADET_EN_COK || (adetHam as number) > ilan.n)
-    return hata("ilan_gecersiz");
-  const tarif = hizmetTarifiBul(ilan.h);
-  if (!tarif) return hata("tarif_gecersiz");
-  if (tarif.hedef !== "kisi") return hata("hedef_uygun_degil");
-
-  const adet = adetHam as number;
+/** Hizmetin bu alıcıya yapacağı iş (hiçbir şey değişmez): hal farkı, onarım havuzu, işleme; işe yaramıyorsa neden. */
+function hizmetEtkisiHesapla(ilan: HizmetIlan, tarif: HizmetTarifi, alici: Karakter, satici: Karakter | undefined, adet: number, ay: number): Sonuc<{
+  fark: Partial<Hal>;
+  onarim: { aile: string; deger: number }[];
+  isleme: { girdi: MalId; girdiAdet: number; cikti: MalId; adet: number }[];
+  asinmis: [string, number | undefined][];
+}> {
   const fark: Partial<Hal> = {};
   const q = ilan.q ?? 0;
   const a = ilan.a ?? 0;
@@ -419,26 +405,67 @@ export function hizmetIlanIsle(
     if (kilit) return hata(kilit);
   }
   // Kırgın gönle taban (dertleşme, hizmetçinin `kirginTaban` hakkı): gönül tabanın altındaysa en az tabana çıkar.
-  if (tarif.id === "dertlesme" && hakAcik(satici, "kirginTaban")) {
+  if (tarif.id === "dertlesme" && satici && hakAcik(satici, "kirginTaban")) {
     const simdi = halAl(alici, ay).gonul;
     if (simdi + (fark.gonul ?? 0) < KIRGIN_GONUL_TABANI) fark.gonul = KIRGIN_GONUL_TABANI - simdi;
   }
   // Yaralı durumu biter (kırık sarma, hizmetçinin `yaraliDurumu` hakkı): can yaralı eşiğinin altındaysa en az eşiğe çıkar.
-  if (tarif.id === "kirikSar" && hakAcik(satici, "yaraliDurumu")) {
+  if (tarif.id === "kirikSar" && satici && hakAcik(satici, "yaraliDurumu")) {
     const simdi = halAl(alici, ay).can;
     if (simdi + (fark.can ?? 0) < YARALI_CAN_TABANI) fark.can = YARALI_CAN_TABANI - simdi;
   }
+  // Küçük 3 (bağımsız test 2): yalnız hal veren hizmet alıcıda hiçbir şey değiştirmeyecekse akçe alınmadan söylenir.
+  if (!onarim.length && !isleme.length) {
+    const h = halAl(alici, ay);
+    const artar = (["can", "kondisyon", "gonul"] as const).some((g) => (fark[g] ?? 0) > 0 && h[g] < HAL_TAVAN);
+    if (!artar) return hata("etki_yok");
+  }
+  return basarili({ fark, onarim, isleme, asinmis });
+}
+
+/** Önizleme: bu hizmet bakan oyuncuya şimdi işe yarar mı (yaramıyorsa hata kodu; ekran almadan söyler). */
+export function hizmetIlanEngeli(ilan: HizmetIlan, alici: Karakter, ay: number): string | null {
+  const tarif = hizmetTarifiBul(ilan.h);
+  if (!tarif || tarif.hedef !== "kisi") return "hedef_uygun_degil";
+  const r = hizmetEtkisiHesapla(ilan, tarif, alici, undefined, 1, ay);
+  return r.ok ? null : r.hata;
+}
+
+/** Satın alma: alıcı ödemesi, satıcı geliri, hizmet etkisi ve satıcı tecrübesi tek ekonomi yazımında gerçekleşir. */
+export function hizmetIlanIsle(
+  ek: EkonomiKaydi,
+  alici: Karakter,
+  satici: Karakter | undefined,
+  id: unknown,
+  adetHam: unknown,
+  ay: number,
+): Sonuc<{ ilan: HizmetIlan; adet: number; tutar: number; etki: Partial<Hal>; hizmetPuani: number; odul: number; onarim: Record<string, number> | null; isleme: Record<string, number> | null }> {
+  const ilan = hizmetIlanBul(ek, id);
+  if (!ilan) return hata("ilan_yok");
+  if (ilan.d !== "acik" || ilan.sa < ay || ilan.n < 1) return hata("ilan_kapandi");
+  if (!satici || satici.o !== ilan.o) return hata("ilan_kapandi");
+  if (satici.o === alici.o) return hata("ilan_gecersiz");
+  if (!Number.isInteger(adetHam) || (adetHam as number) < 1 || (adetHam as number) > HIZMET_ALIM_ADET_EN_COK || (adetHam as number) > ilan.n)
+    return hata("ilan_gecersiz");
+  const tarif = hizmetTarifiBul(ilan.h);
+  if (!tarif) return hata("tarif_gecersiz");
+  if (tarif.hedef !== "kisi") return hata("hedef_uygun_degil");
+
+  const adet = adetHam as number;
+  const e = hizmetEtkisiHesapla(ilan, tarif, alici, satici, adet, ay);
+  if (!e.ok) return e;
+  const { fark, onarim, isleme, asinmis } = e.deger;
   const tutar = ilan.f * adet;
   if (alici.pa < tutar) return hata("para_yok");
   // Ekonomi denetimi O4: aynı kümede (hesap, ocak ya da ortak cihaz/IP izi) hizmet fiyatı tarif tabanına kilitlidir;
   // tabandan sapma (iki yöne de) armağan tavanlarına çarpanlı sayılır, aşarsa satış reddedilir (pazar malıyla aynı kural).
-  // Küme dışında bant ilan açılışında (0,5–3× taban) zaten uygulanır; burada yalnız küme içi sapma sayılır.
-  const pompa = ayniKume(alici, satici) ? adilPompaDenetle(satici, alici, tarif.fiyatTaban * adet, tutar, ay) : null;
-  if (pompa && !pompa.ok) return pompa;
+  // Küme dışında bant ilan açılışında (0,5–3× taban) uygulanır; bant içi sapma aynı kişiyle ortak sayaca yazılır (Y1).
+  const pompa = adilPompaDenetle(satici, alici, tarif.fiyatTaban * adet, tutar, ay);
+  if (!pompa.ok) return pompa;
 
   alici.pa -= tutar;
   satici.pa += tutar;
-  if (pompa) pompaYaz(satici, alici, pompa.deger, ay);
+  pompaYaz(satici, alici, pompa.deger, ay);
   const etki = halDegistir(alici, ay, fark, `hizmet.${tarif.id}`);
   let onarimSonucu: Record<string, number> | null = null;
   let islemeSonucu: Record<string, number> | null = null;

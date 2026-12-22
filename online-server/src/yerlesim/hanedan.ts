@@ -30,6 +30,10 @@ export interface HanedanKaydi {
   /** Eş ("n12" NPC, "o3" oyuncu) ve evlilik ayı; eş ölünce silinir (dul). */
   es?: string;
   ea?: number;
+  /** Oyuncu eşten kendi isteğiyle ayrıldığı ay (yeniden evlenme soğuması; eski kayıtta yok). */
+  ba?: number;
+  /** NPC iken yazılmış oyuncu ebeveynleri (kardeş ve ebeveyn evliliği engeli; eski kayıtta yok). */
+  oe?: string[];
   /** Çocuk NPC'ler (doğum sırasıyla; ölenler okurken süzülür). */
   co?: number[];
   /** Hanedandan gelen akraba NPC'ler (atanın çocukları ve akrabaları: vârisin kardeş/yeğen havuzu). */

@@ -160,11 +160,17 @@ test("mülk uçları: edinim, transfer protokolü, oyuncu hanı kirası, persone
     assert.equal(t1.govde.kapasite, kp);
 
     // İşe alım (oyuncu), yetki, çekim tavanı.
+    assert.deepEqual((await cagir("POST", `${ID}/personel`, { oturum: A, govde: { islem: "teklif", hedef: "o2", rol: "garson", maas: 5, istekNo: "per-00000" } })).govde, { hata: "emanet_yetersiz" });
+    assert.equal((await cagir("POST", `${ID}/emanet`, { oturum: A, govde: { yon: "koy", tutar: 5, istekNo: "emanet-001" } })).durum, 200);
     const pt = await cagir("POST", `${ID}/personel`, { oturum: A, govde: { islem: "teklif", hedef: "o2", rol: "garson", maas: 5, istekNo: "per-00001" } });
     assert.equal(pt.durum, 200, JSON.stringify(pt.govde));
     assert.deepEqual((await cagir("GET", "/v1/mulk", { oturum: B })).govde.teklifler, ["develi.han.1"]);
     const pk = await cagir("POST", `${ID}/personel`, { oturum: B, govde: { islem: "kabul", istekNo: "per-b-0001" } });
     assert.equal(pk.durum, 200, JSON.stringify(pk.govde));
+    // Y4: teklif çalışana, kabul işverene özel olayla bildirilir.
+    const isOlaylari = async (oturum: string) => (await cagir("GET", "/v1/olaylar", { oturum })).govde.olaylar.map((o: { ozet: { k: string } }) => o.ozet.k).filter((x: string) => x.startsWith("olay.is."));
+    assert.deepEqual(await isOlaylari(B), ["olay.is.teklif"]);
+    assert.deepEqual(await isOlaylari(A), ["olay.is.kabul"]);
     const no = pk.govde.sozlesme.no;
     assert.deepEqual((await cagir("POST", `${ID}/cek`, { oturum: B, govde: { tutar: 5, istekNo: "cek-b-0001" } })).govde, { hata: "yetki_yok" });
     assert.equal((await cagir("POST", `${ID}/personel`, { oturum: A, govde: { islem: "yetki", sozlesme: no, yetki: "kasa", ver: true, istekNo: "per-00002" } })).durum, 200);

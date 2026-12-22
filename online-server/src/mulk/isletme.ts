@@ -65,7 +65,7 @@ import {
   type Yetki,
 } from "./kurallar.ts";
 import { NPC_ATOLYE_MAAS_EN_AZ } from "./tezgah-kurallar.ts";
-import { bekleyenToplam, bosDefter, bosKutu, cikisAc, type CikisKutusu, type GirisDefteri } from "./transfer.ts";
+import { bekleyenToplam, bosDefter, bosKutu, cikisAc, type CikisKutusu, type GirisDefteri, type PersonelOlayKodu } from "./transfer.ts";
 
 export interface Kisi {
   h: string;
@@ -97,6 +97,8 @@ export interface Sozlesme {
   d: SozlesmeDurumu;
   /** Vekâlet bitiş ayı (dahil). */
   vk?: number;
+  /** Ücreti ödenemeyen ay (oyuncu çalışan): sonraki ayda birikmişiyle ödenir, yine ödenemezse sözleşme biter. */
+  gm?: number;
 }
 
 export interface IseTeklif {
@@ -279,16 +281,30 @@ export function npcEmekSayisi(is: Isletme): { toplam: number; maasli: number } {
   for (const s of etkinler(is)) {
     const uygun = s.k.t === "npc" && s.m >= NPC_ATOLYE_MAAS_EN_AZ;
     if (uygun) toplam++;
-    if (kalan < s.m) continue;
-    kalan -= s.m;
+    const borc = maasBorcu(s);
+    if (kalan < borc) continue;
+    kalan -= borc;
     if (uygun) maasli++;
   }
   return { toplam, maasli };
 }
 
-/** Aylık maaş yükü: bir sonraki dönümde emanetten ödenecek toplam. */
+/** Sözleşmenin sıradaki dönümde ödenecek ücreti: gecikmiş ay varsa onunla birlikte. */
+const maasBorcu = (s: Sozlesme): number => s.m * (s.gm !== undefined ? 2 : 1);
+
+/** Aylık maaş yükü: bir sonraki dönümde emanetten ödenecek toplam (geciken ay dahil). */
 export function maasYuku(is: Isletme): number {
-  return etkinler(is).reduce((t, s) => t + s.m, 0);
+  return etkinler(is).reduce((t, s) => t + maasBorcu(s), 0);
+}
+
+/** [PARAMETRE] Oyuncuya iş teklifinde emanette bulunması gereken: sürmekte olan maaşlar + teklif edilen bu kadar aylık ücret. */
+export const TEKLIF_EMANET_AY = 1;
+/** [PARAMETRE] Çıkış kutusunda bu kadar kayıt beklerken yeni personel bildirimi yazılmaz: yer akçe kayıtlarına kalır. */
+export const PERSONEL_OLAY_SINIRI = 16;
+
+/** Bir kişiye özel personel bildirimi: çıkış kutusuyla yerleşime gider; kimliği aynı olan iki kez yazılmaz. */
+function personelOlayi(is: Isletme, no: string, k: PersonelOlayKodu, kime: string, p: { calisan?: string; maas?: number }, an: number): void {
+  cikisAc(is.cik, { i: `${is.id}:olay:${no}:${k}`, t: "personelOlay", h: is.yerlesim, a: 0, y: { isletme: is.id, k, kime, p: { ad: is.ad, ...p } } }, an, PERSONEL_OLAY_SINIRI);
 }
 
 // ── Seviye, kapasite, kalite ──
@@ -650,7 +666,7 @@ export function personel(is: Isletme, b: Baglam, govde: unknown, hedef: Personel
     case "teklif":
     case "npc": {
       if (!yonetir(d)) return hata("yetki_yok");
-      return iseAl(is, islem, govde, hedef, ay);
+      return iseAl(is, islem, govde, hedef, ay, an);
     }
     case "oner": {
       if (!yetkiVar(d, "personel") || yonetir(d)) return hata(yonetir(d) ? "gecersiz_istek" : "yetki_yok");
@@ -671,7 +687,7 @@ export function personel(is: Isletme, b: Baglam, govde: unknown, hedef: Personel
       const on = is.on.find((x) => x.n === n);
       if (!on) return hata("teklif_yok");
       const h: PersonelHedefi = "o" in on.hedef ? { oyuncu: { ...on.hedef, mk: hedef.oyuncu?.o === on.hedef.o ? hedef.oyuncu.mk : {} } } : { npc: on.hedef };
-      const r = iseAl(is, "o" in on.hedef ? "teklif" : "npc", { rol: on.r, maas: on.m }, h, ay);
+      const r = iseAl(is, "o" in on.hedef ? "teklif" : "npc", { rol: on.r, maas: on.m }, h, ay, an);
       if (r.ok) is.on = is.on.filter((x) => x !== on);
       return r;
     }
@@ -679,14 +695,21 @@ export function personel(is: Isletme, b: Baglam, govde: unknown, hedef: Personel
     case "red": {
       const t = is.tk.find((x) => x.hedef.o === b.o);
       if (!t) return hata("teklif_yok");
-      is.tk = is.tk.filter((x) => x !== t);
-      if (islem === "red") return basarili({ teklif: t.n, kabul: false });
+      if (islem === "red") {
+        is.tk = is.tk.filter((x) => x !== t);
+        personelOlayi(is, `${is.ts}:${t.n}`, "olay.is.red", is.sahip.o, { calisan: b.ad }, an);
+        return basarili({ teklif: t.n, kabul: false });
+      }
       if (calisiyorMu(is, b.o)) return hata("zaten_calisan");
       if (yenidenAlimSogumada(is, b.o, ay)) return hata("aralik_dolu");
       if (etkinler(is).length >= PERSONEL_EN_COK) return hata("personel_dolu");
+      // Teklif ile kabul arasında emanet boşaldıysa sözleşme kurulmaz; teklif durur (işveren doldurabilir).
+      if (is.emanet < maasYuku(is) + t.m * TEKLIF_EMANET_AY) return hata("isveren_emaneti_bos");
+      is.tk = is.tk.filter((x) => x !== t);
       const meslek = rolMeslegi(is, t.r);
       const s = yeniSozlesme(is, { t: "oyuncu", h: b.h, o: b.o, ad: b.ad }, t.r, t.y, t.m, (meslek ? (b.mk[meslek] ?? 0) : 0) as Kademe, ay);
       defterYaz(is, ay, "iseGiris", 0, `${s.n}:${b.o}:${t.r}:${t.m}`);
+      personelOlayi(is, `${is.ts}:${t.n}`, "olay.is.kabul", is.sahip.o, { calisan: b.ad, maas: t.m }, an);
       return basarili({ sozlesme: sozlesmeGorunumu(s), kabul: true });
     }
     case "cikar": {
@@ -710,6 +733,7 @@ export function personel(is: Isletme, b: Baglam, govde: unknown, hedef: Personel
       s.d = "cikarildi";
       s.e = ay;
       defterYaz(is, ay, "tazminat", -tazminat, `${s.n}`);
+      if (s.k.t === "oyuncu") personelOlayi(is, `s${s.n}`, "olay.is.cikarildi", s.k.o, {}, an);
       sozlesmeArsivKirp(is);
       return basarili({ sozlesme: sozlesmeGorunumu(s), tazminat });
     }
@@ -720,6 +744,7 @@ export function personel(is: Isletme, b: Baglam, govde: unknown, hedef: Personel
       s.e = ay;
       delete s.vk;
       defterYaz(is, ay, "istifa", 0, `${s.n}`);
+      personelOlayi(is, `s${s.n}`, "olay.is.istifa", is.sahip.o, { calisan: b.ad }, an);
       sozlesmeArsivKirp(is);
       return basarili({ sozlesme: sozlesmeGorunumu(s) });
     }
@@ -771,7 +796,7 @@ export function yenidenAlimSogumada(is: Isletme, o: string, ay: number): boolean
   return (is.cs ?? []).some(([v, c, a]) => v === is.sahip.o && c === o && ay - a < YENIDEN_ISE_ALMA_SOGUMA_AY);
 }
 
-function iseAl(is: Isletme, tur: "teklif" | "npc", govde: Record<string, unknown>, hedef: PersonelHedefi, ay: number): Sonuc<Record<string, unknown>> {
+function iseAl(is: Isletme, tur: "teklif" | "npc", govde: Record<string, unknown>, hedef: PersonelHedefi, ay: number, an: number): Sonuc<Record<string, unknown>> {
   const r = rolCoz(govde.rol);
   const m = maasCoz(govde.maas);
   if (!r) return hata("rol_gecersiz");
@@ -798,8 +823,11 @@ function iseAl(is: Isletme, tur: "teklif" | "npc", govde: Record<string, unknown
   if (yenidenAlimSogumada(is, o.o, ay)) return hata("aralik_dolu");
   if (is.tk.some((t) => t.hedef.o === o.o)) return hata("teklif_var");
   if (is.tk.length >= TEKLIF_EN_COK) return hata("teklif_siniri");
+  // Boş emanetten teklif verilmez: karşı taraf ücretini alamayacağı işe çağrılmasın.
+  if (is.emanet < maasYuku(is) + m * TEKLIF_EMANET_AY) return hata("emanet_yetersiz");
   const t: IseTeklif = { n: ++is.sn, hedef: { h: o.h, o: o.o, ad: o.ad }, r, y: [...ROL_YETKILERI[r]], m, ay };
   is.tk.push(t);
+  personelOlayi(is, `${is.ts}:${t.n}`, "olay.is.teklif", o.o, { maas: m }, an);
   return basarili({ teklif: t, sicil: is.sicil });
 }
 
@@ -816,6 +844,8 @@ export function sozlesmeGorunumu(s: Sozlesme) {
     kademe: s.kd,
     durum: s.d,
     vekaletBitis: s.vk ?? null,
+    /** Ücreti geciken ay: sonraki dönümde de ödenemezse sözleşme biter. */
+    geciken: s.gm ?? null,
   };
 }
 
@@ -864,25 +894,51 @@ function vekaletSuresi(is: Isletme, ay: number): void {
   }
 }
 
-/** Bir ayın maaşları (emanet kasasından). Ödenemeyen sözleşme işverence bozulmuş sayılır; bozulan sayısını döner. */
+/**
+ * Bir ayın maaşları (emanet kasasından); işverence bozulan sözleşme sayısını döner. Oyuncu çalışanın ödenemeyen ilk
+ * ayı uyarıdır: iki taraf haber alır, borç sonraki aya eklenir. Üst üste ikinci ayda emanette kalan (borcu aşmadan)
+ * çalışana ödenir ve sözleşme işverence bozulmuş sayılır. NPC'nin sözleşmesi ilk ödenemeyen ayda biter.
+ */
 export function maasOde(is: Isletme, ay: number, an: number): number {
   let bozulan = 0;
   for (const s of etkinler(is)) {
-    if (is.emanet >= s.m) {
-      if (s.k.t === "oyuncu") {
-        if (!cuzdanaGonder(is, `${is.id}:maas:${s.n}:${ay}`, s.k, s.m, "maas", an)) {
-          bozulan++;
-          sozlesmeBoz(is, s, ay);
-          continue;
-        }
-      } else is.batak += s.m;
-      is.emanet -= s.m;
+    const borc = maasBorcu(s);
+    if (s.k.t !== "oyuncu") {
+      if (is.emanet < borc) {
+        bozulan++;
+        sozlesmeBoz(is, s, ay);
+        continue;
+      }
+      is.batak += borc;
+      is.emanet -= borc;
       s.od++;
-      defterYaz(is, ay, "maas", -s.m, `${s.n}`);
-    } else {
-      bozulan++;
-      sozlesmeBoz(is, s, ay);
+      defterYaz(is, ay, "maas", -borc, `${s.n}`);
+      continue;
     }
+    const cikis = `${is.id}:maas:${s.n}:${ay}`;
+    if (is.emanet >= borc && cuzdanaGonder(is, cikis, s.k, borc, "maas", an)) {
+      is.emanet -= borc;
+      s.od += s.gm !== undefined ? 2 : 1;
+      delete s.gm;
+      defterYaz(is, ay, "maas", -borc, `${s.n}`);
+      continue;
+    }
+    if (s.gm === undefined) {
+      s.gm = ay;
+      defterYaz(is, ay, "maasGecikti", 0, `${s.n}`);
+      personelOlayi(is, `g${s.n}:${ay}`, "olay.is.gecikti", s.k.o, { maas: s.m }, an);
+      personelOlayi(is, `g${s.n}:${ay}`, "olay.is.gecikti.isveren", is.sahip.o, { calisan: s.k.ad, maas: borc + s.m }, an);
+      continue;
+    }
+    const kismi = Math.min(is.emanet, borc);
+    if (kismi > 0 && cuzdanaGonder(is, cikis, s.k, kismi, "maas", an)) {
+      is.emanet -= kismi;
+      defterYaz(is, ay, "maas", -kismi, `${s.n}`);
+    }
+    bozulan++;
+    sozlesmeBoz(is, s, ay);
+    personelOlayi(is, `f${s.n}`, "olay.is.fesih", s.k.o, {}, an);
+    personelOlayi(is, `f${s.n}`, "olay.is.fesih.isveren", is.sahip.o, { calisan: s.k.ad }, an);
   }
   return bozulan;
 }
@@ -891,6 +947,7 @@ function sozlesmeBoz(is: Isletme, s: Sozlesme, ay: number): void {
   s.d = "bozuldu";
   s.e = ay;
   delete s.vk;
+  delete s.gm;
   is.sicil++;
   defterYaz(is, ay, "sozlesmeBozuldu", 0, `${s.n}:isveren`);
 }
@@ -1056,7 +1113,10 @@ export function panel(is: Isletme, o: string, ay: number, an: number) {
     fiyatCarpani: is.fc,
     kapi: is.kapi,
   };
-  if (!d.konum) return { isletme: vitrin, konum: null, yetkiler: [] };
+  // Kendisine gelen iş teklifi (yalnız muhatabı görür): rol, ücret ve işverenin ilk aylığı emanette tutup tutmadığı.
+  const tk = is.tk.find((x) => x.hedef.o === o && ay - x.ay < TEKLIF_SURE_AY);
+  const teklifim: { teklifim?: { rol: Rol; maas: number; kalanAy: number; emanetVar: boolean; sicil: number } } = tk ? { teklifim: { rol: tk.r, maas: tk.m, kalanAy: TEKLIF_SURE_AY - (ay - tk.ay), emanetVar: is.emanet >= maasYuku(is) + tk.m, sicil: is.sicil } } : {};
+  if (!d.konum) return { isletme: vitrin, konum: null, yetkiler: [], ...teklifim };
   const yonetici = yonetir(d);
   const kasaGorur = yonetici || d.yetkiler.includes("kasa");
   const bugun = gunlukCekim(is, o, an);

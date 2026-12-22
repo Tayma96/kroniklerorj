@@ -97,7 +97,7 @@ import { OYUNCU_TEKLIF_TURLERI, oyuncuArabuluculukAl, toplumAl, type OyuncuArabu
 import { MALLAR, MAL_IDLERI, malBul } from "../icerik/mallar.ts";
 import { temelIsOnizleme, temelIsYap } from "./temel-is.ts";
 import { devirHesapla, devirUygula, kimlikTasiyiciEkle, planKarmasi } from "./devir.ts";
-import { npcEvlilikTeklifi } from "./evlilik.ts";
+import { bosan, npcEvlilikTeklifi, oyuncuEvlilikEngeli, silinenEsiCoz } from "./evlilik.ts";
 import { hanedanKasabasi, hanedanKaydi, olduMu, oyuncuNoAl, type HanedanKasabasi } from "./hanedan.ts";
 import { hanedanGorunumu, hanedanOzeti } from "./hanedan-gorunum.ts";
 import { KRONIK_SAYFA, KRONIK_YANIT_EN_COK, kronikYaz, type KronikSatiri } from "./kronik.ts";
@@ -1480,7 +1480,7 @@ export class YerlesimMotoru {
     ekle("dostluk", bag === "dost" ? "bitir" : bag === "istekGeldi" ? "kabul" : bag === "istekGonderildi" ? "bekliyor" : "iste", bag === "dost" ? undefined : kapi(TEKLIF_YASI));
     for (const tur of OYUNCU_TEKLIF_TURLERI) {
       const ortak = tur === "ortak" ? ortakDenetle(this.kasaba, kar, o) : undefined;
-      ekle(`teklif.${tur}`, undefined, kapi(tur === "gorucu" ? GORUCU_YASI : TEKLIF_YASI) ?? (ortak && !ortak.ok ? ortak.hata : undefined));
+      ekle(`teklif.${tur}`, undefined, (tur === "gorucu" ? oyuncuEvlilikEngeli(this.kasaba, kar, o, ay) : kapi(TEKLIF_YASI)) ?? (ortak && !ortak.ok ? ortak.hata : undefined));
     }
     ekle("husumet", acikHusumet(t, kar.o, o.o) ? "kaldir" : "ilan", undefined);
     ekle("engelle", (t?.eg[kar.o] ?? []).includes(o.o) ? "kaldir" : "engelle", undefined);
@@ -2200,6 +2200,23 @@ export class YerlesimMotoru {
     }, "hanedan");
   }
 
+  /** POST /v1/evlilik/ayril {istekNo}: oyuncu eşten tek taraflı ayrılma; iki kayıt birlikte yazılır. */
+  async evlilikAyril(hesapId: string, govde: unknown): Promise<Sonuc<unknown>> {
+    if (!nesneMi(govde)) return hata("gecersiz_istek");
+    const r0 = await this.#oyuncu(hesapId);
+    if (!r0.ok) return r0;
+    const es = r0.deger.kar.hd?.es;
+    if (es?.startsWith("o") && this.kasaba.sakin.some((s) => s.o === es)) await this.#yukle([es]);
+    return this.#tekrarGuvenli(hesapId, govde, (kar, _s, ay, ek) => {
+      const esId = kar.hd?.es;
+      const r = bosan(kar, esId ? this.kasaba.kar.get(esId) : undefined, ay);
+      if (!r.ok) return r;
+      ek.olaylar.push(...r.deger.olaylar);
+      if (esId) ek.digerleri.push(esId);
+      return basarili(r.deger.sonuc);
+    }, "hanedan");
+  }
+
   /** POST /v1/kronik/yaz {olay, istekNo}: ozan kronik kalemi (kronik.ts); olayın öznesi önce yüklenir. */
   async kronikYaz(hesapId: string, govde: unknown): Promise<Sonuc<unknown>> {
     if (!nesneMi(govde)) return hata("gecersiz_istek");
@@ -2345,6 +2362,17 @@ export class YerlesimMotoru {
     const arsiv = (k.tp?.ga?.[hesapId] ?? []).filter((o) => !k.sakin.some((s) => s.o === o && s.h !== hesapId));
     const kimlikler = [...new Set([...sakinler.map((s) => s.o), ...arsiv])];
     await this.#yukle(kimlikler);
+    // Y2: silinen hesabın oyuncu eşi evli kalmaz (yeniden evlenebilsin).
+    const esler = kimlikler.map((o) => k.kar.get(o)?.hd?.es).filter((x): x is string => !!x && x.startsWith("o") && k.sakin.some((s) => s.o === x));
+    await this.#yukle(esler);
+    for (const o of kimlikler) {
+      const kar = k.kar.get(o);
+      const es = kar?.hd?.es;
+      if (!kar || !es?.startsWith("o")) continue;
+      const diger = k.kar.get(es);
+      silinenEsiCoz(kar, diger);
+      if (diger) this.#kirli.add(KAR + es);
+    }
     const gecmis = new Set<string>();
     const adlar = new Map<string, string>();
     for (const o of kimlikler) {

@@ -173,6 +173,9 @@ test("yetki matrisi: roller, tek tek yetki, vekâlet, NPC çalışan", () => {
   edin(k, a, { tur: "han" }, AN, "e-0000001");
   br.yerlesimdenTeslim();
   br.is.kasa = 500;
+  // Y4: boş emanetten iş teklif edilmez.
+  assert.deepEqual(br.komut(a, "personel", { islem: "teklif", rol: "garson", maas: 5 }, "p-0000000", { hedef: { oyuncu: { h: b.h, o: b.o, ad: b.ad, mk: {} } } }), { ok: false, hata: "emanet_yetersiz" });
+  br.is.emanet = 5;
   // Teklif ve kabul.
   const t = br.komut(a, "personel", { islem: "teklif", rol: "garson", maas: 5 }, "p-0000001", { hedef: { oyuncu: { h: b.h, o: b.o, ad: b.ad, mk: {} } } });
   assert.ok(t.ok, JSON.stringify(t));
@@ -220,11 +223,11 @@ test("maaş emanetten: ödeyen işveren öder, ödemeyen sözleşmeyi bozmuş sa
   edin(k, a, { tur: "han" }, AN, "e-0000001");
   br.yerlesimdenTeslim();
   br.is.kasa = 100;
+  assert.ok(br.komut(a, "emanet", { yon: "koy", tutar: 14 }, "p-0000005").ok);
   br.komut(a, "personel", { islem: "teklif", rol: "hanci", maas: 10 }, "p-0000001", { hedef: { oyuncu: { h: b.h, o: b.o, ad: b.ad, mk: {} } } });
   br.komut(b, "personel", { islem: "kabul" }, "p-0000002");
   br.komut(a, "personel", { islem: "npc", rol: "asci", maas: 4 }, "p-0000003", { hedef: { npc: { n: "n1", ad: "Ali" } } });
   assert.deepEqual(br.komut(a, "personel", { islem: "maas", sozlesme: 2, maas: 8 }, "p-0000004"), { ok: false, hata: "maas_kesinti" });
-  assert.ok(br.komut(a, "emanet", { yon: "koy", tutar: 14 }, "p-0000005").ok);
   assert.deepEqual(br.komut(a, "emanet", { yon: "al", tutar: 1 }, "p-0000006"), { ok: false, hata: "emanet_yetersiz" }, "maaş yükü bloke");
   const once = toplam(k, br.is);
   const kaynak0 = br.is.kaynak;
@@ -237,9 +240,11 @@ test("maaş emanetten: ödeyen işveren öder, ödemeyen sözleşmeyi bozmuş sa
   assert.equal(b.pa, pa + 10);
   assert.ok(br.is.kaynak >= kaynak0);
   assert.equal(toplam(k, br.is), once, "maaş, bakım ve NPC geliri denetimde dengede");
-  // İkinci ay emanet boş: iki sözleşme de işverence bozulur, sicil ve itibar düşer.
+  // İkinci ay emanet boş: NPC sözleşmesi hemen, oyuncununki bir ay uyarıdan sonra işverence bozulur; sicil ve itibar düşer.
   const it = br.is.it;
   ayIlerlet(br.is, AY + 2, AN + 2 * AY_MS);
+  assert.equal(br.is.pr.filter((s) => s.d === "bozuldu").length, 1);
+  ayIlerlet(br.is, AY + 3, AN + 3 * AY_MS);
   assert.equal(br.is.pr.filter((s) => s.d === "bozuldu").length, 2);
   assert.equal(br.is.sicil, 2);
   assert.ok(br.is.it < it);

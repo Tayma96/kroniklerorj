@@ -45,6 +45,7 @@
 //   POST /v1/vasiyet {vasiyet, istekNo}  → vasiyet (null siler)
 //   GET  /v1/devir/onizle?varis=&dil=    → {plan, pk, varsayim}
 //   POST /v1/devir {varis?, pk, istekNo} → vâris karakteri, plan (pk tutmazsa 409 devir_degisti)
+//   POST /v1/evlilik/ayril {istekNo}     → oyuncu eşten tek taraflı ayrılma
 //   POST /v1/evlilik {hedef, istekNo}    → NPC ile evlilik (görüş eşiği, düğün bedeli)
 //   GET  /v1/kronik?imlec=&dil=          → yerleşim kroniği (sayfalı, budanmaz)
 //   POST /v1/kronik/yaz {olay, istekNo}  → {kalem: {olay, yil, yazilan, kalan, nam?}, kurallar} (ozan kronik kalemi)
@@ -652,6 +653,8 @@ async function yonlendir(istek: Request, env: Env): Promise<Response> {
       return yontem === "POST" ? govdeli(istek, env, "devir") : hataYaniti("yontem_yok");
     case "/v1/evlilik":
       return yontem === "POST" ? govdeli(istek, env, "evlilik") : hataYaniti("yontem_yok");
+    case "/v1/evlilik/ayril":
+      return yontem === "POST" ? govdeli(istek, env, "ayril") : hataYaniti("yontem_yok");
     case "/v1/kronik/yaz":
       return yontem === "POST" ? govdeli(istek, env, "kronikYaz") : hataYaniti("yontem_yok");
     case "/v1/kronik":

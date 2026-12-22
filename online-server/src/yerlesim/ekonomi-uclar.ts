@@ -7,7 +7,7 @@ import { MALLAR, malBul, type MalId } from "../icerik/mallar.ts";
 import { HIZMET_TARIFLERI } from "./hizmet-tarif.ts";
 import { basarili, hata, type Sonuc } from "../tipler.ts";
 import { DEFTER_AY, defterGorunumu } from "./defter.ts";
-import { hizmetHazirla, hizmetIlanAc, hizmetIlanBul, hizmetIlanGeri, hizmetIlanGorunumu, hizmetIlanIsle, hizmetIlanlar, hizmetNpcTalepleri, hizmetNpcTalepTeslim, hizmetStoguGecerli, hizmetStoguGorunumu, hizmetYetkiliMi, hizmetKalitesi, sofraKalitesi } from "./hizmet-pazari.ts";
+import { hizmetHazirla, hizmetIlanAc, hizmetIlanBul, hizmetIlanEngeli, hizmetIlanGeri, hizmetIlanGorunumu, hizmetIlanIsle, hizmetIlanlar, hizmetNpcTalepleri, hizmetNpcTalepTeslim, hizmetStoguGecerli, hizmetStoguGorunumu, hizmetYetkiliMi, hizmetKalitesi, sofraKalitesi } from "./hizmet-pazari.ts";
 import { hizmetGorevleri, hizmetGorevTeslim } from "./hizmet-gorev.ts";
 import {
   ISMARLAMA_ADET_EN_COK,
@@ -41,11 +41,13 @@ import {
   ilanGorunumu,
   ilanIsle,
   pazarEmaneti,
+  pompaGorunumu,
   pazarBacOrani,
   pazarIlanTavani,
 } from "./pazar-tahta.ts";
+import { AKTARIM_SERBEST, aktarimGorunumu } from "./aktarim-sayac.ts";
 import { HEDIYE_ALMA_AYLIK, HEDIYE_VERME_AYLIK } from "./teklif.ts";
-import type { Karakter } from "./tipler.ts";
+import type { Karakter, Kasaba } from "./tipler.ts";
 
 function nesneMi(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -78,7 +80,11 @@ export function hizmetOku(m: YerlesimMotoru, hesapId: string): Promise<Sonuc<unk
     const stok = (ek?.hs ?? [])
       .filter((x) => x.o === kar.o && hizmetStoguGecerli(x, ay))
       .map((x) => hizmetStoguGorunumu(x, ay));
-    const ilanlar = hizmetIlanlar(ek, ay).map((x) => hizmetIlanGorunumu(x, kar.o, ay));
+    const ilanlar = hizmetIlanlar(ek, ay).map((x) => ({
+      ...hizmetIlanGorunumu(x, kar.o, ay),
+      // Y1: bu ay bu kişiyle kalan serbest sapma (pazar ve dükkânla ortak sayaç).
+      ...(x.o === kar.o ? {} : { kisi: aktarimGorunumu(kar, hesapBul(m.kasaba)(x.o), ay), engel: hizmetIlanEngeli(x, kar, ay) }),
+    }));
     const benimIlanlar = hizmetIlanlar(ek, ay).filter((x) => x.o === kar.o).map((x) => hizmetIlanGorunumu(x, kar.o, ay));
     return basarili({ katalog, stok, ilanlar, benimIlanlar, npcTalepleri: hizmetNpcTalepleri(ek, ay, m.simdi), gorevler: hizmetGorevleri(ek, ay), kurallar: { tekHazirlamaEnCok: 5, hizmetStokEnCok: 20, acikIlanEnCok: 5, alimAdetEnCok: 5 } });
   });
@@ -180,7 +186,19 @@ export const PAZAR_KURALLARI = {
   kumeCarpani: PAZAR_KUME_CARPANI,
   kaliteCarpani: KALITE_DEGER_CARPANI,
   armaganTavani: { verme: HEDIYE_VERME_AYLIK, alma: HEDIYE_ALMA_AYLIK },
+  /** Aynı kişiyle ayda adil fiyattan serbest toplam sapma (akçe; Y1). */
+  kisiSerbest: AKTARIM_SERBEST,
 } as const;
+
+/** Yerel kimlik → hesap (sakin dizini; karakter yüklenmeden). İstemciye verilmez. */
+const hesapBul = (k: Kasaba) => (o: string): string | undefined => k.sakin.find((x) => x.o === o)?.h;
+
+function kisiKalanlari(k: Kasaba, kar: Karakter, ay: number): Record<string, number> {
+  const c: Record<string, number> = {};
+  if (!kar.sp || kar.sp[0] !== ay) return c;
+  for (const x of k.sakin) if (x.o !== kar.o && Object.hasOwn(kar.sp[1], x.h)) c[x.o] = aktarimGorunumu(kar, x.h, ay).kalan;
+  return c;
+}
 
 function armaganKalan(kar: Karakter, ay: number) {
   return { verme: HEDIYE_VERME_AYLIK - aylik(kar.hv, ay), alma: HEDIYE_ALMA_AYLIK - aylik(kar.ha, ay) };
@@ -204,7 +222,7 @@ export function pazarOku(m: YerlesimMotoru, hesapId: string, malHam: unknown): P
       ozet.set(x.ml, o);
     }
     return basarili({
-      ilanlar: acik.map((x) => ilanGorunumu(x, kar.o, ay)),
+      ilanlar: acik.map((x) => ilanGorunumu(x, kar.o, ay, { kar, hesap: hesapBul(k) })),
       benim: (k.ek?.il ?? []).filter((x) => x.o === kar.o).map((x) => ilanGorunumu(x, kar.o, ay)),
       ozet: [...ozet.values()].sort((a, b) => (a.mal < b.mal ? -1 : 1)),
       kurallar: { ...PAZAR_KURALLARI, ilanEnCok: pazarIlanTavani(m.kasaba), bacOrani: pazarBacOrani(m.kasaba) },
@@ -241,7 +259,7 @@ export async function pazarIslem(m: YerlesimMotoru, hesapId: string, govde: unkn
     (ek.defter ??= []).push([satici.o, "pazarSatis", s.tutar], [satici.o, "bac", -s.bac]);
     if (s.ilan.t === "sat") ek.defter.push([kar.o, "pazarAlim", -s.tutar]);
     return basarili({
-      islem: { ilan: ilanGorunumu(s.ilan, kar.o, ay), adet: s.adet, kalite: KALITE_ADLARI[s.kalite], tutar: s.tutar, bac: s.bac, net: s.net, karsilastirma: s.karsilastirma, pompa: s.pompa },
+      islem: { ilan: ilanGorunumu(s.ilan, kar.o, ay), adet: s.adet, kalite: KALITE_ADLARI[s.kalite], tutar: s.tutar, bac: s.bac, net: s.net, karsilastirma: s.karsilastirma, pompa: pompaGorunumu(s.pompa) },
     });
   });
 }
@@ -265,7 +283,10 @@ export function ismarlamaOku(m: YerlesimMotoru, hesapId: string): Promise<Sonuc<
       giden: liste.filter((x) => x.m === kar.o).map((x) => ismarlamaGorunumu(x, kar.o, ay)),
       sicil: ismarlamaSicili(kar),
       emanet: ismarlamaEmaneti(m.kasaba.ek, kar.o),
+      // Y1: bu ay sapma birikmiş kişilerle kalan serbest sapma (listede olmayanla sınırın tamamı durur).
+      kisiKalan: kisiKalanlari(m.kasaba, kar, ay),
       kurallar: {
+        kisiSerbest: AKTARIM_SERBEST,
         adetEnCok: ISMARLAMA_ADET_EN_COK,
         sureEnCok: ISMARLAMA_SURE_EN_COK,
         musteriEnCok: ISMARLAMA_MUSTERI_EN_COK,
@@ -288,7 +309,7 @@ export function ismarlaUc(m: YerlesimMotoru, hesapId: string, govde: unknown): P
     if (!r.ok) return r;
     ek.digerleri.push(usta.o);
     ek.olaylar.push(...r.deger.olaylar);
-    return basarili({ ismarlama: ismarlamaGorunumu(r.deger.ismarlama, kar.o, ay), pompa: r.deger.pompa });
+    return basarili({ ismarlama: ismarlamaGorunumu(r.deger.ismarlama, kar.o, ay), pompa: pompaGorunumu(r.deger.pompa) });
   });
 }
 
@@ -303,7 +324,7 @@ export function ismarlamaCevapUc(m: YerlesimMotoru, hesapId: string, govde: unkn
     if (!r.ok) return r;
     ek.digerleri.push(diger!.o);
     ek.olaylar.push(...r.deger.olaylar);
-    return basarili({ ismarlama: ismarlamaGorunumu(r.deger.ismarlama, kar.o, ay), teslim: r.deger.teslim ?? null });
+    return basarili({ ismarlama: ismarlamaGorunumu(r.deger.ismarlama, kar.o, ay), teslim: r.deger.teslim ? { ...r.deger.teslim, pompa: pompaGorunumu(r.deger.teslim.pompa) } : null });
   });
 }
 

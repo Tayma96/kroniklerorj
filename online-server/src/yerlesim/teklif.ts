@@ -25,9 +25,11 @@ import { araciSozlesmeAc, araciSozlesmeKontrol, araciSozlesmeIptal, arabulucuYap
 import { sirliZar } from "./zar-sirri.ts";
 import { kaliteYuzdesi } from "./kanca-kalite.ts";
 import { acikNpcTeklifi, npcBorcTahsil, npcKabul } from "./npc-teklif.ts";
+import { DUGUN_BEDELI, EVLILIK_YASI, evlilikKaydet, oyuncuEvlilikEngeli } from "./evlilik.ts";
+import { hanedanKasabasi } from "./hanedan.ts";
 import { kisiAdi, kisiCoz, npcAdi, npcKimlik, oyuncuRef } from "./ortak.ts";
 import { haneTaniklari, soylentiEkle } from "./soylenti.ts";
-import { ayniKume, kumeIziOrtak, sakinTeveccuhYaz, teveccuhEkle } from "./teveccuh.ts";
+import { ayniKume, sakinTeveccuhYaz, teveccuhEkle } from "./teveccuh.ts";
 import { OYUNCU_TEKLIF_TURLERI, teklifCoz, teklifKimlik, toplumAl, type OyuncuTeklifTuru, type Sartlar, type Teklif } from "./toplum.ts";
 import type { Karakter, Kasaba, OlayTaslagi } from "./tipler.ts";
 
@@ -64,7 +66,7 @@ export const HEDIYE_TAKAT = 1;
 export const HEDIYE_NAM = 2;
 export const HEDIYE_DONGU_ARALIK = 3;
 export const AYNI_OCAK_CARPANI = 2;
-export const GORUCU_YASI = 16;
+export const GORUCU_YASI = EVLILIK_YASI;
 /** [PARAMETRE] Alınan armağanlardan tutulan ve vitrinde gösterilen en çok sayı. */
 export const ARMAGAN_TUTULAN = 20;
 export const VITRIN_EN_COK = 6;
@@ -258,12 +260,14 @@ export function teklifOlustur(k: Kasaba, gon: Karakter, alici: Karakter, govde: 
   if (gon.o === alici.o) return hata("kendine");
   if (engelliMi(k.tp, gon.o, alici.o)) return hata("engelli");
   if (karakterYasi(gon, ay) < TEKLIF_YASI || karakterYasi(alici, ay) < TEKLIF_YASI) return hata("yas_kapisi");
-  if (t_ === "gorucu" && (karakterYasi(gon, ay) < GORUCU_YASI || karakterYasi(alici, ay) < GORUCU_YASI)) return hata("yas_kapisi");
   // İş sözleşmesi ve borç (O4): aynı küme (hesap, ocak ya da ortak cihaz/IP izi) arasında yok; alt hesaptan ana
   // hesaba tavansız akçe aktarımı olmasın. Aile içi destek armağanla (küme çarpanlı tavan) yapılır.
   if ((t_ === "is" || t_ === "borc") && ayniKume(gon, alici)) return hata("ayni_kume");
-  // Görücü: aynı hesap ya da ortak cihaz/IP izi (alt hesap) arasında evlilik yok; eş payıyla servet aklanmasın (vasiyet).
-  if (t_ === "gorucu" && (gon.h === alici.h || kumeIziOrtak(gon.kk, alici.kk))) return hata("ayni_kume");
+  // Görücü: evlilik kapıları teklifte de denetlenir (kabulde yeniden); düğün bedeli emanete alınır.
+  if (t_ === "gorucu") {
+    const engel = oyuncuEvlilikEngeli(k, gon, alici, ay);
+    if (engel) return hata(engel);
+  }
   const acik = (k.tp?.tk ?? []).filter((t) => t.d === "acik");
   if (acik.filter((t) => t.g === gon.o).length >= TEKLIF_ACIK_EN_COK) return hata("teklif_siniri");
   if (acik.filter((t) => t.a === alici.o).length >= GELEN_ACIK_EN_COK) return hata("teklif_siniri");
@@ -311,6 +315,9 @@ export function teklifOlustur(k: Kasaba, gon: Karakter, alici: Karakter, govde: 
       envanterEkle(gon, "senet", -1);
       s.se = 1;
     }
+  } else if (t_ === "gorucu") {
+    e = DUGUN_BEDELI;
+    if (gon.pa < e) return hata("para_yok");
   } else if (t_ === "hediye") {
     if (donguVar(k, gon, alici, ay)) return hata("hediye_dongu");
     const deger = hediyeDegeri(s) * kumeCarpani(gon, alici);
@@ -454,10 +461,23 @@ function kabulUygula(k: Kasaba, t: Teklif, ay: number): Sonuc<OlayTaslagi[]> {
       t.sn = "verildi";
       break;
     }
-    case "gorucu":
+    case "gorucu": {
+      const engel = oyuncuEvlilikEngeli(k, alici, gon, ay);
+      if (engel) return hata(engel);
+      // Eski sürümde açılmış teklifte emanet yoktur: bedel şimdi gönderenden alınır.
+      const eksik = Math.max(0, DUGUN_BEDELI - t.e);
+      if (gon.pa < eksik) return hata("dugun_bedeli_yok");
+      gon.pa -= eksik;
+      hanedanKasabasi(k).hz += t.e + eksik;
+      t.e = 0;
       t.d = "bitti";
-      t.sn = "kayit";
+      t.sn = "evlilik";
+      olaylar.push(evlilikKaydet(k, gon, alici.o, ay));
+      olaylar.push({ t: "hanedan", w: gon.o, h: alici.o, g: alici.o, n: 9, k: "olay.evlendin", p: { kisi: oyuncuRef(gon) } });
+      // Yeni evlilerin başkalarına gönderdiği görücüler düşer, bedelleri döner (başkalarının gönderdikleri süresinde).
+      for (const x of k.tp?.tk ?? []) if (x !== t && x.t === "gorucu" && x.d === "acik" && (x.g === gon.o || x.g === alici.o)) kapat(k, x, "iptal", ay, "evlendi");
       break;
+    }
     case "is": {
       // Teklif açılırken iki taraf da denetlenir; fakat karşı tarafın bekleyen başka teklifi
       // bu arada kabul edilmiş olabilir. Kabul anında göndereni ve çalışanı birlikte yeniden say.

@@ -263,6 +263,7 @@ export function gocKarakteri(paket: GocPaketi, o: string, ay: number, imlec: num
     if (t.hd.am) hd.am = t.hd.am;
     if (t.hd.at) hd.at = t.hd.at;
     if (t.hd.oa !== undefined) hd.oa = t.hd.oa;
+    if (t.hd.ba !== undefined) hd.ba = t.hd.ba;
     kar.hd = hd;
   }
   return kar;

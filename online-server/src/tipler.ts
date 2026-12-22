@@ -233,6 +233,12 @@ export const HATA_DURUMU = {
   olu: 403,
   evli: 409,
   akraba_evlilik: 409,
+  /** Oyuncu evliliği (görücü): karşı tarafın yaşı ya da medeni hâli uygun değil; ayrılma sonrası bekleme; bedel yok. */
+  karsi_yas: 403,
+  karsi_evli: 409,
+  bosanma_soguma: 409,
+  dugun_bedeli_yok: 409,
+  evli_degil: 409,
   gorus_yetersiz: 409,
   vasiyet_gecersiz: 400,
   varis_gecersiz: 400,
@@ -249,6 +255,11 @@ export const HATA_DURUMU = {
   ismarlama_yok: 404,
   ismarlama_kapandi: 409,
   ismarlama_siniri: 429,
+  /** Ismarlanan usta o malı yapan bir mesleğe sahip değil (ısmarlayana söylenir). */
+  isveren_emaneti_bos: 409,
+  usta_yapamaz: 409,
+  /** Hizmet bu alıcıda hiçbir şey değiştirmez; akçe alınmaz. */
+  etki_yok: 409,
   // Barınma (Faz 14)
   barinma_kapali: 409,
   oda_gecersiz: 400,
@@ -738,8 +749,8 @@ export const GOVDELI_ISLEMLER = [
 ] as const;
 export type GovdeliIslem = (typeof GOVDELI_ISLEMLER)[number];
 
-/** Hanedan (Faz 7) gövdeli işlemleri: POST /v1/vasiyet, /v1/devir, /v1/evlilik. */
-export const HANEDAN_ISLEMLERI = ["vasiyet", "devir", "evlilik", "kronikYaz"] as const;
+/** Hanedan (Faz 7) gövdeli işlemleri: POST /v1/vasiyet, /v1/devir, /v1/evlilik, /v1/evlilik/ayril. */
+export const HANEDAN_ISLEMLERI = ["vasiyet", "devir", "evlilik", "ayril", "kronikYaz"] as const;
 export type HanedanIslem = (typeof HANEDAN_ISLEMLERI)[number];
 /** Hanedan iletileri (HesapDO aynen YerlesimDO'ya iletir; `yerlesim` eklenir). */
 export type HanedanIletisi =

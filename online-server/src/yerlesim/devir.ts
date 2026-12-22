@@ -4,6 +4,8 @@
 // `devirUygula()` planı aynen yazar: kendi para hesabı yoktur (yalnız yeni kimlik verir ve NPC'yi karaktere çevirir).
 // Akçe korunur: Σ paylar + vergi = tereke; miras para üretmez. Ölünün anıları ve tanıdıkları ölüde kalır.
 
+import { AKTARIM_SERBEST } from "./aktarim-sayac.ts";
+import { HEDIYE_ALMA_AYLIK } from "./teklif.ts";
 import { AD_HAVUZLARI } from "../icerik/adlar.ts";
 import type { MeslekId } from "../icerik/meslekler.ts";
 import { basarili, hata, type Sonuc } from "../tipler.ts";
@@ -71,6 +73,9 @@ export type DevirKalemi =
   | { tur: "isaretSil"; kim: string };
 // Faz 3 (borç, açık husumet, teklif) ve Faz 6 (kan davası) kalemleri bu birliğe eklenir;
 // kayıtlarını yeni kimliğe taşımak için kimlikTasiyiciEkle() kullanılır.
+
+/** [PARAMETRE] Oyuncu eşin mirastan alabileceği en çok akçe: aylık serbest sapma + aylık armağan alma tavanı. */
+export const esPayiEnCok = (): number => AKTARIM_SERBEST + HEDIYE_ALMA_AYLIK;
 
 export interface VarisBilgisi {
   /** "n12" ya da "uzak". */
@@ -173,6 +178,9 @@ export function devirHesapla(kasaba: Kasaba, oluO: string, varisHam: unknown, ay
     const oran = Math.floor(100 / alicilar.length);
     for (const a of alicilar) ekle(a, oran, Math.floor(dagit / alicilar.length));
   }
+  // Y2: oyuncu eşin payı, iki kişi arasında bir ayda geçebilecek en çok akçeyi aşmaz (evlilik servet aktarma yolu
+  // olmasın); üstü vârise kalır. Sabit sınır: önizleme ile uygulama aynı planı verir.
+  for (const [kime, p] of paylar) if (kime.startsWith("o")) p.akce = Math.min(p.akce, esPayiEnCok());
   let dagitilan = 0;
   for (const p of paylar.values()) dagitilan += p.akce;
   ekle(varis.id, 0, dagit - dagitilan);
@@ -250,6 +258,7 @@ function npcyiKaraktereCevir(kasaba: Kasaba, npcI: number, kar: Karakter): void 
   kasaba.npc = kasaba.npc.filter((x) => x.i !== npcI);
   kasaba.dizin.delete(npcI);
   const hd = kar.hd!;
+  if (n.oe?.length) hd.oe = [...n.oe];
   if (n.es > 0) {
     const es = kasaba.dizin.get(n.es);
     if (es) {
@@ -316,6 +325,7 @@ export function devirUygula(kasaba: Kasaba, plan: DevirPlani, ay: number): Sonuc
   if (olu.ek?.length) kar.ek = [...olu.ek];
   if (olu.hv && olu.hv[0] === ay) kar.hv = [ay, olu.hv[1]];
   if (olu.ha && olu.ha[0] === ay) kar.ha = [ay, olu.ha[1]];
+  if (olu.sp && olu.sp[0] === ay) kar.sp = structuredClone(olu.sp);
   if (olu.hho && olu.hho[0] === ay) kar.hho = [ay, { ...olu.hho[1] }];
   // B10: nam kazanç tavanı, temel iş azalan getirisi, ayak işi, efsanevi denemesi, hami namı, han serbest geliri ve
   // hesap kümesi izi de geçer (ölüp dirilerek tazelenmez).

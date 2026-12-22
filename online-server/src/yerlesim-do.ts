@@ -395,6 +395,8 @@ export class YerlesimDO {
         return motor.devir(ileti.hesapId, ileti.govde);
       case "evlilik":
         return motor.evlilik(ileti.hesapId, ileti.govde);
+      case "ayril":
+        return motor.evlilikAyril(ileti.hesapId, ileti.govde);
       case "kronikYaz":
         return motor.kronikYaz(ileti.hesapId, ileti.govde);
       case "kronik":

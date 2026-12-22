@@ -3,7 +3,8 @@
 // dolumunda iade edilir. Karşı taraf ilanı kısmen ya da tamamen doldurur; ilan sahibinin çevrimiçi olması gerekmez.
 // Fiyat tavanı/tabanı yoktur; her ilanda NPC taban fiyatıyla görünür karşılaştırma dökümü vardır.
 // Servet pompalama sınırı (Faz 3 armağan deseni): fiyatın adil bandın (taban × kalite çarpanı × [ALT, UST]) dışında
-// kalan kısmı hediye sayılır ve vereni/alanı Faz 3'ün aylık armağan tavanlarına (hv/ha) yazar; aynı hesap
+// kalan kısmı hediye sayılır ve vereni/alanı Faz 3'ün aylık armağan tavanlarına (hv/ha) yazar; bant içindeki sapma da
+// aynı iki kişi arasında ayda ilk 60 akçeden sonra hediye sayılır (Y1, aktarim-sayac.ts); aynı hesap
 // kümesinde (aynı hane) bant sıfırdır ve fark iki kat sayılır. Tavan aşılırsa işlem `pompa_siniri` döner.
 // Pazar bacı satıcının gelirinden kesilir ve kasaba hazinesine gider: bütün akçe hareketi aktarımdır (toplam akçe
 // değişmez). Saf fonksiyonlar; tarafların karakterleri yüklü olmalıdır (motor yükler). Hata olursa hiçbir şey değişmez.
@@ -11,6 +12,7 @@
 import { MALLAR, malBul, type MalId } from "../icerik/mallar.ts";
 import { basarili, hata, type Sonuc } from "../tipler.ts";
 import { defterYaz } from "./defter.ts";
+import { AKTARIM_SERBEST, aktarimGorunumu, aktarimSapmasi, aktarimYaz, geriSatisMi } from "./aktarim-sayac.ts";
 import { engelliMi } from "./engel.ts";
 import { hanedanKasabasi } from "./hanedan.ts";
 import { elDegistir, esyaKamuGorunumu } from "./esya.ts";
@@ -225,31 +227,45 @@ export interface PompaDokumu {
   /** Verenin ve alanın bu ayki kalan armağan tavanı (işlemden önce). */
   verenKalan: number;
   alanKalan: number;
+  /** Bu işlemin adil değerden sapması ve bu kişiyle bu ay kalan serbest sapma (işlemden sonra). */
+  sapma: number;
+  kisiKalan: number;
+  /** Aynı ay alıcısına geri satılan mal: serbest pay yok, her sapma armağandır. */
+  geriSatis: boolean;
+}
+
+/** İstemciye giden döküm: hesap kümesi bilgisi verilmez. */
+export function pompaGorunumu(d: PompaDokumu): Omit<PompaDokumu, "ayniKume"> {
+  const { ayniKume: _gizli, ...acik } = d;
+  return acik;
 }
 
 /** Bu işlemin hediye sayılan kısmı ve tavan denetimi (değiştirmez). */
-export function pompaDenetle(satici: Karakter, alici: Karakter, mal: MalId, q: Kalite, adet: number, tutar: number, ay: number, ustCarpan = PAZAR_ADIL_UST): Sonuc<PompaDokumu> {
-  return adilPompaDenetle(satici, alici, adilBirim(mal, q) * adet, tutar, ay, ustCarpan);
+export function pompaDenetle(satici: Karakter, alici: Karakter, mal: MalId, q: Kalite, adet: number, tutar: number, ay: number, ustCarpan = PAZAR_ADIL_UST, bekleyen = 0): Sonuc<PompaDokumu> {
+  return adilPompaDenetle(satici, alici, adilBirim(mal, q) * adet, tutar, ay, ustCarpan, mal, bekleyen);
 }
 
 /**
  * Adil değeri verilmiş bir el değiştirmenin hediye payı ve tavan denetimi (pazar malı, hizmet ilanı; değiştirmez).
  * Aynı kümede (hesap, ocak ya da ortak cihaz/IP izi) bant adil değere kilitlenir; sapma çarpanla tavana sayılır.
+ * Küme dışında bant içi sapma da aynı kişiyle ayda AKTARIM_SERBEST akçeye kadar serbesttir, üstü tavana sayılır (Y1).
+ * `bekleyen`: aynı iki kişinin henüz teslim edilmemiş ısmarlamalarındaki sapma (açılışta hesaba katılır).
  */
-export function adilPompaDenetle(satici: Karakter, alici: Karakter, adil: number, tutar: number, ay: number, ustCarpan = PAZAR_ADIL_UST): Sonuc<PompaDokumu> {
+export function adilPompaDenetle(satici: Karakter, alici: Karakter, adil: number, tutar: number, ay: number, ustCarpan = PAZAR_ADIL_UST, mal?: MalId, bekleyen = 0): Sonuc<PompaDokumu> {
   const kume = ayniKume(satici, alici);
+  const geriSatis = mal !== undefined && geriSatisMi(satici, alici, mal, ay);
+  const kapali = kume || geriSatis;
   // `ustCarpan`: hediye sayılmayan üst sınır (pazar 3×; dükkân rafı NPC tavanı, tezgah-uclar.ts).
-  const bant = kume ? { alt: Math.floor(adil), ust: Math.ceil(adil) } : { alt: Math.floor(adil * PAZAR_ADIL_ALT), ust: Math.ceil(adil * ustCarpan) };
+  const tam = { alt: Math.floor(adil), ust: Math.ceil(adil) };
+  const bant = kapali ? tam : { alt: Math.floor(adil * PAZAR_ADIL_ALT), ust: Math.ceil(adil * ustCarpan) };
   const carpan = kume ? PAZAR_KUME_CARPANI : 1;
-  let hediye = 0;
-  let yon: PompaDokumu["yon"] = null;
-  if (tutar > bant.ust) {
-    hediye = (tutar - bant.ust) * carpan;
-    yon = "alicidan";
-  } else if (tutar < bant.alt) {
-    hediye = (bant.alt - tutar) * carpan;
-    yon = "saticidan";
-  }
+  const sapma = tutar > tam.ust ? tutar - tam.ust : tutar < tam.alt ? tam.alt - tutar : 0;
+  const yonu: PompaDokumu["yon"] = sapma === 0 ? null : tutar > tam.ust ? "alicidan" : "saticidan";
+  const once = aktarimSapmasi(satici, alici, ay);
+  const bantDisi = tutar > bant.ust ? tutar - bant.ust : tutar < bant.alt ? bant.alt - tutar : 0;
+  const serbestUstu = Math.max(0, once + bekleyen + sapma - Math.max(AKTARIM_SERBEST, once));
+  const hediye = Math.max(bantDisi * carpan, serbestUstu);
+  const yon = hediye > 0 ? yonu : null;
   const veren = yon === "saticidan" ? satici : alici;
   const alan = yon === "saticidan" ? alici : satici;
   const d: PompaDokumu = {
@@ -259,13 +275,17 @@ export function adilPompaDenetle(satici: Karakter, alici: Karakter, adil: number
     bant,
     verenKalan: HEDIYE_VERME_AYLIK - aylik(veren.hv, ay),
     alanKalan: HEDIYE_ALMA_AYLIK - aylik(alan.ha, ay),
+    sapma,
+    kisiKalan: Math.max(0, AKTARIM_SERBEST - once - bekleyen - sapma),
+    geriSatis,
   };
   if (hediye > 0 && (hediye > d.verenKalan || hediye > d.alanKalan)) return hata("pompa_siniri");
   return basarili(d);
 }
 
-/** Denetimden geçen hediye payını armağan tavanlarına yazar. */
-export function pompaYaz(satici: Karakter, alici: Karakter, d: PompaDokumu, ay: number): void {
+/** Denetimden geçen işlemi kişi sayacına, hediye payını armağan tavanlarına yazar. */
+export function pompaYaz(satici: Karakter, alici: Karakter, d: PompaDokumu, ay: number, mal?: MalId): void {
+  aktarimYaz(satici, alici, d.sapma, mal, ay);
   if (d.hediye <= 0 || !d.yon) return;
   const veren = d.yon === "saticidan" ? satici : alici;
   const alan = d.yon === "saticidan" ? alici : satici;
@@ -424,7 +444,7 @@ export function ilanIsle(
   if (!pompa.ok) return pompa;
   if (satis && ben.pa < tutar) return hata("para_yok");
   // --- değişiklikler (bütün denetimlerden sonra) ---
-  pompaYaz(satici, alici, pompa.deger, ay);
+  pompaYaz(satici, alici, pompa.deger, ay, ilan.ml);
   const { bac, net } = bacHesapla(tutar, pazarBacOrani(k));
   if (satis) {
     ben.pa -= tutar;
@@ -515,7 +535,7 @@ export function pazarEmaneti(ek: EkonomiKaydi | undefined, o?: string): number {
 }
 
 /** İlan görünümü (karşılaştırma dökümüyle). */
-export function ilanGorunumu(ilan: Ilan, ben: string, ay: number) {
+export function ilanGorunumu(ilan: Ilan, ben: string, ay: number, taraf?: { kar: Karakter; hesap: (o: string) => string | undefined }) {
   const n = ilan.p?.reduce((a, x) => a + x[1], 0) ?? 0;
   const yapanlar = [...new Set((ilan.p ?? []).map((x) => x[2]).filter((x): x is string => x !== undefined))];
   return {
@@ -537,6 +557,8 @@ export function ilanGorunumu(ilan: Ilan, ben: string, ay: number) {
     kalanAy: Math.max(0, ilan.sa - ay + 1),
     durum: ilan.d,
     karsilastirma: karsilastirma(ilan.ml, ilan.q, ilan.f),
+    // Y1: bu ay bu kişiyle kalan serbest sapma (yalnız başkasının ilanında).
+    ...(taraf && ilan.o !== ben ? { kisi: aktarimGorunumu(taraf.kar, taraf.hesap(ilan.o), ay, ilan.ml, ilan.t === "sat" ? "al" : "sat") } : {}),
     islemler: (ilan.h ?? []).map(([a, kim, adet, tutar]) => ({ ay: a, kim, adet, tutar })),
     // Adlı eşyanın herkese açık görünümü (alıcı satın almadan görür; yadigâr geçmişi yok). Yoksa alan eklenmez.
     ...(ilanEsyalari(ilan).length ? { esyalar: ilanEsyalari(ilan) } : {}),
