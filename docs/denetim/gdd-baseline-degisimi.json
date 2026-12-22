@@ -1,67 +1,22 @@
 {
   "kind": "sentetik-davranis-tabaninin-gerekceli-degisimi",
-  "date": "2026-12-17",
-  "previousEngineSha256": "b1495610dd38771b25c692a40aa3f54da7771141b1b0d06555cb1bba902b8876",
-  "previousEngineCommit": "3219256",
-  "newEngineSha256": "5891e5ee95889cab659eb267830515ac0d38d9c0e67bab14e1862e0d7f99dd59",
+  "date": "2026-12-22",
+  "previousEngineSha256": "5891e5ee95889cab659eb267830515ac0d38d9c0e67bab14e1862e0d7f99dd59",
+  "previousEngineCommit": "07fb0163",
+  "newEngineSha256": "e6c1a23ba0589bd7152a861679510809f9569afd030b9e5f85b8f7b88afe97a2",
   "changedFlows": [
-    "yeni",
-    "ay",
-    "yemek",
-    "is",
-    "ticaret",
-    "sohbet",
-    "ders",
-    "suc",
-    "yol",
-    "varis"
+    "ay"
   ],
   "changedSyntheticAges": [
     "7",
     "30",
     "60"
   ],
-  "reason": "Yayın öncesi tek oyunculu düzeltmeler: tohumlu zar (chance/rnd ve 238 Math.random gameRandom'a; kaydet-yükle ile yeniden deneme kapandı), usta kapısı yumuşak kilit düzeltmesi, 5 bedelsiz ikileme bedel, work() hapis savunması, ilk ay garantili çocukluk kartı ve çocuklukta boş ay ~0.35, ay notu çocuklukta, yıl karnesi anlık görüntüsü, ipucu/öğretici/başarım kayıt alanları. Hepsi bilinçli oynanış değişikliği; 300 hayat paralel smoke HATA 0.",
+  "reason": "Tek oyunculu test turu 3: yıl karnesine hane ve konum gideri (p.yr_gider, yil_karne), \"ilk kez\" anıları yalnız bir kez (p.fates). Eski ve yeni motor 30 ay ay ay karşılaştırıldı: 7, 30 ve 60 yaşta başka alan farkı yok; son akçe (551/257/179) ve ölüm durumu aynı.",
   "hashes": {
-    "yeni": {
-      "before": "04448f57e2a1a713c7ed9198f5f9f1119b2bffd5faa71891582c2afb0838faac",
-      "after": "a10c541f61bed6637ff10579258648d850bef10cea7d697dbd6b550f1212cb55"
-    },
     "ay": {
-      "before": "b6ac7db72c27415b32949eaf437283d3a2469169a5a392bc884e5a92eefb60cc",
-      "after": "e9ee509707cbdd01175f16d24054ef4d3726c33c179509d4868f76a7d41a7fe0"
-    },
-    "yemek": {
-      "before": "9a9f1d9d49e462e8b4e97ca50bd704490d182dce2ba74a9602108065d0f0e6c7",
-      "after": "f31d9ccce6136d95aeb90135366454d1db80da45bdc3d61607cf400ebe016802"
-    },
-    "is": {
-      "before": "3a7c448fdc1e323348acda8e03c5e4b1e951478cfafedfd902748d3f49ac858e",
-      "after": "7247ab4bdb19674ee39037a6559f66aa806b7e1e22378b63cf6ad8c1280e3991"
-    },
-    "ticaret": {
-      "before": "a7c7235310fda6cfb1d585eeca91cbfafa25cc78eb73a47e385b8821c20c3f15",
-      "after": "c885fc6082de73a2cdce666fd7e71bf326595b8efdc7e1bdcc69cbc6efd2a261"
-    },
-    "sohbet": {
-      "before": "e1feb6287f3978b0515381641a762cadfdb8efd66f584874f8802c5b38415bcb",
-      "after": "ff4a8627f656c3fe565e46618cea60f8c8674b19cce9c199086e74f6efcf2fea"
-    },
-    "ders": {
-      "before": "ac98600e334502551f64ec0f0f004ceca4815067d6d89ce009dac26652164efd",
-      "after": "ff9dcf2265147e1f318c605793897c4fde81e6c11c8cb03ccef1a5f4caf80c92"
-    },
-    "suc": {
-      "before": "3e75ffb6ab69caa21d2b5c10e2bb0d4f63865deae49a2b0281df8754b6a9f2e7",
-      "after": "45376c75fc0efc525b7d3804dd4c3ff6a45a83641eeceb5a5dd545dea36ffcb8"
-    },
-    "yol": {
-      "before": "0451e2029fb655488d0f1d04e2463eb8eee28469bcd1e0f1da3efdb1bfba4d18",
-      "after": "622a8aa11d38a5b324e51ee5f8590d760d21aac74265b774976c113e24d9ebb8"
-    },
-    "varis": {
-      "before": "94e4237fa74e7468854151c6063fa4ee049660b79b5ba596d647fcfd49cf6ebf",
-      "after": "522f5e6d7f67ae7c38c4ccad62d006a875892a44fbc956fcb2114477c31292eb"
+      "before": "e9ee509707cbdd01175f16d24054ef4d3726c33c179509d4868f76a7d41a7fe0",
+      "after": "fb30e965c2baa60b03b5633786832e81fa055751bae6d0d0697fe0c0d1f5d8fb"
     }
   }
 }
