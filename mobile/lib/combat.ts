@@ -270,12 +270,13 @@ export function sensibleMove(bs: BattleState): Move {
   return beats(a, b) ? a : b; // iki adaydan birini yener, öbürüne denk gelir
 }
 export const ODDS_ORNEK = 48; // etiketin gerçek kazanma oranına oturması için dövüş sayısı
+const ODDS_TOHUM = 246141; // sabit örneğin tohum tabanı: önceki taban Kayıp Sancaktar'da hep şanslı düşüyordu (gerçek ~%59, kart %73)
 // from/to: ekran örneği karelere böler (parça başına ODDS_ORNEK/4); toplam sonuç bölünmemiş hesapla aynıdır.
 export function battleWins(p: Player, e: Encounter, from: number, to: number): number {
   if (!(p.health > 0)) return 0;
   let won = 0;
   for (let i = from; i < to; i++) {
-    let bs = startBattle(p, e, (0x9e3779b9 + i * 2654435761 + e.power * 97) >>> 0);
+    let bs = startBattle(p, e, (0x9e3779b9 + i * 2654435761 + e.power * ODDS_TOHUM) >>> 0);
     while (!bs.over && bs.round < 60) {
       let mv = sensibleMove(bs);
       if ((bs.breath ?? 100) < battleMoveCost(mv) && (bs.breath ?? 100) < (bs.breathMax ?? 100)) mv = "toparlan";
