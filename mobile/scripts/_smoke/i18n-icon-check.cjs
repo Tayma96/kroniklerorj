@@ -59,6 +59,11 @@ for (const k of union) {
 for (const l of LANGS) for (const [k, v] of Object.entries(DICTS[l])) if (typeof v === "string" && /\{\d+\}/.test(v)) report("PH-BICIM", `${l}:${k} → "{n}" yer tutucusu; %1/%2 kullan`);
 {
   const sd = path.join(ROOT, "lib/i18n-sayfa");
+  // Aynı anahtar iki sayfa dosyasında olursa son yüklenen sessizce kazanır; metin değişikliği boşa düşer.
+  const anahtarYeri = new Map();
+  for (const f of fs.readdirSync(sd)) for (const m of fs.readFileSync(path.join(sd, f), "utf8").matchAll(/^\s*"([^"]+)":\s*(?:v\(|\[)/gm)) {
+    if (anahtarYeri.has(m[1])) report("CIFT", `"${m[1]}": lib/i18n-sayfa/${anahtarYeri.get(m[1])} ve ${f}`); else anahtarYeri.set(m[1], f);
+  }
   for (const f of fs.readdirSync(sd).filter((x) => x.endsWith(".ts"))) {
     const txt = fs.readFileSync(path.join(sd, f), "utf8");
     for (const m of txt.matchAll(/"((?:[^"\\]|\\.)*\{\d+\}(?:[^"\\]|\\.)*)"/g)) report("PH-BICIM", `lib/i18n-sayfa/${f}: "${m[1].slice(0, 50)}" — %1/%2 kullan`);
