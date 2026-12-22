@@ -288,6 +288,8 @@ export class YerlesimDO {
         return motor.tanidik(ileti.hesapId, ileti.govde);
       case "meslek":
         return motor.meslek(ileti.hesapId, ileti.govde);
+      case "ayakIsi":
+        return motor.ayakIsi(ileti.hesapId, ileti.govde);
       case "temelIs":
         return motor.temelIs(ileti.hesapId, ileti.govde);
       case "tabanAl":

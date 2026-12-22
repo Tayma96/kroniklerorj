@@ -2,6 +2,7 @@
 // npc-taban.ts, lonca.ts, hal.ts, tarif.ts, pazar.ts ve siparis.ts kurallarının sadeleştirilmiş kopyası (yanıt biçimi
 // motor.ts #tekrarGuvenli ile aynı).
 // Akçe ve takat sahte yerleşimin karakter nesnesiyle paylaşılır; uygulamada hiç çalışmaz.
+import type { AyakIsiIstegi, AyakIsiSatiri, AyakIsiYaniti } from "./ayak-isi-veri";
 import type { SahteKasaba } from "./sahte-yerlesim";
 import {
   ALET_OMRU, DUGUM_BEDEL, GERI_ALMA_ARALIK, HAL_TAVAN, KADEME_HIZMET_VARSAYILAN, KONDISYON_KADEMELERI, MALLAR, MESLEKLER, MESLEK_YASI,
@@ -45,6 +46,7 @@ interface SSiparis { id: string; mal: MalId; adet: number; odul: number; npc: st
 
 export interface SahteMeslek {
   meslek(g: MeslekIstegi): Sonuc<MeslekYaniti>;
+  ayakIsi(g: AyakIsiIstegi): Sonuc<AyakIsiYaniti>;
   temelIs(g: TemelIsIstegi): Sonuc<TemelIsYaniti>;
   tabanAl(g: TabanAlIstegi): Sonuc<TabanAlYaniti>;
   lonca(): LoncaYaniti;
@@ -53,7 +55,7 @@ export interface SahteMeslek {
   siparisler(dil: Dil): SiparislerYaniti;
   siparisTeslim(g: SiparisTeslimIstegi): Sonuc<SiparisTeslimYaniti>;
   /** Sunucunun #ben'e eklediği alanlar (motor.ts #ben) ve kondisyona bağlı aylık takat. */
-  benEki(): { meslek: MeslekKaydi | null; kademeHizmet: number[]; envanter: Envanter; beceri: BeceriHaritasi; hal: HalGorunumu; tarifler: TarifSatiri[]; takatAylik: number };
+  benEki(): { meslek: MeslekKaydi | null; kademeHizmet: number[]; envanter: Envanter; beceri: BeceriHaritasi; hal: HalGorunumu; tarifler: TarifSatiri[]; takatAylik: number; ayakIsleri: AyakIsiSatiri[] | null };
 }
 
 /** `baslangic` verilirse o meslekte kalfa olarak başlar (önizleme: ağaç görünümü). */
@@ -65,6 +67,12 @@ export function sahteMeslekKur(kasaba: SahteKasaba, baslangic?: MeslekId, profil
   let tb: [number, Record<string, number>] = [-1, {}];
   const ist = new Map<string, unknown>();
   const ek = () => kasaba.ekonomi();
+  let ayakAy: [number, string[]] = [-1, []];
+  const ayakSatirlari = (): AyakIsiSatiri[] => {
+    const yapilan = ayakAy[0] === ek().ay ? ayakAy[1] : [];
+    return ([{ is: "su", akce: 1, nam: "caliskanlik" }, { is: "supur", akce: 2, beceri: "ticaret" }, { is: "haber", akce: 1, beceri: "soz" }, { is: "suru", akce: 2, beceri: "zanaat" }] as const)
+      .map((x) => ({ ...x, takat: 1, yapildi: yapilan.includes(x.is), tanisik: x.is === "haber" }));
+  };
   // Hal: önizlemede biraz yorgun ve gönlü hoş; son nedenler görünsün diye iki değişim.
   const hal = { can: 74, kondisyon: 52, gonul: 64 };
   const nedenler: HalNedeni[] = [];
@@ -211,6 +219,20 @@ export function sahteMeslekKur(kasaba: SahteKasaba, baslangic?: MeslekId, profil
         return basarili({ meslek: kayit, kademeHizmet: [...KADEME_HIZMET_VARSAYILAN], beceri: beceri(), tarifler: tarifler() });
       });
     },
+    ayakIsi(g) {
+      return tekrarGuvenli<AyakIsiYaniti>(g.istekNo, () => {
+        const { kar, yas, ay } = ek();
+        if (yas >= TEMEL_IS_YASI) return hata("yas_kapisi");
+        const x = ayakSatirlari().find((y) => y.is === g.is);
+        if (!x) return hata("eylem_gecersiz");
+        if (x.yapildi) return { ok: false, hata: "ayak_isi_yapildi" as never };
+        if (kar.tk < x.takat) return hata("takat_yok");
+        kar.tk -= x.takat;
+        kar.pa += x.akce;
+        ayakAy = [ay, [...(ayakAy[0] === ay ? ayakAy[1] : []), x.is]];
+        return basarili({ is: x.is, akce: x.akce, beceri: {}, nam: {}, komsu: null, para: kar.pa, takat: kar.tk });
+      });
+    },
     temelIs(g) {
       return tekrarGuvenli<TemelIsYaniti>(g.istekNo, () => {
         const { kar, yas, ay } = ek();
@@ -351,7 +373,7 @@ export function sahteMeslekKur(kasaba: SahteKasaba, baslangic?: MeslekId, profil
     },
     benEki: () => kopya({
       meslek: kayit.a || kayit.y ? kayit : null, kademeHizmet: [...KADEME_HIZMET_VARSAYILAN], envanter: ev, beceri: beceri(), hal: halGorunumu(),
-      tarifler: tarifler(), takatAylik: kademe().takat,
+      tarifler: tarifler(), takatAylik: kademe().takat, ayakIsleri: ek().yas < TEMEL_IS_YASI ? ayakSatirlari() : null,
     }),
   };
 }

@@ -13,7 +13,9 @@ import { useOnline } from "./durum";
 import { useToplum } from "./toplum-durum";
 import { BASMA_OLCEK, Cerceve, Madalyon, belir, hiza, yon } from "./ui";
 import { Baslik2 } from "./yasam-ui";
-import { MESLEK_YASI } from "./meslek-veri";
+import { MESLEK_YASI, TEMEL_IS_YASI } from "./meslek-veri";
+import { acikAyakIsi } from "./ayak-isi-veri";
+import { temelIsSatiriMi } from "./protokol";
 import { yerlesimBarinma } from "./barinma-veri";
 import { isletmeYolu, useMulkIstemci, type MulkListesi, type MulkTuru } from "./mulk-veri";
 import { hatirlananTezgah, rafaKonabilir, tezgahHatirla, useTezgahIstemci } from "./tezgah-veri";
@@ -63,7 +65,12 @@ export function useSimdiOnerileri(t: Ceviri, onBarinma?: () => void): Oneri[] {
   if (beceriKalan > 0) ekle({ id: "beceri", icon: "graduate-cap", metin: applyParams(t("onl.sm.beceri"), [beceriKalan]), dugme: t("onl.im.beceri"), yol: "/online/beceri-agaci" });
   const meslekYok = o.meslekDurumu ? !o.meslekDurumu.kayit.a : ben.meslek === null;
   if (meslekYok && ben.yas >= MESLEK_YASI) ekle({ id: "meslek", icon: "anvil", metin: t("onl.sm.meslek"), dugme: t("onl.im.meslek.bos"), yol: "/online/meslek" });
-  if (ben.takat.tavan > 0 && ben.takat.kalan >= ben.takat.tavan) ekle({ id: "takat", icon: "saw", metin: t("onl.sm.takat"), dugme: t("onl.sm.takat.d"), yol: "/online/isler" });
+  // Yalnız gerçekten açık işe götürür: 13 altında ayak işleri, sonra sunucunun açık dediği temel iş; ikisi de yoksa mahalle.
+  const ayak = acikAyakIsi(ben.ayakIsleri, ben.takat.kalan);
+  const isAcik = ben.yas >= TEMEL_IS_YASI && (!ben.temelIsler || ben.temelIsler.some((x) => temelIsSatiriMi(x) && x.acik));
+  if (ayak > 0) ekle({ id: "ayak", icon: "bucket", metin: applyParams(t("onl.sm.ayak"), [ayak]), dugme: t("onl.sm.takat.d"), yol: "/online/isler" });
+  else if (ben.yas < TEMEL_IS_YASI && ben.takat.kalan > 0 && !liste.some((v) => v.id === "ilk")) ekle({ id: "mahalle", icon: "family", metin: t("onl.sm.mahalle"), dugme: t("onl.sm.ilk.d"), yol: "/online/sokak" });
+  if (isAcik && ben.takat.tavan > 0 && ben.takat.kalan >= ben.takat.tavan) ekle({ id: "takat", icon: "saw", metin: t("onl.sm.takat"), dugme: t("onl.sm.takat.d"), yol: "/online/isler" });
   const b = yerlesimBarinma(y);
   if (b?.acik && onBarinma && (b.konaklama?.yakindaBiter || b.durum === "uyari" || b.durum === "evsiz" || b.durum === "canKaybi")) {
     ekle({ id: "barinma", icon: "house", metin: t("onl.sm.barinma"), dugme: t("onl.sm.barinma.d"), onPress: onBarinma });

@@ -201,7 +201,7 @@ export function siparisDonumu(kasaba: Kasaba, ay: number, p?: CalismaParametrele
 }
 
 /** Görüş artışı (eylem.ts deseni: üçte biri kalıcı taban, kalanı sönen anı; NPC başına aylık tavan). */
-function gorusKat(ili: IliskiHaritasi, npc: number, miktar: number, ay: number): number {
+export function gorusKat(ili: IliskiHaritasi, npc: number, miktar: number, ay: number, tur = "siparis"): number {
   const i = iliskiAl(ili, npc);
   if (i.ka !== ay) {
     i.ka = ay;
@@ -211,7 +211,7 @@ function gorusKat(ili: IliskiHaritasi, npc: number, miktar: number, ay: number):
   if (kazanc <= 0) return 0;
   const taban = Math.floor(kazanc / 3);
   i.t += taban;
-  if (kazanc - taban > 0) i.an.push(["siparis", kazanc - taban, ay]);
+  if (kazanc - taban > 0) i.an.push([tur, kazanc - taban, ay]);
   i.kg += kazanc;
   return kazanc;
 }

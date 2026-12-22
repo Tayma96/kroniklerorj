@@ -72,6 +72,7 @@ export async function cocukAdimlari(x: Baglam) {
   for (const n of npcler.slice(0, 3)) await dene(`eylem.sohbet(${n})`, c.eylem({ tur: "sohbet", hedef: n, istekNo: no(), dil: "tr" }));
   await dene("tanidik", c.tanidik({ hedef: npc, isaret: P.ISARETLER?.[0] ?? null, dil: "tr" }));
   for (const t of ["yardim", "hediye", "ayakIsi", "cirak", "mektep"]) await dene(`eylem.${t}`, c.eylem({ tur: t, hedef: t === "mektep" ? undefined : npcler[5], istekNo: no(), dil: "tr" }));
+  for (const is of ["su", "supur", "haber", "suru", "su"]) await dene(`ayakIsi.${is}`, c.ayakIsi({ is, istekNo: no(), dil: "tr" }));
   for (const is of P.IS_IDLERI) await dene(`temelIs.${is}`, c.temelIs({ is, istekNo: no() }));
   await dene("sat(odun,1)", c.sat({ mal: "odun", adet: 1, istekNo: no() }));
   await dene("tabanAl(odun,1)", c.tabanAl({ mal: "odun", adet: 1, istekNo: no() }));

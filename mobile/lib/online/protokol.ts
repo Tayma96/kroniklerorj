@@ -278,6 +278,8 @@ export interface Ben {
   tarifler?: TarifSatiri[];
   /** Temel iş önizlemesi (sunucu temel-is.ts temelIsOnizleme): iş listesi buradan çizilir. Satırlar `temelIsSatiriMi` ile süzülür. */
   temelIsler?: unknown[];
+  /** 13 yaş altının ayak işleri (ayak-isi-veri.ts ayakIsleriOku); 13'te null, eski sunucuda yok. */
+  ayakIsleri?: unknown[] | null;
 }
 export interface YerlesimBilgisi { id: string; ad: string; tur: YerlesimTuru; beylik: string; npc: number; oyuncu: number }
 /** GET /v1/yerlesim */

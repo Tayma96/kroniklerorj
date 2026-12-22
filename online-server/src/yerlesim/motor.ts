@@ -95,6 +95,7 @@ import { npcMudavimSec, type NpcMudavim } from "../han/npc-mudavim.ts";
 import { oyuncuArabuluculukAc, oyuncuArabuluculukCevap, oyuncuArabuluculukGeriAl, oyuncuArabuluculukTaslak, oyuncuArabuluculukImzala, oyuncuArabuluculukUygula } from "./arabuluculuk-oyuncu.ts";
 import { OYUNCU_TEKLIF_TURLERI, oyuncuArabuluculukAl, toplumAl, type OyuncuArabuluculuk, type Toplum } from "./toplum.ts";
 import { MALLAR, MAL_IDLERI, malBul } from "../icerik/mallar.ts";
+import { ayakIsiOnizleme, ayakIsiYap } from "./ayak-isi.ts";
 import { temelIsOnizleme, temelIsYap } from "./temel-is.ts";
 import { devirHesapla, devirUygula, kimlikTasiyiciEkle, planKarmasi } from "./devir.ts";
 import { bosan, npcEvlilikTeklifi, oyuncuEvlilikEngeli, silinenEsiCoz } from "./evlilik.ts";
@@ -845,6 +846,7 @@ export class YerlesimMotoru {
       beceriOzet: beceriOzeti(kar, this.#simdi),
       tarifler: tarifListesi(kar),
       temelIsler: temelIsOnizleme(kar, oyuncuSayaci(k), ay, k.pr),
+      ayakIsleri: ayakIsiOnizleme(kar, ay),
       npcKota: {
         sat: kalanSatisKotasi(kar, ay, oyuncuSayaci(k), npcSatisEki(k.pr)),
         satTavan: NPC_SATIS_KOTASI + npcSatisEki(k.pr),
@@ -1304,6 +1306,12 @@ export class YerlesimMotoru {
     if (!nesneMi(govde)) return hata("gecersiz_istek");
     const sayac = oyuncuSayaci(this.kasaba);
     return this.#tekrarGuvenli(hesapId, govde, (kar, _s, ay) => temelIsYap(kar, govde.is, sayac, ay));
+  }
+
+  /** POST /v1/ayak-isi {is, istekNo}: 13 yaş altının küçük işleri (ayda her biri bir kez). */
+  async ayakIsi(hesapId: string, govde: unknown): Promise<Sonuc<unknown>> {
+    if (!nesneMi(govde)) return hata("gecersiz_istek");
+    return this.#tekrarGuvenli(hesapId, govde, (kar, _s, ay, ek) => ayakIsiYap(this.kasaba, kar, ek.ili, govde.is, ay, dilCoz(govde.dil)), "eylem");
   }
 
   /** POST /v1/taban-al {mal, adet, istekNo}: NPC taban arzından pahalı ve kotalı alım. */

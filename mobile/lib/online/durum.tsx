@@ -5,6 +5,7 @@
 // tarif, NPC'ye satış ve sipariş teslimi istekNo'lu niyettir; sonuçlar (Hal dahil) sunucudan gelir.
 // Sağlayıcı app/online/_layout.tsx'te durur; bütün /online ekranları aynı durumu paylaşır.
 // Tek oyunculu motor ya da kayıt içe aktarılmaz.
+import type { AyakIsiId, AyakIsiYaniti } from "./ayak-isi-veri";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ONLINE_SUNUCU_URL, ONLINE_TEST_GIRIS, sunucuAdresi } from "./ayar";
 import { adDuzenle } from "./ad";
@@ -37,7 +38,7 @@ export interface OnlineOturum {
   adOnerisi?: string;
 }
 export type Islem = "geriYukle" | "giris" | "dunya" | "profil" | "davet" | "yerlesim" | "olaylar" | "kisi" | "eylem" | "tanidik"
-  | "meslek" | "temelIs" | "tabanAl" | "lonca" | "tarif" | "sat" | "siparisler" | "siparis" | "oturumKapat";
+  | "meslek" | "ayakIsi" | "temelIs" | "tabanAl" | "lonca" | "tarif" | "sat" | "siparisler" | "siparis" | "oturumKapat";
 /** Girişte gösterilen bilgi notu: oturum sunucuda düştü ya da oyuncu bütün oturumlarını kapattı. */
 export type OturumNotu = "gecersiz" | "kapatildi";
 /** POST /v1/meslek gövdesi (istekNo durum katmanında eklenir). */
@@ -134,6 +135,7 @@ export interface OnlineDurum {
   envanter: Envanter | null;
   lonca: LoncaSatiri[] | null;
   meslekIslem(girdi: MeslekGirdisi): Promise<Sonuc<MeslekYaniti>>;
+  ayakIsiYap(is: AyakIsiId): Promise<Sonuc<AyakIsiYaniti>>;
   temelIsYap(is: IsId): Promise<Sonuc<TemelIsYaniti>>;
   tabanAl(mal: MalId, adet: number): Promise<Sonuc<TabanAlYaniti>>;
   loncaYukle(sessiz?: boolean): Promise<Sonuc<{ lonca: LoncaSatiri[] }>>;
@@ -644,6 +646,12 @@ export function OnlineDurumSaglayici({ children, tohum }: { children: ReactNode;
           // Ana meslek değişince lonca sayıları da değişir.
           if (g.islem === "sec") void loncaAl();
         }
+        return s;
+      }, true),
+    ayakIsiYap: (is) =>
+      calistir("ayakIsi", async () => {
+        const s = await niyetle("ayakIsi|" + is, (istekNo) => istemci().ayakIsi({ is, istekNo, dil }));
+        if (s.ok) { ortakIsle(s.deger); await yerlesimAl(); }
         return s;
       }, true),
     temelIsYap: (is) =>

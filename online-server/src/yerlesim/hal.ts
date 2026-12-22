@@ -26,6 +26,11 @@ export const IS_KONDISYON = 2.5;
 /** [PARAMETRE] Başarılı sohbet/yardımın gönüle katkısı; siparişi teslim etmenin katkısı. */
 export const GONUL_SOHBET = 3;
 export const GONUL_SIPARIS = 3;
+/** [PARAMETRE] Küçük işlerin (ayak işi) gönüle katkısı; ay dönümünde geçen ay emek verenin ve hanesiyle yaşayanın payı.
+ * Yalnızlığı dengeler, dengeyi (50) kayda değer aşırmaz: sohbet etmeyen ama çalışan ya da haneli kişi kırılmaz. */
+export const GONUL_KUCUK = 1;
+export const GONUL_EMEK = 2;
+export const GONUL_HANE = 1;
 /** [PARAMETRE] Ay dönümünde gönülü düşürenler (aylık; dengeye dönüşten büyük olunca gönül yavaşça düşer):
  * yalnızlık (dost işareti, dost oyuncu ve yakın NPC yok), açık husumet, evsizlik (yaşayan hanesi yok). */
 export const GONUL_YALNIZLIK = 6;
@@ -188,6 +193,9 @@ export interface GonulDurumGirdisi {
   yalniz: boolean;
   husumet: boolean;
   evsiz: boolean;
+  /** Geçen ay iş gördü; yaşayan bir hanesi var (yalnız denge altındayken katkı verir). */
+  emek?: boolean;
+  hane?: boolean;
 }
 
 /** Ay dönümü: gönülü düşüren durumlar uygulanır (nedenleri dökümde). Gerçekte uygulanan toplam farkı döndürür. */
@@ -197,5 +205,11 @@ export function gonulDonumu(k: Karakter, ay: number, d: GonulDurumGirdisi): numb
   if (d.yalniz) uygula(GONUL_YALNIZLIK, "hal.neden.yalnizlik");
   if (d.husumet) uygula(GONUL_HUSUMET, "hal.neden.husumet");
   if (d.evsiz) uygula(GONUL_EVSIZLIK, "hal.neden.evsizlik");
+  const kaldir = (miktar: number, neden: string) => {
+    const acik = GONUL_DENGE - halAl(k, ay).gonul;
+    if (acik > 0) uygula(-Math.min(miktar, acik), neden);
+  };
+  if (d.emek) kaldir(GONUL_EMEK, "hal.neden.emek");
+  if (d.hane) kaldir(GONUL_HANE, "hal.neden.hane");
   return toplam;
 }

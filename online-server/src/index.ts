@@ -17,6 +17,7 @@
 //   POST /v1/beceri/iptal {istekNo}      → puan iadesi
 //   POST /v1/beceri/hizlandir {kaynak: egitim|debdebe, istekNo} → süre kısaltma (debdebe: hizlandirma_kapali)
 //   POST /v1/beceri/yeniden {meslek, istekNo} → kalfa+ sıfırlanır, puan iade, akçe + bekleme
+//   POST /v1/ayak-isi {is, istekNo}      → 13 yaş altı küçük iş: akçe, küçük beceri/nam/tanışıklık
 //   POST /v1/temel-is {is, istekNo}      → çıktı, fırsat dökümü, envanter, takat
 //   POST /v1/taban-al {mal, adet, istekNo} → NPC taban alımı, envanter, para
 //   GET  /v1/lonca                       → yerleşimin lonca tablosu
@@ -617,6 +618,8 @@ async function yonlendir(istek: Request, env: Env): Promise<Response> {
       return yontem === "POST" ? govdeli(istek, env, "meslek") : hataYaniti("yontem_yok");
     case "/v1/temel-is":
       return yontem === "POST" ? govdeli(istek, env, "temelIs") : hataYaniti("yontem_yok");
+    case "/v1/ayak-isi":
+      return yontem === "POST" ? govdeli(istek, env, "ayakIsi") : hataYaniti("yontem_yok");
     case "/v1/taban-al":
       return yontem === "POST" ? govdeli(istek, env, "tabanAl") : hataYaniti("yontem_yok");
     case "/v1/tarif":

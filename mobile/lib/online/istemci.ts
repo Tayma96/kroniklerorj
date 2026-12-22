@@ -3,6 +3,7 @@
 // istekNo'ya aynı sonucu döndürür; yarıda kalan istek iki kez işlenmez) ve işaret koyan /v1/tanidik (aynı işaret
 // ikinci kez konunca durum değişmez). Meslek, temel iş, taban alımı, tarif, satış ve sipariş teslimi de istekNo'lu ve
 // tekrar güvenlidir (sunucu motor.ts #tekrarGuvenli). Giriş ve davet oluşturma denenmez.
+import { ayakIsiYanitiMi, type AyakIsiIstegi, type AyakIsiYaniti } from "./ayak-isi-veri";
 import { DENEME_SAYISI, sunucuAdresi, ZAMAN_ASIMI_MS } from "./ayar";
 import { yanitOlayi, yenilemeOlayi } from "./oturum-olay";
 import { surumBasligi } from "./surum";
@@ -41,6 +42,7 @@ export interface OnlineIstemci {
   beceri: BeceriIstemci;
   // Meslek çekirdeği (ana tasarım §5): istekNo'lu yazmalar ve lonca tablosu.
   meslek(istek: MeslekIstegi): Promise<Sonuc<MeslekYaniti>>;
+  ayakIsi(istek: AyakIsiIstegi): Promise<Sonuc<AyakIsiYaniti>>;
   temelIs(istek: TemelIsIstegi): Promise<Sonuc<TemelIsYaniti>>;
   tabanAl(istek: TabanAlIstegi): Promise<Sonuc<TabanAlYaniti>>;
   lonca(): Promise<Sonuc<LoncaYaniti>>;
@@ -164,6 +166,7 @@ export function httpIstemci(ayar: HttpAyari): OnlineIstemci {
     toplum: toplumUclari(cagir),
     beceri: beceriUclari(cagir, () => cagir({ yontem: "GET", yol: "/v1/profil", yetki: true, tekrar: true }, (v): v is unknown => typeof v === "object" && v !== null)),
     meslek: (istek) => cagir({ yontem: "POST", yol: "/v1/meslek", govde: istek, yetki: true, tekrar: true }, meslekYanitiMi),
+    ayakIsi: (istek) => cagir({ yontem: "POST", yol: "/v1/ayak-isi", govde: istek, yetki: true, tekrar: true }, ayakIsiYanitiMi),
     temelIs: (istek) => cagir({ yontem: "POST", yol: "/v1/temel-is", govde: istek, yetki: true, tekrar: true }, temelIsYanitiMi),
     tabanAl: (istek) => cagir({ yontem: "POST", yol: "/v1/taban-al", govde: istek, yetki: true, tekrar: true }, tabanAlYanitiMi),
     lonca: () => cagir({ yontem: "GET", yol: "/v1/lonca", yetki: true, tekrar: true }, loncaYanitiMi),

@@ -333,6 +333,7 @@ export function devirUygula(kasaba: Kasaba, plan: DevirPlani, ay: number): Sonuc
   if (olu.tz) kar.tz = structuredClone(olu.tz);
   if (olu.bsp) kar.bsp = [...olu.bsp];
   if (olu.ai && olu.ai[0] === ay) kar.ai = [ay, olu.ai[1]];
+  if (olu.kc && olu.kc[0] === ay) kar.kc = [ay, olu.kc[1]];
   if (olu.ef && olu.ef[0] === ay) kar.ef = [ay, olu.ef[1]];
   if (olu.hk && olu.hk[0] === ay) kar.hk = [ay, olu.hk[1]];
   if (olu.hsg && olu.hsg[0] === ay) kar.hsg = [ay, olu.hsg[1]];

@@ -4,6 +4,7 @@
 // Ambar (envanter) ve NPC'den pahalı, aylık kotalı alım (POST /v1/taban-al); ambardan NPC'ye satış (POST /v1/sat):
 // birim fiyat dökümü (taban, kıtlık) ve aylık kota satıştan sonra sunucudan gelir.
 import { KaliteIzi } from "../../lib/online/ekonomi-ui";
+import { AyakIsleri } from "../../lib/online/ayak-isi";
 import { useState } from "react";
 import { View, Text, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
@@ -240,12 +241,13 @@ function IslerEkran() {
       <TakatHapi kalan={ben.takat.kalan} tavan={ben.takat.tavan} t={t} />
     </View>
     <View style={{ marginTop: 8 }}>
-      <SayfaBasi ust={t("onl.is.ust")} baslik={t("onl.is.baslik")} alt={t("onl.is.alt")} rtl={rtl} />
+      <SayfaBasi ust={t("onl.is.ust")} baslik={t("onl.is.baslik")} alt={t(genc ? "onl.ai.sayfa" : "onl.is.alt")} rtl={rtl} />
     </View>
     {genc ? <View style={{ marginTop: 12 }}><Bant tur="bilgi" metin={applyParams(t("onl.is.h.yas"), [TEMEL_IS_YASI])} rtl={rtl} /></View> : null}
+    {genc ? <AyakIsleri o={o} rtl={rtl} t={t} /> : null}
 
     {/* Temel işler: temel + onarım, yamaklık, usta işleri (sunucu önizlemesi) */}
-    {GRUPLAR.map(([grup, baslik]) => {
+    {(genc ? [] : GRUPLAR).map(([grup, baslik]) => {
       const satirlar = isSatirlari.filter((x) => grubu(x) === grup);
       if (!satirlar.length) return null;
       return <View key={grup}>
@@ -297,7 +299,7 @@ function IslerEkran() {
         </View>
       </View>;
     })}
-    <Text style={{ marginTop: 8, fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.is.azalanNot")}</Text>
+    {genc ? null : <Text style={{ marginTop: 8, fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.is.azalanNot")}</Text>}
 
     {/* Ambar */}
     <Baslik2 metin={t("onl.is.ambar")} rtl={rtl} sag={<Text style={{ fontFamily: F.display, fontSize: 12, color: C.gold }}>{ambar.reduce((a, m) => a + (ev?.[m] ?? 0), 0)}</Text>} />

@@ -269,8 +269,10 @@ export function ayDonumu(kasaba: Kasaba, ay: number): OlayTaslagi[] {
         !(tp?.ob.some((b) => b.d === "dost" && (b.a === kar.o || b.b === kar.o)) ?? false) &&
         !Object.values(ili).some((i) => i.t >= YAKIN_NPC_TABANI);
       const husumet = tp?.hu.some((h) => h.d === "acik" && (h.g === kar.o || h.h === kar.o)) ?? false;
-      const evsiz = !zincirAcik(kasaba.tur) && (kar.e === 0 || !kasaba.npc.some((n) => n.e === kar.e));
-      gonulDonumu(kar, ay, { yalniz, husumet, evsiz });
+      const haneli = kar.e !== 0 && kasaba.npc.some((n) => n.e === kar.e);
+      const evsiz = !zincirAcik(kasaba.tur) && !haneli;
+      const emek = Object.values(kar.tz ?? {}).some((aylar) => aylar.includes(ay - 1));
+      gonulDonumu(kar, ay, { yalniz, husumet, evsiz, emek, hane: haneli || !!kar.hd?.es });
     }
   }
 

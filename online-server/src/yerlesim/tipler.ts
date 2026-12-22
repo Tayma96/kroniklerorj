@@ -172,6 +172,8 @@ export interface Karakter {
   as?: Record<string, number>;
   /** Ayak işi aylık sayacı (denemeler): [ay, sayı]. */
   ai?: [ay: number, sayi: number];
+  /** 13 yaş altı ayak işleri: [ay, bu ay yapılanların bit maskesi] (ayak-isi.ts). */
+  kc?: [ay: number, yapilan: number];
   /** NPC'ye satış kotası: [ay, mal → adet]. */
   ns?: [ay: number, adet: Record<string, number>];
   /** Olağan düzen (yokken uygulanan ayarlar; eski kayıtta yok → varsayılan). */

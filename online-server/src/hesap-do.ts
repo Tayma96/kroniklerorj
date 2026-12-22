@@ -509,6 +509,7 @@ export class HesapDO {
       case "eylem":
       case "tanidik":
       case "meslek":
+      case "ayakIsi":
       case "temelIs":
       case "tabanAl":
       case "tarif":

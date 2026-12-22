@@ -257,6 +257,9 @@ export const HATA_DURUMU = {
   ismarlama_siniri: 429,
   /** Ismarlanan usta o malı yapan bir mesleğe sahip değil (ısmarlayana söylenir). */
   isveren_emaneti_bos: 409,
+  /** Ayak işi: bu ay yapıldı; 13 yaşında temel işlere devreder. */
+  ayak_isi_yapildi: 409,
+  ayak_isi_buyudun: 409,
   usta_yapamaz: 409,
   /** Hizmet bu alıcıda hiçbir şey değiştirmez; akçe alınmaz. */
   etki_yok: 409,
@@ -722,6 +725,7 @@ export const GOVDELI_ISLEMLER = [
   "eylem",
   "tanidik",
   "meslek",
+  "ayakIsi",
   "temelIs",
   "tabanAl",
   "tarif",
