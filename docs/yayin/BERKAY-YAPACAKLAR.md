@@ -1,4 +1,4 @@
-# Yayın için Berkay'ın yapacakları (17 Aralık 2026)
+# Yayın için Berkay'ın yapacakları (22 Aralık 2026)
 
 Kodla yapılabilen her şey ajanlarca yapıldı. Aşağıdakiler hesap, ödeme, imza, konsol ya da canlı sunucu gerektirdiği için sende. Ayrıntılar: `play-hazirlik.md`, `play-konsol-cevaplari.md`, `denetim-online.md`.
 
@@ -18,11 +18,15 @@ Kodla yapılabilen her şey ajanlarca yapıldı. Aşağıdakiler hesap, ödeme, 
    - derleme ortamına `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (GitHub Actions değişkeni/sırrı),
    - sunucuda `GOOGLE_CLIENT_ID` listesine ve `HESAP_SIL_GOOGLE_CLIENT_ID`ye (Worker adresi "Authorized JavaScript origins"te olmalı),
    - yönetim paneli için `YONETIM_GOOGLE_CLIENT_ID`.
-2. **Cloudflare sırları (üretim ve test Worker'ı):** `OTURUM_ANAHTARI`, `ZAR_SIRRI` (≥16 karakter), `REALTIME_APP_TOKEN` (+ isteğe bağlı `REALTIME_TURN_ID`/`REALTIME_TURN_TOKEN`), `YONETICI_EPOSTALAR`. Üretimde `ZAR_YEDEK_IZINLI` ve `DEBDEBE_TEST_MAKBUZ` tanımsız kalsın.
+2. **Cloudflare sırları** (`npx wrangler secret put AD`; üretim ve test Worker'ı için ayrı ayrı, değerleri sohbete yazma):
+   - **`ZAR_SIRRI` (en az 16 rastgele karakter) — dağıtımdan ÖNCE şart.** Yoksa zar atılan bütün oyuncu eylemleri (iş, düello, casusluk, atölye) "yapılandırma eksik" der. Kendi ürettiğin rastgele bir metin yeter; sonradan değiştirme.
+   - `OTURUM_ANAHTARI`, `REALTIME_APP_TOKEN` (sesli sohbet; isteğe bağlı `REALTIME_TURN_ID`/`REALTIME_TURN_TOKEN`), `YONETICI_EPOSTALAR`.
+   - İsteğe bağlı `YONETIM_KURUCU_ANAHTARI` (en az 32 karakter): Google girişi kurulana dek yönetim paneline girmeni sağlar; Google kurulunca sil.
+   - Üretimde `ZAR_YEDEK_IZINLI`, `DEBDEBE_TEST_MAKBUZ` ve `TEST_GIRIS_KODU` tanımsız kalsın.
 3. **wrangler vars (üretim):** `TEST_GIRIS_ACIK="0"`, `ILETISIM_EPOSTA` (herkese açık adres), yeni APK yayına girince `ISTEMCI_EN_AZ` = o versionCode ve `ONAY_ZORUNLU="1"`; yayın öncesi `DUNYA_SURUMU`nu bir artır (veri sıfırlama).
 4. **Prod APK/AAB kanalına** `EXPO_PUBLIC_ONLINE_SUNUCU_URL` ve çevrimiçi kapısı (iş akışı şu an yalnız test kanalında veriyor).
 5. **Dağıtım:** GitHub Actions `deploy-online-server.yml` (önce test, sonra üretim).
-6. **Cihaz denemesi:** iki gerçek telefonla handa sesli sohbet, Google girişi, hesap silme (uygulama içi + web).
+6. **Cihaz denemesi (yeni APK ile):** uygulama açılıyor mu, davet bağlantısı çalışıyor mu, Google girişi, iki gerçek telefonla handa sesli sohbet, hesap silme (uygulama içi + web). Yeni eklenen yerel paketler (`expo-crypto`, Google girişi) henüz gerçek cihazda denenmedi.
 7. Play Console'a **hesap silme URL'si**: `https://<worker>/hesap-sil`; koşullar `https://<worker>/kosullar`.
 
 ## C. Mağaza (Debdebe) açılacaksa
