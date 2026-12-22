@@ -155,7 +155,7 @@ export function sahteEkonomiIstemci(baslangicPara: number): EkonomiIstemci {
       if (x.kalan <= 0) x.durum = "bitti";
       const k = x.karsilastirma;
       return ekBasarili({ islem: { ilan: x, adet: g.adet, kalite: x.kalite, tutar, bac, net: tutar - bac, karsilastirma: k,
-        pompa: { hediye: 0, yon: null, ayniKume: false, bant: { alt: k.bant.alt * g.adet, ust: k.bant.ust * g.adet }, verenKalan: 48, alanKalan: 60 } } });
+        pompa: { hediye: 0, yon: null, bant: { alt: k.bant.alt * g.adet, ust: k.bant.ust * g.adet }, verenKalan: 48, alanKalan: 60 } } });
     },
     async geri(g) {
       await bekle();

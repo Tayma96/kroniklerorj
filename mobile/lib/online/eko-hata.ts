@@ -12,4 +12,5 @@ export const EKO_MULK_HATALARI = [
   // Tezgâh modeli Dilim 1 (depo, raf, raftan satın alma, devralma)
   "tezgah_yok", "kepenk_kendiliginden", "depo_dolu", "raf_dolu", "raf_satir_dolu", "satir_yok", "fiyat_bant_disi", "fiyat_degisti",
   "devralma_kosulu", "kalite_gecersiz", "adet_gecersiz", "fiyat_gecersiz", "kendine", "depo_cekim_tavani", "vekil_han_sahibi",
+  "usta_yapamaz", "isveren_emaneti_bos",
 ] as const;

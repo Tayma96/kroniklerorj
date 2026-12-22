@@ -47,6 +47,8 @@ export interface EdinimYaniti {
 export interface SozlesmeGorunumu {
   no: number; calisan: { tur: "oyuncu" | "npc"; id: string; ad: string }; rol: Rol; yetkiler: Yetki[]; maas: number; baslangic: number;
   bitis: number | null; odenenAy: number; kademe: number; durum: string; vekaletBitis: number | null;
+  /** Ücreti ödenemeyen ay (sonraki ayda da ödenmezse sözleşme biter). Eski sunucu göndermez. */
+  geciken?: number | null;
 }
 export interface SeviyeGorunumu { ad: string; sira: number; puan: number; dokum: { itibar: number; faaliyet: number; gelir: number }; sonrakiEsik: number | null }
 export interface IsletmePaneli {
@@ -65,7 +67,11 @@ export interface IsletmePaneli {
 }
 export type Konum = "sahip" | "vekil" | Rol | null;
 /** GET /v1/isletme/:id */
-export interface PanelYaniti { isletme: IsletmePaneli; konum: Konum; yetkiler: Yetki[] }
+export interface PanelYaniti {
+  isletme: IsletmePaneli; konum: Konum; yetkiler: Yetki[];
+  /** Bana gelen iş teklifi (yalnız muhatabı görür). */
+  teklifim?: { rol: Rol; maas: number; kalanAy: number; emanetVar: boolean; sicil: number };
+}
 /** GET /v1/isletme/:id/devir */
 export interface DevirOnizleme {
   surum: string; isletme: string; sahip: { id: string; ad: string }; kasa: number; emanet: number; borc: number; borcAy: number; iflasEsigi: number;

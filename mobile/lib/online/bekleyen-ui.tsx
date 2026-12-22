@@ -1,4 +1,4 @@
-// Yaşam ekranı: oyuncudan yanıt bekleyen işler (zaviye daveti, hamilik, ısmarlama). Teklif ve dostluk istekleri
+// Yaşam ekranı: oyuncudan yanıt bekleyen işler (zaviye daveti, hamilik, ısmarlama, iş teklifi). Teklif ve dostluk istekleri
 // GelenKutusuKarti'nda. Defterde böyle bir olay varsa gerçek liste sunucudan okunur; yanıtlanmış ya da süresi
 // geçmiş davet gösterilmez. Dokununca yanıtın verileceği ekran açılır.
 import { useEffect, useState } from "react";
@@ -13,9 +13,10 @@ import { Rozet, SatirOku } from "./yasam-ui";
 import { malAdi } from "./toplum-ui";
 import { useOnline } from "./durum";
 import { useEkonomiIstemci } from "./ekonomi-veri";
+import { isletmeYolu, useMulkIstemci } from "./mulk-veri";
 import type { Olay } from "./protokol";
 
-interface Bekleyen { id: string; icon: string; metin: string; yol: "/online/topluluk" | "/online/ismarlama" }
+interface Bekleyen { id: string; icon: string; metin: string; yol: "/online/topluluk" | "/online/ismarlama" | `/online/isletme/${string}` }
 const varMi = (l: Olay[], on: string[]) => l.some((o) => on.some((x) => o.ozet.k.startsWith(x)));
 
 export function BekleyenlerKarti({ olaylar, ust = 14 }: { olaylar: Olay[]; ust?: number }) {
@@ -23,14 +24,16 @@ export function BekleyenlerKarti({ olaylar, ust = 14 }: { olaylar: Olay[]; ust?:
   const router = useRouter();
   const o = useOnline();
   const eko = useEkonomiIstemci();
+  const mulk = useMulkIstemci();
   const [liste, setListe] = useState<Bekleyen[]>([]);
   const topluluk = varMi(olaylar, ["olay.zaviye.davet", "olay.hami.teklif", "olay.hami.iste"]);
   const ismarlama = varMi(olaylar, ["olay.ismarlama.geldi"]);
+  const isTeklifi = varMi(olaylar, ["olay.is.teklif"]);
   const alindi = o.yerlesimAlindi;
   useEffect(() => {
     let canli = true;
     void (async () => {
-      const [tp, im] = await Promise.all([topluluk ? o.toplumIstemci().toplulukOku() : null, ismarlama ? eko.ismarlamalar() : null]);
+      const [tp, im, mk] = await Promise.all([topluluk ? o.toplumIstemci().toplulukOku() : null, ismarlama ? eko.ismarlamalar() : null, isTeklifi ? mulk.liste() : null]);
       if (!canli) return;
       const l: Bekleyen[] = [];
       if (tp?.ok) {
@@ -38,11 +41,15 @@ export function BekleyenlerKarti({ olaylar, ust = 14 }: { olaylar: Olay[]; ust?:
         for (const h of tp.deger.hami.gelen) l.push({ id: "h" + h.gonderen, icon: "ring", metin: h.rolum === "hami" ? applyParams(t("onl.yb.hamiIste"), [h.cirak.ad]) : applyParams(t("onl.yb.hamiTeklif"), [h.hami.ad]), yol: "/online/topluluk" });
       }
       if (im?.ok) for (const x of im.deger.gelen) if (x.durum === "acik") l.push({ id: "i" + x.id, icon: "scroll-open", metin: applyParams(t("onl.yb.ismarlama"), [x.musteri.ad, `${x.adet} × ${malAdi(t, x.mal)}`]), yol: "/online/ismarlama" });
+      if (mk?.ok) for (const id of mk.deger.teklifler) {
+        const x = mk.deger.yuvalar.find((q) => q.isletme === id);
+        l.push({ id: "m" + id, icon: "saw", metin: applyParams(t("onl.yb.isTeklifi"), [x?.ad || applyParams(t("onl.mk.yuvaAd"), [t("onl.mk.tur." + (x?.tur ?? "dukkan")), x?.no ?? 1])]), yol: `${isletmeYolu(id)}?teklif=1` as Bekleyen["yol"] });
+      }
       // Okunamayan kaynağın eski satırları durur: geçici ağ hatası bekleyen daveti ekrandan silmez.
-      setListe((eski) => [...eski.filter((x) => (x.id[0] === "i" ? ismarlama && !im?.ok : topluluk && !tp?.ok)), ...l]);
+      setListe((eski) => [...eski.filter((x) => (x.id[0] === "m" ? isTeklifi && !mk?.ok : x.id[0] === "i" ? ismarlama && !im?.ok : topluluk && !tp?.ok)), ...l]);
     })();
     return () => { canli = false; };
-  }, [topluluk, ismarlama, alindi, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [topluluk, ismarlama, isTeklifi, alindi, t]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!liste.length) return null;
   return <Cerceve aktif style={{ marginTop: ust }} ic={{ paddingHorizontal: 12, paddingVertical: 6 }}>
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, paddingVertical: 6 }}>

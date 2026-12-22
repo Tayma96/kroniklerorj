@@ -1,5 +1,6 @@
 // E4.3 hizmet pazarı istemcisi: katalog, hazırlama, ilan, satın alma ve iptal uçları.
 // Sunucu sonucu tek doğruluk kaynağıdır; istemci etki, fiyat veya yetki hesaplamaz.
+import type { KisiPayi } from "./ekonomi-veri";
 import { useMemo } from "react";
 import { useOnline } from "./durum";
 import { ekCagir, nesneMi, sayiMi, metinMi, type EkSonuc } from "./ek-istemci";
@@ -28,6 +29,8 @@ export interface HizmetIlanSatiri {
   toplamFiyat: number; acilisAy: number; sonAy: number; kalanAy: number;
   benim: boolean; fiyatTaban: number | null;
   kalite?: number; aracEki?: number; etki?: HizmetEtkisi[];
+  /** Bu ay bu satıcıyla kalan pay ve hizmet sana işlemiyorsa nedeni (hata kodu). Eski sunucu göndermez. */
+  kisi?: KisiPayi; engel?: string;
 }
 export interface HizmetNpcTalepSatiri {
   id: string; hizmet: string; hedef: string; acilisAy: number; sonAy: number; odul: number;

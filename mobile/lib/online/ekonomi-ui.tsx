@@ -8,7 +8,7 @@ import { useOnline } from "./durum";
 import { Cerceve, hiza, yon } from "./ui";
 import { Baslik2, Rozet } from "./yasam-ui";
 import { MAL_IKON } from "./meslek-veri";
-import { benKalite, yerlesimNabzi, type Karsilastirma, type KaliteParti } from "./ekonomi-veri";
+import { benKalite, yerlesimNabzi, type Karsilastirma, type KaliteParti, type KisiPayi } from "./ekonomi-veri";
 import { sahteKalite, sahteNabiz } from "./sahte-ekonomi";
 import { KADEME_RENK, KademeRozeti, KademeliRozet, kademeAdi } from "./kademe-ui";
 
@@ -64,6 +64,16 @@ export function KarsilastirmaDokumu({ k }: { k: Karsilastirma }) {
     {k.tabanOrani !== null ? satir(t("onl.eko.k.oran"), yuzdeL(k.tabanOrani, lang)) : null}
     {bantDisi ? <Text style={{ fontFamily: F.serifItalic, fontSize: 12.5, lineHeight: 17, color: C.emberSoft, textAlign: hiza(rtl) }}>{t("onl.eko.k.bantDisi")}</Text> : null}
   </View>;
+}
+
+/** Bu ay bu kişiyle adil fiyat dışına çıkılabilecek pay; aranızda gidip gelen malda yalnız adil fiyat uyarısı. */
+export function KisiPayiNotu({ kisi, geri }: { kisi?: KisiPayi; geri?: boolean }) {
+  const { t, rtl } = useI18n();
+  if (!kisi) return null;
+  const geriSatis = geri ?? kisi.geriSatis;
+  return <Text style={{ fontFamily: F.serifItalic, fontSize: 13, lineHeight: 18, color: geriSatis || kisi.kalan <= 0 ? C.emberSoft : C.parchmentMuted, textAlign: hiza(rtl) }}>
+    {geriSatis ? t("onl.t4.geriSatis") : applyParams(t("onl.t4.kisiPay"), [kisi.kalan, kisi.serbest])}
+  </Text>;
 }
 
 /** Yaşam ekranı: kasaba nabzı (nüfus, NPC gündemi, kıtlık/haydut). Eski sunucu göndermezse görünmez. */

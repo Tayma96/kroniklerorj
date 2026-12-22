@@ -16,7 +16,7 @@ import { istekNoUret } from "../../lib/online/depo";
 import { ekHataAnahtari, type EkHata } from "../../lib/online/ek-istemci";
 import { NPC_MALLARI } from "../../lib/online/meslek-veri";
 import { benKalite, useEkonomiIstemci, type IsmarlamaGorunumu, type IsmarlamaYaniti, type Kademe4 } from "../../lib/online/ekonomi-veri";
-import { malAdi, kaliteAdi, KaliteRozeti } from "../../lib/online/ekonomi-ui";
+import { malAdi, kaliteAdi, KaliteRozeti, KisiPayiNotu } from "../../lib/online/ekonomi-ui";
 import { kademeBul, type EsyaGorunumu } from "../../lib/online/esya-veri";
 import { AdliEsyaSecici, adliEsyalar } from "../../lib/online/kademe-ui";
 
@@ -136,6 +136,7 @@ function IsmarlamaEkran() {
       <TextInput value={sure} onChangeText={setSure} keyboardType="number-pad" maxLength={1} style={{ minHeight: 44, textAlign: hiza(rtl), color: C.parchment, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, padding: 10, fontFamily: F.display }} />
       <Text style={{ fontFamily: F.display, color: C.parchment, fontSize: 13 }}>{t("onl.im.ucret")}</Text>
       <TextInput value={ucret} onChangeText={setUcret} keyboardType="number-pad" maxLength={6} style={{ minHeight: 44, textAlign: hiza(rtl), color: C.parchment, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, padding: 10, fontFamily: F.display }} />
+      {hedef && durum?.kurallar.kisiSerbest !== undefined ? <KisiPayiNotu kisi={{ serbest: durum.kurallar.kisiSerbest, kalan: durum.kisiKalan?.[hedef] ?? durum.kurallar.kisiSerbest, geriSatis: false }} /> : null}
       <CizgiDugme etiket={t("onl.im.gonder")} icon="send" rtl={rtl} kapali={yukleniyor || oyuncular.length === 0} onPress={() => void gonder()} />
       <Text style={{ fontFamily: F.serif, color: C.parchmentMuted, fontSize: 12.5 }}>{t("onl.im.emanetNot")}</Text>
     </Cerceve>

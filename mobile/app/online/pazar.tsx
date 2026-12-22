@@ -24,7 +24,7 @@ import { istekNoUret } from "../../lib/online/depo";
 import { MALLAR, NPC_MALLARI } from "../../lib/online/meslek-veri";
 import { AdliEsyaSecici, KademeliRozet, SatirEsyalari, adliEsyalar } from "../../lib/online/kademe-ui";
 import { esyaKamudan, esyalarOku, kademeBul, type EsyaGorunumu } from "../../lib/online/esya-veri";
-import { KarsilastirmaDokumu, kaliteAdi, malAdi, malIkonu } from "../../lib/online/ekonomi-ui";
+import { KarsilastirmaDokumu, KisiPayiNotu, kaliteAdi, malAdi, malIkonu } from "../../lib/online/ekonomi-ui";
 import { benKalite, useEkonomiIstemci, type IlanGorunumu, type IlanTuru, type Kademe4, type PazarIslemYaniti, type PazarYaniti } from "../../lib/online/ekonomi-veri";
 
 type Ceviri = (k: string) => string;
@@ -152,6 +152,7 @@ function PazarEkran() {
         <Text style={{ fontFamily: F.display, fontSize: 16, color: C.goldBright }}>{applyParams(t("onl.is.akce"), [(esya ? 1 : adet) * secili.birimFiyat])}</Text>
       </View>
       <KarsilastirmaDokumu k={secili.karsilastirma} />
+      <KisiPayiNotu kisi={secili.kisi} />
       <Text style={{ fontFamily: F.serifItalic, fontSize: 13, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.pz.bacNot"), [Math.round((k?.bacOrani ?? 0.05) * 100)])}</Text>
       {hata ? <Bant metin={hata} rtl={rtl} /> : null}
       <AltinDugme etiket={t(secili.tur === "sat" ? "onl.pz.al" : "onl.pz.sat")} icon="coins" rtl={rtl} bekliyor={bekliyor} onPress={() => { void islem(); }} />

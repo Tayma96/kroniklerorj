@@ -25,7 +25,9 @@ export const UZAK = "uzak";
 export const VASIYET_PAY_EN_COK = 8;
 
 export interface HanedanGorunumu extends HanedanOzeti {
-  es: { id: string; ad: string | null; oyuncu: boolean; evlilikAyi: number | null } | null;
+  es: { id: string; ad: string | null; oyuncu: boolean; evlilikAyi: number | null; ayrilabilir?: boolean } | null;
+  /** Ayrılıktan sonra yeniden evlenmeye kalan ay (eski sunucu göndermez). */
+  bosanmaKalan?: number;
   cocuklar: HanedanKisi[];
   kardesler: HanedanKisi[];
   yegenler: HanedanKisi[];
@@ -41,6 +43,8 @@ export interface HanedanGorunumu extends HanedanOzeti {
   kurallar: {
     vergiOrani: number; namDevirOrani: number; devirSureAy: number; evlilikYasi: number;
     evlilikGorusEsigi: number; dugunBedeli: number; sonGunlerAy: number;
+    /** Oyuncu evliliği: en çok yaş farkı, ayrılık sonrası bekleme, oyuncu eşe kalabilecek en çok miras. */
+    evlilikYasFarki?: number; bosanmaSogumaAy?: number; esPayiEnCok?: number;
   };
 }
 
@@ -81,6 +85,7 @@ const onizlemeMi = (v: unknown): v is DevirOnizleme => nesneMi(v) && planMi(v.pl
 const devirMi = (v: unknown): v is DevirYaniti => nesneMi(v) && metinMi(v.id) && planMi(v.plan) && nesneMi(v.hanedan);
 const vasiyetYanitiMi = (v: unknown): v is { vasiyet: Vasiyet | null } => nesneMi(v) && (v.vasiyet === null || nesneMi(v.vasiyet));
 const evlilikMi = (v: unknown): v is EvlilikYaniti => nesneMi(v) && nesneMi(v.es) && metinMi(v.es.id) && sayiMi(v.bedel);
+const ayrilMi = (v: unknown): v is { ayrildi: string } => nesneMi(v) && metinMi(v.ayrildi);
 const kronikMi = (v: unknown): v is KronikYaniti => nesneMi(v) && Array.isArray(v.kronik) && v.kronik.every(kronikSatiriMi) && sayiMi(v.imlec) && typeof v.dahaVar === "boolean";
 
 export interface HanedanIstemci {
@@ -89,6 +94,7 @@ export interface HanedanIstemci {
   devirOnizle(varis: string | null, dil: Dil): Promise<EkSonuc<DevirOnizleme>>;
   devir(g: { varis?: string; pk: string; istekNo: string; dil: Dil }): Promise<EkSonuc<DevirYaniti>>;
   evlilik(g: { hedef: string; istekNo: string; dil: Dil }): Promise<EkSonuc<EvlilikYaniti>>;
+  ayril(g: { istekNo: string; dil: Dil }): Promise<EkSonuc<{ ayrildi: string }>>;
   kronik(imlec: number, dil: Dil): Promise<EkSonuc<KronikYaniti>>;
 }
 
@@ -99,6 +105,7 @@ const httpHanedan: HanedanIstemci = {
     ekCagir({ yontem: "GET", yol: `/v1/devir/onizle?dil=${dil}${varis ? `&varis=${encodeURIComponent(varis)}` : ""}`, tekrar: true }, onizlemeMi),
   devir: (g) => ekCagir({ yontem: "POST", yol: "/v1/devir", govde: g, tekrar: true }, devirMi),
   evlilik: (g) => ekCagir({ yontem: "POST", yol: "/v1/evlilik", govde: g, tekrar: true }, evlilikMi),
+  ayril: (g) => ekCagir({ yontem: "POST", yol: "/v1/evlilik/ayril", govde: g, tekrar: true }, ayrilMi),
   kronik: (imlec, dil) => ekCagir({ yontem: "GET", yol: `/v1/kronik?imlec=${Math.max(0, Math.floor(imlec))}&dil=${dil}`, tekrar: true }, kronikMi),
 };
 

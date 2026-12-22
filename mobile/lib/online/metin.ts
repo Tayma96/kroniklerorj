@@ -100,6 +100,16 @@ const PARAM: Record<string, string[]> = {
   "olay.tezgah.uretim": ["ad", "yapim", "adet", "mal"],
   "olay.tezgah.topluSiparis": ["adet", "mal", "meslek", "odul"],
   "olay.tezgah.topluTeslim": ["ad", "adet", "mal", "odul"],
+  // Çalışan teklifi, ödenemeyen ücret ve sözleşme sonu (yalnız ilgilisine).
+  "olay.is.teklif": ["ad", "maas"],
+  "olay.is.kabul": ["ad", "calisan"],
+  "olay.is.red": ["ad", "calisan"],
+  "olay.is.gecikti": ["ad", "maas"],
+  "olay.is.gecikti.isveren": ["ad", "calisan", "maas"],
+  "olay.is.fesih": ["ad"],
+  "olay.is.fesih.isveren": ["ad", "calisan"],
+  "olay.is.cikarildi": ["ad"],
+  "olay.is.istifa": ["ad", "calisan"],
   "olay.darbe.ganimetKayip": ["tutar", "yuzde"],
   "olay.darbe.ganimetPay": ["tutar"],
   "hal.can.saglam": ["toparlama", "esik", "taban"],
@@ -228,6 +238,8 @@ export const ruhAnahtari = (d: number) => `onl.ruh.${ruhDerecesi(d)}`;
 export function olayIkonu(o: Pick<Olay, "ozet" | "tur">): string {
   const k = o.ozet.k;
   if (k.startsWith("olay.eylem.")) return eylemIkonu(k.slice(11));
+  if (k.startsWith("olay.is.")) return "scroll";
+  if (k === "olay.evlendin" || k === "olay.esAyrildi") return "ring";
   const ub = olayIkon(k) ?? k4Ikon(k) ?? ucgenBarinmaIkon(k) ?? esyaIkon(k);
   if (ub) return ub;
   const tablo: Record<string, string> = {

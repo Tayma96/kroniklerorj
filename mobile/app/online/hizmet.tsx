@@ -16,7 +16,7 @@ import { ekHataAnahtari } from "../../lib/online/ek-istemci";
 import { useHizmetIstemci, type HizmetDurumu, type HizmetIstemci, type HizmetIslemYaniti } from "../../lib/online/hizmet-veri";
 import { HizmetKaliteSatiri, asinmaMetni, etkiMetni, gorevKatkiMetni } from "../../lib/online/k4-ui";
 import { ayTarihi, meslekYaz } from "../../lib/online/metin";
-import { malAdi } from "../../lib/online/ekonomi-ui";
+import { KisiPayiNotu, malAdi } from "../../lib/online/ekonomi-ui";
 
 type Ceviri = (k: string) => string;
 const sayi = (v: string, varsayilan: number) => {
@@ -113,9 +113,11 @@ function HizmetEkran() {
     {durum?.ilanlar.length ? durum.ilanlar.map((x) => <HizmetKarti key={x.id} baslik={t("onl.hizmet.ad." + x.hizmet)} alt={[applyParams(t("onl.hizmet.ilanBilgi"), [x.ad, x.adet, x.birimFiyat, x.kalanAy]), x.kalite ? applyParams(t("onl.k4.hz.kaliteKisa"), [x.kalite]) : "", etkiMetni(t, x.etki)].filter(Boolean).join(" · ")} icon="store" rtl={rtl}>
       {x.benim
         ? <CizgiDugme etiket={t("onl.hizmet.ilanGeri")} icon="undo" rtl={rtl} kucuk kapali={yukleniyor} onPress={() => void islem(() => istemci!.geri(x.id), t("onl.hizmet.ilanIade"))} />
-        : <CizgiDugme etiket={t("onl.hizmet.satinAl")} icon="coins" rtl={rtl} kucuk kapali={yukleniyor} onPress={() => void islem(() => istemci!.satinAl(x.id, 1), (v) => [t("onl.hizmet.satinAlindi"),
+        : <><KisiPayiNotu kisi={x.kisi} />
+          {x.engel ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13, lineHeight: 18, color: C.emberSoft, textAlign: hiza(rtl) }}>{t(ekHataAnahtari(x.engel as Parameters<typeof ekHataAnahtari>[0]))}</Text> : null}
+          <CizgiDugme etiket={t("onl.hizmet.satinAl")} icon="coins" rtl={rtl} kucuk kapali={yukleniyor || !!x.engel} onPress={() => void islem(() => istemci!.satinAl(x.id, 1), (v) => [t("onl.hizmet.satinAlindi"),
           ...Object.entries(v.islem?.onarim ?? {}).map(([mal, n]) => applyParams(t("onl.k4.hz.onarildi"), [malAdi(t, mal), n])),
-          ...Object.entries(v.islem?.isleme ?? {}).map(([mal, n]) => applyParams(t("onl.k4.hz.islendi"), [n, malAdi(t, mal)]))].join(" "))} />}
+          ...Object.entries(v.islem?.isleme ?? {}).map(([mal, n]) => applyParams(t("onl.k4.hz.islendi"), [n, malAdi(t, mal)]))].join(" "))} /></>}
     </HizmetKarti>) : <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.hizmet.pazarBos")}</Text>}
     <Baslik2 metin={t("onl.hizmet.gorevler")} rtl={rtl} sag={durum ? <Text style={{ fontFamily: F.display, color: C.gold }}>{durum.gorevler.length}</Text> : undefined} />
     {durum?.gorevler.length ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.k4.gr.koltuk")}</Text> : null}

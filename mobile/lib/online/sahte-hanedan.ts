@@ -8,7 +8,7 @@ import type { Cinsiyet } from "./protokol";
 /** Sunucu kronik anahtarlarının öneki; metinler "onl." önekiyle çevrilir (burada yalnız veri). */
 const KR = "kronik.";
 const AY = 300; // sahte "şimdiki" oyun ayı
-const KURALLAR = { vergiOrani: 10, namDevirOrani: 0.25, devirSureAy: 4, evlilikYasi: 16, evlilikGorusEsigi: 40, dugunBedeli: 10, sonGunlerAy: 6 };
+const KURALLAR = { vergiOrani: 10, namDevirOrani: 0.25, devirSureAy: 4, evlilikYasi: 18, evlilikGorusEsigi: 40, dugunBedeli: 10, sonGunlerAy: 6, evlilikYasFarki: 12, bosanmaSogumaAy: 12, esPayiEnCok: 120 };
 const gecikme = <T,>(v: T, ms = 240) => new Promise<T>((r) => setTimeout(() => r(v), ms));
 const kisi = (id: string, ad: string, yas: number, cinsiyet: Cinsiyet): HanedanKisi => ({ id, ad, yas, cinsiyet });
 
@@ -40,7 +40,7 @@ function durumAl(ad: string): Durum {
   kronik.forEach((k, i) => { k.sira = i + 1; });
   durum = {
     olu: ohd === "olu", sonGunler: ohd === "songun", nesil: 2, ad,
-    es: ohd === "bekar" ? null : { id: "n41", ad: "Hasan", oyuncu: false, evlilikAyi: 96 },
+    es: ohd === "bekar" ? null : ohd === "oyuncues" ? { id: "o22", ad: "Kerem", oyuncu: true, evlilikAyi: 200, ayrilabilir: true } : { id: "n41", ad: "Hasan", oyuncu: false, evlilikAyi: 96 },
     vasiyet: { varis: "n77", paylar: [{ kime: "n77", oran: 60 }, { kime: "n78", oran: 25 }, { kime: VAKIF, oran: 15 }] },
     kronik, istek: new Map(),
   };
@@ -149,6 +149,13 @@ export function sahteHanedanIstemci(ad: string, cinsiyet: Cinsiyet, tanidik?: (i
       d.kronik.push({ sira: d.kronik.length + 1, ay: AY, tur: "evlilik", ozet: { k: KR + "evlilik", p: { a: { id: "o4", ad: d.ad }, b: { id: hedef, ad: k.ad } } } });
       d.istek.set(istekNo, true);
       return gecikme(ekBasarili({ es: { id: hedef, ad: k.ad }, esik: KURALLAR.evlilikGorusEsigi, bedel: KURALLAR.dugunBedeli, takat: 2, para: 30 }));
+    },
+    ayril: () => {
+      const d = durumAl(ad);
+      if (!d.es?.oyuncu) return gecikme(ekBasarisiz("evli_degil"));
+      const ayrildi = d.es.id;
+      d.es = null;
+      return gecikme(ekBasarili({ ayrildi }));
     },
     kronik: (imlec) => {
       const d = durumAl(ad);

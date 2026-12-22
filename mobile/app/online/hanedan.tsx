@@ -54,7 +54,7 @@ function HanedanEkran() {
   const [islemHata, setIslemHata] = useState<EkHata | null>(null);
   const [bilgi, setBilgi] = useState<string | null>(null);
   const [bekliyor, setBekliyor] = useState(false);
-  const [panel, setPanel] = useState<null | "vasiyet" | "devir" | "evlilik">(null);
+  const [panel, setPanel] = useState<null | "vasiyet" | "devir" | "evlilik" | "ayril">(null);
   const [onizleme, setOnizleme] = useState<DevirOnizleme | null>(null);
   const [onizHata, setOnizHata] = useState<EkHata | null>(null);
   const [secilenVaris, setSecilenVaris] = useState<string | null>(null);
@@ -147,6 +147,14 @@ function HanedanEkran() {
     setBekliyor(false);
     if (s.ok) { setPanel(null); setBilgi(applyParams(t("onl.hd.evlendin"), [s.deger.es.ad, s.deger.bedel])); void o.yerlesimYukle(true); void yukle(); }
     else if (istekTekrarMi(s.hata)) { setPanel(null); setBilgi(t("onl.h.istekTekrar")); void o.yerlesimYukle(true); void yukle(); }
+    else setIslemHata(s.hata);
+  };
+
+  const ayril = async () => {
+    setBekliyor(true);
+    const s = await istemci.ayril({ istekNo: istekNo.current, dil });
+    setBekliyor(false);
+    if (s.ok || istekTekrarMi(s.hata)) { setPanel(null); setBilgi(t(s.ok ? "onl.hd.ayrildin" : "onl.h.istekTekrar")); void o.yerlesimYukle(true); void yukle(); }
     else setIslemHata(s.hata);
   };
 
@@ -284,13 +292,24 @@ function HanedanEkran() {
           {h.adaylar.some((a) => a.uygun) || h.olu ? <AltinDugme etiket={t("onl.hd.devriOnizle")} icon="banner" rtl={rtl} onPress={() => { void onizle(null); }} /> : null}
         </Cerceve>
 
+        {/* oyuncu eş: tek taraflı ayrılma */}
+        {h.es?.ayrilabilir ? <>
+          <Baslik2 metin={t("onl.hd.evlilik")} rtl={rtl} />
+          <Cerceve ic={{ padding: 12, gap: 8 }}>
+            {h.kurallar.esPayiEnCok ? <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t("onl.hd.esPayiNot"), [h.kurallar.esPayiEnCok])}</Text> : null}
+            <CizgiDugme etiket={t("onl.hd.ayril")} icon="ring" rtl={rtl} kucuk onPress={() => { istekNo.current = istekNoUret(); setIslemHata(null); setPanel("ayril"); }} />
+          </Cerceve>
+        </> : null}
+
         {/* evlilik */}
         {!h.es && !h.olu ? <>
           <Baslik2 metin={t("onl.hd.evlilik")} rtl={rtl} />
           <Cerceve ic={{ padding: 12, gap: 8 }}>
             <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t("onl.hd.evlilikNot"), [h.kurallar.evlilikYasi, h.kurallar.evlilikGorusEsigi, h.kurallar.dugunBedeli])}</Text>
             {y.ben.yas < h.kurallar.evlilikYasi ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13.5, color: C.ember, textAlign: hiza(rtl) }}>{applyParams(t("onl.hd.evlilikYas"), [h.kurallar.evlilikYasi])}</Text>
+              : h.bosanmaKalan ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13.5, color: C.ember, textAlign: hiza(rtl) }}>{applyParams(t("onl.hd.ayrilKalan"), [h.bosanmaKalan])}</Text>
               : <CizgiDugme etiket={t("onl.hd.gorucu")} icon="ring" rtl={rtl} kucuk onPress={() => { istekNo.current = istekNoUret(); setEsAdayi(null); setIslemHata(null); setPanel("evlilik"); }} />}
+            {h.kurallar.evlilikYasFarki ? <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.hd.oyuncuEvlilik"), [h.kurallar.evlilikYasi, h.kurallar.evlilikYasFarki, h.kurallar.dugunBedeli])}</Text> : null}
           </Cerceve>
         </> : null}
 
@@ -365,6 +384,14 @@ function HanedanEkran() {
         {h?.olu ? <AltinDugme etiket={applyParams(t("onl.hd.devret"), [onizleme.plan.varis.ad])} icon="banner" rtl={rtl} bekliyor={bekliyor} onPress={() => { void devret(); }} />
           : <Text style={{ fontFamily: F.serifItalic, fontSize: 13.5, lineHeight: 19, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.hd.devirSonra")}</Text>}
       </> : null}
+    </AltPanel>
+
+    {/* ayrılma onayı */}
+    <AltPanel acik={panel === "ayril"} onKapat={() => setPanel(null)} etiket={t("onl.hd.ayril")} rtl={rtl} t={t}>
+      <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 17, color: C.parchment, textAlign: hiza(rtl), paddingEnd: 36 }}>{t("onl.hd.ayril")}</Text>
+      {h?.es ? <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: C.parchment, textAlign: hiza(rtl) }}>{applyParams(t("onl.hd.ayrilNot"), [h.es.ad ?? t("onl.hd.es"), h.kurallar.bosanmaSogumaAy ?? 12])}</Text> : null}
+      {islemHata ? <Bant metin={t(ekHataAnahtari(islemHata))} rtl={rtl} /> : null}
+      <CizgiDugme etiket={t("onl.hd.ayril")} icon="ring" rtl={rtl} kapali={bekliyor} onPress={() => { void ayril(); }} />
     </AltPanel>
 
     {/* evlilik paneli */}

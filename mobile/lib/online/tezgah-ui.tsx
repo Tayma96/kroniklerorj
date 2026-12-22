@@ -17,7 +17,7 @@ import { AltinDugme, BASMA_OLCEK, Cerceve, CizgiDugme, Doluluk, Madalyon, ONL, b
 import { AltPanel, BosKart, Hap, Rozet } from "./yasam-ui";
 import { Sayac, Secenekler } from "./toplum-ui";
 import { SecimOgesi } from "./han-ui";
-import { KALITE_RENK, KaliteRozeti, kaliteAdi, malAdi, malIkonu } from "./ekonomi-ui";
+import { KALITE_RENK, KaliteRozeti, KisiPayiNotu, kaliteAdi, malAdi, malIkonu } from "./ekonomi-ui";
 import { benKalite } from "./ekonomi-veri";
 import { AdliEsyaSecici, SatirEsyalari, adliEsyalar, lakapAdi } from "./kademe-ui";
 import { esyaKamudan, esyalarOku, type EsyaGorunumu } from "./esya-veri";
@@ -816,6 +816,7 @@ export function SatinAlCekmecesi({ acik, oturum, g, satirNo, ist, para, onKapat,
       {degisti && satir ? <View accessibilityRole="alert" style={{ padding: 10, borderRadius: 8, borderWidth: 1, borderColor: "rgba(214,120,72,0.6)", backgroundColor: "rgba(120,52,24,0.3)" }}>
         <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{applyParams(t("onl.tz.fiyatDegisti"), [degisti.eski, satir.fiyat])}</Text>
       </View> : null}
+      {satir ? <KisiPayiNotu kisi={g.kisi} geri={g.kisi?.geriMallar?.includes(satir.mal)} /> : null}
       <Sonuc hata={hata} bilgi={null} rtl={rtl} />
       {neden ? <Not metin={neden} rtl={rtl} /> : null}
       <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10 }}>

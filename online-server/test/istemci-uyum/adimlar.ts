@@ -151,7 +151,7 @@ export async function yetiskinAdimlari(x: Baglam) {
   const yId = env.YERLESIM.idFromName("yerlesim:develi");
   const kayit = env.YERLESIM.ornekler.get(yId.toString());
   const ay = oyunAyi(Date.now());
-  for (const o of ["o:o1", "o:o2"]) { const k = kayit.depolama.veri.get(o); Object.assign(k, { pa: 5000, nm: [30, 30, 30, 30], d: ay - 12 * 20 }); kayit.depolama.veri.set(o, k); }
+  for (const o of ["o:o1", "o:o2"]) { const k = kayit.depolama.veri.get(o); Object.assign(k, { pa: 5000, nm: [30, 30, 30, 30], d: ay - 12 * 20, an: 0, ba: 0, e: o === "o:o1" ? 9001 : 9002, k: o === "o:o1" ? 0 : 1 }); kayit.depolama.veri.set(o, k); }
   env.YERLESIM.ornekler.set(yId.toString(), { ornek: new YerlesimDO({ id: yId, storage: kayit.depolama }, env, () => Date.now()), depolama: kayit.depolama });
   setEvre("yetiskin");
   const P = I.protokol;
@@ -268,9 +268,22 @@ export async function yetiskinAdimlari(x: Baglam) {
   {
     const id = benim.map((i) => (typeof i === "string" ? i : (i.id ?? i.isletme)) as string).find((i) => i.includes("dukkan"));
     assert.ok(id, "A'nın dükkânı var");
-    await dene("mulk.komut yatir(emanet)", mul.komut(id, "emanet", { tutar: 60, istekNo: no() }));
+    await dene("mulk.komut yatir(emanet)", mul.komut(id, "yatir", { tutar: 100, istekNo: no() }));
+    assert.ok(await dene("mulk.komut emanet(koy)", mul.komut(id, "emanet", { yon: "koy", tutar: 60, istekNo: no() })));
     assert.ok(await dene("mulk.personel(teklif B)", mul.komut(id, "personel", { islem: "teklif", hedef: "o2", rol: "yonetici", maas: 10, istekNo: no() })));
     ben(B);
+    // Y4: teklif panelde ve olay akışında yalnız muhatabına görünür.
+    const tp = await dene("B.mulk.panel(teklifim)", mul.panel(id));
+    assert.deepEqual([tp?.teklifim?.rol, tp?.teklifim?.maas, tp?.teklifim?.emanetVar], ["yonetici", 10, true]);
+    assert.ok((await dene("B.mulk.liste(teklif)", mul.liste()))?.teklifler.includes(id), "bekleyenler kartı listeden okur");
+    let gordu = false;
+    for (let im = 0, n = 0; n < 20 && !gordu; n++) {
+      const s = await dene("B.olaylar(is)", B.c.olaylar(im, "tr"));
+      gordu = !!s?.olaylar.some((o: any) => o.ozet.k === "olay.is.teklif");
+      if (!s?.dahaVar) break;
+      im = s.imlec;
+    }
+    assert.ok(gordu, "iş teklifi olayı çalışanın akışında");
     assert.ok(await dene("B.mulk.personel(kabul)", mul.komut(id, "personel", { islem: "kabul", istekNo: no() })));
     const pb = await dene("B.mulk.panel", mul.panel(id));
     assert.ok(pb?.yetkiler.includes("personel") && pb.konum !== "sahip", "yönetici çalışan öneri düğmesini görür");
@@ -283,6 +296,22 @@ export async function yetiskinAdimlari(x: Baglam) {
     const son = (await dene("mulk.panel(onaylandi)", mul.panel(id)))?.isletme;
     assert.equal(son.oneriler.length, 0);
     assert.ok(son.personel.some((s: any) => s.rol === "garson"));
+  }
+  // Y2: görücü → kabul → iki tarafta eş → tek taraflı ayrılma.
+  {
+    assert.ok(await dene("toplum.teklif(gorucu)", top.teklif({ tur: "gorucu", hedef: "o2", istekNo: no() })));
+    ben(B);
+    const g = (await dene("B.toplum.gelen(gorucu)", B.c.toplum.gelen("tr")))?.gelen.find((q: any) => q.tur === "gorucu");
+    assert.ok(g, "görücü B'nin gelen kutusunda");
+    assert.ok(await dene("B.teklifCevap(gorucu)", B.c.toplum.teklifCevap({ teklif: g.id, cevap: "kabul", istekNo: no() })));
+    const hb = await dene("B.hanedan(evli)", hnd.hanedan("tr"));
+    assert.deepEqual([hb?.es?.id, hb?.es?.oyuncu, hb?.es?.ayrilabilir], ["o1", true, true]);
+    ben(A);
+    assert.equal((await dene("hanedan(evli)", hnd.hanedan("tr")))?.es?.id, "o2");
+    assert.ok(await dene("hanedan.ayril", hnd.ayril({ istekNo: no(), dil: "tr" })));
+    const ha = await dene("hanedan(ayrildi)", hnd.hanedan("tr"));
+    assert.equal(ha?.es, null);
+    assert.ok((ha?.bosanmaKalan ?? 0) > 0);
   }
   // Göç / kervan / siyaset / ucgen
   await dene("kervan.onizle(karapinar)", ker.onizle("karapinar", { odun: 1 }));

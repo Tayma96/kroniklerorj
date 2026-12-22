@@ -303,8 +303,8 @@ export const TEKLIF_EMANET_AY = 1;
 export const PERSONEL_OLAY_SINIRI = 16;
 
 /** Bir kişiye özel personel bildirimi: çıkış kutusuyla yerleşime gider; kimliği aynı olan iki kez yazılmaz. */
-function personelOlayi(is: Isletme, no: string, k: PersonelOlayKodu, kime: string, p: { calisan?: string; maas?: number }, an: number): void {
-  cikisAc(is.cik, { i: `${is.id}:olay:${no}:${k}`, t: "personelOlay", h: is.yerlesim, a: 0, y: { isletme: is.id, k, kime, p: { ad: is.ad, ...p } } }, an, PERSONEL_OLAY_SINIRI);
+function personelOlayi(is: Isletme, no: string, k: PersonelOlayKodu, kime: string, p: { ad: string; calisan?: string; maas?: number }, an: number): void {
+  cikisAc(is.cik, { i: `${is.id}:olay:${no}:${k}`, t: "personelOlay", h: is.yerlesim, a: 0, y: { isletme: is.id, k, kime, p } }, an, PERSONEL_OLAY_SINIRI);
 }
 
 // ── Seviye, kapasite, kalite ──
@@ -697,7 +697,7 @@ export function personel(is: Isletme, b: Baglam, govde: unknown, hedef: Personel
       if (!t) return hata("teklif_yok");
       if (islem === "red") {
         is.tk = is.tk.filter((x) => x !== t);
-        personelOlayi(is, `${is.ts}:${t.n}`, "olay.is.red", is.sahip.o, { calisan: b.ad }, an);
+        personelOlayi(is, `${is.ts}:${t.n}`, "olay.is.red", is.sahip.o, { ad: is.ad, calisan: b.ad }, an);
         return basarili({ teklif: t.n, kabul: false });
       }
       if (calisiyorMu(is, b.o)) return hata("zaten_calisan");
@@ -709,7 +709,7 @@ export function personel(is: Isletme, b: Baglam, govde: unknown, hedef: Personel
       const meslek = rolMeslegi(is, t.r);
       const s = yeniSozlesme(is, { t: "oyuncu", h: b.h, o: b.o, ad: b.ad }, t.r, t.y, t.m, (meslek ? (b.mk[meslek] ?? 0) : 0) as Kademe, ay);
       defterYaz(is, ay, "iseGiris", 0, `${s.n}:${b.o}:${t.r}:${t.m}`);
-      personelOlayi(is, `${is.ts}:${t.n}`, "olay.is.kabul", is.sahip.o, { calisan: b.ad, maas: t.m }, an);
+      personelOlayi(is, `${is.ts}:${t.n}`, "olay.is.kabul", is.sahip.o, { ad: is.ad, calisan: b.ad, maas: t.m }, an);
       return basarili({ sozlesme: sozlesmeGorunumu(s), kabul: true });
     }
     case "cikar": {
@@ -733,7 +733,7 @@ export function personel(is: Isletme, b: Baglam, govde: unknown, hedef: Personel
       s.d = "cikarildi";
       s.e = ay;
       defterYaz(is, ay, "tazminat", -tazminat, `${s.n}`);
-      if (s.k.t === "oyuncu") personelOlayi(is, `s${s.n}`, "olay.is.cikarildi", s.k.o, {}, an);
+      if (s.k.t === "oyuncu") personelOlayi(is, `s${s.n}`, "olay.is.cikarildi", s.k.o, { ad: is.ad }, an);
       sozlesmeArsivKirp(is);
       return basarili({ sozlesme: sozlesmeGorunumu(s), tazminat });
     }
@@ -744,7 +744,7 @@ export function personel(is: Isletme, b: Baglam, govde: unknown, hedef: Personel
       s.e = ay;
       delete s.vk;
       defterYaz(is, ay, "istifa", 0, `${s.n}`);
-      personelOlayi(is, `s${s.n}`, "olay.is.istifa", is.sahip.o, { calisan: b.ad }, an);
+      personelOlayi(is, `s${s.n}`, "olay.is.istifa", is.sahip.o, { ad: is.ad, calisan: b.ad }, an);
       sozlesmeArsivKirp(is);
       return basarili({ sozlesme: sozlesmeGorunumu(s) });
     }
@@ -827,7 +827,7 @@ function iseAl(is: Isletme, tur: "teklif" | "npc", govde: Record<string, unknown
   if (is.emanet < maasYuku(is) + m * TEKLIF_EMANET_AY) return hata("emanet_yetersiz");
   const t: IseTeklif = { n: ++is.sn, hedef: { h: o.h, o: o.o, ad: o.ad }, r, y: [...ROL_YETKILERI[r]], m, ay };
   is.tk.push(t);
-  personelOlayi(is, `${is.ts}:${t.n}`, "olay.is.teklif", o.o, { maas: m }, an);
+  personelOlayi(is, `${is.ts}:${t.n}`, "olay.is.teklif", o.o, { ad: is.ad, maas: m }, an);
   return basarili({ teklif: t, sicil: is.sicil });
 }
 
@@ -926,8 +926,8 @@ export function maasOde(is: Isletme, ay: number, an: number): number {
     if (s.gm === undefined) {
       s.gm = ay;
       defterYaz(is, ay, "maasGecikti", 0, `${s.n}`);
-      personelOlayi(is, `g${s.n}:${ay}`, "olay.is.gecikti", s.k.o, { maas: s.m }, an);
-      personelOlayi(is, `g${s.n}:${ay}`, "olay.is.gecikti.isveren", is.sahip.o, { calisan: s.k.ad, maas: borc + s.m }, an);
+      personelOlayi(is, `g${s.n}:${ay}`, "olay.is.gecikti", s.k.o, { ad: is.ad, maas: s.m }, an);
+      personelOlayi(is, `g${s.n}:${ay}`, "olay.is.gecikti.isveren", is.sahip.o, { ad: is.ad, calisan: s.k.ad, maas: borc + s.m }, an);
       continue;
     }
     const kismi = Math.min(is.emanet, borc);
@@ -937,8 +937,8 @@ export function maasOde(is: Isletme, ay: number, an: number): number {
     }
     bozulan++;
     sozlesmeBoz(is, s, ay);
-    personelOlayi(is, `f${s.n}`, "olay.is.fesih", s.k.o, {}, an);
-    personelOlayi(is, `f${s.n}`, "olay.is.fesih.isveren", is.sahip.o, { calisan: s.k.ad }, an);
+    personelOlayi(is, `f${s.n}`, "olay.is.fesih", s.k.o, { ad: is.ad }, an);
+    personelOlayi(is, `f${s.n}`, "olay.is.fesih.isveren", is.sahip.o, { ad: is.ad, calisan: s.k.ad }, an);
   }
   return bozulan;
 }

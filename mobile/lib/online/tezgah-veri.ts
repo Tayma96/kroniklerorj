@@ -3,6 +3,7 @@
 // Fiyat bandı aynası (bantHesapla) yalnız henüz rafta olmayan bir mal için seçenek göstermek içindir
 // (tezgah-kurallar.ts RAF_FIYAT_ALT/UST, NPC_TAVAN_CARPANI, kalite.ts KALITE_DEGER_CARPANI [PARAMETRE] kopyası);
 // doğrulama sunucudadır (`fiyat_bant_disi`).
+import type { KisiPayi } from "./ekonomi-veri";
 import type { AtolyeEfsanevi, EsyaKamu } from "./esya-veri";
 import { useMemo } from "react";
 import { applyParams } from "../i18n";
@@ -106,6 +107,8 @@ export interface TezgahGorunumu {
   devralinabilir: boolean; izin: TezgahIzni;
   /** Son ay dönümü kepenkli geçti mi (o ay hiç satış olmadı; bakım, borç, maaş ve itibar kaybı işlemedi). Eski sunucuda yok. */
   gecenAyKepenk?: boolean;
+  /** Başkasının dükkânında: bu ay sahibiyle adil fiyat dışı kalan pay ve geri satış sayılan mallar. */
+  kisi?: KisiPayi & { geriMallar?: string[] };
   depo?: DepoSatiri[]; depoKapasite?: number; depoDolu?: number; gunSonu?: GunSonu | null; ozet?: TezgahOzeti | null;
   /** Çalışanların depodan çekimleri (yalnız sahip/yetkiliye; `kim` karakter kimliği). Eski sunucuda yok. */
   depoDefteri?: DepoDefterSatiri[];

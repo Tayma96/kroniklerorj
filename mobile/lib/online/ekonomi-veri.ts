@@ -20,8 +20,12 @@ export interface Karsilastirma {
   bant: { alt: number; ust: number }; tabanOrani: number | null;
 }
 export interface PompaDokumu {
-  hediye: number; yon: "alicidan" | "saticidan" | null; ayniKume: boolean; bant: { alt: number; ust: number }; verenKalan: number; alanKalan: number;
+  hediye: number; yon: "alicidan" | "saticidan" | null; bant: { alt: number; ust: number }; verenKalan: number; alanKalan: number;
+  /** Y1: işlemin adil fiyattan sapması ve bu ay bu kişiyle kalan serbest pay. */
+  sapma?: number; kisiKalan?: number; geriSatis?: boolean;
 }
+/** Bu ay bir kişiyle adil fiyat dışına çıkılabilecek pay (pazar, hizmet, raf, ısmarlama ortak). Eski sunucu göndermez. */
+export interface KisiPayi { serbest: number; kalan: number; geriSatis: boolean }
 export interface IlanGorunumu {
   id: string; tur: IlanTuru; sahip: { id: string; ad: string }; benim: boolean; mal: string; kalite: KaliteAdi; kademe: Kademe4;
   kalan: number; ilk: number; birimFiyat: number; toplam: number; emanet: { adet: number; akce: number }; yapanlar: string[];
@@ -29,6 +33,7 @@ export interface IlanGorunumu {
   islemler: { ay: number; kim: string; adet: number; tutar: number }[];
   /** Satırdaki adlı eşyalar (herkese açık; yadigâr geçmişi yok). Eski sunucu göndermez. */
   esyalar?: EsyaKamu[];
+  kisi?: KisiPayi;
 }
 export interface PazarOzeti { mal: string; npcTaban: number; npcdenAlis: number; enUcuzSatis: number | null; enYuksekAlim: number | null }
 export interface PazarKurallari {
@@ -54,7 +59,9 @@ export interface IsmarlamaSicili { teslim: number; gecikme: number; guven: numbe
 /** GET /v1/ismarlama */
 export interface IsmarlamaYaniti {
   gelen: IsmarlamaGorunumu[]; giden: IsmarlamaGorunumu[]; sicil: IsmarlamaSicili; emanet: number;
-  kurallar: { adetEnCok: number; sureEnCok: number; musteriEnCok: number; ustaEnCok: number; adilBant: { alt: number; ust: number }; armaganTavani: { verme: number; alma: number } };
+  kurallar: { adetEnCok: number; sureEnCok: number; musteriEnCok: number; ustaEnCok: number; adilBant: { alt: number; ust: number }; armaganTavani: { verme: number; alma: number }; kisiSerbest?: number };
+  /** Oyuncu kimliği → bu ay kalan pay (yalnız payı eksilmiş kişiler). */
+  kisiKalan?: Record<string, number>;
 }
 export type IsmarlamaCevabi = "kabul" | "ret" | "geri" | "teslim";
 
