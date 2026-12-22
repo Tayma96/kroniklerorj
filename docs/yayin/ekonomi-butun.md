@@ -268,6 +268,12 @@ Hizmet NPC talepleri (`hizmet-pazari.ts:566-590`) ve görev ödülleri hazineden
 
 ---
 
+### T1–T3 sonrası (22 Aralık 2026)
+- **T1 kapandı:** aynı yerde en çok 4 tarla, 4 ev, 4 bağ ve 1 değirmen alınır (`MULK_YER_SINIR`); başka yerde yeniden açılır, eldeki ve miras kalan mülk etkilenmez, neden tapu kartında yazar.
+- **T2 ölçüm kaynaklıydı:** eski politika kesesi yettikçe tarla aldığı için hiç biriktirmiyordu. Yeni `planli` politikası (iki küçük tapu, sonra birikim) değişiklikten önce de 40 hayatın 33'ünde hana, 28'inde değirmene yetti. Fiyatlara dokunulmadı.
+- **T3 kapandı:** her politika usta kapısında aday seçer.
+- 60 yaşta ortalama mülk (önce 40 hayat, sonra 10 hayat; küçük örnek, yön gösterir): etkin 11,8 → 7,9; usta 21,1 → 13,7; planlı 8,7 → 9,4. Etkin ve ustanın alımları önce yalnız tarlaydı, sonra tarla, ev, bağ ve dükkâna yayıldı. Usta kesesi 5,0 bin → 14,9 bin medyan: harcanmayan akçe kesede kalıyor.
+
 ## 4. Öncelik sırası
 1. **O4:** hizmet pazarına küme fiyat kilidi; teklifte `ayniKume`; birleşik alma sayacı. Küçük, kapalı iş.
 2. **T3:** ölçüm betiği. Diğer tek oyunculu ayarların ön şartı.

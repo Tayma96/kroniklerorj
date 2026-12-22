@@ -10120,13 +10120,21 @@ export const MULK_YAS = 16; // tapu reşit olmayana verilmez (miras kalan mülk 
 // Büyük tapunun şartı (hafif, iki yollu): han ve değirmen çarşının güvenini ister — ya itibar ya da meslekte unvan.
 // Sınır ya da ceza değil, bir hedef: zanaatkâr unvanla, unvansız olan adıyla ulaşır. Miras kalan mülk şartsız elde kalır.
 export const MULK_SART: Record<string, { itibar: number; unvan: number }> = { han: { itibar: 15, unvan: 1 }, degirmen: { itibar: 30, unvan: 2 } };
-export function mulkSarti(s: GameState, type: string): { ok: boolean; itibar: number; unvan: number; kapi?: { id: KirilmaId; yas: number; kalan?: number } } {
+// Bir yerde satılık toprak sınırlıdır: aynı küçük mülkten yer başına en çok 4, değirmenden 1. Oyuncu tek köyde yirmi
+// tarla yığmasın; çeşitlensin, büyük mülke geçsin ya da başka yerde arasın. Eldeki ve miras kalan mülk etkilenmez.
+export const MULK_YER_SINIR: Record<string, number> = { tarla: 4, ev: 4, bag: 4, degirmen: 1 };
+export function mulkYerDolu(s: GameState, type: string): boolean {
+  const n = MULK_YER_SINIR[type]; return n !== undefined && s.player.properties.filter((pr) => pr.type === type && pr.loc === s.player.location_name).length >= n;
+}
+export function mulkSarti(s: GameState, type: string): { ok: boolean; itibar: number; unvan: number; kapi?: { id: KirilmaId; yas: number; kalan?: number }; sinir?: true; yer?: true } {
   const kp = kapiAcik(s, "mulk"), kapi = kp.acik ? {} : { kapi: kp.neden }; // kâtiplikte tapu alınmaz (neden arayüzde)
   const sinir = isletmeAlinabilir(s.player, type) ? {} : { sinir: true as const }; // F5: aynı anda en çok 3 işletme
-  const sr = MULK_SART[type]; if (!sr) return { ok: kp.acik && !("sinir" in sinir), itibar: 0, unvan: 0, ...kapi, ...sinir };
+  const yer = mulkYerDolu(s, type) ? { yer: true as const } : {};
+  const acik = kp.acik && !("sinir" in sinir) && !("yer" in yer);
+  const sr = MULK_SART[type]; if (!sr) return { ok: acik, itibar: 0, unvan: 0, ...kapi, ...sinir, ...yer };
   const p = s.player; const pr = professionById(p.profession);
   const tier = pr ? careerTier(pr, kariyerXp(p)) : 0;
-  return { ok: kp.acik && !("sinir" in sinir) && (p.reputation >= sr.itibar || tier >= sr.unvan), itibar: sr.itibar, unvan: sr.unvan, ...kapi, ...sinir };
+  return { ok: acik && (p.reputation >= sr.itibar || tier >= sr.unvan), itibar: sr.itibar, unvan: sr.unvan, ...kapi, ...sinir, ...yer };
 }
 export function buyProperty(prev: GameState, type: string): GameState {
   const s = clone(prev); const p = s.player; const t = PROPERTY_TYPES[type];

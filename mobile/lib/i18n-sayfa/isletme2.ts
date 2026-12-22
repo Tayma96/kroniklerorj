@@ -1,4 +1,6 @@
 // F5 denge: işletme sınırı vakfı da sayar. Dizi: [tr, en, es, pt, ar, ru].
 export const rows: Record<string, string[]> = {
   "isl.sinirDolu2": ["Aynı anda en çok %1 işletme tutabilirsin (vakfedilenler dahil).", "You can run at most %1 businesses at once (endowed ones included).", "Puedes llevar como máximo %1 negocios a la vez (incluidos los donados como waqf).", "Você pode manter no máximo %1 negócios ao mesmo tempo (incluindo os doados como waqf).", "لا يمكن إدارة أكثر من %1 من المنشآت في وقت واحد (بما فيها الموقوفة).", "Одновременно можно держать не больше %1 заведений (включая переданные в вакф)."],
+  // Tapu pazarı: bu yerde aynı mülkten alınabilecek sayı doldu (%1 = sınır).
+  "mulk.yerDolu": ["Burada bu mülkten %1 tane senin; satılığı kalmadı. Başka bir yerde ara ya da daha büyüğü için biriktir.", "You already own %1 of these here; none are left for sale. Look elsewhere or save up for something bigger.", "Ya tienes %1 de estas aquí; no queda ninguna en venta. Busca en otro lugar o ahorra para algo mayor.", "Você já tem %1 destas aqui; não há mais à venda. Procure em outro lugar ou junte para algo maior.", "لديك هنا %1 من هذا العقار ولم يبقَ منه شيء للبيع. يمكن البحث في مكان آخر أو الادخار لعقار أكبر.", "Здесь таких владений уже %1, больше не продаётся. Стоит поискать в другом месте или накопить на что-то крупнее."],
 };

@@ -8,7 +8,9 @@
 // gerçek buyProperty ile alır (yılda en çok bir tapu; yaş ≥ MULK_YAS gibi oyun şartları fonksiyonun kendisinde),
 // evi kiraya verir, bakımı 60'ın altına düşeni onarır. Pasif hiç almaz. EKO_MULK=0 → kimse almaz (karşılaştırma).
 // Kullanım: node scripts/_smoke/ekonomi.cjs [hayat=200]
-//   EKO_JSON=1 → tek satır JSON · EKO_TURLER=pasif,etkin,usta · EKO_GIRIS=<başka game.ts> (deneme kopyası) · EKO_PAKET=<derlenmiş .cjs>
+// "planli" (isteğe bağlı): usta gibi oynar ama kesesini her fırsatta harcamaz; iki küçük tapudan sonra sıradaki büyük
+// mülk için biriktirir. "Büyük işletmeye ulaşılamıyor" oyundan mı, hep tarla alan politikadan mı geliyor, bunu ayırır.
+//   EKO_JSON=1 → tek satır JSON · EKO_TURLER=pasif,etkin,usta,planli · EKO_GIRIS=<başka game.ts> (deneme kopyası) · EKO_PAKET=<derlenmiş .cjs>
 const ESBUILD = require("./esbuild-yolu.cjs");
 const { execSync } = require("child_process");
 const os = require("os");
@@ -26,7 +28,8 @@ const TIPLER = Object.keys(g.PROPERTY_TYPES);
 const mulkDegeri = (s) => s.player.properties.reduce((a, pr) => a + g.propBuyCost(s, pr.type), 0); // bugünkü alış bedeliyle
 // Güvenlik payı: en az 500 akçe (enflasyonlu) ya da 6 aylık hane geçimi — alımdan sonra kese aç kalmasın.
 const pay = (s) => Math.max(Math.round(500 * g.inflationFactor(s)), 6 * g.lifestyleUpkeep(s));
-function mulkPolitikasi(s, kay, alimlar, sonAlimYil) {
+const BUYUK = ["dukkan", "atolye", "han", "degirmen"];
+function mulkPolitikasi(s, kay, alimlar, sonAlimYil, planli) {
   const p = s.player;
   // Bakım: 60 altına düşen mülkü onar (pay korunarak)
   p.properties.forEach((pr, i) => { if (pr.cond < 60 && s.player.money >= g.repairCost(pr) + pay(s) / 2) { const a = s.player.money; s = g.repairProperty(s, i); kay.mulk += s.player.money - a; } });
@@ -34,7 +37,9 @@ function mulkPolitikasi(s, kay, alimlar, sonAlimYil) {
   s.player.properties.forEach((pr, i) => { if (pr.type === "ev" && !pr.tenant) s = g.setTenant(s, i, true); });
   const yil = Math.floor(s.turn / 12);
   if (s.player.age < g.MULK_YAS || yil === sonAlimYil.v) return s;
-  const uygun = TIPLER.filter((t) => g.propBuyCost(s, t) + pay(s) <= s.player.money && (!g.mulkSarti || g.mulkSarti(s, t).ok)) // büyük tapu şartı (varsa)
+  // Planlı oyuncunun sıradaki hedefi: iki küçük tapu, sonra elinde olmayan en ucuz büyük mülk; parası yetene dek bekler.
+  const elde = s.player.properties; const hedef = planli && elde.length >= 2 ? BUYUK.find((t) => !elde.some((pr) => pr.type === t)) : null;
+  const uygun = TIPLER.filter((t) => (!hedef || t === hedef) && g.propBuyCost(s, t) + pay(s) <= s.player.money && (!g.mulkSarti || g.mulkSarti(s, t).ok)) // büyük tapu şartı (varsa)
     .sort((a, b) => g.PROPERTY_TYPES[b].income - g.PROPERTY_TYPES[a].income);
   if (!uygun.length) return s;
   const t = uygun[0]; const a = s.player.money; const once = s.player.properties.length;
@@ -44,7 +49,7 @@ function mulkPolitikasi(s, kay, alimlar, sonAlimYil) {
 }
 
 function hayat(tur) {
-  const etkin = tur !== "pasif", usta = tur === "usta";
+  const etkin = tur !== "pasif", planli = tur === "planli", usta = tur === "usta" || planli;
   let s = g.newGame("Sim", "Test", Math.random() < 0.5 ? "erkek" : "kadın");
   const m = {}; const kay = { calisma: 0, yemek: 0, ay: 0, kart: 0, mulk: 0 };
   const alimlar = []; const sonAlimYil = { v: -1 }; const yetti = {}; // yetti[tip]: kese bir an bile o tipin bedelini karşıladı mı
@@ -78,7 +83,7 @@ function hayat(tur) {
       } catch (e) {}
       kay.kart += servet(s.player) - a;
     }
-    if (MULK && etkin && !s.player.dead) s = mulkPolitikasi(s, kay, alimlar, sonAlimYil);
+    if (MULK && etkin && !s.player.dead) s = mulkPolitikasi(s, kay, alimlar, sonAlimYil, planli);
     for (const t of TIPLER) if (!yetti[t] && s.player.age >= 16 && s.player.money >= g.propBuyCost(s, t)) yetti[t] = true;
     const age = s.player.age;
     if (age >= 13 && age <= 20 && s.player.money < 5) gencBos = true;
