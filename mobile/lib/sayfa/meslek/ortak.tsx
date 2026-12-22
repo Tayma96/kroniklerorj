@@ -10,7 +10,7 @@ import { GameButton } from "../../ui";
 import { DUR, EASE } from "../../motion";
 import { useSadeMod } from "../../use-sade-mod";
 import { C, F, L } from "../../theme";
-import { meslekYoluEtkiDegeri, meslekYoluYuzdeMi, meslekKimligi, type SaheserAlani } from "../../game";
+import { meslekYoluEtkiDegeri, meslekYoluYuzdeMi, meslekKimligi, type GameState, type SaheserAlani } from "../../game";
 import { applyParams, yuzdeL } from "../../i18n";
 import type { Lang } from "../../locale-data";
 
@@ -98,8 +98,8 @@ export function Sekmeler({ secili, sekmeler, onSec, rtl }: { secili: SekmeId; se
 }
 
 // F4: meslek yolunun tek cümlelik etkisi (güç 1–4'e göre sayı; yüzde ya da miktar).
-export function yolEtkiMetni(t: (k: string) => string, lang: Lang, id: string, guc: number): string {
-  const v = meslekYoluEtkiDegeri(id, guc);
+export function yolEtkiMetni(t: (k: string) => string, lang: Lang, id: string, guc: number, s?: GameState): string {
+  const v = meslekYoluEtkiDegeri(id, guc, s);
   return applyParams(t("ms.yol." + id), [meslekYoluYuzdeMi(id) ? yuzdeL(v, lang) : String(v)], lang);
 }
 

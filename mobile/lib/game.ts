@@ -3952,9 +3952,11 @@ export function meslekYoluEtkiVar(p: Player, etki: YolEtki): number { const y = 
 // Zar kalemi (yol gücü 1–4 → 1/1/2/3): şans dökümünde "Meslek yolu" diye görünür.
 export function meslekYoluZarKalemi(p: Player, etki: YolEtki): ZarKalemi[] { const g = meslekYoluEtkiVar(p, etki); return g ? [{ etiket: "ms.kalem.yol", deger: [0, 1, 1, 2, 3][g] }] : []; }
 // Ekrandaki tek cümlenin sayısı (güce göre): yüzde ya da miktar.
-export function meslekYoluEtkiDegeri(id: string, guc: number): number {
+// Akçe veren yol (sürü) çağın fiyatıyla ölçeklenir: s verilince ekrandaki sayı motorun ödediğiyle birebir aynıdır.
+export function meslekYoluEtkiDegeri(id: string, guc: number, s?: GameState): number {
   const y = MESLEK_YOLLARI[id]; if (!y) return 0; const g = Math.max(1, guc);
   if (["kervan_zar", "yol_zar", "divan_zar"].includes(y.etki)) return Math.round([0, 1, 1, 2, 3][g] * 8); // kalem başına %8
+  if (y.etki === "suru") return Math.round(y.oran * g * (s ? inflationFactor(s) : 1));
   return y.oran < 1 ? Math.round(y.oran * g * 100) : Math.round(y.oran * g);
 }
 export function meslekYoluYuzdeMi(id: string): boolean { const y = MESLEK_YOLLARI[id]; return !!y && (y.oran < 1 || ["kervan_zar", "yol_zar", "divan_zar"].includes(y.etki)); }
@@ -3982,7 +3984,7 @@ function meslekYoluAyTick(s: GameState) {
   }
   const sg = meslekYoluEtkiVar(p, "suru");
   if (sg) { // çobanın canlı serveti: mevsimde bir yün/kuzu geliri; kıtlıkta ve koyun vebasında sürü sofraya peynir koyar
-    if (s.turn % 3 === 0) { const a = Math.round(MESLEK_YOLLARI.çoban.oran * sg * inflationFactor(s)); p.money += a; push(s, "çalışma", `Sürünün yünü ve kuzuları satıldı (+${a} akçe).`, "kişisel", false, { k: "ms.suru.gelir", p: [a] }); }
+    if (s.turn % 3 === 0) { const a = meslekYoluEtkiDegeri("çoban", sg, s); p.money += a; push(s, "çalışma", `Sürünün yünü ve kuzuları satıldı (+${a} akçe).`, "kişisel", false, { k: "ms.suru.gelir", p: [a] }); }
     if ((kit || me === "koyunveba") && (p.inventory.peynir || 0) < 3) p.inventory.peynir = (p.inventory.peynir || 0) + 1;
   }
   if (meslekYoluEtkiVar(p, "mahalle_gorus") && (kit || me === "gocmenakini")) unEkle(p, "reputation", 1); // kıtlıkta ekmeği narhtan veren fırıncı
@@ -6857,7 +6859,7 @@ export const PROF_ACTIONS: Record<string, ProfAction> = {
   avcı:     { stat: "strength",     reward: 50, fame: 2, rep: 2, honor: 0, riskHealth: 5, skill: "combat" },
   marangoz: { stat: "intelligence", reward: 48, fame: 2, rep: 2, honor: 0, riskHealth: 0, skill: "crafting" },
   çoban:    { stat: "stamina",      reward: 50, fame: 1, rep: 2, honor: 0, riskHealth: 0, skill: "trade" },
-  fırıncı:  { stat: "intelligence", reward: 55, fame: 1, rep: 2, honor: 0, riskHealth: 0, skill: "crafting" },
+  fırıncı:  { stat: "intelligence", reward: 52, fame: 1, rep: 2, honor: 0, riskHealth: 0, skill: "crafting" },
   asker:    { stat: "strength",     reward: 40, fame: 4, rep: 2, honor: 1, riskHealth: 7, skill: "combat", nam: "mert", namAmt: 1 },
   müzisyen: { stat: "charisma",     reward: 58, fame: 5, rep: 2, honor: 0, riskHealth: 0, skill: "social" },
   şifacı:   { stat: "intelligence", reward: 45, fame: 3, rep: 3, honor: 1, riskHealth: 6, skill: "social", nam: "dindar", namAmt: 1 },

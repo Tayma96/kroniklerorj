@@ -58,7 +58,7 @@ export function MeslekListesi({ onGecti }: { onGecti: () => void }) {
             <Text style={[{ fontFamily: F.serifItalic, fontSize: 15, lineHeight: 22, color: C.parchmentDim, marginTop: 2 }, hiza(rtl)]}>{t("my." + pr.id + ".d")}</Text>
             <View style={{ flexDirection: yon(rtl), alignItems: "flex-start", gap: 8, marginTop: 7 }}>
               <GameIcon name="scroll-open" size={15} color={C.gold} />
-              <Text style={[{ flex: 1, fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: C.parchment }, hiza(rtl)]}>{t("ms.yol.baslik")}: {yolEtkiMetni(t, lang, pr.id, cur ? meslekYoluGucu(p) : 1)}{cur ? `  ·  ${applyParams(t("ms.yol.guc"), [meslekYoluGucu(p)], lang)}` : ""}</Text>
+              <Text style={[{ flex: 1, fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: C.parchment }, hiza(rtl)]}>{t("ms.yol.baslik")}: {yolEtkiMetni(t, lang, pr.id, cur ? meslekYoluGucu(p) : 1, state)}{cur ? `  ·  ${applyParams(t("ms.yol.guc"), [meslekYoluGucu(p)], lang)}` : ""}</Text>
             </View>
             <MeslekRozetleri id={pr.id} t={t} lang={lang} rtl={rtl} mt={8} />
             {npcLonca(pr.id) ? <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, marginTop: 4 }}>

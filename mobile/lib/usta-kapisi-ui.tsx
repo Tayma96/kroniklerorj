@@ -43,7 +43,7 @@ export function MkUstaKapisi() {
         const ms = meslekSarti(a.aday.prof);
         const eksikler = ms ? [a.eksik.stat && ms.statMin > 0 ? `${t("st." + ms.stat)} ${ms.statMin}` : "", a.eksik.xp && ms.xpMin > 0 ? t("skill." + ms.skill) : "", a.eksik.sermaye && meslekSermaye(state, a.aday.prof) > 0 ? applyParams(t("mes.capital"), [meslekSermaye(state, a.aday.prof)], lang) : ""].filter(Boolean).join(", ") : "";
         const sart = a.tamam ? t("ms.kapi.tamam") : applyParams(t("ms.kapi.eksikNot"), [eksikler], lang);
-        const vaat = yolEtkiMetni(t, lang, a.aday.prof, 1);
+        const vaat = yolEtkiMetni(t, lang, a.aday.prof, 1, state);
         return <PressableScale key={a.aday.id} haptic="selection" disabled={!a.npc} accessibilityLabel={`${meslek}. ${t("ms.kapi.kaynak." + a.aday.kaynak)}. ${usta}. ${sart} ${vaat}`} onPress={() => sec(i)}
           style={{ minHeight: 56, borderRadius: 4, borderWidth: 1, borderColor: "rgba(244,201,184,0.45)", backgroundColor: "rgba(18,8,5,0.82)", paddingHorizontal: 12, paddingVertical: 9, opacity: a.npc ? 1 : 0.5 }}>
           <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 8 }}>
