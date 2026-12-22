@@ -13,7 +13,7 @@ import { Secenekler } from "./toplum-ui";
 import { Rozet } from "./yasam-ui";
 import { ekHataAnahtari, ekHataMi, type EkHata } from "./ek-istemci";
 import { useRouter } from "expo-router";
-import { applyParams, useI18n } from "../i18n";
+import { applyParams, useI18n, yuzdeL } from "../i18n";
 import { useOnline } from "./durum";
 import { bayindirlikEtkisi, koltukCoz, siyasetHaberleri, type AdayGorunumu, type KayitGorunumu, type MakamGorunumu, type SiyasetDurumu, type SiyasetKurallari, type Yetki } from "./siyaset-veri";
 
@@ -190,6 +190,7 @@ function YetkiBlok({ baslik, alt, children, rtl }: { baslik: string; alt?: strin
 const HEDEFLER = ["arz", "moral", "guvenlik"] as const;
 
 function YetkiPaneli({ m, b, vekilMi }: { m: MakamGorunumu; b: SiyasetBaglam; vekilMi: boolean }) {
+  const { lang } = useI18n();
   const { t, rtl, durum, kurallar: K, mesgul, islem } = b;
   const ay = durum.ay;
   const acik = m.yetkiler.filter((y) => !vekilMi || y.vekil).map((y) => y.y);
@@ -329,7 +330,7 @@ function YetkiPaneli({ m, b, vekilMi }: { m: MakamGorunumu; b: SiyasetBaglam; ve
       </> : <>
         {o?.karar ? <Not rtl={rtl} kucuk renk={C.parchmentMuted} metin={applyParams(t("onl.sy.ozSonKarar"), [t("onl.sy.ozKarar." + o.karar.tur), o.karar.skor])} /> : null}
         <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.sy.ozIndirim")}</Text>
-        <Secenekler secenekler={ind(K.ozerklik.indirimEnAz, K.ozerklik.indirimEnCok)} secili={oz.indirim} onSec={(x) => setOz((v) => ({ ...v, indirim: x }))} etiket={(x) => `%${Math.round(Number(x) * 100)}`} />
+        <Secenekler secenekler={ind(K.ozerklik.indirimEnAz, K.ozerklik.indirimEnCok)} secili={oz.indirim} onSec={(x) => setOz((v) => ({ ...v, indirim: x }))} etiket={(x) => yuzdeL(Math.round(Number(x) * 100), lang)} />
         <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.sy.ozSure")}</Text>
         <Secenekler secenekler={sureler} secili={oz.sure} onSec={(x) => setOz((v) => ({ ...v, sure: x }))} etiket={(x) => applyParams(t("onl.sy.aySayi"), [x])} />
         <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.sy.ozAsker")}</Text>
@@ -381,10 +382,11 @@ export function MakamKarti({ m, b, acik, onAc }: { m: MakamGorunumu; b: SiyasetB
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ fontFamily: F.display, fontSize: 14, color: C.parchment, textAlign: hiza(rtl) }}>{ad}</Text>
         <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: C.parchmentDim, textAlign: hiza(rtl) }}>{durumMetni}</Text>
-      </View>
-      <View style={{ maxWidth: "38%", alignItems: rtl ? "flex-start" : "flex-end", gap: 4 }}>
+        {/* rozetler adın altında: yan sütunda dar ekranda makam adıyla üst üste biniyordu */}
+        <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 5, marginTop: 2 }}>
         {sahibim ? <Rozet metin={t("onl.sy.senin")} renk={C.goldBright} dolu /> : vekilim ? <Rozet metin={t("onl.sy.vekilsin")} renk={C.goldBright} /> : m.sahip.npc ? <Rozet metin={t("onl.siyaset.npc")} /> : null}
         {m.secim ? <Rozet metin={t("onl.sy.asama." + m.secim.asama)} renk={C.ember} /> : m.donem.gecici ? <Rozet metin={t("onl.sy.gecici")} renk={C.ember} /> : null}
+        </View>
       </View>
       <GameIcon name="scroll-open" size={14} color={acik ? C.goldBright : C.parchmentMuted} />
     </Pressable>

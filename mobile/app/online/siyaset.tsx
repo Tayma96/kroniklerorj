@@ -132,7 +132,7 @@ function SiyasetEkran() {
     <View style={{ flexDirection: yon(rtl), alignItems: "center" }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/sokak")} />
     </View>
-    <SayfaBasi ust={online.yerlesim?.yerlesim.ad ?? online.profil.yerlesim} baslik={t("onl.siyaset.baslik")} alt={t("onl.siyaset.alt")} rtl={rtl} />
+    <SayfaBasi ust={online.yerlesim?.yerlesim.ad ?? yerAdi(online.profil.yerlesim)} baslik={t("onl.siyaset.baslik")} alt={t("onl.siyaset.alt")} rtl={rtl} />
     {!istemci ? <Bant tur="bilgi" metin={t("onl.siyaset.onizlemeYok")} rtl={rtl} /> : null}
     {hata ? <Bant metin={hata} rtl={rtl} /> : null}
     {sonuc ? <Bant tur="bilgi" metin={sonuc} rtl={rtl} /> : null}
@@ -145,14 +145,14 @@ function SiyasetEkran() {
           <View style={{ flex: 1, gap: 3 }}>
             <Text style={{ fontFamily: F.display, fontSize: 18, color: C.parchment, textAlign: hiza(rtl) }}>{bolge.ad}</Text>
             <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t("onl.siyaset.ay"), [durum?.ay ?? 0])}</Text>
+            <View style={{ flexDirection: yon(rtl) }}><Rozet metin={t("onl.siyaset.mesruiyet." + (bolge.mesruiyet?.kademe ?? "dengeli"))} renk={C.goldBright} /></View>
           </View>
-          <Rozet metin={t("onl.siyaset.mesruiyet." + (bolge.mesruiyet?.kademe ?? "dengeli"))} renk={C.goldBright} />
         </View>
         <View style={{ flexDirection: yon(rtl), gap: 8 }}>
           {(["arz", "moral", "guvenlik"] as const).map((ad) => {
             const g = gosterge[ad];
-            return <View key={ad} style={{ flex: 1, borderWidth: 1, borderColor: C.border, borderRadius: 8, padding: 8, gap: 3 }}>
-              <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentDim, textAlign: "center" }}>{t("onl.siyaset.gosterge." + ad)}</Text>
+            return <View key={ad} style={{ flex: 1, borderWidth: 1, borderColor: C.border, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 2, gap: 3, justifyContent: "space-between" }}>
+              <Text style={{ fontFamily: F.serif, fontSize: 12.5, lineHeight: 16, color: C.parchmentDim, textAlign: "center" }}>{t("onl.siyaset.gosterge." + ad)}</Text>
               <Text style={{ fontFamily: F.display, fontSize: 20, color: C.goldBright, textAlign: "center" }}>{g?.deger ?? "—"}</Text>
             </View>;
           })}
@@ -219,7 +219,7 @@ function SiyasetEkran() {
             onPress={() => void islem({ islem: "darbeSavunma", makam: savunmaMakam.id }, t("onl.siyaset.savunmaVerildi"))} />
         </> : null}
         {darbe?.benimDestek ? <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.siyaset.savunmaDestekCakisma")}</Text> : null}
-        {taraf === "savunan" ? <View style={{ alignSelf: rtl ? "flex-end" : "flex-start" }}><Rozet metin={t("onl.siyaset.savunmaKayitli")} renk={C.sage} /></View> : null}
+        {taraf === "savunan" ? <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 7 }}><GameIcon name="shield" size={14} color={C.sage} /><Text style={{ flex: 1, fontFamily: F.serif, fontSize: 13, lineHeight: 18, color: C.sage, textAlign: hiza(rtl) }}>{t("onl.siyaset.savunmaKayitli")}</Text></View> : null}
         {teklifVerebilir ? <CizgiDugme etiket={t("onl.siyaset.barisTeklif")} icon="scroll" rtl={rtl} kapali={yukleniyor}
           onPress={() => void islem({ islem: "darbeBarisTeklif", istekId: istekNoUret() }, t("onl.siyaset.barisTeklifEdildi"))} /> : null}
         {!teklifVerebilir && !yanitlayabilir && baris?.durum !== "bekliyor" ? <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.siyaset.barisYok")}</Text> : null}

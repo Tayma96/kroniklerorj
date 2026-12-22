@@ -55,9 +55,9 @@ export function KariyerMerdiveni() {
             const durum: Durum = i < kademe ? "gecti" : i === kademe ? "simdi" : i === kademe + 1 ? "sirada" : "uzak";
             const renk = durum === "simdi" ? C.goldBright : durum === "gecti" ? C.gold : durum === "sirada" ? C.parchmentDim : C.parchmentMuted;
             return (
-              <View key={i} accessible accessibilityLabel={[u, durumAd[durum]].filter(Boolean).join(", ")} style={{ flex: 1, minWidth: 0, alignItems: "center", paddingHorizontal: 2 }}>
+              <View key={i} accessible accessibilityLabel={[u, durumAd[durum]].filter(Boolean).join(", ")} style={{ flex: 1, minWidth: 0, alignItems: "center", paddingHorizontal: 1 }}>
                 <Dugum durum={durum} icon={meslekIkonu(p.profession)} no={i + 1} />
-                <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={{ marginTop: 8, fontFamily: F.display, fontSize: 12, lineHeight: 15, letterSpacing: 0.3, textAlign: "center", color: renk }}>{u}</Text>
+                <Text style={{ marginTop: 8, fontFamily: F.serif, fontSize: 13, lineHeight: 16, textAlign: "center", color: renk }}>{u}</Text>
               </View>
             );
           })}

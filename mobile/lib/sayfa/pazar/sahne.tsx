@@ -96,7 +96,7 @@ export function KeseCubugu({ money, buyReady, sellReady, tab, onTab, dots, rtl }
       </View>
       <View style={{ flex: 1, minWidth: 0, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "flex-end", gap: 5 }}>
         <GameIcon name="scales" size={17} color={C.goldDim} />
-        {width >= 370 ? <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, letterSpacing: 0.8, color: C.goldDim }}>{t("misc.bargain")}</Text> : null}
+        {width >= 430 ? <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, letterSpacing: 0.8, color: C.goldDim }}>{t("misc.bargain")}</Text> : null}
         <Jeton label={t("pazar.tok.buy")} ready={buyReady} />
         <Jeton label={t("pazar.tok.sell")} ready={sellReady} />
       </View>

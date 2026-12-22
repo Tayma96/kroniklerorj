@@ -2843,7 +2843,7 @@ export function applyParams(str: string, p?: (string | number)[], lang?: Lang): 
   str = str.replace(/%(\d+):[рвдтп]/g, "%$1"); // Rusça hâl işareti bu yolda çekimlenmez, yalnız silinir
   if (!p || !p.length) return str;
   if (lang === "tr") str = trApplySuffixes(str, (n) => { const v = p[n - 1]; return v == null ? "" : String(v); }); // rumor/tip gibi applyParams yolları da doğru allomorf alsın
-  return cogulCoz(str.replace(/%(\d+)/g, (_, n) => { const v = p[+n - 1]; return v == null ? "" : String(v); }), lang);
+  return cogulCoz(str.replace(/%(\d+)/g, (m, n) => { const v = p[+n - 1]; return v != null ? String(v) : n.length > 1 ? m : ""; }), lang); // iki haneli ve karşılıksızsa düz yüzdedir ("%40'ı"): silinmez
 }
 
 // Günlük/olay parametreleri — etiketli isimler render anında dile çözülür:

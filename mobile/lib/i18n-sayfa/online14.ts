@@ -317,7 +317,7 @@ export const rows: Record<string, string[]> = {
   "onl.han.ag.baslik": ["%1 için armağan", "Gift for %1", "Regalo para %1", "Presente para %1", "هدية إلى %1", "Подарок для %1"],
   "onl.han.ag.ikram": ["İkram", "Treat", "Invitación", "Convite", "ضيافة", "Угощение"],
   "onl.han.ag.debdebe": ["Debdebe", "Debdebe", "Debdebe", "Debdebe", "Debdebe", "Debdebe"],
-  "onl.han.ag.akcen": ["Kesende %1 akçe var", "You have %1 akçe", "Tienes %1 akçe", "Você tem %1 akçe", "في كيسك %1 آقجة", "У вас %1 акче"],
+  "onl.han.ag.akcen": ["Kesende %1 akçe var", "You have %1 akçe", "Tienes %1 akçe", "Você tem %1 akçe", "في كيسك %1 أقجة", "У вас %1 акче"],
   "onl.han.ag.gonder": ["Gönder", "Send", "Enviar", "Enviar", "أرسل", "Отправить"],
   "onl.han.ag.fiyat": ["%1 $ · yaklaşık %2 ₺", "$%1 · approx. ₺%2", "%1 $ · aprox. %2 ₺", "$%1 · aprox. ₺%2", "%1 $ · نحو %2 ₺", "%1 $ · около %2 ₺"],
   "onl.han.ag.fiyatYok": ["Fiyatı mağazada", "Price in the store", "Precio en la tienda", "Preço na loja", "السعر في المتجر", "Цена в магазине"],
@@ -334,7 +334,7 @@ export const rows: Record<string, string[]> = {
   "onl.hh.urun_gecersiz": ["Bu ürün armağan olarak verilemez.", "This item can't be given as a gift.", "Este artículo no se puede regalar.", "Este item não pode ser dado de presente.", "لا يمكن إهداء هذا المنتج.", "Этот предмет нельзя подарить."],
   // Han masası 2. tur: inceleme düzeltmeleri, ozan sahnesi ve atışma (yalnız Türkçe; diğer diller yer tutucu, çeviri bekliyor).
   "onl.han.ag.hedefGitti": ["%1 masadan ayrıldı; artık gönderilemez.", "%1 left the table; you can no longer send to them.", "%1 dejó la mesa; ya no se le puede enviar nada.", "%1 saiu da mesa; não dá mais para enviar.", "غادر %1 المائدة؛ لم يعد الإرسال إليه ممكنًا.", "%1 покинул(а) стол; отправить уже нельзя."],
-  "onl.han.ag.akceYetmez": ["Akçe yetmiyor: bu ikram %1 akçe, kesende %2 akçe var.", "Not enough akçe: this treat costs %1 akçe and your purse holds %2.", "No alcanza el akçe: esta invitación cuesta %1 akçe y tu bolsa tiene %2.", "Akçe insuficiente: este convite custa %1 akçe e sua bolsa tem %2.", "الأقجة لا تكفي: هذه الضيافة تكلّف %1 آقجة وفي كيسك %2.", "Не хватает акче: угощение стоит %1 акче, а в кошельке у вас %2."],
+  "onl.han.ag.akceYetmez": ["Akçe yetmiyor: bu ikram %1 akçe, kesende %2 akçe var.", "Not enough akçe: this treat costs %1 akçe and your purse holds %2.", "No alcanza el akçe: esta invitación cuesta %1 akçe y tu bolsa tiene %2.", "Akçe insuficiente: este convite custa %1 akçe e sua bolsa tem %2.", "الأقجة لا تكفي: هذه الضيافة تكلّف %1 أقجة وفي كيسك %2.", "Не хватает акче: угощение стоит %1 акче, а в кошельке у вас %2."],
   "onl.han.ag.tekrarDene": ["Tekrar dene", "Try again", "Reintentar", "Tentar de novo", "أعد المحاولة", "Повторить"],
   "onl.han.ag.eldeYok": ["Elinde yok", "You have none", "No lo tienes", "Você não tem", "لا تملكه", "Нет в наличии"],
   "onl.han.sahne.anlatici": ["Anlatıcı", "Narrator", "Narrador", "Narrador", "الراوي", "Рассказчик"],

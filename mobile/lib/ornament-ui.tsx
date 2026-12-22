@@ -4,6 +4,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { GameIcon } from "./icons";
 import { DesignPressable } from "./design-pressable";
 import { C, F, T } from "./theme";
+import { useI18n } from "./i18n";
 import { useState } from "react";
 
 // Panel köşelerinde pirinç gönye: mockup'taki işlenmiş çerçeve hissi, metnin önüne geçmeden.
@@ -20,16 +21,17 @@ function Corners({ tone }: { tone: string }) {
 // Ortak işlenmiş panel: koyu kahve zemin, ince pirinç çerçeve, altın başlık ve başlık altı ışık çizgisi.
 export function OrnatePanel({ title, icon, right, children, tone = C.gold, inset = true }: { title?: string; icon?: string; right?: ReactNode; children: ReactNode; tone?: string; inset?: boolean }) {
   const frame = tone === C.gold ? C.borderHi : tone + "AA";
+  const { rtl } = useI18n();
   return <View style={{ marginBottom: 12, borderWidth: 1, borderColor: frame, borderRadius: 8, overflow: "hidden", backgroundColor: "rgba(20,14,8,0.55)" }}>
     <LinearGradient pointerEvents="none" colors={["rgba(40,29,17,0.88)", "rgba(24,18,11,0.86)", "rgba(19,14,8,0.9)"]} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
     <View pointerEvents="none" style={{ position: "absolute", top: 3, left: 3, right: 3, bottom: 3, borderWidth: 1, borderColor: tone + "1F", borderRadius: 4 }} />
     <Corners tone={tone} />
     {title && <View style={{ paddingHorizontal: 14, paddingTop: 12 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 28 }}>
+      <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 10, minHeight: 28 }}>
         {icon && <GameIcon name={icon} color={tone} size={20} />}
-        <Text accessibilityRole="header" style={{ flex: 1, fontFamily: F.serif, fontSize: 22, lineHeight: 27, color: tone }}>{title}</Text>{right}
+        <Text accessibilityRole="header" style={{ flex: 1, fontFamily: F.serif, fontSize: 22, lineHeight: 27, color: tone, textAlign: rtl ? "right" : "left" }}>{title}</Text>{right}
       </View>
-      <LinearGradient pointerEvents="none" start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} colors={[tone + "99", tone + "33", tone + "00"]} style={{ height: 1, marginTop: 8 }} />
+      <LinearGradient pointerEvents="none" start={{ x: rtl ? 1 : 0, y: 0 }} end={{ x: rtl ? 0 : 1, y: 0 }} colors={[tone + "99", tone + "33", tone + "00"]} style={{ height: 1, marginTop: 8 }} />
     </View>}
     <View style={inset ? { paddingHorizontal: 14, paddingTop: title ? 10 : 14, paddingBottom: 14 } : undefined}>{children}</View>
   </View>;

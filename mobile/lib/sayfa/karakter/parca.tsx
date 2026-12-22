@@ -114,7 +114,7 @@ export function Sekmeler<T extends string>({ items, value, onChange, rtl = false
       return <Pressable key={it.id} accessibilityRole="tab" accessibilityLabel={it.label} accessibilityState={{ selected: on }} onPress={() => { if (!on) { hap("selection"); onChange(it.id); } }}
         style={({ pressed }) => ({ flex: 1, minHeight: 52, alignItems: "center", justifyContent: "center", gap: 3, paddingHorizontal: 2, borderRadius: 6, borderWidth: 1, borderColor: on ? C.gold : "transparent", backgroundColor: on ? "rgba(201,162,78,0.17)" : pressed ? "rgba(201,162,78,0.08)" : "transparent" })}>
         <GameIcon name={it.icon} size={19} color={on ? C.goldBright : C.parchmentMuted} />
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ maxWidth: "100%", fontFamily: F.display, fontSize: 12, lineHeight: 14, color: on ? C.goldBright : C.parchmentMuted }}>{it.label}</Text>
+        <Text numberOfLines={1} style={{ maxWidth: "100%", fontFamily: it.label.length > 8 ? F.serif : F.display, fontSize: 12, lineHeight: 15, color: on ? C.goldBright : C.parchmentMuted }}>{it.label}</Text>
         {it.dot ? <View style={{ position: "absolute", top: 5, right: 7, width: 9, height: 9, borderRadius: 5, backgroundColor: KR.alert, borderWidth: 1, borderColor: "#FBE3C4" }} /> : null}
       </Pressable>;
     })}

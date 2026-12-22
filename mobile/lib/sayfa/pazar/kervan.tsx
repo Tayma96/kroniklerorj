@@ -86,7 +86,7 @@ export function KervanSekmesi({ state, apply, rtl }: { state: GameState; apply: 
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={{ fontFamily: F.display, fontSize: 14, color: C.parchment, textAlign: rtl ? "right" : "left" }}>{t("it." + route.good)}</Text>
               <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, textAlign: rtl ? "right" : "left" }}>{placeName(p.location_name, lang)} {rtl ? "←" : "→"} {placeName(route.dest, lang)}</Text>
-              <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: F.serifItalic, fontSize: 13.5, color: C.parchmentDim, textAlign: rtl ? "right" : "left" }}>{t(turEt[ri] || "isl.kv.dengeli")} · {applyParams(t("isl.kv.sure"), [route.konak], lang)} · {t("isl.kv.yagmasiz")} {yuzdeL(Math.round(risk.oran * 100), lang)}</Text>
+              <Text style={{ flexShrink: 1, fontFamily: F.serifItalic, fontSize: 13.5, color: C.parchmentDim, textAlign: rtl ? "right" : "left" }}>{t(turEt[ri] || "isl.kv.dengeli")} · {applyParams(t("isl.kv.sure"), [route.konak], lang)} · {t("isl.kv.yagmasiz")} {yuzdeL(Math.round(risk.oran * 100), lang)}</Text>
             </View>
             <View style={{ alignItems: "center", gap: 3 }}>
               <Text style={{ fontFamily: F.display, fontSize: 16, color: gap >= 0 ? C.sage : C.blood }}>{gap > 0 ? "+" : ""}{yuzdeL(gap, lang)}</Text>

@@ -89,7 +89,7 @@ export function MkIdentity({ age, gender, name, role, stats, rtl, onPortrait, po
         {stats.map((s, i) => { const sep = narrow ? i % 2 === 1 : i > 0; return <View key={s.label} accessible accessibilityLabel={`${s.label}: ${s.value}`} style={{ flex: narrow ? undefined : 1, width: narrow ? "50%" : undefined, minWidth: 0, paddingHorizontal: 5, borderLeftWidth: !rtl && sep ? 1 : 0, borderRightWidth: rtl && sep ? 1 : 0, borderColor: "rgba(201,162,78,0.28)", alignItems: rtl ? "flex-end" : "flex-start" }}>
           <View style={{ alignSelf: "stretch", minWidth: 0, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 3 }}>
             <GameIcon name={s.icon} size={13} color={s.tone || C.goldBright} />
-            <Text numberOfLines={1} style={{ flexShrink: 1, minWidth: 0, fontFamily: F.serif, fontSize: 12, lineHeight: 15, color: "#CDBB98", textAlign: align }}>{s.label}</Text>
+            <Text numberOfLines={narrow ? 2 : 1} style={{ flexShrink: 1, minWidth: 0, fontFamily: F.serif, fontSize: 12, lineHeight: 15, color: "#CDBB98", textAlign: align }}>{s.label}</Text>
           </View>
           <Text numberOfLines={1} style={{ marginTop: 1, fontFamily: F.serif, fontSize: 16.5, lineHeight: 20, color: s.tone || "#FFF4DE" }}>{s.value}</Text>
         </View>; })}
