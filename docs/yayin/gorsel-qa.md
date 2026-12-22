@@ -179,3 +179,23 @@ Son ölçümde yatay taşma, 44 px altı düğme ve sayfa hatası yok. Tarayıc�
 - Kasaba haritası etiketleri (`mahalle`, `harita`) ve lonca tablosu 12 px altında; sütunlar dar olduğu için dokunulmadı.
 - Pazar, topluluk ve siyaset ekranları bu turdan sonra değişti; yeniden çizilecek.
 - 12 px'e çıkarılan bazı çevrimiçi ekranlar (hanedan, siparişler, gelen, kronik, künye, debdebe, tanıdıklar) hiç çizilmedi.
+
+## Üçüncü tur (22 Aralık 2026)
+
+Çevrimiçi ve tek oyunculu ekranlar 320 ve 390 px'te tr / ar / ru, çentik payıyla (üst 32, alt 24) çizilip gözle bakıldı
+(görüntüler: `gorsel-qa/sonra/t3-*.png`). Her ekran her genişlik ve dilde çizilmedi; tarayıcı önizlemesi cihaz denemesi değildir.
+
+**Kapananlar** (yukarıdaki "Açık kalanlar"ın tarihli maddeleri buna göre okunur)
+- İlk kez çizilenler: pazar, topluluk, siyaset (bey, devlet üyesi, divan), Yaşam bekleyenler, oyuncu profili ve zaviye daveti, personel
+  önerisi, mektup alıcı seçici, hanedan, siparişler, gelen, kronik, künye, debdebe, tanıdıklar; kariyer kartı, mülk kartı ve husumet
+  uyarısı, vasiyet önizlemesi, hafif iş, müşteri kararı, meslek değiştirme uyarısı, savaş yenilgi kartı.
+- Savaş: arena ve rakip satırı anlatı şeridiyle bile kesilmez. Dövüş sürerken alt sekme çubuğu ve pusula gizlenir; çıkış "Çekil"dedir.
+- Para adı: Rusçada ve Arapçada tek ad (акче / أقجة); İngilizce, İspanyolca, Portekizcede de akçe. ⚜ yalnız dar fiyat rozetlerinde.
+- Harita adları 12 px, komşu adlar bitişmez. Çift çerçeveli geri düğmeleri, koyu zeminde kaybolan seçili kartlar düzeldi.
+- Dar ekranda kırpılan adlar ve açıklamalar iki satıra iner (çöpçatan, görevler, harita, atölye, kronik, sosyal, meslekler).
+- Mektup teklifinde kapalı "Gönder"in nedeni yazar.
+
+**Açık kalanlar**
+- Çarşı (`/online/carsi`) dolu veriyle çizilemedi; yalnız "yerleşime ulaşılamadı" hâli görüldü.
+- 320×568'de anlatı şeridi görünürken arena birkaç saniye örtülür; şerit çekilince açılır.
+- Rusça adlarda Kiril, yer ve hane adlarında Latin harf yan yana durur (bilinçli: özel ad).

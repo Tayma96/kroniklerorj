@@ -19,6 +19,10 @@ Bağımlılıklar (bir kez, oturum başına): `mkdir -p $SP/webview && cd $SP/we
    `yas=<yaş>` (yalnız yaşı değiştirir), `ipucu=tam`, `hesap=1` (çevrimiçi Hesabı sil bölümü), `state=child|ruler|dead|war`,
    `kart=<kart kimliği>` (ay kartını doğrudan açar, ör. `usta`), `haber=1` (Yaşam'da makam haberleri), `kepenk=1` (oyuncunun dükkânı 24 aydır satışsız),
    `osiyaset=sade|bey|vali|darbe|devlet` (`/online/siyaset`; veri sunucunun gerçek motorundan, `siyaset-tohum.mjs`).
+   Çevrimiçi durumlar: `osiyaset=devletuye|divan`, `zaviye=kurucu`, `davet=1`, `dert=kapali`, `oneri=1`, `konum=<yer>`, `debdebe=1`,
+   `bekleyen=1`, `bos=1` (boş listeler), `hata=<kod>` + `hataM=<yol kalıbı>` (sunucu hatası), `pay=0` (çentik payı yok; olağanı üst 32, alt 24).
+   `yama=<js>`: tek oyunculu durumu çizimden önce değiştirir (`s`, `g`, `npc`, `p` adlarıyla), ör. `yama=p.health=20;p.money=3`.
+   `js` içinde `__TIKLA('<metin anahtarı>')` o düğmeye basar, `__T('<anahtar>')` çeviriyi verir.
    İsteğe bağlı: `tikla` (metin, `__ROLE_LASTBTN_DIALOG`, yeni oyun için `__TABn`), `js` (çekim öncesi kod), `kaydir` (px), `bekle` (ms), `h` (görünüm yüksekliği; uzun sayfa için 4300).
 3. Çekim: `DIR=$SP/webview/qa npm run design:qa -- $SP/qa-cikti isler.json` (`YAVAS=4` → 4× CPU).
    Her iş için PNG ve `sonuc-isler.json`: `yatay` (sayfa taşması), `kucuk` (<44 px hedef), `fontK` (<12 px yazı),

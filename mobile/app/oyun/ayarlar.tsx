@@ -11,7 +11,7 @@ import { LANGS } from "../../lib/locale-data";
 import { isSoundEnabled, setSoundEnabled, isMusicEnabled, setMusicEnabled, isAmbianceEnabled, setAmbianceEnabled, subscribeAudioPreferences, playTap } from "../../lib/sound";
 import { isHapticsEnabled, setHapticsEnabled, hap } from "../../lib/haptics";
 import { isOgreticiEnabled, setOgreticiEnabled, loadOgreticiSetting } from "../../lib/ogretici";
-import { ScreenFresk } from "../../lib/ui";
+import { BackLabel, ScreenFresk } from "../../lib/ui";
 import { isReduceMotion, setReduceMotion } from "../../lib/perf";
 import { C, F } from "../../lib/theme";
 import { GameIcon } from "../../lib/icons";
@@ -64,7 +64,7 @@ export default function Ayarlar() {
   return (
     <ScreenFresk style={{ paddingTop: insets.top }}>
       <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 }}>
-        <Pressable onPress={() => router.back()}><Text style={{ color: C.gold, fontFamily: F.display, fontSize: 13 }}>{t("common.back")}</Text></Pressable>
+        <Pressable accessibilityLabel={t("common.back")} onPress={() => router.back()}><BackLabel /></Pressable>
         
         <View style={{ width: 40 }} />
       </View>

@@ -363,6 +363,8 @@ export function TeklifFormu({ p, baslangic, onBitti }: { p: OyuncuProfili; basla
       {onizleme.map((s, i) => <Text key={i} style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl) }}>{s}</Text>)}
     </View>
     {hata ? <Bant metin={t(hataAnahtari(hata))} rtl={rtl} /> : null}
+    {tur === "is" && isTuru === "mektup" && !kapi(tur) && (!mektupHedef || !mektupMetni.trim())
+      ? <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.ember, textAlign: hiza(rtl) }}>{t("onl.tp.f.mektupEksik")}</Text> : null}
     <AltinDugme etiket={t("onl.tp.f.gonder")} icon={TUR_IKONU[tur]} rtl={rtl} kapali={!gecerli} bekliyor={toplum.bekliyor(anahtar)} onPress={() => { void gonder(); }} />
   </View>;
 }

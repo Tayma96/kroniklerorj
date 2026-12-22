@@ -45,7 +45,7 @@ export function MeslekListesi({ onGecti }: { onGecti: () => void }) {
           <Madalyon icon={meslekIkonu(pr.id)} size={40} dim={kilit} tone={cur ? C.goldBright : C.gold} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text numberOfLines={1} style={[{ fontFamily: F.display, fontSize: 15, lineHeight: 20, color: cur ? C.goldBright : kilit ? C.parchmentDim : C.parchment }, hiza(rtl)]}>{ad}</Text>
-            <Text numberOfLines={1} style={[{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.parchmentMuted }, hiza(rtl)]}>{t("st." + pr.stat)} · {pr.tiers.length} {t("mes.tier")}</Text>
+            <Text numberOfLines={2} style={[{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.parchmentMuted }, hiza(rtl)]}>{t("st." + pr.stat)} · {pr.tiers.length} {t("mes.tier")}</Text>
           </View>
           {cur ? <Rozet text={t("mes.current")} tone={C.goldBright} />
             : kilit ? <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 4 }}><GameIcon name="hourglass" size={15} color={C.parchmentMuted} /><Text style={{ fontFamily: F.display, fontSize: 12.5, color: C.blood }}>{eksikSay}</Text></View>

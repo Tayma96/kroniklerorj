@@ -54,7 +54,7 @@ function Steps({ current, labels, rtl, warn }: { current: number; labels: string
           <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: ring, backgroundColor: done ? PARS.green : active ? ring + "22" : "transparent", alignItems: "center", justifyContent: "center" }}>
             <Text style={{ fontFamily: F.display, fontSize: 13, color: done ? PARS.hi : ring }}>{i + 1}</Text>
           </View>
-          <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 12, marginTop: 4, color: active ? PARS.ink : PARS.inkSoft }}>{label}</Text>
+          <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 12, lineHeight: 15, textAlign: "center", marginTop: 4, color: active ? PARS.ink : PARS.inkSoft }}>{label}</Text>
         </View>
         {i < labels.length - 1 ? <View style={{ flex: 1, height: 2, marginTop: 12, marginHorizontal: -18, backgroundColor: done ? PARS.green : PARS.edge + "66" }} /> : null}
       </Fragment>;
@@ -110,7 +110,7 @@ function Offers({ rtl, reduced, t, fmt, offers, benefit, inventory, onAccept }: 
           onPress={() => { if (on) return; hap("selection"); playTap(); setSel(i); }}
           style={({ pressed }) => ({ flex: 1, minHeight: 66, borderRadius: 6, borderWidth: on ? 1.5 : 1, borderColor: on ? PARS.seal : PARS.edge + "99", backgroundColor: on ? "rgba(142,42,30,0.12)" : pressed ? "rgba(43,29,15,0.12)" : "rgba(255,250,235,0.32)", alignItems: "center", justifyContent: "center", paddingVertical: 7, paddingHorizontal: 3 })}>
           <View><GameIcon name={itemIcon(o.good)} size={20} color={on ? PARS.seal : PARS.inkSoft} /></View>
-          <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 13, marginTop: 3, color: PARS.ink }}>{nm}</Text>
+          <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 12, lineHeight: 15, marginTop: 3, textAlign: "center", color: PARS.ink }}>{nm}</Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
             <View><GameIcon name="coins" size={12} color={PARS.seal} /></View>
             <Text style={{ fontFamily: F.display, fontSize: 12, color: PARS.seal }}>{o.pay}</Text>

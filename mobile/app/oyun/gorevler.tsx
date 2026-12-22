@@ -60,7 +60,7 @@ export default function Gorevler() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchment }}>{tk.title}</Text>
-                  <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }} numberOfLines={1}>{tk.sub}</Text>
+                  <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }} numberOfLines={3}>{tk.sub}</Text>
                 </View>
                 <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>›</Text>
               </Pressable>
@@ -80,7 +80,7 @@ export default function Gorevler() {
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: claimed ? C.sage : C.parchment }}>{t("fq." + q.id + ".t")}</Text>
-                  <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>{t("fq." + q.id + ".d")}</Text>
+                  <Text numberOfLines={3} style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>{t("fq." + q.id + ".d")}</Text>
                 </View>
                 <Text style={{ fontFamily: F.display, fontSize: 13, color: tone, width: 28, textAlign: "right" }}>{status}</Text>
               </View>

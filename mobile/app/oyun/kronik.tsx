@@ -39,7 +39,7 @@ export default function Kronik() {
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: insets.bottom + 90 }}>
         <PageHeader kicker={t("scr.kronik")} title={t("scr.kronik")} sub={t("kronik.alt")} />
-        <View style={{ flexDirection: "row", gap: 14, marginBottom: 10, paddingHorizontal: 2 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 4, marginBottom: 10, paddingHorizontal: 2 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><GameIcon name="roman" size={12} color={C.goldDim} /><Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>{applyParams(t("kronik.yaylar"), [defter.yaylar.length, ARCS.length])}</Text></View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><GameIcon name="scroll" size={12} color={C.goldDim} /><Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>{applyParams(t("kronik.ikilem"), [defter.ikilemler.length])}</Text></View>
         </View>

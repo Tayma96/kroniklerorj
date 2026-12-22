@@ -163,7 +163,7 @@ export function GozPaneli({ title, ozet, satirlar, soylenti, sebepEtiketi, rtl }
         {satirlar.map((g) => <View key={g.key} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: "rgba(74,56,32,0.8)" }}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 15.5, lineHeight: 20, color: C.parchment, textAlign: rtl ? "right" : "left" }}>{g.ad} <Text style={{ fontFamily: F.serifItalic, color: C.parchmentMuted }}>· {g.n}</Text></Text>
-            {g.sebep ? <Text numberOfLines={1} style={{ fontFamily: F.serifItalic, fontSize: 14.5, lineHeight: 19, color: C.parchmentMuted, textAlign: rtl ? "right" : "left" }}>{sebepEtiketi}: {g.sebep}</Text> : null}
+            {g.sebep ? <Text numberOfLines={2} style={{ fontFamily: F.serifItalic, fontSize: 14.5, lineHeight: 19, color: C.parchmentMuted, textAlign: rtl ? "right" : "left" }}>{sebepEtiketi}: {g.sebep}</Text> : null}
           </View>
           <Terazi v={g.ort} />
           <Text style={{ fontFamily: F.display, fontSize: 14, width: 40, textAlign: rtl ? "left" : "right", color: g.ort >= 20 ? C.sage : g.ort <= -20 ? C.blood : C.parchmentDim }}>{g.ort > 0 ? "+" + g.ort : g.ort}</Text>

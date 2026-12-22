@@ -96,12 +96,13 @@ export default function Harita() {
               const POS: Record<string, { x: number; y: number }> = { aksehir: { x: 24, y: 30 }, yenisehir: { x: 50, y: 28 }, gumushisar: { x: 73, y: 26 }, demirhan: { x: 30, y: 62 }, karahisar: { x: 63, y: 62 } };
               const pos = POS[b.id]; if (!pos) return null;
               const on = b.id === sel; const home = b.id === myRegion;
+              const ustte = b.id === "yenisehir"; // üç komşu ad dar ekranda bitişmesin: ortadakinin adı işaretin üstünde
               return (
                 <Pressable key={b.id} onPress={() => setSel(b.id)} hitSlop={10}
-                  style={{ position: "absolute", left: `${pos.x}%`, top: `${pos.y}%`, alignItems: "center", transform: [{ translateX: -9 }] }}>
+                  style={{ position: "absolute", left: `${pos.x}%`, top: `${pos.y}%`, width: 104, marginLeft: -52, alignItems: "center", ...(ustte ? { flexDirection: "column-reverse", marginTop: -18 } : null) }}>
                   <View style={{ width: home ? 20 : 16, height: home ? 20 : 16, borderRadius: 5, backgroundColor: b.tone, borderWidth: on || home ? 2.5 : 1.5, borderColor: home ? C.goldBright : on ? C.gold : "rgba(13,9,5,0.85)", shadowColor: "#000", shadowOpacity: 0.7, shadowRadius: 4, elevation: 5 }} />
                   <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.5, color: on || home ? C.goldBright : C.parchment, marginTop: 2, textShadowColor: "#000", textShadowRadius: 6 }}>{b.name.split(" ")[0].toUpperCase()}</Text>
-                  {home && <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.5, color: C.goldBright, textShadowColor: "#000", textShadowRadius: 6 }}>● {t("diyar.hereNow").toUpperCase()}</Text>}
+                  {home && <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 15, textAlign: "center", letterSpacing: 0.5, color: C.goldBright, textShadowColor: "#000", textShadowRadius: 6 }}>● {t("diyar.hereNow").toUpperCase()}</Text>}
                 </Pressable>
               );
             })}
@@ -138,7 +139,7 @@ export default function Harita() {
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={{ fontFamily: F.display, fontSize: 12.5, color: C.parchment }}>{placeName(r.p.name, lang)} <Text style={{ fontSize: 12, color: C.goldDim }}>{t("kind." + (r.p.kind === "şehir" ? "sehir" : r.p.kind === "kale" ? "kale" : "koy"))}</Text></Text>
-                  <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 12, color: C.parchmentMuted, marginTop: 1 }}>{r.ci.governor}</Text>
+                  <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 12, lineHeight: 15, color: C.parchmentMuted, marginTop: 1 }}>{r.ci.governor}</Text>
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
                   <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentDim }}>{r.ci.population.toLocaleString("tr")} {t("diyar.pop")}</Text>
