@@ -59,7 +59,7 @@ function LoncaEkran() {
             style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, minHeight: 58, paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderColor: "rgba(201,162,78,0.12)", backgroundColor: ben ? "rgba(90,64,24,0.45)" : "transparent" }}>
             <GameIcon name={MESLEK_IKON[s.meslek]} size={20} color={DURUM_RENK[s.durum]} />
             <View style={{ flex: 1, gap: 4 }}>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: F.display, fontSize: 14, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.mes." + s.meslek)}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.86} style={{ fontFamily: F.display, fontSize: 14, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.mes." + s.meslek)}</Text>
               <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 5 }}>
                 <Rozet metin={t("onl.lo.durum." + s.durum)} renk={DURUM_RENK[s.durum]} dolu={s.durum === "bos"} />
                 {!dar ? <Rozet icon={AILE_IKON[m.aile]} metin={t("onl.aile." + m.aile)} /> : null}

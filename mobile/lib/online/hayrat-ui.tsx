@@ -50,6 +50,7 @@ export function HayratKarti({ h, ay, para, mesgul, onYaptir, onSofra }: {
       </View>
       <CizgiDugme etiket={kalanAy > 0 ? applyParams(t("onl.hayrat.sofra.bekle"), [kalanAy]) : applyParams(t("onl.hayrat.sofra.kur"), [h.sofra.bedel])} icon="bread" rtl={rtl} kucuk
         kapali={mesgul || kalanAy > 0 || !yeter(h.sofra.bedel)} onPress={onSofra} />
+      {kalanAy <= 0 && !yeter(h.sofra.bedel) ? <Text style={{ ...kucuk, color: C.parchmentMuted }}>{applyParams(t("onl.hayrat.eksik"), [h.sofra.bedel - (para ?? 0)])}</Text> : null}
     </Cerceve>
   </>;
 }

@@ -74,7 +74,7 @@ export function AltMenu({ aktif, rtl, t, rozet }: { aktif: Sekme; rtl: boolean; 
             <GameIcon name={s.icon} size={secili ? 23 : 21} color={secili ? C.goldBright : "#E6D6B4"} />
             {rozet?.[s.id] ? <View pointerEvents="none" style={{ position: "absolute", top: -2, right: -6, width: 9, height: 9, borderRadius: 5, backgroundColor: C.goldBright, borderWidth: 1.5, borderColor: "#1B130A" }} /> : null}
           </View>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ marginTop: 3, fontFamily: F.serif, fontSize: dar ? 12 : 12, lineHeight: 16, color: secili ? C.goldBright : "#E6D6B4", textAlign: "center", paddingHorizontal: 2 }}>{t(s.etiket)}</Text>
+          <Text numberOfLines={1} style={{ marginTop: 3, fontFamily: F.serif, fontSize: dar ? 12 : 12, lineHeight: 16, color: secili ? C.goldBright : "#E6D6B4", textAlign: "center", paddingHorizontal: 2 }}>{t(s.etiket)}</Text>
         </Pressable>;
       })}
     </View>
@@ -166,7 +166,7 @@ export function KisiYuzu({ id, ad, boyut = 52, yas, cinsiyet, oyuncu, ben, isare
       </View> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
         <LinearGradient colors={[renk[0], renk[1]]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={StyleSheet.absoluteFill} />
         <View pointerEvents="none" style={{ position: "absolute", top: 3, left: 3, right: 3, bottom: 3, borderRadius: boyut / 2, borderWidth: 1, borderColor: "rgba(226,182,90,0.28)" }} />
-        <Text style={{ fontFamily: F.display, fontSize: Math.round(boyut * 0.34), color: "#F0D490", letterSpacing: 0.5 }}>{basHarfler(ad)}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: Math.max(12, Math.round(boyut * 0.34)), color: "#F0D490", letterSpacing: 0.5 }}>{basHarfler(ad)}</Text>
       </View>}
     </View>
     {oyuncu ? <View pointerEvents="none" style={{ position: "absolute", bottom: -2, right: -2 }}><Muhur boyut={Math.max(16, Math.round(boyut * 0.36))} /></View> : null}
@@ -217,9 +217,9 @@ export function TakatGostergesi({ kalan, tavan, aylik, rtl, t }: { kalan: number
 
 /** Küçük metin rozeti (huy, gündem, mekân …). */
 export function Rozet({ metin, icon, renk = C.gold, dolu = false }: { metin: string; icon?: string; renk?: string; dolu?: boolean }) {
-  return <View style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 12, borderWidth: 1, borderColor: renk, backgroundColor: dolu ? renk : "rgba(14,10,6,0.6)" }}>
+  return <View style={{ maxWidth: "100%", flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 12, borderWidth: 1, borderColor: renk, backgroundColor: dolu ? renk : "rgba(14,10,6,0.6)" }}>
     {icon ? <GameIcon name={icon} size={12} color={dolu ? C.inkOnGold : renk} /> : null}
-    <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, letterSpacing: 0.4, color: dolu ? C.inkOnGold : C.parchment }}>{metin}</Text>
+    <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, lineHeight: 16, letterSpacing: 0.4, color: dolu ? C.inkOnGold : C.parchment }}>{metin}</Text>
   </View>;
 }
 
@@ -384,6 +384,13 @@ export function useYerlesimEkrani() {
 export function YerlesimBekle({ sekme, rtl, t, onGiris }: { sekme?: Sekme; rtl: boolean; t: Ceviri; onGiris: () => void }) {
   const o = useOnline();
   const hata = o.hataIslem === "yerlesim" ? o.hata : null;
+  // Doğrudan açılan ekran (bildirim, geri yükleme) kendi yüklemesini başlatmadıysa bekleme ekranı sonsuza dek dönmesin.
+  const bosta = !!o.profil && !o.yerlesim && o.islem === null && !hata;
+  useEffect(() => {
+    if (!bosta) return;
+    const z = setTimeout(() => { void o.yerlesimYukle(); }, 400);
+    return () => clearTimeout(z);
+  }, [bosta]); // eslint-disable-line react-hooks/exhaustive-deps
   return <OnlineSayfa gorsel={KASABA.yaz} oran={0.4} sekme={o.profil ? sekme : undefined} rtl={rtl} t={t}>
     <View style={{ minHeight: 220 }} />
     {!o.profil && o.hazir ? <Bant tur="bilgi" metin={t("onl.v.profilYok")} rtl={rtl} eylem={t("onl.p.giriseDon")} onEylem={onGiris} />

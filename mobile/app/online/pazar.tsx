@@ -215,10 +215,12 @@ function PazarEkran() {
       <Cerceve ic={{ paddingHorizontal: 12, paddingVertical: 4 }}>
         {p.ozet.map((z, i) => <View key={z.mal} accessible style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, minHeight: 44, paddingVertical: 4, borderTopWidth: i ? 1 : 0, borderColor: "rgba(201,162,78,0.12)" }}>
           <GameIcon name={malIkonu(z.mal)} size={16} color={C.gold} />
-          <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.serif, fontSize: 14.5, color: C.parchment, textAlign: hiza(rtl) }}>{malAdi(t, z.mal)}</Text>
-          <Text numberOfLines={2} style={{ flexShrink: 1, maxWidth: "62%", fontFamily: F.serif, fontSize: 12.5, lineHeight: 16, color: C.parchmentDim, textAlign: rtl ? "left" : "right" }}>
-            {applyParams(t("onl.pz.ozetSatir"), [z.npcdenAlis, z.enUcuzSatis ?? "—", z.enYuksekAlim ?? "—"])}
-          </Text>
+          <View style={{ flex: 1, gap: 1 }}>
+            <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, color: C.parchment, textAlign: hiza(rtl) }}>{malAdi(t, z.mal)}</Text>
+            <Text style={{ fontFamily: F.serif, fontSize: 12.5, lineHeight: 16, color: C.parchmentDim, textAlign: hiza(rtl) }}>
+              {applyParams(t("onl.pz.ozetSatir"), [z.npcdenAlis, z.enUcuzSatis ?? "—", z.enYuksekAlim ?? "—"])}
+            </Text>
+          </View>
         </View>)}
       </Cerceve>
     </> : null}

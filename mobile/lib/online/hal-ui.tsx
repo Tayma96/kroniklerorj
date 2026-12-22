@@ -62,8 +62,8 @@ export function HalKarti({ hal, ay, rtl, t, lang }: { hal: HalGorunumu; ay: numb
             {KONDISYON_KADEMELERI.map((k) => {
               const bu = k.kademe === kademe;
               return <View key={k.kademe} style={{ flex: 1, minWidth: 0, alignItems: "center", gap: 2, paddingVertical: 6, paddingHorizontal: 4, borderRadius: 8, borderWidth: 1, borderColor: bu ? DURUM_RENK[k.kademe] : "rgba(201,162,78,0.25)", backgroundColor: bu ? "rgba(90,64,24,0.55)" : "rgba(0,0,0,0.2)" }}>
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: F.display, fontSize: 12, color: bu ? C.parchment : C.parchmentDim }}>{t("onl.hal.durum." + k.kademe)}</Text>
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: F.serif, fontSize: 12.5, color: C.parchmentMuted }}>{applyParams(t("onl.hal.kademeAlt"), [k.alt])}</Text>
+                <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 12, color: bu ? C.parchment : C.parchmentDim }}>{t("onl.hal.durum." + k.kademe)}</Text>
+                <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 12.5, color: C.parchmentMuted }}>{applyParams(t("onl.hal.kademeAlt"), [k.alt])}</Text>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
                   <GameIcon name="flame" size={11} color={bu ? C.emberSoft : C.parchmentMuted} />
                   <Text style={{ fontFamily: F.display, fontSize: 12, color: bu ? C.goldBright : C.parchmentDim }}>{k.takat}</Text>

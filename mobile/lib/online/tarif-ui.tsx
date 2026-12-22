@@ -58,7 +58,7 @@ export function TarifKarti({ tf, ev, rtl, t, bekliyor, hata, onYap }: {
         <Pressable accessibilityLabel={`${ad}. ${applyParams(t("onl.is.takatBedel"), [tf.takat])}`} accessibilityState={{ disabled: kapali, busy: bekliyor }}
           disabled={kapali || bekliyor} onPress={() => { hap("tap"); onYap(); }}
           style={({ pressed }) => ({ minHeight: 48, borderRadius: 8, borderWidth: 1.5, borderColor: kapali ? "rgba(168,130,63,0.4)" : C.goldBright, backgroundColor: pressed ? "rgba(201,162,78,0.3)" : "rgba(201,162,78,0.14)", alignItems: "center", justifyContent: "center", paddingHorizontal: 6, opacity: kapali ? 0.55 : 1 })}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: F.display, fontSize: 13.5, color: C.goldBright }}>{t("onl.tf.yap")}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.89} style={{ fontFamily: F.display, fontSize: 13.5, color: C.goldBright }}>{t("onl.tf.yap")}</Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
             <GameIcon name="flame" size={11} color={C.emberSoft} />
             <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentDim }}>{tf.takat}</Text>

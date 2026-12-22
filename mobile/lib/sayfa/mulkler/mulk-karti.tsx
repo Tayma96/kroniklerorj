@@ -91,7 +91,7 @@ export function MulkKarti({ state, pr, i, open, hireOpen, onManage, onHire, appl
         {maxed
           ? <View accessible accessibilityLabel={t("mulkler.maxLevel")} style={{ flex: 1, minHeight: 52, alignItems: "center", justifyContent: "center", gap: 2, borderRadius: 7, borderWidth: 1, borderColor: C.goldDim, backgroundColor: "rgba(221,180,90,0.08)" }}>
               <GameIcon name="star" size={16} color={C.gold} />
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: F.display, fontSize: 12.5, color: C.gold }}>{t("mulkler.maxLevel")}</Text>
+              <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 12.5, color: C.gold }}>{t("mulkler.maxLevel")}</Text>
             </View>
           : <Plaka primary icon="star" label={t("mulk.upgrade")} cost={uc} costTone={p.money < uc ? C.blood : undefined} lang={lang} rtl={rtl} disabled={hapis || p.money < uc} alt={hapis ? undefined : oder}
               a11y={[`${t("mulk.upgrade")} ${name}: ${fmt(uc, lang)}`, oder, eksik(uc)].filter(Boolean).join(", ")} hint={kazanc} onPress={() => act((s) => upgradeProperty(s, i), true)} />}

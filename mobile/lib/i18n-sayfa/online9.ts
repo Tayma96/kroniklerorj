@@ -237,7 +237,7 @@ export const rows: Record<string, string[]> = {
   "onl.br.tesis.zaviye": ["Zaviye", "Zaviye", "Zaviye", "Zaviye", "الزاوية", "Завие"],
   "onl.br.yakinda": ["Konaklaman yakında bitiyor; uzatmak ister misin?", "Your stay ends soon; would you like to extend it?", "Tu estancia termina pronto; ¿quieres prolongarla?", "Sua estadia acaba logo; quer prolongar?", "إقامتك تنتهي قريبًا؛ أتودّ التمديد؟", "Ночлег скоро закончится; продлить?"],
   "onl.br.zincir": ["Barınma zinciri", "Lodging chain", "Cadena de alojamiento", "Cadeia de hospedagem", "سلسلة الإيواء", "Цепочка ночлега"],
-  "onl.br.asama.uyari": ["Uyarı", "Notice", "Aviso", "Aviso", "تنبيه", "Предупреждение"],
+  "onl.br.asama.uyari": ["Uyarı", "Notice", "Aviso", "Aviso", "تنبيه", "Угроза"],
   "onl.br.asama.evsiz": ["Açıkta", "In the open", "A la intemperie", "Ao relento", "في العراء", "Под небом"],
   "onl.br.asama.canKaybi": ["Can azalır", "Health drops", "Baja la salud", "A saúde cai", "تنقص الصحة", "Здоровье падает"],
   "onl.br.etki.kondisyon": ["kondisyon %1", "stamina %1", "resistencia %1", "disposição %1", "اللياقة %1", "выносливость %1"],

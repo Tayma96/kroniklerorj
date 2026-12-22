@@ -277,7 +277,7 @@ function IslerEkran() {
                     <Pressable accessibilityLabel={`${t("onl.is." + x.is)}. ${applyParams(t("onl.is.takatBedel"), [TEMEL_TAKAT])}${kilit ? ". " + kilit : ""}`} accessibilityState={{ disabled: kapali, busy: o.islem === "temelIs" }}
                       disabled={kapali || o.islem === "temelIs"} onPress={() => { hap("tap"); void isYap(x.is); }}
                       style={({ pressed }) => ({ minHeight: 48, borderRadius: 8, borderWidth: 1.5, borderColor: kapali ? "rgba(168,130,63,0.4)" : C.goldBright, backgroundColor: pressed ? "rgba(201,162,78,0.3)" : "rgba(201,162,78,0.14)", alignItems: "center", justifyContent: "center", paddingHorizontal: 6, opacity: kapali ? 0.55 : 1 })}>
-                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: F.display, fontSize: 13.5, color: C.goldBright }}>{t("onl.is.yap")}</Text>
+                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.89} style={{ fontFamily: F.display, fontSize: 13.5, color: C.goldBright }}>{t("onl.is.yap")}</Text>
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
                         <GameIcon name="flame" size={11} color={C.emberSoft} />
                         <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentDim }}>{TEMEL_TAKAT}</Text>
@@ -334,7 +334,7 @@ function IslerEkran() {
         <View style={{ minHeight: 56, flexDirection: yon(rtl), alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: "rgba(201,162,78,0.35)", backgroundColor: ONL.cam }}>
           <GameIcon name={MAL_IKON[m]} size={18} color={C.gold} />
           <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: F.display, fontSize: dar ? 12 : 13, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.mal." + m)}</Text>
+            <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: dar ? 12 : 13, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.mal." + m)}</Text>
             <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t("onl.is.akceKisa"), [npcEtiketFiyati(m)])}</Text>
           </View>
         </View>

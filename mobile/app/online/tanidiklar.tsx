@@ -2,7 +2,7 @@
 // Çevrimiçi tanıdıklar (Faz 2c, §6.0): oyuncunun seçtiği kişiler ve işaretleri (tanıdık · dost · düşman), süzgeçler,
 // NPC'nin sana bakışı (işaretten ayrı) ve "listene ekle?" önerileri. Sıra sunucudan: bakışın büyüklüğüne göre.
 import { useState } from "react";
-import { View, Text, ScrollView } from "react-native";
+import { View, Text } from "react-native";
 import { useRouter } from "expo-router";
 import Animated from "react-native-reanimated";
 import { useI18n, applyParams } from "../../lib/i18n";
@@ -13,7 +13,7 @@ import { hap } from "../../lib/haptics";
 import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
-import { Cerceve, ONL, giris, hiza, yon } from "../../lib/online/ui";
+import { Cerceve, ONL, giris, YatayCipler, hiza, yon } from "../../lib/online/ui";
 import { kisiYolu } from "../../lib/online/toplum-veri";
 import {
   Baslik2, BosKart, GorusOlcegi, IsaretRozeti, KisiYuzu, Muhur, OnlineSayfa, SatirOku, SayfaBasi, TakatHapi, YerlesimBekle, gorusRengi,
@@ -63,7 +63,7 @@ function TanidiklarEkran() {
 
     <Baslik2 metin={t("onl.ta.baslik")} rtl={rtl} sag={<Text style={{ fontFamily: F.display, fontSize: 12, color: C.gold }}>{applyParams(t("onl.ta.alt"), [ben.tanidiklar.length])}</Text>} />
 
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, flexDirection: yon(rtl) }}>
+    <YatayCipler rtl={rtl} rol="tablist">
       {SUZGECLER.map((s) => {
         const aktif = s === suzgec;
         const sayi = ben.tanidiklar.filter((k) => uyar(k, s)).length;
@@ -74,7 +74,7 @@ function TanidiklarEkran() {
           <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentMuted }}>{sayi}</Text>
         </Pressable>;
       })}
-    </ScrollView>
+    </YatayCipler>
 
     <Animated.View entering={giris(80)} style={{ marginTop: 14 }}>
       {gorunen.length ? <Cerceve ic={{ paddingVertical: 4 }}>
@@ -83,7 +83,7 @@ function TanidiklarEkran() {
           <KisiYuzu id={k.id} ad={k.ad} boyut={48} oyuncu={!!k.oyuncu} isaret={k.isaret} {...yuzBilgisi(o.kisiler, k.id)} />
           <View style={{ flex: 1, gap: 5 }}>
             <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
-              <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 15, color: C.parchment }}>{k.ad}</Text>
+              <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 15, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{k.ad}</Text>
               <IsaretRozeti isaret={k.isaret} t={t} />
             </View>
             {k.gorus !== undefined ? <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
@@ -106,7 +106,7 @@ function TanidiklarEkran() {
           <Pressable accessibilityLabel={k.ad} onPress={() => git(k.id)} style={{ flex: 1, flexDirection: yon(rtl), alignItems: "center", gap: 12 }}>
             <KisiYuzu id={k.id} ad={k.ad} boyut={42} {...yuzBilgisi(o.kisiler, k.id)} />
             <View style={{ flex: 1 }}>
-              <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 14.5, color: C.parchment, textAlign: hiza(rtl) }}>{k.ad}</Text>
+              <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 14.5, lineHeight: 19, color: C.parchment, textAlign: hiza(rtl) }}>{k.ad}</Text>
               <Text style={{ fontFamily: F.serif, fontSize: 14, color: gorusRengi(k.gorus), textAlign: hiza(rtl) }}>{`${t(ruhAnahtari(k.gorus))} · ${isaretli(k.gorus)}`}</Text>
             </View>
           </Pressable>

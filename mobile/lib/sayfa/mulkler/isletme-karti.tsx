@@ -33,8 +33,8 @@ function Secici({ baslik, deger, etiketler, ipuclari, tahminler, onSec }: { basl
           accessibilityLabel={applyParams(t("isl.secimEtiket"), [baslik, et, signed(tahminler[v], lang)], lang)} accessibilityHint={ipuclari[v]}
           onPress={() => { if (!on) { hap("selection"); playTap(); onSec(v); } }}
           style={({ pressed }) => ({ flex: 1, minHeight: 52, alignItems: "center", justifyContent: "center", paddingVertical: 6, paddingHorizontal: 4, borderRadius: 7, borderWidth: on ? 1.5 : 1, borderColor: on ? C.gold : pressed ? C.borderHi : C.border, backgroundColor: on ? C.cardHi : C.surface })}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: F.display, fontSize: 13, color: on ? C.goldBright : C.parchmentDim }}>{et}</Text>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: F.serif, fontSize: 13.5, color: tahminler[v] >= 0 ? C.sage : C.blood }}>{signed(tahminler[v], lang)}</Text>
+          <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 13, color: on ? C.goldBright : C.parchmentDim }}>{et}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.89} style={{ fontFamily: F.serif, fontSize: 13.5, color: tahminler[v] >= 0 ? C.sage : C.blood }}>{signed(tahminler[v], lang)}</Text>
         </Pressable>;
       })}
     </View>

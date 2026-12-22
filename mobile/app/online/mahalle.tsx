@@ -2,7 +2,7 @@
 // mekânı iğneler; altıncı mekân (köyde değirmen, kasaba/şehirde mektep) aynı biçimde üstüne çizilir. Bu ay kim nerede
 // (NPC'ler ve eylemle oraya gitmiş oyuncular) sunucunun haritasından gelir; oyuncular mühürle ayrılır.
 import { useMemo, useState } from "react";
-import { View, Text, ScrollView, useWindowDimensions } from "react-native";
+import { View, Text, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { useI18n, applyParams } from "../../lib/i18n";
 import { C, F } from "../../lib/theme";
@@ -14,7 +14,7 @@ import { OnlineYakinda } from "../../lib/online-yakinda";
 import { MahalleHaritasi, PIN_YERI, type HaritaIgnesi } from "../../lib/sayfa/mahalle/harita";
 import { OnlineKapisi } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
-import { Bant, Cerceve, CizgiDugme, GLOW, Madalyon, hiza, yon } from "../../lib/online/ui";
+import { Bant, Cerceve, CizgiDugme, GLOW, Madalyon, YatayCipler, hiza, yon } from "../../lib/online/ui";
 import { kisiYolu } from "../../lib/online/toplum-veri";
 import {
   AltPanel, BosKart, KisiYuzu, Muhur, OnlineSayfa, Rozet, SayfaBasi, TakatHapi, YerlesimBekle, haritaGorseli, sahneGorseli, useYerlesimEkrani, yuzBilgisi,
@@ -124,7 +124,7 @@ function MahalleEkran() {
     </View>
 
     {/* Mekân seçici: altı mekân, sayılarıyla (harita okunmadan da gezilebilir) */}
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginTop: 12 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, flexDirection: yon(rtl) }}>
+    <YatayCipler rtl={rtl} rol="tablist" style={{ marginTop: 12 }}>
       {y.harita.map((m) => {
         const aktif = m.id === sec;
         return <Pressable key={m.id} accessibilityRole="tab" accessibilityLabel={etiket(m)} accessibilityState={{ selected: aktif }} onPress={() => mekanSec(m.id)}
@@ -135,7 +135,7 @@ function MahalleEkran() {
           {oyuncuSayisi(m) ? <Muhur boyut={14} /> : null}
         </Pressable>;
       })}
-    </ScrollView>
+    </YatayCipler>
 
     {/* Mekân kartı */}
     {mekan ? <Cerceve ic={{ padding: 14, gap: 12 }} style={{ marginTop: 12 }}>

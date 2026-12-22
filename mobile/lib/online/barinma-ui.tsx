@@ -58,7 +58,7 @@ export function ZincirGostergesi({ z, simdi, rtl, t, toparlanmaNotu = true }: { 
     <View accessible accessibilityLabel={`${t("onl.br.zincir")}: ${t("onl.br.asama." + z.asama)}`} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 4 }}>
       {sira.map((a, j) => <View key={a} style={{ flex: 1, gap: 4 }}>
         <View style={{ height: 6, borderRadius: 3, backgroundColor: j < i ? "rgba(214,120,72,0.55)" : j === i ? DURUM_RENK[a] : "rgba(201,162,78,0.18)" }} />
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: F.display, fontSize: 12, color: j === i ? C.parchment : C.parchmentMuted, textAlign: "center" }}>{t("onl.br.asama." + a)}</Text>
+        <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 12, lineHeight: 16, color: j === i ? C.parchment : C.parchmentMuted, textAlign: "center" }}>{t("onl.br.asama." + a)}</Text>
       </View>)}
     </View>
     {simdiki ? <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t("onl.br.simdiki"), [simdiki])}</Text> : null}
@@ -190,7 +190,7 @@ function BarinmaPaneli({ g, hanNo, hanlar, odaHanNo, odaHanAd, katalogBekliyor, 
               accessibilityState={{ disabled: baska || !!bekleyen, busy: bekleyen === k }}
               onPress={() => { void kirala(o.oda, s); }}
               style={({ pressed }) => ({ flex: 1, minHeight: 48, borderRadius: 8, borderWidth: 1, borderColor: yetmez ? "rgba(201,162,78,0.25)" : "rgba(201,162,78,0.55)", alignItems: "center", justifyContent: "center", paddingVertical: 4, backgroundColor: pressed ? "rgba(201,162,78,0.22)" : "rgba(14,10,6,0.7)", opacity: baska ? 0.4 : yetmez ? 0.6 : bekleyen === k ? 0.7 : 1 })}>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: F.display, fontSize: 12, color: C.goldBright }}>{applyParams(t("onl.br.ay"), [s])}</Text>
+              <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 12, color: C.goldBright }}>{applyParams(t("onl.br.ay"), [s])}</Text>
               <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 4 }}>
                 <GameIcon name="coins" size={12} color={C.gold} />
                 <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.parchment }}>{f}</Text>

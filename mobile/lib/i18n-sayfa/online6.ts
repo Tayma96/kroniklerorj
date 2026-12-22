@@ -405,7 +405,7 @@ export const rows: Record<string, string[]> = {
   "onl.topluluk.senlik.yok": ["Şu an ilanlı veya açık şenlik yok.", "No festival is announced or active.", "No hay fiestas anunciadas ni activas.", "Não há festas anunciadas ou ativas.", "لا يوجد مهرجان معلن أو قائم الآن.", "Сейчас нет объявленных или открытых праздников."],
   "onl.topluluk.toplumsal": ["Toplumsal bağlar", "Social ties", "Vínculos sociales", "Laços sociais", "الروابط الاجتماعية", "Общественные связи"],
   "onl.topluluk.hami": ["Hamilik bağları: %1 sürüyor · %2 gelen teklif", "Patron ties: %1 active · %2 incoming offers", "Vínculos de mentoría: %1 activos · %2 ofertas recibidas", "Laços de tutela: %1 ativos · %2 convites recebidos", "روابط الرعاية: %1 قائمة · %2 عروض واردة", "Покровительство: активно %1 · входящих предложений %2"],
-  "onl.topluluk.mudavim": ["Han müdavimliği: %1 · ziyaret %2", "Inn regular: %1 · visits %2", "Habitual de la posada: %1 · visitas %2", "Frequentador da estalagem: %1 · visitas %2", "مواظب الخان: %1 · الزيارات %2", "Постоялец: %1 · посещений %2"],
+  "onl.topluluk.mudavim": ["Han müdavimliği: %1 · ziyaret %2", "Inn regular: %1 · visits %2", "Habitual de la posada: %1 · visitas %2", "Frequentador da estalagem: %1 · visitas %2", "مواظب الخان: %1 · الزيارات %2", "В хане: %1 · посещений %2"],
   "onl.topluluk.rozet.tanidik": ["Tanıdık", "Known face", "Conocido", "Conhecido", "وجه مألوف", "Знакомый"],
   "onl.topluluk.rozet.mudavim": ["Müdavim", "Regular", "Habitual", "Frequentador", "مواظب", "Постоялец"],
   "onl.topluluk.rozet.demirbas": ["Demirbaş", "Fixture", "Asiduo", "Presença assídua", "من رواد الخان", "Завсегдатай"],

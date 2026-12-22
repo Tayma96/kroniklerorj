@@ -79,7 +79,7 @@ export function Plaka({ icon, label, cost, costTone, lang, tone = C.gold, primar
     <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 6, paddingVertical: 5 }}>
       <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 5, maxWidth: "100%" }}>
         <GameIcon name={icon} size={15} color={ink} />
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12.5, lineHeight: 17, letterSpacing: 0.4, color: ink }}>{label}</Text>
+        <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12.5, lineHeight: 17, letterSpacing: 0.4, color: ink }}>{label}</Text>
       </View>
       {cost != null ? <Akce value={cost} lang={lang} size={14} tone={gold ? C.inkOnGold : costTone || C.parchment} rtl={rtl} /> : null}
       {alt ? <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 12.5, lineHeight: 15, textAlign: "center", color: gold ? C.inkOnGold : C.parchmentDim }}>{alt}</Text> : null}

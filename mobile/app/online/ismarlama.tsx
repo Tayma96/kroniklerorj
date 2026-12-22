@@ -119,7 +119,7 @@ function IsmarlamaEkran() {
       <View style={{ flex: 1 }} />
       <Hap icon="coins" metin={String(y.ben.para)} erisim={applyParams(t("onl.ya.paraErisim"), [y.ben.para])} />
     </View>
-    <SayfaBasi ust={y.yerlesim.ad} baslik={t("onl.im.baslik")} alt={t("onl.im.alt")} rtl={rtl} />
+    <SayfaBasi ust={y.yerlesim.ad} baslik={t("onl.im.isBaslik")} alt={t("onl.im.isAlt")} rtl={rtl} />
     <Baslik2 metin={t("onl.im.yeni")} rtl={rtl} />
     <Cerceve ic={{ padding: 12, gap: 9 }}>
       <Text style={{ fontFamily: F.display, color: C.parchment, fontSize: 13 }}>{t("onl.im.ustaSec")}</Text>
@@ -148,7 +148,7 @@ function IsmarlamaEkran() {
     <Baslik2 metin={t("onl.im.giden")} rtl={rtl} sag={<Text style={{ color: C.gold }}>{durum?.giden.length ?? 0}</Text>} />
     {durum?.giden.length ? <View style={{ gap: 9 }}>{durum.giden.map((x) => <IsmarlamaKarti key={x.id} x={x} t={t} rtl={rtl} bekliyor={yukleniyor} onCevap={(c) => void cevapla(x.id, c)} />)}</View>
       : <BosKart icon="package" metin={t("onl.im.gidenBos")} rtl={rtl} />}
-    {durum ? <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12.5 }}>{applyParams(t("onl.im.sicil"), [durum.sicil.teslim, durum.sicil.gecikme, durum.emanet])}</Text> : null}
+    {durum ? <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12.5, lineHeight: 18, marginVertical: 10, textAlign: hiza(rtl) }}>{applyParams(t("onl.im.sicil"), [durum.sicil.teslim, durum.sicil.gecikme, durum.emanet])}</Text> : null}
     <CizgiDugme etiket={t("onl.eko.defter")} icon="book" rtl={rtl} kucuk onPress={() => router.push("/online/defter")} />
   </OnlineSayfa>;
 }

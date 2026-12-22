@@ -1,8 +1,8 @@
 // Çevrimiçi akışın ortak görsel parçaları: sahne zemini, altın çerçeveli panel, madalyon, adım izi, düğmeler,
 // doluluk çubuğu, hata bandı. Dil yeni oyun ekranıyla aynıdır; lib/home-mockup-ui içe aktarılmaz (o modül tek
 // oyunculu motoru çeker), gereken birkaç ton burada kopyalanır.
-import { useEffect, type ReactNode } from "react";
-import { View, Text, Image, ActivityIndicator, StyleSheet, useWindowDimensions, type ImageSourcePropType, type StyleProp, type ViewStyle } from "react-native";
+import { useEffect, useRef, type ReactNode } from "react";
+import { View, Text, Image, ActivityIndicator, ScrollView, StyleSheet, useWindowDimensions, type ImageSourcePropType, type StyleProp, type ViewStyle } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path, Circle } from "react-native-svg";
 import { DesignPressable as Pressable } from "../design-pressable";
@@ -41,6 +41,15 @@ const GOLGE = { textShadowColor: "rgba(0,0,0,0.95)", textShadowRadius: 6, textSh
 export const BASMA_OLCEK = 0.985;
 export const yon = (rtl: boolean) => (rtl ? "row-reverse" : "row") as "row" | "row-reverse";
 export const hiza = (rtl: boolean) => (rtl ? "right" : "left") as "right" | "left";
+/** Yatay düğme şeridi. Sağdan sola dillerde ilk düğme sağda başlar ve şerit sağ uçta açılır; böylece ilk (seçili) düğme ekran dışında kalmaz. */
+export function YatayCipler({ rtl, rol, bosluk = 8, style, children }: { rtl: boolean; rol?: "radiogroup" | "tablist"; bosluk?: number; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  const ref = useRef<ScrollView>(null);
+  return <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} accessibilityRole={rol} style={[{ marginHorizontal: -16 }, style]}
+    onContentSizeChange={() => { if (rtl) ref.current?.scrollToEnd({ animated: false }); }}
+    contentContainerStyle={{ flexGrow: 1, flexDirection: yon(rtl), gap: bosluk, paddingHorizontal: 16, paddingVertical: 2 }}>
+    {children}
+  </ScrollView>;
+}
 /** Giriş animasyonu; sade modda yok. */
 export const giris = (ms: number) => (isReduceMotion() ? undefined : FadeInUp.delay(ms).duration(520));
 /** Çevrimiçi hareket standardı: geçişler 150–300 ms, Reanimated (UI iş parçacığı); hareket azaltıldıysa animasyon yok. */

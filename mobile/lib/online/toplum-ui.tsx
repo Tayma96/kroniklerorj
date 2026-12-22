@@ -119,7 +119,7 @@ export function TeklifKarti({ x, ay, benId, toplum, onKisi }: { x: TeklifGorunum
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ fontFamily: F.display, fontSize: 14, color: kapali ? C.parchmentDim : C.parchment, textAlign: hiza(rtl) }}>{baslik}</Text>
         <Pressable disabled={!onKisi} accessibilityRole="link" accessibilityLabel={karsi.ad} onPress={() => onKisi?.(karsi.id)} style={{ minHeight: 24, justifyContent: "center" }}>
-          <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 15, color: C.goldBright, textAlign: hiza(rtl), textDecorationLine: onKisi ? "underline" : "none" }}>{karsi.ad}</Text>
+          <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: C.goldBright, textAlign: hiza(rtl), textDecorationLine: onKisi ? "underline" : "none" }}>{karsi.ad}</Text>
         </Pressable>
       </View>
       <Rozet metin={t("onl.tp.d." + x.durum)} renk={acik ? C.goldBright : x.durum === "surer" ? C.sage : C.parchmentMuted} dolu={acik && x.yon === "gelen"} />
@@ -449,7 +449,7 @@ export function GelenKutusuKarti({ ust = 8 }: { ust?: number }) {
     <Cerceve aktif={n > 0} ic={{ flexDirection: yon(rtl), alignItems: "center", gap: 10, paddingVertical: 10, paddingHorizontal: 12, minHeight: 64 }}>
       <Madalyon icon="scroll" size={38} aktif={n > 0} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: F.display, fontSize: dar ? 12.5 : 13.5, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.tp.gk.baslik")}</Text>
+        <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: dar ? 12.5 : 13.5, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.tp.gk.baslik")}</Text>
         <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 13.5, lineHeight: 18, color: n ? C.goldBright : C.parchmentDim, textAlign: hiza(rtl) }}>{alt}</Text>
       </View>
       {n ? <Rozet metin={String(n)} renk={C.goldBright} dolu /> : null}

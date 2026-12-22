@@ -13,9 +13,9 @@ const q = new URLSearchParams(globalThis.location?.search ?? "");
 const bosalt = (v) => Array.isArray(v) ? [] : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, bosalt(x)])) : v;
 const AY = 15_024;
 
-function zaviyeDoldur(z, tur) {
-  const ay = AY, uye = (id, ad, meslek, rol, oy, kidem = 14) => ({ id, ad, meslek, katilis: ay - kidem, rol, oy });
-  const ben = z.benim?.uyeler?.[0] ?? { id: "o0", ad: "Elif Nur" };
+function zaviyeDoldur(z, tur, ay, benRef) {
+  const uye = (id, ad, meslek, rol, oy, kidem = 14) => ({ id, ad, meslek, katilis: ay - kidem, rol, oy });
+  const ben = z.benim?.uyeler?.[0] ?? benRef;
   const yonetici = tur !== "uye";
   const uyeler = [uye(ben.id, ben.ad, "demirci", yonetici ? "kurucu" : "uye", 2), uye("o1", "Ayşe", "dokumaci", yonetici ? "uye" : "kurucu", 1), uye("o7", "Abdülkerim Karahisarlı", "marangoz", "uye", 0, 1)];
   return { ...z,
@@ -32,7 +32,7 @@ function topluluk(d) {
   d.ortakDert.uygunKatkilarim = ["elEmegi", "nobet", "moral", "erzak", "malzeme", "alet"];
   d.ortakDert.acik = d.ortakDert.acik.map((x) => ({ ...x, carpanlar: Object.fromEntries(KATKI_TURLERI.map((t) => [t, carpanBul(x.tur, t)])), ...(q.get("dert") === "kapali" ? { benim: { sayi: 3, kalan: 0, puan: 21 } } : {}) }));
   d.senlik.kurallar = senlikGorunumu({}, { o: "o0" }, 0).kurallar;
-  if (q.get("zaviye")) d.zaviye = zaviyeDoldur(d.zaviye, q.get("zaviye"));
+  if (q.get("zaviye")) d.zaviye = zaviyeDoldur(d.zaviye, q.get("zaviye"), d.ortakDert.acik[0].acilis + 1, d.hami.gelen[0]?.cirak ?? { id: "o0", ad: "Elif Nur" });
   else if (q.get("davet")) d.zaviye = { ...d.zaviye, davetler: [{ id: "z9", ad: "Ahi Evran Demirciler Ocağı", uyeSayisi: 12 }] };
   return d;
 }
@@ -41,7 +41,7 @@ function isletme(d) {
   if (q.get("konum") && d.isletme) { d.konum = q.get("konum"); d.yetkiler = ["personel"]; }
   return d;
 }
-const dolgu = { toplulukOku: topluluk, isletme };
+const dolgu = { toplulukOku: topluluk, panel: isletme };
 
 /** İstemciyi sarar: hata, boş ve dolu hâller. Yanıt kopyası üzerinde çalışır. */
 export function sar(ist) {

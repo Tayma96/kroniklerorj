@@ -4,7 +4,7 @@
 // Bekleme ekranı kilitlemez: veri gelene dek sekmeler ve geri düğmesi çalışır.
 import { HusumetListesiKarti } from "../../lib/online/k4-ui";
 import { useEffect, useState, type ReactNode } from "react";
-import { View, Text, ScrollView } from "react-native";
+import { View, Text } from "react-native";
 import { useRouter } from "expo-router";
 import { useI18n, applyParams } from "../../lib/i18n";
 import { C, F } from "../../lib/theme";
@@ -14,7 +14,7 @@ import { hap } from "../../lib/haptics";
 import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
-import { Bant, Cerceve, CizgiDugme, GeriDugme, geriGit, hiza, yon } from "../../lib/online/ui";
+import { Bant, Cerceve, CizgiDugme, GeriDugme, geriGit, YatayCipler, hiza, yon } from "../../lib/online/ui";
 import { Baslik2, BosKart, KisiYuzu, OnlineSayfa, Rozet, SatirOku, TakatHapi, YerlesimBekle, Yukleniyor, sahneGorseli, useYerlesimEkrani } from "../../lib/online/yasam-ui";
 import { IkiAdim } from "../../lib/online/siyaset-ui";
 import { hataAnahtari } from "../../lib/online/hata";
@@ -32,7 +32,7 @@ function KisiSatiri({ k, alt, rtl, onPress, sag }: { k: KisiAdi; alt: string; rt
     <Pressable disabled={!onPress} accessibilityRole={onPress ? "link" : undefined} accessibilityLabel={`${k.ad}. ${alt}`} onPress={onPress} style={{ minHeight: 44, flexDirection: yon(rtl), alignItems: "center", gap: 10 }}>
       <KisiYuzu id={k.id} ad={k.ad} boyut={38} oyuncu={k.id.startsWith("o")} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 15.5, color: C.parchment, textAlign: hiza(rtl) }}>{k.ad}</Text>
+        <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 15.5, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{k.ad}</Text>
         <Text style={{ fontFamily: F.serif, fontSize: 13.5, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{alt}</Text>
       </View>
       {onPress ? <SatirOku rtl={rtl} /> : null}
@@ -169,8 +169,8 @@ function GelenEkran() {
     <Text accessibilityRole="header" style={{ marginTop: 12, fontFamily: F.display, fontSize: 24, lineHeight: 30, color: C.parchment, textAlign: hiza(rtl), textShadowColor: "rgba(0,0,0,0.9)", textShadowRadius: 6 }}>{t("onl.tp.gk.baslik")}</Text>
     <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl), textShadowColor: "rgba(0,0,0,0.9)", textShadowRadius: 6 }}>{t("onl.tp.gk.aciklama")}</Text>
 
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 14, marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6, flexDirection: yon(rtl) }}>
-      {(rtl ? [...SEKMELER].reverse() : SEKMELER).map((s) => {
+    <YatayCipler rtl={rtl} rol="tablist" bosluk={6} style={{ marginTop: 14 }}>
+      {SEKMELER.map((s) => {
         const sec = s === sekme;
         return <Pressable key={s} accessibilityRole="tab" accessibilityState={{ selected: sec }} accessibilityLabel={`${t("onl.tp.gk.s." + s)}${sayi[s] ? ` (${sayi[s]})` : ""}`} onPress={() => { hap("selection"); setSekme(s); }}
           style={({ pressed }) => ({ minHeight: 44, flexDirection: yon(rtl), alignItems: "center", gap: 6, paddingHorizontal: 12, borderRadius: 22, borderWidth: sec ? 2 : 1, borderColor: sec ? C.goldBright : "rgba(201,162,78,0.4)", backgroundColor: sec ? "rgba(201,162,78,0.2)" : pressed ? "rgba(201,162,78,0.1)" : "rgba(14,10,6,0.78)" })}>
@@ -181,7 +181,7 @@ function GelenEkran() {
           </View> : null}
         </Pressable>;
       })}
-    </ScrollView>
+    </YatayCipler>
 
     {icerik()}
 

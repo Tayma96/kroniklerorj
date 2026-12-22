@@ -77,7 +77,7 @@ function Kilitli({ icon, metin, rtl, children }: { icon: string; metin: string; 
 function Taraf({ ad, alt, yas, cins, seed, tone, bayrak, bayrakTon, onPress, ipucu, rtl }: { ad: string; alt: string; yas: number; cins: "erkek" | "kadın"; seed?: string; tone: string; bayrak: number; bayrakTon: string; onPress?: () => void; ipucu?: string; rtl: boolean }) {
   const ic = <>
     <View style={{ padding: 2, borderRadius: 32, borderWidth: 1.5, borderColor: tone }}><Portre age={yas} gender={cins} size={56} ring={false} seed={seed} /></View>
-    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: F.display, fontSize: 14, lineHeight: 19, color: tone, marginTop: 6, textAlign: "center" }}>{ad}</Text>
+    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.86} style={{ fontFamily: F.display, fontSize: 14, lineHeight: 19, color: tone, marginTop: 6, textAlign: "center" }}>{ad}</Text>
     <Text numberOfLines={2} style={{ fontFamily: F.serifItalic, fontSize: 13, lineHeight: 17, color: C.parchmentMuted, textAlign: "center" }}>{alt}</Text>
     <View accessible={false} style={{ flexDirection: yon(rtl), gap: 3, marginTop: 5 }}>
       {Array.from({ length: RAKIP_HEDEF }, (_, i) => <GameIcon key={i} name="banner" size={15} color={i < bayrak ? bayrakTon : C.border} />)}

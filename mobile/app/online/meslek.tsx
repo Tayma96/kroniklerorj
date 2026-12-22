@@ -105,7 +105,7 @@ function KademeKarti({ m, i, b, kademeHizmet, yas, yan, rtl, t, bekliyor, onAtla
             </View>
             <View style={{ flex: 1, height: 2, backgroundColor: n === 3 ? "transparent" : n < i.kd ? C.gold : "rgba(201,162,78,0.25)" }} />
           </View>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: F.display, fontSize: dar ? 12 : 12, color: n === i.kd ? C.goldBright : gecti ? C.parchment : C.parchmentMuted }}>{t("onl.kd." + k)}</Text>
+          <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: dar ? 12 : 12, color: n === i.kd ? C.goldBright : gecti ? C.parchment : C.parchmentMuted }}>{t("onl.kd." + k)}</Text>
         </View>;
       })}
     </View>
@@ -300,7 +300,7 @@ function MeslekEkran() {
           <GameIcon name={MESLEK_IKON[id]} size={16} color={secili ? C.goldBright : C.gold} />
           <View style={{ flexShrink: 1 }}>
             <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.6, color: C.gold }}>{t(g === "a" ? "onl.ms.anaSanat" : "onl.ms.yanSanat")}</Text>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: F.display, fontSize: 13, color: C.parchment }}>{meslekAdi(t, id)}</Text>
+            <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 13, color: C.parchment }}>{meslekAdi(t, id)}</Text>
           </View>
         </Pressable>;
       })}

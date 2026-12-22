@@ -127,6 +127,8 @@ export function paramSirasi(kHam: string, ham: Record<string, unknown> = {}): st
 /** İşaretli sayı: +5 · −3 · 0 (eksi için tipografik işaret). */
 export const isaretli = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "0");
 
+/** Görüş kaleminin neden olarak kısa adı: "Kibri (%1): şöhretini çekemiyor" → "Kibri: şöhretini çekemiyor" (kalemin sayısı burada bilinmez). */
+export const sebepAdi = (t: (k: string) => string, v: string): string => t("onl." + v).replace(/\s*[(（]%\d[)）]/g, "");
 function degerYaz(ad: string, v: unknown, t: Ceviri, lang: Lang, k = ""): string {
   // Mutlak ay taşıyan olay parametreleri takvimle yazılır.
   if ((ad === "bitis" || ad === "acilis") && typeof v === "number") return ayTarihi(t, v);
@@ -145,7 +147,7 @@ function degerYaz(ad: string, v: unknown, t: Ceviri, lang: Lang, k = ""): string
     case "gundem": return t("onl.gundem." + v);
     case "meslek": return meslekYaz(v, lang);
     case "secim": return t("onl.karar." + v);
-    case "sebep": return t("onl." + v);
+    case "sebep": return sebepAdi(t, String(v));
     case "ozellik": return t("onl.ozellik." + v);
     case "beceri": return t("onl.beceri." + v);
     case "nam": return t("onl.nam." + v);

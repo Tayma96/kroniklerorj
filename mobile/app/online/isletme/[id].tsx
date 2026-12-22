@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, TextInput } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { useI18n, applyParams } from "../../../lib/i18n";
+import { useI18n, applyParams, yuzdeL } from "../../../lib/i18n";
 import { C, F } from "../../../lib/theme";
 import { GameIcon } from "../../../lib/icons";
 import { DesignPressable as Pressable } from "../../../lib/design-pressable";
@@ -105,7 +105,7 @@ function SozlesmeKarti({ s, t, rtl, sahip, yonetici, bekliyor, onKomut, npcMaasE
 
 function IsletmeEkran() {
   const router = useRouter();
-  const { t, rtl } = useI18n();
+  const { t, rtl, lang } = useI18n();
   const o = useOnline();
   const ist = useMulkIstemci();
   const y = o.yerlesim;
@@ -230,9 +230,9 @@ function IsletmeEkran() {
     {is.tur === "han" && is.npcGeliri ? <Cerceve ic={{ padding: 12, gap: 4 }}>
       <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.isl.npcGeliri")}</Text>
       {is.npcGeliri.taban !== undefined ? <Satir etiket={t("onl.isl.g.taban")} deger={ak(is.npcGeliri.taban)} rtl={rtl} /> : null}
-      <Satir etiket={t("onl.isl.g.itibar")} deger={`+%${is.npcGeliri.itibarYuzde}`} rtl={rtl} />
-      <Satir etiket={t("onl.isl.g.kalite")} deger={`+%${is.npcGeliri.kaliteYuzde}`} rtl={rtl} />
-      {is.npcGeliri.teveccuhYuzde !== undefined ? <Satir etiket={t("onl.isl.g.teveccuh")} deger={`${is.npcGeliri.teveccuhYuzde >= 0 ? "+" : ""}%${is.npcGeliri.teveccuhYuzde}`} rtl={rtl} /> : null}
+      <Satir etiket={t("onl.isl.g.itibar")} deger={`+${yuzdeL(is.npcGeliri.itibarYuzde, lang)}`} rtl={rtl} />
+      <Satir etiket={t("onl.isl.g.kalite")} deger={`+${yuzdeL(is.npcGeliri.kaliteYuzde, lang)}`} rtl={rtl} />
+      {is.npcGeliri.teveccuhYuzde !== undefined ? <Satir etiket={t("onl.isl.g.teveccuh")} deger={`${is.npcGeliri.teveccuhYuzde >= 0 ? "+" : ""}${yuzdeL(is.npcGeliri.teveccuhYuzde, lang)}`} rtl={rtl} /> : null}
       {is.npcGeliri.tavan !== null ? <Satir etiket={t("onl.isl.g.tavan")} deger={ak(is.npcGeliri.tavan)} rtl={rtl} /> : null}
       {is.npcGeliri.tutar !== undefined ? <Satir etiket={t("onl.isl.g.aylik")} deger={ak(is.npcGeliri.tutar)} renk={C.sage} rtl={rtl} /> : null}
       {is.npcGeliri.kaynak === "yolcuHavuzu" ? <Not metin={t("onl.tz.yp.havuzNot")} rtl={rtl} /> : null}
@@ -428,7 +428,7 @@ function IsletmeEkran() {
           {tezgahli ? <Baslik2 metin={t("onl.tz.yonetim")} rtl={rtl} ust={18} /> : null}
           <View accessibilityRole="tablist" style={{ flexDirection: yon(rtl), gap: 6, marginTop: tezgahli ? 0 : 14, marginBottom: 12 }}>
             {bolumler.map((b) => <Pressable key={b} accessibilityRole="tab" accessibilityState={{ selected: bolum === b }} accessibilityLabel={t("onl.isl.b." + b)} onPress={() => { hap("selection"); setBolum(b); setHata(null); setBilgi(null); }}
-              style={{ flex: 1, minHeight: 44, borderRadius: 8, borderWidth: bolum === b ? 1.5 : 1, borderColor: bolum === b ? C.goldBright : "rgba(201,162,78,0.35)", backgroundColor: bolum === b ? "rgba(201,162,78,0.2)" : "rgba(14,10,6,0.7)", alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}>
+              style={{ flexGrow: 1, flexShrink: 1, minHeight: 44, borderRadius: 8, borderWidth: bolum === b ? 1.5 : 1, borderColor: bolum === b ? C.goldBright : "rgba(201,162,78,0.35)", backgroundColor: bolum === b ? "rgba(201,162,78,0.2)" : "rgba(14,10,6,0.7)", alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}>
               <Text numberOfLines={1} style={{ fontFamily: t("onl.isl.b." + b).length > 6 ? F.serif : F.display, fontSize: 12.5, color: bolum === b ? C.parchment : C.parchmentDim }}>{t("onl.isl.b." + b)}</Text>
             </Pressable>)}
           </View>

@@ -1,7 +1,7 @@
 // Faz 6 ekonomi ve Faz 5 kasaba nabzı ortak parçaları: kalite rozeti, ambar kalite izi ("Yapan: Usta X"), NPC fiyatıyla
 // karşılaştırma dökümü, yaşam ekranının kasaba nabzı kartı (ekonomi geçişleri İşim/Sokak sekmelerinde). Sayılar sunucudan; burada yalnız gösterim.
 import { View, Text } from "react-native";
-import { useI18n, applyParams } from "../i18n";
+import { useI18n, applyParams, yuzdeL } from "../i18n";
 import { C, F } from "../theme";
 import { GameIcon } from "../icons";
 import { useOnline } from "./durum";
@@ -51,8 +51,7 @@ export function KaliteIzi({ mal }: { mal: string }) {
 
 /** NPC fiyatıyla karşılaştırma dökümü (birim fiyat, NPC tabanı, NPC'den alış, adil bant, oran). */
 export function KarsilastirmaDokumu({ k }: { k: Karsilastirma }) {
-  const { t, rtl } = useI18n();
-  const bantDisi = k.birimFiyat < k.bant.alt || k.birimFiyat > k.bant.ust;
+  const { t, rtl, lang } = useI18n();  const bantDisi = k.birimFiyat < k.bant.alt || k.birimFiyat > k.bant.ust;
   const satir = (etiket: string, deger: string, renk: string = C.parchment) => <View key={etiket} style={{ flexDirection: yon(rtl), justifyContent: "space-between", gap: 8 }}>
     <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 13.5, lineHeight: 18, color: C.parchmentDim, textAlign: hiza(rtl) }}>{etiket}</Text>
     <Text style={{ fontFamily: F.display, fontSize: 13, color: renk }}>{deger}</Text>
@@ -62,7 +61,7 @@ export function KarsilastirmaDokumu({ k }: { k: Karsilastirma }) {
     {satir(t("onl.eko.k.taban"), applyParams(t("onl.is.akce"), [k.npcTaban]))}
     {satir(t("onl.eko.k.npcden"), applyParams(t("onl.is.akce"), [k.npcdenAlis]))}
     {satir(t("onl.eko.k.bant"), `${k.bant.alt}–${k.bant.ust}`, bantDisi ? C.ember : C.sage)}
-    {k.tabanOrani !== null ? satir(t("onl.eko.k.oran"), `%${k.tabanOrani}`) : null}
+    {k.tabanOrani !== null ? satir(t("onl.eko.k.oran"), yuzdeL(k.tabanOrani, lang)) : null}
     {bantDisi ? <Text style={{ fontFamily: F.serifItalic, fontSize: 12.5, lineHeight: 17, color: C.emberSoft, textAlign: hiza(rtl) }}>{t("onl.eko.k.bantDisi")}</Text> : null}
   </View>;
 }

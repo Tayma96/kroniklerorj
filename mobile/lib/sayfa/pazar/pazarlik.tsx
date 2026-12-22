@@ -106,7 +106,7 @@ export function PazarlikPerdesi({ barg, money, persona, favor, sellerSeed, onHag
                 style={({ pressed }) => [dugmeStil(pressed, C.gold, !canAfford), { flex: 2, minHeight: 54, backgroundColor: canAfford ? (pressed ? C.goldDim : C.gold) : "rgba(23,17,10,0.55)" }]}>
                 <GameIcon name="coins" size={20} color={canAfford ? C.inkOnGold : C.parchmentMuted} />
                 <View style={{ flexShrink: 1, alignItems: "center" }}>
-                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: F.display, fontSize: 12.5, lineHeight: 16, color: canAfford ? C.inkOnGold : C.parchmentMuted }}>{sell ? t("paz.sellAt") : t("paz.buyAt")}</Text>
+                  <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 12.5, lineHeight: 16, color: canAfford ? C.inkOnGold : C.parchmentMuted }}>{sell ? t("paz.sellAt") : t("paz.buyAt")}</Text>
                   <Text style={{ fontFamily: F.display, fontSize: 18, lineHeight: 22, color: canAfford ? C.inkOnGold : C.parchmentMuted }}>{barg.price} ⚜</Text>
                 </View>
               </Pressable>

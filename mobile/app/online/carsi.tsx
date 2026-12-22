@@ -5,7 +5,7 @@
 // "Atölyeler" sekmesi (Dilim 2; GET /v1/atolyeler): atölye kartları (zanaat, seviye, kepenk, devralma), atölye yuvası ve
 // kasabanın toplu siparişleri (yalnız liste; teslim atölye ekranından).
 import { useCallback, useEffect, useRef, useState } from "react";
-import { View, Text, ScrollView } from "react-native";
+import { View, Text } from "react-native";
 import { useRouter } from "expo-router";
 import Animated from "react-native-reanimated";
 import { useI18n, applyParams } from "../../lib/i18n";
@@ -16,7 +16,7 @@ import { DesignPressable as Pressable } from "../../lib/design-pressable";
 import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
-import { BASMA_OLCEK, Bant, Cerceve, CizgiDugme, Doluluk, GeriDugme, Madalyon, ONL, belir, geriGit, giris, hiza, yon } from "../../lib/online/ui";
+import { BASMA_OLCEK, Bant, Cerceve, CizgiDugme, Doluluk, GeriDugme, Madalyon, ONL, belir, geriGit, giris, YatayCipler, hiza, yon } from "../../lib/online/ui";
 import { BosKart, Hap, OnlineSayfa, Rozet, SayfaBasi, YerlesimBekle, useYerlesimEkrani } from "../../lib/online/yasam-ui";
 import { LekeOvguRozetleri } from "../../lib/online/k4-ui";
 import { malAdi, malIkonu } from "../../lib/online/ekonomi-ui";
@@ -195,7 +195,7 @@ function CarsiEkran() {
           style={{ flex: 1, flexDirection: yon(rtl), alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44, paddingHorizontal: 6, borderRadius: 10, borderWidth: 1.5,
             borderColor: secili ? C.goldBright : ONL.frame, backgroundColor: secili ? "rgba(201,162,78,0.22)" : "rgba(14,10,6,0.6)" }}>
           <GameIcon name={k === "dukkan" ? "scales" : "anvil"} size={15} color={secili ? C.goldBright : C.gold} />
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12.5, color: secili ? C.parchment : C.parchmentDim }}>{t(k === "dukkan" ? "onl.atl.sekme.dukkan" : "onl.atl.sekme.atolye")}</Text>
+          <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12.5, color: secili ? C.parchment : C.parchmentDim }}>{t(k === "dukkan" ? "onl.atl.sekme.dukkan" : "onl.atl.sekme.atolye")}</Text>
         </Pressable>;
       })}
     </View>
@@ -245,11 +245,10 @@ function CarsiEkran() {
 
     {tumMallar.length > 1 ? <View style={{ marginTop: 14, gap: 6 }}>
       <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.tz.kimSatiyor")}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" style={{ marginHorizontal: -16 }}
-        contentContainerStyle={{ flexDirection: yon(rtl), gap: 6, paddingHorizontal: 16, paddingVertical: 2 }}>
+      <YatayCipler rtl={rtl} rol="radiogroup" bosluk={6}>
         {cip(null)}
         {tumMallar.map((m) => cip(m))}
-      </ScrollView>
+      </YatayCipler>
     </View> : null}
 
     <View style={{ marginTop: 14, gap: 10 }}>

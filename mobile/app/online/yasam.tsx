@@ -33,7 +33,7 @@ import { isReduceMotion } from "../../lib/perf";
 import { BarinmaKarti } from "../../lib/online/barinma-ui";
 import { EtkinlikBandi } from "../../lib/online/etkinlik-ui";
 import { NabizKarti } from "../../lib/online/ekonomi-ui";
-import { SISTEM_IKON, isaretli, olayIkonu, olayYolu, ozetYaz, ruhAnahtari, yanitBekler } from "../../lib/online/metin";
+import { SISTEM_IKON, isaretli, olayIkonu, olayYolu, ozetYaz, ruhAnahtari, sebepAdi, yanitBekler } from "../../lib/online/metin";
 import { hataAnahtari, istekTekrarMi } from "../../lib/online/hata";
 import { DuyuruBandi } from "../../lib/online/play-ui";
 import { SiyasetHaberBandi } from "../../lib/online/siyaset-ui";
@@ -269,7 +269,7 @@ function YasamEkran() {
                   </View>
                   <GorusOlcegi deger={g.gorus} rtl={rtl} />
                   <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>
-                    {g.sebep ? applyParams(t("onl.ya.gerilimSebep"), [t(ruhAnahtari(g.gorus)), t("onl." + g.sebep)]) : t(ruhAnahtari(g.gorus))}
+                    {g.sebep ? applyParams(t("onl.ya.gerilimSebep"), [t(ruhAnahtari(g.gorus)), sebepAdi(t, g.sebep)]) : t(ruhAnahtari(g.gorus))}
                   </Text>
                 </View>
               </Pressable>
@@ -286,7 +286,7 @@ function YasamEkran() {
               <Pressable accessibilityLabel={k.ad} onPress={() => kisiyeGit(k.id)} style={{ flex: 1, flexDirection: yon(rtl), alignItems: "center", gap: 12 }}>
                 <KisiYuzu id={k.id} ad={k.ad} boyut={42} {...yuzBilgisi(o.kisiler, k.id)} />
                 <View style={{ flex: 1 }}>
-                  <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 14.5, color: C.parchment, textAlign: hiza(rtl) }}>{k.ad}</Text>
+                  <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 14.5, lineHeight: 19, color: C.parchment, textAlign: hiza(rtl) }}>{k.ad}</Text>
                   <Text style={{ fontFamily: F.serif, fontSize: 14, color: gorusRengi(k.gorus), textAlign: hiza(rtl) }}>{`${t(ruhAnahtari(k.gorus))} · ${isaretli(k.gorus)}`}</Text>
                 </View>
               </Pressable>

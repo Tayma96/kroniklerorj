@@ -70,14 +70,14 @@ function Igne({ pin, active, hint, reduced, onPress }: { pin: HaritaIgnesi; acti
         <GameIcon name={MEKAN_ICON[pin.m]} size={22} color={pin.kilitli ? C.parchmentMuted : active ? C.goldBright : C.gold} />
       </View>
       <View pointerEvents="none" style={{ position: "absolute", top: -5, right: -9, minWidth: 21, height: 19, paddingHorizontal: 5, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: pin.sayi ? C.gold : "#2A1F13", borderWidth: 1, borderColor: pin.sayi ? C.goldBright : C.borderHi }}>
-        <Text style={{ fontFamily: F.display, fontSize: 11, lineHeight: 14, color: pin.sayi ? C.inkOnGold : C.parchmentMuted }}>{pin.sayi}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 15, color: pin.sayi ? C.inkOnGold : C.parchmentMuted }}>{pin.sayi}</Text>
       </View>
       {pin.kilitli ? <View pointerEvents="none" style={{ position: "absolute", bottom: -3, left: -8, width: 21, height: 21, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: "#140D06", borderWidth: 1, borderColor: C.goldDim }}>
         <GameIcon name="hourglass" size={12} color={C.parchmentDim} />
       </View> : null}
     </View>
     <View pointerEvents="none" style={{ marginTop: 4, maxWidth: PIN_W, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4, backgroundColor: active ? C.gold : "rgba(16,11,6,0.88)", borderWidth: 1, borderColor: active ? C.goldBright : "rgba(221,180,90,0.5)" }}>
-      <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: F.display, fontSize: 10.5, lineHeight: 13, textAlign: "center", color: active ? C.inkOnGold : pin.kilitli ? C.parchmentDim : C.parchment }}>{pin.ad}</Text>
+      <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, textAlign: "center", color: active ? C.inkOnGold : pin.kilitli ? C.parchmentDim : C.parchment }}>{pin.ad}</Text>
     </View>
   </Pressable>;
 }

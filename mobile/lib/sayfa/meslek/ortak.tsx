@@ -90,7 +90,7 @@ export function Sekmeler({ secili, sekmeler, onSec, rtl }: { secili: SekmeId; se
       <Pressable key={s.id} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={s.isaret && s.isaretAd ? `${s.ad}, ${s.isaretAd}` : s.ad} hitSlop={4} onPress={() => onSec(s.id)}
         style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: L.touch + 10, alignItems: "center", justifyContent: "center", gap: 3, paddingHorizontal: 4, paddingVertical: 6, borderRadius: 7, borderWidth: 1, borderColor: on ? C.goldBright : pressed ? C.borderHi : "transparent", backgroundColor: on ? "rgba(221,180,90,0.20)" : pressed ? C.cardHi : "transparent", transform: [{ translateY: pressed ? 1 : 0 }] })}>
         <GameIcon name={s.icon} size={18} color={on ? C.goldBright : C.parchmentMuted} />
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ maxWidth: "100%", fontFamily: F.display, fontSize: 12.5, lineHeight: 16, letterSpacing: 0.3, textAlign: "center", color: on ? C.goldBright : C.parchmentDim }}>{s.ad}</Text>
+        <Text numberOfLines={2} style={{ maxWidth: "100%", fontFamily: F.display, fontSize: 12.5, lineHeight: 16, letterSpacing: 0.3, textAlign: "center", color: on ? C.goldBright : C.parchmentDim }}>{s.ad}</Text>
         {s.isaret ? <View accessible={false} style={{ position: "absolute", top: 6, right: rtl ? undefined : 8, left: rtl ? 8 : undefined, width: 9, height: 9, borderRadius: 5, backgroundColor: C.ember, borderWidth: 1, borderColor: "#FFD2A8" }} /> : null}
       </Pressable>
     ); })}

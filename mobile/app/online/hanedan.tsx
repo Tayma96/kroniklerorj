@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
-import { useI18n, applyParams } from "../../lib/i18n";
+import { useI18n, applyParams, yuzdeL } from "../../lib/i18n";
 import { C, F } from "../../lib/theme";
 import { GameIcon } from "../../lib/icons";
 import { hap } from "../../lib/haptics";
@@ -33,7 +33,7 @@ function KisiKutusu({ k, rol, vurgu, rtl, genislik }: { k: { id: string; ad: str
   return <View accessible accessibilityLabel={`${rol}: ${k.ad}${k.yas !== undefined ? ", " + k.yas : ""}`}
     style={{ width: genislik, alignItems: "center", gap: 4, paddingVertical: 8, paddingHorizontal: 4, borderRadius: 10, borderWidth: 1, borderColor: vurgu ? C.goldBright : "rgba(168,130,63,0.45)", backgroundColor: vurgu ? "rgba(70,50,22,0.85)" : "rgba(14,10,6,0.72)" }}>
     <KisiYuzu id={k.id} ad={k.ad} boyut={40} yas={k.yas} cinsiyet={k.cinsiyet} ben={vurgu} />
-    <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, color: C.parchment, textAlign: "center" }}>{k.ad}</Text>
+    <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, color: C.parchment, textAlign: "center" }}>{k.ad}</Text>
     <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 12, color: C.parchmentDim, textAlign: hiza(rtl) }}>{k.yas !== undefined ? `${rol} · ${k.yas}` : rol}</Text>
   </View>;
 }
@@ -270,7 +270,7 @@ function HanedanEkran() {
             {h.vasiyet.paylar?.map((p) => <View key={p.kime} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
               <GameIcon name={p.kime === VAKIF ? "prayer-beads" : "coins"} size={14} color={C.gold} />
               <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.serif, fontSize: 14.5, color: C.parchmentDim, textAlign: hiza(rtl) }}>{ad(p.kime)}</Text>
-              <Text style={{ fontFamily: F.display, fontSize: 13, color: C.goldBright }}>{`%${p.oran}`}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 13, color: C.goldBright }}>{yuzdeL(p.oran, lang)}</Text>
             </View>)}
           </> : <Text style={{ fontFamily: F.serifItalic, fontSize: 14.5, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.hd.vasiyetYok")}</Text>}
           <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.hd.vasiyetNot"), [h.kurallar.vergiOrani])}</Text>
@@ -323,7 +323,7 @@ function HanedanEkran() {
             return <View key={id} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 6, minHeight: 48, paddingHorizontal: 8, borderRadius: 8, backgroundColor: "rgba(14,10,6,0.6)", borderWidth: 1, borderColor: oran ? ONL.frameHi : "rgba(168,130,63,0.3)" }}>
               <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.serif, fontSize: 14.5, color: C.parchment, textAlign: hiza(rtl) }}>{ad(id)}</Text>
               <Adim etiket={`${ad(id)} −5`} metin="−" onPress={() => payDegis(id, -5)} kapali={!oran} />
-              <Text style={{ width: 44, fontFamily: F.display, fontSize: 14, color: oran ? C.goldBright : C.parchmentMuted, textAlign: "center" }}>{`%${oran}`}</Text>
+              <Text style={{ width: 44, fontFamily: F.display, fontSize: 14, color: oran ? C.goldBright : C.parchmentMuted, textAlign: "center" }}>{yuzdeL(oran, lang)}</Text>
               <Adim etiket={`${ad(id)} +5`} metin="+" onPress={() => payDegis(id, 5)} kapali={toplam >= 100} />
             </View>;
           })}

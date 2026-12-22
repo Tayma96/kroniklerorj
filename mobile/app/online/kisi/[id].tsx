@@ -44,7 +44,7 @@ function IsaretSecici({ kisi, gun, rtl, t, bekliyor, onIsaret }: { kisi: Kisi; g
           onPress={() => { if (kilit) { hap("warning"); setNot(kilit); return; } if (secili) return; setNot(null); hap("selection"); onIsaret(i); }}
           style={({ pressed }) => ({ flex: 1, flexDirection: yon(rtl), alignItems: "center", justifyContent: "center", gap: 6, borderRadius: 8, borderWidth: secili ? 2 : 1, borderColor: secili ? renk : "rgba(201,162,78,0.4)", backgroundColor: secili ? "rgba(201,162,78,0.18)" : pressed ? "rgba(201,162,78,0.1)" : "rgba(14,10,6,0.7)", opacity: kilit ? 0.55 : 1 })}>
           <GameIcon name={kilit ? "hourglass" : ISARET_IKON[i]} size={14} color={secili ? renk : C.parchmentMuted} />
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, color: secili ? C.parchment : C.parchmentDim }}>{t("onl.isaret." + i)}</Text>
+          <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, color: secili ? C.parchment : C.parchmentDim }}>{t("onl.isaret." + i)}</Text>
         </Pressable>;
       })}
     </View>

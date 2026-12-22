@@ -315,7 +315,7 @@ export function FiyatAdimlayici({ deger, bant, adil, npcTavan, onDegis, rtl, t, 
       onPress={() => sec(hedef)}
       style={({ pressed }) => ({ minHeight: 44, flexGrow: 1, flexBasis: "45%", justifyContent: "center", alignItems: "center", paddingHorizontal: 8, borderRadius: 22, borderWidth: secili ? 1.5 : 1,
         borderColor: secili ? renk : "rgba(201,162,78,0.35)", backgroundColor: pressed ? "rgba(201,162,78,0.2)" : secili ? "rgba(201,162,78,0.16)" : "rgba(14,10,6,0.6)", opacity: kapali ? 0.5 : 1 })}>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: F.display, fontSize: 12, color: secili ? C.parchment : C.parchmentDim }}>{`${etiket} · ${hedef}`}</Text>
+      <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 12, color: secili ? C.parchment : C.parchmentDim }}>{`${etiket} · ${hedef}`}</Text>
     </Pressable>;
   };
   const isaret = (f: number, renk: string) => {
