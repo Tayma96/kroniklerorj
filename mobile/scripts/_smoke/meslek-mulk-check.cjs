@@ -52,7 +52,7 @@ const root = path.resolve(__dirname, "../.."), copy = (x) => structuredClone(x);
 
   // İki imza yolu: önizleme = sonuç; iddialı daha zor, daha kârlı, bedeli yazılı.
   for (const pr of g.PROFESSIONS) for (const yol of ["saglam", "iddiali"]) { const s = usta(pr.id, 95); s.player.fame = s.player.reputation = 0; const o = g.imzaOnizleme(s, yol);
-    if (yol === "iddiali") { const a = g.imzaOnizleme(s, "saglam"); ok(o.zar.oran < a.zar.oran && o.akce[0] > a.akce[0] && o.sohret > a.sohret && o.itibar === a.itibar && o.kayip.akce < 0 && o.kayip.itibar > a.kayip.itibar, pr.id + " yollar ayrışır"); }
+    if (yol === "iddiali") { const a = g.imzaOnizleme(s, "saglam"); ok(o.zar.oran < a.zar.oran && o.akce[0] > a.akce[0] && o.sohret > a.sohret && o.itibar < a.itibar && o.kayip.akce < 0 && o.kayip.itibar > a.kayip.itibar, pr.id + " yollar ayrışır"); }
     let kazan = false, kayip = false; for (let i = 1; i < 400 && !(kazan && kayip); i++) { const c = copy(s); c.rng_state = Math.imul(i, 2654435761) >>> 0 || 1; const y = g.professionAction(c, yol), e = y.history.filter((x) => (x.q ?? 0) > (c.hseq ?? 0)).map((x) => x.k), para = y.player.money - c.player.money;
       if (!kayip && (e.includes("prof.actLose") || e.includes("prof.iddiaLose"))) { kayip = true; esit(para, o.kayip.akce, pr.id + yol + " kayıp akçe"); esit(y.player.reputation, -o.kayip.itibar, pr.id + yol + " kayıp itibar"); }
       else if (!kazan && !e.includes("prof.actLose") && !e.includes("prof.iddiaLose") && !e.includes("prof.actCrit")) { kazan = true; ok(para >= o.akce[0], pr.id + yol + " kazanç en az yazılan"); } } }

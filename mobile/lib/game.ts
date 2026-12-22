@@ -3892,7 +3892,7 @@ export function meslekBecerisi(id: string): SkillKey { return (PROF_SKILL[id] ||
 // bir işi yıllarca sürdürmek de hükümdarlık kadar görünür bir son hedef olur.
 export const MESLEK_YOLU_ESIK = [90, 126, 180] as const;
 // Pirlik yalnız geçen ay değildir: 180 meslek ayı + zirvede geçen süre + bir emek (yetişmiş çırak · şaheser · zirvede imza işleri; biri yeter).
-export const PIR_ZIRVE_AY = 108;
+export const PIR_ZIRVE_AY = 120; // zirve 20–22 yaşta gelir: hazırlıklı oyuncu 30–34 yaşta pir olur
 export const PIR_IMZA = 30;
 export interface YolEmek { ay: number; imza: number; cirak?: number; saheser?: number }
 export interface PirSartlari { tezgah: [number, number]; zirve: [number, number]; imza: [number, number]; cirak: boolean; saheser: boolean; emek: boolean; tamam: boolean }
@@ -6949,10 +6949,10 @@ export function canProfAction(s: GameState): boolean {
 // İş mini olayı ve imza eyleminin zorluğu (F0 geçişi: eski ortalama başarı korunur).
 export const IS_OLAYI_ZORLUK = 4;
 export const IMZA_ZORLUK = 4;
-// İmza işinin iki yolu: "sağlam" (bilinen iş) ve "iddialı" (daha zor zar; akçesi ve şöhreti büyük, itibarı aynı; kalınca malzeme
-// ve itibar gider). Pirlik emeği ve itibar arayan sağlamı, eline güvenip ün ve akçe arayan iddialıyı seçer.
+// İmza işinin iki yolu: "sağlam" (bilinen iş) ve "iddialı" (daha zor zar; akçesi ve şöhreti büyük, itibarı yarı — gösterişli iş çarşının
+// güvenini az kazandırır; kalınca malzeme ve itibar gider). İtibar arayan sağlamı, eline güvenip ün ve akçe arayan iddialıyı seçer.
 export type ImzaYolu = "saglam" | "iddiali";
-export const IMZA_IDDIA_ZORLUK = 3, IMZA_IDDIA_ODUL = 1.6, IMZA_IDDIA_SOHRET = 2, IMZA_IDDIA_ITIBAR = 3;
+export const IMZA_IDDIA_ZORLUK = 4, IMZA_IDDIA_ODUL = 1.6, IMZA_IDDIA_SOHRET = 2, IMZA_IDDIA_ITIBAR = 3;
 export interface ImzaOnizleme { zar: ZarOnizleme; akce: [number, number]; sohret: number; itibar: number; seref: number; kayip: { akce: number; itibar: number; saglik: number } }
 function imzaOdulu(s: GameState, yol: ImzaYolu, ek: number): number {
   const p = s.player, a = PROF_ACTIONS[p.profession], pr = professionById(p.profession), yk = meslekYoluKademesi(p);
@@ -6962,7 +6962,7 @@ function imzaOdulu(s: GameState, yol: ImzaYolu, ek: number): number {
 export function imzaOnizleme(s: GameState, yol: ImzaYolu): ImzaOnizleme | null {
   const p = s.player, a = PROF_ACTIONS[p.profession]; if (!a) return null; const id = yol === "iddiali";
   const kucuk = Math.round(a.reward * (id ? 0.5 : 0.25) * IMZA_ODUL_OLCEK * inflationFactor(s));
-  return { zar: zarOrani(s, imzaZarGirdi(p, yol)), akce: [imzaOdulu(s, yol, 0), imzaOdulu(s, yol, 11)], sohret: a.fame * (id ? IMZA_IDDIA_SOHRET : 1), itibar: a.rep, seref: a.honor, kayip: { akce: id ? -kucuk : kucuk, itibar: id ? IMZA_IDDIA_ITIBAR : 1, saglik: a.riskHealth } };
+  return { zar: zarOrani(s, imzaZarGirdi(p, yol)), akce: [imzaOdulu(s, yol, 0), imzaOdulu(s, yol, 11)], sohret: a.fame * (id ? IMZA_IDDIA_SOHRET : 1), itibar: id ? Math.floor(a.rep / 2) : a.rep, seref: a.honor, kayip: { akce: id ? -kucuk : kucuk, itibar: id ? IMZA_IDDIA_ITIBAR : 1, saglik: a.riskHealth } };
 }
 export function imzaZarGirdi(p: Player, yol: ImzaYolu = "saglam"): ZarGirdi {
   const a = PROF_ACTIONS[p.profession]; const yk = meslekYoluKademesi(p);
@@ -6988,7 +6988,7 @@ export function professionAction(prev: GameState, yol: ImzaYolu = "saglam"): Gam
     // Her meslek için geçerli — efor ve ustalık ödüllendirilir: daha büyük kazanç, fazladan şöhret ve hızlı kariyer.
     const crit = gameRandom(s) < Math.min(0.30, 0.05 + effEtki(p, a.stat) * 0.02 + tier * 0.04);
     if (onz.sohret) unEkle(p, "fame", onz.sohret);
-    if (a.rep) unEkle(p, "reputation", a.rep);
+    if (onz.itibar) unEkle(p, "reputation", onz.itibar);
     if (a.honor) unEkle(p, "honor", a.honor);
     if (yolZirvesinde(p)) yolEmegi(p).imza += 1; // pirliğin emek yolu: zirvede başarılan imza işi
     if (a.nam && a.namAmt) bumpNam(p, a.nam, a.namAmt);
