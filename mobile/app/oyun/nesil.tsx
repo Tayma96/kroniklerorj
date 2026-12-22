@@ -78,7 +78,7 @@ export default function Nesil() {
             ); })}
             <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginTop: 12, marginBottom: 8 }}>{t("nes.will")}</Text>
             {p.properties.length > 0 && (() => { const mo = mirasOnizleme(state, will); return (
-              <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginBottom: 8 }}>{applyParams(t("nes.tapu"), [mo.gecen, mo.toplam, (mo.net >= 0 ? "+" : "") + mo.net])}</Text>
+              <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginBottom: 8 }}>{applyParams(t("nes.tapu"), [mo.gecen, mo.toplam, (mo.net >= 0 ? "+" : "") + mo.net])}{mo.yeniVakif > 0 ? " " + t("nes.yeniVakif") : ""}</Text>
             ); })()}
             {WILL_STYLES.map((w) => (
               <Pressable accessibilityRole="button" accessibilityLabel={t("will." + w.id + ".l")} accessibilityState={{ selected: will === w.id }} key={w.id} onPress={() => setWill(w.id)} style={{ padding: 12, borderRadius: 5, borderWidth: 1, marginBottom: 7, borderColor: will === w.id ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: will === w.id ? "rgba(201,168,76,0.12)" : C.card }}>

@@ -156,6 +156,7 @@ export interface Player {
   battle_turn?: number; // bu ay taktik savaşa/düelloya girildi mi (tur başına tek — para/beceri/itibar farmı önlenir; work/war ile aynı desen)
   battle_award_turn?: number; // bu ay dövüş sonucu uygulandı mı (giriş kilidi battle_turn'e taşındı; ödülün tek-seferliği bu alanla korunur)
   battle_pending?: { id: string; turn: number; hp?: number }; // girilmiş ama sonucu yazılmamış dövüş: ekrandan çıkılırsa "meydandan çekildin" bedeli uygulanır (opsiyonel)
+  satis_izi?: number[]; // satılan mülklerin turları: 60 ay daha alım bedelinde sayılır (opsiyonel)
   yara_koruma?: number; // dövüş/ordu/cephe yarasının koruma başlangıcı (tur): 12 ay düşük candan gelen iki ek ölüm zarı işlemez (opsiyonel)
   enc_seri?: Record<string, { n: number; turn: number }>; // aynı karşılaşmada art arda zafer (azalan getiri; yalnız ara vermekle ya da başka rakip yenmekle düzelir, yenilgi dokunmaz; opsiyonel)
   enc_tani?: Record<string, { n: number; turn: number }>; // sıradan rakip seni kaç galibiyetle tanıdı (gücü artar; ara verince geriler; opsiyonel)
@@ -342,11 +343,12 @@ export function zar(s: GameState, g: ZarGirdi): ZarOnizleme & { basari: boolean 
   return { ...o, basari: gameRandom(s) < o.oran };
 }
 // Mülk: konuma bağlı (loc) + kondisyon (cond 0..100) + kademe (level 1..3). Gelir refah×kondisyon×kademe.
-export interface Property { type: string; loc: string; cond: number; level?: number; workers?: string[]; ledger?: { y: number; net: number; months?: number }[]; ledger_accum?: { y: number; net: number; months: number }; tenant?: boolean; guard?: boolean; fallow_until?: number; fertile_until?: number; isl?: Isletme; vakif?: boolean; vakif_gen?: number; } // F5: isl = işletme ayarı (han/dükkân/atölye), vakif = vakfedilmiş (satılamaz, gelirin %40'ı hayra)
+export interface Property { type: string; loc: string; cond: number; level?: number; workers?: string[]; ledger?: { y: number; net: number; months?: number }[]; ledger_accum?: { y: number; net: number; months: number }; tenant?: boolean; guard?: boolean; fallow_until?: number; fertile_until?: number; vakif_turn?: number; isl?: Isletme; vakif?: boolean; vakif_gen?: number; } // F5: isl = işletme ayarı (han/dükkân/atölye), vakif = vakfedilmiş (satılamaz, gelirin %40'ı hayra)
 export const PROP_MAX_LEVEL = 3;
 // Yükseltme bedeli: alım bedelinin %80'i × kademe çarpanı × enflasyon (kazanç sabit olduğundan çarpan yumuşak; gelir gibi bedel de çağla yürür).
 export const PROP_YUKSELT_CARPAN = [1, 1.3, 1.6, 2];
-export function propUpgradeCost(s: GameState, pr: Property): number { return Math.round((PROPERTY_TYPES[pr.type]?.cost || 100) * 0.8 * PROP_YUKSELT_CARPAN[Math.min(PROP_YUKSELT_CARPAN.length, pr.level || 1) - 1] * inflationFactor(s)); }
+export const EV_YUKSELT_CARPAN = [0.95, 0.98, 1, 1.02]; // evin geliri küçük: üst yükseltmesi boş dururken de en çok ~15 yılda kendini öder
+export function propUpgradeCost(s: GameState, pr: Property): number { return Math.round((PROPERTY_TYPES[pr.type]?.cost || 100) * 0.8 * (pr.type === "ev" ? EV_YUKSELT_CARPAN : PROP_YUKSELT_CARPAN)[Math.min(PROP_YUKSELT_CARPAN.length, pr.level || 1) - 1] * inflationFactor(s)); }
 // Yükseltmenin aylık katkısı ve kendini ödeme süresi (yıl): propAylikTahmin farkından. yer: işçi yeri gerçekten artıyor mu.
 export function propYukseltmeTahmini(s: GameState, pr: Property): { bedel: number; ek: number; yil: number | null; yer: boolean } {
   const sonra = { ...pr, level: (pr.level || 1) + 1 }, bedel = propUpgradeCost(s, pr), ek = propAylikTahmin(s, sonra) - propAylikTahmin(s, pr);
@@ -374,7 +376,26 @@ export const PROPERTY_TYPES: Record<string, { name: string; icon: string; cost: 
 // Güncel alış bedeli = nominal × enflasyon (geç-oyunda mülk pahalanır → nakit erir, değer korunur).
 // Her yeni mülk %15 daha pahalı (radikal sonuçlar planı, aşama 1): kira bileşik büyüyüp tek doğru hamle olmasın
 // (ölçüm: mülk alan oyuncu 74× zengin). Var olan mülk etkilenmez; yalnız sonraki alım.
-export function propBuyCost(s: GameState, type: string): number { return Math.round((PROPERTY_TYPES[type]?.cost || 0) * inflationFactor(s) * (1 + 0.15 * s.player.properties.length)); }
+export function propBuyCost(s: GameState, type: string): number { return Math.round((PROPERTY_TYPES[type]?.cost || 0) * inflationFactor(s) * (1 + 0.15 * (s.player.properties.length + yeniSatilan(s)))); }
+// ── Mülk satışı: değerin (kademe dahil) bugünkü fiyatla durum payının yarısı. Vakıf ve oturulan tek ev satılmaz. ──
+// Satılan mülk 60 ay daha alım bedelindeki sayıma girer: ucuz tarlayı satıp büyük mülkü ucuza alma, sonra geri alma döngüsü kâr etmez.
+export const MULK_SATIS_PAY = 0.5, MULK_SATIS_IZ = 60;
+function yeniSatilan(s: GameState): number { return (s.player.satis_izi || []).filter((t) => s.turn - t < MULK_SATIS_IZ).length; }
+export type SatisEngeli = "vakif" | "ev" | "zindan" | "yas";
+export function mulkSatisi(s: GameState, index: number): { bedel: number; gelir: number; engel?: SatisEngeli } | null {
+  const p = s.player, pr = p.properties[index]; if (!pr || p.dead) return null;
+  const bedel = Math.max(1, Math.floor((PROPERTY_TYPES[pr.type]?.cost || 0) * (1 + ((pr.level || 1) - 1) * 0.5) * (0.5 + pr.cond / 200) * inflationFactor(s) * MULK_SATIS_PAY));
+  const oturulan = pr.type === "ev" && !pr.tenant && (p.estate || 0) < 1 && !p.properties.some((x) => x !== pr && x.type === "ev" && !x.tenant);
+  const engel: SatisEngeli | undefined = pr.vakif ? "vakif" : oturulan ? "ev" : inJail(p) ? "zindan" : p.age < 18 ? "yas" : undefined;
+  return { bedel, gelir: propAylikTahmin(s, pr), ...(engel ? { engel } : {}) };
+}
+export function mulkSat(prev: GameState, index: number): GameState {
+  const t = mulkSatisi(prev, index); if (!t || t.engel) return prev;
+  const s = clone(prev), p = s.player, [pr] = p.properties.splice(index, 1); // işçiler, bekçi, kiracı ve bekleyen işletme kararı tapuyla birlikte gider
+  p.money += t.bedel; p.satis_izi = [...(p.satis_izi || []).filter((x) => s.turn - x < MULK_SATIS_IZ), s.turn];
+  push(s, "mülk", `${PROPERTY_TYPES[pr.type]?.name || "Mülk"} (${pr.loc}) satıldı: keseye ${t.bedel} akçe girdi.`, "kişisel", true, { k: "evj.mulkSat", p: [{ pt2: pr.type }, { pl: pr.loc }, t.bedel] });
+  return s;
+}
 // Bir konumdaki (bölge) sahip olunan mülk sayısı — kademeli yerleşim kurma şartı.
 export function propsInLoc(s: GameState, loc: string): number { return s.player.properties.filter((pr) => pr.loc === loc).length; }
 // Aylık yaşam gideri (gerçek hayat filtresi): hane masrafı + mülk/yerleşim bakımı + servete göre
@@ -875,7 +896,7 @@ export function vakfedilebilir(s: GameState, index: number): boolean { const p =
 export function vakfet(prev: GameState, index: number): GameState {
   const s = clone(prev); const p = s.player;
   if (!vakfedilebilir(s, index)) return s;
-  const pr = p.properties[index]; pr.vakif = true; pr.vakif_gen = p.generation;
+  const pr = p.properties[index]; pr.vakif = true; pr.vakif_gen = p.generation; pr.vakif_turn = s.turn;
   unEkle(p, "reputation", 3); unEkle(p, "fame", 2); bumpNam(p, "comert", 3); bumpNam(p, "dindar", 1);
   push(s, "bagis", `${pr.loc}'daki ${(PROPERTY_TYPES[pr.type]?.name || "mülk").toLowerCase()} vakfedildi; vakfiye mühürlendi, gelirinin bir kısmı artık hayra akacak.`, "kişisel", true, { k: "isl.vakfedildi", p: [{ pt2: pr.type }, { pl: pr.loc }] });
   return s;
@@ -10946,21 +10967,24 @@ export function heirPreview(prev: GameState, heirRef: string, willId = "esit", s
 // Vasiyetle vârise geçecek mülkler: vakıf bölünmez (mütevellilik vârise geçer); öbürleri DEĞERE göre bölünür — toplam değerin
 // vasiyet oranına en yakın pay seçilir (en az bir mülk, eşitlikte vâris kazanır). Alım sırası etkisizdir. Ekran ve motor bunu kullanır.
 function mulkDegeri(pr: Property): number { return Math.max(1, Math.round((PROPERTY_TYPES[pr.type]?.cost || 0) * (1 + ((pr.level || 1) - 1) * 0.5) * (0.5 + pr.cond / 200) / 100)); }
-export function mirasMulkleri(p: Player, willId = "esit"): Property[] {
+// Son 12 ayda vakfedilen mülk (turn verilirse) vârisin payından sayılır: ölmeden vakfetmek vasiyetin yerini tutmaz.
+export const VAKIF_PAY_AY = 12;
+export function yeniVakiflar(p: Player, turn: number): Property[] { return p.properties.filter((pr) => pr.vakif && pr.vakif_turn !== undefined && turn - pr.vakif_turn < VAKIF_PAY_AY); }
+export function mirasMulkleri(p: Player, willId = "esit", turn = Infinity): Property[] {
   const frac = (WILL_STYLES.find((w) => w.id === willId) || WILL_STYLES[0]).frac, vakif = p.properties.filter((pr) => pr.vakif);
   const sirali = p.properties.filter((pr) => !pr.vakif).map((pr) => ({ pr, d: mulkDegeri(pr), a: `${pr.type}|${pr.loc}|${pr.level || 1}|${pr.cond}|${pr.tenant ? 1 : 0}|${pr.workers?.length || 0}` })).sort((x, y) => y.d - x.d || (x.a < y.a ? -1 : x.a > y.a ? 1 : 0));
   if (!sirali.length) return vakif;
-  const toplam = sirali.reduce((a, x) => a + x.d, 0), hedef = toplam * frac;
+  const toplam = sirali.reduce((a, x) => a + x.d, 0), yeni = yeniVakiflar(p, turn).reduce((a, pr) => a + mulkDegeri(pr), 0), hedef = (toplam + yeni) * frac - yeni;
   const yol: (number[] | undefined)[] = Array(toplam + 1); yol[0] = []; // toplam değer → o değere ulaşan ilk (en değerli önce) mülk kümesi
   sirali.forEach((x, i) => { for (let v = toplam - x.d; v >= 0; v--) { const y = yol[v]; if (y && !yol[v + x.d]) yol[v + x.d] = [...y, i]; } });
-  let en = -1; for (let v = 1; v <= toplam; v++) if (yol[v] && (en < 0 || Math.abs(v - hedef) <= Math.abs(en - hedef))) en = v;
+  let en = yeni > 0 && hedef <= 0 ? 0 : -1; for (let v = 1; en !== 0 && v <= toplam; v++) if (yol[v] && (en < 0 || Math.abs(v - hedef) <= Math.abs(en - hedef))) en = v;
   const secili = new Set(yol[en]!.map((i) => sirali[i].pr));
   return [...vakif, ...p.properties.filter((pr) => secili.has(pr))];
 }
 // Vasiyet ekranı: geçecek/toplam mülk ve vârisin eline geçecek aylık net (atanın mesleği ve hünerleri vârise geçmez).
-export function mirasOnizleme(s: GameState, willId = "esit"): { gecen: number; toplam: number; net: number } {
-  const props = mirasMulkleri(s.player, willId), v: GameState = { ...s, player: { ...s.player, properties: props, profession: "işsiz", perks: [] } };
-  return { gecen: props.length, toplam: s.player.properties.length, net: props.reduce((a, pr) => a + propAylikTahmin(v, pr), 0) };
+export function mirasOnizleme(s: GameState, willId = "esit"): { gecen: number; toplam: number; net: number; yeniVakif: number } {
+  const props = mirasMulkleri(s.player, willId, s.turn), v: GameState = { ...s, player: { ...s.player, properties: props, profession: "işsiz", perks: [] } };
+  return { gecen: props.length, toplam: s.player.properties.length, net: props.reduce((a, pr) => a + propAylikTahmin(v, pr), 0), yeniVakif: yeniVakiflar(s.player, s.turn).length };
 }
 export function continueAsHeir(prev: GameState, willId = "esit", heirName?: string, lastWordsId?: string, soyYetenek?: string): GameState {
   const s = clone(prev); const p = s.player;
@@ -10972,12 +10996,13 @@ export function continueAsHeir(prev: GameState, willId = "esit", heirName?: stri
   const will = WILL_STYLES.find((w) => w.id === willId) || WILL_STYLES[0];
   const netWealth = Math.max(0, (p.money + (p.deposit || 0)) - (p.debt || 0)); // ödenmemiş borç mirastan düşülür (borç ölümle silinmez)
   const inheritMoney = Math.floor(netWealth * will.frac) + 20; // emanet de mirasa dahil
-  const props = mirasMulkleri(p, will.id); // vasiyet oranı mülke değerce işler; kalan hisseler kardeşlere dağılır. F5: vakıf bölünmez
+  const props = mirasMulkleri(p, will.id, prev.turn); // vasiyet oranı mülke değerce işler; kalan hisseler kardeşlere dağılır. F5: vakıf bölünmez
   // Tur-bazlı mülk damgaları vârisin sıfırdan başlayan takvimine yeniden tabanlanır (devir rebase):
   // nadas/bereket süresi kaldığı yerden sürer; süresi geçmiş damga temizlenir. (Kiracı ve bekçi tur bağımsız — olduğu gibi kalır.)
   for (const pr of props) {
     if (pr.fallow_until !== undefined) pr.fallow_until = Math.max(1, pr.fallow_until - prev.turn);
     if (pr.fertile_until !== undefined) { const kalan = pr.fertile_until - prev.turn; if (kalan > 0) pr.fertile_until = kalan; else pr.fertile_until = undefined; }
+    pr.vakif_turn = undefined; // pay hesabı bu devirde kapandı
     if (pr.vakif && pr.vakif_gen == null) pr.vakif_gen = p.generation; // F5: vakfın kurucusu atadır; taban vârise geçmez
     if (pr.isl) { const a = pr.isl = { ...pr.isl }; if (a.etki) { const k = a.etki.until - prev.turn; a.etki = k > 0 ? { ...a.etki, until: k } : undefined; } a.goc = undefined; if (a.konu) a.konu = Object.fromEntries(Object.entries(a.konu).map(([k, t]) => [k, t - prev.turn])); if (a.son) a.son = { ...a.son, t: a.son.t - prev.turn }; } // F5: işletme damgaları
   }
@@ -15138,6 +15163,7 @@ export function migrate(s: GameState): GameState {
   if (s.story && (s.story as any).nemesis_used !== undefined && !(Array.isArray((s.story as any).nemesis_used) && (s.story as any).nemesis_used.every((x: unknown) => typeof x === "string"))) delete (s.story as any).nemesis_used;
   if (p.battle_pending !== undefined && !(p.battle_pending && typeof p.battle_pending.id === "string" && Number.isFinite(p.battle_pending.turn) && (p.battle_pending.hp === undefined || Number.isFinite(p.battle_pending.hp)))) delete p.battle_pending; // yarım dövüş kaydı: bozuksa düşer
   if (p.yara_koruma !== undefined && !Number.isFinite(p.yara_koruma)) delete p.yara_koruma;
+  if (p.satis_izi !== undefined) p.satis_izi = Array.isArray(p.satis_izi) ? p.satis_izi.filter((x: unknown) => Number.isFinite(x)) : undefined;
   if (p.enc_tani !== undefined) p.enc_tani = p.enc_tani && typeof p.enc_tani === "object" && !Array.isArray(p.enc_tani) ? Object.fromEntries(Object.entries(p.enc_tani as Record<string, any>).filter(([, x]) => x && Number.isFinite(x.n) && Number.isFinite(x.turn))) : undefined;
   if (p.efsane_tekrar !== undefined && (!p.efsane_tekrar || typeof p.efsane_tekrar !== "object" || Array.isArray(p.efsane_tekrar))) delete p.efsane_tekrar;
   if (p.enc_seri !== undefined) p.enc_seri = p.enc_seri && typeof p.enc_seri === "object" && !Array.isArray(p.enc_seri) ? Object.fromEntries(Object.entries(p.enc_seri as Record<string, any>).filter(([, x]) => x && Number.isFinite(x.n) && x.n > 0 && Number.isFinite(x.turn)).map(([k, x]) => [k, { n: Math.min(5, x.n), turn: x.turn }])) : undefined;

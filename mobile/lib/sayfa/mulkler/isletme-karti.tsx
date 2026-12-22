@@ -7,7 +7,7 @@ import { DesignPressable as Pressable } from "../../design-pressable";
 import {
   isletmeAyari, isletmeDurumu, isletmeMi, setIsletmeAyar, propAylikTahmin, propWorkerSlots,
   ISL_KARAR_SECIM, ISL_KARAR_IKON, islKararZarSecimi, islKararOnizleme, resolveIsletmeKarari, islKaliteKilitli, islKalfayaBirakilir, islKalfaGeriAl, ISL_KARARLAR, type IslSecimEtki, PROPERTY_TYPES, inflationFactor,
-  vakfedilebilir, vakfet, vakifItibarTabani, VAKIF_TABAN_BIRIM, VAKIF_TABAN_TAVAN, type GameState, type Property, type IslKararId,
+  mulkSatisi, mulkSat, vakfedilebilir, vakfet, vakifItibarTabani, VAKIF_TABAN_BIRIM, VAKIF_TABAN_TAVAN, type GameState, type Property, type IslKararId,
 } from "../../game";
 import { placeName } from "../../locale-data";
 import { useI18n, applyParams, yuzdeL } from "../../i18n";
@@ -201,6 +201,46 @@ export function VakifDugmesi({ state, pr, i, act }: { state: GameState; pr: Prop
             <Pressable accessibilityRole="button" accessibilityLabel={`${t("isl.vakifOnayEvet")}: ${ad}, ${yer}`} onPress={() => { setAcik(false); act((s) => vakfet(s, i), false); }}
               style={({ pressed }) => ({ flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: 7, borderWidth: 1, borderColor: C.goldBright, backgroundColor: pressed ? C.goldDim : C.gold })}>
               <Text style={{ fontFamily: F.display, fontSize: 14, color: C.inkOnGold }}>{t("isl.vakifOnayEvet")}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  </>;
+}
+
+// Mülkü satma: bedel düğmede ve onayda yazılı; satılamıyorsa nedeni aynı satırda okunur.
+export function SatDugmesi({ state, pr, i, act, kapat }: { state: GameState; pr: Property; i: number; act: Act; kapat: () => void }) {
+  const { t, lang } = useI18n(); const { row, ta } = yon(lang);
+  const [acik, setAcik] = useState(false);
+  const st = mulkSatisi(state, i); if (!st || st.engel === "vakif") return null; // vakfın satılmazlığı kendi rozetinde ve onayında yazılı
+  const ad = t("pt." + pr.type), yer = placeName(pr.loc, lang), kapali = !!st.engel, bedel = fmt(st.bedel, lang);
+  const alt = applyParams(t(st.engel ? "mulk.satEngel." + st.engel : "mulk.satIp"), st.engel ? [] : [bedel], lang);
+  return <>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${t("mulk.sat")}: ${ad}, ${yer}`} accessibilityHint={alt} accessibilityState={{ disabled: kapali }} disabled={kapali} onPress={() => { hap("tap"); playTap(); setAcik(true); }}
+      style={({ pressed }) => ({ minHeight: 52, flexDirection: row, alignItems: "center", gap: 10, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 7, borderWidth: 1, borderColor: pressed ? C.goldBright : C.borderHi, backgroundColor: pressed ? C.surface : C.card })}>
+      <Madalyon icon="akce" tone={kapali ? C.parchmentMuted : C.gold} size={36} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={{ fontFamily: F.display, fontSize: 14, color: kapali ? C.parchmentDim : C.parchment, textAlign: ta }}>{t("mulk.sat")}</Text>
+        <Text style={{ fontFamily: F.serif, fontSize: 13.5, lineHeight: 18, color: kapali ? C.ember : C.parchmentMuted, textAlign: ta }}>{alt}</Text>
+      </View>
+    </Pressable>
+    <Modal visible={acik} transparent animationType="fade" onRequestClose={() => setAcik(false)}>
+      <View style={{ flex: 1, justifyContent: "center", padding: 16, backgroundColor: C.bg + "CC" }}>
+        <View accessibilityViewIsModal style={{ gap: 12, padding: 16, borderRadius: 10, borderWidth: 1, borderColor: C.gold, backgroundColor: C.card }}>
+          <View style={{ flexDirection: row, alignItems: "center", gap: 8 }}>
+            <GameIcon name="akce" size={20} color={C.gold} />
+            <Text accessibilityRole="header" style={{ flex: 1, fontFamily: F.display, fontSize: 16, color: C.gold, textAlign: ta }}>{applyParams(t("mulk.satBaslik"), [ad], lang)}</Text>
+          </View>
+          <Text style={{ fontFamily: F.serif, fontSize: T.body, lineHeight: 22, color: C.parchmentDim, textAlign: ta }}>{applyParams(t("mulk.satMetin"), [ad, yer, bedel, signed(st.gelir, lang)], lang)}</Text>
+          <View style={{ flexDirection: row, gap: 8 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("isl.vakifOnayVazgec")} onPress={() => { hap("tap"); setAcik(false); }}
+              style={({ pressed }) => ({ flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: 7, borderWidth: 1, borderColor: pressed ? C.goldBright : C.borderHi, backgroundColor: C.surface })}>
+              <Text style={{ fontFamily: F.display, fontSize: 14, color: C.parchment }}>{t("isl.vakifOnayVazgec")}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${applyParams(t("mulk.satEvet"), [bedel], lang)}: ${ad}, ${yer}`} onPress={() => { setAcik(false); kapat(); act((s) => mulkSat(s, i), true); }}
+              style={({ pressed }) => ({ flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: 7, borderWidth: 1, borderColor: C.goldBright, backgroundColor: pressed ? C.goldDim : C.gold })}>
+              <Text style={{ fontFamily: F.display, fontSize: 14, color: C.inkOnGold }}>{applyParams(t("mulk.satEvet"), [bedel], lang)}</Text>
             </Pressable>
           </View>
         </View>

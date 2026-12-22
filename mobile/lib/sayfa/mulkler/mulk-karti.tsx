@@ -14,7 +14,7 @@ import { GameIcon } from "../../icons";
 import { Portre } from "../../ui";
 import { C, F } from "../../theme";
 import { Kademe, Madalyon, Olculer, Plaka, Rozet, Spark, condTone, fmt, signed } from "./parca";
-import { IsletmePaneli, VakifDugmesi } from "./isletme-karti";
+import { IsletmePaneli, SatDugmesi, VakifDugmesi } from "./isletme-karti";
 import { degirmenCarpani } from "../../game";
 
 type Apply = (fn: (s: GameState) => GameState) => void;
@@ -108,7 +108,7 @@ export function MulkKarti({ state, pr, i, open, hireOpen, onManage, onHire, appl
         <Text style={{ flex: 1, fontFamily: F.serifItalic, fontSize: 13.5, lineHeight: 18, color: C.parchmentMuted, textAlign: ta }}>{kazanc}</Text>
       </View>}
 
-      {open && <Yonetim state={state} pr={pr} i={i} hireOpen={hireOpen} onHire={onHire} act={act} rtl={rtl} />}
+      {open && <Yonetim kapat={() => { onHire(false); onManage(); }} state={state} pr={pr} i={i} hireOpen={hireOpen} onHire={onHire} act={act} rtl={rtl} />}
     </View>
   </Animated.View>;
 }
@@ -122,7 +122,7 @@ function Neden({ text, rtl }: { text: string; rtl: boolean }) {
 }
 
 // Açılır yönetim: değirmen kuralı, bekçi / kiracı / nadas ve işçiler.
-function Yonetim({ state, pr, i, hireOpen, onHire, act, rtl }: { state: GameState; pr: Property; i: number; hireOpen: boolean; onHire: (open: boolean) => void; act: (fn: (s: GameState) => GameState, coin?: boolean) => void; rtl: boolean }) {
+function Yonetim({ kapat, state, pr, i, hireOpen, onHire, act, rtl }: { kapat: () => void; state: GameState; pr: Property; i: number; hireOpen: boolean; onHire: (open: boolean) => void; act: (fn: (s: GameState) => GameState, coin?: boolean) => void; rtl: boolean }) {
   const { t, lang } = useI18n(); const sade = useSadeMod();
   const row = rtl ? "row-reverse" as const : "row" as const, ta = rtl ? "right" as const : "left" as const;
   const p = state.player, slots = propWorkerSlots(pr);
@@ -143,6 +143,7 @@ function Yonetim({ state, pr, i, hireOpen, onHire, act, rtl }: { state: GameStat
       </View>
     </View>}
     <VakifDugmesi state={state} pr={pr} i={i} act={act} />
+    <SatDugmesi state={state} pr={pr} i={i} act={act} kapat={kapat} />
     <Anahtar icon="shield" on={!!pr.guard} rtl={rtl} title={pr.guard ? t("mulk.guardOff") : t("mulk.guardOn")} sub={applyParams(t("mulkler.guardSub"), [fmt(guardWage, lang)], lang)}
       state={pr.guard ? t("mulkler.guarded") : t("mulkler.unguarded")} onPress={() => act((s) => setGuard(s, i, !pr.guard))} />
     {pr.type === "ev" && <Anahtar icon="house" on={!!pr.tenant} rtl={rtl} title={pr.tenant ? t("mulk.rentEnd") : t("mulk.rentOut")} sub={pr.tenant ? t("mulkler.rentSub") : t("mulkler.bosEv")}

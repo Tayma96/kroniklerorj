@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useGame } from "../../lib/store";
 import { ArmyFront } from "../../lib/army-ui";
-import { buyItem, buyPrice, ENCOUNTERS, efsaneAcik, efsaneSohretSarti, combatPower, armorDefense, weaponClass, hasShield, shieldBlockChance, applyBattleOutcome, guncelRakip, rakipTanima, TANI_PAY, efsaneSilsile, SIRADAN_SOHRET_TAVAN, YARA_ESIK, yaraKorumasizGirer, nemesisEncounter, applyNemesisOutcome, reconcileNemesis, reconcileCost, diyetBedeli, diyetSansi, diyetOde, kisiProfil, trainCombat, trainCost, startBattleAttempt, inflationFactor, hireGuard, dismissGuards, retinueHireCost, retinueWage, RETINUE_MAX, inJail, Encounter, applyYuzlesme, yuzlesmeHarac, yuzlesmeKese, YUZLESME_YARA, settleBattlePending, noteBattleHp, encounterMinAge, tekeTek, duelPower, sporKarsilasma, dovusOdulu } from "../../lib/game";
+import { buyItem, buyPrice, ENCOUNTERS, efsaneAcik, efsaneSohretSarti, combatPower, armorDefense, weaponClass, hasShield, shieldBlockChance, applyBattleOutcome, guncelRakip, rakipTanima, TANI_PAY, efsaneSilsile, SIRADAN_SOHRET_TAVAN, yaraKorumasizGirer, nemesisEncounter, applyNemesisOutcome, reconcileNemesis, reconcileCost, diyetBedeli, diyetSansi, diyetOde, kisiProfil, trainCombat, trainCost, startBattleAttempt, inflationFactor, hireGuard, dismissGuards, retinueHireCost, retinueWage, RETINUE_MAX, inJail, Encounter, applyYuzlesme, yuzlesmeHarac, yuzlesmeKese, YUZLESME_YARA, settleBattlePending, noteBattleHp, encounterMinAge, tekeTek, duelPower, sporKarsilasma, dovusOdulu } from "../../lib/game";
 import { YZ_SECIMLER, YzCozum, YzSecim, yzTuru, yzSans, yzOran, yzCoz, yzUygula, yzDurKey, yzHaracRed } from "../../lib/yuzlesme";
 import { startBattle, stepBattle, battleMoveCost, recoverAmount, battleWins, oddsYeter, ODDS_ORNEK, enemyMaxHp, encounterWeapon, foeHabit, eliBos, MOVES, STANCES, BattleState, Move, Stance, CbLogEntry } from "../../lib/combat";
 import { YaraYolu, YaraKarti } from "../../lib/yara-ui";
@@ -488,7 +488,7 @@ export default function Savas() {
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 80 }}>
         <PageHeader kicker={t("scr.savas")} title={t("scr.savas")} />
-        <YaraKarti />
+        <YaraKarti ek={tooWeak ? tg("cb.tooWeak", p.gender === "kadın") : t("cb.korumasiz")} />
         <ArmyFront />
       <Pressable accessibilityRole="button" accessibilityLabel={t("war.soldier")} onPress={() => router.push("/oyun/meslek")} style={{ paddingHorizontal: 14, paddingVertical: 12, minHeight: 44, borderRadius: 5, backgroundColor: "rgba(16,11,6,0.8)", marginTop: 8 }}>
         <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentDim, lineHeight: 22 }}>{t("war.soldier")}</Text>
@@ -520,12 +520,6 @@ export default function Savas() {
           <View accessibilityLiveRegion="polite" style={{ flexDirection: yon, alignItems: "center", gap: 8, backgroundColor: "rgba(26,19,10,0.9)", borderWidth: 1, borderColor: "rgba(201,168,76,0.4)", borderRadius: 5, padding: 12, marginBottom: 12 }}>
             <GameIcon name="walk" size={15} color={C.gold} />
             <Text style={{ flex: 1, fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, lineHeight: 22 }}>{t("cb.fledNotice")}</Text>
-          </View>
-        )}
-        {tooWeak && !p.dead && (
-          <View style={{ flexDirection: yon, alignItems: "center", gap: 8, backgroundColor: "rgba(38,14,11,0.9)", borderWidth: 1, borderColor: "rgba(168,52,52,0.45)", borderRadius: 5, padding: 12, marginBottom: 12 }}>
-            <GameIcon name="saglik" size={15} color={C.blood} />
-            <Text style={{ flex: 1, fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, lineHeight: 22 }}>{tg("cb.tooWeak", state.player.gender === "kadın")}</Text>
           </View>
         )}
         {p.age < 13 && !p.dead && (
@@ -685,12 +679,12 @@ export default function Savas() {
               <View style={{ flexDirection: yon, flexWrap: "wrap", alignItems: "center", gap: 10, marginTop: 6 }}>
                 {oran && <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.5, color: ORAN_RENK[oran] }}>{applyParams(t("cb.odds"), [t("yz.oran." + oran)])}</Text>}
                 {tekeTek(e.id) && (p.retinue || 0) > 0 && <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentDim }}>{t("cb.teke")} · {gucu}</Text>}
+                {can && yaraKorumasizGirer(p) && <View style={{ flexDirection: yon, alignItems: "center", gap: 4 }}><GameIcon name="saglik" size={12} color={C.ember} /><Text style={{ fontFamily: F.serif, fontSize: 13, color: C.ember }}>{t("cb.korumasizKisa")}</Text></View>}
               </View>
               {genc && <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.ember, marginTop: 4 }}>{t(encounterMinAge(e.id) < 16 ? "cb.tooYoungReis" : "cb.tooYoungWar")}</Text>}
               {seriAzaldi && <Text style={{ fontFamily: F.serifItalic, fontSize: 14, color: C.ember, marginTop: 4, lineHeight: 20 }}>{applyParams(t("cb.seri"), [yuzdeL(Math.round(od.oran * 100), lang)])}</Text>}
               {tani > 0 && <Text style={{ fontFamily: F.serifItalic, fontSize: 14, color: C.parchmentMuted, marginTop: 4, lineHeight: 20, textAlign: rtl ? "right" : "left" }}>{applyParams(t("cb.tani"), [yuzdeL(Math.round(tani * TANI_PAY * 100), lang)])}</Text>}
               {od.tavan && <Text style={{ fontFamily: F.serifItalic, fontSize: 14, color: C.parchmentMuted, marginTop: 4, lineHeight: 20, textAlign: rtl ? "right" : "left" }}>{applyParams(t("cb.sohretTavan"), [SIRADAN_SOHRET_TAVAN])}</Text>}
-              {can && yaraKorumasizGirer(p) && <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.ember, marginTop: 4, lineHeight: 20, textAlign: rtl ? "right" : "left" }}>{applyParams(t("cb.korumasiz"), [YARA_ESIK])}</Text>}
               {od.bitti && <Text style={{ fontFamily: F.serifItalic, fontSize: 14, color: C.parchmentMuted, marginTop: 4, lineHeight: 20 }}>{t("cb.efsaneBitti")}</Text>}
               <View style={{ flexDirection: yon, justifyContent: "space-between", alignItems: "center", marginTop: 10, gap: 8 }}>
                 <View style={{ flex: 1, flexDirection: yon, flexWrap: "wrap", alignItems: "center", gap: 4 }}>

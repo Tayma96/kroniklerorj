@@ -40,8 +40,8 @@ export function YaraYolu({ durum, once }: { durum?: GameState; once?: () => void
   </View>;
 }
 
-/** Sayfa içi yaralı kartı: can eşiğin altındaysa görünür. */
-export function YaraKarti() {
+/** Sayfa içi yaralı kartı: can eşiğin altındaysa görünür. `ek`: o sayfanın bu hâle özgü tek cümlesi (ayrı uyarı kutusu açılmaz). */
+export function YaraKarti({ ek }: { ek?: string } = {}) {
   const { state } = useGame(); const { t, rtl } = useI18n();
   if (!state || state.player.age < 13 || !yaraHali(state)) return null;
   return <View style={{ backgroundColor: "rgba(38,14,11,0.9)", borderWidth: 1, borderColor: "rgba(168,52,52,0.45)", borderRadius: 5, padding: 12, marginBottom: 12, gap: 6 }}>
@@ -49,6 +49,7 @@ export function YaraKarti() {
       <GameIcon name="saglik" size={15} color={C.blood} />
       <Text style={{ flex: 1, fontFamily: F.display, fontSize: 14, color: C.parchment, textAlign: rtl ? "right" : "left" }}>{applyParams(t("yara.baslik"), [Math.round(state.player.health)])}</Text>
     </View>
+    {ek ? <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.parchment, textAlign: rtl ? "right" : "left" }}>{ek}</Text> : null}
     <YaraYolu />
   </View>;
 }
