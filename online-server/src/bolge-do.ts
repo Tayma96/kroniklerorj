@@ -11,6 +11,7 @@ import { bolgeAyi, bolgeEylem, bolgeGorunumu, bolgeKur, bolgeVar, haracOnayla, v
 import { ittifakBozAl, ittifakIstekAl, ittifakOnayAl, ittifakYanitAl, ittifakOnaylandi, taninmaIstekAl, taninmaYanitAl } from "./siyaset/devlet.ts";
 import { diplomasiReddedildi } from "./siyaset/diplomasi-red.ts";
 import { ganimetKesildi, ganimetOdendi, ganimetSiradaki, ganimetUlasilamadi } from "./siyaset/ganimet-kuyruk.ts";
+import { kayitSuz } from "./siyaset/gizli-kayit.ts";
 import { bolgeCagir, sultanlikCagir } from "./siyaset/ic.ts";
 import { bildirimAl, kimlikGor } from "./siyaset/makam.ts";
 import { KAYIT } from "./siyaset/sabitler.ts";
@@ -303,9 +304,10 @@ export class BolgeDO {
         // Yalnız oyuncu isteğinde (HesapDO): yerleşimden gelen kimliksiz görünüm çağrısında yerleşime geri dönülmez.
         if (ileti.kimlik) await this.#gonderGanimet(d, simdi);
         const g = bolgeGorunumu(d, simdi, ileti.kimlik);
+        const benim = ileti.kimlik?.bolge === d.id ? ileti.kimlik : undefined;
         const p = ileti.kayitSayfa;
         if (typeof p === "number" && Number.isInteger(p) && p >= 0) {
-          return basarili({ ...g, kayitSayfasi: { sayfa: p, satirlar: (await this.#depo.al<KayitSatiri[]>(SAYFA + p)) ?? [] } });
+          return basarili({ ...g, kayitSayfasi: { sayfa: p, satirlar: kayitSuz(d, (await this.#depo.al<KayitSatiri[]>(SAYFA + p)) ?? [], benim) } });
         }
         return basarili(g);
       }

@@ -49,7 +49,7 @@ export interface SiyasetBildirimi {
   tur: "atandi" | "dustu" | "iade";
   koltuk: string;
   gecici?: boolean;
-  /** Düşme nedeni: olum, yokluk, azil, cekilme, darbeBastirildi, mogolMud. */
+  /** Düşme nedeni: olum, yokluk, azil, cekilme, darbeBastirildi, mogolMud, ustMakam. */
   neden?: string;
 }
 
@@ -118,7 +118,21 @@ export interface Koltuk {
   is: number;
   /** Ardışık yetersiz katılım (yeter sayı kademeli düşer; başarılı seçimde sıfırlanır). */
   yd: number;
+  /** Son bir dönem içinde bu makamı bırakanlar: dönem sayacı sürer, sınırı dolduran rakip varken bekler. */
+  eskiler?: { kume: string[]; ay: number; ardisik: number }[];
+  /** Divan temsilcisi: bu ay taşınan dilek (ay dönümünde karara bağlanır) ve son kararlar. */
+  dilek?: { hedef: string; ay: number };
+  dilekler?: DilekSonucu[];
   secim?: Secim;
+}
+
+/** Divan'ın karara bağladığı dilek (temsilci taşır; akçe ve nam yok, etki sınırlı). */
+export interface DilekSonucu {
+  hedef: string;
+  ay: number;
+  sonuc: "kabul" | "kismi" | "ret";
+  puan: number;
+  etki: number;
 }
 
 export interface AzilKaydi {
@@ -147,6 +161,8 @@ export interface KayitSatiri {
   akce?: number;
   kasa?: number;
   m: Metin;
+  /** Darbe hazırlığının gizli satırı: yalnız taraflara gider, `n` eksidir (bkz. gizli-kayit.ts). */
+  gizli?: true;
 }
 
 export interface Ozerklik {
@@ -232,6 +248,10 @@ export interface DarbePlani {
   baslatanHesap: string;
   /** Başlatanın hesap/hane kümesi; eski kayıtlar için isteğe bağlı. */
   baslatanKume?: string[];
+  /** Başlatanın adı (sonuç kaydında kimin kazandığı yazılır; eski kayıtta yok). */
+  baslatanAd?: string;
+  /** İlana kadar yalnız taraflara görünen kayıt satırları (bkz. gizli-kayit.ts). */
+  gizliKayit?: KayitSatiri[];
   acilisAy: number;
   sogumaSonAy: number;
   destekler: DarbeDestegi[];

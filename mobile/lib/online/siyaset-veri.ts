@@ -6,7 +6,7 @@ import { ekCagir, nesneMi, metinMi, sayiMi, type EkSonuc } from "./ek-istemci";
 import { istekNoUret } from "./depo";
 
 export type MakamTuru = "sultan" | "divanUyesi" | "vali" | "divanTemsilcisi" | "sehirBeyi" | "ahiBasi" | "kasabaAgasi";
-export type Yetki = "vergiOrani" | "bayindirlik" | "alarm" | "talimat" | "goster" | "azil" | "ozerklik" | "pazarVergisi" | "esnafNizami" | "ortakDert" | "vekil" | "cekil";
+export type Yetki = "vergiOrani" | "bayindirlik" | "alarm" | "talimat" | "goster" | "azil" | "ozerklik" | "pazarVergisi" | "esnafNizami" | "ortakDert" | "divanDilek" | "vekil" | "cekil";
 export interface Neden { k: string; d: number }
 export interface TutucuOzeti { ad: string; npc: boolean; kisi?: string }
 export interface AdayGorunumu extends TutucuOzeti { liyakat: number; dokum: Neden[] }
@@ -24,6 +24,14 @@ export interface SecimGorunumu {
   benimOnayim?: string | null;
   gosterebilir?: boolean;
 }
+export type DilekKarari = "kabul" | "kismi" | "ret";
+export interface DilekGorunumu {
+  bekleyen: { hedef: string; kararAyi: number } | null;
+  buAyTasindi: boolean;
+  /** Üç dilek ve taşınırsa çıkacak karar (gösterge bugünkü gibi kalırsa). */
+  secenekler: { hedef: string; puan: number; dokum: Neden[]; sonuc: DilekKarari; etki: number }[];
+  sonuclar: { hedef: string; ay: number; sonuc: DilekKarari; puan: number; etki: number }[];
+}
 export interface MakamGorunumu {
   id: string;
   tur: MakamTuru;
@@ -34,7 +42,8 @@ export interface MakamGorunumu {
   etkin: TutucuOzeti & { neden: "sahip" | "vekil" | "naib" };
   yokluk: string;
   donem: { bas: number; son: number; gecici: boolean; ardisik: number };
-  yetkiler: { y: Yetki; vekil: boolean }[];
+  /** `kapali`: yetki şu an işlemez (hata koduyla aynı neden; ör. "devlet_vergisi"). */
+  yetkiler: { y: Yetki; vekil: boolean; kapali?: string }[];
   ayar: Record<string, number>;
   talimat: { hedef: string; tutar: number; bitis: number } | null;
   butce: { aylik: number; harcanan: number } | null;
@@ -43,6 +52,12 @@ export interface MakamGorunumu {
   kume: boolean;
   secim: SecimGorunumu | null;
   uygunluk: string | null;
+  /** Bu makamı kazanınca kendiliğinden boşalacak makamların (aday olmadan önce gösterilir). */
+  bosalacak?: string[];
+  /** Dönem sınırını doldurdun: rakip varken `son` ayına dek beklersin, rakip yoksa serbestsin. */
+  bekleme?: { son: number; rakipVar: boolean; sinir: number } | null;
+  /** Divan temsilcisinin aylık işi (yalnız bu makamda). İşlem: yetki "divanDilek", { hedef }. */
+  dilek?: DilekGorunumu | null;
   gosteren?: MakamTuru | "sultan" | null;
   onaylayanlar?: MakamTuru[];
   sart?: "bolge" | "kasaba" | "teveccuh" | "yok";
@@ -50,7 +65,7 @@ export interface MakamGorunumu {
   donemAy?: number;
 }
 export interface AzilGorunumu { n: number; ay: number; makam: string; ad: string; gerekce: string; dogrulandi: boolean; itiraz: "yok" | "bekliyor" | "kabul" | "ret"; hakem: string | null; itirazSon: number }
-export interface KayitGorunumu { n: number; ay: number; tur: string; kim: string; koltuk?: string; akce?: number; m: { k: string; p?: Record<string, string | number | boolean> } }
+export interface KayitGorunumu { n: number; ay: number; tur: string; kim: string; koltuk?: string; akce?: number; /** Darbe hazırlığının yalnız taraflara giden satırı. */ gizli?: true; m: { k: string; p?: Record<string, string | number | boolean> } }
 /** Sunucunun görünür kural sayıları (online-server/src/siyaset/bolge.ts SIYASET_KURALLARI). Eski sunucuda yok. */
 export interface SiyasetKurallari {
   vergi: { carpan: number[]; moral: number[]; mesruiyet: number[]; adim: number; ozerklikAdim: number };
@@ -68,7 +83,8 @@ export interface SiyasetKurallari {
 
 export interface SiyasetDurumu {
   ay: number;
-  bolge: Record<string, any> & { id: string; ad: string; kasa: number; gostergeler: Record<string, { deger: number; kademe: string }> };
+  /** `vergiSahibi`: "devlet" iken valinin vergi yetkisi kapalı. */
+  bolge: Record<string, any> & { vergiSahibi?: "vali" | "devlet"; id: string; ad: string; kasa: number; gostergeler: Record<string, { deger: number; kademe: string }> };
   makamlar: MakamGorunumu[];
   aziller: AzilGorunumu[];
   kayit: KayitGorunumu[];

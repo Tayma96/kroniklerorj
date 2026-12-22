@@ -18,6 +18,9 @@ function oncekiIstekMi(oncekiId: string, oncekiAy: number, yeniId: string, yeniA
   return yeniAy < oncekiAy;
 }
 
+/** Bağımsız devlet yürürlükte mi (Sultanlığa dönen devlet yalnız kayıttır; vergi ve haraç yeniden valinindir). */
+export const devletEtkin = (d: BolgeDurumu): boolean => !!d.devlet && d.devlet.sultan !== "sultanligaDondu";
+
 function beyMi(d: BolgeDurumu, kimlik: SiyasiKimlik): boolean {
   return !!d.devlet && d.devlet.beyKisi === kimlik.kisi && d.devlet.beyHesap === kimlik.hesap;
 }
@@ -39,6 +42,7 @@ export function devletYonet(d: BolgeDurumu, kimlik: SiyasiKimlik, govde: Record<
       return null;
     }
     case "vergi": {
+      if (!devletEtkin(d)) return "devlet_kapali";
       if (!Number.isInteger(govde.deger) || (govde.deger as number) < 0 || (govde.deger as number) > 4) return "deger_sinir_disi";
       s.vergiOrani = govde.deger as number;
       return null;
@@ -181,6 +185,9 @@ export function devletAyi(d: BolgeDurumu, ay: number): "barisKabul" | "barisRet"
   s.sultan = kabul ? "sultanligaDondu" : "bagimsiz";
   s.sultanSonuc = kabul ? "kabul" : "ret";
   delete s.sultanTalepAy;
+  // Vergi valiye geri geçer; oran birden sıçramasın diye devletin son oranından sürer.
+  const vali = d.koltuklar.find((k) => k.tur === "vali");
+  if (kabul && vali) vali.ayar.vergiOrani = s.vergiOrani;
   return kabul ? "barisKabul" : "barisRet";
 }
 

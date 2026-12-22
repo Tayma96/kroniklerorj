@@ -1,7 +1,7 @@
 // Darbe hazırlığı ve taahhüt eşiği (Ek B §8.2, P5 ilk dilim).
 // Gizli hazırlık izleri yalnız plan katılımcılarına görünür; ilan sonrası bölgeye yayınlanır.
 
-import { DARBE } from "./sabitler.ts";
+import { DARBE, VERGI } from "./sabitler.ts";
 import { GANIMET_AKCE_YUZDE, GANIMET_PENCERE_AY } from "./ganimet.ts";
 import type { DarbeDestekRolu, BolgeDurumu, SiyasiKimlik, DarbeTarafi } from "./tipler.ts";
 import { kumeAnahtarlari, kumeKesisir } from "./makam.ts";
@@ -15,7 +15,7 @@ export function darbeHazirla(d: BolgeDurumu, kimlik: SiyasiKimlik, ay: number): 
   if (eski && ay < eski.sogumaSonAy) return "darbe_soguma";
   d.darbe = {
     v: 1, id: d.id + ":darbe:" + ay + ":" + d.kn, durum: "hazirlik",
-    baslatanKisi: kimlik.kisi, baslatanHesap: kimlik.hesap,
+    baslatanKisi: kimlik.kisi, baslatanHesap: kimlik.hesap, baslatanAd: kimlik.ad,
     acilisAy: ay, sogumaSonAy: ay, destekler: [], savunma: [], baslatanKume: kumeAnahtarlari(kimlik),
     garnizonSadakati: DARBE.garnizonBaslangic, yatirilan: 0,
     izler: [{ ay, tur: "hazirlik", guvenilirlik: 100, gorunurluk: "vali" }],
@@ -115,7 +115,8 @@ export function darbeTalimatYaz(d: BolgeDurumu, kimlik: SiyasiKimlik, tercih: un
   if (tercih !== "kabul" && tercih !== "ret" && tercih !== "yok") return "deger_sinir_disi";
   const yetkili = (p.baslatanKisi === kimlik.kisi && p.baslatanHesap === kimlik.hesap) ||
     (p.savunma ?? []).some((x) => x.kisi === kimlik.kisi && x.hesap === kimlik.hesap);
-  if (!yetkili) return "taraf_degil";
+  // Hazırlık gizliyken yabancıya "böyle bir süreç yok" denir; hata kodu planı ele vermez.
+  if (!yetkili) return p.durum === "hazirlik" ? "darbe_kapali" : "taraf_degil";
   const t = (p.talimat ??= {});
   if (tercih === "yok") delete t[kimlik.kisi];
   else t[kimlik.kisi] = tercih;
@@ -255,7 +256,7 @@ export function darbeAyi(d: BolgeDurumu, ay: number): void {
       beyKisi: p.baslatanKisi,
       beyHesap: p.baslatanHesap,
       beyAd: vali?.s.ad ?? d.id,
-      vergiOrani: vali?.ayar.vergiOrani ?? 2,
+      vergiOrani: vali?.ayar.vergiOrani ?? VERGI.baslangic,
       divan: p.destekler.slice(0, 5).map((x) => ({ kisi: x.kisi, hesap: x.hesap, ad: x.ad, rol: "divan" as const })),
       mogol: "harac",
       sultan: "bagimsiz",

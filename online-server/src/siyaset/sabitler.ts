@@ -17,6 +17,7 @@ export const YETKILER = [
   "pazarVergisi",
   "esnafNizami",
   "ortakDert",
+  "divanDilek",
   "vekil",
   "cekil",
 ] as const;
@@ -64,8 +65,8 @@ export const MAKAMLAR: Readonly<Record<MakamTuru, MakamTanimi>> = {
     yol: "atama",
     donemAy: 24,
     enAzYas: 16,
-    yetkiler: ["vekil", "cekil"],
-    vekilYetkileri: [],
+    yetkiler: ["divanDilek", "vekil", "cekil"],
+    vekilYetkileri: ["divanDilek"],
     gosteren: "vali",
     itiraz: "divan",
     kume: true,
@@ -105,6 +106,12 @@ export const MAKAMLAR: Readonly<Record<MakamTuru, MakamTanimi>> = {
   },
 };
 
+/**
+ * Makam merdiveni: bir kişi aynı anda yalnız bir basamakta durur. Alt makam üst makama adaylığı engellemez; üst makam
+ * kazanılınca alttaki kendiliğinden boşalır. Üst makamı tutan kişi alt makama aday olamaz.
+ */
+export const MAKAM_KADEMESI: Readonly<Record<MakamTuru, number>> = { kasabaAgasi: 1, ahiBasi: 1, divanTemsilcisi: 1, sehirBeyi: 2, vali: 3, divanUyesi: 4, sultan: 5 };
+
 /** [PARAMETRE] Seçim takvimi (oyun ayı): adaylık, aday gösterme, onay/oy aşamaları. */
 export const SECIM = {
   adaylikAy: 1,
@@ -124,7 +131,10 @@ export const SECIM = {
   npcOnayEsik: 12,
   /** Ret ya da yetersiz katılımda en çok deneme; sonra geçici atama (makam askıda kalmaz). */
   denemeEnCok: 3,
-  /** Ardışık en çok dönem (aynı küme). */
+  /**
+   * Ardışık en çok dönem (aynı küme). Sınırı dolduran, rakip aday varken bir tam dönem bekler; rakip yoksa serbesttir
+   * (az nüfusta makam boş kalmasın). Araya bir dönemden kısa boşluk girmesi sayacı sıfırlamaz.
+   */
   ardisikEnCok: 2,
   /** Oy vermek için en az yaş. */
   oyYas: 16,
@@ -182,6 +192,26 @@ export const PAZAR = { ek: [0, 0.05, 0.1], arz: [0, -1, -2] } as const;
 export const ESNAF = { arz: [-1, 0, 1], moral: [1, 0, -1] } as const;
 /** [PARAMETRE] Ortak dert (kasaba ağası): seçilen göstergeye aylık +1 (para yok). */
 export const ORTAK_DERT = { hedefler: ["arz", "moral", "guvenlik"], artis: 1 } as const;
+
+/**
+ * [PARAMETRE] Divan dileği (Divan temsilcisi): ayda bir dilek, karar ay dönümünde açık puanla verilir. Akçe ve nam
+ * vermez. Göstergenin aylık kayması 2 olduğundan aynı dileği üst üste taşımak getirmez; sıra gözetmek gerekir.
+ */
+export const DIVAN_DILEK = {
+  hedefler: ["arz", "moral", "guvenlik"],
+  /** İhtiyaç puanı: (güçlü eşiği − gösterge) / bölen, sınırlı. */
+  ihtiyacBolen: 2,
+  ihtiyacTavan: 15,
+  haracDuzenli: 5,
+  haracGecikme: -10,
+  /** Son `tekrarAy` ay içinde aynı dilek zaten kabul edildiyse, her biri için. */
+  tekrar: -10,
+  tekrarAy: 3,
+  kabul: 10,
+  kismi: 3,
+  etki: { kabul: 3, kismi: 1, ret: 0 },
+  sakla: 6,
+} as const;
 
 /** [PARAMETRE] Bölge alarmı (GDD §10 tablosu): aylık güvenlik/arz etkisi ve kasa gideri (maaş/ikmal, dünyadan çıkar). */
 export const ALARM = {

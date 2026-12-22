@@ -391,6 +391,10 @@ export const HATA_DURUMU = {
   zaten_aday: 409,
   kume_cakisma: 409,
   ardisik_donem: 409,
+  /** Üst makamı tutan kişi alt makama aday olamaz (MAKAM_KADEMESI). */
+  ust_makam_var: 409,
+  /** Bağımsız devlet varken vergi oranını devletin beyi koyar; valinin yetkisi kapalı. */
+  devlet_vergisi: 409,
   oy_hakki_yok: 403,
   /** Göçle gelen sakin yerleşimde oy kıdemini doldurmadı (SECIM.oyKidemAy). */
   oy_kidem_yok: 403,

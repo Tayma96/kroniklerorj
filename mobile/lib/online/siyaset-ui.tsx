@@ -514,8 +514,9 @@ const PARAMLAR: Record<string, string[]> = {
   goster: ["aday", "makam"], onaySayim: ["makam", "aday", "evet", "hayir", "katilan", "gereken"], oySayim: ["makam", "kazanan", "oyuncu", "gereken"],
   adaySiz: ["makam"], harac: ["tutar", "beklenen"], haracGecikme: ["kademe", "ay"], azil: ["makam", "ad", "gerekce"], itiraz: ["makam", "hakem"],
   itirazKarari: ["makam", "hakem"], ozerklikKarari: ["karar", "skor"], ozerklikBitti: ["neden"],
+  donemBekleme: ["makam", "ad"], divanDilek: ["hedef", "etki"], darbeSonuc: ["ad", "saldiran", "savunan"],
 };
-const CEVIRILEN: Record<string, string> = { neden: "onl.sy.neden.", kademe: "onl.sy.harac.", gerekce: "onl.sy.gerekce.", hakem: "onl.sy.hakem.", karar: "onl.sy.ozKarar." };
+const CEVIRILEN: Record<string, string> = { neden: "onl.sy.neden.", kademe: "onl.sy.harac.", gerekce: "onl.sy.gerekce.", hakem: "onl.sy.hakem.", karar: "onl.sy.ozKarar.", hedef: "onl.siyaset.gosterge." };
 
 export function kayitMetni(x: KayitGorunumu, t: T, yerAdi: (id: string) => string): string {
   const k = typeof x.m?.k === "string" ? x.m.k : "";
@@ -540,6 +541,9 @@ export function kayitMetni(x: KayitGorunumu, t: T, yerAdi: (id: string) => strin
       return typeof v === "number" || typeof v === "string" ? v : "";
     });
     if (tur === "atama" && p.gecici) anahtar = "onl.kayit.atama.gecici";
+    if (tur === "divanDilek") anahtar += "." + String(p.sonuc);
+    // Kimin kazandığını yazan ayrıntılı satır; eski kayıtta ad yoktur, genel cümle kalır.
+    if (tur === "darbeSonuc" && typeof p.ad === "string") anahtar += "." + String(p.sonuc);
   }
   const metin = t(anahtar);
   return metin === anahtar ? t("onl.sy.kayitGenel") : applyParams(metin, degerler);

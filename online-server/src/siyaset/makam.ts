@@ -11,7 +11,7 @@ import { BEYLIKLER } from "../dunya-veri.ts";
 import { karma, tohumlu } from "../yerlesim/rastgele.ts";
 import { teveccuhEtkisi } from "../yerlesim/teveccuh.ts";
 import type { HataKodu } from "../tipler.ts";
-import { BILDIRIM_EN_COK, GUN_MS, LIYAKAT, MAKAMLAR, SART, SECIM, YOKLUK_GUN, type MakamTuru, type Yetki } from "./sabitler.ts";
+import { BILDIRIM_EN_COK, GUN_MS, LIYAKAT, MAKAMLAR, MAKAM_KADEMESI, SART, SECIM, YOKLUK_GUN, type MakamTuru, type Yetki } from "./sabitler.ts";
 import type { Aday, BolgeDurumu, KayitSatiri, Koltuk, Metin, Neden, Secim, SiyasetBildirimi, SiyasiKimlik, Tutucu } from "./tipler.ts";
 
 // ---------------------------------------------------------------- kayıt
@@ -109,12 +109,50 @@ export function yerUygun(d: BolgeDurumu, k: Koltuk, kimlik: SiyasiKimlik): boole
   return k.tur === "vali" || k.tur === "divanTemsilcisi" || k.tur === "sehirBeyi" ? true : kimlik.yerlesim === k.yer;
 }
 
-/** Hesap kümesi kuralı: aynı kümeden başka bir kısıtlı koltuk tutucusu var mı (kendi koltuğu hariç). */
+/** Koltuğun sahibi bu kümenin kişisi mi (aynı hesap; hane ya da cihaz ortaklığı yetmez). */
+const kendiKoltugu = (k: Koltuk, kume: readonly string[]): boolean => !k.s.npc && k.s.hesap !== undefined && kume.includes(`h:${k.s.hesap}`);
+
+/** Kişinin bu makamı kazanınca kendiliğinden boşalacak alt makamları. */
+export function bosalacakMakamlar(d: BolgeDurumu, hedef: Koltuk, kume: readonly string[]): Koltuk[] {
+  return d.koltuklar.filter((k) => k.id !== hedef.id && kendiKoltugu(k, kume) && MAKAM_KADEMESI[k.tur] < MAKAM_KADEMESI[hedef.tur]);
+}
+
+/** Kişi bu makamdan üstte bir makam tutuyor mu (üstteyken alta aday olunmaz, alt makam kazanılmaz). */
+export function ustMakamVar(d: BolgeDurumu, hedef: Koltuk, kume: readonly string[]): boolean {
+  return d.koltuklar.some((k) => k.id !== hedef.id && kendiKoltugu(k, kume) && MAKAM_KADEMESI[k.tur] > MAKAM_KADEMESI[hedef.tur]);
+}
+
+/**
+ * Hesap kümesi kuralı: aynı kümeden başka bir kısıtlı koltuk tutucusu var mı (kendi koltuğu hariç). Kişinin kendi alt
+ * makamı engel değildir: üst makamı kazanınca o koltuk boşalır.
+ */
 export function kumeCakisir(d: BolgeDurumu, koltukId: string, kume: readonly string[]): boolean {
   const hedef = d.koltuklar.find((k) => k.id === koltukId);
   if (!hedef || !MAKAMLAR[hedef.tur].kume) return false;
-  return d.koltuklar.some((k) => k.id !== koltukId && MAKAMLAR[k.tur].kume && !k.s.npc && kumeKesisir(k.s.kume, kume));
+  const bosalacak = bosalacakMakamlar(d, hedef, kume);
+  return d.koltuklar.some((k) => k.id !== koltukId && MAKAMLAR[k.tur].kume && !k.s.npc && kumeKesisir(k.s.kume, kume) && !bosalacak.includes(k));
 }
+
+/** Bu küme bu makama atanamaz: küme çakışması ya da kişinin üst makamı var. */
+const atanamaz = (d: BolgeDurumu, k: Koltuk, kume: readonly string[]): boolean => kumeCakisir(d, k.id, kume) || ustMakamVar(d, k, kume);
+
+// ---------------------------------------------------------------- dönem sınırı
+
+/** Bu küme dönem sınırını doldurdu mu: görevdeyken sınırda ya da bir tam dönemdir beklemede. `son`: serbest kalacağı ay. */
+export function donemBeklemesi(d: BolgeDurumu, k: Koltuk, kume: readonly string[]): { son: number } | null {
+  const donem = MAKAMLAR[k.tur].donemAy;
+  if (!k.s.npc && kumeKesisir(k.s.kume, kume)) return k.ardisik >= SECIM.ardisikEnCok ? { son: k.dn + donem } : null;
+  const e = (k.eskiler ?? []).find((x) => x.ardisik >= SECIM.ardisikEnCok && d.ay < x.ay + donem && kumeKesisir(x.kume, kume));
+  return e ? { son: e.ay + donem } : null;
+}
+
+/** Sınırı dolduranı bekleten rakip: aynı seçimde, başka kümeden, kendisi beklemeyen ve atanabilir bir aday. */
+export function rakipVar(d: BolgeDurumu, k: Koltuk, kume: readonly string[]): boolean {
+  const s = k.secim;
+  return !!s && s.adaylar.some((a) => !s.reddedilen.includes(a.kisi) && !kumeKesisir(a.kume, kume) && !atanamaz(d, k, a.kume) && !donemBeklemesi(d, k, a.kume));
+}
+
+const beklemede = (d: BolgeDurumu, k: Koltuk, kume: readonly string[]): boolean => donemBeklemesi(d, k, kume) !== null && rakipVar(d, k, kume);
 
 /** Ahi başı (kethüda) adaylığında teveccüh şartının yerini tutan hak (siyasi kimlikte `haklar`). */
 export const KETHUDA_HAKKI = "kethudaAdayligi";
@@ -135,8 +173,9 @@ export function adayUygunMu(d: BolgeDurumu, k: Koltuk, kimlik: SiyasiKimlik): Ha
   // liyakat (oy sıralaması) değişmez.
   if (t.sart === "teveccuh" && kimlik.teveccuh < SART.ahiTeveccuh && !kimlik.haklar.includes(KETHUDA_HAKKI)) return "aday_uygun_degil";
   const kume = kumeAnahtarlari(kimlik);
+  if (ustMakamVar(d, k, kume)) return "ust_makam_var";
   if (kumeCakisir(d, k.id, kume)) return "kume_cakisma";
-  if (!k.s.npc && kumeKesisir(k.s.kume, kume) && k.ardisik >= SECIM.ardisikEnCok) return "ardisik_donem";
+  if (beklemede(d, k, kume)) return "ardisik_donem";
   return null;
 }
 
@@ -186,7 +225,14 @@ export function yetkiAcik(k: Koltuk, yetki: Yetki, neden: Etkin["neden"]): boole
 export function ata(d: BolgeDurumu, k: Koltuk, t: Tutucu, ay: number, gecici: boolean): void {
   const ayniKume = !k.s.npc && !t.npc && kumeKesisir(k.s.kume, t.kume);
   const donem = MAKAMLAR[k.tur].donemAy;
-  k.ardisik = t.npc ? 0 : ayniKume ? k.ardisik + 1 : 1;
+  // Dönem izi: bırakanın sayacı bir tam dönem saklanır. Araya kısa süreli NPC girmesi sayacı sıfırlamaz.
+  const izler = (k.eskiler ?? []).filter((x) => ay < x.ay + donem);
+  const iz = t.npc ? undefined : izler.find((x) => kumeKesisir(x.kume, t.kume));
+  const kalan = izler.filter((x) => x !== iz && (k.s.npc || !kumeKesisir(x.kume, k.s.kume)));
+  if (!k.s.npc && !ayniKume) kalan.push({ kume: k.s.kume, ay, ardisik: k.ardisik });
+  if (kalan.length > 0) k.eskiler = kalan;
+  else delete k.eskiler;
+  k.ardisik = t.npc ? 0 : ayniKume ? k.ardisik + 1 : (iz?.ardisik ?? 0) + 1;
   k.s = { npc: t.npc, kisi: t.kisi, ad: t.ad, kume: t.kume, liyakat: t.liyakat, ...(t.hesap ? { hesap: t.hesap } : {}), ...(t.sg !== undefined ? { sg: t.sg } : {}) };
   k.ds = ay;
   k.dn = ay + (gecici ? Math.max(1, Math.ceil(donem / 2)) : donem);
@@ -204,6 +250,20 @@ export function ata(d: BolgeDurumu, k: Koltuk, t: Tutucu, ay: number, gecici: bo
   if (k.tur === "vali") delete d.ozerklik?.cevapSon; // yeni vali şartlı teklifi devralmaz
   if (!t.npc && t.hesap) bildirimEkle(d, t.hesap, { ay, tur: "atandi", koltuk: k.id, ...(gecici ? { gecici: true } : {}) });
   kayitEkle(d, ay, "atama", t.kisi, { k: "kayit.atama", p: { makam: k.id, ad: t.ad, gecici, npc: t.npc } }, { koltuk: k.id });
+  if (!t.npc) altMakamlariBosalt(d, k, ay);
+}
+
+/** Üst makama geçen kişinin alt makamları boşalır ve alt makam adaylıkları düşer (bir kişi iki basamakta durmaz). */
+export function altMakamlariBosalt(d: BolgeDurumu, k: Koltuk, ay: number): void {
+  if (k.s.npc || !k.s.hesap) return;
+  for (const x of bosalacakMakamlar(d, k, k.s.kume)) bosalt(d, x, ay, "ustMakam");
+  for (const x of d.koltuklar) {
+    if (!x.secim || MAKAM_KADEMESI[x.tur] >= MAKAM_KADEMESI[k.tur]) continue;
+    const dusen = x.secim.adaylar.find((a) => a.hesap === k.s.hesap);
+    if (!dusen) continue;
+    x.secim.adaylar = x.secim.adaylar.filter((a) => a !== dusen);
+    if (x.secim.gosterilen === dusen.kisi) delete x.secim.gosterilen;
+  }
 }
 
 /** Koltuğu boşaltır: NPC naib geçici tutar ve seçim açılır (makam askıda kalmaz; karakter silinmez). */
@@ -237,7 +297,7 @@ function gosterilebilir(d: BolgeDurumu, k: Koltuk): Aday[] {
   const s = k.secim;
   if (!s) return [];
   return s.adaylar
-    .filter((a) => !s.reddedilen.includes(a.kisi) && !kumeCakisir(d, k.id, a.kume))
+    .filter((a) => !s.reddedilen.includes(a.kisi) && !atanamaz(d, k, a.kume) && !beklemede(d, k, a.kume))
     .sort((a, b) => b.liyakat - a.liyakat || (a.kisi < b.kisi ? -1 : 1));
 }
 
@@ -347,7 +407,10 @@ export function goster(d: BolgeDurumu, k: Koltuk, adayKisi: unknown, ay: number,
   const s = k.secim;
   if (!s || s.asama !== "gosterme") return "secim_kapali";
   const a = gosterilebilir(d, k).find((x) => x.kisi === adayKisi);
-  if (!a) return s.adaylar.some((x) => x.kisi === adayKisi) ? "kume_cakisma" : "aday_uygun_degil";
+  if (!a) {
+    const x = s.adaylar.find((y) => y.kisi === adayKisi);
+    return !x ? "aday_uygun_degil" : ustMakamVar(d, k, x.kume) ? "ust_makam_var" : beklemede(d, k, x.kume) ? "ardisik_donem" : "kume_cakisma";
+  }
   gosterAta(d, k, a, ay, kim);
   return null;
 }
@@ -381,6 +444,12 @@ export function secimAdimi(d: BolgeDurumu, k: Koltuk, ay: number, simdi: number)
   if (s.asama === "adaylik") {
     if (s.adaylar.length === 0) return kurumTutsun(d, k, ay);
     if (yol === "secim") {
+      // Dönem sınırını dolduran aday, rakibi çıktıysa oylamaya giremez (rakip yoksa serbesttir).
+      const bekleyen = s.adaylar.filter((a) => beklemede(d, k, a.kume));
+      for (const a of bekleyen) {
+        s.adaylar.splice(s.adaylar.indexOf(a), 1);
+        kayitEkle(d, ay, "donemBekleme", "kurum", { k: "kayit.donemBekleme", p: { makam: k.id, ad: a.ad } }, { koltuk: k.id });
+      }
       s.asama = "oy";
       s.bitis = ay + SECIM.oyAy;
       return;
@@ -400,12 +469,12 @@ export function secimAdimi(d: BolgeDurumu, k: Koltuk, ay: number, simdi: number)
     if (say.katilan < say.gereken) {
       k.yd++;
       s.deneme++;
-      if (s.deneme >= SECIM.denemeEnCok) return ata(d, k, adayTutucu(aday), ay, true);
+      if (s.deneme >= SECIM.denemeEnCok) return atanamaz(d, k, aday.kume) ? kurumTutsun(d, k, ay) : ata(d, k, adayTutucu(aday), ay, true);
       s.bitis = ay + SECIM.onayAy;
       s.oylar = {};
       return;
     }
-    if (say.evet > say.hayir && !kumeCakisir(d, k.id, aday.kume)) {
+    if (say.evet > say.hayir && !atanamaz(d, k, aday.kume)) {
       k.yd = 0;
       return ata(d, k, adayTutucu(aday), ay, false);
     }
@@ -423,7 +492,7 @@ export function secimAdimi(d: BolgeDurumu, k: Koltuk, ay: number, simdi: number)
     return tohumlu(k.id, ay, a.kisi)() - tohumlu(k.id, ay, b.kisi)();
   });
   const yeter = say.oyuncu >= say.gereken;
-  const kazanan = (yeter ? sirali : sirali.filter((a) => a.kisi === say.npc?.aday)).find((a) => !kumeCakisir(d, k.id, a.kume));
+  const kazanan = (yeter ? sirali : sirali.filter((a) => a.kisi === say.npc?.aday)).find((a) => !atanamaz(d, k, a.kume));
   kayitEkle(d, ay, "oySayim", "kurum", { k: "kayit.oySayim", p: { makam: k.id, oyuncu: say.oyuncu, gereken: say.gereken, kazanan: kazanan?.ad ?? "-" } }, { koltuk: k.id });
   if (!kazanan) return kurumTutsun(d, k, ay);
   if (yeter) k.yd = 0;

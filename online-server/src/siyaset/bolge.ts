@@ -8,11 +8,15 @@ import { mesruiyetGorunumu, bolgeMesruiyeti } from "./mesruiyet.ts";
 import { mogolEtkisi } from "./mogol.ts";
 import { darbeAyi, darbeBarisTeklifEt, darbeBarisYanit, darbeDestekle, darbeEsigi, darbeGorunumu, darbeHazirla, darbeIlanEt, darbeSadakatYatir, darbeSavunmaYaz, darbeTalimatYaz, darbeVazgec } from "./darbe.ts";
 import { ganimetIsiAc } from "./ganimet.ts";
-import { devletAyi, devletGorunumu, devletYemin, devletYonet } from "./devlet.ts";
+import { devletAyi, devletEtkin, devletGorunumu, devletYemin, devletYonet } from "./devlet.ts";
+import { dilekGorunumu, dilekKarari, dilekTasi } from "./dilek.ts";
+import { acikKasa, gizliDefteriAc, gizliDefteriKapat, gizliGider, gizliKayitEkle, gorunurKayit, sahipsizPlaniDusur } from "./gizli-kayit.ts";
 import {
   adayUygunMu,
   adayYap,
+  altMakamlariBosalt,
   bolgeKoltuklari,
+  bosalacakMakamlar,
   bosalt,
   etkinKisi,
   goster,
@@ -23,12 +27,15 @@ import {
   kumeKesisir,
   kumeAnahtarlari,
   bildirimEkle,
+  donemBeklemesi,
   onaylayanKoltuklar,
   onayKoltuklari,
   onaySay,
   oySay,
+  rakipVar,
   secimAc,
   turKoltugu,
+  ustMakamVar,
   yetkiAcik,
   yoklukKademesi,
   yerUygun,
@@ -40,9 +47,11 @@ import {
   BASLANGIC,
   BAYINDIRLIK,
   DARBE,
+  DIVAN_DILEK,
   ESNAF,
   GOSTERGE,
   HARAC,
+  KAYIT,
   MAKAMLAR,
   MESRUIYET,
   MOGOL,
@@ -117,7 +126,7 @@ export function akceGir(d: BolgeDurumu, tutar: number, tur: string, ay: number, 
   if (!(tutar > 0)) return;
   d.kasa += tutar;
   d.giren += tutar;
-  kayitEkle(d, ay, tur, kim, { k: `kayit.${tur}`, p: { tutar } }, { akce: tutar, kasa: d.kasa });
+  kayitEkle(d, ay, tur, kim, { k: `kayit.${tur}`, p: { tutar } }, { akce: tutar, kasa: acikKasa(d) });
 }
 
 /** Kasadan dünyaya çıkış (sink: bayındırlık, alarm gideri, hakemlik bedeli). Yetmezse ödenebilen kadar çıkar. */
@@ -126,8 +135,15 @@ export function akceCik(d: BolgeDurumu, tutar: number, tur: string, ay: number, 
   if (t <= 0) return 0;
   d.kasa -= t;
   d.cikan += t;
-  kayitEkle(d, ay, tur, kim, { k: `kayit.${tur}`, p: { tutar: t } }, { akce: -t, kasa: d.kasa, ...(koltuk ? { koltuk } : {}) });
+  kayitEkle(d, ay, tur, kim, { k: `kayit.${tur}`, p: { tutar: t } }, { akce: -t, kasa: acikKasa(d), ...(koltuk ? { koltuk } : {}) });
   return t;
+}
+
+/** Gizli darbe ikmali: akçe kasadan çıkar ama satır ilana kadar yalnız taraflara görünen deftere yazılır. */
+function gizliAkceCik(d: BolgeDurumu, tutar: number, tur: string, ay: number, kim: string, koltuk: string): void {
+  d.kasa -= tutar;
+  d.cikan += tutar;
+  gizliKayitEkle(d, ay, tur, kim, { k: `kayit.${tur}`, p: { tutar } }, { akce: -tutar, koltuk });
 }
 
 /** Akçe değişmezi (testler ve DO denetimi). */
@@ -159,13 +175,16 @@ export function gostergeKademesi(x: number): "zayif" | "dengeli" | "guclu" {
 const vali = (d: BolgeDurumu): Koltuk => turKoltugu(d, "vali")!;
 const ayarOku = (k: Koltuk | undefined, ad: string, varsayilan = 0): number => k?.ayar[ad] ?? varsayilan;
 
+/** Yürürlükteki halk vergisi kademesi: bağımsız devlet varken devletin, yoksa valinin oranı. */
+const vergiOrani = (d: BolgeDurumu): number => (devletEtkin(d) ? d.devlet!.vergiOrani : ayarOku(vali(d), "vergiOrani", VERGI.baslangic));
+
 function npcNufusu(id: string): number {
   return BEYLIKLER.find((b) => b.id === id)?.yerlesimler.reduce((t, y) => t + y.npc, 0) ?? 0;
 }
 
 /** Aylık NPC halk vergisi (dökümüyle): nüfus × taban × oran çarpanı × pazar × arz × meşruiyet. */
 export function vergiDokumu(d: BolgeDurumu) {
-  const oran = d.devlet?.vergiOrani ?? ayarOku(vali(d), "vergiOrani", VERGI.baslangic);
+  const oran = vergiOrani(d);
   const pazar = PAZAR.ek[ayarOku(turKoltugu(d, "sehirBeyi"), "pazarVergisi")] ?? 0;
   const arz = 0.5 + d.g.arz / 100;
   const mesr = d.mesruiyet.kademe === "zayif" ? MESRUIYET.zayifVergi : 1;
@@ -178,7 +197,7 @@ function mesruiyetHesapla(d: BolgeDurumu): void {
   const v = vali(d);
   d.haksiz = d.haksiz.filter((a) => a > d.ay - MESRUIYET.pencere);
   d.mesruiyet = bolgeMesruiyeti({
-    vergiOrani: d.devlet?.vergiOrani ?? ayarOku(v, "vergiOrani", VERGI.baslangic),
+    vergiOrani: vergiOrani(d),
     gostergeOrt: (d.g.arz + d.g.moral + d.g.guvenlik) / 3,
     haksizAzil: d.haksiz.length,
     onayliVali: !v.s.npc && !v.gecici,
@@ -213,6 +232,9 @@ export interface AyCiktisi {
 export function bolgeAyi(d: BolgeDurumu, ay: number, simdi: number, ozet?: SultanlikOzeti): AyCiktisi {
   d.ay = ay;
   if (ozet) d.sultanlik = ozet;
+  sahipsizPlaniDusur(d, ay);
+  // Eski kayıtlarda iki basamağı birden tutan kişi: üst makam kalır, alttaki boşalır.
+  for (const k of d.koltuklar) altMakamlariBosalt(d, k, ay);
   const v = vali(d);
   const tutum = d.sultanlik?.mogol.kademe ?? 0;
   // 1. Göstergeler tabana kayar; olağan işler önceki ayarla işler (sahibin girişine bağlı değil).
@@ -220,7 +242,7 @@ export function bolgeAyi(d: BolgeDurumu, ay: number, simdi: number, ozet?: Sulta
     const x = d.g[g];
     d.g[g] = x > GOSTERGE.taban ? Math.max(GOSTERGE.taban, x - GOSTERGE.kayma) : Math.min(GOSTERGE.taban, x + GOSTERGE.kayma);
   }
-  gostergeEkle(d, "moral", VERGI.moral[ayarOku(v, "vergiOrani", VERGI.baslangic)] ?? 0);
+  gostergeEkle(d, "moral", VERGI.moral[vergiOrani(d)] ?? 0);
   const alarm = ayarOku(v, "alarm");
   gostergeEkle(d, "guvenlik", ALARM.guvenlik[alarm] ?? 0);
   gostergeEkle(d, "arz", ALARM.arz[alarm] ?? 0);
@@ -235,6 +257,13 @@ export function bolgeAyi(d: BolgeDurumu, ay: number, simdi: number, ozet?: Sulta
     if (k.tur === "kasabaAgasi" && k.ayar.ortakDert !== undefined) {
       gostergeEkle(d, ORTAK_DERT.hedefler[k.ayar.ortakDert] as Gosterge, ORTAK_DERT.artis);
     }
+  }
+  // Divan dileği (temsilcinin aylık işi): açık puanla karar, sınırlı etki, sonuç kayda düşer.
+  for (const k of d.koltuklar) {
+    const karar = dilekKarari(d, k, ay);
+    if (!karar) continue;
+    gostergeEkle(d, karar.hedef, karar.etki);
+    kayitEkle(d, ay, "divanDilek", "divan", { k: "kayit.divanDilek", p: { hedef: karar.hedef, sonuc: karar.sonuc, etki: karar.etki, puan: karar.puan } }, { koltuk: k.id });
   }
   // D-46: Moğol etkisi yalnız bölge göstergelerine.
   const me = mogolEtkisi(tutum);
@@ -256,7 +285,7 @@ export function bolgeAyi(d: BolgeDurumu, ay: number, simdi: number, ozet?: Sulta
     const anahtar = `${d.id}:${ay}`;
     d.kasa -= odenen;
     d.yolda[anahtar] = (d.yolda[anahtar] ?? 0) + odenen;
-    kayitEkle(d, ay, "harac", v.id, { k: "kayit.harac", p: { tutar: odenen, beklenen } }, { akce: -odenen, kasa: d.kasa, koltuk: v.id });
+    kayitEkle(d, ay, "harac", v.id, { k: "kayit.harac", p: { tutar: odenen, beklenen } }, { akce: -odenen, kasa: acikKasa(d), koltuk: v.id });
     harac = { anahtar, tutar: d.yolda[anahtar]! };
   }
   // Bağımsız devlet Sultan'a haraç ödemez; Moğol tercihi "haraç" ise pay doğrudan dünyadan çıkar.
@@ -275,15 +304,19 @@ export function bolgeAyi(d: BolgeDurumu, ay: number, simdi: number, ozet?: Sulta
   }
   const bitis = ozerklikAyi(d, ay, tutum);
   const darbeOnce = d.darbe?.durum;
+  const baslatanAd = d.darbe?.baslatanAd ?? (v.s.kisi === d.darbe?.baslatanKisi ? v.s.ad : "-");
   darbeAyi(d, ay);
   if (darbeOnce === "catışma" && (d.darbe?.durum === "bastirildi" || d.darbe?.durum === "mogol")) {
     const valiKoltugu = koltukBul(d, `vali:${d.id}`);
     if (valiKoltugu && valiKoltugu.s.kisi === d.darbe.baslatanKisi) {
       bosalt(d, valiKoltugu, ay, d.darbe.durum === "mogol" ? "mogolMud" : "darbeBastirildi");
     }
-    kayitEkle(d, ay, "darbeSonuc", "kurum", { k: "kayit.darbeSonuc", p: { sonuc: d.darbe.durum } });
-  } else if (darbeOnce === "catışma" && d.darbe?.sonuc) {
-    kayitEkle(d, ay, "darbeSonuc", "kurum", { k: "kayit.darbeSonuc", p: { sonuc: d.darbe.sonuc.tur, saldiran: d.darbe.sonuc.saldiran, savunan: d.darbe.sonuc.savunan } });
+  }
+  if (darbeOnce === "catışma" && d.darbe?.sonuc) {
+    const s = d.darbe.sonuc;
+    // Kimin kazandığı açık yazılır: başlatanın adı, kazanan taraf ve güç hesabı.
+    const kazanan = s.tur === "basarili" ? "saldiran" : s.tur === "bastirildi" ? "savunan" : "yok";
+    kayitEkle(d, ay, "darbeSonuc", "kurum", { k: "kayit.darbeSonuc", p: { sonuc: s.tur, kazanan, ad: baslatanAd, saldiran: s.saldiran, savunan: s.savunan } });
   }
   // Sonuçlanan darbenin ganimeti kalıcı kuyruğa girer; akçeyi BolgeDO yerleşimlerden keser ve dağıtır.
   if (darbeOnce === "catışma") ganimetIsiAc(d, ay);
@@ -359,11 +392,16 @@ function itirazlariCoz(d: BolgeDurumu, ay: number): void {
     else d.haksiz.push(ay);
     // Eski tutucu, dönemi bitmediyse ve küme kuralı izin veriyorsa koltuğuna döner.
     const cakisir = d.koltuklar.some((x) => x.id !== k.id && MAKAMLAR[x.tur].kume && MAKAMLAR[k.tur].kume && !x.s.npc && kumeKesisir(x.s.kume, a.eski.kume));
-    if (a.eskiDonem[1] > ay && !cakisir) {
+    if (a.eskiDonem[1] > ay && !cakisir && !ustMakamVar(d, k, a.eski.kume)) {
       if (!a.eski.npc && a.eski.hesap) bildirimEkle(d, a.eski.hesap, { ay, tur: "iade", koltuk: k.id });
       k.s = a.eski;
       k.ds = a.eskiDonem[0];
       k.dn = a.eskiDonem[1];
+      const iz = (k.eskiler ?? []).find((x) => kumeKesisir(x.kume, a.eski.kume));
+      if (iz) {
+        k.ardisik = iz.ardisik;
+        k.eskiler = k.eskiler!.filter((x) => x !== iz);
+      }
       delete k.gecici;
       delete k.secim;
     }
@@ -415,6 +453,8 @@ function yetkiKullan(d: BolgeDurumu, kimlik: SiyasiKimlik, g: Govde, ay: number,
   };
   switch (yetki) {
     case "vergiOrani": {
+      // Bağımsız devlette vergiyi devletin beyi koyar; valinin oranı işlemeyeceği için açıkça reddedilir.
+      if (devletEtkin(d)) return hata("devlet_vergisi");
       const deger = tamsayi(g.deger, 0, VERGI.carpan.length - 1);
       if (deger === null) return hata("deger_sinir_disi");
       const adim = ozerklikEtkin(d) ? OZERKLIK.vergiAdim : VERGI.adim;
@@ -477,6 +517,12 @@ function yetkiKullan(d: BolgeDurumu, kimlik: SiyasiKimlik, g: Govde, ay: number,
       kaydet({ hedef });
       return basarili({ islem: "yetki", makam: k.id, dokum: { hedef, aylik: ORTAK_DERT.artis } });
     }
+    case "divanDilek": {
+      const h = dilekTasi(k, g.hedef, ay);
+      if (h) return hata(h);
+      kaydet({ hedef: String(g.hedef) });
+      return basarili({ islem: "yetki", makam: k.id, dokum: { dilek: dilekGorunumu(d, k) } });
+    }
     case "goster": {
       const hedef = koltukBul(d, g.hedef);
       if (!hedef || MAKAMLAR[hedef.tur].gosteren !== k.tur) return hata("makam_yok");
@@ -531,6 +577,7 @@ function yetkiKullan(d: BolgeDurumu, kimlik: SiyasiKimlik, g: Govde, ay: number,
 export function bolgeEylem(d: BolgeDurumu, kimlik: SiyasiKimlik, g: Govde, simdi: number): Sonuc<EylemSonucu> {
   if (kimlik.olu) return hata("olu");
   const ay = d.ay;
+  sahipsizPlaniDusur(d, ay);
   switch (g.islem) {
     case "aday": {
       const k = koltukBul(d, g.makam);
@@ -544,8 +591,9 @@ export function bolgeEylem(d: BolgeDurumu, kimlik: SiyasiKimlik, g: Govde, simdi
       if (s.adaylar.some((a) => a.hesap === kimlik.hesap)) return hata("zaten_aday");
       const aday = adayYap(d, kimlik, simdi);
       s.adaylar.push(aday);
+      const bosalacak = bosalacakMakamlar(d, k, aday.kume).map((x) => x.id);
       kayitEkle(d, ay, "aday", kimlik.kisi, { k: "kayit.aday", p: { makam: k.id, ad: kimlik.ad } }, { koltuk: k.id });
-      return basarili({ islem: "aday", makam: k.id, dokum: { liyakat: aday.liyakat, kalemler: aday.dokum, asamaBitis: s.bitis } });
+      return basarili({ islem: "aday", makam: k.id, dokum: { liyakat: aday.liyakat, kalemler: aday.dokum, asamaBitis: s.bitis, bosalacak } });
     }
     case "adayCekil": {
       const k = koltukBul(d, g.makam);
@@ -628,7 +676,7 @@ export function bolgeEylem(d: BolgeDurumu, kimlik: SiyasiKimlik, g: Govde, simdi
       if (!r.ok || r.deger.neden !== "sahip") return hata("yetki_yok");
       const h = darbeHazirla(d, kimlik, ay);
       if (h) return hata(h);
-      kayitEkle(d, ay, "darbeHazirlik", kimlik.kisi, { k: "kayit.darbeHazirlik" });
+      gizliKayitEkle(d, ay, "darbeHazirlik", kimlik.kisi, { k: "kayit.darbeHazirlik" });
       return basarili({ islem: "darbeHazirla", dokum: darbeGorunumu(d, kimlik) });
     }
     case "darbeDestek": {
@@ -637,7 +685,7 @@ export function bolgeEylem(d: BolgeDurumu, kimlik: SiyasiKimlik, g: Govde, simdi
       if (r.deger.k.tur !== "sehirBeyi" && r.deger.k.tur !== "ahiBasi") return hata("yetki_yok");
       const h = darbeDestekle(d, kimlik, r.deger.k.id, r.deger.k.tur, ay);
       if (h) return hata(h);
-      kayitEkle(d, ay, "darbeDestek", kimlik.kisi, { k: "kayit.darbeDestek", p: { rol: r.deger.k.tur } }, { koltuk: r.deger.k.id });
+      gizliKayitEkle(d, ay, "darbeDestek", kimlik.kisi, { k: "kayit.darbeDestek", p: { rol: r.deger.k.tur } }, { koltuk: r.deger.k.id });
       return basarili({ islem: "darbeDestek", dokum: darbeGorunumu(d, kimlik) });
     }
     case "darbeSavunma": {
@@ -678,8 +726,8 @@ export function bolgeEylem(d: BolgeDurumu, kimlik: SiyasiKimlik, g: Govde, simdi
       if (tutar === null) return hata("deger_sinir_disi");
       const harcanan = darbeSadakatYatir(d, tutar, ay);
       if (typeof harcanan === "string") return hata(harcanan);
-      akceCik(d, harcanan, "darbeIkmal", ay, kimlik.kisi, r.deger.k.id);
-      kayitEkle(d, ay, "darbeSadakat", kimlik.kisi, { k: "kayit.darbeSadakat", p: { tutar: harcanan } }, { koltuk: r.deger.k.id });
+      gizliAkceCik(d, harcanan, "darbeIkmal", ay, kimlik.kisi, r.deger.k.id);
+      gizliKayitEkle(d, ay, "darbeSadakat", kimlik.kisi, { k: "kayit.darbeSadakat", p: { tutar: harcanan } }, { koltuk: r.deger.k.id });
       return basarili({ islem: "darbeSadakat", dokum: { darbe: darbeGorunumu(d, kimlik), harcanan } });
     }
     case "darbeIlan": {
@@ -687,6 +735,9 @@ export function bolgeEylem(d: BolgeDurumu, kimlik: SiyasiKimlik, g: Govde, simdi
       if (!r.ok || r.deger.neden !== "sahip") return hata("yetki_yok");
       if (g.mod !== "acik" && g.mod !== "baskin") return hata("gecersiz_istek");
       const esik = darbeEsigi(d);
+      if (!d.darbe || d.darbe.durum !== "hazirlik") return hata("darbe_yok");
+      if (!esik.uygun) return hata("darbe_esik_eksik");
+      gizliDefteriAc(d);
       const h = darbeIlanEt(d, g.mod, ay);
       if (h) return hata(h);
       kayitEkle(d, ay, "darbeIlan", kimlik.kisi, { k: "kayit.darbeIlan", p: { mod: g.mod, cozumAy: d.darbe?.cozumAy ?? ay } });
@@ -695,9 +746,11 @@ export function bolgeEylem(d: BolgeDurumu, kimlik: SiyasiKimlik, g: Govde, simdi
     case "darbeVazgec": {
       const r = oyuncuKoltugu(d, `vali:${d.id}`, kimlik, simdi);
       if (!r.ok || r.deger.neden !== "sahip") return hata("yetki_yok");
+      const gider = gizliGider(d);
       const h = darbeVazgec(d, kimlik.kisi, ay);
       if (h) return hata(h);
-      kayitEkle(d, ay, "darbeIptal", kimlik.kisi, { k: "kayit.darbeIptal" });
+      gizliDefteriKapat(d, ay, gider);
+      gizliKayitEkle(d, ay, "darbeIptal", kimlik.kisi, { k: "kayit.darbeIptal" });
       return basarili({ islem: "darbeVazgec", dokum: darbeGorunumu(d, kimlik) });
     }
     case "devletYonet": {
@@ -757,6 +810,13 @@ function gosterenMi(d: BolgeDurumu, k: Koltuk, kimlik: SiyasiKimlik, simdi: numb
   return e.neden === "sahip" && e.t.hesap === kimlik.hesap && e.t.kisi === kimlik.kisi;
 }
 
+function donemBekleme(d: BolgeDurumu, k: Koltuk, kimlik: SiyasiKimlik | undefined) {
+  if (!kimlik) return null;
+  const kume = kumeAnahtarlari(kimlik);
+  const b = donemBeklemesi(d, k, kume);
+  return b ? { son: b.son, rakipVar: rakipVar(d, k, kume), sinir: SECIM.ardisikEnCok } : null;
+}
+
 export function koltukGorunumu(d: BolgeDurumu, k: Koltuk, simdi: number, kimlik?: SiyasiKimlik) {
   const t = MAKAMLAR[k.tur];
   const e = etkinKisi(d, k, simdi);
@@ -773,7 +833,8 @@ export function koltukGorunumu(d: BolgeDurumu, k: Koltuk, simdi: number, kimlik?
     etkin: { ...tutucuOzeti(e.t), neden: e.neden },
     yokluk: yoklukKademesi(k.s, simdi),
     donem: { bas: k.ds, son: k.dn, gecici: k.gecici === true, ardisik: k.ardisik },
-    yetkiler: t.yetkiler.map((y) => ({ y, vekil: t.vekilYetkileri.includes(y) })),
+    /** `kapali`: yetki şu an işlemez; neden hata koduyla aynıdır (ör. devlet varken vali vergisi). */
+    yetkiler: t.yetkiler.map((y) => ({ y, vekil: t.vekilYetkileri.includes(y), ...(y === "vergiOrani" && devletEtkin(d) ? { kapali: "devlet_vergisi" as const } : {}) })),
     ayar: k.ayar,
     talimat: k.talimat ?? null,
     /** Bu dönem yapılan azil (azleden olarak) ve kalan hak. */
@@ -800,6 +861,15 @@ export function koltukGorunumu(d: BolgeDurumu, k: Koltuk, simdi: number, kimlik?
         }
       : null,
     uygunluk: kimlik ? (adayUygunMu(d, k, kimlik) ?? "uygun") : null,
+    /** Bu makamı kazanınca kendiliğinden boşalacak makamların (aday olmadan önce söylenir). */
+    bosalacak: kimlik ? bosalacakMakamlar(d, k, kumeAnahtarlari(kimlik)).map((x) => x.id) : [],
+    /**
+     * Dönem sınırı: üst üste iki dönemi doldurduysan rakip aday varken `son` ayına dek beklersin; rakip yoksa
+     * serbestsin (`rakipVar: false`). null = beklemen yok.
+     */
+    bekleme: donemBekleme(d, k, kimlik),
+    /** Divan temsilcisinin aylık işi: üç dilek, tahmini karar ve son sonuçlar (yalnız bu makamda). */
+    dilek: k.tur === "divanTemsilcisi" ? dilekGorunumu(d, k) : null,
     /** Gösterme ve itiraz kuralı; seçim kuralının açıklaması (istemci metni). */
     gosteren: t.gosteren ?? null,
     onaylayanlar: t.onaylayanlar ?? [],
@@ -816,6 +886,7 @@ export const SIYASET_KURALLARI = {
   pazar: PAZAR,
   esnaf: ESNAF,
   ortakDert: ORTAK_DERT,
+  divanDilek: DIVAN_DILEK,
   bayindirlik: { ayTavan: BAYINDIRLIK.ayTavan, etkiTavan: BAYINDIRLIK.etkiTavan, talimatEnUzun: BAYINDIRLIK.talimatEnUzun, ozerklikCarpan: BAYINDIRLIK.ozerklikCarpan },
   azil: { gerekceler: AZIL.gerekceler.filter((g) => g !== "harac"), dogrulanabilir: ["ihmal", "yokluk"], ihmalAy: AZIL.ihmalAy, donemEnCok: AZIL.donemEnCok, itirazAy: AZIL.itirazAy, haksizMesruiyet: MESRUIYET.haksizAzil },
   ozerklik: { indirimEnAz: OZERKLIK.indirimEnAz, indirimEnCok: OZERKLIK.indirimEnCok, sureEnAz: OZERKLIK.sureEnAz, sureEnCok: OZERKLIK.sureEnCok, askerEnCok: OZERKLIK.askerEnCok, sogumaAy: OZERKLIK.sogumaAy },
@@ -828,6 +899,9 @@ export function bolgeGorunumu(d: BolgeDurumu, simdi: number, kimlik?: SiyasiKiml
   const b = BEYLIKLER.find((x) => x.id === d.id);
   const benim = kimlik && kimlik.bolge === d.id ? kimlik : undefined;
   const yolda = Object.values(d.yolda).reduce((t, x) => t + x, 0);
+  // Gizli ikmal, planı bilmeyene kasada duruyor görünür; kasadaki fark hazırlığı ele vermez.
+  const darbe = darbeGorunumu(d, benim);
+  const gizli = darbe ? 0 : gizliGider(d);
   return {
     ay: d.ay,
     bolge: {
@@ -835,21 +909,23 @@ export function bolgeGorunumu(d: BolgeDurumu, simdi: number, kimlik?: SiyasiKiml
       ad: b?.ad ?? d.id,
       gostergeler: Object.fromEntries(GOSTERGELER.map((g) => [g, { deger: d.g[g], kademe: gostergeKademesi(d.g[g]) }])),
       mesruiyet: mesruiyetGorunumu(d.mesruiyet),
-      kasa: d.kasa,
-      defter: { giren: d.giren, cikan: d.cikan, gonderilen: d.gonderilen, yolda, tutarli: defterTutarli(d) },
+      kasa: d.kasa + gizli,
+      defter: { giren: d.giren, cikan: d.cikan - gizli, gonderilen: d.gonderilen, yolda, tutarli: defterTutarli(d) },
       vergi: vergiDokumu(d),
+      /** Halk vergisini koyan: "devlet" iken valinin vergi yetkisi kapalıdır (`devlet_vergisi`). */
+      vergiSahibi: devletEtkin(d) ? "devlet" : "vali",
       harac: { pay: HARAC.pay, indirim: haracIndirimi(d), gecikme: d.gecikme, kademe: HARAC.kademeler[Math.min(3, d.gecikme)] },
       alarm: ALARM.seviyeler[ayarOku(vali(d), "alarm")],
       ozerklik: d.ozerklik ?? null,
       devlet: devletGorunumu(d.devlet),
-      darbe: darbeGorunumu(d, kimlik),
+      darbe,
     },
     makamlar: d.koltuklar.map((k) => koltukGorunumu(d, k, simdi, benim)),
     aziller: d.aziller.slice(-5).map((a) => ({ n: a.n, ay: a.ay, makam: a.koltuk, ad: a.eski.ad, gerekce: a.gerekce, dogrulandi: a.dogrulandi, itiraz: a.itiraz, hakem: a.hakem ?? null, itirazSon: a.ay + AZIL.itirazAy })),
     sultanlik: d.sultanlik ?? null,
     /** Yetki ve seçim kurallarının sayıları (gizli sayı yok; ekran etkiyi önceden gösterir). */
     kurallar: SIYASET_KURALLARI,
-    kayit: d.kayit.slice(-20),
+    kayit: gorunurKayit(d, benim, KAYIT.sonGosterilen),
     kayitSayisi: d.kn,
     benim: benim
       ? {
