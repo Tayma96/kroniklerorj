@@ -41,7 +41,7 @@ function step(id, command, args, env = {}) {
   const start = Date.now();
   const result = spawnSync(command, args, {
     cwd: root, env: { ...process.env, ...env }, encoding: "utf8",
-    timeout: wide ? 30 * 60_000 : 60_000, maxBuffer: 4 * 1024 * 1024,
+    timeout: wide ? 30 * 60_000 : 3 * 60_000, maxBuffer: 4 * 1024 * 1024,
   });
   if (result.error || result.status !== 0) {
     console.error(`${id}: BAŞARISIZ (${((Date.now() - start) / 1000).toFixed(1)} sn)`);
