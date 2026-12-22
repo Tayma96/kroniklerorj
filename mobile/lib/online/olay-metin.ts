@@ -86,7 +86,7 @@ const YOLLAR: readonly (readonly [string, string])[] = [
   ["olay.ismarlama.", "/online/ismarlama"], ["olay.pazar.", "/online/pazar"], ["olay.levha", "/online/levha"], ["olay.esya.", "/online/levha"],
   ["olay.zaviye.", "/online/topluluk"], ["olay.hami.", "/online/topluluk"], ["olay.ortakDert.", "/online/topluluk"], ["olay.senlik.", "/online/topluluk"],
   ["olay.kasaba.", "/online/topluluk"], ["olay.hayrat.", "/online/topluluk"], ["olay.mudavim.", "/online/topluluk"],
-  ["olay.siparis.", "/online/siparisler"], ["olay.hizmetTalep", "/online/siparisler"], ["olay.hizmetGorev", "/online/hizmet"],
+  ["olay.siparis.", "/online/siparisler"], ["olay.hizmetTalep", "/online/hizmet"], ["olay.hizmetGorev", "/online/hizmet"],
   ["olay.beceri.", "/online/beceri-agaci"], ["olay.debdebe.", "/online/debdebe"],
   ["olay.tezgah.", "/online/mulk"], ["olay.kervan.", "/online/kervan"], ["olay.oda.", "/online/han"], ["olay.han.", "/online/han"],
   ["olay.darbe.", "/online/siyaset"],

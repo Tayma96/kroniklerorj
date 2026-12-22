@@ -189,6 +189,9 @@ function IsletmeEkran() {
   const yonetici = sahip || konum === "vekil";
   const yetki = (x: Yetki) => !!p?.yetkiler.includes(x);
   const adaylar = y.ben.tanidiklar.slice(0, 10);
+  // Personel yetkisi olan çalışan doğrudan işe alamaz; sahibine öneri yollar (sunucu "oner").
+  const onerir = !yonetici && yetki("personel");
+  const onerenAdi = (id: string) => (id === y.ben.id ? y.ben.ad : (is?.personel ?? []).find((s) => s.calisan.id === id)?.calisan.ad ?? y.ben.tanidiklar.find((k) => k.id === id)?.ad ?? t("onl.isl.calisan"));
   const oyuncuAdaylar = adaylar.filter((x) => x.oyuncu);
   const bolumler: Bolum[] = konum ? ["kasa", "ayar", "personel", ...(sahip ? ["devir" as const] : [])] : [];
   // Atölyede NPC emeği üretir: NPC maaş tabanı ve emanet şartı sunucudan (atolye.emek.npcMaasEnAz).
@@ -301,17 +304,26 @@ function IsletmeEkran() {
       <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.isl.bekleyenTeklif")}</Text>
       {is.teklifler.map((x) => <Satir key={x.n} etiket={`${x.hedef.ad} · ${t("onl.isl.rol." + x.r)}`} deger={applyParams(t("onl.isl.maasAy"), [x.m])} rtl={rtl} />)}
     </Cerceve> : null}
-    {yonetici ? <Cerceve ic={{ padding: 12, gap: 10 }}>
-      <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.isl.iseAl")}</Text>
+    {yonetici && is.oneriler?.length ? <Cerceve aktif ic={{ padding: 12, gap: 10 }}>
+      <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.isl.oneriler")}</Text>
+      {is.oneriler.map((x) => <View key={x.n} style={{ gap: 6 }}>
+        <Satir etiket={`${x.hedef.ad} · ${t("onl.isl.rol." + x.r)}`} deger={applyParams(t("onl.isl.maasAy"), [x.m])} rtl={rtl} />
+        <Not metin={applyParams(t("onl.isl.oneren"), [onerenAdi(x.oneren)])} rtl={rtl} />
+        <CizgiDugme etiket={t("onl.isl.oneriOnay")} icon="check" rtl={rtl} kucuk kapali={bekliyor} onPress={() => { void komut("personel", { islem: "onayla", oneri: x.n, ...(x.hedef.o ? { hedef: x.hedef.o } : {}) }, undefined, atolyeIsletme); }} />
+      </View>)}
+      <Not metin={t("onl.isl.oneriNot")} rtl={rtl} />
+    </Cerceve> : null}
+    {yonetici || onerir ? <Cerceve ic={{ padding: 12, gap: 10 }}>
+      <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{t(onerir ? "onl.isl.personelOner" : "onl.isl.iseAl")}</Text>
       {adaylar.length ? <Secenekler secenekler={adaylar.map((a) => a.id)} secili={isAl.hedef}
-        onSec={(h) => { const npc = !adaylar.find((a) => a.id === h)?.oyuncu; setIsAl({ ...isAl, hedef: h, maas: npc && npcMaasEnAz ? Math.max(isAl.maas, npcMaasEnAz) : isAl.maas }); }} etiket={(h) => adaylar.find((a) => a.id === h)?.ad ?? h} ikon={(h) => (adaylar.find((a) => a.id === h)?.oyuncu ? "family" : "hood")} />
+        onSec={(h) => { const npc = !adaylar.find((a) => a.id === h)?.oyuncu; setIsAl({ ...isAl, hedef: h, maas: npc && npcMaasEnAz ? Math.max(isAl.maas, npcMaasEnAz) : isAl.maas }); }} etiket={(h) => adaylar.find((a) => a.id === h)?.ad ?? "—"} ikon={(h) => (adaylar.find((a) => a.id === h)?.oyuncu ? "family" : "hood")} />
         : <BosKart icon="family" metin={t("onl.isl.adayYok")} rtl={rtl} />}
       <Secenekler secenekler={ROLLER} secili={isAl.rol} onSec={(r) => setIsAl({ ...isAl, rol: r })} etiket={(r) => t("onl.isl.rol." + r)} />
       <Sayac etiket={t("onl.isl.maas")} deger={Math.max(isAl.maas, isAlEnAz)} en={isAlEnAz} cok={SINIR.maasEnCok} onDegis={(m) => setIsAl({ ...isAl, maas: m })} />
-      <Not metin={t("onl.isl.iseAlNot")} rtl={rtl} />
+      <Not metin={t(onerir ? "onl.isl.onerNot" : "onl.isl.iseAlNot")} rtl={rtl} />
       {atolyeIsletme && npcMaasEnAz ? <Not metin={applyParams(t("onl.atl.npc.personelNot"), [npcMaasEnAz, tz?.atolye?.emek.npcKaliteCeza ?? 0])} rtl={rtl} /> : null}
-      <AltinDugme etiket={t(isAl.hedef && adaylar.find((a) => a.id === isAl.hedef)?.oyuncu ? "onl.isl.teklifGonder" : "onl.isl.npcAl")} icon="medal" rtl={rtl} kapali={!isAl.hedef} bekliyor={bekliyor}
-        onPress={() => { const oy = !!adaylar.find((a) => a.id === isAl.hedef)?.oyuncu; void komut("personel", { islem: oy ? "teklif" : "npc", hedef: isAl.hedef, rol: isAl.rol, maas: Math.max(isAl.maas, isAlEnAz) }, undefined, atolyeIsletme); }} />
+      <AltinDugme etiket={t(onerir ? "onl.isl.onerDugme" : isAl.hedef && adaylar.find((a) => a.id === isAl.hedef)?.oyuncu ? "onl.isl.teklifGonder" : "onl.isl.npcAl")} icon="medal" rtl={rtl} kapali={!isAl.hedef} bekliyor={bekliyor}
+        onPress={() => { const oy = !!adaylar.find((a) => a.id === isAl.hedef)?.oyuncu; void komut("personel", { islem: onerir ? "oner" : oy ? "teklif" : "npc", hedef: isAl.hedef, rol: isAl.rol, maas: Math.max(isAl.maas, isAlEnAz) }, undefined, atolyeIsletme); }} />
     </Cerceve> : null}
     {konum !== "sahip" ? <CizgiDugme etiket={t("onl.isl.istifa")} icon="walk" rtl={rtl} kucuk kapali={bekliyor} onPress={() => { void komut("personel", { islem: "istifa" }); }} /> : null}
   </View> : null;
@@ -320,7 +332,7 @@ function IsletmeEkran() {
     {dv ? <DevirKarti d={dv} t={t} rtl={rtl} /> : <Yukleniyor metin={t("onl.isl.yukleniyor")} />}
     <Cerceve ic={{ padding: 12, gap: 10 }}>
       <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.isl.devirTeklif")}</Text>
-      {oyuncuAdaylar.length ? <Secenekler secenekler={oyuncuAdaylar.map((a) => a.id)} secili={devirF.alici} onSec={(h) => setDevirF({ ...devirF, alici: h })} etiket={(h) => oyuncuAdaylar.find((a) => a.id === h)?.ad ?? h} ikon={() => "family"} />
+      {oyuncuAdaylar.length ? <Secenekler secenekler={oyuncuAdaylar.map((a) => a.id)} secili={devirF.alici} onSec={(h) => setDevirF({ ...devirF, alici: h })} etiket={(h) => oyuncuAdaylar.find((a) => a.id === h)?.ad ?? "—"} ikon={() => "family"} />
         : <BosKart icon="family" metin={t("onl.isl.aliciYok")} rtl={rtl} />}
       <Sayac etiket={t("onl.isl.devirFiyat")} deger={devirF.fiyat} en={0} cok={SINIR.transferEnCok} adim={10} onDegis={(n) => setDevirF({ ...devirF, fiyat: n })} />
       <AltinDugme etiket={t("onl.isl.devirGonder")} icon="scroll-open" rtl={rtl} kapali={!devirF.alici} bekliyor={bekliyor} onPress={() => { void komut("devir", { islem: "teklif", alici: devirF.alici, fiyat: devirF.fiyat }); }} />

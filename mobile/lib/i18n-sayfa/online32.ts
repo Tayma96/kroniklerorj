@@ -68,6 +68,19 @@ export const rows: Record<string, string[]> = {
   "onl.dv.yeminOldu": v("Seçimin kaydedildi.", "Your choice was recorded.", "Tu elección quedó registrada.", "A tua escolha foi registada.", "سُجّل اختيارك.", "Выбор записан."),
   "onl.dv.yeminSimdi": v("Bildirdiğin: %1", "You declared: %1", "Tu declaración: %1", "A tua declaração: %1", "ما أعلنته: %1", "Твой выбор: %1"),
 
+  // Personel önerisi, ölen ya da göçen dost
+  "onl.isl.oneriler": v("PERSONEL ÖNERİLERİ", "STAFF PROPOSALS", "PROPUESTAS DE PERSONAL", "PROPOSTAS DE PESSOAL", "اقتراحات العاملين", "ПРЕДЛОЖЕНИЯ ПО НАЙМУ"),
+  "onl.isl.oneren": v("Öneren: %1", "Proposed by: %1", "Propuesta de: %1", "Proposta de: %1", "الاقتراح من: %1", "Предложение от: %1"),
+  "onl.isl.calisan": v("bir çalışan", "a worker", "alguien del personal", "alguém da equipa", "أحد العاملين", "кто-то из работников"),
+  "onl.isl.oneriOnay": v("Öneriyi onayla", "Approve the proposal", "Aprobar la propuesta", "Aprovar a proposta", "وافق على الاقتراح", "Одобрить предложение"),
+  "onl.isl.oneriNot": v("Onaylarsan oyuncuya teklif gider, kasabalı hemen işe başlar. Yanıtlamadığın öneri iki ay sonra düşer.", "If you approve, a player receives an offer and a townsperson starts at once. Unanswered proposals lapse after two months.", "Si la apruebas, un jugador recibe una oferta y un vecino empieza de inmediato. Sin respuesta, caduca a los dos meses.", "Se aprovares, um jogador recebe uma oferta e um habitante começa de imediato. Sem resposta, caduca ao fim de dois meses.", "عند الموافقة يصل عرض إلى اللاعب، ويبدأ ابن البلدة فورًا. والاقتراح بلا رد يسقط بعد شهرين.", "После одобрения игрок получит предложение, а горожанин сразу начнёт работу. Без ответа предложение сгорает через два месяца."),
+  "onl.isl.personelOner": v("PERSONEL ÖNER", "PROPOSE STAFF", "PROPONER PERSONAL", "PROPOR PESSOAL", "اقترح عاملًا", "ПРЕДЛОЖИТЬ РАБОТНИКА"),
+  "onl.isl.onerNot": v("Önerin işletmenin yöneticisine gider; işe almayı o onaylar.", "Your proposal goes to the manager, who approves the hiring.", "Tu propuesta llega a la dirección, que aprueba la contratación.", "A tua proposta vai para a gerência, que aprova a contratação.", "يصل اقتراحك إلى الإدارة، وهي من يوافق على التوظيف.", "Предложение получит управление заведением; наём одобряет оно."),
+  "onl.isl.onerDugme": v("Öneriyi gönder", "Send the proposal", "Enviar la propuesta", "Enviar a proposta", "أرسل الاقتراح", "Отправить предложение"),
+  "onl.tp.gk.dost.oldu": v("Hayatını kaybetti", "Has passed away", "Falleció", "Faleceu", "فارق الحياة", "Уже нет в живых"),
+  "onl.tp.gk.dost.gitti": v("Bu yerleşimden ayrıldı", "Left this settlement", "Dejó este asentamiento", "Deixou este povoado", "غادر هذا المكان", "Больше не живёт здесь"),
+  "onl.tp.gk.dostSil": v("Listeden çıkar", "Remove from the list", "Quitar de la lista", "Tirar da lista", "أزل من القائمة", "Убрать из списка"),
+
   "onl.im.seciliUsta": v("Seçtiğin usta", "Your chosen artisan", "Tu artesano elegido", "O artesão que escolheste", "الحِرَفي الذي اخترته", "Выбранный мастер"),
 
   // Divan temsilcisinin dileği

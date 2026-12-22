@@ -47,9 +47,9 @@ function LoncaEkran() {
       : !satirlar ? <Yukleniyor metin={t("onl.lo.yukleniyor")} />
       : <Cerceve ic={{ paddingVertical: 2 }}>
         <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderColor: "rgba(201,162,78,0.2)" }}>
-          <Text style={{ flex: 1, fontFamily: F.display, fontSize: 10.5, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.lo.meslek")}</Text>
-          <Text style={{ width: dar ? 46 : 54, fontFamily: F.display, fontSize: 10.5, color: C.gold, textAlign: "center" }}>{t("onl.lo.oyuncu")}</Text>
-          <Text style={{ width: dar ? 38 : 46, fontFamily: F.display, fontSize: 10.5, color: C.gold, textAlign: "center" }}>{t("onl.lo.npc")}</Text>
+          <Text style={{ flex: 1, fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.lo.meslek")}</Text>
+          <Text style={{ width: dar ? 56 : 64, fontFamily: F.display, fontSize: 12, color: C.gold, textAlign: "center" }}>{t("onl.lo.oyuncu")}</Text>
+          <Text style={{ width: dar ? 46 : 54, fontFamily: F.display, fontSize: 12, color: C.gold, textAlign: "center" }}>{t("onl.lo.npc")}</Text>
         </View>
         {satirlar.map((s, i) => {
           const m = MESLEKLER[s.meslek];
@@ -66,8 +66,8 @@ function LoncaEkran() {
                 {ben ? <Rozet icon="star" metin={t("onl.lo.sen")} renk={C.goldBright} /> : null}
               </View>
             </View>
-            <Text style={{ width: dar ? 46 : 54, fontFamily: F.display, fontSize: 17, color: s.oyuncu ? C.parchment : C.ember, textAlign: "center" }}>{s.oyuncu}</Text>
-            <Text style={{ width: dar ? 38 : 46, fontFamily: F.display, fontSize: 15, color: C.parchmentDim, textAlign: "center" }}>{s.npc}</Text>
+            <Text style={{ width: dar ? 56 : 64, fontFamily: F.display, fontSize: 17, color: s.oyuncu ? C.parchment : C.ember, textAlign: "center" }}>{s.oyuncu}</Text>
+            <Text style={{ width: dar ? 46 : 54, fontFamily: F.display, fontSize: 15, color: C.parchmentDim, textAlign: "center" }}>{s.npc}</Text>
           </Animated.View>;
         })}
       </Cerceve>}

@@ -26,15 +26,15 @@ type Sekme = "gelen" | "giden" | "suren" | "arabuluculuk" | "soylenti" | "gecmis
 const SEKMELER: readonly Sekme[] = ["gelen", "giden", "suren", "arabuluculuk", "soylenti", "gecmis"];
 const SEKME_IKON: Record<Sekme, string> = { gelen: "scroll", giden: "walk", suren: "hourglass", arabuluculuk: "scales", soylenti: "speaker", gecmis: "book" };
 
-function KisiSatiri({ k, alt, rtl, onPress, sag }: { k: KisiAdi; alt: string; rtl: boolean; onPress: () => void; sag?: ReactNode }) {
+function KisiSatiri({ k, alt, rtl, onPress, sag }: { k: KisiAdi; alt: string; rtl: boolean; onPress?: () => void; sag?: ReactNode }) {
   return <View style={{ gap: 6, paddingHorizontal: 12, paddingVertical: 8 }}>
-    <Pressable accessibilityRole="link" accessibilityLabel={`${k.ad}. ${alt}`} onPress={onPress} style={{ minHeight: 44, flexDirection: yon(rtl), alignItems: "center", gap: 10 }}>
+    <Pressable disabled={!onPress} accessibilityRole={onPress ? "link" : undefined} accessibilityLabel={`${k.ad}. ${alt}`} onPress={onPress} style={{ minHeight: 44, flexDirection: yon(rtl), alignItems: "center", gap: 10 }}>
       <KisiYuzu id={k.id} ad={k.ad} boyut={38} oyuncu={k.id.startsWith("o")} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 15.5, color: C.parchment, textAlign: hiza(rtl) }}>{k.ad}</Text>
         <Text style={{ fontFamily: F.serif, fontSize: 13.5, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{alt}</Text>
       </View>
-      <SatirOku rtl={rtl} />
+      {onPress ? <SatirOku rtl={rtl} /> : null}
     </Pressable>
     {sag}
   </View>;
@@ -118,7 +118,9 @@ function GelenEkran() {
         <Baslik2 metin={applyParams(t("onl.tp.gk.dostlar"), [g.dostluk.dostlar.length])} rtl={rtl} />
         {g.dostluk.dostlar.length ? <Cerceve ic={{ paddingVertical: 2 }}>
           {g.dostluk.dostlar.map((k, i) => <View key={k.id} style={{ borderTopWidth: i ? 1 : 0, borderColor: "rgba(201,162,78,0.12)" }}>
-            <KisiSatiri k={k} alt={applyParams(t("onl.tp.gk.dostOldu"), [ayFarki(t, k.ay, ay)])} rtl={rtl} onPress={() => git(k.id)} />
+            {/* Ölen ya da göçen dostun sayfası açılmaz; bağ buradan silinir. */}
+            <KisiSatiri k={k} alt={k.durum ? t("onl.tp.gk.dost." + k.durum) : applyParams(t("onl.tp.gk.dostOldu"), [ayFarki(t, k.ay, ay)])} rtl={rtl} onPress={k.durum ? undefined : () => git(k.id)}
+              sag={k.durum ? <CizgiDugme etiket={t("onl.tp.gk.dostSil")} icon="x" rtl={rtl} kucuk kapali={toplum.bekliyor(`dostluk:${k.id}:bitir`)} onPress={() => { void toplum.dostluk(k.id, "bitir"); }} /> : undefined} />
           </View>)}
         </Cerceve> : <BosKart icon="family" metin={t("onl.tp.gk.dostYok")} rtl={rtl} />}
         {g.husumetler.length ? <>

@@ -102,11 +102,11 @@ function MahalleEkran() {
             <View style={[{ width: MED, height: MED, borderRadius: MED / 2, alignItems: "center", justifyContent: "center", backgroundColor: aktif ? "#2C1F0F" : "rgba(18,12,6,0.92)", borderWidth: 2, borderColor: aktif ? C.goldBright : C.gold }, aktif ? GLOW : null]}>
               <GameIcon name={MEKAN_IKON[altinci.id] ?? "house"} size={22} color={aktif ? C.goldBright : C.gold} />
               <View pointerEvents="none" style={{ position: "absolute", top: -5, right: -9, minWidth: 21, height: 19, paddingHorizontal: 5, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: altinci.kisiler.length ? C.gold : "#2A1F13", borderWidth: 1, borderColor: altinci.kisiler.length ? C.goldBright : C.borderHi }}>
-                <Text style={{ fontFamily: F.display, fontSize: 11, lineHeight: 14, color: altinci.kisiler.length ? C.inkOnGold : C.parchmentMuted }}>{altinci.kisiler.length}</Text>
+                <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 15, color: altinci.kisiler.length ? C.inkOnGold : C.parchmentMuted }}>{altinci.kisiler.length}</Text>
               </View>
             </View>
             <View pointerEvents="none" style={{ marginTop: 4, maxWidth: PIN_W, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4, backgroundColor: aktif ? C.gold : "rgba(16,11,6,0.88)", borderWidth: 1, borderColor: aktif ? C.goldBright : "rgba(221,180,90,0.5)" }}>
-              <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 10.5, lineHeight: 13, textAlign: "center", color: aktif ? C.inkOnGold : C.parchment }}>{t("onl.mekan." + altinci.id)}</Text>
+              <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, textAlign: "center", color: aktif ? C.inkOnGold : C.parchment }}>{t("onl.mekan." + altinci.id)}</Text>
             </View>
           </Pressable>;
         })() : null}
@@ -131,7 +131,7 @@ function MahalleEkran() {
           style={{ flexDirection: yon(rtl), alignItems: "center", gap: 7, paddingHorizontal: 12, borderRadius: 22, borderWidth: 1, borderColor: aktif ? C.goldBright : "rgba(201,162,78,0.45)", backgroundColor: aktif ? "rgba(201,162,78,0.22)" : "rgba(14,10,6,0.78)" }}>
           <GameIcon name={MEKAN_IKON[m.id] ?? "house"} size={15} color={aktif ? C.goldBright : C.gold} />
           <Text style={{ fontFamily: F.display, fontSize: 12.5, color: aktif ? C.goldBright : C.parchment }}>{t("onl.mekan." + m.id)}</Text>
-          <Text style={{ fontFamily: F.display, fontSize: 11.5, color: C.parchmentMuted }}>{m.kisiler.length}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentMuted }}>{m.kisiler.length}</Text>
           {oyuncuSayisi(m) ? <Muhur boyut={14} /> : null}
         </Pressable>;
       })}
