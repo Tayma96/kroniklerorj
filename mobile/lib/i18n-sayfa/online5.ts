@@ -15,7 +15,7 @@ export const rows: Record<string, string[]> = {
   "onl.isl.itibarN": v("itibar %1", "repute %1", "renombre %1", "renome %1", "السمعة %1", "репутация %1"),
   "onl.isl.devirNot": v("Devir, işletmenin kasasını, borcunu ve sözleşmelerini olduğu gibi yeni sahibine geçirir.", "A handover passes the business's treasury, debts and contracts to the new owner as they stand.", "El traspaso entrega al nuevo dueño la caja, las deudas y los contratos tal como están.", "A transferência passa ao novo dono o cofre, as dívidas e os contratos tal como estão.", "ينقل التنازل خزينة المنشأة وديونها وعقودها إلى المالك الجديد كما هي.", "Передача переводит новому владельцу казну, долги и договоры предприятия как есть."),
   "onl.isl.maasAy": v("%1 akçe / ay", "%1 akçe / month", "%1 akçe / mes", "%1 akçe / mês", "%1 أقجة / شهر", "%1 акче / месяц"),
-  "onl.isl.vekaletBitis": v("Vekâlet %1. ayda sona erer.", "The proxy ends in month %1.", "La representación termina en el mes %1.", "A procuração termina no mês %1.", "تنتهي الوكالة في الشهر %1.", "Доверенность истекает в месяце %1."),
+  "onl.isl.vekaletBitis": ["Vekâletin sonu: %1.", "The proxy ends: %1.", "Fin de la representación: %1.", "Fim da procuração: %1.", "نهاية الوكالة: %1.", "Конец доверенности: %1."],
   "onl.isl.maas": v("Maaş", "Wage", "Salario", "Salário", "الأجر", "Жалованье"),
   "onl.isl.maasKaydet": v("Maaşı kaydet", "Save wage", "Guardar salario", "Salvar salário", "حفظ الأجر", "Сохранить жалованье"),
   "onl.isl.cikar": v("İşten çıkar", "Dismiss", "Despedir", "Dispensar", "إنهاء الخدمة", "Уволить"),
@@ -42,7 +42,6 @@ export const rows: Record<string, string[]> = {
   "onl.isl.cekimNot": v("Bugün çekilen: %1 / %2 akçe.", "Withdrawn today: %1 / %2 akçe.", "Retirado hoy: %1 / %2 akçe.", "Retirado hoje: %1 / %2 akçe.", "المسحوب اليوم: %1 / %2 أقجة.", "Взято сегодня: %1 / %2 акче."),
   "onl.isl.emanetNot": v("Emanetteki akçe maaş ve tazminat içindir; kasadan ayrı tutulur.", "Escrowed akçe is for wages and severance and is kept apart from the treasury.", "El akçe en custodia es para salarios e indemnizaciones y se guarda aparte de la caja.", "O akçe em custódia serve a salários e indenizações e fica separado do cofre.", "أقجات الأمانة مخصصة للأجور والتعويضات وتُحفظ بمعزل عن الخزينة.", "Акче в депозите идут на жалованье и пособия и хранятся отдельно от казны."),
   "onl.isl.muhasebe": v("Defter (son aylar)", "Ledger (recent months)", "Libro (últimos meses)", "Livro (últimos meses)", "الدفتر (الأشهر الأخيرة)", "Книга (последние месяцы)"),
-  "onl.isl.ayN": v("%1. ay", "Mo. %1", "Mes %1", "Mês %1", "ش %1", "Мес. %1"),
   // --- İşletme: ayarlar
   "onl.isl.ad": v("İşletme adı", "Business name", "Nombre del negocio", "Nome do negócio", "اسم المنشأة", "Название предприятия"),
   "onl.isl.adYer": v("Bir ad yaz", "Write a name", "Escribe un nombre", "Escreva um nome", "اكتب اسمًا", "Введите название"),

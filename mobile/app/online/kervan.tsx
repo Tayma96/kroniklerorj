@@ -19,6 +19,7 @@ import { useKervanIstemci, type KervanHaberi, type KervanOnizleme } from "../../
 import { KervanEkleri, asinmaMetni } from "../../lib/online/k4-ui";
 import { ondalik } from "../../lib/online/tezgah-ui";
 import { AltinDugme, Bant, Cerceve, CizgiDugme, GeriDugme, ONL, geriGit, hiza, yon } from "../../lib/online/ui";
+import { ayTarihi } from "../../lib/online/metin";
 import { Baslik2, BosKart, OnlineSayfa, Rozet, SayfaBasi, YerlesimBekle, sahneGorseli } from "../../lib/online/yasam-ui";
 
 function KervanEkran() {
@@ -71,7 +72,7 @@ function KervanEkran() {
     if (r.ok) {
       hap("success");
       const as = r.deger.asinma?.length ? asinmaMetni(t, r.deger.asinma) : "";
-      setBilgi([applyParams(t("onl.kv.yolaCikti"), [yerAdi(r.deger.kervan.hedef), r.deger.kervan.varisAyi]), as ? applyParams(t("onl.k4.kv.asindi"), [as]) : ""].filter(Boolean).join(" "));
+      setBilgi([applyParams(t("onl.kv.yolaCikti"), [yerAdi(r.deger.kervan.hedef), ayTarihi(t, r.deger.kervan.varisAyi)]), as ? applyParams(t("onl.k4.kv.asindi"), [as]) : ""].filter(Boolean).join(" "));
       setYuk({}); istekNo.current = istekNoUret();
       void o.yerlesimYukle(true); void genelYukle();
     } else { hap("error"); setHata(r.hata); }
@@ -97,7 +98,7 @@ function KervanEkran() {
 
     <Baslik2 metin={t("onl.kv.yolda")} rtl={rtl} />
     {genel?.yolda.length ? <View style={{ gap: 8 }}>{genel.yolda.map((k) => <Cerceve key={k.id} ic={{ padding: 12, gap: 4 }}>
-      {satir("camel", applyParams(t("onl.kv.yoldaSatir"), [yerAdi(k.hedef), k.varisAyi]))}
+      {satir("camel", applyParams(t("onl.kv.yoldaSatir"), [yerAdi(k.hedef), ayTarihi(t, k.varisAyi)]))}
       <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{mallar(k.mallar)}</Text>
     </Cerceve>)}</View> : <BosKart icon="camel" metin={t("onl.kv.yoldaBos")} rtl={rtl} />}
 
@@ -109,10 +110,10 @@ function KervanEkran() {
           {f.pahali.map((p) => `${malAdi(t, p.mal)} ${p.alis.toplam}`).join(" · ") || t("onl.kv.haberSakin")}
         </Text>
         {f.dongu ? <Text style={{ fontFamily: F.serifItalic, fontSize: 12.5, lineHeight: 17, color: f.dongu.kitlik ? C.emberSoft : C.parchmentMuted, textAlign: hiza(rtl) }}>
-          {f.dongu.kitlik ? applyParams(t(f.dongu.kitlikBitis !== null ? "onl.k4.kv.kitlikBitis" : "onl.k4.kv.kitlik"), [f.dongu.kitlikBitis ?? 0, f.dongu.arz]) : applyParams(t("onl.k4.kv.dongu"), [f.dongu.arz, ondalik(f.dongu.kitlikCarpani, lang)])}
+          {f.dongu.kitlik ? applyParams(t(f.dongu.kitlikBitis !== null ? "onl.k4.kv.kitlikBitis" : "onl.k4.kv.kitlik"), [ayTarihi(t, f.dongu.kitlikBitis ?? 0), f.dongu.arz]) : applyParams(t("onl.k4.kv.dongu"), [f.dongu.arz, ondalik(f.dongu.kitlikCarpani, lang)])}
         </Text> : null}
       </View>) : <Text style={{ fontFamily: F.serif, fontSize: 13.5, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.kv.haberYok")}</Text>}
-      {haber ? <Text style={{ fontFamily: F.serifItalic, fontSize: 12, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.kv.haberGecerli"), [haber.gecerli])}</Text> : null}
+      {haber ? <Text style={{ fontFamily: F.serifItalic, fontSize: 12, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.kv.haberGecerli"), [ayTarihi(t, haber.gecerli)])}</Text> : null}
       <CizgiDugme etiket={t("onl.kv.haberAl")} icon="scroll" rtl={rtl} kucuk kapali={bekliyor} onPress={() => { void haberAl(); }} />
     </Cerceve>
 
@@ -147,7 +148,7 @@ function KervanEkran() {
         {onizleme.engel ? <Bant metin={t(ekHataAnahtari(onizleme.engel as EkHata))} rtl={rtl} /> : null}
         {onizleme.bedel ? satir("anvil", applyParams(t("onl.kv.bedel"), [onizleme.bedel.nal, onizleme.bedel.kosum, onizleme.bedel.takat])) : null}
         <KervanEkleri v={onizleme} t={t} rtl={rtl} />
-        {onizleme.varisAyi ? satir("compass", applyParams(t("onl.kv.varis"), [onizleme.hedefAd ?? yerAdi(hedef), onizleme.varisAyi])) : null}
+        {onizleme.varisAyi ? satir("compass", applyParams(t("onl.kv.varis"), [onizleme.hedefAd ?? yerAdi(hedef), ayTarihi(t, onizleme.varisAyi)])) : null}
         {onizleme.tahmin && adet ? satir("coins", applyParams(t("onl.kv.tahmin"), [onizleme.tahmin.hasilat, onizleme.tahmin.satilan, onizleme.tahmin.kalan])) : null}
         {onizleme.aylik ? satir("hourglass", applyParams(t("onl.kv.aylik"), [onizleme.aylik.kullanilan, onizleme.aylik.tavan])) : null}
         <Text style={{ fontFamily: F.serifItalic, fontSize: 12.5, lineHeight: 17, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.kv.not")}</Text>

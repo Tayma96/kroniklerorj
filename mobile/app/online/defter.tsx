@@ -10,7 +10,8 @@ import { onlineEkranAcik } from "../../lib/online/kapi";
 import { Bant, Cerceve, CizgiDugme, GeriDugme, geriGit, hiza, yon } from "../../lib/online/ui";
 import { Baslik2, BosKart, OnlineSayfa, SayfaBasi, Yukleniyor, YerlesimBekle, sahneGorseli } from "../../lib/online/yasam-ui";
 import { useEkonomiIstemci, type DefterYaniti } from "../../lib/online/ekonomi-veri";
-import { ayTakvimi, ekHataAnahtari, type EkHata } from "../../lib/online/ek-istemci";
+import { ayTarihi } from "../../lib/online/metin";
+import { ekHataAnahtari, type EkHata } from "../../lib/online/ek-istemci";
 
 function DefterEkran() {
   const router = useRouter();
@@ -58,7 +59,7 @@ function DefterEkran() {
       <Baslik2 metin={t("onl.df.aylar")} rtl={rtl} />
       {veri.aylar.length ? <View style={{ gap: 8 }}>{veri.aylar.map((x) => <Cerceve key={x.ay} ic={{ padding: 12, gap: 6 }}>
         <View style={{ flexDirection: yon(rtl), justifyContent: "space-between", alignItems: "center" }}>
-          <Text style={{ fontFamily: F.display, color: C.goldBright }}>{applyParams(t("onl.kr.tarih"), [ayTakvimi(x.ay, y.saat).yil, ayTakvimi(x.ay, y.saat).ay])}</Text>
+          <Text style={{ fontFamily: F.display, color: C.goldBright }}>{ayTarihi(t, x.ay)}</Text>
           <Text style={{ fontFamily: F.display, color: x.net >= 0 ? C.sage : C.emberSoft }}>{akce(x.net)}</Text>
         </View>
         {x.kalemler.map((k, i) => <View key={k.k + i} style={{ flexDirection: yon(rtl), justifyContent: "space-between", gap: 8 }}>

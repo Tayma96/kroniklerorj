@@ -95,6 +95,7 @@ module.exports = {
   "onl.siyaset.makam.*": "siyaset/sabitler.ts:MAKAM_TURLERI",
   "onl.sy.liyakat.*": ["nam", "teveccuh", "hak", "gecmis", "gorevde"], // makam.ts liyakat.*
   "onl.sy.benimOnayim.*": EVET_HAYIR,
+  "onl.sy.dilek.*": ["ihtiyac", "haracDuzenli", "haracGecikme", "tekrar"], // dilek.ts dökümü
   "onl.sy.vergi.*": ["0", "1", "2", "3", "4"], "onl.sy.pazarVergisi.*": ["0", "1", "2"], "onl.sy.esnafNizami.*": ["0", "1", "2"],
   "onl.siyaset.alarm.*": { kos: async (S) => (await S("siyaset/bolge.ts")).SIYASET_KURALLARI.alarm.seviyeler },
   "onl.siyaset.gosterge.*": "siyaset/bolge.ts:Gosterge",

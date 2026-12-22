@@ -83,8 +83,18 @@ export interface SiyasetKurallari {
 
 /** `divan[].kisi` ve `divanAdaylari` yalnız devlet beyine gelir (divanEkle/divanCikar `kisi` alanına aynen yazılır). */
 export type DevletGorunumu = Record<string, any> & {
+  ad: string;
+  kurulusAy: number;
+  bey: { kisi: string; ad: string };
+  vergiOrani: number;
   divan: { ad: string; rol: string; kisi?: string }[];
   divanAdaylari?: { kisi: string; ad: string }[];
+  mogol: "harac" | "diren";
+  sultan: "bagimsiz" | "barisTalebi" | "sultanligaDondu";
+  sultanSonuc: "kabul" | "ret" | null;
+  taninma: "taninmadi" | "talepEdildi" | "tanindi";
+  taninmaTalep: { hedef: string; sonuc: "kabul" | "ret" | null } | null;
+  taninmaGelen: { bolge: string; istekId: string; ad: string; yanitlandi: boolean }[];
   yemin: { bagli: number; tarafsiz: number; benim?: "bagli" | "tarafsiz" | null };
 };
 
@@ -104,9 +114,16 @@ export interface SiyasetYanit {
   sonuc?: unknown;
   gorunum?: SiyasetDurumu;
 }
+/** Bağımsız devlet görünümü: panelin okuduğu alanlar (kişi kimlikleri yalnız beye gelir, olmayabilir). */
+const devletMi = (v: unknown): v is DevletGorunumu =>
+  nesneMi(v) && metinMi(v.ad) && sayiMi(v.kurulusAy) && nesneMi(v.bey) && metinMi(v.bey.ad) && sayiMi(v.vergiOrani)
+  && metinMi(v.mogol) && metinMi(v.sultan) && metinMi(v.taninma)
+  && Array.isArray(v.divan) && v.divan.every((x) => nesneMi(x) && metinMi(x.ad) && (x.kisi === undefined || metinMi(x.kisi)))
+  && (v.divanAdaylari === undefined || (Array.isArray(v.divanAdaylari) && v.divanAdaylari.every((x) => nesneMi(x) && metinMi(x.kisi) && metinMi(x.ad))))
+  && Array.isArray(v.taninmaGelen) && nesneMi(v.yemin) && sayiMi(v.yemin.bagli) && sayiMi(v.yemin.tarafsiz);
 const durumMu = (v: unknown): v is SiyasetDurumu =>
   nesneMi(v) && sayiMi(v.ay) && nesneMi(v.bolge) && metinMi(v.bolge.id) && metinMi(v.bolge.ad)
-  && sayiMi(v.bolge.kasa) && nesneMi(v.bolge.gostergeler) && Array.isArray(v.makamlar)
+  && sayiMi(v.bolge.kasa) && nesneMi(v.bolge.gostergeler) && (v.bolge.devlet == null || devletMi(v.bolge.devlet)) && Array.isArray(v.makamlar)
   && v.makamlar.every((m) => nesneMi(m) && metinMi(m.id) && metinMi(m.tur) && nesneMi(m.sahip) && nesneMi(m.donem))
   && Array.isArray(v.aziller) && Array.isArray(v.kayit) && sayiMi(v.kayitSayisi);
 const yanitMu = (v: unknown): v is SiyasetYanit => nesneMi(v) && (v.gorunum === undefined || durumMu(v.gorunum));

@@ -11,8 +11,7 @@ import { C, F } from "../theme";
 import { GameIcon } from "../icons";
 import { hap } from "../haptics";
 import { DesignPressable as Pressable } from "../design-pressable";
-import { useOnline } from "./durum";
-import { ayTakvimi } from "./ek-istemci";
+import { ayTarihi } from "./metin";
 import { BASMA_OLCEK, CizgiDugme, GLOW, Madalyon, ONL, belir, giris, hiza, yon } from "./ui";
 import { AltPanel } from "./yasam-ui";
 import {
@@ -142,9 +141,8 @@ function etkiDegeri(t: Ceviri, x: OzellikEtkisi): string {
 /** Yadigâr geçmişi: elden ele, en çok 8 satır; ilk satır hep yapım. Zaman çizgisi gibi. */
 export function YadigarCizgisi({ e, mal, sahibi = true }: { e: EsyaGorunumu; mal: string; sahibi?: boolean }) {
   const { t, rtl } = useI18n();
-  const saat = useOnline().yerlesim?.saat;
   const satirlar = yadigarSatirlari(e.gecmis.length ? e.gecmis : [{ ay: e.yapim, tur: "yapim", kim: e.usta }]);
-  const tarih = (ay: number) => (saat ? applyParams(t("onl.kr.tarih"), [ayTakvimi(ay, saat).yil, ayTakvimi(ay, saat).ay]) : applyParams(t("onl.es.ayN"), [ay]));
+  const tarih = (ay: number) => ayTarihi(t, ay);
   return <View style={{ gap: 0 }}>
     {satirlar.map((g, i) => {
       const son = i === satirlar.length - 1;

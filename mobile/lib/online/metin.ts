@@ -127,6 +127,8 @@ export function paramSirasi(kHam: string, ham: Record<string, unknown> = {}): st
 export const isaretli = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "0");
 
 function degerYaz(ad: string, v: unknown, t: Ceviri, lang: Lang, k = ""): string {
+  // Mutlak ay taşıyan olay parametreleri takvimle yazılır.
+  if ((ad === "bitis" || ad === "acilis") && typeof v === "number") return ayTarihi(t, v);
   const ozel = ucgenBarinmaDeger(k, ad, v, t);
   if (ozel !== undefined) return ozel;
   const es = esyaDeger(k, ad, v, t);
@@ -178,6 +180,11 @@ function sablonYaz(kHam: string, p: Record<string, unknown>, t: Ceviri, lang: La
   if (metin === anahtar) return t("onl.olay.bilinmeyen");
   return applyParams(metin, paramSirasi(kHam, p).map((ad) => (ad === "ad" && !p.ad ? isletmeAdiYaz(p, t, lang) : undefined) ?? degerYaz(ad, p[ad], t, lang, k)), lang);
 }
+
+/** Dünyanın başlangıç yılı (sunucu saat.ts BASLANGIC_YILI; ay sayacı 0 = bu yılın 1. ayı). `istemci-metin` testi eşitliği korur. */
+export const BASLANGIC_YILI = 1250;
+/** Sunucunun mutlak ay sayacı → oyuncunun gördüğü takvim ("1251 · 3. ay"). */
+export const ayTarihi = (t: Ceviri, ay: number): string => applyParams(t("onl.kr.tarih"), [BASLANGIC_YILI + Math.floor(ay / 12), ((ay % 12) + 12) % 12 + 1]);
 
 /** Olay özeti ya da eylem sonucu; `ek` sunucunun koymadığı parametreleri (ör. hedefin adı) ekler. */
 export function ozetYaz(o: Ozet, t: Ceviri, lang: Lang, ek?: Record<string, unknown>): string {

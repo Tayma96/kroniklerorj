@@ -14,7 +14,7 @@ import { Baslik2, Rozet, SayfaBasi, Yukleniyor } from "../../lib/online/yasam-ui
 import { ekHataAnahtari } from "../../lib/online/ek-istemci";
 import { useHizmetIstemci, type HizmetDurumu, type HizmetIstemci, type HizmetIslemYaniti } from "../../lib/online/hizmet-veri";
 import { HizmetKaliteSatiri, asinmaMetni, etkiMetni, gorevKatkiMetni } from "../../lib/online/k4-ui";
-import { meslekYaz } from "../../lib/online/metin";
+import { ayTarihi, meslekYaz } from "../../lib/online/metin";
 import { malAdi } from "../../lib/online/ekonomi-ui";
 
 type Ceviri = (k: string) => string;
@@ -120,7 +120,7 @@ function HizmetEkran() {
     <Baslik2 metin={t("onl.hizmet.gorevler")} rtl={rtl} sag={durum ? <Text style={{ fontFamily: F.display, color: C.gold }}>{durum.gorevler.length}</Text> : undefined} />
     {durum?.gorevler.length ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.k4.gr.koltuk")}</Text> : null}
     {durum?.gorevler.length ? durum.gorevler.map((x) => <HizmetKarti key={x.id} baslik={t("onl.hizmet.gorev.ad." + x.tur)}
-      alt={[applyParams(t("onl.hizmet.gorev.bilgi"), [x.odul, x.takat, x.sonAy]),
+      alt={[applyParams(t("onl.hizmet.gorev.bilgi"), [x.odul, x.takat, ayTarihi(t, x.sonAy)]),
         x.meslek ? applyParams(t("onl.k4.gr.meslek"), [meslekYaz(x.meslek, lang)]) : "",
         x.gosterge ? applyParams(t("onl.k4.gr.gidiyor"), [t("onl.topluluk.gosterge." + x.gosterge)]) : "",
         x.arac ? applyParams(t("onl.k4.gr.aracGerek"), [malAdi(t, x.arac)]) : ""].filter(Boolean).join(" · ")} icon="shield" rtl={rtl}>
@@ -134,7 +134,7 @@ function HizmetEkran() {
     {durum?.npcTalepleri.length ? durum.npcTalepleri.map((x) => {
       const stokVar = durum.stok.some((s) => s.hizmet === x.hizmet && s.adet > 0);
       return <HizmetKarti key={x.id} baslik={t("onl.hizmet.ad." + x.hizmet)}
-        alt={[applyParams(t("onl.hizmet.npcTalepBilgi"), [t("onl.hizmet.npcTalepKisi"), x.odul, x.sonAy]), x.oncelik ? t("onl.k4.hz.oncelik") : ""].filter(Boolean).join(" · ")}
+        alt={[applyParams(t("onl.hizmet.npcTalepBilgi"), [t("onl.hizmet.npcTalepKisi"), x.odul, ayTarihi(t, x.sonAy)]), x.oncelik ? t("onl.k4.hz.oncelik") : ""].filter(Boolean).join(" · ")}
         icon="scroll-open" rtl={rtl}>
         <CizgiDugme etiket={t("onl.hizmet.npcTalepTeslim")} icon="hands-helping" rtl={rtl} kucuk kapali={yukleniyor || !stokVar}
           onPress={() => void islem(() => istemci!.talepTeslim(x.id), t("onl.hizmet.npcTalepTamam"))} />

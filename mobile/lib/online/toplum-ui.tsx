@@ -9,6 +9,7 @@ import { GameIcon } from "../icons";
 import { DesignPressable as Pressable } from "../design-pressable";
 import { hap } from "../haptics";
 import { AltinDugme, Bant, Cerceve, CizgiDugme, Madalyon, ONL, hiza, yon } from "./ui";
+import { KisiSecici, useSecilirKisiler } from "./kisi-secici";
 import { BosKart, Rozet } from "./yasam-ui";
 import { useOnline } from "./durum";
 import { hataAnahtari } from "./hata";
@@ -243,6 +244,7 @@ export function TeklifFormu({ p, baslangic, onBitti }: { p: OyuncuProfili; basla
     for (const yer of o.yerlesim?.harita ?? []) for (const kisi of yer.kisiler) if (/^n[1-9][0-9]{0,8}$/.test(kisi.id)) adlar.set(kisi.id, kisi.ad);
     return [...adlar].map(([id, ad]) => ({ id, ad }));
   }, [o.yerlesim?.harita]);
+  const mektupKisileri = useSecilirKisiler(o.yerlesim).filter((k) => k.id !== p.id);
   const [arabuluculukNpc, setArabuluculukNpc] = useState("");
   const [arabuluculukBedel, setArabuluculukBedel] = useState<NonNullable<TeklifSartGirdisi["arabuluculukBedel"]>>("ozur");
   const [arabuluculukMiktar, setArabuluculukMiktar] = useState(5);
@@ -330,7 +332,7 @@ export function TeklifFormu({ p, baslangic, onBitti }: { p: OyuncuProfili; basla
       {isUcret > para ? <Bant tur="bilgi" metin={applyParams(t("onl.tp.f.paraAz"), [para])} rtl={rtl} /> : null}
       {isTuru === "arabuluculuk" ? <>
         <Text style={{ fontFamily: F.display, fontSize: 12, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.tp.f.arabuluculukNpc")}</Text>
-        {npcAdaylari.length ? <Secenekler secenekler={npcAdaylari.map((x) => x.id)} secili={arabuluculukNpc} onSec={setArabuluculukNpc} etiket={(id) => npcAdaylari.find((x) => x.id === id)?.ad ?? id} ikon={() => "user"} />
+        {npcAdaylari.length ? <Secenekler secenekler={npcAdaylari.map((x) => x.id)} secili={arabuluculukNpc} onSec={setArabuluculukNpc} etiket={(id) => npcAdaylari.find((x) => x.id === id)?.ad ?? "—"} ikon={() => "user"} />
           : <BosKart icon="users" metin={t("onl.tp.f.arabuluculukNpcYok")} rtl={rtl} />}
         <Text style={{ fontFamily: F.display, fontSize: 12, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.tp.f.arabuluculukBedel")}</Text>
         <Secenekler secenekler={["ozur", "helallik", "ortakIs", "tazminat"] as const} secili={arabuluculukBedel} onSec={setArabuluculukBedel} etiket={(x) => t("onl.tp.arabuluculukBedel." + x)} />
@@ -339,10 +341,7 @@ export function TeklifFormu({ p, baslangic, onBitti }: { p: OyuncuProfili; basla
       </> : null}
       {isTuru === "mektup" ? <>
         <Text style={{ fontFamily: F.display, fontSize: 12, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.tp.f.mektupHedef")}</Text>
-        <Text style={{ fontFamily: F.serifItalic, fontSize: 12.5, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.tp.f.mektupDostlar")}</Text>
-        {(toplum.gelen?.dostluk.dostlar.length ?? 0) > 0 ? <Secenekler secenekler={toplum.gelen!.dostluk.dostlar.map((x) => x.id)} secili={mektupHedef} onSec={setMektupHedef} etiket={(id) => toplum.gelen!.dostluk.dostlar.find((x) => x.id === id)?.ad ?? id} /> : null}
-        <TextInput value={mektupHedef} onChangeText={setMektupHedef} placeholder={t("onl.tp.f.mektupHedefOrnek")} placeholderTextColor={C.parchmentMuted}
-          autoCapitalize="none" autoCorrect={false} maxLength={10} style={{ minHeight: 44, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, paddingHorizontal: 11, color: C.parchment, backgroundColor: ONL.cipZemin, fontFamily: F.serif, textAlign: hiza(rtl) }} />
+        <KisiSecici kisiler={mektupKisileri} secili={mektupHedef} onSec={setMektupHedef} ipucu={false} />
         <Text style={{ fontFamily: F.display, fontSize: 12, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.tp.f.mektupMetni")}</Text>
         <TextInput value={mektupMetni} onChangeText={setMektupMetni} placeholder={t("onl.tp.f.mektupMetniOrnek")} placeholderTextColor={C.parchmentMuted}
           multiline maxLength={240} textAlignVertical="top" style={{ minHeight: 92, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, padding: 11, color: C.parchment, backgroundColor: ONL.cipZemin, fontFamily: F.serif, textAlign: hiza(rtl) }} />

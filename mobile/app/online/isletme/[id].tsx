@@ -20,6 +20,7 @@ import { onlineEkranAcik } from "../../../lib/online/kapi";
 import { AltinDugme, Bant, Cerceve, CizgiDugme, GeriDugme, Madalyon, ONL, geriGit, hiza, yon } from "../../../lib/online/ui";
 import { Baslik2, BosKart, Hap, OnlineSayfa, Rozet, SayfaBasi, YerlesimBekle, Yukleniyor, sahneGorseli } from "../../../lib/online/yasam-ui";
 import { Sayac, Secenekler } from "../../../lib/online/toplum-ui";
+import { ayTarihi } from "../../../lib/online/metin";
 import { ekHataAnahtari, type EkHata } from "../../../lib/online/ek-istemci";
 import { istekNoUret } from "../../../lib/online/depo";
 import {
@@ -89,7 +90,7 @@ function SozlesmeKarti({ s, t, rtl, sahip, yonetici, bekliyor, onKomut, npcMaasE
         </Pressable>;
       })}
     </View>
-    {s.vekaletBitis !== null ? <Not metin={applyParams(t("onl.isl.vekaletBitis"), [s.vekaletBitis])} rtl={rtl} /> : null}
+    {s.vekaletBitis !== null ? <Not metin={applyParams(t("onl.isl.vekaletBitis"), [ayTarihi(t, s.vekaletBitis)])} rtl={rtl} /> : null}
     {yonetici ? <>
       <Sayac etiket={t("onl.isl.maas")} deger={maas} en={s.calisan.tur === "oyuncu" ? s.maas : Math.min(s.maas, npcMaasEnAz ?? SINIR.maasEnAz)} cok={SINIR.maasEnCok} onDegis={setMaas} />
       <View style={{ flexDirection: yon(rtl), gap: 8 }}>
@@ -249,7 +250,7 @@ function IsletmeEkran() {
       <Baslik2 metin={t("onl.isl.muhasebe")} rtl={rtl} ust={8} />
       <Cerceve ic={{ paddingHorizontal: 12, paddingVertical: 4 }}>
         {[...is.defter].reverse().slice(0, 14).map(([a, kalem, tt], i) => <View key={i} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, minHeight: 36, borderTopWidth: i ? 1 : 0, borderColor: "rgba(201,162,78,0.12)" }}>
-          <Text style={{ width: 44, fontFamily: F.display, fontSize: 12, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.isl.ayN"), [a])}</Text>
+          <Text style={{ width: 92, fontFamily: F.display, fontSize: 12, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{ayTarihi(t, a)}</Text>
           <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.serif, fontSize: 14, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.isl.df." + kalem)}</Text>
           <Text style={{ fontFamily: F.display, fontSize: 13.5, color: tt > 0 ? C.sage : tt < 0 ? C.ember : C.parchmentMuted }}>{tt > 0 ? `+${tt}` : tt < 0 ? `−${-tt}` : "·"}</Text>
         </View>)}

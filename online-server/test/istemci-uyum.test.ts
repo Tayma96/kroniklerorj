@@ -8,6 +8,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import isleyici, { BolgeDO, DunyaDO, HesapDO, IsletmeDO, MasaDO, SultanlikDO, YerlesimDO, YonetimDO } from "../src/index.ts";
+import { BEYLIKLER } from "../src/dunya-veri.ts";
+import { bolgeEylem, bolgeGorunumu, bolgeKur } from "../src/siyaset/bolge.ts";
+import { darbeAyi } from "../src/siyaset/darbe.ts";
+import type { SiyasiKimlik } from "../src/siyaset/tipler.ts";
 import { HATA_DURUMU } from "../src/tipler.ts";
 import { zarSirriAyarla } from "../src/yerlesim/zar-sirri.ts";
 import { sahteAdAlani } from "./yardimci.ts";
@@ -129,6 +133,59 @@ test("istemci doğrulayıcıları gerçek sunucu yanıtlarını kabul eder (uçt
   const kaybolan = kayit.filter((k) => k.sunucuHata && k.sonuc !== k.sunucuHata && !k.sonuc.endsWith(`(${k.sunucuHata})`));
   assert.deepEqual(kaybolan.map((k) => `[${k.evre}] ${k.ad} ${k.yol}: sunucu ${k.sunucuHata} → istemci ${k.sonuc}`), [],
     "sunucu hata kodu istemcide kayboldu");
+});
+
+test("devlet paneli: istemcinin gönderdiği her karar gerçek bölge kuralında işler, yanıt doğrulayıcıdan geçer", { skip: ATLA }, async () => {
+  const an = 1_800_000_000_000;
+  let e = 0;
+  const kimlik = (o: string): SiyasiKimlik => ({ kisi: `develi/${o}`, hesap: `hesap-${o}`, ad: o.toUpperCase(), yerlesim: "develi", bolge: "demirhan", yas: 30, e: ++e, olu: false, nam: 200, teveccuh: 5, haklar: ["bolgeMakami"] });
+  const bey = kimlik("bey"), destekci = [kimlik("d1"), kimlik("d2"), kimlik("d3")], halk = kimlik("halk");
+  const d = bolgeKur("demirhan", 0);
+  d.darbe = {
+    v: 1, id: "demirhan:darbe:t", durum: "catışma", baslatanKisi: bey.kisi, baslatanHesap: bey.hesap, acilisAy: 0, sogumaSonAy: 0,
+    destekler: destekci.map((x) => ({ kisi: x.kisi, hesap: x.hesap, ad: x.ad, koltuk: "k", rol: "sehirBeyi" as const, kume: [`h:${x.hesap}`], ay: 0, sg: an })),
+    garnizonSadakati: 100, yatirilan: 100, mod: "acik", ilanAy: 0, cozumAy: 1, izler: [],
+  };
+  d.g.moral = 100;
+  d.mesruiyet.puan = 0;
+  darbeAyi(d, 1);
+  const komsu = BEYLIKLER.find((x) => x.id !== d.id)!;
+  d.devlet!.taninmaGelen = { [komsu.id]: { istekId: `${komsu.id}:1:0`, ay: 0, ad: komsu.ad, yanitlandi: false } };
+  let kim = bey;
+  const eskiFetch = globalThis.fetch;
+  globalThis.fetch = (async (_url: string, init?: RequestInit) => {
+    const govde = init?.method === "POST" ? JSON.parse(String(init.body)) as Record<string, unknown> : null;
+    const r = govde ? bolgeEylem(d, kim, govde, an) : null;
+    const y = r && !r.ok ? { hata: r.hata } : govde ? { sonuc: r, gorunum: bolgeGorunumu(d, an, kim) } : bolgeGorunumu(d, an, kim);
+    return new Response(JSON.stringify(y), { status: r && !r.ok ? HATA_DURUMU[r.hata] : 200, headers: { "content-type": "application/json" } });
+  }) as typeof fetch;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (globalThis as any).__OTURUM = "o".repeat(40);
+  try {
+    const siy = I.httpSiyasetIstemci();
+    const devlet = async () => { const r = await siy.yukle(); assert.ok(r.ok, JSON.stringify(r)); return r.deger.bolge.devlet; };
+    const yonet = async (g: Record<string, unknown>) => { const r = await siy.yaz({ islem: "devletYonet", ...g }); assert.ok(r.ok, `${g.tur}: ${JSON.stringify(r)}`); return r.deger.gorunum.bolge.devlet; };
+    assert.equal((await yonet({ tur: "ad", ad: "Yeni Karaman" })).ad, "Yeni Karaman");
+    assert.equal((await yonet({ tur: "vergi", deger: 1 })).vergiOrani, 1);
+    assert.equal((await yonet({ tur: "mogol", deger: "diren" })).mogol, "diren");
+    const cikan = (await devlet()).divan[0];
+    const sonra = await yonet({ tur: "divanCikar", kisi: cikan.kisi });
+    assert.deepEqual(sonra.divanAdaylari, [{ kisi: cikan.kisi, ad: cikan.ad }]);
+    assert.equal((await yonet({ tur: "divanEkle", kisi: sonra.divanAdaylari[0].kisi })).divan.length, 3);
+    const gelen = (await devlet()).taninmaGelen[0];
+    await yonet({ tur: "taninmaYanit", kaynakBolge: gelen.bolge, istekId: gelen.istekId, karar: "kabul" });
+    assert.equal((await yonet({ tur: "taninma", hedefBolge: komsu.id })).taninmaTalep.hedef, komsu.id);
+    assert.equal((await yonet({ tur: "sultanBaris" })).sultan, "barisTalebi");
+    kim = halk;
+    const g = await devlet();
+    assert.equal(g.divanAdaylari, undefined, "bey olmayan yönetim bölümünü görmez");
+    assert.ok(g.divan.every((x: object) => !("kisi" in x)));
+    assert.equal(g.yemin.benim, null);
+    const y = await siy.yaz({ islem: "devletYemin", deger: "bagli" });
+    assert.equal(y.ok && y.deger.gorunum.bolge.devlet.yemin.benim, "bagli");
+    const ret = await siy.yaz({ islem: "devletYonet", tur: "vergi", deger: 0 });
+    assert.equal(ret.ok, false);
+  } finally { globalThis.fetch = eskiFetch; }
 });
 
 /** Oyuncuya hiç gösterilmeyen ya da istemcide ekranı olmayan kodlar (açıkça hariç). */

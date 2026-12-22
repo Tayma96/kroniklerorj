@@ -16,7 +16,8 @@ import { hataAnahtari } from "../../lib/online/hata";
 import { istekNoUret } from "../../lib/online/depo";
 import type { ToplulukDurumu, ZaviyeIstegi } from "../../lib/online/toplum-veri";
 import { ayFarki } from "../../lib/online/toplum-ui";
-import { KisiSecici, ZaviyeBolumu, useSecilirKisiler } from "../../lib/online/zaviye-ui";
+import { ZaviyeBolumu } from "../../lib/online/zaviye-ui";
+import { KisiSecici, useSecilirKisiler } from "../../lib/online/kisi-secici";
 import { DertKatkisi, SenlikKatkisi } from "../../lib/online/katki-ui";
 
 type Mesrep = { el: "comert" | "hesapli" | "orta"; cesaret: "temkinli" | "gozupek" | "orta"; gurur: "mutevazi" | "gururlu" | "orta" };

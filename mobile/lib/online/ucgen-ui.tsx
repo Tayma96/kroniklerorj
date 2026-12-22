@@ -233,7 +233,7 @@ export function UcgenBolumu({ kisi }: { kisi: KisiNpc }) {
       {okumaHata && !g ? <Bant metin={hataYaz(okumaHata, t)} rtl={rtl} eylem={t("onl.yenidenDene")} onEylem={() => { void oku(); }} /> : null}
       {oyuncular.length ? <Cerceve ic={{ padding: 12, gap: 8 }}>
         <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.ug.hedefSec")}</Text>
-        <Secim secenekler={oyuncular.map((x) => x.id)} secili={h ?? ""} etiket={(id) => oyuncular.find((x) => x.id === id)?.ad ?? id} onSec={(id) => setHedef(id)} rtl={rtl} />
+        <Secim secenekler={oyuncular.map((x) => x.id)} secili={h ?? ""} etiket={(id) => oyuncular.find((x) => x.id === id)?.ad ?? "—"} onSec={(id) => setHedef(id)} rtl={rtl} />
         {h ? <Not rtl={rtl} renk={C.parchmentDim} metin={on?.gorunur ? applyParams(t("onl.ug.bakisGorunur"), [kisi.ad, hedefAd], lang)
           : applyParams(t("onl.ug.bakisBilinmiyor"), [kisi.ad, hedefAd], lang) + (kaba ? " " + kaba : "")} /> : null}
       </Cerceve> : <BosKart icon="family" metin={t("onl.ug.oyuncuYok")} rtl={rtl} />}
@@ -346,7 +346,7 @@ export function UcgenBolumu({ kisi }: { kisi: KisiNpc }) {
         {!kirgin ? <Bant tur="bilgi" rtl={rtl} metin={hataYaz("kirgin_degil", t)} /> : null}
         {dostlar.length ? <>
           <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.ug.arabulucuSec")}</Text>
-          <Secim secenekler={dostlar.map((x) => x.id)} secili={ar ?? ""} etiket={(id) => dostlar.find((x) => x.id === id)?.ad ?? id} onSec={setArabulucu} rtl={rtl} />
+          <Secim secenekler={dostlar.map((x) => x.id)} secili={ar ?? ""} etiket={(id) => dostlar.find((x) => x.id === id)?.ad ?? "—"} onSec={setArabulucu} rtl={rtl} />
         </> : <Bant tur="bilgi" rtl={rtl} metin={hataYaz("dost_degil", t)} />}
         <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.ug.bedelSec")}</Text>
         <Secim secenekler={ARACI_BEDELLERI} secili={bedel} etiket={bedelEtiketi} onSec={setBedel} rtl={rtl} />

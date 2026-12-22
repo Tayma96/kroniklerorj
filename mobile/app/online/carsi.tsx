@@ -28,7 +28,7 @@ import { kisiYolu, oyuncuKimligiMi } from "../../lib/online/toplum-veri";
 import { TopluKarti } from "../../lib/online/atolye-ui";
 import { atolyeleriHatirla, atolyeHataMetni, hatirlananAtolyeler, useAtolyeIstemci, useTezgahOlayi, type AtolyeKarti, type AtolyeListesi } from "../../lib/online/atolye-veri";
 import { MESLEK_IKON } from "../../lib/online/meslek-veri";
-import { meslekYaz } from "../../lib/online/metin";
+import { ayTarihi, meslekYaz } from "../../lib/online/metin";
 
 type Ceviri = (k: string) => string;
 
@@ -38,7 +38,7 @@ function DukkanKartiGorunumu({ d, t, rtl, vurgu, onPress }: { d: DukkanKarti; t:
     ad, d.benim ? t("onl.tz.senin") : applyParams(t("onl.isl.sahibi"), [d.sahip.ad || t("onl.hs.sahipBilinmez")]),
     t(seviyeAnahtari(d.seviye)), applyParams(t("onl.isl.itibarN"), [d.itibar]),
     t(d.kepenk ? "onl.tz.kepenk.kapali" : "onl.tz.kepenk.acik"),
-    d.leke ? applyParams(t("onl.k4.leke.rozet"), [d.leke.bitis]) : null,
+    d.leke ? applyParams(t("onl.k4.leke.rozet"), [ayTarihi(t, d.leke.bitis)]) : null,
     d.ovgu ? applyParams(t("onl.k4.ovgu.rozet"), [d.ovgu.ad]) : null,
     d.mallar.length ? applyParams(t("onl.tz.satiyor"), [d.mallar.map((m) => malAdi(t, m)).join(", ")]) : t("onl.tz.rafBosKisa"),
   ].filter(Boolean).join(". ");

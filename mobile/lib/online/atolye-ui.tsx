@@ -17,7 +17,7 @@ import { AltinDugme, BASMA_OLCEK, Cerceve, CizgiDugme, Doluluk, Madalyon, ONL, b
 import { AltPanel, Baslik2, BosKart, Rozet } from "./yasam-ui";
 import { KaliteRozeti, malAdi, malIkonu } from "./ekonomi-ui";
 import { MESLEK_IKON, TARIF_IKON } from "./meslek-veri";
-import { meslekYaz } from "./metin";
+import { ayTarihi, meslekYaz } from "./metin";
 import { istekTekrarMi } from "./hata";
 import { AdetSecici, AltBaslik, DepoOzeti, Not, Satir, Sonuc, useTekIstek } from "./tezgah-ui";
 import type { EkSonuc } from "./ek-istemci";
@@ -191,7 +191,7 @@ export function AtolyeGunSonuKarti({ gs, t, rtl }: { gs: GunSonu | null | undefi
   const emirler = gs.emirler ?? [];
   const npc = gs.npc;
   return <Cerceve ic={{ padding: 12, gap: 8 }}>
-    <AltBaslik metin={applyParams(t("onl.atl.gs.baslik"), [gs.ay])} rtl={rtl} />
+    <AltBaslik metin={applyParams(t("onl.atl.gs.baslik"), [ayTarihi(t, gs.ay)])} rtl={rtl} />
     {gs.kepenk ? <Not metin={t("onl.atl.gs.kepenk")} rtl={rtl} icon="leaf" renk={C.parchmentDim} />
       : <Satir etiket={t("onl.atl.gs.yapim")} deger={String(gs.yapim ?? 0)} renk={C.goldBright} rtl={rtl} />}
     {gs.anlik ? <Not metin={t("onl.atl.gs.anlik")} rtl={rtl} icon="anvil" renk={C.sage} /> : null}
@@ -216,13 +216,13 @@ function EmirKarti({ e, tf, izin, iflas, bekliyor, rtl, t, onIptal }: {
 }) {
   const ad = tarifAdi(t, e.tarif, tf?.cikti.mal);
   return <Cerceve aktif ic={{ padding: 12, gap: 8 }}>
-    <View accessible accessibilityLabel={`${ad}. ${applyParams(t("onl.atl.emir.ilerleme"), [e.yapilan, e.kez])}. ${applyParams(t("onl.atl.emir.acan"), [e.acan.ad, e.acilis])}`}
+    <View accessible accessibilityLabel={`${ad}. ${applyParams(t("onl.atl.emir.ilerleme"), [e.yapilan, e.kez])}. ${applyParams(t("onl.atl.emir.acan"), [e.acan.ad, ayTarihi(t, e.acilis)])}`}
       style={{ gap: 6 }}>
       <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10 }}>
         <Madalyon icon={tarifIkonu(e.tarif, tf?.cikti.mal)} size={38} aktif />
         <View style={{ flex: 1, gap: 2 }}>
           <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 14.5, color: C.parchment, textAlign: hiza(rtl) }}>{ad}</Text>
-          <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 12.5, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.atl.emir.acan"), [e.acan.ad, e.acilis])}</Text>
+          <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 12.5, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.atl.emir.acan"), [e.acan.ad, ayTarihi(t, e.acilis)])}</Text>
         </View>
         <Text style={{ fontFamily: F.display, fontSize: 15, color: C.goldBright }}>{`${e.yapilan}/${e.kez}`}</Text>
       </View>

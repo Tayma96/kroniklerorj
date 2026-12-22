@@ -19,7 +19,7 @@ import { AdetSecici, FiyatAdimlayici, Not, Satir, Sonuc, useTekIstek } from "./t
 import { bantHesapla, bantIci, rafMali, tezgahHataMetni, type GunSonu, type Kademe, type RafKomutu, type TezgahGorunumu, type TezgahIstemci } from "./tezgah-veri";
 import { kalemMetni } from "./kanca-ui";
 import { ekHataAnahtari, type EkHata } from "./ek-istemci";
-import { isaretli, ozetYaz } from "./metin";
+import { ayTarihi, isaretli, ozetYaz } from "./metin";
 import { hakGorunur, useK4Istemci, KRONIK_KALEM_VARSAYILAN, KORU_VARSAYILAN } from "./k4-veri";
 import type { HazineDefteri, HusumetSatiri, KoruGorunumu, ToplulukDert } from "./toplum-veri";
 import type { KervanAsinma, KervanOnizleme } from "./kervan-veri";
@@ -170,7 +170,7 @@ export function DukkanKancaPaneli({ g, ist, musteri, yonetici, onYenile, rtl, t 
         <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 20, color: C.emberSoft, textAlign: hiza(rtl) }}>{applyParams(t("onl.k4.tarti.risk"), [tarti.yakalanma.taban, tarti.yakalanma.denetciyle])}</Text>
         <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 20, color: C.emberSoft, textAlign: hiza(rtl) }}>{applyParams(t("onl.k4.tarti.bedel"), [tarti.leke.sure, tarti.leke.itibar, tarti.leke.nam])}</Text>
       </View>
-      {g.leke ? <Not metin={applyParams(t("onl.k4.tarti.lekeli"), [g.leke.bitis])} rtl={rtl} renk={C.ember} icon="hourglass" /> : null}
+      {g.leke ? <Not metin={applyParams(t("onl.k4.tarti.lekeli"), [ayTarihi(t, g.leke.bitis)])} rtl={rtl} renk={C.ember} icon="hourglass" /> : null}
       {tarti.acik
         ? <CizgiDugme etiket={t("onl.k4.tarti.kapat")} icon="shield" rtl={rtl} kucuk kapali={yaz.bekliyor}
           onPress={() => { void gonder("tarti:0", { islem: "tarti", hile: false }, () => t("onl.k4.tarti.kapatildi")); }} />
@@ -196,7 +196,7 @@ export function GunSonuEkleri({ gs, t, rtl }: { gs: GunSonu | null | undefined; 
   return <Cerceve ic={{ padding: 12, gap: 6 }}>
     {gs.konsinye?.map((x, i) => <Satir key={x.ad + i} etiket={applyParams(t("onl.k4.gs.emanet"), [x.ad, ak(t, x.pay)])} deger={applyParams(t("onl.k4.gs.komisyon"), [x.komisyon])} renk={C.sage} rtl={rtl} />)}
     {gs.konsinyeIade?.map((x, i) => <Not key={"i" + i} metin={applyParams(t("onl.k4.gs.iade"), [x.adet, malAdi(t, x.mal), x.ad])} rtl={rtl} icon="scroll-open" />)}
-    {h ? <Not metin={h.yakalandi ? applyParams(t("onl.k4.gs.yakalandi"), [h.lekeBitis ?? 0, h.nam ?? 0]) : applyParams(t("onl.k4.gs.tarti"), [h.kazanc, h.yakalanmaYuzde])}
+    {h ? <Not metin={h.yakalandi ? applyParams(t("onl.k4.gs.yakalandi"), [ayTarihi(t, h.lekeBitis ?? 0), h.nam ?? 0]) : applyParams(t("onl.k4.gs.tarti"), [h.kazanc, h.yakalanmaYuzde])}
       rtl={rtl} renk={h.yakalandi ? C.ember : C.parchmentDim} icon="scales" /> : null}
     {gs.bakimIndirimi ? <Satir etiket={t("onl.k4.gs.bakim")} deger={"−" + yuzdeL(gs.bakimIndirimi, lang)} renk={C.sage} rtl={rtl} /> : null}
   </Cerceve>;
@@ -206,7 +206,7 @@ export function GunSonuEkleri({ gs, t, rtl }: { gs: GunSonu | null | undefined; 
 export function LekeOvguRozetleri({ leke, ovgu, t }: { leke?: { bitis: number } | null; ovgu?: { ad: string } | null; t: Ceviri }) {
   if (!leke && !ovgu) return null;
   return <>
-    {leke ? <Rozet icon="scales" metin={applyParams(t("onl.k4.leke.rozet"), [leke.bitis])} renk={C.ember} dolu /> : null}
+    {leke ? <Rozet icon="scales" metin={applyParams(t("onl.k4.leke.rozet"), [ayTarihi(t, leke.bitis)])} renk={C.ember} dolu /> : null}
     {ovgu ? <Rozet icon="lyre" metin={applyParams(t("onl.k4.ovgu.rozet"), [ovgu.ad])} renk={C.sage} /> : null}
   </>;
 }
@@ -295,8 +295,8 @@ export function KoruKarti({ koru, onBitti }: { koru?: KoruGorunumu; onBitti: () 
     } else { hap("error"); setHata(r.hata === "aralik_dolu" ? t("onl.k4.koru.erken") : r.hata === "mal_yok" ? applyParams(t("onl.k4.koru.odunYok"), [kural.odun]) : t(ekHataAnahtari(r.hata as EkHata))); }
   };
   return <Baslikli icon="leaf" baslik={t("onl.k4.koru.baslik")} alt={applyParams(t("onl.k4.koru.alt"), [kural.aralikAy])} rtl={rtl} aktif={hak && !bekle}>
-    {koru?.sonDikim != null ? <Satir etiket={t("onl.k4.koru.son")} deger={applyParams(t("onl.k4.ayN"), [koru.sonDikim])} rtl={rtl} /> : null}
-    {koru?.sonraki != null ? <Satir etiket={t("onl.k4.koru.sonraki")} deger={applyParams(t("onl.k4.ayN"), [koru.sonraki])} renk={bekle ? C.parchmentMuted : C.sage} rtl={rtl} /> : null}
+    {koru?.sonDikim != null ? <Satir etiket={t("onl.k4.koru.son")} deger={ayTarihi(t, koru.sonDikim)} rtl={rtl} /> : null}
+    {koru?.sonraki != null ? <Satir etiket={t("onl.k4.koru.sonraki")} deger={ayTarihi(t, koru.sonraki)} renk={bekle ? C.parchmentMuted : C.sage} rtl={rtl} /> : null}
     {hak ? <>
       <Not metin={applyParams(t("onl.k4.koru.bedel"), [kural.takat, kural.odun, odun])} rtl={rtl} icon="leaf" />
       <AltinDugme etiket={t("onl.k4.koru.dik")} icon="leaf" rtl={rtl} bekliyor={bekliyor} kapali={bekle || odun < kural.odun} onPress={() => { void dik(); }} />
@@ -313,7 +313,7 @@ export function HazineDefteriKarti({ d }: { d?: HazineDefteri }) {
   const satirlar = [...d.satirlar].sort((a, b) => b.ay - a.ay);
   const gorunen = acik ? satirlar : satirlar.slice(0, 4);
   return <Baslikli icon="book" baslik={t("onl.k4.hd.baslik")} alt={applyParams(t("onl.k4.hd.alt"), [satirlar[0]!.tutanAd])} rtl={rtl}>
-    {gorunen.map((x) => <Satir key={x.ay} etiket={applyParams(t("onl.k4.ayN"), [x.ay])}
+    {gorunen.map((x) => <Satir key={x.ay} etiket={ayTarihi(t, x.ay)}
       deger={x.fark === null ? ak(t, x.bakiye) : `${ak(t, x.bakiye)} (${isaretli(x.fark)})`} renk={x.fark === null || x.fark === 0 ? C.parchment : x.fark > 0 ? C.sage : C.ember} rtl={rtl} />)}
     {satirlar.length > 4 ? <CizgiDugme etiket={t(acik ? "onl.k4.hd.az" : "onl.k4.hd.tum")} rtl={rtl} kucuk onPress={() => { hap("selection"); setAcik((v) => !v); }} /> : null}
     <Not metin={t("onl.k4.hd.not")} rtl={rtl} />
@@ -364,7 +364,7 @@ export function HusumetListesiKarti({ l, onKisi }: { l?: HusumetSatiri[]; onKisi
       style={({ pressed }) => ({ minHeight: 44, gap: 2, paddingVertical: 6, borderTopWidth: i ? 1 : 0, borderColor: "rgba(201,162,78,0.14)", opacity: pressed ? 0.7 : 1 })}>
       <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.parchment, textAlign: hiza(rtl) }}>{applyParams(t("onl.k4.hl.satir"), [x.ilanEden.ad, x.hedef.ad])}</Text>
       <Text style={{ fontFamily: F.serifItalic, fontSize: 12.5, color: C.parchmentMuted, textAlign: hiza(rtl) }}>
-        {[applyParams(t("onl.k4.ayN"), [x.ay]), x.arabulucu ? applyParams(t("onl.k4.hl.arabulucu"), [x.arabulucu.ad]) : t("onl.k4.hl.arabulucuYok")].join(" · ")}
+        {[ayTarihi(t, x.ay), x.arabulucu ? applyParams(t("onl.k4.hl.arabulucu"), [x.arabulucu.ad]) : t("onl.k4.hl.arabulucuYok")].join(" · ")}
       </Text>
     </Pressable>) : <Not metin={t("onl.k4.hl.bos")} rtl={rtl} />}
   </Baslikli>;

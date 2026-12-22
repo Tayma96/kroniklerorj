@@ -1,4 +1,4 @@
-// Topluluk ekranının kişi seçimli bölümleri: zaviye (kuruluş, davet, üyeler, kasa, arma, ahi başı oyu) ve kişi seçici.
+// Topluluk ekranının kişi seçimli bölümleri: zaviye (kuruluş, davet, üyeler, kasa, arma, ahi başı oyu).
 // Oyuncu kimliği (o123) hiçbir yerde gösterilmez ya da yazdırılmaz; kişi listeden adıyla seçilir. Kural sayıları
 // sunucudan (`zaviye.kurallar`); sonucu sunucu belirler.
 import { useEffect, useMemo, useState } from "react";
@@ -11,64 +11,13 @@ import { hap } from "../haptics";
 import { Cerceve, CizgiDugme, Madalyon, hiza, yon } from "./ui";
 import { Baslik2, KisiYuzu, Rozet } from "./yasam-ui";
 import { Secenekler } from "./toplum-ui";
+import { KisiSecici, useSecilirKisiler, type SecilirKisi } from "./kisi-secici";
 import { AdetSecici } from "./tezgah-ui";
 import { hataAnahtari } from "./hata";
 import { IkiAdim } from "./siyaset-ui";
-import { meslekYaz } from "./metin";
-import { ayTakvimi } from "./ek-istemci";
-import { ucgenOyunculari } from "./ucgen-veri";
-import { useToplum } from "./toplum-durum";
+import { ayTarihi, meslekYaz } from "./metin";
 import type { SaatOzeti, YerlesimDurumu } from "./protokol";
 import { oyuncuKimligiMi, type GelenYaniti, type ToplulukDurumu, type ZaviyeGorunumu, type ZaviyeIstegi } from "./toplum-veri";
-
-export interface SecilirKisi { id: string; ad: string; dost: boolean }
-
-/** Seçilebilecek oyuncular: önce dostlar (gelen kutusundan), sonra tanıdık ve bu ay kasabada görülen oyuncular. */
-export function secilirKisiler(y: YerlesimDurumu | null, g: GelenYaniti | null): SecilirKisi[] {
-  if (!y) return [];
-  const m = new Map<string, SecilirKisi>();
-  for (const k of g?.dostluk.dostlar ?? []) if (oyuncuKimligiMi(k.id) && k.id !== y.ben.id && !k.durum) m.set(k.id, { id: k.id, ad: k.ad, dost: true });
-  for (const k of ucgenOyunculari(y)) if (!m.has(k.id)) m.set(k.id, { id: k.id, ad: k.ad, dost: k.dost });
-  const engelli = new Set((g?.engellenenler ?? []).map((k) => k.id));
-  return [...m.values()].filter((k) => !engelli.has(k.id)).sort((a, b) => Number(b.dost) - Number(a.dost) || a.ad.localeCompare(b.ad));
-}
-/** `secilirKisiler`in ekran hâli: gelen kutusu yüklü değilse yükler (dost listesi oradadır). */
-export function useSecilirKisiler(y: YerlesimDurumu | null): SecilirKisi[] {
-  const toplum = useToplum();
-  useEffect(() => { if (y && !toplum.gelen) void toplum.gelenYukle(); }, [!!y, toplum.hesap]); // eslint-disable-line react-hooks/exhaustive-deps
-  return useMemo(() => secilirKisiler(y, toplum.gelen), [y, toplum.gelen]);
-}
-
-const ILK = 8;
-/** Kişi listesi (radyo grubu): yüz, ad, dostluk; kapalı kişi nedeniyle. Boşsa Çevrem'e yol gösterir. */
-export function KisiSecici({ kisiler, secili, onSec, kilit, ipucu = true }: { kisiler: readonly SecilirKisi[]; secili: string; onSec: (id: string) => void; kilit?: (id: string) => string | null; ipucu?: boolean }) {
-  const { t, rtl } = useI18n();
-  const router = useRouter();
-  const [hepsi, setHepsi] = useState(false);
-  const not = { fontFamily: F.serif, fontSize: 13, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) } as const;
-  const ara = <CizgiDugme etiket={t("onl.ks.ara")} icon="family" rtl={rtl} kucuk onPress={() => router.push("/online/cevrem")} />;
-  if (!kisiler.length) return <View style={{ gap: 8 }}><Text style={not}>{t("onl.ks.bos")}</Text>{ara}</View>;
-  const gorunen = hepsi ? kisiler : kisiler.slice(0, ILK);
-  return <View style={{ gap: 6 }}>
-    <View accessibilityRole="radiogroup" style={{ gap: 6 }}>
-      {gorunen.map((k) => {
-        const sec = k.id === secili;
-        const neden = kilit?.(k.id) ?? null;
-        return <Pressable key={k.id} accessibilityRole="radio" accessibilityState={{ selected: sec, disabled: !!neden }} accessibilityLabel={k.dost ? applyParams(t("onl.ks.dost"), [k.ad]) : k.ad} accessibilityHint={neden ?? undefined} disabled={!!neden}
-          onPress={() => { hap("selection"); onSec(k.id); }}
-          style={({ pressed }) => ({ minHeight: 48, flexDirection: yon(rtl), alignItems: "center", gap: 10, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 8, borderWidth: sec ? 2 : 1, borderColor: sec ? C.goldBright : C.border, backgroundColor: pressed || sec ? "rgba(201,162,78,0.12)" : "rgba(14,10,6,0.55)", opacity: neden ? 0.6 : 1 })}>
-          <KisiYuzu id={k.id} ad={k.ad} boyut={34} oyuncu />
-          <View style={{ flex: 1 }}>
-            <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{k.dost ? applyParams(t("onl.ks.dost"), [k.ad]) : k.ad}</Text>
-            {neden ? <Text style={{ ...not, fontSize: 12.5 }}>{neden}</Text> : null}
-          </View>
-        </Pressable>;
-      })}
-    </View>
-    {kisiler.length > ILK ? <CizgiDugme etiket={hepsi ? t("onl.ks.az") : applyParams(t("onl.ks.daha"), [kisiler.length])} rtl={rtl} kucuk onPress={() => setHepsi((v) => !v)} /> : null}
-    {ipucu ? <><Text style={not}>{t("onl.ks.ipucu")}</Text>{ara}</> : null}
-  </View>;
-}
 
 const SEKILLER = ["kalkan", "hilal", "yildiz", "lale", "ok", "cark"] as const;
 const RENKLER = ["al", "lacivert", "yesil", "altin", "siyah", "beyaz"] as const;
@@ -158,7 +107,7 @@ function Benim({ b, z, kisiler, saat, para, benId, mesgul, eylem }: {
   const cagrilabilir = kisiler.filter((x) => !uyeler.has(x.id) && !davetliler.has(x.id));
   const dolu = b.uyeSayisi + davetliler.size >= b.sinir.enCok;
   const adi = (id: string | null) => (id === null ? t("onl.zv.kasa") : id === benId ? t("onl.zv.sen") : b.uyeler.find((u) => u.id === id)?.ad ?? kisiler.find((x) => x.id === id)?.ad ?? t("onl.zv.eskiUye"));
-  const tarih = (ay: number) => { if (!saat) return ""; const x = ayTakvimi(ay, saat); return applyParams(t("onl.kr.tarih"), [x.yil, x.ay]); };
+  const tarih = (ay: number) => ayTarihi(t, ay);
   const kidemli = (id: string) => { const u = b.uyeler.find((x) => x.id === id); return !u || !saat || saat.oyunAyi - u.katilis >= k.verKidem; };
   const satir = { fontFamily: F.serif, fontSize: 13, lineHeight: 18, color: C.parchmentDim, textAlign: hiza(rtl) } as const;
   const alt = { fontFamily: F.display, fontSize: 13.5, color: C.goldBright, textAlign: hiza(rtl), marginTop: 4 } as const;

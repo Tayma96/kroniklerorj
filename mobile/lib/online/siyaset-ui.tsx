@@ -9,13 +9,14 @@ import { GameIcon } from "../icons";
 import { DesignPressable as Pressable } from "../design-pressable";
 import { hap } from "../haptics";
 import { Bant, Cerceve, CizgiDugme, Madalyon, ONL, belir, hiza, yon } from "./ui";
-import { Secenekler } from "./toplum-ui";
+import { Secenekler, ayFarki } from "./toplum-ui";
 import { Rozet } from "./yasam-ui";
-import { ekHataAnahtari, ekHataMi, type EkHata } from "./ek-istemci";
+import { ekHataAnahtari, type EkHata } from "./ek-istemci";
 import { useRouter } from "expo-router";
 import { applyParams, useI18n, yuzdeL } from "../i18n";
 import { useOnline } from "./durum";
-import { bayindirlikEtkisi, koltukCoz, siyasetHaberleri, type AdayGorunumu, type KayitGorunumu, type MakamGorunumu, type SiyasetDurumu, type SiyasetKurallari, type Yetki } from "./siyaset-veri";
+import { ayTarihi } from "./metin";
+import { bayindirlikEtkisi, koltukCoz, siyasetHaberleri, type AdayGorunumu, type DilekGorunumu, type KayitGorunumu, type MakamGorunumu, type SiyasetDurumu, type SiyasetKurallari, type Yetki } from "./siyaset-veri";
 
 type T = (k: string) => string;
 export interface SiyasetBaglam {
@@ -44,7 +45,7 @@ export const makamAdi = (t: T, id: string, yerAdi: (id: string) => string) => {
 
 const isaretli = (n: number) => (n > 0 ? `+${n}` : String(n));
 
-function Satir({ rtl, sol, sag, vurgu = false }: { rtl: boolean; sol: string; sag: string; vurgu?: boolean }) {
+export function Satir({ rtl, sol, sag, vurgu = false }: { rtl: boolean; sol: string; sag: string; vurgu?: boolean }) {
   return <View style={{ flexDirection: yon(rtl), justifyContent: "space-between", gap: 10 }}>
     <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 13, color: C.parchmentDim, textAlign: hiza(rtl) }}>{sol}</Text>
     <Text style={{ fontFamily: F.display, fontSize: 13.5, color: vurgu ? C.goldBright : C.parchment }}>{sag}</Text>
@@ -53,7 +54,7 @@ function Satir({ rtl, sol, sag, vurgu = false }: { rtl: boolean; sol: string; sa
 export function Not({ rtl, metin, renk = C.parchmentDim, kucuk = false }: { rtl: boolean; metin: string; renk?: string; kucuk?: boolean }) {
   return <Text style={{ fontFamily: F.serif, fontSize: kucuk ? 12 : 13, lineHeight: kucuk ? 17 : 19, color: renk, textAlign: hiza(rtl) }}>{metin}</Text>;
 }
-function AltBaslik({ rtl, metin }: { rtl: boolean; metin: string }) {
+export function AltBaslik({ rtl, metin }: { rtl: boolean; metin: string }) {
   return <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 0.8, color: C.goldBright, textAlign: hiza(rtl), marginTop: 4 }}>{metin}</Text>;
 }
 /** Şansın işe karıştığı yerde açık etiket (zar/kura). */
@@ -106,9 +107,12 @@ function SecimBolumu({ m, b }: { m: MakamGorunumu; b: SiyasetBaglam }) {
   const yolNotu = applyParams(t("onl.sy.yol." + m.yol), [m.gosteren ? t("onl.siyaset.makam." + m.gosteren) : "", (m.onaylayanlar ?? []).map((x) => t("onl.siyaset.makam." + x)).join(", ")]);
   const sartNotu = m.sart && m.sart !== "yok" ? t("onl.sy.sart." + m.sart) : "";
   const kural = <Not rtl={rtl} kucuk metin={[yolNotu, m.donemAy ? applyParams(t("onl.sy.donemKurali"), [m.donemAy, m.enAzYas ?? 16]) : "", sartNotu].filter(Boolean).join(" ")} />;
-  const adayOl = uygun && !adayim
+  const bekleme = m.bekleme ? <Not rtl={rtl} kucuk renk={m.bekleme.rakipVar ? C.ember : C.parchmentMuted} metin={applyParams(t(m.bekleme.rakipVar ? "onl.sy.beklemeRakip" : "onl.sy.beklemeSerbest"), [m.bekleme.sinir, ayFarki(t, m.bekleme.son, durum.ay)])} /> : null;
+  const bosalacak = !adayim && uygun && m.bosalacak?.length ? <Not rtl={rtl} kucuk renk={C.ember} metin={applyParams(t("onl.sy.bosalacak"), [m.bosalacak.map((x) => makamAdi(t, x, b.yerAdi)).join(", ")])} /> : null;
+  const adayDugme = uygun && !adayim
     ? <CizgiDugme etiket={t("onl.sy.adayOl")} icon="crown" rtl={rtl} kapali={mesgul} onPress={() => islem({ islem: "aday", makam: m.id }, applyParams(t("onl.sy.adayOldun"), [makam]))} />
     : !adayim && m.uygunluk ? <Not rtl={rtl} kucuk renk={C.parchmentMuted} metin={applyParams(t("onl.sy.adayOlamazsin"), [t(siyasetHataAnahtari(m.uygunluk))])} /> : null;
+  const adayOl = bekleme || bosalacak || adayDugme ? <>{bekleme}{bosalacak}{adayDugme}</> : null;
   const cekil = adayim ? <CizgiDugme etiket={t("onl.sy.adayCekil")} rtl={rtl} kucuk kapali={mesgul} onPress={() => islem({ islem: "adayCekil", makam: m.id }, t("onl.sy.adayCekildin"))} /> : null;
 
   if (m.yol === "npc") return <Not rtl={rtl} kucuk metin={t("onl.sy.yol.npc")} />;
@@ -117,12 +121,12 @@ function SecimBolumu({ m, b }: { m: MakamGorunumu; b: SiyasetBaglam }) {
       {kural}
       {m.sahip.npc
         ? <><Not rtl={rtl} metin={t("onl.sy.secimYokNpc")} />{adayOl}</>
-        : <Not rtl={rtl} metin={applyParams(t("onl.sy.secimYokOyuncu"), [m.donem.son])} />}
+        : <Not rtl={rtl} metin={applyParams(t("onl.sy.secimYokOyuncu"), [ayFarki(t, m.donem.son, durum.ay)])} />}
     </View>;
   }
   const asama = <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, flexWrap: "wrap" }}>
     <Rozet metin={t("onl.sy.asama." + s.asama)} icon="hourglass" renk={C.goldBright} />
-    <Text style={{ flexShrink: 1, fontFamily: F.serif, fontSize: 12.5, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t("onl.sy.asamaBitis"), [s.bitis])}</Text>
+    <Text style={{ flexShrink: 1, fontFamily: F.serif, fontSize: 12.5, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t("onl.sy.asamaBitis"), [ayFarki(t, s.bitis, durum.ay)])}</Text>
     {s.deneme > 0 ? <Text style={{ flexShrink: 1, fontFamily: F.serif, fontSize: 12.5, color: C.ember, textAlign: hiza(rtl) }}>{applyParams(t("onl.sy.deneme"), [s.deneme, kurallar?.secim.denemeEnCok ?? 3])}</Text> : null}
   </View>;
   const adaylar = s.adaylar.length === 0 ? <Not rtl={rtl} kucuk metin={t("onl.sy.adayYok")} /> : null;
@@ -187,6 +191,25 @@ function YetkiBlok({ baslik, alt, children, rtl }: { baslik: string; alt?: strin
   </View>;
 }
 
+/** Divan temsilcisinin aylık işi: üç dilekten birini taşır; karar ve puan dökümü seçmeden önce yazılıdır. */
+function DilekBlok({ m, d, b }: { m: MakamGorunumu; d: DilekGorunumu; b: SiyasetBaglam }) {
+  const { t, rtl, durum, mesgul, islem } = b;
+  const [sec, setSec] = useState<string | null>(null);
+  const gosterge = (h: string) => t("onl.siyaset.gosterge." + h);
+  const x = d.secenekler.find((s) => s.hedef === sec) ?? [...d.secenekler].sort((p, q) => q.puan - p.puan)[0];
+  const kapali = !!d.bekleyen || d.buAyTasindi;
+  return <YetkiBlok rtl={rtl} baslik={t("onl.sy.y.divanDilek")} alt={t("onl.sy.y.divanDilek.alt")}>
+    {d.bekleyen ? <Not rtl={rtl} renk={C.goldBright} metin={applyParams(t("onl.sy.dilekBekler"), [gosterge(d.bekleyen.hedef)])} /> : d.buAyTasindi ? <Not rtl={rtl} renk={C.parchmentMuted} metin={t("onl.sy.buAyYapildi")} /> : null}
+    {!kapali && x ? <>
+      <Secenekler secenekler={d.secenekler.map((s) => s.hedef)} secili={x.hedef} onSec={setSec} etiket={gosterge} />
+      <Not rtl={rtl} renk={x.sonuc === "ret" ? C.ember : C.sage} metin={applyParams(t("onl.sy.dilekTahmin"), [gosterge(x.hedef), t("onl.sy.dilekSonuc." + x.sonuc), x.puan, x.etki])} />
+      <Not rtl={rtl} kucuk metin={x.dokum.map((n) => `${t("onl.sy.dilek." + n.k.replace("dilek.", ""))} ${isaretli(n.d)}`).join(" · ")} />
+      <CizgiDugme etiket={t("onl.sy.dilekSec")} icon="scroll" rtl={rtl} kucuk kapali={mesgul} onPress={() => islem({ islem: "yetki", makam: m.id, yetki: "divanDilek", hedef: x.hedef }, t("onl.sy.dilekTasindi"))} />
+    </> : null}
+    {d.sonuclar.slice(-3).reverse().map((s) => <Not key={`${s.ay}:${s.hedef}`} rtl={rtl} kucuk renk={C.parchmentMuted} metin={applyParams(t("onl.sy.dilekGecmis"), [gosterge(s.hedef), t("onl.sy.dilekSonuc." + s.sonuc), s.etki, ayFarki(t, s.ay, durum.ay)])} />)}
+  </YetkiBlok>;
+}
+
 const HEDEFLER = ["arz", "moral", "guvenlik"] as const;
 
 function YetkiPaneli({ m, b, vekilMi }: { m: MakamGorunumu; b: SiyasetBaglam; vekilMi: boolean }) {
@@ -211,12 +234,18 @@ function YetkiPaneli({ m, b, vekilMi }: { m: MakamGorunumu; b: SiyasetBaglam; ve
   const [oz, setOz] = useState({ indirim: "0.2", sure: "12", asker: "0" });
   if (!K) return <Not rtl={rtl} metin={t("onl.sy.kuralYok")} />;
   const has = (y: Yetki) => acik.includes(y);
+  const kapaliMi = (y: Yetki) => m.yetkiler.find((x) => x.y === y)?.kapali;
   const kasa = durum.bolge.kasa;
   const ozerk = durum.bolge.ozerklik?.durum === "etkin";
   const bloklar: ReactNode[] = [];
   const ayAnahtar = (a: string) => m.ayar[a] === ay;
 
-  if (has("vergiOrani")) {
+  if (has("vergiOrani") && kapaliMi("vergiOrani")) {
+    // Bağımsız devlette vergiyi beyi koyar (sunucu `kapali`); yetki gizlenmez, nedeni yazılır.
+    bloklar.push(<YetkiBlok key="vergi" rtl={rtl} baslik={t("onl.sy.y.vergiOrani")}>
+      <Not rtl={rtl} renk={C.parchmentMuted} metin={t(kapaliMi("vergiOrani") === "devlet_vergisi" ? "onl.dv.valiKapali" : "onl.dv.kapaliYetki")} />
+    </YetkiBlok>);
+  } else if (has("vergiOrani")) {
     const simdi = m.ayar.vergiOrani ?? 2;
     const adim = ozerk ? K.vergi.ozerklikAdim : K.vergi.adim;
     const secenek = K.vergi.carpan.map((_, i) => String(i));
@@ -242,6 +271,7 @@ function YetkiPaneli({ m, b, vekilMi }: { m: MakamGorunumu; b: SiyasetBaglam; ve
         onPress={() => islem({ islem: "yetki", makam: m.id, yetki: "alarm", deger: i }, t("onl.sy.yetkiTamam"))} />
     </YetkiBlok>);
   }
+  if (has("divanDilek") && m.dilek) bloklar.push(<DilekBlok key="dilek" m={m} d={m.dilek} b={b} />);
   if (has("bayindirlik") && m.butce) {
     const kalan = Math.max(0, m.butce.aylik - m.butce.harcanan);
     const secenek = [5, 10, 20, 40, 60].filter((x) => x <= kalan && x <= kasa).map(String);
@@ -262,7 +292,7 @@ function YetkiPaneli({ m, b, vekilMi }: { m: MakamGorunumu; b: SiyasetBaglam; ve
     const sureler = ["3", "6", "12"].filter((x) => Number(x) <= K.bayindirlik.talimatEnUzun);
     const sureSec = sure && sureler.includes(sure) ? sure : sureler.includes("6") ? "6" : sureler[sureler.length - 1] ?? null;
     bloklar.push(<YetkiBlok key="tal" rtl={rtl} baslik={t("onl.sy.y.talimat")} alt={t("onl.sy.y.talimat.alt")}>
-      {m.talimat ? <Not rtl={rtl} renk={C.goldBright} metin={applyParams(t("onl.sy.talimatVar"), [t("onl.siyaset.gosterge." + m.talimat.hedef), m.talimat.tutar, m.talimat.bitis])} /> : null}
+      {m.talimat ? <Not rtl={rtl} renk={C.goldBright} metin={applyParams(t("onl.sy.talimatVar"), [t("onl.siyaset.gosterge." + m.talimat.hedef), m.talimat.tutar, ayFarki(t, m.talimat.bitis, ay)])} /> : null}
       <Secenekler secenekler={HEDEFLER} secili={hedefT} onSec={setHedefT} etiket={(x) => t("onl.siyaset.gosterge." + x)} />
       <Secenekler secenekler={secenek} secili={sec} onSec={setTutarT} etiket={(x) => applyParams(t("onl.sy.akceAylik"), [x])} />
       <Secenekler secenekler={sureler} secili={sureSec} onSec={setSure} etiket={(x) => applyParams(t("onl.sy.aySayi"), [x])} />
@@ -316,7 +346,7 @@ function YetkiPaneli({ m, b, vekilMi }: { m: MakamGorunumu; b: SiyasetBaglam; ve
     const sureler = [6, 12, 18, 24].filter((x) => x >= K.ozerklik.sureEnAz && x <= K.ozerklik.sureEnCok).map(String);
     bloklar.push(<YetkiBlok key="oz" rtl={rtl} baslik={t("onl.sy.y.ozerklik")} alt={applyParams(t("onl.sy.y.ozerklik.alt"), [K.ozerklik.sogumaAy])}>
       {surec ? <>
-        <Not rtl={rtl} renk={C.goldBright} metin={applyParams(t("onl.sy.ozDurum." + o.durum), [Math.round((o.indirim ?? 0) * 100), o.sure ?? 0, o.cevapSon ?? o.bitis ?? ""])} />
+        <Not rtl={rtl} renk={C.goldBright} metin={applyParams(t("onl.sy.ozDurum." + o.durum), [Math.round((o.indirim ?? 0) * 100), o.sure ?? 0, typeof (o.cevapSon ?? o.bitis) === "number" ? ayFarki(t, o.cevapSon ?? o.bitis, ay) : "—"])} />
         {o.durum === "sartli" ? <View style={{ gap: 8 }}>
           <IkiAdim etiket={t("onl.sy.ozKabul")} icon="star" yikici={false} rtl={rtl} kapali={mesgul} onayla={t("onl.sy.ozKabul")} vazgec={t("onl.sy.vazgec")}
             uyari={applyParams(t("onl.sy.ozKabulUyari"), [Math.round((o.indirim ?? 0) * 100), o.sure ?? 0, o.asker ?? 0])}
@@ -344,7 +374,7 @@ function YetkiPaneli({ m, b, vekilMi }: { m: MakamGorunumu; b: SiyasetBaglam; ve
   if (has("vekil")) {
     const adaylar = durum.makamlar.filter((x) => x.id !== m.id && !x.sahip.npc && x.sahip.kisi && x.sahip.kisi !== durum.benim?.kisi).map((x) => x.sahip.kisi!);
     const tekil = [...new Set(adaylar)];
-    const adi = (kisi: string) => durum.makamlar.find((x) => x.sahip.kisi === kisi)?.sahip.ad ?? kisi;
+    const adi = (kisi: string) => durum.makamlar.find((x) => x.sahip.kisi === kisi)?.sahip.ad ?? "—";
     bloklar.push(<YetkiBlok key="vekil" rtl={rtl} baslik={t("onl.sy.y.vekil")} alt={applyParams(t("onl.sy.y.vekil.alt"), [m.yetkiler.filter((y) => y.vekil).map((y) => t("onl.sy.y." + y.y)).join(", ") || t("onl.sy.yok")])}>
       {m.vekil ? <Not rtl={rtl} renk={C.goldBright} metin={applyParams(t("onl.sy.vekilVar"), [m.vekil.ad])} /> : null}
       {tekil.length ? <Secenekler secenekler={tekil} secili={vekil} onSec={setVekil} etiket={adi} /> : <Not rtl={rtl} kucuk renk={C.parchmentMuted} metin={t("onl.sy.vekilAdayYok")} />}
@@ -391,7 +421,7 @@ export function MakamKarti({ m, b, acik, onAc }: { m: MakamGorunumu; b: SiyasetB
       <GameIcon name="scroll-open" size={14} color={acik ? C.goldBright : C.parchmentMuted} />
     </Pressable>
     {acik ? <Animated.View entering={belir()} style={{ paddingHorizontal: 12, paddingBottom: 12, gap: 8 }}>
-      <Satir rtl={rtl} sol={t("onl.sy.donem")} sag={applyParams(t(m.donem.gecici ? "onl.sy.donemDegerGecici" : "onl.sy.donemDeger"), [m.donem.bas, m.donem.son])} />
+      <Satir rtl={rtl} sol={t("onl.sy.donem")} sag={applyParams(t(m.donem.gecici ? "onl.sy.donemDegerGecici" : "onl.sy.donemDeger"), [ayFarki(t, m.donem.bas, durum.ay), ayFarki(t, m.donem.son, durum.ay)])} />
       {m.donem.gecici ? <Not rtl={rtl} kucuk renk={C.parchmentMuted} metin={t("onl.sy.geciciNeden")} /> : null}
       {m.vekil ? <Satir rtl={rtl} sol={t("onl.sy.vekil")} sag={m.vekil.ad} /> : null}
       {!m.sahip.npc && m.yokluk !== "etkin" ? <Not rtl={rtl} kucuk renk={C.ember} metin={t("onl.sy.yokluk." + m.yokluk)} /> : null}
@@ -412,9 +442,9 @@ export function AzilKarti({ b }: { b: SiyasetBaglam }) {
     {[...durum.aziller].reverse().map((a) => {
       const benim = durum.benim?.azillerim.includes(a.n);
       return <View key={a.n} style={{ gap: 6, paddingTop: 8, borderTopWidth: 1, borderColor: C.border }}>
-        <Text style={{ fontFamily: F.serif, fontSize: 13.5, color: C.parchment, textAlign: hiza(rtl) }}>{applyParams(t("onl.sy.azilSatir"), [makamAdi(t, a.makam, b.yerAdi), a.ad, t("onl.sy.gerekce." + a.gerekce), a.ay])}</Text>
+        <Text style={{ fontFamily: F.serif, fontSize: 13.5, color: C.parchment, textAlign: hiza(rtl) }}>{applyParams(t("onl.sy.azilSatir"), [makamAdi(t, a.makam, b.yerAdi), a.ad, t("onl.sy.gerekce." + a.gerekce), ayFarki(t, a.ay, durum.ay)])}</Text>
         <Not rtl={rtl} kucuk renk={a.dogrulandi ? C.sage : C.ember} metin={t(a.dogrulandi ? "onl.sy.azilDogrulandi" : "onl.sy.azilDogrulanmadi")} />
-        <Not rtl={rtl} kucuk renk={C.goldDim} metin={a.itiraz === "yok" ? applyParams(t("onl.sy.itirazSon"), [a.itirazSon]) : t("onl.sy.itirazDurum." + a.itiraz)} />
+        <Not rtl={rtl} kucuk renk={C.goldDim} metin={a.itiraz === "yok" ? applyParams(t("onl.sy.itirazSon"), [ayFarki(t, a.itirazSon, durum.ay)]) : t("onl.sy.itirazDurum." + a.itiraz)} />
         {benim ? <>
           <CizgiDugme etiket={t("onl.sy.divanItiraz")} icon="scales" rtl={rtl} kucuk kapali={mesgul} onPress={() => islem({ islem: "itiraz", azil: a.n, hakem: "divan" }, t("onl.sy.itirazEdildi"))} />
           {a.gerekce === "harac" ? <>
@@ -537,6 +567,7 @@ export function kayitMetni(x: KayitGorunumu, t: T, yerAdi: (id: string) => strin
     degerler = (PARAMLAR[tur] ?? ["tutar"]).map((ad) => {
       const v = p[ad];
       if (ad === "makam" && typeof v === "string") return makamAdi(t, v, yerAdi);
+      if (ad === "bitis" && typeof v === "number") return ayTarihi(t, v);
       if (CEVIRILEN[ad] && typeof v === "string") return t(CEVIRILEN[ad] + v);
       return typeof v === "number" || typeof v === "string" ? v : "";
     });

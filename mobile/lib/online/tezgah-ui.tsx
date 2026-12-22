@@ -23,7 +23,7 @@ import { AdliEsyaSecici, SatirEsyalari, adliEsyalar, lakapAdi } from "./kademe-u
 import { esyaKamudan, esyalarOku, type EsyaGorunumu } from "./esya-veri";
 import { istekNoUret } from "./depo";
 import { istekTekrarMi } from "./hata";
-import { meslekYaz } from "./metin";
+import { ayTarihi, meslekYaz } from "./metin";
 import type { EkSonuc } from "./ek-istemci";
 import {
   bantHesapla, bantIci, geciciHataMi, rafMali, seviyeAnahtari, tezgahHataMetni,
@@ -162,7 +162,7 @@ export function DukkanBasligi({ g, rtl, t, konum }: { g: TezgahGorunumu; rtl: bo
         <Rozet icon="star" metin={applyParams(t("onl.isl.itibarN"), [g.itibar])} />
         <Rozet icon={g.kepenk ? "shield" : "sun"} metin={t(g.kepenk ? "onl.tz.kepenk.kapali" : "onl.tz.kepenk.acik")} renk={g.kepenk ? C.parchmentMuted : C.sage} dolu={!g.kepenk} />
         {konum ? <Rozet icon="crown" metin={t("onl.isl.konum." + konum)} renk={C.gold} /> : null}
-        {g.leke ? <Rozet icon="scales" metin={applyParams(t("onl.k4.leke.rozet"), [g.leke.bitis])} renk={C.ember} dolu /> : null}
+        {g.leke ? <Rozet icon="scales" metin={applyParams(t("onl.k4.leke.rozet"), [ayTarihi(t, g.leke.bitis)])} renk={C.ember} dolu /> : null}
         {g.ovgu ? <Rozet icon="lyre" metin={applyParams(t("onl.k4.ovgu.rozet"), [g.ovgu.ad])} renk={C.sage} /> : null}
       </View>
     </View>
@@ -501,7 +501,7 @@ export function DepoCekmecesi({ acik, oturum, g, ist, onKapat, onYenile, rtl, t 
     {sekme === "al" && g.depoDefteri?.length ? <View style={{ gap: 4 }}>
       <AltBaslik metin={t("onl.tz.dd.baslik")} rtl={rtl} />
       {[...g.depoDefteri].reverse().slice(0, 8).map((x, i) => <Text key={`${x.ay}.${x.kim}.${x.mal}.${i}`} style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 18, color: C.parchmentDim, textAlign: hiza(rtl) }}>
-        {applyParams(t("onl.tz.dd.satir"), [x.ay, x.kimAd || kisiAdi(x.kim), x.adet, malAdi(t, x.mal), kaliteAdi(t, x.kalite)])}
+        {applyParams(t("onl.tz.dd.satir"), [ayTarihi(t, x.ay), x.kimAd || kisiAdi(x.kim), x.adet, malAdi(t, x.mal), kaliteAdi(t, x.kalite)])}
       </Text>)}
     </View> : null}
     <AltinDugme etiket={t(sekme === "koy" ? "onl.tz.depo.koyDugme" : "onl.tz.depo.alDugme")} icon={sekme === "koy" ? "backpack" : "amphora"} rtl={rtl}
@@ -518,14 +518,14 @@ export function GunSonuKarti({ gs, ozet, t, rtl }: { gs: GunSonu | null | undefi
   if (!gs) return <BosKart icon="hourglass" metin={t("onl.tz.gs.yok")} rtl={rtl} />;
   if (gs.kepenk) return <View accessible style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: "rgba(201,162,78,0.3)", backgroundColor: "rgba(14,10,6,0.6)" }}>
     <GameIcon name="leaf" size={18} color={C.parchmentDim} />
-    <Text style={{ flex: 1, fontFamily: F.serifItalic, fontSize: 14.5, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t("onl.tz.gs.kepenk"), [gs.ay])}</Text>
+    <Text style={{ flex: 1, fontFamily: F.serifItalic, fontSize: 14.5, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t("onl.tz.gs.kepenk"), [ayTarihi(t, gs.ay)])}</Text>
   </View>;
   if (gs.ertelendi || gs.hasilat === undefined) return <BosKart icon="hourglass" metin={t("onl.tz.gs.ertelendi")} rtl={rtl} />;
   const satirlar = gs.satirlar ?? [];
   const hicYok = !satirlar.some((x) => x.satilan > 0);
   const bosMeslek = (ozet?.meslekler ?? []).filter((m) => m.neden === "kimseSatmadi").map((m) => meslekYaz(m.meslek, lang));
   return <Cerceve ic={{ padding: 12, gap: 8 }}>
-    <AltBaslik metin={applyParams(t("onl.tz.gs.baslik"), [gs.ay])} rtl={rtl} />
+    <AltBaslik metin={applyParams(t("onl.tz.gs.baslik"), [ayTarihi(t, gs.ay)])} rtl={rtl} />
     <Satir etiket={t("onl.tz.gs.hasilat")} deger={ak(t, gs.hasilat)} renk={C.goldBright} rtl={rtl} />
     {gs.vergi ? <Satir etiket={applyParams(t("onl.tz.gs.vergi"), [yuzdeL(gs.vergi.oran, lang)])} deger={gs.vergi.tutar ? `−${gs.vergi.tutar}` : "—"} renk={gs.vergi.tutar ? C.ember : C.parchmentMuted} rtl={rtl} /> : null}
     <Satir etiket={t("onl.tz.gs.net")} deger={ak(t, gs.net ?? 0)} renk={C.sage} rtl={rtl} />
@@ -885,7 +885,7 @@ export function YolcuPayiDokumu({ y, t, rtl, kisa = false }: { y: YolcuKarti; t:
   </View>;
   const c = y.carpan;
   return <Cerceve ic={{ padding: 12, gap: 6 }}>
-    <AltBaslik metin={applyParams(t("onl.tz.yp.baslikAy"), [y.ay])} rtl={rtl} />
+    <AltBaslik metin={applyParams(t("onl.tz.yp.baslikAy"), [ayTarihi(t, y.ay)])} rtl={rtl} />
     <Satir etiket={t("onl.tz.yp.pay")} deger={yuzdeL(y.payYuzde, lang)} rtl={rtl} />
     <Satir etiket={t("onl.tz.yp.tutar")} deger={ak(t, y.tutar)} renk={C.sage} rtl={rtl} />
     <Satir etiket={t("onl.tz.yp.tavan")} deger={ak(t, y.tavan)} rtl={rtl} />

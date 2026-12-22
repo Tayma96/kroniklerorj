@@ -9,7 +9,8 @@ import { hap } from "../../lib/haptics";
 import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi, useOnline } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
-import { Bant, Cerceve, CizgiDugme, GeriDugme, Madalyon, geriGit, hiza, yon } from "../../lib/online/ui";
+import { Bant, Cerceve, CizgiDugme, GeriDugme, Madalyon, ONL, geriGit, hiza, yon } from "../../lib/online/ui";
+import { ayTarihi } from "../../lib/online/metin";
 import { Baslik2, BosKart, Hap, OnlineSayfa, SayfaBasi, Yukleniyor, YerlesimBekle, sahneGorseli } from "../../lib/online/yasam-ui";
 import { Secenekler } from "../../lib/online/toplum-ui";
 import { istekNoUret } from "../../lib/online/depo";
@@ -42,7 +43,7 @@ function IsmarlamaKarti({ x, t, rtl, bekliyor, onCevap, esyalar = [] }: {
     </View>
     <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 6 }}>
       <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 5 }}><Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12.5 }}>{t("onl.tz.kalite")}</Text><KaliteRozeti kademe={x.kademe} kucuk /></View>
-      <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12.5 }}>{applyParams(t("onl.im.sonAy"), [x.son])}</Text>
+      <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12.5 }}>{applyParams(t("onl.im.sonAy"), [ayTarihi(t, x.son)])}</Text>
       <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12.5 }}>{t("onl.im.durum." + x.durum)}</Text>
     </View>
     {x.emanet > 0 ? <Text style={{ fontFamily: F.serif, fontSize: 12.5, color: C.gold }}>{applyParams(t("onl.im.emanet"), [x.emanet])}</Text> : null}
@@ -66,7 +67,7 @@ function IsmarlamaEkran() {
   const [durum, setDurum] = useState<IsmarlamaYaniti | null>(null);
   // Vitrinden gelen usta (dükkân/atölye "Ismarla"): form o ustaya seçili açılır; sunucu her zamanki gibi doğrular.
   const prm = useLocalSearchParams<{ usta?: string; ad?: string }>();
-  const vitrinUsta = typeof prm.usta === "string" && /^o[1-9][0-9]{0,8}$/.test(prm.usta) ? { id: prm.usta, ad: typeof prm.ad === "string" && prm.ad ? prm.ad.slice(0, 40) : prm.usta } : null;
+  const vitrinUsta = typeof prm.usta === "string" && /^o[1-9][0-9]{0,8}$/.test(prm.usta) ? { id: prm.usta, ad: typeof prm.ad === "string" && prm.ad ? prm.ad.slice(0, 40) : t("onl.im.seciliUsta") } : null;
   const [hedef, setHedef] = useState(vitrinUsta?.id ?? "");
   const [mal, setMal] = useState<string>(NPC_MALLARI[0] ?? "odun");
   const [adet, setAdet] = useState("1");
@@ -126,18 +127,18 @@ function IsmarlamaEkran() {
     <Cerceve ic={{ padding: 12, gap: 9 }}>
       <Text style={{ fontFamily: F.display, color: C.parchment, fontSize: 13 }}>{t("onl.im.ustaSec")}</Text>
       {vitrinUsta && hedef === vitrinUsta.id ? <Text style={{ fontFamily: F.serifItalic, color: C.goldBright, fontSize: 13, textAlign: hiza(rtl) }}>{applyParams(t("onl.im.ustaSecili"), [vitrinUsta.ad])}</Text> : null}
-      {oyuncular.length ? <Secenekler secenekler={oyuncular.map((x) => x.id)} secili={hedef} onSec={setHedef} etiket={(id) => oyuncular.find((x) => x.id === id)?.ad ?? id} />
+      {oyuncular.length ? <Secenekler secenekler={oyuncular.map((x) => x.id)} secili={hedef} onSec={setHedef} etiket={(id) => oyuncular.find((x) => x.id === id)?.ad ?? "—"} />
         : <Text style={{ fontFamily: F.serif, color: C.parchmentDim }}>{t("onl.im.ustaYok")}</Text>}
       <Text style={{ fontFamily: F.display, color: C.parchment, fontSize: 13 }}>{t("onl.im.malSec")}</Text>
       <Secenekler secenekler={[...NPC_MALLARI]} secili={mal} onSec={setMal} etiket={(id) => malAdi(t, id)} />
       <Text style={{ fontFamily: F.display, color: C.parchment, fontSize: 13 }}>{t("onl.im.adet")}</Text>
-      <TextInput value={adet} onChangeText={setAdet} keyboardType="number-pad" maxLength={2} placeholder="1" style={{ color: C.parchment, borderWidth: 1, borderColor: "rgba(201,162,78,0.35)", borderRadius: 8, padding: 10, fontFamily: F.display }} />
+      <TextInput value={adet} onChangeText={setAdet} keyboardType="number-pad" maxLength={2} placeholder="1" style={{ minHeight: 44, textAlign: hiza(rtl), color: C.parchment, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, padding: 10, fontFamily: F.display }} />
       <Text style={{ fontFamily: F.display, color: C.parchment, fontSize: 13 }}>{t("onl.im.kaliteSec")}</Text>
       <Secenekler secenekler={["0", "1", "2", "3"]} secili={kalite} onSec={setKalite} etiket={(v) => kaliteAdi(t, Number(v))} />
       <Text style={{ fontFamily: F.display, color: C.parchment, fontSize: 13 }}>{t("onl.im.sure")}</Text>
-      <TextInput value={sure} onChangeText={setSure} keyboardType="number-pad" maxLength={1} style={{ color: C.parchment, borderWidth: 1, borderColor: "rgba(201,162,78,0.35)", borderRadius: 8, padding: 10, fontFamily: F.display }} />
+      <TextInput value={sure} onChangeText={setSure} keyboardType="number-pad" maxLength={1} style={{ minHeight: 44, textAlign: hiza(rtl), color: C.parchment, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, padding: 10, fontFamily: F.display }} />
       <Text style={{ fontFamily: F.display, color: C.parchment, fontSize: 13 }}>{t("onl.im.ucret")}</Text>
-      <TextInput value={ucret} onChangeText={setUcret} keyboardType="number-pad" maxLength={6} style={{ color: C.parchment, borderWidth: 1, borderColor: "rgba(201,162,78,0.35)", borderRadius: 8, padding: 10, fontFamily: F.display }} />
+      <TextInput value={ucret} onChangeText={setUcret} keyboardType="number-pad" maxLength={6} style={{ minHeight: 44, textAlign: hiza(rtl), color: C.parchment, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, padding: 10, fontFamily: F.display }} />
       <CizgiDugme etiket={t("onl.im.gonder")} icon="send" rtl={rtl} kapali={yukleniyor || oyuncular.length === 0} onPress={() => void gonder()} />
       <Text style={{ fontFamily: F.serif, color: C.parchmentMuted, fontSize: 12.5 }}>{t("onl.im.emanetNot")}</Text>
     </Cerceve>

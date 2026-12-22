@@ -8,6 +8,7 @@ import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi, useOnline } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { BASMA_OLCEK, Bant, Cerceve, GeriDugme, Madalyon, geriGit, hiza, yon } from "../../lib/online/ui";
+import { ayTarihi } from "../../lib/online/metin";
 import { Baslik2, BosKart, OnlineSayfa, SayfaBasi, Yukleniyor, YerlesimBekle, sahneGorseli } from "../../lib/online/yasam-ui";
 import { useEkonomiIstemci, type LevhaYaniti } from "../../lib/online/ekonomi-veri";
 import { malAdi } from "../../lib/online/ekonomi-ui";
@@ -67,7 +68,7 @@ function LevhaEkran() {
             </View>
           </View>
         </View>
-        <Text style={{ fontFamily: F.serif, color: C.parchmentMuted, fontSize: 12 }}>{applyParams(t("onl.lv.kayitAy"), [x.ay])}</Text>
+        <Text style={{ fontFamily: F.serif, color: C.parchmentMuted, fontSize: 12 }}>{ayTarihi(t, x.ay)}</Text>
       </Cerceve>)}</View> : <BosKart icon="scroll" metin={t("onl.lv.kayitBos")} rtl={rtl} />}
     </>}
   </OnlineSayfa>;
