@@ -52,11 +52,16 @@ test("Ö4: gizli hazırlık ilana kadar yabancıya hiçbir yoldan sızmaz; taraf
   assert.equal(d.kn, once.kn, "açık kayıt numarası atlamaz");
   // Hata kodu da plan olduğunu söylemez.
   assert.deepEqual(eylem(d, halk, { islem: "darbeTalimat", tercih: "ret" }), eylem(once, halk, { islem: "darbeTalimat", tercih: "ret" }));
-  // Tarafın görünümü: kendi satırları işaretli, kasa gerçek.
-  const g = bolgeGorunumu(d, SIMDI, sb);
+  // Planı hazırlayanın görünümü: bütün gizli satırlar işaretli, kasa gerçek.
+  const g = bolgeGorunumu(d, SIMDI, vali);
   assert.deepEqual(g.kayit.filter((s) => s.gizli).map((s) => s.tur), ["darbeHazirlik", "darbeDestek", "darbeIkmal", "darbeSadakat"]);
   assert.equal(new Set(g.kayit.map((s) => s.n)).size, g.kayit.length, "satır numaraları tekil");
   assert.equal(g.bolge.kasa, d.kasa);
+  // Destek davetsiz verilebilir: destekçi yalnız kendi satırını görür, öteki destekçiyi (adını, koltuğunu) göremez.
+  const casuslu = structuredClone(d);
+  assert.equal(eylem(casuslu, ahi, { islem: "darbeDestek", makam: "ahiBasi:demirhan" }).ok, true);
+  assert.deepEqual(bolgeGorunumu(casuslu, SIMDI, ahi).kayit.filter((s) => s.gizli).map((s) => [s.tur, s.kim]), [["darbeDestek", ahi.kisi]]);
+  assert.deepEqual(bolgeGorunumu(casuslu, SIMDI, sb).kayit.filter((s) => s.gizli).map((s) => [s.tur, s.kim]), [["darbeDestek", sb.kisi]]);
   // Davetli ileri gelen (destek vermemiş) planı bilir ama kimin ne yaptığını kayıttan görmez.
   assert.equal(bolgeGorunumu(d, SIMDI, ahi).kayit.some((s) => s.gizli), false);
   // Ay dönümünde yazılan açık satırların kasası da gizli gideri ele vermez.

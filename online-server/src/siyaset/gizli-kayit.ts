@@ -69,17 +69,25 @@ export function darbeTarafi(d: BolgeDurumu, kimlik: SiyasiKimlik | undefined): b
   return (p.baslatanKisi === kimlik.kisi && p.baslatanHesap === kimlik.hesap) || p.destekler.some((x) => x.hesap === kimlik.hesap && x.kisi === kimlik.kisi);
 }
 
-/** Bir kayıt dilimini bakana göre süzer: hazırlık sürerken taraf olmayana (eski kayıttan kalan) gizli satır gitmez. */
-export function kayitSuz(d: BolgeDurumu, satirlar: readonly KayitSatiri[], kimlik: SiyasiKimlik | undefined): KayitSatiri[] {
-  if (!hazirlikta(d) || darbeTarafi(d, kimlik)) return [...satirlar];
-  const bas = d.darbe!.acilisAy;
-  return satirlar.filter((s) => !(GIZLI_TURLER.includes(s.tur) && s.ay >= bas));
+/** Gizli satırı kim görür: planı hazırlayan hepsini, destek veren yalnız kendi satırını. Destek davetsiz verilebildiği için
+ *  bir casus öteki destekçilerin adını bu yoldan öğrenemez; toplam destek sayısını görünümde yine görür. */
+function gizliyiGorur(d: BolgeDurumu, s: KayitSatiri, kimlik: SiyasiKimlik | undefined): boolean {
+  const p = d.darbe;
+  if (!p || !kimlik || !darbeTarafi(d, kimlik)) return false;
+  return (p.baslatanKisi === kimlik.kisi && p.baslatanHesap === kimlik.hesap) || s.kim === kimlik.kisi;
 }
 
-/** Görünümdeki son kayıtlar; tarafa kendi gizli satırları ay sırasıyla eklenir (`gizli: true`). */
+/** Bir kayıt dilimini bakana göre süzer: hazırlık sürerken yetkisi olmayana (eski kayıttan kalan) gizli satır gitmez. */
+export function kayitSuz(d: BolgeDurumu, satirlar: readonly KayitSatiri[], kimlik: SiyasiKimlik | undefined): KayitSatiri[] {
+  if (!hazirlikta(d)) return [...satirlar];
+  const bas = d.darbe!.acilisAy;
+  return satirlar.filter((s) => !(GIZLI_TURLER.includes(s.tur) && s.ay >= bas) || gizliyiGorur(d, s, kimlik));
+}
+
+/** Görünümdeki son kayıtlar; tarafın görebildiği gizli satırlar ay sırasıyla eklenir (`gizli: true`). */
 export function gorunurKayit(d: BolgeDurumu, kimlik: SiyasiKimlik | undefined, enCok: number): KayitSatiri[] {
   const acik = kayitSuz(d, d.kayit, kimlik);
-  const gizli = darbeTarafi(d, kimlik) ? (d.darbe!.gizliKayit ?? []) : [];
+  const gizli = (d.darbe?.gizliKayit ?? []).filter((s) => gizliyiGorur(d, s, kimlik));
   if (gizli.length === 0) return acik.slice(-enCok);
   // Aynı ayda açık satırlar önce, gizliler sonra; sıralama kararlıdır.
   return [...acik, ...gizli].map((s, i) => ({ s, i })).sort((a, b) => a.s.ay - b.s.ay || a.i - b.i).map((x) => x.s).slice(-enCok);
