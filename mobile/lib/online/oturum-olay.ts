@@ -18,6 +18,16 @@ export const istekTekrarDinle = (d: Dinleyici) => dinle(tekrarDinleyicileri, d);
 export const guncellemeDinle = (d: Dinleyici) => dinle(guncellemeDinleyicileri, d);
 export const guncellemeGerekliMi = () => guncellemeGerekli;
 
+/** Sunucu süresinin yarısını geçen belirteci başarılı yanıtta yeniler (başlık `x-oturum-yeni`). */
+type YenilemeDinleyici = (gonderilen: string, yeni: string) => void;
+const yenilemeDinleyicileri = new Set<YenilemeDinleyici>();
+export const oturumYenilendiDinle = (d: YenilemeDinleyici) => { yenilemeDinleyicileri.add(d); return () => { yenilemeDinleyicileri.delete(d); }; };
+const BELIRTEC_BICIMI = /^[A-Za-z0-9_-]{1,2048}\.[A-Za-z0-9_-]{43}$/;
+export function yenilemeOlayi(yanit: { headers?: { get(ad: string): string | null } }, gonderilen: string | null): void {
+  const yeni = yanit.headers?.get("x-oturum-yeni");
+  if (gonderilen && yeni && BELIRTEC_BICIMI.test(yeni)) for (const d of [...yenilemeDinleyicileri]) d(gonderilen, yeni);
+}
+
 /** Bir yanıt hatasını olaya çevirir. `belirtecGitti`: istekte Bearer belirteci vardı. */
 export function yanitOlayi(kod: OnlineHata | string, durum: number, belirtecGitti: boolean): void {
   if (durum === 426 || kod === "guncelleme_gerekli") {

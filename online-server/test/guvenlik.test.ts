@@ -183,3 +183,30 @@ test("telafi günlük akçe tavanı: aynı gün birikir, yeni TR gününde sıf�
   assert.equal(telafiGunlukEkle(a, gun, 1)?.n, TELAFI_GUNLUK_AKCE);
   assert.equal(telafiGunlukEkle(a, gun + 24 * 60 * 60 * 1000, TELAFI_GUNLUK_AKCE)?.n, TELAFI_GUNLUK_AKCE);
 });
+
+test("oturum yenileme: başarılı yanıtta başlıkla gelir; kapatılan, reddedilen ve silme biletli istek belirteç kazanmaz", async () => {
+  const env = ortam();
+  const giris = (await cagir(env, "POST", "/v1/test-giris", { govde: { kod: KOD, cihazId: "test-0123456789abcdefghijkyenile" } })).govde.oturum as string;
+  const d = await oturumDogrula(giris, ANAHTAR, Date.now());
+  assert.ok(d.ok);
+  const p = await cagir(env, "POST", "/v1/profil", { oturum: giris, govde: { ad: "Ayşe", cinsiyet: "kadın", yerlesim: "develi", istekNo: "yenile-001" } });
+  assert.equal(p.durum, 200, JSON.stringify(p.govde));
+  const GUN = 86_400_000;
+  const bas = async (yontem: string, yol: string, belirtec: string) => {
+    const y = await isleyici.fetch(new Request(`https://kronikler-online.test${yol}`, { method: yontem, headers: { authorization: `Bearer ${belirtec}` } }), env);
+    return { durum: y.status, yeni: y.headers.get("x-oturum-yeni") };
+  };
+  const simdi = Date.now();
+  const yasli = (surum: number, hesapId = d.hesapId) => oturumOlustur(hesapId, ANAHTAR, simdi, 5 * GUN, surum, simdi - 25 * GUN);
+  assert.deepEqual(await bas("GET", "/v1/profil", giris), { durum: 200, yeni: null }, "taze belirteç yenilenmez");
+  const r = await bas("GET", "/v1/profil", await yasli(d.surum));
+  assert.equal(r.durum, 200);
+  const y = await oturumDogrula(r.yeni!, ANAHTAR, simdi);
+  assert.ok(y.ok && y.hesapId === d.hesapId && y.surum === d.surum && y.son > simdi + 29 * GUN && y.ilk === simdi - 25 * GUN);
+  assert.equal((await bas("GET", "/v1/oyuncu/yok", await yasli(d.surum))).yeni, null, "hata yanıtı yenilemez");
+  assert.deepEqual(await bas("GET", "/v1/profil", await yasli(d.surum, `websil:${d.hesapId}`)), { durum: 401, yeni: null }, "silme bileti oturum değildir");
+  // Her yerden çık: yenilenmiş belirteç de düşer, eski sürümle yenileme olmaz.
+  assert.deepEqual(await bas("POST", "/v1/oturumlar/kapat", await yasli(d.surum)), { durum: 200, yeni: null });
+  assert.deepEqual(await bas("GET", "/v1/profil", r.yeni!), { durum: 401, yeni: null });
+  assert.deepEqual(await bas("GET", "/v1/profil", await yasli(d.surum)), { durum: 401, yeni: null });
+});

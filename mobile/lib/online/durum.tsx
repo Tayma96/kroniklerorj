@@ -14,7 +14,7 @@ import { imlecOku, imlecYaz, istekNoUret, meslekOku, meslekYaz, oturumOku, oturu
 import { useI18n } from "../i18n";
 import { router } from "expo-router";
 import { istekTekrarMi, oturumHatasiMi } from "./hata";
-import { istekTekrarDinle, oturumDustuDinle } from "./oturum-olay";
+import { istekTekrarDinle, oturumDustuDinle, oturumYenilendiDinle } from "./oturum-olay";
 import { httpIstemci, type OnlineIstemci } from "./istemci";
 import type { BeceriIstemci } from "./beceri-agaci/beceri-veri";
 import type { ToplumIstemci } from "./toplum-istemci";
@@ -243,6 +243,12 @@ export function OnlineDurumSaglayici({ children, tohum }: { children: ReactNode;
   // HTTP katmanındaki her yetkili çağrı (ek uçlar dahil) 401 oturum kodunda bu yola düşer.
   const oturumTur = useRef(oturum?.tur);
   oturumTur.current = oturum?.tur;
+  // Yenilenen belirteç yalnız hâlâ açık olan aynı oturumun yerine yazılır (çıkıştan sonra gelen yanıt oturumu diriltmez).
+  useEffect(() => oturumYenilendiDinle((gonderilen, yeni) => {
+    if (belirtec.current !== gonderilen) return;
+    belirtec.current = yeni;
+    void oturumYaz(yeni).then(() => { if (!belirtec.current) return oturumSil(); });
+  }), []);
   useEffect(() => oturumDustuDinle(() => {
     if (oturumTur.current === "sunucu" && belirtec.current) void oturumKapandi("gecersiz");
   }), [oturumKapandi]);

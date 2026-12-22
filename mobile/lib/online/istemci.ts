@@ -4,7 +4,7 @@
 // ikinci kez konunca durum değişmez). Meslek, temel iş, taban alımı, tarif, satış ve sipariş teslimi de istekNo'lu ve
 // tekrar güvenlidir (sunucu motor.ts #tekrarGuvenli). Giriş ve davet oluşturma denenmez.
 import { DENEME_SAYISI, sunucuAdresi, ZAMAN_ASIMI_MS } from "./ayar";
-import { yanitOlayi } from "./oturum-olay";
+import { yanitOlayi, yenilemeOlayi } from "./oturum-olay";
 import { surumBasligi } from "./surum";
 import {
   basarili, basarisiz, davetBilgisiMi, davetKoduYanitiMi, dunyaMi, eylemYanitiMi, girisYanitiMi, hataKoduMu, kisiYanitiMi,
@@ -90,9 +90,10 @@ export function httpIstemci(ayar: HttpAyari): OnlineIstemci {
     const basliklar: Record<string, string> = { accept: "application/json", ...surumBasligi() };
     if (istek.govde !== undefined) basliklar["content-type"] = "application/json";
     let belirtecGitti = false;
+    let gonderilen: string | null = null;
     if (istek.yetki) {
       const belirtec = ayar.oturum();
-      if (belirtec) { basliklar.authorization = `Bearer ${belirtec}`; belirtecGitti = true; }
+      if (belirtec) { basliklar.authorization = `Bearer ${belirtec}`; belirtecGitti = true; gonderilen = belirtec; }
     }
     const iptal = new AbortController();
     const zamanlayici = setTimeout(() => iptal.abort(), zamanAsimi);
@@ -115,6 +116,7 @@ export function httpIstemci(ayar: HttpAyari): OnlineIstemci {
     } catch {
       veri = undefined;
     }
+    if (yanit.ok) yenilemeOlayi(yanit, gonderilen);
     if (yanit.ok) return [veri === undefined ? basarisiz("gecersiz_yanit") : basarili(veri), yanit.status];
     const kod = typeof veri === "object" && veri !== null ? (veri as { hata?: unknown }).hata : undefined;
     const hata = hataKoduMu(kod) ? kod : durumdanHata(yanit.status);

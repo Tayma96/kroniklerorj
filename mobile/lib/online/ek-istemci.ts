@@ -3,7 +3,7 @@
 // Sunucunun bu fazlarda eklediği hata kodları burada tanınır; protokol.ts'teki ortak listeye eklenmez.
 import { DENEME_SAYISI, sunucuAdresi, ZAMAN_ASIMI_MS } from "./ayar";
 import { oturumOku } from "./depo";
-import { yanitOlayi } from "./oturum-olay";
+import { yanitOlayi, yenilemeOlayi } from "./oturum-olay";
 import { ISTEMCI_SURUMU, surumBasligi } from "./surum";
 import { hataAnahtari } from "./hata";
 import { hataKoduMu, type OnlineHata } from "./protokol";
@@ -92,6 +92,7 @@ export async function ekCagir<T>(istek: EkIstek, bicim: (v: unknown) => v is T):
       durum = yanit.status;
       let veri: unknown;
       try { veri = await yanit.json(); } catch { veri = undefined; }
+      if (yanit.ok) yenilemeOlayi(yanit, belirtec);
       if (yanit.ok) son = veri === undefined ? ekBasarisiz("gecersiz_yanit") : ekBasarili(veri);
       else {
         const g = typeof veri === "object" && veri !== null ? (veri as { hata?: unknown; bitis?: unknown }) : {};

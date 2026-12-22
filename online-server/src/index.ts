@@ -139,7 +139,7 @@
 
 import { GoogleDogrulayici, GoogleHatasi, istemciKimlikleri } from "./google.ts";
 import { dunyaCagir, hesapCagir, hesapKimligi, jsonYanit, yonetimCagir } from "./ic.ts";
-import { oturumDogrula, oturumOlustur, sabitSurecliEsit } from "./oturum.ts";
+import { OTURUM_YENI_BASLIGI, oturumDogrula, oturumOlustur, oturumYenile, sabitSurecliEsit, type OturumSonucu } from "./oturum.ts";
 import { oyuncuOturumAnahtari } from "./dunya-surumu.ts";
 import { girisIzleri, izOzeti } from "./kume-izi.ts";
 import {
@@ -304,16 +304,24 @@ async function govdeOku(istek: Request): Promise<Sonuc<Record<string, unknown>>>
 }
 
 /** Bearer oturumunu doğrular; hesap kimliğini ve belirteçteki oturum sürümünü döndürür (sürüm HesapDO'da denetlenir). */
-async function yetkilendir(istek: Request, env: Env): Promise<Sonuc<string> & { surum?: number }> {
+async function yetkilendir(istek: Request, env: Env): Promise<Sonuc<string> & { surum?: number; oturum?: Extract<OturumSonucu, { ok: true }> }> {
   const anahtar = oyuncuAnahtari(env);
   if (!anahtar) return hata("yapilandirma_eksik");
   const m = /^Bearer\s+(\S+)$/i.exec(istek.headers.get("authorization") ?? "");
   if (!m?.[1]) return hata("oturum_yok");
   const sonuc = await oturumDogrula(m[1], anahtar, Date.now());
-  return sonuc.ok ? { ...basarili(sonuc.hesapId), surum: sonuc.surum } : hata(sonuc.hata);
+  // Web'den hesap silme bileti (kısa ömürlü, aynı anahtarla imzalı) oturum değildir: uçlarda kullanılamaz, yenilenemez.
+  if (sonuc.ok && sonuc.hesapId.startsWith(WEB_SIL_ONEK)) return hata("oturum_gecersiz");
+  return sonuc.ok ? { ...basarili(sonuc.hesapId), surum: sonuc.surum, oturum: sonuc } : hata(sonuc.hata);
 }
 
-/** Oturumu doğrular, iletiyi oyuncunun HesapDO'suna iletir. */
+/** Bu işlemler oturumu kapatır: yanıtlarında belirteç yenilenmez. */
+const YENILEMESIZ: ReadonlySet<string> = new Set(["oturumlariKapat", "hesapSil"]);
+
+/**
+ * Oturumu doğrular, iletiyi oyuncunun HesapDO'suna iletir. HesapDO sürümü onaylayıp başarılı yanıt verdiyse ve belirteç
+ * ömrünün yarısını geçtiyse yanıta yenisi eklenir (`x-oturum-yeni`); reddedilen istek asla belirteç kazandırmaz.
+ */
 async function hesaba(
   istek: Request,
   env: Env,
@@ -323,7 +331,14 @@ async function hesaba(
   if (!yetki.ok) return hataYaniti(yetki.hata);
   const hazir = await ileti(yetki.deger);
   if (!hazir.ok) return basarisizYanit(hazir);
-  return sonucYaniti(await hesapCagir(env, yetki.deger, { ...hazir.deger, oturumSurumu: yetki.surum ?? 0 }));
+  const sonuc = await hesapCagir(env, yetki.deger, { ...hazir.deger, oturumSurumu: yetki.surum ?? 0 });
+  const yanit = sonucYaniti(sonuc);
+  const anahtar = oyuncuAnahtari(env);
+  if (sonuc.ok && yetki.oturum && anahtar && !YENILEMESIZ.has(hazir.deger.islem)) {
+    const yeni = await oturumYenile(yetki.oturum, anahtar, Date.now());
+    if (yeni) yanit.headers.set(OTURUM_YENI_BASLIGI, yeni);
+  }
+  return yanit;
 }
 
 /** O4: istemcinin kalıcı rastgele kurulum kimliği (kişisel veri değil; uygulama kurulumunda bir kez üretilir). */
