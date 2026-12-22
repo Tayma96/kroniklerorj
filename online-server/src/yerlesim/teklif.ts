@@ -724,7 +724,7 @@ export function teklifDonumu(k: Kasaba, ay: number): OlayTaslagi[] {
         sonuc = "dustu";
       }
       kapat(k, t, sonuc === "ret" ? "ret" : "dustu", ay);
-      if (!npc) olaylar.push({ t: "teklif", w: t.a, h: t.g, g: t.g, n: 4, k: `olay.teklif.${sonuc === "ret" ? "ret" : "dustu"}.${t.t}`, p: { teklif: teklifKimlik(t.i) } });
+      if (!npc) olaylar.push({ t: "teklif", w: t.a, h: t.g, g: t.g, n: 4, k: `olay.teklif.${sonuc === "ret" ? "ret" : "dustu"}.${t.t}`, p: { ...(k.kar.get(t.a) ? { kisi: oyuncuRef(k.kar.get(t.a)!) } : {}), teklif: teklifKimlik(t.i) } });
       continue;
     }
     if (t.d !== "surer") continue;

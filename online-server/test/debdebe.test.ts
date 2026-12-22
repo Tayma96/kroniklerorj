@@ -251,6 +251,7 @@ test("uçlar: satın alma, kuşanma, armağan + teveccüh + rozet, kısaltma sto
   assert.equal(zb.rozetler[0].v, "Ayşe");
   const depo = [...yerlesimler.ornekler.values()][0]!.depolama;
   const tv = () => (depo.veri.get(`o:${zeynep.o}`) as Karakter).tv?.p ?? 0;
+  assert.ok([...depo.veri.values()].some((v) => JSON.stringify(v)?.includes(`"kim":{"i":"${ayse.o}","ad":"Ayşe"}`)), "armağan olayı verenin adını taşır");
   assert.equal(tv(), 120, "Debdebe armağanı teveccühü tutarıyla");
   assert.equal((depo.veri.get(`o:${ayse.o}`) as Karakter).pa >= 0, true);
 

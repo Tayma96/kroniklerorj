@@ -1,5 +1,5 @@
 // Oyuncu seçici: kimlik (o123) hiçbir yerde gösterilmez ya da yazdırılmaz; kişi listeden adıyla seçilir.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text } from "react-native";
 import { useRouter } from "expo-router";
 import { useI18n, applyParams } from "../i18n";
@@ -10,10 +10,12 @@ import { CizgiDugme, hiza, yon } from "./ui";
 import { KisiYuzu } from "./yasam-ui";
 import { ucgenOyunculari } from "./ucgen-veri";
 import { useToplum } from "./toplum-durum";
+import { useOnline } from "./durum";
+import { meslekYaz } from "./metin";
 import type { YerlesimDurumu } from "./protokol";
-import { oyuncuKimligiMi, type GelenYaniti } from "./toplum-veri";
+import { oyuncuKimligiMi, type GelenYaniti, type SakinSatiri } from "./toplum-veri";
 
-export interface SecilirKisi { id: string; ad: string; dost: boolean }
+export interface SecilirKisi { id: string; ad: string; dost: boolean; meslek?: string | null }
 
 /** Seçilebilecek oyuncular: önce dostlar (gelen kutusundan), sonra tanıdık ve bu ay kasabada görülen oyuncular. */
 export function secilirKisiler(y: YerlesimDurumu | null, g: GelenYaniti | null): SecilirKisi[] {
@@ -31,10 +33,37 @@ export function useSecilirKisiler(y: YerlesimDurumu | null): SecilirKisi[] {
   return useMemo(() => secilirKisiler(y, toplum.gelen), [y, toplum.gelen]);
 }
 
+/**
+ * Kasabadaki bütün oyuncular (GET /v1/sakinler, sayfa sayfa) dost ve tanıdıklarla birleşik: zaviye daveti ve hamilik.
+ * İlk sayfa kendiliğinden gelir; `daha` sonraki sayfayı ister (yoksa null). Hata olursa eldeki liste kalır, `daha` yeniden dener.
+ */
+export function useKasabaKisileri(y: YerlesimDurumu | null): { kisiler: SecilirKisi[]; daha: (() => void) | null } {
+  const online = useOnline();
+  const yakin = useSecilirKisiler(y);
+  const toplum = useToplum();
+  const [sakin, setSakin] = useState<{ liste: SakinSatiri[]; imlec: string | null; bitti: boolean }>({ liste: [], imlec: null, bitti: false });
+  const suruyor = useRef(false);
+  const yukle = async (imlec: string | null) => {
+    if (suruyor.current) return;
+    suruyor.current = true;
+    const r = await online.toplumIstemci().sakinler(imlec);
+    suruyor.current = false;
+    if (r.ok) setSakin((e) => ({ liste: [...(imlec ? e.liste : []), ...r.deger.sakinler], imlec: r.deger.imlec, bitti: r.deger.imlec === null }));
+  };
+  useEffect(() => { if (y) void yukle(null); }, [y?.ben.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const kisiler = useMemo(() => {
+    const engelli = new Set((toplum.gelen?.engellenenler ?? []).map((k) => k.id));
+    const m = new Map(yakin.map((k) => [k.id, k]));
+    for (const s of sakin.liste) if (s.id !== y?.ben.id && !engelli.has(s.id)) m.set(s.id, { id: s.id, ad: s.ad, dost: m.get(s.id)?.dost ?? false, meslek: s.meslek });
+    return [...m.values()].sort((a, b) => Number(b.dost) - Number(a.dost) || a.ad.localeCompare(b.ad));
+  }, [yakin, sakin.liste, toplum.gelen, y?.ben.id]);
+  return { kisiler, daha: y && !sakin.bitti ? () => void yukle(sakin.imlec) : null };
+}
+
 const ILK = 8;
 /** Kişi listesi (radyo grubu): yüz, ad, dostluk; kapalı kişi nedeniyle. Boşsa Çevrem'e yol gösterir. */
-export function KisiSecici({ kisiler, secili, onSec, kilit, ipucu = true }: { kisiler: readonly SecilirKisi[]; secili: string; onSec: (id: string) => void; kilit?: (id: string) => string | null; ipucu?: boolean }) {
-  const { t, rtl } = useI18n();
+export function KisiSecici({ kisiler, secili, onSec, kilit, ipucu = true, daha = null }: { daha?: (() => void) | null; kisiler: readonly SecilirKisi[]; secili: string; onSec: (id: string) => void; kilit?: (id: string) => string | null; ipucu?: boolean }) {
+  const { t, rtl, lang } = useI18n();
   const router = useRouter();
   const [hepsi, setHepsi] = useState(false);
   const not = { fontFamily: F.serif, fontSize: 13, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) } as const;
@@ -52,12 +81,14 @@ export function KisiSecici({ kisiler, secili, onSec, kilit, ipucu = true }: { ki
           <KisiYuzu id={k.id} ad={k.ad} boyut={34} oyuncu />
           <View style={{ flex: 1 }}>
             <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{k.dost ? applyParams(t("onl.ks.dost"), [k.ad]) : k.ad}</Text>
+            {k.meslek ? <Text numberOfLines={1} style={{ ...not, fontSize: 12.5 }}>{meslekYaz(k.meslek, lang)}</Text> : null}
             {neden ? <Text style={{ ...not, fontSize: 12.5 }}>{neden}</Text> : null}
           </View>
         </Pressable>;
       })}
     </View>
     {kisiler.length > ILK ? <CizgiDugme etiket={hepsi ? t("onl.ks.az") : applyParams(t("onl.ks.daha"), [kisiler.length])} rtl={rtl} kucuk onPress={() => setHepsi((v) => !v)} /> : null}
+    {daha && (hepsi || kisiler.length <= ILK) ? <CizgiDugme etiket={t("onl.ks.sonraki")} icon="family" rtl={rtl} kucuk onPress={daha} /> : null}
     {ipucu ? <><Text style={not}>{t("onl.ks.ipucu")}</Text>{ara}</> : null}
   </View>;
 }

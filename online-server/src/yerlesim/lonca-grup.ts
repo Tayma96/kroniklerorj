@@ -342,7 +342,7 @@ export function zaviyeDonumu(k: Kasaba, ay: number): OlayTaslagi[] {
     }
     if (en && en[0] !== z.ab) {
       z.ab = en[0];
-      olaylar.push({ t: "zaviye", w: en[0], h: "", g: "", n: 6, k: "olay.zaviye.ahiBasi", p: { zaviye: z.ad, oy: en[1] } });
+      olaylar.push({ t: "zaviye", w: en[0], h: "", g: "", n: 6, k: "olay.zaviye.ahiBasi", p: { zaviye: z.ad, oy: en[1], kisi: oyuncuRef(k.kar.get(en[0])!) } });
     }
   }
   return olaylar;
@@ -351,6 +351,9 @@ export function zaviyeDonumu(k: Kasaba, ay: number): OlayTaslagi[] {
 function ad(k: Kasaba, o: string): string {
   return k.sakin.find((s) => s.o === o)?.ad ?? o;
 }
+
+/** Kişinin adı; yerleşimden ayrılıp kaydı yüklü olmayan için null (ham kimlik ad yerine gösterilmez). */
+const adVarsa = (k: Kasaba, o: string): string | null => k.sakin.find((s) => s.o === o)?.ad ?? k.kar.get(o)?.ad ?? null;
 
 /** Zaviye görünümü: üyeler (rol, kıdem, meslek), kasa ve defter (yalnız üyelere), arma, oy durumu, usta-çırak. */
 export function zaviyeGorunumu(k: Kasaba, z: Zaviye, ben: string, ay: number) {
@@ -383,7 +386,7 @@ export function zaviyeGorunumu(k: Kasaba, z: Zaviye, ben: string, ay: number) {
     ...(uyeMi
       ? {
           kasa: z.ks,
-          kasaDefteri: z.kh.map(([a, kim, alan, tutar]) => ({ ay: a, kim, alan: alan || null, tutar })),
+          kasaDefteri: z.kh.map(([a, kim, alan, tutar]) => ({ ay: a, kim, kimAd: adVarsa(k, kim), alan: alan || null, alanAd: alan ? adVarsa(k, alan) : null, tutar })),
           davetler: z.dv.map(([o, a]) => ({ id: o, ad: ad(k, o), ay: a })),
           oyum: z.oy[ben] ?? null,
           oyEsigi: Math.ceil(z.u.length / 2),

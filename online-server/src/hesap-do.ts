@@ -561,6 +561,8 @@ export class HesapDO {
           return r;
         }
       }
+      case "sakinler":
+        return this.#yerlesime({ islem: "sakinler", hesapId: ileti.hesapId, imlec: ileti.imlec });
       case "gelen":
         return this.#yerlesime({ islem: "gelen", hesapId: ileti.hesapId, dil: ileti.dil });
       case "duzenOku":

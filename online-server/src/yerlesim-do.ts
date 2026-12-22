@@ -314,6 +314,8 @@ export class YerlesimDO {
         return motor.siparisler(ileti.hesapId, ileti.dil);
       case "oyuncu":
         return motor.oyuncu(ileti.hesapId, ileti.oyuncu, ileti.dil);
+      case "sakinler":
+        return motor.sakinler(ileti.hesapId, ileti.imlec);
       case "gelen":
         return motor.gelen(ileti.hesapId, ileti.dil);
       case "duzenOku":

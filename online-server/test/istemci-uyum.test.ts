@@ -10,6 +10,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import isleyici, { BolgeDO, DunyaDO, HesapDO, IsletmeDO, MasaDO, SultanlikDO, YerlesimDO, YonetimDO } from "../src/index.ts";
 import { BEYLIKLER } from "../src/dunya-veri.ts";
 import { bolgeEylem, bolgeGorunumu, bolgeKur } from "../src/siyaset/bolge.ts";
+import { ata, koltukBul, oyuncuTutucu } from "../src/siyaset/makam.ts";
 import { darbeAyi } from "../src/siyaset/darbe.ts";
 import type { SiyasiKimlik } from "../src/siyaset/tipler.ts";
 import { HATA_DURUMU } from "../src/tipler.ts";
@@ -185,6 +186,37 @@ test("devlet paneli: istemcinin gönderdiği her karar gerçek bölge kuralında
     assert.equal(y.ok && y.deger.gorunum.bolge.devlet.yemin.benim, "bagli");
     const ret = await siy.yaz({ islem: "devletYonet", tur: "vergi", deger: 0 });
     assert.equal(ret.ok, false);
+  } finally { globalThis.fetch = eskiFetch; }
+});
+
+test("divan dileği: istemcinin gördüğü seçenek ve gönderdiği gövde gerçek kuralda işler, ikinci dilek açık kodla döner", { skip: ATLA }, async () => {
+  const an = 1_800_000_000_000;
+  const dt: SiyasiKimlik = { kisi: "develi/dt", hesap: "hesap-dt", ad: "DT", yerlesim: "develi", bolge: "demirhan", yas: 30, e: 1, olu: false, nam: 200, teveccuh: 5, haklar: ["bolgeMakami"] };
+  const d = bolgeKur("demirhan", 0);
+  ata(d, koltukBul(d, "divanTemsilcisi:demirhan")!, oyuncuTutucu(dt, 30, an), d.ay, false);
+  const eskiFetch = globalThis.fetch;
+  globalThis.fetch = (async (_url: string, init?: RequestInit) => {
+    const r = init?.method === "POST" ? bolgeEylem(d, dt, JSON.parse(String(init.body)) as Record<string, unknown>, an) : null;
+    const y = r && !r.ok ? { hata: r.hata } : r ? { sonuc: r, gorunum: bolgeGorunumu(d, an, dt) } : bolgeGorunumu(d, an, dt);
+    return new Response(JSON.stringify(y), { status: r && !r.ok ? HATA_DURUMU[r.hata] : 200, headers: { "content-type": "application/json" } });
+  }) as typeof fetch;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (globalThis as any).__OTURUM = "o".repeat(40);
+  try {
+    const siy = I.httpSiyasetIstemci();
+    const r = await siy.yukle();
+    assert.ok(r.ok, JSON.stringify(r));
+    const makam = r.deger.makamlar.find((m: { tur: string }) => m.tur === "divanTemsilcisi");
+    assert.equal(makam.dilek.secenekler.length, 3);
+    assert.equal(makam.dilek.buAyTasindi, false);
+    const sec = makam.dilek.secenekler[0];
+    assert.ok(Array.isArray(sec.dokum) && typeof sec.sonuc === "string" && typeof sec.etki === "number");
+    const y = await siy.yaz({ islem: "yetki", makam: makam.id, yetki: "divanDilek", hedef: sec.hedef });
+    assert.ok(y.ok, JSON.stringify(y));
+    const sonra = y.deger.gorunum.makamlar.find((m: { id: string }) => m.id === makam.id).dilek;
+    assert.equal(sonra.buAyTasindi, true);
+    const iki = await siy.yaz({ islem: "yetki", makam: makam.id, yetki: "divanDilek", hedef: sec.hedef });
+    assert.ok(!iki.ok && (iki.hata === "sinir_asildi" || iki.ham === "sinir_asildi"), JSON.stringify(iki));
   } finally { globalThis.fetch = eskiFetch; }
 });
 

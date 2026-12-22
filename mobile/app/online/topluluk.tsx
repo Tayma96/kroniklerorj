@@ -17,7 +17,7 @@ import { istekNoUret } from "../../lib/online/depo";
 import type { ToplulukDurumu, ZaviyeIstegi } from "../../lib/online/toplum-veri";
 import { ayFarki } from "../../lib/online/toplum-ui";
 import { ZaviyeBolumu } from "../../lib/online/zaviye-ui";
-import { KisiSecici, useSecilirKisiler } from "../../lib/online/kisi-secici";
+import { KisiSecici, useKasabaKisileri } from "../../lib/online/kisi-secici";
 import { DertKatkisi, SenlikKatkisi } from "../../lib/online/katki-ui";
 
 type Mesrep = { el: "comert" | "hesapli" | "orta"; cesaret: "temkinli" | "gozupek" | "orta"; gurur: "mutevazi" | "gururlu" | "orta" };
@@ -38,7 +38,7 @@ function ToplulukEkran() {
   const [hata, setHata] = useState<string | null>(null);
   const [bilgi, setBilgi] = useState<string | null>(null);
   const [hedefId, setHedefId] = useState("");
-  const kisiler = useSecilirKisiler(online.yerlesim);
+  const { kisiler, daha } = useKasabaKisileri(online.yerlesim);
 
   const yukle = useCallback(async () => {
     if (!online.profil) return;
@@ -196,7 +196,7 @@ function ToplulukEkran() {
     {durum && (durum.hami.hamiOlabilir || durum.hami.yeniGelen) ? <Cerceve ic={{ padding: 12, gap: 8 }}>
       <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 13, textAlign: hiza(rtl) }}>{t(durum.hami.hamiOlabilir ? "onl.topluluk.hami.uygun" : "onl.topluluk.hami.yeniGelen")}</Text>
       <Text style={{ fontFamily: F.display, fontSize: 13.5, color: C.goldBright, textAlign: hiza(rtl) }}>{t(durum.hami.hamiOlabilir ? "onl.hm.secTeklif" : "onl.hm.secIste")}</Text>
-      <KisiSecici kisiler={hamiAdaylari} secili={hedefId} onSec={setHedefId} ipucu={false} />
+      <KisiSecici kisiler={hamiAdaylari} secili={hedefId} onSec={setHedefId} ipucu={false} daha={daha} />
       {hamiAdaylari.length ? <CizgiDugme etiket={t(durum.hami.hamiOlabilir ? "onl.topluluk.hami.teklifVer" : "onl.topluluk.hami.iste")} icon="handshake" rtl={rtl} kapali={yukleniyor || !hamiAdaylari.some((x) => x.id === hedefId)}
         onPress={() => void gonder(() => istemci.hami({ islem: durum.hami.hamiOlabilir ? "teklif" : "iste", hedef: hedefId, istekNo: istekNoUret() }), t("onl.topluluk.hami.gonderildi"))} /> : null}
     </Cerceve> : null}
@@ -205,7 +205,7 @@ function ToplulukEkran() {
       <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.parchment, textAlign: hiza(rtl) }}>{applyParams(t("onl.topluluk.mudavim"), [durum.mudavim.rozet ? t("onl.topluluk.rozet." + durum.mudavim.rozet) : t("onl.topluluk.rozet.yok"), durum.mudavim.ziyaret])}</Text>
       <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.parchment, textAlign: hiza(rtl) }}>{applyParams(t("onl.topluluk.zaviye"), [durum.zaviye.kasabada.length, durum.zaviye.benim ? 1 : 0])}</Text>
     </Cerceve> : null}
-    {durum ? <ZaviyeBolumu z={durum.zaviye} y={online.yerlesim} mesgul={yukleniyor} eylem={zaviyeEylem} /> : null}
+    {durum ? <ZaviyeBolumu kisiler={kisiler} daha={daha} z={durum.zaviye} y={online.yerlesim} mesgul={yukleniyor} eylem={zaviyeEylem} /> : null}
     <CizgiDugme etiket={t("onl.topluluk.yenile")} icon="refresh-cw" rtl={rtl} kucuk kapali={yukleniyor} onPress={() => void yukle()} />
   </ScrollView>;
 }

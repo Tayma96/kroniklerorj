@@ -569,6 +569,7 @@ export type HesapIleti = (
   | { islem: "beceri"; hesapId: string; meslek?: string | null }
   | { islem: "oyuncu"; hesapId: string; oyuncu: string; dil?: string | null }
   | { islem: "gelen"; hesapId: string; dil?: string | null }
+  | { islem: "sakinler"; hesapId: string; imlec?: string | null }
   | { islem: "duzenOku"; hesapId: string }
   | { islem: "ucgenOku"; hesapId: string; npc?: string | null; hedef?: string | null; dil?: string | null }
   | HanedanIletisi
@@ -804,6 +805,7 @@ export type YerlesimIleti =
   | { islem: "beceri"; yerlesim: string; hesapId: string; meslek?: string | null }
   | { islem: "oyuncu"; yerlesim: string; hesapId: string; oyuncu: string; dil?: string | null }
   | { islem: "gelen"; yerlesim: string; hesapId: string; dil?: string | null }
+  | { islem: "sakinler"; yerlesim: string; hesapId: string; imlec?: string | null }
   | { islem: "duzenOku"; yerlesim: string; hesapId: string }
   /** Şikayet hedefi: yerel oyuncu kimliği (`o12`) → hesap kimliği (aynı yerleşimin sakini). */
   | { islem: "sakinHesabi"; yerlesim: string; hesapId: string; hedef: string }

@@ -233,7 +233,8 @@ test("zaviye: kuruluş bedeli, en az üyeyle açılır, kasa akçeyi korur, kıd
   assert.deepEqual(zaviyeIslem(k, ku, { islem: "oy", hedef: digerleri[0]!.o }, ay), { ok: false, hata: "aday_uygun_degil" });
   digerleri[0]!.tv = { p: 1000, a: ay, v: [] };
   for (const u of uyeler.slice(0, 3)) assert.ok(zaviyeIslem(k, u, { islem: "oy", hedef: digerleri[0]!.o }, ay).ok);
-  assert.ok(zaviyeDonumu(k, ay + 1).some((o) => o.k === "olay.zaviye.ahiBasi"));
+  const ahi = zaviyeDonumu(k, ay + 1).find((o) => o.k === "olay.zaviye.ahiBasi");
+  assert.deepEqual(ahi?.p.kisi, { i: digerleri[0]!.o, ad: digerleri[0]!.ad }, "olay seçilenin adını taşır");
   assert.equal(k.tl!.zv[0]!.ab, digerleri[0]!.o);
 });
 

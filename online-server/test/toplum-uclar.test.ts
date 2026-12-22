@@ -71,6 +71,13 @@ test("oyuncular arası uçlar: profil, dostluk, teklif/cevap, gelen, husumet, en
     assert.equal((await cagir("GET", "/v1/oyuncu/o999", { oturum: ayse })).durum, 404);
     assert.equal((await cagir("POST", `/v1/oyuncu/${zId}`, { oturum: ayse })).durum, 405);
 
+    // Kasabanın oyuncuları: yalnız kimlik, ad, meslek; kendisi yok; bozuk imleç ve oturumsuz istek reddedilir.
+    const sk = await cagir("GET", "/v1/sakinler", { oturum: ayse });
+    assert.deepEqual(sk.govde, { sakinler: [{ id: zId, ad: "Zehra", meslek: null }], imlec: null });
+    assert.equal((await cagir("GET", "/v1/sakinler?imlec=n3", { oturum: ayse })).govde.hata, "imlec_gecersiz");
+    assert.equal((await cagir("GET", "/v1/sakinler")).durum, 401);
+    assert.equal((await cagir("POST", "/v1/sakinler", { oturum: ayse })).durum, 405);
+
     // Dostluk: istek (tekrar aynı yanıt), gelen kutusunda görünür, kabul.
     const d1 = await yaz("/v1/dostluk", { hedef: zId, islem: "iste" }, ayse, "dostluk-1");
     const d1b = await yaz("/v1/dostluk", { hedef: zId, islem: "iste" }, ayse, "dostluk-1");

@@ -4,10 +4,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DUELLO_YERLESIM_AY_EN_AZ, meydanEngeli } from "../src/yerlesim/duello.ts";
 import { dostDurumu, dostlukIslem, dostluguSil } from "../src/yerlesim/iliski.ts";
-import { zaviyeIslem } from "../src/yerlesim/lonca-grup.ts";
+import { zaviyeGorunumu, zaviyeIslem } from "../src/yerlesim/lonca-grup.ts";
 import { meslekSec } from "../src/yerlesim/meslek.ts";
-import { ortaklikGorunumu, teklifCevap, teklifOlustur } from "../src/yerlesim/teklif.ts";
+import { ortaklikGorunumu, teklifCevap, teklifDonumu, teklifOlustur } from "../src/yerlesim/teklif.ts";
 import { temelIsOnizleme, temelIsYap } from "../src/yerlesim/temel-is.ts";
+import { engelle } from "../src/yerlesim/engel.ts";
+import { toplumAl } from "../src/yerlesim/toplum.ts";
+import { SAKIN_SAYFA, sakinImleci, sakinSatirlari, sakinSayfasi } from "../src/yerlesim/sakin-listesi.ts";
+import { SILINMIS_ONEK } from "../src/hesap/silme.ts";
 import { oyuncuEkle, testKasabasi } from "./kasaba-yardimci.ts";
 
 test("zaviye: bekleyen davet yinelenince başarılı ama sessiz; reddedince yeniden davet bildirim düşürür", () => {
@@ -96,4 +100,46 @@ test("onarım: aşınmış araç yokken kapalı ve nedenli (arac_yok); araç aş
   a.as = { alet: 3 };
   assert.deepEqual([satir("onarim").acik, satir("onarim").engel, satir("onarim").mal], [true, null, "alet"]);
   assert.ok(temelIsYap(a, "onarim", () => 0, k.ay).ok);
+});
+
+test("sakin listesi: sayfalı, kendisi ve iki yönde engelli, silinmiş, ölmüş kişi yok; hesap kimliği sızmaz", () => {
+  const k = testKasabasi("develi", 200);
+  const kar = Array.from({ length: SAKIN_SAYFA + 10 }, (_, i) => oyuncuEkle(k, i + 1));
+  const ben = kar[0]!;
+  assert.ok(engelle(toplumAl(k), ben.o, "o2").ok);
+  assert.ok(engelle(toplumAl(k), "o3", ben.o).ok);
+  k.sakin.find((s) => s.o === "o4")!.h = `${SILINMIS_ONEK}x`;
+  kar[4]!.hd = { ...kar[4]!.hd, ol: k.ay } as never;
+  const p1 = sakinSayfasi(k, ben.o, 0);
+  const p2 = sakinSayfasi(k, ben.o, sakinImleci(p1.sonraki)!);
+  assert.equal(p1.sayfa.length, SAKIN_SAYFA);
+  assert.equal(p2.sonraki, null);
+  const hepsi = [...sakinSatirlari(p1.sayfa, k.kar), ...sakinSatirlari(p2.sayfa, k.kar)];
+  assert.deepEqual(hepsi.map((s) => s.id), kar.slice(5).map((c) => c.o), "o1–o5 yok, her kişi bir kez");
+  assert.ok(hepsi.every((s) => Object.keys(s).sort().join() === "ad,id,meslek"));
+  assert.ok(!JSON.stringify(hepsi).includes("hesap-"));
+  for (const x of ["n1", "o0", "o1;", 3, {}]) assert.equal(sakinImleci(x), undefined);
+});
+
+test("kendiliğinden reddedilen teklifin olayı karşı tarafın adını taşır", () => {
+  const k = testKasabasi("develi", 200);
+  const a = oyuncuEkle(k, 1, k.ay - 240);
+  const b = oyuncuEkle(k, 2, k.ay - 240);
+  a.pa = 100;
+  const r = teklifOlustur(k, a, b, { tur: "hediye", tutar: 1 }, k.ay);
+  assert.ok(r.ok, JSON.stringify(r));
+  const olaylar = [];
+  for (let i = 0; i < 12; i++) olaylar.push(...teklifDonumu(k, ++k.ay));
+  const son = olaylar.find((o) => /^olay\.teklif\.(ret|dustu)\.hediye$/.test(o.k));
+  assert.deepEqual(son?.p.kisi, { i: b.o, ad: b.ad });
+});
+
+test("zaviye kasa defteri ad taşır; kaydı kalmayan kişinin adı null döner", () => {
+  const k = testKasabasi("develi", 200);
+  const ku = oyuncuEkle(k, 1, k.ay - 240);
+  ku.pa = 1000;
+  assert.ok(zaviyeIslem(k, ku, { islem: "kur", ad: "Demirciler", sekil: "kalkan", renk: "al" }, k.ay).ok);
+  const z = k.tl!.zv[0]!;
+  z.kh = [[k.ay, ku.o, "", 5], [k.ay, ku.o, "o99", 2]];
+  assert.deepEqual(zaviyeGorunumu(k, z, ku.o, k.ay).kasaDefteri?.map((x) => [x.kimAd, x.alan, x.alanAd]), [[ku.ad, null, null], [ku.ad, "o99", null]]);
 });

@@ -7,6 +7,7 @@ import { basarili, hata, type Sonuc } from "../tipler.ts";
 import { engelliMi } from "./engel.ts";
 import { olduMu } from "./hanedan.ts";
 import type { YerlesimMotoru } from "./motor.ts";
+import { oyuncuRef } from "./ortak.ts";
 import { sakinTeveccuhYaz, teveccuhCikar, teveccuhEkle } from "./teveccuh.ts";
 
 /** [PARAMETRE] Tek armağanın en çok teveccüh tutarı (HesapDO kataloğunun üstünde güvenlik sınırı). */
@@ -36,7 +37,7 @@ export async function armaganTeveccuh(motor: YerlesimMotoru, hesapId: string, go
     const teveccuh = teveccuhEkle(alan, kar, "debdebe", ay, tutar);
     sakinTeveccuhYaz(hs, alan, ay);
     ek.digerleri.push(alan.o);
-    ek.olaylar.push({ t: "debdebe", w: kar.o, h: alan.o, g: alan.o, n: 3, k: "olay.debdebe.armagan", p: { urun, kim: kar.o } });
+    ek.olaylar.push({ t: "debdebe", w: kar.o, h: alan.o, g: alan.o, n: 3, k: "olay.debdebe.armagan", p: { urun, kim: oyuncuRef(kar) } });
     return basarili({ alanHesap: hs.h, alan: alan.o, teveccuh });
   });
 }

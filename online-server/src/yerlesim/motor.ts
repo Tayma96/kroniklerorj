@@ -57,6 +57,7 @@ import { NPC_AYLIK_KOTA, envanterEkle, npcdenAl, npcdenAlinan, stokGorunumu, typ
 import { kalanSatisKotasi, NPC_SATIS_KOTASI, npcSatisEki, npcyeSat } from "./pazar.ts";
 import { siparisDonumu, siparisGorunumu, siparisTeslim, type Siparis } from "./siparis.ts";
 import { tarifListesi, tarifYap } from "./tarif.ts";
+import { sakinImleci, sakinSatirlari, sakinSayfasi } from "./sakin-listesi.ts";
 import { sirliZar } from "./zar-sirri.ts";
 import { kumeIziCoz } from "../kume-izi.ts";
 import { meydanEngeli } from "./duello.ts";
@@ -1615,6 +1616,17 @@ export class YerlesimMotoru {
       ek.toplum = true;
       return basarili({ dosya: { id: String(d.i), durum: d.d, sikayetci: d.s, karsi: d.k, arabulucu: d.ar, riza: d.rs, uzlasma: d.uz, surum: d.sv, imza: d.im, acilisAyi: d.ac, sonCevapAyi: d.sa, sonAy: d.sonAy } });
     }, "arabuluculuk");
+  }
+
+  /** GET /v1/sakinler?imlec=: aynı yerleşimin oyuncuları (sayfalı; engelliler, ölenler ve kendisi yok). */
+  async sakinler(hesapId: string, imlecHam: unknown): Promise<Sonuc<unknown>> {
+    const r = await this.#oyuncu(hesapId);
+    if (!r.ok) return r;
+    const imlec = sakinImleci(imlecHam);
+    if (imlec === undefined) return hata("imlec_gecersiz");
+    const { sayfa, sonraki } = sakinSayfasi(this.kasaba, r.deger.kar.o, imlec);
+    await this.#yukle(sayfa.map((s) => s.o));
+    return basarili({ sakinler: sakinSatirlari(sayfa, this.kasaba.kar), imlec: sonraki });
   }
 
   /** GET /v1/gelen?dil=: gelen/giden açık teklifler, süren anlaşmalar, son kapananlar, dostluk, husumet, söylenti. */

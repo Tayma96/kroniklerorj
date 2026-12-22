@@ -8,7 +8,7 @@ import { C, F } from "../theme";
 import { Cerceve, CizgiDugme, Madalyon, hiza, yon } from "./ui";
 import { Baslik2, KisiYuzu, Rozet } from "./yasam-ui";
 import { Secenekler } from "./toplum-ui";
-import { KisiSecici, useSecilirKisiler, type SecilirKisi } from "./kisi-secici";
+import { KisiSecici, type SecilirKisi } from "./kisi-secici";
 import { AdetSecici } from "./tezgah-ui";
 import { hataAnahtari } from "./hata";
 import { IkiAdim } from "./siyaset-ui";
@@ -22,11 +22,10 @@ const RENKLER = ["al", "lacivert", "yesil", "altin", "siyah", "beyaz"] as const;
 const KURAL = { uye: { enAz: 3, enCok: 30 }, yas: 16, kurulusBedeli: 20, davetSure: 4, yatirEnCok: 200, verAylik: 50, verKidem: 2 };
 export const zaviyeKurallari = (z: ToplulukDurumu["zaviye"]) => ({ ...KURAL, ...(z.kurallar ?? {}) });
 
-export function ZaviyeBolumu({ z, y, mesgul, eylem }: {
+export function ZaviyeBolumu({ z, y, kisiler, daha, mesgul, eylem }: { kisiler: SecilirKisi[]; daha: (() => void) | null;
   z: ToplulukDurumu["zaviye"]; y: YerlesimDurumu | null; mesgul: boolean; eylem: (islem: ZaviyeIstegi["islem"], ek?: Partial<ZaviyeIstegi>, mesaj?: string) => void;
 }) {
   const { t, rtl } = useI18n();
-  const kisiler = useSecilirKisiler(y);
   const k = zaviyeKurallari(z);
   const satir = { fontFamily: F.serif, fontSize: 13, lineHeight: 18, color: C.parchmentDim, textAlign: hiza(rtl) } as const;
   return <>
@@ -38,7 +37,7 @@ export function ZaviyeBolumu({ z, y, mesgul, eylem }: {
         <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.topluluk.zaviye.reddet")} icon="x" rtl={rtl} kucuk kapali={mesgul} onPress={() => eylem("reddet", { zaviye: d.id })} /></View>
       </View>
     </Cerceve>)}
-    {z.benim ? <Benim b={z.benim} z={z} kisiler={kisiler} saat={y?.saat ?? null} para={y?.ben.para ?? null} benId={y?.ben.id ?? ""} mesgul={mesgul} eylem={eylem} />
+    {z.benim ? <Benim b={z.benim} z={z} kisiler={kisiler} daha={daha} saat={y?.saat ?? null} para={y?.ben.para ?? null} benId={y?.ben.id ?? ""} mesgul={mesgul} eylem={eylem} />
       : <Kurulus kurallar={k} yas={y?.ben.yas ?? null} para={y?.ben.para ?? null} mesgul={mesgul} eylem={eylem} />}
     <Baslik2 metin={t("onl.topluluk.zaviye.kasabalar")} rtl={rtl} />
     {z.kasabada.length ? <Cerceve ic={{ paddingVertical: 2, paddingHorizontal: 12 }}>
@@ -81,8 +80,8 @@ function Kurulus({ kurallar, yas, para, mesgul, eylem }: { kurallar: typeof KURA
   </Cerceve>;
 }
 
-function Benim({ b, z, kisiler, saat, para, benId, mesgul, eylem }: {
-  b: ZaviyeGorunumu; z: ToplulukDurumu["zaviye"]; kisiler: SecilirKisi[]; saat: SaatOzeti | null; para: number | null; benId: string; mesgul: boolean;
+function Benim({ b, z, kisiler, daha, saat, para, benId, mesgul, eylem }: {
+  b: ZaviyeGorunumu; z: ToplulukDurumu["zaviye"]; kisiler: SecilirKisi[]; daha: (() => void) | null; saat: SaatOzeti | null; para: number | null; benId: string; mesgul: boolean;
   eylem: (islem: ZaviyeIstegi["islem"], ek?: Partial<ZaviyeIstegi>, mesaj?: string) => void;
 }) {
   const { t, rtl, lang } = useI18n();
@@ -103,7 +102,7 @@ function Benim({ b, z, kisiler, saat, para, benId, mesgul, eylem }: {
   const davetliler = new Set((b.davetler ?? []).map((d) => d.id));
   const cagrilabilir = kisiler.filter((x) => !uyeler.has(x.id) && !davetliler.has(x.id));
   const dolu = b.uyeSayisi + davetliler.size >= b.sinir.enCok;
-  const adi = (id: string | null) => (id === null ? t("onl.zv.kasa") : id === benId ? t("onl.zv.sen") : b.uyeler.find((u) => u.id === id)?.ad ?? kisiler.find((x) => x.id === id)?.ad ?? t("onl.zv.eskiUye"));
+  const adi = (id: string | null, ad?: string | null) => (id === null ? t("onl.zv.kasa") : id === benId ? t("onl.zv.sen") : b.uyeler.find((u) => u.id === id)?.ad ?? kisiler.find((x) => x.id === id)?.ad ?? ad ?? t("onl.zv.eskiUye"));
   const tarih = (ay: number) => ayTarihi(t, ay);
   const kidemli = (id: string) => { const u = b.uyeler.find((x) => x.id === id); return !u || !saat || saat.oyunAyi - u.katilis >= k.verKidem; };
   const satir = { fontFamily: F.serif, fontSize: 13, lineHeight: 18, color: C.parchmentDim, textAlign: hiza(rtl) } as const;
@@ -136,7 +135,7 @@ function Benim({ b, z, kisiler, saat, para, benId, mesgul, eylem }: {
       <Text accessibilityRole="header" style={alt}>{t("onl.zv.davetBaslik")}</Text>
       {dolu ? <Text style={satir}>{t("onl.zv.profilDolu")}</Text> : <>
         <Text style={satir}>{applyParams(t("onl.zv.davetNot"), [k.davetSure])}</Text>
-        <KisiSecici kisiler={cagrilabilir} secili={davetli} onSec={setDavetli} />
+        <KisiSecici kisiler={cagrilabilir} secili={davetli} onSec={setDavetli} daha={daha} />
         {cagrilabilir.length ? <CizgiDugme etiket={t("onl.topluluk.zaviye.davetEt")} icon="user-plus" rtl={rtl} kapali={mesgul || !cagrilabilir.some((x) => x.id === davetli)}
           onPress={() => { eylem("davet", { hedef: davetli }, "onl.zv.davetEdildi"); setDavetli(""); }} /> : null}
       </>}
@@ -157,7 +156,7 @@ function Benim({ b, z, kisiler, saat, para, benId, mesgul, eylem }: {
       </> : null}
       {b.kasaDefteri?.length ? <>
         <Text accessibilityRole="header" style={alt}>{t("onl.zv.kasaDefteri")}</Text>
-        {b.kasaDefteri.slice(-5).reverse().map((h, i) => <Text key={h.ay + h.kim + i} style={satir}>{applyParams(t("onl.topluluk.zaviye.defter"), [tarih(h.ay), adi(h.alan === null ? h.kim : null), adi(h.alan), h.tutar])}</Text>)}
+        {b.kasaDefteri.slice(-5).reverse().map((h, i) => <Text key={h.ay + h.kim + i} style={satir}>{applyParams(t("onl.topluluk.zaviye.defter"), [tarih(h.ay), adi(h.alan === null ? h.kim : null, h.kimAd), adi(h.alan, h.alanAd), h.tutar])}</Text>)}
       </> : null}
       {yonetici ? <>
         <Text accessibilityRole="header" style={alt}>{t("onl.topluluk.zaviye.arma")}</Text>

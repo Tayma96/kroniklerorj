@@ -5,6 +5,8 @@
 import { YerlesimDO } from "../../src/index.ts";
 import { oyunAyi } from "../../src/saat.ts";
 
+import assert from "node:assert/strict";
+
 export interface Baglam {
   I: any; A: any; B: any; c: any; O: any; env: any; fark: { ms: number }; bId?: string;
   dene: (ad: string, p: Promise<any>) => Promise<any>;
@@ -216,6 +218,8 @@ export async function yetiskinAdimlari(x: Baglam) {
   // Topluluk
   await dene("toplum.mesrep", top.mesrep({ el: "comert", cesaret: "orta", gurur: "orta", istekNo: no() }));
   await dene("toplum.topluluk", top.toplulukOku());
+  const kasabali = await dene("toplum.sakinler", top.sakinler(null));
+  assert.ok(kasabali?.sakinler.some((s: any) => s.id === "o2") && !kasabali.sakinler.some((s: any) => s.id === "o1"), "B listede, kendisi yok");
   await dene("toplum.hami(teklif B)", top.hami({ islem: "teklif", hedef: "o2", istekNo: no() }));
   await dene("toplum.senlik(hayir)", top.senlik({ katki: "hayir", tutar: 1, istekNo: no() }));
   await dene("toplum.zaviye(kur)", top.zaviye({ islem: "kur", ad: "Ahi Evran", sekil: "kalkan", renk: "al", istekNo: no() }));
@@ -260,6 +264,26 @@ export async function yetiskinAdimlari(x: Baglam) {
   }
   await dene("tezgah.dukkanlar", tez.dukkanlar());
   await dene("atolye.atolyeler", at.atolyeler());
+  // Personel: sahip B'yi yönetici olarak alır, B personel önerir, sahip öneriyi panelden onaylar (istemci gövdeleriyle).
+  {
+    const id = benim.map((i) => (typeof i === "string" ? i : (i.id ?? i.isletme)) as string).find((i) => i.includes("dukkan"));
+    assert.ok(id, "A'nın dükkânı var");
+    await dene("mulk.komut yatir(emanet)", mul.komut(id, "emanet", { tutar: 60, istekNo: no() }));
+    assert.ok(await dene("mulk.personel(teklif B)", mul.komut(id, "personel", { islem: "teklif", hedef: "o2", rol: "yonetici", maas: 10, istekNo: no() })));
+    ben(B);
+    assert.ok(await dene("B.mulk.personel(kabul)", mul.komut(id, "personel", { islem: "kabul", istekNo: no() })));
+    const pb = await dene("B.mulk.panel", mul.panel(id));
+    assert.ok(pb?.yetkiler.includes("personel") && pb.konum !== "sahip", "yönetici çalışan öneri düğmesini görür");
+    assert.ok(await dene("B.mulk.personel(oner)", mul.komut(id, "personel", { islem: "oner", hedef: npcler[1], rol: "garson", maas: 5, istekNo: no() })));
+    assert.equal((await dene("B.mulk.panel2", mul.panel(id)))?.isletme.oneriler, undefined, "öneri listesi yalnız yöneticiye");
+    ben(A);
+    const on = (await dene("mulk.panel(oneri)", mul.panel(id)))?.isletme.oneriler?.[0];
+    assert.ok(on && typeof on.hedef.ad === "string" && on.r === "garson" && on.m === 5);
+    assert.ok(await dene("mulk.personel(onayla)", mul.komut(id, "personel", { islem: "onayla", oneri: on.n, istekNo: no() })));
+    const son = (await dene("mulk.panel(onaylandi)", mul.panel(id)))?.isletme;
+    assert.equal(son.oneriler.length, 0);
+    assert.ok(son.personel.some((s: any) => s.rol === "garson"));
+  }
   // Göç / kervan / siyaset / ucgen
   await dene("kervan.onizle(karapinar)", ker.onizle("karapinar", { odun: 1 }));
   await dene("kervan.haber", ker.haber({ istekNo: no() }));

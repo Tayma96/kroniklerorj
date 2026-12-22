@@ -290,6 +290,7 @@ export function sahteToplumKur(kasabaAl: () => SahteKasaba | null, meslekAl: () 
     },
 
     async oyuncu(id, dil) { await bekle(); return profil(id, dil); },
+    async sakinler() { await bekle(); return basarili({ sakinler: oyuncular.map((x) => ({ id: x.o, ad: x.ad, meslek: x.meslekler[0]?.meslek ?? null })), imlec: null }); },
     async gelen(dil) { await bekle(); return eko() ? basarili(gelen(dil)) : basarisiz("profil_yok"); },
     async arabuluculuk() { await bekle(); return basarili({ dosya: {} }); },
     async dostluk(i) {

@@ -140,6 +140,10 @@ export interface SoylentiGorunumu {
   yayiliyor: boolean;
 }
 export type AyliKisi = KisiAdi & { ay: number };
+/** GET /v1/sakinler?imlec=: aynı yerleşimin oyuncuları (sayfalı; engelliler ve ölenler gelmez). */
+export interface SakinSatiri { id: string; ad: string; meslek: string | null }
+export interface SakinlerYaniti { sakinler: SakinSatiri[]; imlec: string | null }
+
 /** GET /v1/gelen */
 export interface OyuncuArabuluculukGorunumu {
   id: string; durum: string; rol: "sikayetci" | "karsi" | "arabulucu";
@@ -237,6 +241,8 @@ export function oyuncuProfiliMi(v: unknown): v is OyuncuProfili {
 }
 const ayliListe = (v: unknown) => dizi(v) && v.every((x) => kisiMi(x) && sayi(x.ay));
 const teklifListesi = (v: unknown) => dizi(v) && v.every(teklifMi);
+export const sakinlerMi = (v: unknown): v is SakinlerYaniti => nesne(v) && dizi(v.sakinler) && v.sakinler.every((x) => kisiMi(x) && ((x as { meslek?: unknown }).meslek === null || metin((x as { meslek?: unknown }).meslek)))
+  && (v.imlec === null || metin(v.imlec));
 export function gelenMi(v: unknown): v is GelenYaniti {
   if (!nesne(v) || !sayi(v.ay)) return false;
   const d = v.dostluk;
@@ -298,7 +304,8 @@ export interface ZaviyeGorunumu {
   kurulus: number; uyeSayisi: number; sinir: { enAz: number; enCok: number };
   ahiBasi: { id: string; ad: string } | null; yonetici: { id: string; ad: string; vekil: boolean } | null;
   uyeler: ZaviyeUyeGorunumu[]; kasa?: number;
-  kasaDefteri?: { ay: number; kim: string; alan: string | null; tutar: number }[];
+  /** `kimAd`/`alanAd`: kişinin adı; kaydı artık bulunmayan için null (eski yanıtta yok). */
+  kasaDefteri?: { ay: number; kim: string; kimAd?: string | null; alan: string | null; alanAd?: string | null; tutar: number }[];
   davetler?: { id: string; ad: string; ay: number }[]; oyum?: string | null; oyEsigi?: number;
   ustaCirak?: { usta: string; cirak: string; meslek: string | null }[]; rolum?: "yonetici" | "uye";
 }

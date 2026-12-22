@@ -32,6 +32,7 @@
 //   POST /v1/teklif {tur, hedef, ...şartlar, istekNo} → {teklif}
 //   POST /v1/teklif/:id/cevap {cevap: kabul|ret|geri|bitir|ode, tutar?, istekNo} → {teklif}
 //   POST /v1/arabuluculuk {islem: ac|cevap|geri|taslak|imza|uygula, hedef?, arabulucu?, dosya?, cevap?, sTutari?, kTutari?, not?, surum?, istekNo} → {dosya}
+//   GET  /v1/sakinler?imlec=             → {sakinler: [{id, ad, meslek}], imlec} (yerleşimin oyuncuları, sayfa 30)
 //   GET  /v1/gelen?dil=                  → gelen/giden/süren/kapanan teklifler, dostluk, husumet, söylenti, engel
 //   POST /v1/husumet {hedef, islem: ilan|kaldir, istekNo} → {hedef, husumet}
 //   POST /v1/engelle {hedef, islem: engelle|kaldir, istekNo} → {engellenenler}
@@ -757,6 +758,8 @@ async function yonlendir(istek: Request, env: Env): Promise<Response> {
         return hesaba(istek, env, (hesapId) => basarili({ islem: "ucgenOku", hesapId, npc: q.get("npc"), hedef: q.get("hedef"), dil }));
       }
       return yontem === "POST" ? govdeli(istek, env, "ucgen") : hataYaniti("yontem_yok");
+    case "/v1/sakinler":
+      return yontem === "GET" ? hesaba(istek, env, (hesapId) => basarili({ islem: "sakinler", hesapId, imlec: url.searchParams.get("imlec") })) : hataYaniti("yontem_yok");
     case "/v1/gelen":
       return yontem === "GET" ? hesaba(istek, env, (hesapId) => basarili({ islem: "gelen", hesapId, dil })) : hataYaniti("yontem_yok");
     case "/v1/duzen":
