@@ -2,7 +2,7 @@ import { DesignPressable as Pressable } from "./design-pressable";
 import { useMemo, useState } from "react";
 import { Modal, View, Text, ScrollView} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { GameState, WorkStyle, workForecast, isOlayiOranlari, HIRSLI_SAGLIK } from "./game";
+import { GameState, WorkStyle, workForecast, isOlayiOranlari, HIRSLI_SAGLIK, HAFIF_SAGLIK } from "./game";
 import { SansEtiketi } from "./sans-etiketi";
 import { useI18n, applyParams, yuzdeL } from "./i18n";
 import { GameIcon } from "./icons";
@@ -30,7 +30,12 @@ export function EmekOngoru({ state, styleId }: { state: GameState; styleId: Work
     [t("work.forecast.style"), "×" + number(f.styleMult)],
     [t("work.forecast.prices"), "×" + number(f.inflation)],
   ];
+  const hafif = f.hafif ? text("hafif." + f.hafif, [HAFIF_SAGLIK]) : ""; // hafif iş: neden, ücret payı ve nasıl düzeleceği
   return <>
+    {hafif ? <View accessible accessibilityLabel={hafif} style={{ flexDirection: lang === "ar" ? "row-reverse" : "row", alignItems: "flex-start", gap: 8, marginBottom: 8, padding: 10, borderRadius: 5, borderWidth: 1, borderColor: C.ember + "77", backgroundColor: C.ember + "14" }}>
+      <GameIcon name={f.hafif === "ac" ? "bread" : f.hafif === "hasta" ? "healing" : "hourglass"} size={18} color={C.ember} />
+      <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: C.parchment, textAlign: lang === "ar" ? "right" : "left" }}>{hafif}</Text>
+    </View> : null}
     <View style={{ flexDirection: lang === "ar" ? "row-reverse" : "row", alignItems: "center", gap: 8, marginBottom: 7 }}>
       <View accessible accessibilityRole="text" accessibilityLabel={[range, cost, rest, risk].filter(Boolean).join("; ")} style={{ flex: 1 }}>
         <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.gold, textAlign: lang === "ar" ? "right" : "left" }}>{range}</Text>
@@ -51,7 +56,7 @@ export function EmekOngoru({ state, styleId }: { state: GameState; styleId: Work
           </View>
           <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 14 }}>
             <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.parchment, marginBottom: 4 }}>{range}</Text>
-            <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentDim, lineHeight: 22, marginBottom: 10 }}>{t("ms.ws.hint." + styleId)}</Text>
+            <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentDim, lineHeight: 22, marginBottom: 10 }}>{hafif && styleId !== "kaytarici" ? hafif : t("ms.ws.hint." + styleId)}</Text>
             {lines.map(([label, value]) => <View key={label} style={{ flexDirection: lang === "ar" ? "row-reverse" : "row", gap: 10, paddingVertical: 5, borderBottomWidth: 1, borderColor: C.border }}>
               <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 15, color: C.parchmentDim }}>{label}</Text><Text style={{ fontFamily: F.serif, fontSize: 15, color: C.gold }}>{value}</Text>
             </View>)}

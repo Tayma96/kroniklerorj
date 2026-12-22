@@ -4,7 +4,7 @@ import { View, Text, ScrollView, TextInput, Image } from "react-native";
 import { armaImage } from "../../lib/assets";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { useGame } from "../../lib/store";
 import { playVictory, playChime } from "../../lib/sound";
 import { aileUyesi,
@@ -48,7 +48,8 @@ export default function Hanedan() {
   const { state, apply } = useGame();
   const { lang, t, rtl } = useI18n();
   const [settleName, setSettleName] = useState("");
-  const [sekme, setSekme] = useState<"soy" | "taht" | "servet" | "hane">("soy");
+  const { sekme: ilkSekme } = useLocalSearchParams<{ sekme?: string }>(); // mülk sayfasındaki husumet uyarısı doğrudan haneler sekmesini açar
+  const [sekme, setSekme] = useState<"soy" | "taht" | "servet" | "hane">(ilkSekme === "hane" ? "hane" : "soy");
   const [throneMsg, setThroneMsg] = useState<null | { ok: boolean; tick: number }>(null);
   const [campMsg, setCampMsg] = useState<null | { ok: boolean; tick: number; key?: string }>(null);
   const baseRivals = useMemo(() => (state ? (state.rivals ?? generateDynasties(state.seed)) : []), [state?.seed, state?.rivals]);

@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import { View, Text, Pressable } from "react-native";
 import { useRouter } from "expo-router";
-import { kariyerXp, professionById, rakipAktif, rakipPuan, rakipYollari, rakipMeydan, rakipMeydanHazir, rakipMeydanKalan, rakipOrtaklik, rakipOrtaklikHazir, RAKIP_HEDEF, RAKIP_MEYDAN_BEDEL, cirakAlabilir, cirakAdaylari, cirakAl, cirakDers, cirakDersHazir, cirakDersKalan, cirakBekleAy, CIRAK_BEDEL, CIRAK_KOST, kademeOf, kisiOf, worldYears, npcLonca, loncaMesleklari, factionById, joinThreshold, factionRankIndex, meslekYoluKademesi, type GameState } from "../../game";
+import { inJail, kariyerXp, professionById, rakipAktif, rakipPuan, rakipYollari, rakipMeydan, rakipMeydanHazir, rakipMeydanKalan, rakipOrtaklik, rakipOrtaklikHazir, RAKIP_HEDEF, RAKIP_MEYDAN_BEDEL, cirakAlabilir, cirakAdaylari, cirakAl, cirakDers, cirakDersHazir, cirakDersKalan, cirakBekleAy, CIRAK_BEDEL, CIRAK_KOST, kademeOf, kisiOf, worldYears, npcLonca, loncaMesleklari, factionById, joinThreshold, factionRankIndex, meslekYoluKademesi, type GameState } from "../../game";
 import { kisiNpc } from "../../nufus";
 import { localFirstName } from "../../world";
 import { careerTitleL, professionNameL } from "../../locale-data";
@@ -143,6 +143,7 @@ export function RakipPaneli({ onYaris }: { onYaris: (v: SinavKartiVeri | null) =
           <Bilgi rtl={rtl} tone={C.parchmentDim} mt={6}>{applyParams(t("rk.next"), [Math.max(1, r.next - state.turn)], lang)}</Bilgi>
           <EylemDugmesi label={applyParams(t("rk.btnChallenge"), [RAKIP_MEYDAN_BEDEL], lang)} icon="crossed-swords" variant="secondary" disabled={!meydanOk} rtl={rtl}
             onPress={() => { hap("tap"); const ns = rakipMeydan(state); apply(() => ns); onYaris(rakipKartVerisi(ns, t, lang)); }} />
+          {(inJail(p) || p.money < RAKIP_MEYDAN_BEDEL) && <Bilgi rtl={rtl} tone={C.ember} mt={5}>{inJail(p) ? t("neden.zindan") : applyParams(t("mulkler.short"), [RAKIP_MEYDAN_BEDEL - Math.floor(p.money)], lang)}</Bilgi>}
           {meydanKalan > 0 && <Text style={{ fontFamily: F.serifItalic, fontSize: 14, lineHeight: 20, color: C.parchmentMuted, marginTop: 5, textAlign: "center" }}>{applyParams(t("rk.wait"), [meydanKalan], lang)}</Text>}
           {rakipOrtaklikHazir(p) ? <EylemDugmesi label={t("rk.btnPartner")} icon="scales" variant="secondary" rtl={rtl} mt={8} onPress={() => { hap("success"); apply((s) => rakipOrtaklik(s)); }} />
             : r.bilinen && r.mizac === "durust" ? <Bilgi rtl={rtl} italic>{t("rk.partnerHint")}</Bilgi> : null}
@@ -171,6 +172,7 @@ export function CirakPaneli() {
       <Panel title={t("ck.title")} icon="graduate-cap">
         <Etiket rtl={rtl}>{t("ck.pick")}</Etiket>
         {bekle > 0 && <Bilgi rtl={rtl} italic tone={C.ember} mt={5}>{applyParams(t("ck.wait"), [bekle], lang)}</Bilgi>}
+        {(inJail(p) || p.money < CIRAK_BEDEL) && <Bilgi rtl={rtl} tone={C.ember} mt={5}>{inJail(p) ? t("neden.zindan") : applyParams(t("mulkler.short"), [CIRAK_BEDEL - Math.floor(p.money)], lang)}</Bilgi>}
         {adaylar.map((a, i) => (
           <View key={i} style={{ marginTop: 10, padding: 10, borderRadius: 8, borderWidth: 1, borderColor: C.borderHi, backgroundColor: "rgba(42,31,19,0.55)" }}>
             <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10 }}>

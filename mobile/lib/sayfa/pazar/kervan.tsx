@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { View, Text } from "react-native";
 import type { GameState } from "../../game";
-import { launchCaravan, caravanRouteChoices, caravanRiskOnizleme, caravanPremium } from "../../game";
+import { launchCaravan, caravanRouteChoices, caravanRiskOnizleme, caravanPremium, kervanYolPayi } from "../../game";
 import { SansEtiketi } from "../../sans-etiketi";
 import { ITEMS } from "../../world";
 import { caravanRouteText } from "../../caravan-route-locales";
@@ -64,6 +64,7 @@ export function KervanSekmesi({ state, apply, rtl }: { state: GameState; apply: 
   const turEt = ["isl.kv.dengeli", "isl.kv.kar", "isl.kv.guvenli"];
   const selected = routes.find((r) => `${r.dest}|${r.good}` === routeId) || routes[0];
   const young = p.age < 13;
+  const yolPay = kervanYolPayi(state, selected?.dest); // tüccarın yolu: baskın payı ve tabandan artan kâr
   return <>
     <Bolum title={t("paz.caravanTitle")} icon="camel" tone={C.ember} rtl={rtl}>
       <Not rtl={rtl}>{t("paz.caravanHint")}</Not>
@@ -98,6 +99,10 @@ export function KervanSekmesi({ state, apply, rtl }: { state: GameState; apply: 
         })}
       </View>
       {selected ? <View style={{ marginTop: 8 }}><SansEtiketi zar={caravanRiskOnizleme(state, selected)} baslik="isl.kv.yagmasiz" /></View> : null}
+      {selected && (yolPay.baskin > 0 || yolPay.kar > 0) ? <View style={{ flexDirection: row, alignItems: "flex-start", gap: 8, marginTop: 8 }}>
+        <GameIcon name="scales" size={15} color={C.gold} />
+        <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 14.5, lineHeight: 20, color: C.parchment, textAlign: rtl ? "right" : "left" }}>{[applyParams(t("ms.kervan.yol"), [yuzdeL(yolPay.baskin, lang)], lang), yolPay.kar > 0 ? applyParams(t("ms.kervan.kar"), [yuzdeL(yolPay.kar, lang), yolPay.enCok], lang) : ""].filter(Boolean).join(" ")}</Text>
+      </View> : null}
     </Bolum>}
 
     <Bolum title={t("pazar.invest")} icon="coins" rtl={rtl}>

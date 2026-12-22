@@ -4,10 +4,10 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useGame } from "../../lib/store";
-import { PROPERTY_TYPES, propAylikTahmin, hireKahya, fireKahya, kahyaWage, siraGunu } from "../../lib/game";
+import { PROPERTY_TYPES, propAylikTahmin, mulkHusumetleri, hireKahya, fireKahya, kahyaWage, siraGunu } from "../../lib/game";
 import { MULK_BOS, MULK_HERO } from "../../lib/assets";
 import { C } from "../../lib/theme";
-import { useI18n, applyParams } from "../../lib/i18n";
+import { useI18n, applyParams, renderEvt } from "../../lib/i18n";
 import { currentCalendar } from "../../lib/calendar";
 import { hap } from "../../lib/haptics";
 import { playTap } from "../../lib/sound";
@@ -41,6 +41,7 @@ export default function Mulkler() {
   const siraVakti = bags.length > 0 && currentCalendar(state.turn).season === "Sonbahar";
   const siraDone = p.sira_gunu_year === Math.floor(state.turn / 12);
   const wage = kahyaWage(state);
+  const husumet = mulkHusumetleri(state); // mülklere sabotaj düzenleyebilecek haneler (motorun kendi listesi)
   const pick = (k: "mulk" | "pazar") => { hap("selection"); playTap(); setTab(k); };
 
   return (
@@ -61,6 +62,9 @@ export default function Mulkler() {
 
           <Animated.View key={active} entering={sade ? undefined : FadeIn.duration(260)}>
             {active === "mulk" ? <>
+              {husumet.length > 0 && <GorevKarti icon="crossed-swords" tone={C.ember} title={t("mulkler.husumet")}
+                body={[...husumet.map((h) => renderEvt(h.dava ? "mulkler.husumetDava" : "mulkler.husumetHane", "", [{ hn: h.nameIdx }], lang, t)), t("mulkler.husumetNot")].join("\n")}
+                action={t("mulkler.husumetGit")} actionIcon="banner" onPress={() => { hap("tap"); playTap(); router.push("/oyun/hanedan?sekme=hane"); }} />}
               {props.some(isletmeMi) && <IsletmeSiniri sayi={isletmeSayisi(p)} sinir={ISLETME_SINIR} />}
               {siraVakti && <GorevKarti icon="amphora" tone={C.sage} title={t("mulk.sira")} body={siraDone ? t("mulk.siraDone") : t("mulk.siraDesc")}
                 action={siraDone ? undefined : t("mulk.siraBtn")} primary onPress={siraDone ? undefined : () => { hap("success"); playTap(); apply((s) => siraGunu(s)); }} />}

@@ -6755,13 +6755,22 @@ export function beceriUcretPayi(p: Player): number { const dom = (PROF_SKILL[p.p
 // Demirciler Loncası'nın tek üyelik avantajı ücrettir; bu yüzden kendi zanaatlarında (demirci, marangoz, dokumacı) +%12,
 // öbür loncalar +%8 (yanında kendi üyelik avantajı). Başka meslekten Demirciler üyesine ücret payı yok — baskın seçenek kalkar.
 export function loncaUcretPayi(p: Player): number { return p.faction && p.faction === npcLonca(p.profession) ? (p.faction === "demirci" ? 0.12 : 0.08) : 0; }
+// Hafif iş: ağır hasta (sağlık <20), çok aç (tokluk <15) ya da 70 yaşına varmış usta ayakta kalacak işi yapar. Ücret 3/4 (çırağı
+// olan yaşlı ustada tam), iş sağlık götürmez, tempo seçimi sayılmaz; kazanç en az iki aylık sofra tutar. Zor durumdaki oyuncu dibe çekilmez.
+export type HafifIs = "ac" | "hasta" | "yasli" | "yasliCirak";
+export const HAFIF_SAGLIK = 20, HAFIF_TOKLUK = 15, HAFIF_YAS = 70, HAFIF_ORAN = 0.75, HAFIF_TABAN = 6;
+export function hafifIs(p: Player): HafifIs | null {
+  if (p.hunger < HAFIF_TOKLUK) return "ac";
+  if (p.health < HAFIF_SAGLIK) return "hasta";
+  return p.age >= HAFIF_YAS && p.profession !== "işsiz" ? (p.cirak && p.cirak.prof === p.profession ? "yasliCirak" : "yasli") : null;
+}
 // Önizleme ve gerçek ücret aynı katsayıları kullanır; ekran zar atmaz, kayda dokunmaz.
 export interface WorkForecast {
   base: number; stat: number; statKey: keyof Stats; mult: number; titleMult: number; styleMult: number; inflation: number;
-  fail: number; hunger: number; health: number; min: number; max: number; lossMin: number; lossMax: number;
+  fail: number; hunger: number; health: number; min: number; max: number; lossMin: number; lossMax: number; hafif: HafifIs | null;
 }
-function workWage(f: Pick<WorkForecast, "base" | "stat" | "mult" | "titleMult" | "styleMult" | "inflation">, roll: number): number {
-  return Math.round((f.base + f.stat * 2 + roll) * f.mult * f.titleMult * f.styleMult * f.inflation);
+function workWage(f: Pick<WorkForecast, "base" | "stat" | "mult" | "titleMult" | "styleMult" | "inflation" | "hafif">, roll: number): number {
+  return Math.max(f.hafif ? HAFIF_TABAN : 0, Math.round((f.base + f.stat * 2 + roll) * f.mult * f.titleMult * f.styleMult * f.inflation));
 }
 export function workForecast(s: GameState, style: WorkStyle = "normal"): WorkForecast {
   const p = s.player;
@@ -6782,16 +6791,16 @@ export function workForecast(s: GameState, style: WorkStyle = "normal"): WorkFor
   mult *= kirilmaGelir(s); // kâtiplikte kazancın %40'ı alacaklıya
   const tierBefore = pr ? careerTier(pr, kariyerXp(p)) : 0;
   const titleMult = TITLE_MULT[tierBefore] || 1;
-  const base = pr ? pr.base : 4;
-  const f = { base, stat, statKey: PROF_STAT[p.profession] || "stamina", mult, titleMult, styleMult: ws.mult, inflation: inflationFactor(s),
-    fail: ws.fail, hunger: style === "garantici" || style === "kaytarici" ? 3 : 6,
-    health: style === "garantici" ? 1 : 0 };
+  const base = pr ? pr.base : 4; const hafif = hafifIs(p);
+  const f = { base, stat, statKey: PROF_STAT[p.profession] || "stamina", mult, titleMult, styleMult: hafif ? (style === "kaytarici" ? ws.mult : 1) * (hafif === "yasliCirak" ? 1 : HAFIF_ORAN) : ws.mult, inflation: inflationFactor(s), hafif,
+    fail: hafif ? 0 : ws.fail, hunger: hafif || style === "garantici" || style === "kaytarici" ? 3 : 6,
+    health: hafif || style === "garantici" ? 1 : 0 };
   const min = workWage(f, 0), max = workWage(f, 5);
   return { ...f, min, max, lossMin: 0, lossMax: 0 }; // F4: hırslıda iş patlarsa ücret 0
 }
 // Irgatlık (usta kapısında "henüz değil" yılı): düşük ücretli genel iş — meslek tecrübesi yok, bedeni pişirir.
 export function irgatMi(s: GameState): boolean { const p = s.player; return !p.dead && p.age >= 13 && p.profession === "işsiz" && (p.usta_kapisi?.sonra ?? -1) > s.turn; }
-export function irgatUcreti(s: GameState): number { return Math.max(1, Math.round((2 + effEtki(s.player, "stamina")) * inflationFactor(s))); }
+export function irgatUcreti(s: GameState): number { const u = Math.round((2 + effEtki(s.player, "stamina")) * inflationFactor(s)); return hafifIs(s.player) ? Math.max(HAFIF_TABAN, Math.round(u * HAFIF_ORAN)) : Math.max(1, u); }
 
 // Düzen (Hissiyat 4): ay geçerken o ay çalışılmadıysa seçili tarzla çalışılır, açsa yenir. Elle çalışma/yemek her zaman
 // önceliklidir; düzen yalnız unutulanı tamamlar (ayda tek maaş kilidi work() içinde aynı). Kapatılınca eski elle akış.
@@ -6822,7 +6831,7 @@ export function work(prev: GameState, style: WorkStyle = "normal"): GameState {
   if (p.work_turn === s.turn) return s; // bu ay zaten çalıştın → tur başına tek maaşlı iş (farm önlenir)
   p.work_turn = s.turn;
   if (p.profession === "işsiz") { // ırgatlık: tarla-bağ, yük, harman — usta kapısı bir yıl sonra yeniden açılır
-    const u = irgatUcreti(s); p.money += u; p.hunger = Math.max(0, p.hunger - 6); addStatXp(s, "stamina", 3);
+    const u = irgatUcreti(s); p.money += u; p.hunger = Math.max(0, p.hunger - (hafifIs(p) ? 3 : 6)); addStatXp(s, "stamina", 3);
     push(s, "çalışma", `Irgat olarak çalıştın (+${u} akçe).`, "kişisel", false, { k: "ms.irgat.calis", p: [u] });
     return s;
   }
@@ -6845,12 +6854,14 @@ export function work(prev: GameState, style: WorkStyle = "normal"): GameState {
   } else {
     p.money += earn;
     if (forecast.health) p.health = Math.min(100, p.health + forecast.health);
-    { const wv2 = chance(s, 0.5); push(s, "çalışma", wv2 ? `${careerTitle(p.profession, xp0)} olarak ter döktün; ay sonunda avucunda ${earn} akçe vardı.` : `${careerTitle(p.profession, xp0)} olarak çalıştın, ${earn} akçe kazandın.`, "kişisel", false, { k: wv2 ? "evj.work2" : "evj.work", p: [{ c: [p.profession, xp0] }, earn] }); }
+    if (forecast.hafif) push(s, "çalışma", `Hafif iş gördün, ${earn} akçe kazandın.`, "kişisel", false, { k: "evj.workHafif", p: [earn] });
+    else { const wv2 = chance(s, 0.5); push(s, "çalışma", wv2 ? `${careerTitle(p.profession, xp0)} olarak ter döktün; ay sonunda avucunda ${earn} akçe vardı.` : `${careerTitle(p.profession, xp0)} olarak çalıştın, ${earn} akçe kazandın.`, "kişisel", false, { k: wv2 ? "evj.work2" : "evj.work", p: [{ c: [p.profession, xp0] }, earn] }); }
   }
   if (pr) sinavCagrisi(s); // Ahilik: hizmet dolunca lonca peştamal sınavına çağırır — kademe kendiliğinden yükselmez
   if (pr) meslekYoluTorenleri(s);
   if (pr) rakipDogum(s); // kalfalıkta çarşıda bir rakip belirir
-  if (!failed && !(pr && tezgahTetik(s)) && chance(s, 0.3)) rollWorkEvent(s); // önce mesleğin kendi kararı (tezgâh), yoksa %30 mini-olay
+  if (forecast.hafif === "ac" || forecast.hafif === "hasta") return s; // zorlu iş ve tezgâh kararı iyileşince gelir
+  if (!failed && !(pr && tezgahTetik(s)) && chance(s, 0.3)) rollWorkEvent(s, !!forecast.hafif); // önce mesleğin kendi kararı (tezgâh), yoksa %30 mini-olay
   return s;
 }
 
@@ -6874,7 +6885,7 @@ const WORK_EVENTS: Record<string, WorkEvent[]> = {
   dokumacı: [{ text: "Nazik bir sipariş", stat: "intelligence", win: "Kumaşın göz kamaştırdı", lose: "İplik koptu", wMoney: 17, lHealth: 1, skill: "crafting" }, { text: "Boyahane günü", stat: "stamina", win: "Renkler tam kıvamında tuttu", lose: "Kaynar boya elini yaktı", wMoney: 16, lHealth: 3, skill: "crafting" }, { text: "Saray kumaşı söylentisi", stat: "charisma", win: "Kumaşını saray kethüdasına beğendirdin", lose: "Kethüda burun kıvırdı", wMoney: 26, wRep: 2, lRep: 1 }, { text: "Gelin çeyizi siparişi", stat: "intelligence", win: "Çeyiz kumaşına gizli bir desen dokudun; gelin evi bahşişi katladı", lose: "Desen tersten çıktı, kumaş söküldü", wMoney: 20, wRep: 2, lHealth: 2, skill: "crafting" }, { text: "Yarıda kalan usta işi", stat: "intelligence", win: "Vefat eden ustanın tezgâhındaki deseni çözüp kumaşı tamamladın; ailesi dua etti", lose: "Desen düğümü çözülmedi; tezgâh bekliyor", wMoney: 22, wRep: 3, lRep: 1, skill: "crafting" }, { text: "Güve yeniği top kumaş", stat: "intelligence", win: "Yeniği desenle örtüp kumaşı kurtardın; ustalar kusuru süse çevirmiş dedi", lose: "Yenik ilk yıkamada açıldı; top geri döndü", wMoney: 18, lRep: 2, skill: "crafting" }],
   _:        [{ text: "Sıradan bir gün", stat: "stamina", win: "İşini sağlam yaptın, fazladan kazandın", lose: "Yorgun bir gündü", wMoney: 10, lHealth: 2 }, { text: "Beklenmedik bir yardım", stat: "charisma", win: "El verdin, karşılığını gördün", lose: "Emeğin görmezden gelindi", wMoney: 8, wRep: 2, lRep: 1 }, { text: "Pazar yerinde hamallık", stat: "strength", win: "Denkler taşındı, ter döküldü; kese biraz dolgunlaştı", lose: "Yük ağır, kazanç hafif kaldı", wMoney: 9, lHealth: 3 }, { text: "Bir konağın bahçe işi", stat: "stamina", win: "Bahçe akşama pırıl pırıl; kâhya memnun, ücret peşin", lose: "Gün bitti, iş bitmedi; ücretin yarısı kaldı", wMoney: 11, lHealth: 2 }, { text: "Kayıp eşek ilanı", stat: "intelligence", win: "Tellalın tarifinden eşeği değirmen yolunda buldun; müjdelik cebe girdi", lose: "İz yanlış çıktı; gün yolda geçti", wMoney: 10, lHealth: 2 }],
 };
-function rollWorkEvent(s: GameState) {
+function rollWorkEvent(s: GameState, hafif = false) { // hafif işte kaza sağlık götürmez
   const p = s.player;
   const profKey = WORK_EVENTS[p.profession] ? p.profession : "_";
   const pool = WORK_EVENTS[profKey];
@@ -6892,7 +6903,7 @@ function rollWorkEvent(s: GameState) {
     if (ev.skill) gainSkill(s, ev.skill, 4);
     push(s, "çalışma", `${ev.text}: ${ev.win}${ev.wMoney ? ` (+${ev.wMoney} akçe)` : ""}.`, "kişisel", false, { k: "evj.workWin", p: [{ wevt: wevKey }, { wevw: wevKey }, ev.wMoney || 0] });
   } else {
-    if (ev.lHealth) p.health = Math.max(0, p.health - ev.lHealth);
+    if (ev.lHealth && !hafif) p.health = Math.max(0, p.health - ev.lHealth);
     if (ev.lRep) p.reputation = Math.max(-100, p.reputation - ev.lRep);
     push(s, "çalışma", `${ev.text}: ${ev.lose}.`, "kişisel", false, { k: "evj.workLose", p: [{ wevt: wevKey }, { wevl: wevKey }] });
   }
@@ -12692,7 +12703,7 @@ export function acikHesaplar(s: GameState): AcikHesap[] {
 const SINYALSIZ = new Set(["gunluk", "fisilti", "piyasa", "dunya"]);
 // Oyuncunun kendi rutin eyleminin dönütü (aylık "çalıştın, X akçe" ve açtığın sohbetin cevabı) o an ekranda görülür;
 // Önemli'yi doldurmaz, Günlük'te kalır. İşteki özel olaylar (fırtına, dev balık…) önemli sayılmaya devam eder.
-const RUTIN_DONUT = new Set(["evj.work", "evj.work2"]);
+const RUTIN_DONUT = new Set(["evj.work", "evj.work2", "evj.workHafif"]);
 export function onemliMi(e: GameEvent): boolean {
   if (donumAni(e)) return true;
   if (RUTIN_DONUT.has(e.k || "") || (!e.k && e.type === "sohbet")) return false;

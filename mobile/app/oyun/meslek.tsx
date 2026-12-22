@@ -55,7 +55,7 @@ export default function Meslek() {
   // Bekleyen iş: sekmede köz noktası yanar (sınav, fırsat, şaheser · yarış, ortaklık, ders, çırak adayı).
   const d = issiz ? null : sinavDurumu(state);
   const kariyerIs = !!d?.hazir || (hasProfAction(p) && canProfAction(state))
-    || (meslekYoluKademesi(p) >= 3 && !neslinSaheseri(state) && meslekSaheserleri(p.profession).some((x) => saheserYapabilir(state, x.id)));
+    || (meslekYoluKademesi(p) >= 2 && !neslinSaheseri(state) && meslekSaheserleri(p.profession).some((x) => saheserYapabilir(state, x.id)));
   const r = rakipAktif(p), cirakVar = !!p.cirak && p.cirak.prof === p.profession;
   const loncaIs = (!!r && r.yaris != null) || rakipOrtaklikHazir(p) || cirakDersHazir(state) || (!cirakVar && cirakAlabilir(p, state.turn) && p.money >= CIRAK_BEDEL);
   const sec = (id: SekmeId) => {

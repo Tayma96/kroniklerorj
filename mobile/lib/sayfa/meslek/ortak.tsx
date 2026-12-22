@@ -97,10 +97,12 @@ export function Sekmeler({ secili, sekmeler, onSec, rtl }: { secili: SekmeId; se
   </View>;
 }
 
+// Buçuklu sayı dilin ayracıyla (1,5 · 1.5).
+const ondalikL = (v: number, lang: Lang) => (lang === "en" || lang === "ar" ? String(v) : String(v).replace(".", ","));
 // F4: meslek yolunun tek cümlelik etkisi (güç 1–4'e göre sayı; yüzde ya da miktar).
 export function yolEtkiMetni(t: (k: string) => string, lang: Lang, id: string, guc: number, s?: GameState): string {
   const v = meslekYoluEtkiDegeri(id, guc, s);
-  return applyParams(t("ms.yol." + id), [meslekYoluYuzdeMi(id) ? yuzdeL(v, lang) : String(v)], lang);
+  return applyParams(t("ms.yol." + id), [meslekYoluYuzdeMi(id) ? yuzdeL(v, lang) : ondalikL(v, lang)], lang);
 }
 
 // "Ne işe yarar" rozetleri: imza akçesi, sınavın iki statı, yol etkisi ve piyasa talebi (dış kanca). Satır sarar; 320 px'te taşmaz.

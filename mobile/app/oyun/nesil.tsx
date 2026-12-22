@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useGame } from "../../lib/store";
-import { INVESTMENTS, WILL_STYLES, LAST_WORDS, investInChild, heirPreview, yetenekAdaylari, asabiyeBandi, EDU_TRACKS, eduLevel, setChildEducation, childNature, evlatKadinMi, favorChild, addDowry, propAylikTahmin, varisAdayDetaylari, yasayanEvlatAdlari } from "../../lib/game";
+import { INVESTMENTS, WILL_STYLES, LAST_WORDS, investInChild, heirPreview, yetenekAdaylari, asabiyeBandi, EDU_TRACKS, eduLevel, setChildEducation, childNature, evlatKadinMi, favorChild, addDowry, mirasOnizleme, varisAdayDetaylari, yasayanEvlatAdlari } from "../../lib/game";
 import { GameIcon } from "../../lib/icons";
 import { C, F } from "../../lib/theme";
 import { useI18n, applyParams } from "../../lib/i18n";
@@ -77,8 +77,8 @@ export default function Nesil() {
               </Pressable>
             ); })}
             <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginTop: 12, marginBottom: 8 }}>{t("nes.will")}</Text>
-            {p.properties.length > 0 && (() => { const wf = (WILL_STYLES.find((w) => w.id === will) || WILL_STYLES[0]).frac; const gecen = p.properties.slice(0, Math.max(1, Math.ceil(p.properties.length * wf))); const net = gecen.reduce((a, pr) => a + propAylikTahmin(state, pr), 0); return (
-              <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginBottom: 8 }}>{applyParams(t("nes.tapu"), [gecen.length, p.properties.length, (net >= 0 ? "+" : "") + net])}</Text>
+            {p.properties.length > 0 && (() => { const mo = mirasOnizleme(state, will); return (
+              <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginBottom: 8 }}>{applyParams(t("nes.tapu"), [mo.gecen, mo.toplam, (mo.net >= 0 ? "+" : "") + mo.net])}</Text>
             ); })()}
             {WILL_STYLES.map((w) => (
               <Pressable accessibilityRole="button" accessibilityLabel={t("will." + w.id + ".l")} accessibilityState={{ selected: will === w.id }} key={w.id} onPress={() => setWill(w.id)} style={{ padding: 12, borderRadius: 5, borderWidth: 1, marginBottom: 7, borderColor: will === w.id ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: will === w.id ? "rgba(201,168,76,0.12)" : C.card }}>

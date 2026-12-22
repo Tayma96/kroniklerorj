@@ -3,7 +3,7 @@ import { View, Text, Image, StyleSheet } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import { DesignPressable as Pressable } from "../../design-pressable";
-import { PROP_MAX_LEVEL, propAylikTahmin, propUpgradeCost, propWorkerSlots, repairCost, repairProperty, upgradeProperty, setTenant, setGuard, setFallow, townNpcsOf, workerProductivity, hireWorker, fireWorker, inflationFactor, type GameState, type Property } from "../../game";
+import { PROP_MAX_LEVEL, propAylikTahmin, propYukseltmeTahmini, inJail, propWorkerSlots, repairCost, repairProperty, upgradeProperty, setTenant, setGuard, setFallow, townNpcsOf, workerProductivity, hireWorker, fireWorker, inflationFactor, type GameState, type Property } from "../../game";
 import { placeName, professionNameL } from "../../locale-data";
 import { mulkImage } from "../../assets";
 import { useI18n, applyParams, yuzdeL } from "../../i18n";
@@ -38,10 +38,11 @@ export function MulkKarti({ state, pr, i, open, hireOpen, onManage, onHire, appl
   const row = rtl ? "row-reverse" as const : "row" as const, ta = rtl ? "right" as const : "left" as const;
   const p = state.player, lvl = pr.level || 1, maxed = lvl >= PROP_MAX_LEVEL;
   const inc = propAylikTahmin(state, pr), slots = propWorkerSlots(pr), cc = condTone(pr.cond);
-  const gain = maxed ? 0 : propAylikTahmin(state, { ...pr, level: lvl + 1 }) - inc; // büyütmenin gerçek formülle aylık katkısı
   const ledger = (pr.ledger || []).filter((e) => e.months === 12);
   const trend = (ledger.slice(-1)[0]?.net ?? 0) >= 0 ? C.sage : C.blood;
-  const rc = repairCost(state, pr), uc = propUpgradeCost(state, pr);
+  const rc = repairCost(state, pr), yk = propYukseltmeTahmini(state, pr), uc = yk.bedel, hapis = inJail(p); // büyütmenin gerçek formülle katkısı ve geri ödemesi
+  const kazanc = applyParams(t(yk.yer ? "mulkler.gainYer" : "mulkler.gain"), [signed(yk.ek, lang)], lang), oder = yk.yil != null ? applyParams(t("mulkler.oder"), [yk.yil], lang) : undefined;
+  const eksik = (b: number) => (p.money < b ? applyParams(t("mulkler.short"), [fmt(b - p.money, lang)], lang) : "");
   const resting = pr.fallow_until !== undefined, fertile = (pr.fertile_until ?? 0) > state.turn;
   const name = t("pt." + pr.type), incTone = inc >= 0 ? C.sage : C.blood;
   const act = (fn: (s: GameState) => GameState, coin = false) => { hap(coin ? "success" : "tap"); if (coin) playCoin(); else playTap(); apply(fn); };
@@ -92,20 +93,32 @@ export function MulkKarti({ state, pr, i, open, hireOpen, onManage, onHire, appl
               <GameIcon name="star" size={16} color={C.gold} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: F.display, fontSize: 12.5, color: C.gold }}>{t("mulkler.maxLevel")}</Text>
             </View>
-          : <Plaka primary icon="star" label={t("mulk.upgrade")} cost={uc} costTone={p.money < uc ? C.blood : undefined} lang={lang} rtl={rtl} disabled={p.money < uc}
-              a11y={`${t("mulk.upgrade")} ${name}: ${fmt(uc, lang)}`} hint={applyParams(t("mulkler.gain"), [signed(gain, lang)], lang)} onPress={() => act((s) => upgradeProperty(s, i), true)} />}
-        {pr.cond < 100 && <Plaka icon="saw" label={t("mulk.repair")} cost={rc} costTone={p.money < rc ? C.blood : undefined} tone={pr.cond < 45 ? C.ember : C.gold} lang={lang} rtl={rtl} disabled={p.money < rc}
-          a11y={`${t("mulk.repair")} ${name}: ${fmt(rc, lang)}`} onPress={() => act((s) => repairProperty(s, i), true)} />}
+          : <Plaka primary icon="star" label={t("mulk.upgrade")} cost={uc} costTone={p.money < uc ? C.blood : undefined} lang={lang} rtl={rtl} disabled={hapis || p.money < uc} alt={hapis ? undefined : oder}
+              a11y={[`${t("mulk.upgrade")} ${name}: ${fmt(uc, lang)}`, oder, eksik(uc)].filter(Boolean).join(", ")} hint={kazanc} onPress={() => act((s) => upgradeProperty(s, i), true)} />}
+        {pr.cond < 100 && <Plaka icon="saw" label={t("mulk.repair")} cost={rc} costTone={p.money < rc ? C.blood : undefined} tone={pr.cond < 45 ? C.ember : C.gold} lang={lang} rtl={rtl} disabled={hapis || p.money < rc}
+          a11y={[`${t("mulk.repair")} ${name}: ${fmt(rc, lang)}`, eksik(rc)].filter(Boolean).join(", ")} onPress={() => act((s) => repairProperty(s, i), true)} />}
         <Plaka icon="cog" label={open ? t("mulkler.close") : t("mulk.manage")} lang={lang} rtl={rtl} expanded={open} a11y={`${t("mulk.manage")}: ${name}`} onPress={() => { hap("tap"); playTap(); onManage(); }} />
       </View>
+      {hapis ? <Neden text={t("mulkler.zindan")} rtl={rtl} /> : <>
+        {!maxed && !!eksik(uc) && <Neden text={`${t("mulk.upgrade")}: ${eksik(uc)}`} rtl={rtl} />}
+        {pr.cond < 100 && !!eksik(rc) && <Neden text={`${t("mulk.repair")}: ${eksik(rc)}`} rtl={rtl} />}
+      </>}
       {!maxed && <View style={{ flexDirection: row, alignItems: "center", gap: 6 }}>
         <GameIcon name="star" size={12} color={C.goldDim} />
-        <Text style={{ flex: 1, fontFamily: F.serifItalic, fontSize: 13.5, lineHeight: 18, color: C.parchmentMuted, textAlign: ta }}>{applyParams(t("mulkler.gain"), [signed(gain, lang)], lang)}</Text>
+        <Text style={{ flex: 1, fontFamily: F.serifItalic, fontSize: 13.5, lineHeight: 18, color: C.parchmentMuted, textAlign: ta }}>{kazanc}</Text>
       </View>}
 
       {open && <Yonetim state={state} pr={pr} i={i} hireOpen={hireOpen} onHire={onHire} act={act} rtl={rtl} />}
     </View>
   </Animated.View>;
+}
+
+// Kapalı düğmenin nedeni (eksik akçe, zindan).
+function Neden({ text, rtl }: { text: string; rtl: boolean }) {
+  return <View accessible accessibilityLabel={text} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "flex-start", gap: 6 }}>
+    <View style={{ paddingTop: 3 }}><GameIcon name="hourglass" size={12} color={C.ember} /></View>
+    <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 13.5, lineHeight: 18, color: C.ember, textAlign: rtl ? "right" : "left" }}>{text}</Text>
+  </View>;
 }
 
 // Açılır yönetim: değirmen kuralı, bekçi / kiracı / nadas ve işçiler.
@@ -132,7 +145,7 @@ function Yonetim({ state, pr, i, hireOpen, onHire, act, rtl }: { state: GameStat
     <VakifDugmesi state={state} pr={pr} i={i} act={act} />
     <Anahtar icon="shield" on={!!pr.guard} rtl={rtl} title={pr.guard ? t("mulk.guardOff") : t("mulk.guardOn")} sub={applyParams(t("mulkler.guardSub"), [fmt(guardWage, lang)], lang)}
       state={pr.guard ? t("mulkler.guarded") : t("mulkler.unguarded")} onPress={() => act((s) => setGuard(s, i, !pr.guard))} />
-    {pr.type === "ev" && <Anahtar icon="house" on={!!pr.tenant} rtl={rtl} title={pr.tenant ? t("mulk.rentEnd") : t("mulk.rentOut")} sub={t("mulkler.rentSub")}
+    {pr.type === "ev" && <Anahtar icon="house" on={!!pr.tenant} rtl={rtl} title={pr.tenant ? t("mulk.rentEnd") : t("mulk.rentOut")} sub={pr.tenant ? t("mulkler.rentSub") : t("mulkler.bosEv")}
       state={pr.tenant ? t("mulkler.rented") : t("mulkler.vacant")} onPress={() => act((s) => setTenant(s, i, !pr.tenant))} />}
     {pr.type === "tarla" && <Anahtar icon="leaf" on={resting || fertile} disabled={resting || fertile} rtl={rtl} title={fallowLbl} sub={t("mulkler.fallowSub")} onPress={() => act((s) => setFallow(s, i))} />}
 

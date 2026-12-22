@@ -2,7 +2,7 @@
 import { View, Text, Image, StyleSheet } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
-import { MULK_YAS, PROPERTY_TYPES, buyProperty, mulkSarti, propAlimTahmini, propBuyCost, type GameState, ISLETME_SINIR, MULK_YER_SINIR } from "../../game";
+import { MULK_YAS, inJail, PROPERTY_TYPES, buyProperty, mulkSarti, propAlimTahmini, propBuyCost, type GameState, ISLETME_SINIR, MULK_YER_SINIR } from "../../game";
 import { placeName } from "../../locale-data";
 import { mulkImage } from "../../assets";
 import { useI18n, applyParams, renderEvt } from "../../i18n";
@@ -26,7 +26,8 @@ function Satir({ icon, text, tone = C.parchmentDim, rtl }: { icon: string; text:
 function TapuKarti({ id, state, apply, delay }: { id: string; state: GameState; apply: Apply; delay: number }) {
   const { t, lang } = useI18n(); const rtl = lang === "ar"; const sade = useSadeMod();
   const p = state.player, cost = propBuyCost(state, id), sart = mulkSarti(state, id), ta = propAlimTahmini(state, id);
-  const can = p.money >= cost && p.age >= MULK_YAS && sart.ok;
+  const hapis = inJail(p);
+  const can = !hapis && p.money >= cost && p.age >= MULK_YAS && sart.ok;
   const short = sart.ok && p.age >= MULK_YAS ? Math.max(0, cost - p.money) : 0;
   const owned = p.properties.filter((pr) => pr.type === id).length, name = t("pt." + id);
   return <Animated.View entering={sade ? undefined : FadeInDown.delay(delay).duration(360)} style={{ flexBasis: "46%", flexGrow: 1, borderRadius: 8, borderWidth: 1, borderColor: can ? C.borderHi : C.border, overflow: "hidden", backgroundColor: "rgba(22,16,9,0.94)" }}>
@@ -59,9 +60,9 @@ export function TapuPazari({ state, apply }: { state: GameState; apply: Apply })
   const note = { fontFamily: F.serifItalic, fontSize: 13.5, lineHeight: 19, color: C.parchmentMuted, textAlign: rtl ? "right" as const : "left" as const };
   return <OrnatePanel>
     <Baslik icon="map" title={`${t("mulk.buyHere")} · ${placeName(p.location_name, lang)}`} rtl={rtl} />
-    {p.age < MULK_YAS && <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 8, padding: 10, marginBottom: 10, borderRadius: 7, borderWidth: 1, borderColor: C.ember + "77", backgroundColor: C.ember + "14" }}>
+    {(p.age < MULK_YAS || inJail(p)) && <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 8, padding: 10, marginBottom: 10, borderRadius: 7, borderWidth: 1, borderColor: C.ember + "77", backgroundColor: C.ember + "14" }}>
       <GameIcon name="hourglass" size={18} color={C.ember} />
-      <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 14.5, lineHeight: 20, color: C.parchmentDim, textAlign: rtl ? "right" : "left" }}>{applyParams(t("mulk.yasKucuk"), [MULK_YAS], lang)}</Text>
+      <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 14.5, lineHeight: 20, color: C.parchmentDim, textAlign: rtl ? "right" : "left" }}>{inJail(p) ? t("mulkler.zindan") : applyParams(t("mulk.yasKucuk"), [MULK_YAS], lang)}</Text>
     </View>}
     <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", gap: 10 }}>
       {Object.keys(PROPERTY_TYPES).map((id, k) => <TapuKarti key={id} id={id} state={state} apply={apply} delay={60 + k * 50} />)}

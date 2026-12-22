@@ -6,11 +6,11 @@ import { View, Text, Modal } from "react-native";
 import { DesignPressable as Pressable } from "../../design-pressable";
 import {
   isletmeAyari, isletmeDurumu, isletmeMi, setIsletmeAyar, propAylikTahmin, propWorkerSlots,
-  ISL_KARAR_SECIM, ISL_KARAR_IKON, islKararZarSecimi, islKararOnizleme, resolveIsletmeKarari, PROPERTY_TYPES, inflationFactor,
+  ISL_KARAR_SECIM, ISL_KARAR_IKON, islKararZarSecimi, islKararOnizleme, resolveIsletmeKarari, type IslSecimEtki, PROPERTY_TYPES, inflationFactor,
   vakfedilebilir, vakfet, vakifItibarTabani, VAKIF_TABAN_BIRIM, VAKIF_TABAN_TAVAN, type GameState, type Property, type IslKararId,
 } from "../../game";
 import { placeName } from "../../locale-data";
-import { useI18n, applyParams } from "../../i18n";
+import { useI18n, applyParams, yuzdeL } from "../../i18n";
 import { hap } from "../../haptics";
 import { playTap } from "../../sound";
 import { GameIcon } from "../../icons";
@@ -97,6 +97,17 @@ export function IsletmePaneli({ state, pr, i, act }: { state: GameState; pr: Pro
   </View>;
 }
 
+// Bir sonucun bütün getirisi ve bedeli: akçe, nam, itibar, süreli gelir etkisi, ayrılan kalfa.
+function etkiMetni(e: IslSecimEtki, B: number, t: (k: string) => string, lang: "tr" | "en" | "es" | "pt" | "ar" | "ru"): string {
+  return [
+    e.para ? applyParams(t("isl.et.para"), [signed(Math.round(e.para * B), lang)], lang) : "",
+    e.etki ? applyParams(t("isl.et.gelir"), [(e.etki.m >= 1 ? "+" : "−") + yuzdeL(Math.round(Math.abs(e.etki.m - 1) * 100), lang), e.etki.ay], lang) : "",
+    e.nam ? applyParams(t("isl.et.nam"), [signed(e.nam, lang)], lang) : "",
+    e.itibar ? applyParams(t("isl.et.itibar"), [signed(e.itibar, lang)], lang) : "",
+    e.kalfaGider ? t("isl.et.kalfa") : "",
+  ].filter(Boolean).join(" · ");
+}
+
 // Bekleyen mevsim kararı: iki seçenek; zarlı seçenekte görünür şans etiketi (önizleme = motorun sonucu).
 function KararKarti({ state, pr, i, id, B, act }: { state: GameState; pr: Property; i: number; id: IslKararId; B: number; act: Act }) {
   const { t, lang } = useI18n(); const { row, ta } = yon(lang);
@@ -111,14 +122,18 @@ function KararKarti({ state, pr, i, id, B, act }: { state: GameState; pr: Proper
     </View>
     <Text style={{ fontFamily: F.serif, fontSize: T.body, lineHeight: 21, color: C.parchmentDim, textAlign: ta }}>{t("isl.k." + id + ".x")}</Text>
     {[0, 1].map((c) => {
-      const para = ISL_KARAR_SECIM[id][c as 0 | 1].ok.para; const tutar = para ? Math.round(para * B) : 0;
+      const { ok, bas } = ISL_KARAR_SECIM[id][c as 0 | 1]; const tutar = ok.para ? Math.round(ok.para * B) : 0;
+      const iyi = etkiMetni(ok, B, t, lang), kotu = bas ? etkiMetni(bas, B, t, lang) : "";
+      const satirlar: [string, string][] = bas ? [[`${t("isl.olursa")}: ${iyi}`, C.sage], [`${t("isl.olmazsa")}: ${kotu}`, C.ember]] : iyi ? [[iyi, C.parchmentMuted]] : [];
       return <View key={c} style={{ gap: 6 }}>
         {c === zarC && onz ? <SansEtiketi zar={onz} baslik="isl.zarBaslik" /> : null}
-        <Pressable accessibilityRole="button" accessibilityLabel={t("isl.k." + id + ".c" + c) + (tutar ? ", " + applyParams(t(tutar < 0 ? "isl.bedel" : "isl.kazanc"), [fmt(Math.abs(tutar), lang)], lang) : "")}
+        <Pressable accessibilityRole="button" accessibilityLabel={[t("isl.k." + id + ".c" + c), ...satirlar.map((x) => x[0])].join(", ")}
           onPress={() => act((s) => resolveIsletmeKarari(s, i, c), tutar > 0)}
           style={({ pressed }) => ({ minHeight: 48, flexDirection: row, alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 7, borderWidth: 1, borderColor: pressed ? C.goldBright : C.borderHi, backgroundColor: pressed ? C.surface : C.card })}>
-          <Text style={{ flex: 1, fontFamily: F.serif, fontSize: T.body, lineHeight: 20, color: C.parchment, textAlign: ta }}>{t("isl.k." + id + ".c" + c)}</Text>
-          {tutar ? <Text style={{ fontFamily: F.display, fontSize: 13, color: tutar < 0 ? C.blood : C.sage }}>{signed(tutar, lang)}</Text> : null}
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <Text style={{ fontFamily: F.serif, fontSize: T.body, lineHeight: 20, color: C.parchment, textAlign: ta }}>{t("isl.k." + id + ".c" + c)}</Text>
+            {satirlar.map(([metin, renk]) => <Text key={metin} style={{ fontFamily: F.serif, fontSize: 13.5, lineHeight: 18, color: renk, textAlign: ta }}>{metin}</Text>)}
+          </View>
         </Pressable>
       </View>;
     })}

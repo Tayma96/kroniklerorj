@@ -67,8 +67,8 @@ export function Kademe({ level, max, label, rtl }: { level: number; max: number;
 }
 
 // Eylem plakası: üstte ikon + ad, altta bedel. `primary` altın dökme; yetmeyen bedel kızıl yazılır.
-export function Plaka({ icon, label, cost, costTone, lang, tone = C.gold, primary, disabled, onPress, a11y, hint, expanded, rtl }: {
-  icon: string; label: string; cost?: number; costTone?: string; lang: string; tone?: string; primary?: boolean; disabled?: boolean;
+export function Plaka({ icon, label, cost, costTone, lang, tone = C.gold, primary, disabled, onPress, a11y, hint, expanded, alt, rtl }: {
+  icon: string; label: string; alt?: string; cost?: number; costTone?: string; lang: string; tone?: string; primary?: boolean; disabled?: boolean;
   onPress?: () => void; a11y?: string; hint?: string; expanded?: boolean; rtl: boolean;
 }) {
   const sade = useSadeMod(); const gold = primary && !disabled; const ink = gold ? C.inkOnGold : tone;
@@ -82,6 +82,7 @@ export function Plaka({ icon, label, cost, costTone, lang, tone = C.gold, primar
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12.5, lineHeight: 17, letterSpacing: 0.4, color: ink }}>{label}</Text>
       </View>
       {cost != null ? <Akce value={cost} lang={lang} size={14} tone={gold ? C.inkOnGold : costTone || C.parchment} rtl={rtl} /> : null}
+      {alt ? <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 12.5, lineHeight: 15, textAlign: "center", color: gold ? C.inkOnGold : C.parchmentDim }}>{alt}</Text> : null}
     </View>
   </Pressable>;
 }

@@ -1,7 +1,7 @@
 // Mal tezgâhları: sekmeye göre dükkânlar, her malda fiyat etiketi, elindeki adet, AL / SAT ve terazi (pazarlık).
 import { View, Text } from "react-native";
 import type { GameState } from "../../game";
-import { buyItem, buyPrice, sellItem, marketPrice, goodPriceMult, bestQualityTier, QUALITY_LABEL, goodMarketTag, goodTrend } from "../../game";
+import { buyItem, buyPrice, sellItem, satisFiyati, bestQualityTier, QUALITY_LABEL, goodMarketTag, goodTrend } from "../../game";
 import { marketGoods, locSeed } from "../../world";
 import { useI18n, applyParams } from "../../i18n";
 import { hap } from "../../haptics";
@@ -43,11 +43,11 @@ export const DUKKANLAR = {
 } as const;
 
 export function pazarMallari(state: GameState) {
-  const econ = state.econ || 1;
   // buy = GERÇEK alış fiyatı (tüccar/pazarlıkçı indirimi dahil) → gösterim + "yeterli akçe" kontrolü buyItem ile aynı.
   return marketGoods(locSeed(state.player.location_name)).map((g) => {
-    const m = goodPriceMult(state, g.id);
-    return { ...g, buy: buyPrice(state, g.id), sell: Math.max(1, Math.round(marketPrice(g.sell, econ) * m)) };
+    // sell = sellItem'in ödediği: eldeki en iyi birimin kalitesi, meslek yolu, Dilbaz ve tezgâh dahil.
+    const kalite = (state.player.inventory[g.id] || 0) > 0 ? bestQualityTier(state.player, g.id) : "siradan";
+    return { ...g, buy: buyPrice(state, g.id), sell: satisFiyati(state, g.id, g.sell, kalite) };
   });
 }
 

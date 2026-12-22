@@ -1,7 +1,7 @@
 // Zanaatlar sekmesi: tezgâhın, sana açık meslekler ve henüz kapalı olanlar. Satır açılır, şartlar ve geçiş düğmesi görünür.
 import { useState } from "react";
 import { View, Text, Pressable } from "react-native";
-import { changeProfession, PROFESSIONS, meslekSarti, meslekEksik, meslekSermaye, meslegeUygun, effStat, meslekXpMin, meslekYoluGucu, npcLonca, meslekDegisimBedeli, ustaKapisiAcik, irgatMi, ustaKapisiYasi, mektepEvresi, irgatUcreti, type Profession } from "../../game";
+import { changeProfession, PROFESSIONS, meslekSarti, meslekEksik, meslekSermaye, meslegeUygun, effStat, meslekXpMin, meslekYoluGucu, npcLonca, meslekDegisimBedeli, ustaKapisiAcik, irgatMi, ustaKapisiYasi, mektepEvresi, irgatUcreti, inJail, type Profession } from "../../game";
 import { professionNameL } from "../../locale-data";
 import { useGame } from "../../store";
 import { useI18n, applyParams } from "../../i18n";
@@ -18,7 +18,7 @@ export function MeslekListesi({ onGecti }: { onGecti: () => void }) {
   const rtl = lang === "ar";
   const [acik, setAcik] = useState<string | null>(null);
   if (!state) return null;
-  const p = state.player, kadin = p.gender === "kadın";
+  const p = state.player, kadin = p.gender === "kadın", hapis = inJail(p);
   const kilitli = (id: string) => id !== p.profession && !meslegeUygun(state, id);
   const mevcut = PROFESSIONS.filter((pr) => pr.id === p.profession);
   const uygun = PROFESSIONS.filter((pr) => pr.id !== p.profession && !kilitli(pr.id));
@@ -78,8 +78,8 @@ export function MeslekListesi({ onGecti }: { onGecti: () => void }) {
             {!cur && p.profession !== "işsiz" && (() => { const b = meslekDegisimBedeli(state, pr.id); return (
               <Text style={[{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 21, color: C.emberSoft, marginTop: 8 }, hiza(rtl)]}>{applyParams(t("ms.degisim"), [b.xpOnce, b.xpSonra], lang)}{b.sermaye > 0 ? " " + applyParams(t("ms.degisimSermaye"), [b.sermaye], lang) : ""}</Text>
             ); })()}
-            {!cur && <EylemDugmesi label={kilit ? t("meslek.kilit") : t("meslek.gec")} icon={kilit ? "hourglass" : meslekIkonu(pr.id)} variant="secondary" disabled={kilit || p.dead} rtl={rtl}
-              onPress={() => { if (p.dead || kilit) return; hap("tap"); apply((s) => changeProfession(s, pr.id)); setAcik(null); onGecti(); }} />}
+            {!cur && <EylemDugmesi label={hapis ? t("neden.zindan") : kilit ? t("meslek.kilit") : t("meslek.gec")} icon={kilit || hapis ? "hourglass" : meslekIkonu(pr.id)} variant="secondary" disabled={kilit || p.dead || hapis} rtl={rtl}
+              onPress={() => { if (p.dead || kilit || hapis) return; hap("tap"); apply((s) => changeProfession(s, pr.id)); setAcik(null); onGecti(); }} />}
           </View>
         )}
       </View>
@@ -92,7 +92,7 @@ export function MeslekListesi({ onGecti }: { onGecti: () => void }) {
     <View>
       <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10, marginBottom: 12, padding: 11, borderRadius: 8, borderWidth: 1, borderColor: C.ember + "66", backgroundColor: "rgba(40,16,8,0.78)" }}>
         <GameIcon name="scales" size={18} color={C.emberSoft} />
-        <Text style={[{ flex: 1, fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: C.parchment }, hiza(rtl)]}>{p.profession !== "işsiz" ? t("mes.switchWarn") : ustaKapisiAcik(state) ? t("ms.kapi.bekliyor") : irgatMi(state) ? applyParams(t("ms.kapi.irgat"), [Math.max(0, (p.usta_kapisi?.sonra ?? state.turn) - state.turn)], lang) + " " + applyParams(t("ms.irgat.ucret"), [irgatUcreti(state)], lang) : mektepEvresi(p) === "medrese" || p.age < ustaKapisiYasi(p) ? applyParams(t("ms.kapi.yas"), [ustaKapisiYasi(p), t(p.egitim_yolu === "medrese" ? "ms.egitim.medrese" : "ms.egitim.cirak")], lang) : t("meslek.issizNot")}</Text>
+        <Text style={[{ flex: 1, fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: C.parchment }, hiza(rtl)]}>{hapis ? t("neden.zindan") : p.profession !== "işsiz" ? t("mes.switchWarn") : ustaKapisiAcik(state) ? t("ms.kapi.bekliyor") + " " + t("ms.kapi.sekme") : irgatMi(state) ? applyParams(t("ms.kapi.irgat"), [Math.max(0, (p.usta_kapisi?.sonra ?? state.turn) - state.turn)], lang) + " " + applyParams(t("ms.irgat.ucret"), [irgatUcreti(state)], lang) : mektepEvresi(p) === "medrese" || p.age < ustaKapisiYasi(p) ? applyParams(t("ms.kapi.yas"), [ustaKapisiYasi(p), t(p.egitim_yolu === "medrese" ? "ms.egitim.medrese" : "ms.egitim.cirak")], lang) : t("meslek.issizNot")}</Text>
       </View>
       {mevcut.length > 0 && <Panel title={t("scr.meslek")} icon="anvil">{mevcut.map(satir)}</Panel>}
       {grup(t("meslek.grup.acik"), "compass", uygun)}

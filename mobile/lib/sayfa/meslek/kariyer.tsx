@@ -1,7 +1,7 @@
 // Kariyer sekmesi: peştamal merdiveni (çıraktan zirveye), meslek fırsatı ve meslekle yazılan ömür (usta → pir → şaheser).
 import { useState } from "react";
 import { View, Text, Pressable } from "react-native";
-import { professionById, careerTier, kariyerXp, sinavDurumu, ustalikSinavi, SINAV_ASAMALARI, aktifNiyet, niyetDali, meslekYoluGucu, meslekBecerisi, hasProfAction, canProfAction, professionAction, profActionCooldownLeft, meslekYoluKademesi, meslekYoluIlerleme, MESLEK_YOLU_ESIK, meslekSaheserleri, neslinSaheseri, saheserBedeli, saheserYapabilir, saheserYap } from "../../game";
+import { professionById, careerTier, kariyerXp, sinavDurumu, ustalikSinavi, SINAV_ASAMALARI, aktifNiyet, niyetDali, meslekYoluGucu, meslekBecerisi, hasProfAction, canProfAction, professionAction, profActionCooldownLeft, imzaOnizleme, type ImzaYolu, inJail, pirSartlari, meslekYoluKademesi, meslekYoluIlerleme, MESLEK_YOLU_ESIK, meslekSaheserleri, neslinSaheseri, saheserBedeli, saheserYapabilir, saheserYap } from "../../game";
 import { careerTitleL } from "../../locale-data";
 import { SansEtiketi } from "../../sans-etiketi";
 import { useGame } from "../../store";
@@ -127,14 +127,17 @@ function Yukselis({ d, rtl }: { d: SinavD; rtl: boolean }) {
   );
 }
 
-// Mesleğe özgü fırsat: bekleme ve açlık durumunu düğmenin kendisi söyler.
+// Mesleğe özgü fırsat: iki yol (sağlam / iddialı), her birinin şansı, getirisi ve kalınca bedeli önceden yazar; kapalıysa nedeni.
 export function FirsatKarti() {
   const { state, apply } = useGame();
   const { t, lang } = useI18n();
   const rtl = lang === "ar";
+  const [yol, setYol] = useState<ImzaYolu>("saglam");
   if (!state || !hasProfAction(state.player)) return null;
   const p = state.player, can = canProfAction(state), cd = profActionCooldownLeft(p, state.turn);
-  const etiket = cd > 0 ? applyParams(t("prof.actWait"), [cd], lang) : (!can && p.hunger < 18) ? t("mek.hungry") : t("prof.act." + p.profession + ".n");
+  const etiket = inJail(p) ? t("neden.zindan") : cd > 0 ? applyParams(t("prof.actWait"), [cd], lang) : (!can && p.hunger < 18) ? t("mek.hungry") : t("imza." + yol);
+  const arti = (n: number) => (n > 0 ? "+" : "−") + Math.abs(n);
+  const parca = (k: string, n: number) => (n ? applyParams(t("imza." + k), [arti(n)], lang) : "");
   return (
     <Panel title={t("prof.actTitle")} icon="star">
       <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 12 }}>
@@ -144,12 +147,60 @@ export function FirsatKarti() {
           <Text style={[{ fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: C.parchmentMuted, marginTop: 2 }, hiza(rtl)]}>{t("prof.act." + p.profession + ".d")}</Text>
         </View>
       </View>
-      <EylemDugmesi label={etiket} icon={cd > 0 ? "hourglass" : meslekIkonu(p.profession)} disabled={!can} variant="primary" rtl={rtl} onPress={() => { if (!can) return; hap("success"); apply((s) => professionAction(s)); }} />
+      <View accessibilityRole="radiogroup" accessibilityLabel={t("prof.actTitle")} style={{ gap: 8, marginTop: 12 }}>
+        {(["saglam", "iddiali"] as const).map((y) => {
+          const o = imzaOnizleme(state, y); if (!o) return null;
+          const on = y === yol, sans = `${t("imza.sans")} ${yuzdeL(Math.round(o.zar.oran * 100), lang)}`;
+          const iyi = `${t("isl.olursa")}: ${[applyParams(t("imza.akce"), o.akce, lang), parca("sohret", o.sohret), parca("itibar", o.itibar), parca("seref", o.seref)].filter(Boolean).join(" · ")}`;
+          const kotu = `${t("isl.olmazsa")}: ${[parca("tekAkce", o.kayip.akce), parca("itibar", -o.kayip.itibar), parca("saglik", -o.kayip.saglik)].filter(Boolean).join(" · ")}`;
+          return (
+            <Pressable key={y} accessibilityRole="radio" accessibilityState={{ selected: on, checked: on }} accessibilityLabel={[t("imza." + y), sans, t("imza." + y + ".d"), iyi, kotu].join(". ")} onPress={() => { hap("selection"); playTap(); setYol(y); }}
+              style={({ pressed }) => ({ gap: 3, minHeight: L.touch + 10, padding: 10, borderRadius: 8, borderWidth: on ? 1.5 : 1, borderColor: on ? C.goldBright : pressed ? C.borderHi : C.border, backgroundColor: on ? "rgba(221,180,90,0.14)" : "rgba(42,31,19,0.55)" })}>
+              <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
+                <GameIcon name={y === "saglam" ? "shield" : "star"} size={16} color={on ? C.goldBright : C.gold} />
+                <Text style={[{ flex: 1, fontFamily: F.display, fontSize: 14, lineHeight: 19, color: on ? C.goldBright : C.gold }, hiza(rtl)]}>{t("imza." + y)}</Text>
+                <Text style={{ fontFamily: F.display, fontSize: 13, color: on ? C.goldBright : C.parchmentDim }}>{sans}</Text>
+              </View>
+              <Text style={[{ fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: C.parchmentMuted }, hiza(rtl)]}>{t("imza." + y + ".d")}</Text>
+              <Text style={[{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.sage }, hiza(rtl)]}>{iyi}</Text>
+              <Text style={[{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.ember }, hiza(rtl)]}>{kotu}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {(() => { const o = imzaOnizleme(state, yol); return o ? <View style={{ marginTop: 8 }}><SansEtiketi zar={o.zar} baslik={"imza." + yol} /></View> : null; })()}
+      <Text style={[{ fontFamily: F.serifItalic, fontSize: 13.5, lineHeight: 18, color: C.parchmentMuted, marginTop: 6 }, hiza(rtl)]}>{t("imza.encok")}</Text>
+      <EylemDugmesi label={etiket} icon={cd > 0 || inJail(p) ? "hourglass" : meslekIkonu(p.profession)} disabled={!can} variant="primary" rtl={rtl} onPress={() => { if (!can) return; hap("success"); apply((s) => professionAction(s, yol)); }} />
     </Panel>
   );
 }
 
-// Meslekle yazılan ömür: zirveden sonra usta → kök salmış ocak → pir; pirlikte tek bir şaheser.
+// Pirliğin kalan şartları: meslek ayı, zirvede geçen ay ve üç emekten biri. Biten şart işaretlenir.
+function PirSartlari() {
+  const { state } = useGame();
+  const { t, lang } = useI18n();
+  const rtl = lang === "ar";
+  if (!state) return null;
+  const p = state.player, q = pirSartlari(p), zirvede = meslekYoluKademesi(p) >= 1;
+  const satir = (metin: string, ok: boolean, ic = false) => (
+    <View key={metin} accessible accessibilityLabel={metin + (ok ? ", " + t("meslek.kazanildi") : "")} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, marginTop: 5, [rtl ? "paddingRight" : "paddingLeft"]: ic ? 14 : 0 }}>
+      <GameIcon name={ok ? "medal" : "hourglass"} size={14} color={ok ? C.goldBright : C.goldDim} />
+      <Text style={[{ flex: 1, fontFamily: F.serif, fontSize: 14.5, lineHeight: 20, color: ok ? C.sage : C.parchmentDim }, hiza(rtl)]}>{metin}</Text>
+    </View>
+  );
+  return <View style={{ marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.border }}>
+    <Etiket rtl={rtl}>{t("my.sart")}</Etiket>
+    {!zirvede && satir(t("my.sart.zirveYok"), false)}
+    {satir(applyParams(t("my.sart.tezgah"), q.tezgah, lang), q.tezgah[0] >= q.tezgah[1])}
+    {satir(applyParams(t("my.sart.zirve"), q.zirve, lang), q.zirve[0] >= q.zirve[1])}
+    {satir(t("my.sart.emek"), q.emek)}
+    {satir(t("my.sart.cirak"), q.cirak, true)}
+    {satir(t("my.sart.saheser"), q.saheser, true)}
+    {satir(applyParams(t("my.sart.imza"), q.imza, lang), q.imza[0] >= q.imza[1], true)}
+  </View>;
+}
+
+// Meslekle yazılan ömür: zirveden sonra usta → kök salmış ocak → pir; kök salınca tek bir şaheser (pirliğin emek yollarından biri).
 export function OmurYolu() {
   const { state, apply } = useGame();
   const { t, lang } = useI18n();
@@ -172,11 +223,12 @@ export function OmurYolu() {
           <View key={esik} accessible accessibilityLabel={`${t("my.stage." + (i + 1))} ${esik}${ok ? ", " + t("meslek.kazanildi") : ""}`} style={{ flex: 1, minWidth: 0, alignItems: "center", gap: 5 }}>
             <Madalyon icon={i === 2 ? "crown" : i === 1 ? "house" : "medal"} size={34} dolu={ok} dim={!ok} />
             <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, textAlign: "center", color: ok ? C.gold : C.parchmentMuted }}>{t("my.stage." + (i + 1))}</Text>
-            <Text style={{ fontFamily: F.display, fontSize: 12, color: ok ? C.goldBright : C.goldDim }}>{esik}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 12, color: ok ? C.goldBright : C.goldDim }}>{i === 2 && !ok ? `${esik}+` : esik}</Text>
           </View>
         ); })}
       </View>
-      {yolKademe >= 3 && (
+      {yolKademe < 3 && <PirSartlari />}
+      {yolKademe >= 2 && (
         <View style={{ marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.border }}>
           <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
             <GameIcon name="trophy" size={18} color={C.goldBright} />
@@ -206,6 +258,7 @@ export function OmurYolu() {
                   </Pressable>
                 ); })}
               </View>
+              {sec && !can && <Text style={[{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.ember, marginTop: 8 }, hiza(rtl)]}>{p.money < bedel ? applyParams(t("mulkler.short"), [bedel - Math.floor(p.money)], lang) : t("my.sart.zirveYok")}</Text>}
               {sec && <EylemDugmesi label={applyParams(t("meslek.eserYap"), [bedel], lang)} icon="trophy" disabled={!can} rtl={rtl} onPress={() => { if (!can) return; hap("success"); apply((s) => saheserYap(s, sec.id)); setSecim(null); }} />}
             </>
           )}
