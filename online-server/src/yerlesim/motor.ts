@@ -1444,7 +1444,7 @@ export class YerlesimMotoru {
     const kademe = teveccuhEkonomiKademesi(kar, ay);
     let enYuksek = 0;
     for (const x of this.kasaba.sakin) if (x.o !== kar.o && x.ms === meslek && sakinEkonomiKademesi(x) > enYuksek) enYuksek = sakinEkonomiKademesi(x);
-    const bekle = sp.durum === "acik" && ay === sp.acilis && enYuksek >= TEVECCUH_ETKI.siparisKademe && enYuksek > kademe;
+    const bekle = sp.kisi === undefined && sp.durum === "acik" && ay === sp.acilis && enYuksek >= TEVECCUH_ETKI.siparisKademe && enYuksek > kademe;
     return { kademe, enYuksek, bekle, kalem: { k: "siparis.oncelik.teveccuh", d: teveccuhEtkisi(kademe, "siparis") } };
   }
 

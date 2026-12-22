@@ -19,7 +19,8 @@ import { hayratDonumu, hayratGorunumu, hayratIslem } from "../src/yerlesim/hayra
 import { ismarlamaEmaneti } from "../src/yerlesim/ismarlama.ts";
 import { takatTazele } from "../src/yerlesim/karakter.ts";
 import { oyuncuSayaci } from "../src/yerlesim/lonca.ts";
-import { meslekSec } from "../src/yerlesim/meslek.ts";
+import { kaliteAdedi, type Kalite } from "../src/yerlesim/kalite.ts";
+import { kademeAtla, meslekSec } from "../src/yerlesim/meslek.ts";
 import { NPC_AYLIK_KOTA, NPC_CARPAN, malMeslegindeMi, npcFiyat, npcdenAl, npcdenAlinan, saticiDegeri, stokFiyat } from "../src/yerlesim/npc-taban.ts";
 import { npcSatisKotasi, npcyeSat, satilan } from "../src/yerlesim/pazar.ts";
 import { PAZAR_ILAN_EN_COK, acikIlanlar, ilanAc, ilanGeri, ilanIsle, pazarEmaneti } from "../src/yerlesim/pazar-tahta.ts";
@@ -72,9 +73,13 @@ const PLAN: { m: M; d: [string, number][] }[] = [
   { m: "oduncu", d: [["oduncu.baltacilik", 2], ["oduncu.tasOcagi", 1]] },
 ];
 
-interface SimSecenek { pompali?: boolean; hizmetli?: boolean; batakli?: boolean }
-function ekonomiSim({ pompali = false, hizmetli = false, batakli = false }: SimSecenek = {}) {
-  const plan = hizmetli ? [...PLAN, ...HIZMET.map((m): { m: M; d: [string, number][] } => ({ m, d: [] }))] : PLAN;
+/** Politika: "usta" pazarı, stoku ve bütün işleri karşılaştırıp en kârlısını seçer; "basit" yalnız kendi mesleğinin
+ * işlerini yapar, girdiyi NPC'den alır, malı NPC'ye satar, pazara hiç bakmaz (oyun testindeki bot). */
+type Politika = "usta" | "basit";
+interface SimSecenek { pompali?: boolean; hizmetli?: boolean; batakli?: boolean; meslekler?: readonly M[]; politika?: Politika }
+function ekonomiSim({ pompali = false, hizmetli = false, batakli = false, meslekler, politika = "usta" }: SimSecenek = {}) {
+  const basit = politika === "basit";
+  const plan = meslekler ? meslekler.map((m) => PLAN.find((x) => x.m === m) ?? { m, d: [] as [string, number][] }) : hizmetli ? [...PLAN, ...HIZMET.map((m): { m: M; d: [string, number][] } => ({ m, d: [] }))] : PLAN;
   const k = testKasabasi("develi", 0);
   k.st = {};
   const oyuncular = plan.map(({ m, d }, i) => {
@@ -87,7 +92,7 @@ function ekonomiSim({ pompali = false, hizmetli = false, batakli = false }: SimS
     return { c, m };
   });
   const herkes = oyuncular.map((x) => x.c);
-  const [pa, pb] = [herkes[8]!, herkes[9]!];
+  const [pa, pb] = [herkes[8] ?? herkes[0]!, herkes[9] ?? herkes[0]!];
   const sayac = () => oyuncuSayaci(k);
   const gorevEmaneti = () => (k.ek?.hg ?? []).filter((x) => x.d === "acik").reduce((a, x) => a + x.odul, 0);
   const toplam = () => herkes.reduce((a, c) => a + c.pa, 0) + pazarEmaneti(k.ek) + ismarlamaEmaneti(k.ek) + (k.hd?.hz ?? 0) + gorevEmaneti();
@@ -132,6 +137,7 @@ function ekonomiSim({ pompali = false, hizmetli = false, batakli = false }: SimS
     const pa0 = new Map(herkes.map((c) => [c.o, servet(c)]));
     for (const { c, m } of oyuncular) {
       takatTazele(c, ay);
+      kademeAtla(c, m, ay); // şartı dolan kademe alınır (kapı ücreti kademeyle artar)
       const deger = (mal: MalId) => saticiDegeri(c, mal, sayac()).toplam;
       const npcKalan = (mal: MalId) => Math.max(0, npcSatisKotasi(mal, Math.max(0, sayac()(MALLAR[mal].meslek) - (c.ms?.a === MALLAR[mal].meslek ? 1 : 0))) - satilan(c, mal, ay));
       const alIlanlari = (mal: MalId) => acikIlanlar(k.ek).filter((x) => x.t === "al" && x.ml === mal && x.o !== c.o).sort((a, b) => b.f - a.f || a.i - b.i);
@@ -145,6 +151,7 @@ function ekonomiSim({ pompali = false, hizmetli = false, batakli = false }: SimS
         toplam += a1 * deger(mal);
         kalan -= a1;
         elde = Math.max(0, elde - npcKalan(mal));
+        if (basit) return toplam;
         for (const il of alIlanlari(mal)) {
           if (kalan <= 0) break;
           const bos = Math.max(0, il.n - elde);
@@ -165,7 +172,7 @@ function ekonomiSim({ pompali = false, hizmetli = false, batakli = false }: SimS
         return Math.min(ilan?.f ?? Infinity, st, npc);
       };
       // İşleyen meslek: başka meslekten gelen girdileri için alım ilanı (taban × 1,3; 2 ay).
-      for (const t of Object.values(TARIFLER)) {
+      for (const t of basit ? [] : Object.values(TARIFLER)) {
         if (t.meslek !== m || !tarifListesi(c).find((x) => x.id === t.id)?.acik) continue;
         for (const [mal, n] of Object.entries(t.girdi) as [MalId, number][]) {
           if (MALLAR[mal].taban === 0 || MALLAR[mal].meslek === m || acikIlanlar(k.ek, c.o).length >= PAZAR_ILAN_EN_COK) continue;
@@ -189,13 +196,14 @@ function ekonomiSim({ pompali = false, hizmetli = false, batakli = false }: SimS
       for (let adim = 0; adim < 40 && c.tk > 0; adim++) {
         let enIyi: { tur: "is" | "tarif"; id: string; d: number; al: [MalId, number][] } | undefined;
         for (const v of temelIsOnizleme(c, sayac(), ay)) {
+          if (basit && v.meslek !== m) continue;
           if (v.ucret && v.ucret.kalan > 0 && (!enIyi || v.ucret.birim > enIyi.d)) enIyi = { tur: "is", id: v.is, d: v.ucret.birim, al: [] };
           if (!v.acik || v.adet <= 0 || !v.mal || v.is === "onarim") continue;
           const d = getiri(v.mal, v.adet);
           if (d > 0 && (!enIyi || d > enIyi.d)) enIyi = { tur: "is", id: v.is, d, al: [] };
         }
         for (const t of tarifListesi(c)) {
-          if (yasak.has(t.id)) continue;
+          if (yasak.has(t.id) || (basit && t.meslek !== m)) continue;
           if (!t.acik || c.tk < t.takat || (t.arac?.zorunlu && !t.arac.var)) continue;
           let maliyet = 0;
           let ekTakat = 0;
@@ -248,7 +256,8 @@ function ekonomiSim({ pompali = false, hizmetli = false, batakli = false }: SimS
           }
           gider += r.deger.tutar;
         }
-        if (!tamam || !tarifYap(c, enIyi.id, ay).ok) break;
+        // Girdi bulunamadıysa (su azalan getiriyle biter) ay bitmez: bot o tarifi bırakır, başka iş seçer.
+        if (!tamam || !tarifYap(c, enIyi.id, ay).ok) yasak.add(enIyi.id);
       }
       for (const s of k.sp ?? []) {
         if (s.durum !== "acik") continue;
@@ -270,12 +279,14 @@ function ekonomiSim({ pompali = false, hizmetli = false, batakli = false }: SimS
       };
       // NPC'den yüksek fiyatlı alım ilanları önce, sonra satış ilanı (pazar fiyatı NPC'den iyiyse), NPC kotası,
       // kalanla öteki alım ilanları.
-      ilanDoldur((mal) => deger(mal) + 1);
+      if (!basit) ilanDoldur((mal) => deger(mal) + 1);
       // Üretici: başka mesleğin girdisi olan kendi malını (en çok PAZAR_STOK) önce pazara koyar; satılmayan ay
       // dönümünde döner ve sonra NPC'ye satılır. Fiyat keşfi: son satış ilanı
       // tükendiyse %15 artar (en çok NPC fiyatı), satılmadan düştüyse %10 iner (en az taban).
-      for (const mal of MAL_IDLERI) {
-        const n = Math.min(PAZAR_STOK, c.ev?.[mal] ?? 0);
+      for (const mal of basit ? [] : MAL_IDLERI) {
+        // İlan tek kalitede açılır: elde en çok hangi kaliteden varsa o (kalfa ve usta karışık kalite üretir).
+        const [kalite, bol] = ([0, 1, 2, 3] as Kalite[]).map((q) => [q, kaliteAdedi(c, mal, q)] as const).reduce((a, b) => (b[1] > a[1] ? b : a));
+        const n = Math.min(PAZAR_STOK, bol);
         if (n <= 0 || MALLAR[mal].meslek !== m || !girdiMi(mal)) continue;
         if (acikIlanlar(k.ek, c.o).length >= PAZAR_ILAN_EN_COK || acikIlanlar(k.ek, c.o).some((x) => x.ml === mal)) continue;
         const anahtar = `${c.o}:${mal}`;
@@ -286,7 +297,8 @@ function ekonomiSim({ pompali = false, hizmetli = false, batakli = false }: SimS
           sonIlan.set(anahtar, son.i);
         }
         satisPayi.set(anahtar, pay);
-        assert.ok(ilanAc(k, c, { tur: "sat", mal, adet: n, fiyat: Math.ceil(MALLAR[mal].taban * pay), sure: 1 }, ay).ok);
+        const acilan = ilanAc(k, c, { tur: "sat", mal, kalite, adet: n, fiyat: Math.ceil(MALLAR[mal].taban * pay), sure: 1 }, ay);
+        assert.ok(acilan.ok, `${m} ${mal} ${n} ${JSON.stringify(acilan)}`);
       }
       for (const mal of MAL_IDLERI) {
         const adet = Math.min(c.ev?.[mal] ?? 0, npcKalan(mal));
@@ -295,7 +307,7 @@ function ekonomiSim({ pompali = false, hizmetli = false, batakli = false }: SimS
         assert.ok(r.ok);
         kaynak += r.deger.tutar;
       }
-      ilanDoldur(() => 0);
+      if (!basit) ilanDoldur(() => 0);
     }
     // Pompa: pa her ay pb'ye 1 odun için aşırı fiyat (tavanın çok üstü) ve tam tavan kadar fazla fiyat dener.
     for (const fiyat of pompali ? [4 + HEDIYE_ALMA_AYLIK, 3 + HEDIYE_ALMA_AYLIK] : []) {
@@ -397,3 +409,31 @@ test("ekonomi simülasyonu: hayrat ve sofra geç oyunda birikeni çeker (O1)", (
   assert.ok(oran(s) >= 0.5, `batak/kaynak ${oran(s).toFixed(2)}`);
   assert.ok(s.servetOrt < duz.servetOrt * 0.75);
 });
+
+const ON_DORT: readonly M[] = ["ciftci", "oduncu", "demirci", "marangoz", "dokumaci", "asci", ...HIZMET];
+/** On dört mesleğin aylık ortalama geliri: her meslek tek kişilik dünyada ya da beşli dünyada (listede ardışık dört komşusuyla). */
+function meslekGelirleri(kisi: 1 | 5, politika: Politika): Record<M, number> {
+  const toplam = new Map<M, number[]>();
+  ON_DORT.forEach((_, i) => {
+    // Beşli dünyada adım 3: her dünyada üretici ve hizmet karışık olur, her meslek beş ayrı dünyada görünür.
+    const meslekler = Array.from({ length: kisi }, (_x, j) => ON_DORT[(i + j * 3) % ON_DORT.length]!);
+    const s = ekonomiSim({ meslekler, politika });
+    assert.equal(s.t1 - s.t0, s.kaynak - s.gider, `akçe değişmezi: ${meslekler.join(",")}`);
+    for (const [m, v] of Object.entries(s.meslekOrt) as [M, number][]) toplam.set(m, [...(toplam.get(m) ?? []), v]);
+  });
+  return Object.fromEntries([...toplam].map(([m, a]) => [m, a.reduce((x, y) => x + y, 0) / a.length])) as Record<M, number>;
+}
+/** [PARAMETRE] Meslek makası (en yüksek ÷ en düşük) sınırları. */
+export const MAKAS_USTA = 1.4;
+export const MAKAS_BASIT = 1.8;
+
+for (const kisi of [1, 5] as const) for (const politika of ["usta", "basit"] as const) {
+  test(`meslek makası: ${kisi} kişilik dünya, ${politika} politika, 60 ay`, () => {
+    const g = meslekGelirleri(kisi, politika);
+    const d = Object.values(g);
+    const makas = Math.max(...d) / Math.min(...d);
+    console.log(`sim-makas ${kisi} ${politika}: ${Object.entries(g).map(([m, v]) => `${m}=${v.toFixed(1)}`).join(" ")} makas=${makas.toFixed(2)}`);
+    assert.equal(d.length, 14);
+    assert.ok(makas > 0 && makas <= (politika === "usta" ? MAKAS_USTA : MAKAS_BASIT), `makas ${makas.toFixed(2)}`);
+  });
+}

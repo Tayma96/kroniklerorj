@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { seviyeVer } from "../src/yerlesim/beceri.ts";
 import { meslekSec } from "../src/yerlesim/meslek.ts";
-import { AZALAN_PENCERE_KENDI, KAPI_MUSTERI_AYLIK, KAPI_UCRETI, ONARIM_CIKTI, TEMEL_CIKTI, USTA_IS_CIKTI, firsatMaliyeti, kapiUcreti, temelIsOnizleme, temelIsYap } from "../src/yerlesim/temel-is.ts";
+import { CESIT_EKSILEN_EN_COK, CESIT_GEREKEN, CESIT_PENCERE, cesitYaz, kapiCesidi } from "../src/yerlesim/cesit.ts";
+import { AZALAN_PENCERE_KENDI, KAPI_MUSTERI_AYLIK, KAPI_UCRETI, KAPI_ZANAAT_AYLIK, ONARIM_CIKTI, TEMEL_CIKTI, USTA_IS_CIKTI, firsatMaliyeti, kapiUcreti, temelIsOnizleme, temelIsYap } from "../src/yerlesim/temel-is.ts";
 import type { Karakter, Kasaba } from "../src/yerlesim/tipler.ts";
 import { oyuncuEkle, testKasabasi } from "./kasaba-yardimci.ts";
 
@@ -150,7 +151,8 @@ test("O3 kapı müşterisi: hizmet mesleğinin ana erbabı ayda en çok KAPI_MUS
   const k = testKasabasi();
   const c = hazir(k, "hanci");
   const once = c.pa;
-  assert.deepEqual(kapiUcreti(c, "misafir", k.ay), { birim: KAPI_UCRETI[0], kalan: KAPI_MUSTERI_AYLIK, tavan: KAPI_MUSTERI_AYLIK });
+  const u = kapiUcreti(c, "misafir", hicKimse, k.ay)!;
+  assert.deepEqual([u.birim, u.kalan, u.tavan, u.tam, u.cesit.eksilen, u.tedarik], [KAPI_UCRETI[0], KAPI_MUSTERI_AYLIK, KAPI_MUSTERI_AYLIK, KAPI_MUSTERI_AYLIK, 0, null]);
   for (let i = 0; i < KAPI_MUSTERI_AYLIK; i++) {
     const r = temelIsYap(c, "misafir", hicKimse, k.ay);
     assert.ok(r.ok && r.deger.ucret === KAPI_UCRETI[0], JSON.stringify(r));
@@ -160,14 +162,16 @@ test("O3 kapı müşterisi: hizmet mesleğinin ana erbabı ayda en çok KAPI_MUS
   const pa = c.pa;
   temelIsYap(c, "misafir", hicKimse, k.ay);
   assert.equal(c.pa, pa, "kota dolunca ücret yok");
-  assert.equal(kapiUcreti(c, "misafir", k.ay + 1)!.kalan, KAPI_MUSTERI_AYLIK, "ertesi ay yeniden");
+  assert.equal(kapiUcreti(c, "misafir", hicKimse, k.ay + 2)!.kalan, KAPI_MUSTERI_AYLIK, "ara verilince tam");
+  // Ö9 (22 Aralık): ertesi ay aynı iş üst üste yapılmış sayılır, bir müşteri eksilir (önce hep tamdı).
+  assert.equal(kapiUcreti(c, "misafir", hicKimse, k.ay + 1)!.kalan, KAPI_MUSTERI_AYLIK - 1);
   assert.ok(temelIsYap(c, "misafir", hicKimse, k.ay + 1).ok);
 });
 
 test("O3: yan meslek ve başka mesleğin yamağı ücret almaz; takat bitince ücret de yok", () => {
   const k = testKasabasi();
   const c = hazir(k, "demirci");
-  assert.equal(kapiUcreti(c, "hastaBak", k.ay), null);
+  assert.equal(kapiUcreti(c, "hastaBak", hicKimse, k.ay), null);
   const pa = c.pa;
   const r = temelIsYap(c, "hastaBak", hicKimse, k.ay);
   assert.ok(r.ok && r.deger.ucret === undefined);
@@ -177,4 +181,34 @@ test("O3: yan meslek ve başka mesleğin yamağı ücret almaz; takat bitince ü
   const once = s.pa;
   assert.deepEqual(temelIsYap(s, "hastaBak", hicKimse, k.ay), { ok: false, hata: "takat_yok" });
   assert.equal(s.pa, once);
+});
+
+test("Ö9 çeşit: üst üste aynı hizmet müşteri eksiltir (en çok bir), iki farklı iş yapan tam alır; kayıp yoktur", () => {
+  const k = testKasabasi();
+  const c = hazir(k, "ozan");
+  for (const ay of [1, 2, 3, 4]) assert.ok(temelIsYap(c, "ezber", hicKimse, ay).ok);
+  const tek = kapiUcreti(c, "ezber", hicKimse, 5)!;
+  assert.deepEqual([tek.tavan, tek.tam, tek.cesit], [KAPI_MUSTERI_AYLIK - CESIT_EKSILEN_EN_COK, KAPI_MUSTERI_AYLIK, { ustUste: 2, farkli: 0, gereken: CESIT_GEREKEN, eksilen: CESIT_EKSILEN_EN_COK }]);
+  // Çeşit aynı ay sayılır: başka bir temel iş ve bir tarif/hizmet izi müşteriyi hemen geri getirir.
+  assert.ok(temelIsYap(c, "odun", hicKimse, 5).ok);
+  cesitYaz(c, "hizmet", "gorev", 5);
+  cesitYaz(c, "hizmet", "gorev", 5);
+  assert.deepEqual(c.tz!["hizmet:gorev"], [5], "ayda bir iz");
+  assert.equal(kapiUcreti(c, "ezber", hicKimse, 5)!.tavan, KAPI_MUSTERI_AYLIK);
+  assert.equal(kapiCesidi(c, "ezber", 5 + CESIT_PENCERE).farkli, 0, "eski çeşit düşer");
+  cesitYaz(c, "tarif", "murekkep", 40);
+  assert.equal(c.tz!["hizmet:gorev"], undefined, "eski iz temizlenir (kayıt büyümez)");
+});
+
+test("Ö9 zanaat kapısı: girdisini üreten oyuncu yokken müşteri gelir, her tedarikçi oyuncu bir müşteri eksiltir", () => {
+  const k = testKasabasi();
+  const c = hazir(k, "demirci");
+  const say = (n: number) => (m: string) => (m === "oduncu" ? n : 0);
+  const u = kapiUcreti(c, "koruk", say(0), k.ay)!;
+  assert.deepEqual([u.tavan, u.tedarik], [KAPI_ZANAAT_AYLIK, { meslek: "oduncu", sayi: 0 }]);
+  assert.equal(kapiUcreti(c, "koruk", say(1), k.ay)!.tavan, KAPI_ZANAAT_AYLIK - 1);
+  assert.equal(kapiUcreti(c, "koruk", say(9), k.ay), null);
+  const pa = c.pa;
+  for (let i = 0; i < 6; i++) temelIsYap(c, "koruk", say(0), k.ay);
+  assert.equal(c.pa, pa + KAPI_ZANAAT_AYLIK * KAPI_UCRETI[0]!, "aylık tavan");
 });

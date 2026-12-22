@@ -6,6 +6,7 @@ import { hizmetEkle } from "./meslek.ts";
 import { ekonomiAl, type HizmetGorevTuru, type HizmetKasabaGorevi } from "./pazar-tahta.ts";
 import { aracAsindir } from "./tarif.ts";
 import { gostergeDegistir, toplulukAl, type Gosterge } from "./topluluk-kayit.ts";
+import { cesitYaz } from "./cesit.ts";
 import { takatHarca } from "./karakter.ts";
 import type { Karakter, Kasaba, OlayTaslagi } from "./tipler.ts";
 import { basarili, hata, type Sonuc } from "../tipler.ts";
@@ -210,6 +211,7 @@ export function hizmetGorevTeslim(
   const kalite = gorevKalitesi(kar, gorev.tur);
   if (kalite > 0 && !zarHazir()) return hata("yapilandirma_eksik");
   if (!takatHarca(kar, ay, kural.takat)) return hata("takat_yok");
+  cesitYaz(kar, "hizmet", "gorev", ay);
 
   const arac = kural.arac ? aracAsindir(kar, kural.arac) : undefined;
   const topluluk = toplulukAl(kasaba);

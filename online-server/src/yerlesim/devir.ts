@@ -321,6 +321,7 @@ export function devirUygula(kasaba: Kasaba, plan: DevirPlani, ay: number): Sonuc
   // hesap kümesi izi de geçer (ölüp dirilerek tazelenmez).
   if (olu.ka === ay) kar.kn = [...olu.kn];
   if (olu.tz) kar.tz = structuredClone(olu.tz);
+  if (olu.bsp) kar.bsp = [...olu.bsp];
   if (olu.ai && olu.ai[0] === ay) kar.ai = [ay, olu.ai[1]];
   if (olu.ef && olu.ef[0] === ay) kar.ef = [ay, olu.ef[1]];
   if (olu.hk && olu.hk[0] === ay) kar.hk = [ay, olu.hk[1]];

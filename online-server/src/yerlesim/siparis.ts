@@ -5,6 +5,9 @@
 // görünen teşekkür izi olayı düşer ve teslim edenle bağı olan NPC'lerin görüşü (aylık tavanla) biraz artar.
 // Akçe kaynağı tanımlıdır: sipariş ödülü (kasaba öder), sipariş başına bir kez. Deterministik tohum.
 
+import { TARIFLER } from "../icerik/tarifler.ts";
+import { tarifAcik } from "./beceri-etki.ts";
+import { olduMu } from "./hanedan.ts";
 import { MESLEKLER } from "../icerik/kisilik.ts";
 import { MALLAR, type MalId } from "../icerik/mallar.ts";
 import { MESLEKLER_ONLINE, NPC_MESLEK_ESLEME, type MeslekId } from "../icerik/meslekler.ts";
@@ -38,6 +41,8 @@ export interface Siparis {
   alan?: string;
   alanAd?: string;
   teslimAy?: number;
+  /** Başlangıç siparişi: yalnız bu oyuncu (yerel kimlik) görür ve teslim eder; genel siparişte yok. */
+  kisi?: string;
   /** Ödül dökümü (açılışta yazılır; eski kayıtta yok → tek "odul" kalemi). */
   dk?: Dokum["kalemler"];
 }
@@ -74,12 +79,77 @@ export const SIPARIS_MALLARI: Partial<Record<MeslekId, readonly { mal: MalId; al
   ],
 };
 
-function olay(k: string, n: number, p: OlayTaslagi["p"], w: string, h = ""): OlayTaslagi {
-  return { t: "siparis", w, h, g: "", n, k, p };
+/**
+ * [PARAMETRE] Başlangıç siparişi (oyun testi Ö9): ilk üretici mesleğini seçen oyuncuya ilk 12 ay kişisel NPC siparişi
+ * verilir. Karakter başına toplam sınırlı, aynı anda tek; meslek değiştirmek, göç ve vâris sayacı sıfırlamaz.
+ */
+export const BASLANGIC_SIPARIS_AY = 12;
+export const BASLANGIC_SIPARIS_EN_COK = 6;
+/** [PARAMETRE] Meslek başına mallar: elinden gelen (açık tarif ya da temel iş) sırayla istenir; hiçbiri açık değilse ilki hedef olur. */
+export const BASLANGIC_MALLARI: Partial<Record<MeslekId, readonly { mal: MalId; adet: number }[]>> = {
+  ciftci: [{ mal: "yun", adet: 5 }, { mal: "tahil", adet: 6 }],
+  oduncu: [{ mal: "kereste", adet: 2 }, { mal: "komur", adet: 2 }],
+  demirci: [{ mal: "nal", adet: 2 }, { mal: "civi", adet: 6 }],
+  marangoz: [{ mal: "oyma", adet: 2 }, { mal: "dograma", adet: 1 }],
+  dokumaci: [{ mal: "bez", adet: 2 }, { mal: "kece", adet: 2 }],
+  asci: [{ mal: "ekmek", adet: 4 }, { mal: "corba", adet: 4 }],
+};
+
+function olay(k: string, n: number, p: OlayTaslagi["p"], w: string, h = "", g = ""): OlayTaslagi {
+  return { t: "siparis", w, h, g, n, k, p };
 }
+
+/** Oyuncu bu malı şu an kendi yapabilir mi (açık tarif ya da kilitsiz temel iş). */
+const uretebilir = (k: Karakter, mal: MalId): boolean =>
+  Object.values(TARIFLER).some((t) => t.cikti[0] === mal && tarifAcik(k, t.id)) || (mal === "yun" || mal === "odun" || mal === "tas");
 
 function npcOnlineMeslegi(n: Npc): MeslekId | null {
   return NPC_MESLEK_ESLEME[MESLEKLER[n.m] ?? ""] ?? null;
+}
+
+/** Ödülü ve dökümüyle sipariş kaydı (genel ve başlangıç siparişi aynı fiyat kuralıyla). */
+function siparisKur(id: string, mal: MalId, adet: number, isteyen: Npc, oyuncuSayisi: number, ay: number, p?: CalismaParametreleri): Siparis {
+  const birim = satisDegeri(mal, oyuncuSayisi, p);
+  const odul = Math.ceil(adet * birim.toplam * (p?.SIPARIS_ODUL_CARPANI ?? SIPARIS_ODUL_CARPANI));
+  const dk = birim.kalemler.map((x) => ({ k: x.k, d: x.d * adet }));
+  dk.push({ k: "siparis_carpani", d: odul - adet * birim.toplam });
+  return { id, mal, adet, odul, hizmet: SIPARIS_HIZMET, npc: isteyen.i, acilis: ay, son: ay + SIPARIS_SURE, durum: "acik", dk };
+}
+
+function baslangicSahibi(kasaba: Kasaba, o: string): Karakter | undefined {
+  const c = kasaba.kar.get(o);
+  return c && !olduMu(c) ? c : undefined;
+}
+
+/** Yeni üreticilerin kişisel siparişleri: ilk 12 ay, karakter başına en çok BASLANGIC_SIPARIS_EN_COK, aynı anda bir. */
+function baslangicSiparisleri(kasaba: Kasaba, yetiskin: readonly Npc[], ay: number, p?: CalismaParametreleri): OlayTaslagi[] {
+  const olaylar: OlayTaslagi[] = [];
+  const oyuncu = oyuncuSayaci(kasaba);
+  let sira = 0;
+  for (const c of [...kasaba.kar.values()].sort((a, b) => (a.o < b.o ? -1 : a.o > b.o ? 1 : 0))) {
+    const meslek = c.ms?.a || undefined;
+    const liste = meslek ? BASLANGIC_MALLARI[meslek] : undefined;
+    if (!meslek || !liste || olduMu(c)) continue;
+    // Pencere ilk üretici mesleğinin seçildiği aydan başlar; eski oyuncuda penceresi geçmişse hiç açılmaz.
+    c.bsp ??= [c.ms!.at ?? 0, 0];
+    if (ay - c.bsp[0] >= BASLANGIC_SIPARIS_AY || c.bsp[1] >= BASLANGIC_SIPARIS_EN_COK) continue;
+    if (kasaba.sp!.some((s) => s.kisi === c.o && s.durum === "acik")) continue;
+    const r = tohumlu("siparis-baslangic", kasaba.y, ay, c.o);
+    const uygun = yetiskin.filter((n) => {
+      const m = npcOnlineMeslegi(n);
+      return m !== null && MESLEKLER_ONLINE[meslek].musteri.includes(m);
+    });
+    const musteri = uygun.length ? uygun : yetiskin;
+    if (musteri.length === 0) continue;
+    const isteyen = musteri[dizinSec(musteri.length, r)]!;
+    const yapilir = liste.filter((x) => uretebilir(c, x.mal));
+    const x = yapilir.length ? yapilir[c.bsp[1] % yapilir.length]! : liste[0]!;
+    const s: Siparis = { ...siparisKur(`b${ay}_${sira++}`, x.mal, x.adet, isteyen, oyuncu(meslek), ay, p), kisi: c.o };
+    c.bsp[1]++;
+    kasaba.sp!.push(s);
+    olaylar.push(olay("olay.siparis.baslangic", 5, { isteyen: npcRef(isteyen), mal: s.mal, adet: s.adet, odul: s.odul }, npcKimlik(isteyen.i), c.o, c.o));
+  }
+  return olaylar;
 }
 
 /** Ay dönümü: süresi dolanlar düşer, eskiler temizlenir, kıt meslekler için yeni sipariş açılır. */
@@ -87,10 +157,12 @@ export function siparisDonumu(kasaba: Kasaba, ay: number, p?: CalismaParametrele
   const olaylar: OlayTaslagi[] = [];
   const sp = (kasaba.sp ??= []);
   for (const s of sp) {
+    // Sahibi ölen ya da göçen başlangıç siparişi sessizce kalkar.
+    if (s.kisi !== undefined && s.durum === "acik" && !baslangicSahibi(kasaba, s.kisi)) s.son = 0;
     if (s.durum !== "acik" || ay < s.son) continue;
     s.durum = "dustu";
     const n = kasaba.dizin.get(s.npc);
-    olaylar.push(olay("olay.siparis.dustu", 2, { ...(n ? { isteyen: npcRef(n) } : {}), mal: s.mal, adet: s.adet }, n ? npcKimlik(n.i) : ""));
+    olaylar.push(olay("olay.siparis.dustu", 2, { ...(n ? { isteyen: npcRef(n) } : {}), mal: s.mal, adet: s.adet }, n ? npcKimlik(n.i) : "", "", s.kisi ?? ""));
   }
   kasaba.sp = sp.filter((s) => s.durum === "acik" || ay - (s.teslimAy ?? s.son) < SIPARIS_TUTMA_AY);
 
@@ -99,7 +171,7 @@ export function siparisDonumu(kasaba: Kasaba, ay: number, p?: CalismaParametrele
   const oyuncu = oyuncuSayaci(kasaba);
   const yetiskin = kasaba.npc.filter((n) => yas(n.d, ay) >= NPC_YETISKIN);
   for (let yeni = 0; yeni < SIPARIS_AYLIK_YENI; yeni++) {
-    const acik = kasaba.sp.filter((s) => s.durum === "acik");
+    const acik = kasaba.sp.filter((s) => s.durum === "acik" && s.kisi === undefined);
     if (acik.length >= SIPARIS_EN_COK) break;
     const adaylar: { meslek: MeslekId; mal: MalId; alt: number; ust: number; musteri: Npc[] }[] = [];
     for (const [meslek, mallar] of Object.entries(SIPARIS_MALLARI) as [MeslekId, readonly { mal: MalId; alt: number; ust: number }[]][]) {
@@ -120,27 +192,11 @@ export function siparisDonumu(kasaba: Kasaba, ay: number, p?: CalismaParametrele
     const a = adaylar[secim];
     if (!a) break;
     const isteyen = a.musteri[dizinSec(a.musteri.length, r)]!;
-    const adet = aralik(r, a.alt, a.ust);
-    const birim = satisDegeri(a.mal, oyuncu(a.meslek), p);
-    const odulCarpani = p?.SIPARIS_ODUL_CARPANI ?? SIPARIS_ODUL_CARPANI;
-    const odul = Math.ceil(adet * birim.toplam * odulCarpani);
-    const dk = birim.kalemler.map((x) => ({ k: x.k, d: x.d * adet }));
-    dk.push({ k: "siparis_carpani", d: odul - adet * birim.toplam });
-    const s: Siparis = {
-      id: `s${ay}_${yeni}`,
-      mal: a.mal,
-      adet,
-      odul,
-      hizmet: SIPARIS_HIZMET,
-      npc: isteyen.i,
-      acilis: ay,
-      son: ay + SIPARIS_SURE,
-      durum: "acik",
-      dk,
-    };
+    const s = siparisKur(`s${ay}_${yeni}`, a.mal, aralik(r, a.alt, a.ust), isteyen, oyuncu(a.meslek), ay, p);
     kasaba.sp.push(s);
-    olaylar.push(olay("olay.siparis.acildi", 3, { isteyen: npcRef(isteyen), mal: a.mal, adet, odul }, npcKimlik(isteyen.i)));
+    olaylar.push(olay("olay.siparis.acildi", 3, { isteyen: npcRef(isteyen), mal: s.mal, adet: s.adet, odul: s.odul }, npcKimlik(isteyen.i)));
   }
+  olaylar.push(...baslangicSiparisleri(kasaba, yetiskin, ay, p));
   return olaylar;
 }
 
@@ -180,7 +236,7 @@ export function siparisTeslim(
   ay: number,
 ): Sonuc<{ sonuc: TeslimSonucu; olay: OlayTaslagi }> {
   const s = typeof idHam === "string" ? kasaba.sp?.find((x) => x.id === idHam) : undefined;
-  if (!s) return hata("siparis_yok");
+  if (!s || (s.kisi !== undefined && s.kisi !== kar.o)) return hata("siparis_yok");
   if (s.durum !== "acik" || ay >= s.son) return hata("siparis_kapandi");
   if (!malMeslegindeMi(kar, s.mal)) return hata("meslek_yok");
   if ((kar.ev?.[s.mal] ?? 0) < s.adet) return hata("mal_yok");
@@ -213,7 +269,7 @@ export function siparisTeslim(
   if (isteyen) p.isteyen = npcRef(isteyen);
   return basarili({
     sonuc: { siparis: s.id, mal: s.mal, adet: s.adet, odul: s.odul, odulDokum: odulDokumu(s), hizmet, gonul, gorus },
-    olay: olay("olay.siparis.teslim", 5, p, kar.o, isteyen ? npcKimlik(isteyen.i) : ""),
+    olay: olay("olay.siparis.teslim", 5, p, kar.o, isteyen ? npcKimlik(isteyen.i) : "", s.kisi ?? ""),
   });
 }
 
@@ -224,7 +280,7 @@ export function odulDokumu(s: Siparis): Dokum {
 
 /** Liste görünümü (en yeni önce): açık siparişler ve son kapananlar; teşekkür izi teslim edenin adıyla. */
 export function siparisGorunumu(kasaba: Kasaba, kar: Karakter, ay: number, dil: Dil) {
-  return [...(kasaba.sp ?? [])].reverse().map((s) => {
+  return (kasaba.sp ?? []).filter((s) => s.kisi === undefined || s.kisi === kar.o).reverse().map((s) => {
     const n = kasaba.dizin.get(s.npc);
     const elde = kar.ev?.[s.mal] ?? 0;
     const acik = s.durum === "acik" && ay < s.son;
@@ -242,6 +298,8 @@ export function siparisGorunumu(kasaba: Kasaba, kar: Karakter, ay: number, dil: 
       son: s.son,
       kalanAy: Math.max(0, s.son - ay),
       durum: s.durum,
+      /** Başlangıç siparişi: yalnız bu oyuncuya. */
+      kisisel: s.kisi !== undefined,
       isteyen: n ? { id: npcKimlik(n.i), ad: npcAdi(n, dil) } : null,
       alan: s.alan ? { id: s.alan, ad: s.alanAd ?? "" } : null,
       teslimAy: s.teslimAy ?? null,

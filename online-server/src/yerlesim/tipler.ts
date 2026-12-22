@@ -158,7 +158,9 @@ export interface Karakter {
   ev?: Record<string, number>;
   /** Darbe ganimeti izi: `s` son kayıp [darbe, ay] (pencere koruması); `d` işlenen [istekNo, tutar] (kalıcı tekrar güvenliği). */
   gn?: { s?: [string, number]; d: [string, number][] };
-  /** Temel iş azalan getiri: iş → yapıldığı aylar. */
+  /** Başlangıç siparişi izi: [ilk üretici mesleğin ayı, verilen sipariş]. Bir kez yazılır, vârise geçer (eski kayıtta yok). */
+  bsp?: [ay: number, n: number];
+  /** Temel iş azalan getiri: iş → yapıldığı aylar; çeşit izi "tarif:<id>" ve "hizmet:<id>" anahtarlarıyla (cesit.ts). */
   tz?: Record<string, number[]>;
   /** NPC taban alım kotası: [ay, mal → adet]. */
   tb?: [ay: number, adet: Record<string, number>];

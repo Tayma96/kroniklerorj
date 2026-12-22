@@ -260,6 +260,9 @@ function IslerEkran() {
               : !x.ucret ? t("onl.is.yamakAlt") : x.ucret.kalan > 0 ? applyParams(t("onl.is.kapiAlt"), [x.ucret.birim, x.ucret.kalan]) : t("onl.is.kapiBitti");
             const verim = x.acik && x.adet !== null && x.mal ? applyParams(t("onl.is.verim"), [x.adet, x.sonraki ?? 0]) : null;
             const kilit = x.engel === "arac_yok" ? t("onl.is.h.aracYok") : !x.acik && x.dugum ? applyParams(t("onl.is.kilit"), [t("onl.ba." + x.dugum), x.seviye ?? 1]) : !x.acik ? t("onl.is.h.kilitli") : null;
+            const cesit = x.ucret?.cesit;
+            const azalma = cesit && cesit.eksilen > 0 ? applyParams(t("onl.is.kapiCesit"), [cesit.eksilen, cesit.gereken, cesit.farkli])
+              : x.ucret?.tedarik && x.ucret.tedarik.sayi > 0 ? applyParams(t("onl.is.kapiTedarik"), [t("onl.mes." + x.ucret.tedarik.meslek), x.ucret.tedarik.sayi]) : null;
             return <Animated.View key={x.is} entering={giris(n * 40)}>
               <Cerceve ic={{ padding: 12, gap: 10 }}>
                 <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10 }}>
@@ -267,6 +270,7 @@ function IslerEkran() {
                   <View style={{ flex: 1, gap: 3 }}>
                     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: F.display, fontSize: 15.5, color: x.acik ? C.parchment : C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.is." + x.is)}</Text>
                     <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 18, color: C.parchmentDim, textAlign: hiza(rtl) }}>{alt}</Text>
+                    {azalma ? <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: C.emberSoft, textAlign: hiza(rtl) }}>{azalma}</Text> : null}
                     {verim ? <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{verim}</Text> : null}
                   </View>
                   <View style={{ width: dar ? 84 : 96 }}>

@@ -52,6 +52,7 @@ function SiparisKarti({ s, benId, rtl, t, bekliyor, hata, onTeslim, onKisi }: {
         </View>
       </View>
       <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 6 }}>
+        {s.kisisel ? <Rozet icon="star" metin={t("onl.sp.kisisel")} renk={C.sage} dolu={acik} /> : null}
         <Rozet icon="coins" metin={applyParams(t("onl.is.akce"), [s.odul])} renk={C.goldBright} dolu={acik} />
         <Rozet icon="star" metin={`${applyParams(t("onl.is.hizmet"), [s.hizmet])} · ${t("onl.mes." + s.meslek)}`} />
         {acik ? <Rozet icon="hourglass" metin={s.kalanAy <= 1 ? t("onl.sp.sonAy") : applyParams(t("onl.sp.kalanAy"), [s.kalanAy])} renk={s.kalanAy <= 1 ? C.ember : C.gold} />

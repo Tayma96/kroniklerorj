@@ -4,6 +4,9 @@ import { MALLAR, type MalId } from "../src/icerik/mallar.ts";
 import { meslekSec } from "../src/yerlesim/meslek.ts";
 import { npcFiyat, satisDegeri } from "../src/yerlesim/npc-taban.ts";
 import {
+  BASLANGIC_MALLARI,
+  BASLANGIC_SIPARIS_AY,
+  BASLANGIC_SIPARIS_EN_COK,
   SIPARIS_AGIRLIK,
   SIPARIS_EN_COK,
   SIPARIS_HIZMET,
@@ -152,4 +155,63 @@ test("Y2 runtime sipariş ödül çarpanı ve kıtlık primi sipariş üretimind
     const birim = satisDegeri(s.mal, 0, p);
     assert.equal(s.odul, Math.ceil(s.adet * birim.toplam * 2));
   }
+});
+
+test("Ö9 başlangıç siparişi: yeni üreticiye kişisel, yalnız ona görünür ve teslim edilir; sayısı ve süresi sınırlı", () => {
+  const k = testKasabasi("develi", 0);
+  const c = oyuncuEkle(k, 1, -16 * 12);
+  const b = oyuncuEkle(k, 2, -16 * 12);
+  const h = oyuncuEkle(k, 3, -16 * 12);
+  assert.ok(meslekSec(c, "ciftci", 0).ok && meslekSec(b, "ciftci", 0).ok && meslekSec(h, "ozan", 0).ok);
+  const olaylar = ilerlet(k, 1);
+  const s = k.sp!.find((x) => x.kisi === c.o)!;
+  assert.ok(s && BASLANGIC_MALLARI.ciftci!.some((x) => x.mal === s.mal && x.adet === s.adet));
+  assert.equal(k.sp!.some((x) => x.kisi === h.o), false, "hizmet mesleğine yok");
+  // Olay yalnız sahibine gider.
+  assert.deepEqual(olaylar.filter((o) => o.k === "olay.siparis.baslangic").map((o) => o.g).sort(), [c.o, b.o].sort());
+  // Başkası ne görür ne teslim eder; yokmuş gibi yanıt alır.
+  b.ev = { [s.mal]: 20 };
+  assert.equal(siparisGorunumu(k, b, k.ay, "tr").some((x) => x.id === s.id), false);
+  assert.deepEqual(siparisTeslim(k, b, {}, s.id, k.ay), { ok: false, hata: "siparis_yok" });
+  // Sahibi teslim eder: ödül dökümle tutar, olay özeldir, ikinci teslim yok.
+  c.ev = { [s.mal]: s.adet };
+  const g = siparisGorunumu(k, c, k.ay, "tr").find((x) => x.id === s.id)!;
+  assert.ok(g.kisisel && g.teslimEdebilir);
+  assert.equal(g.odulDokum.kalemler.reduce((a, x) => a + x.d, 0), s.odul);
+  const pa = c.pa;
+  const r = siparisTeslim(k, c, {}, s.id, k.ay);
+  assert.ok(r.ok && r.deger.olay.g === c.o);
+  assert.equal(c.pa, pa + s.odul);
+  assert.deepEqual(siparisTeslim(k, c, {}, s.id, k.ay), { ok: false, hata: "siparis_kapandi" });
+  // Her ay teslim etse de toplam sınır aşılmaz; meslek değiştirmek pencereyi yenilemez.
+  let sayi = 1;
+  for (let ay = 2; ay <= 40; ay++) {
+    if (ay === 14) assert.ok(meslekSec(c, "oduncu", ay).ok);
+    ilerlet(k, ay);
+    for (const x of k.sp!.filter((y) => y.kisi === c.o && y.durum === "acik")) {
+      assert.ok(x.acilis < BASLANGIC_SIPARIS_AY);
+      c.ev = { ...(c.ev ?? {}), [x.mal]: x.adet };
+      assert.ok(siparisTeslim(k, c, {}, x.id, ay).ok);
+      sayi++;
+    }
+  }
+  assert.equal(sayi, BASLANGIC_SIPARIS_EN_COK);
+});
+
+test("Ö9 başlangıç siparişi: genel sipariş yerini yemez; sahibi giden sipariş düşer; eski üreticiye açılmaz", () => {
+  const k = testKasabasi("develi", 0);
+  for (let i = 1; i <= 5; i++) assert.ok(meslekSec(oyuncuEkle(k, i, -16 * 12), "asci", 0).ok);
+  ilerlet(k, 3);
+  const acik = k.sp!.filter((s) => s.durum === "acik");
+  assert.equal(acik.filter((s) => s.kisi).length, 5);
+  assert.equal(acik.filter((s) => !s.kisi).length, 3, "genel siparişler ayrıca açılır");
+  const giden = acik.find((s) => s.kisi)!.kisi!;
+  k.kar.delete(giden);
+  ilerlet(k, 4);
+  assert.equal(k.sp!.some((s) => s.kisi === giden && s.durum === "acik"), false);
+  const e = testKasabasi("develi", 0);
+  assert.ok(meslekSec(oyuncuEkle(e, 1, -16 * 12), "demirci", 0).ok);
+  e.ay = BASLANGIC_SIPARIS_AY;
+  ilerlet(e, BASLANGIC_SIPARIS_AY + 3);
+  assert.equal(e.sp!.some((s) => s.kisi), false);
 });

@@ -8,6 +8,7 @@ import { envanterEkle } from "./npc-taban.ts";
 import { CAN_YARALI_ESIGI, halAl, halDegistir, type Hal } from "./hal.ts";
 import { hizmetEkle } from "./meslek.ts";
 import { ayniKume } from "./teveccuh.ts";
+import { cesitYaz } from "./cesit.ts";
 import { takatHarca } from "./karakter.ts";
 import { hizmetTarifiBul, type HizmetTarifi } from "./hizmet-tarif.ts";
 import { adilPompaDenetle, ekonomiAl, pompaYaz, type EkonomiKaydi, type HizmetIlan, type HizmetStogu, type HizmetNpcTalebi } from "./pazar-tahta.ts";
@@ -159,6 +160,7 @@ export function hizmetHazirla(
   const takat = tarif.takat * adet;
   // Takat denetimi girdiler tüketilmeden yapılır; takatHarca başarısızsa mal kaybı olmaz.
   if (!takatHarca(kar, ay, takat)) return hata("takat_yok");
+  cesitYaz(kar, "hizmet", tarif.id, ay);
   // Tokluk harcanacak birimlerden okunur: girdi düşmeden önce.
   const kalite = sofraKalitesi(kar, tarif, hizmetKalitesi(kar, tarif, yerel));
   for (const [mal, miktar] of Object.entries(girdiler)) envanterEkle(kar, mal as MalId, -miktar);

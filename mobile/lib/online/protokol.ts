@@ -491,8 +491,16 @@ export interface TemelIsSatiri {
   engel?: string | null;
   usta: boolean; yamak: boolean; acik: boolean; tekrar: number; pencere: number; takat: number; firsat: Dokum;
   arac: { mal: string; arti: number; var: boolean; kalite: number } | null;
-  /** Kapı müşterisi: birim ücret, bu ay kalan ve aylık müşteri sayısı (yalnız ana hizmet mesleğinin kendi işinde). */
-  ucret?: { birim: number; kalan: number; tavan: number } | null;
+  /**
+   * Kapı müşterisi: birim ücret, bu ay kalan ve aylık müşteri sayısı (yalnız ana mesleğin kendi yamak işinde).
+   * `tam`: eksilmemiş sayı. `cesit`: aynı iş üst üste yapılınca eksilen; `gereken` farklı iş yapınca hepsi döner.
+   * `tedarik`: zanaatta girdiyi üreten meslekten oyuncu sayısı (her biri bir müşteri eksiltir); hizmette null.
+   */
+  ucret?: {
+    birim: number; kalan: number; tavan: number; tam?: number;
+    cesit?: { ustUste: number; farkli: number; gereken: number; eksilen: number };
+    tedarik?: { meslek: MeslekId; sayi: number } | null;
+  } | null;
 }
 /** POST /v1/taban-al gövdesi. */
 export interface TabanAlIstegi { mal: MalId; adet: number; istekNo: string }
@@ -631,6 +639,8 @@ export interface SiparisSatiri {
   teslimAy: number | null;
   elde: number;
   teslimEdebilir: boolean;
+  /** Başlangıç siparişi: yalnız bu oyuncu görür ve teslim eder (eski yanıtta yok). */
+  kisisel?: boolean;
 }
 export interface SiparislerYaniti { siparisler: SiparisSatiri[] }
 /** POST /v1/siparis/teslim gövdesi ve yanıtı: ödül, hizmet, gönül, görüş artışları (kimlik → artış), teşekkür izi. */

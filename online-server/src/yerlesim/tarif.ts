@@ -9,6 +9,7 @@ import { MALLAR, type MalId } from "../icerik/mallar.ts";
 import { TARIFLER, tarifBul, type Tarif } from "../icerik/tarifler.ts";
 import { basarili, hata, type Sonuc } from "../tipler.ts";
 import { IS_KONDISYON, halDegistir, halGorunumu, type HalGorunumu } from "./hal.ts";
+import { cesitYaz } from "./cesit.ts";
 import { takatHarca, takatTazele } from "./karakter.ts";
 import { TARIF_KILIDI } from "../icerik/agaclar/index.ts";
 import { acikEtkiler, aracArtisi, basariSay, omurArtisi, sinerjiAcik, tasarrufOrani, tarifAcik, verimArtisi } from "./beceri-etki.ts";
@@ -288,6 +289,7 @@ export function tarifYap(k: Karakter, idHam: unknown, ay: number, zar?: Zar, ato
     k.tr = [ay, { ...n, [t.id]: (n[t.id] ?? 0) + 1 }];
   }
   basariSay(k, `tarif:${t.id}`, adet);
+  cesitYaz(k, "tarif", t.id, ay);
   const hizmet = hizmetEkle(k, t.meslek, t.hizmet);
   halDegistir(k, ay, { kondisyon: -IS_KONDISYON * t.takat }, "hal.neden.tarif");
   return basarili({

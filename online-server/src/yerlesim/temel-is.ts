@@ -15,6 +15,7 @@ import { IS_KONDISYON, halDegistir, halGorunumu, type HalGorunumu } from "./hal.
 import { karakterYasi, takatHarca, takatTazele } from "./karakter.ts";
 import { IS_KILIDI } from "../icerik/agaclar/index.ts";
 import { aracArtisi, basariSay, isAcik, verimArtisi } from "./beceri-etki.ts";
+import { kapiCesidi, type KapiCesidi } from "./cesit.ts";
 import { hizmetEkle, meslekKaydi } from "./meslek.ts";
 import { envanterEkle, saticiDegeri } from "./npc-taban.ts";
 import { eldekiAletEtkisi } from "./esya.ts";
@@ -80,17 +81,45 @@ export const MESLEK_TAKAT_DEGERI: readonly number[] = [2, 3, 5, 8];
  * [PARAMETRE] Kapıya gelen müşteri (O3): sattığı malı olmayan hizmet mesleğinin ana erbabı kendi işinde ayda bu kadar NPC
  * müşteriye bakar ve ücret alır (kademeye göre akçe). NPC'nin mal alım kotasının hizmet karşılığıdır: takat ve aylık
  * kotayla sınırlı. Yan meslek ve başka mesleğin yamağı ücret almaz.
+ * Zanaatkârın kapısına malzemesini kendi getiren müşteri gelir (Ö9: tek başına kalan zanaatkâr girdiyi NPC'den pahalı
+ * alıp hizmet mesleğinin yarısını kazanıyordu). Kasabada girdisini üreten her oyuncu bir müşteri eksiltir: malzeme
+ * çarşıda bulununca iş kapıdan pazara kayar ve zanaatkâr asıl gelirini kendi malından kazanır.
+ * Aynı iş üst üste yapılırsa müşteri azalır (cesit.ts).
  */
 export const KAPI_MUSTERI_AYLIK = 4;
-export const KAPI_UCRETI: readonly number[] = [5, 6, 7, 8];
+export const KAPI_ZANAAT_AYLIK = 3;
+export const KAPI_UCRETI: readonly number[] = [5, 6, 6, 7];
 export const HIZMET_MESLEKLERI: ReadonlySet<MeslekId> = new Set(["hanci", "sifaci", "ozan", "katip", "tuccar", "arabulucu", "asker", "divan"]);
+/** Zanaat → ana girdisini üreten meslek. */
+export const KAPI_ZANAATLARI: Readonly<Partial<Record<MeslekId, MeslekId>>> = {
+  demirci: "oduncu", marangoz: "oduncu", dokumaci: "ciftci", asci: "ciftci",
+};
+
+export interface KapiUcreti {
+  birim: number;
+  /** Bu ay kalan müşteri ve bu ayki tavan (çeşitten eksilen düşülmüş). */
+  kalan: number;
+  tavan: number;
+  /** Tam sayı ve üst üste yapmaktan eksilen (istemci nedeni ve çaresini yazar). */
+  tam: number;
+  cesit: KapiCesidi;
+  /** Zanaatta girdiyi üreten meslek ve kasabadaki oyuncu sayısı (her biri müşteri eksiltir); hizmette null. */
+  tedarik: { meslek: MeslekId; sayi: number } | null;
+}
 
 /** Bu işte kapı müşterisi ücreti: birim akçe ve bu ay kalan müşteri; ücretsiz işte null. */
-export function kapiUcreti(k: Karakter, id: IsId, ay: number): { birim: number; kalan: number; tavan: number } | null {
+export function kapiUcreti(k: Karakter, id: IsId, oyuncu: (m: MeslekId) => number, ay: number): KapiUcreti | null {
   const is: TemelIs = TEMEL_ISLER[id];
-  if (!is.yamak || k.ms?.a !== is.meslek || !HIZMET_MESLEKLERI.has(is.meslek)) return null;
+  if (!is.yamak || k.ms?.a !== is.meslek) return null;
+  const t = KAPI_ZANAATLARI[is.meslek];
+  if (!t && !HIZMET_MESLEKLERI.has(is.meslek)) return null;
+  const tedarik = t ? { meslek: t, sayi: oyuncu(t) } : null;
+  const tam = tedarik ? Math.max(0, KAPI_ZANAAT_AYLIK - tedarik.sayi) : KAPI_MUSTERI_AYLIK;
+  if (tam <= 0) return null;
   const buAy = (k.tz?.[id] ?? []).filter((x) => x === ay).length;
-  return { birim: KAPI_UCRETI[k.ms.s[is.meslek]?.kd ?? 0]!, kalan: Math.max(0, KAPI_MUSTERI_AYLIK - buAy), tavan: KAPI_MUSTERI_AYLIK };
+  const cesit = kapiCesidi(k, id, ay);
+  const tavan = Math.max(0, tam - cesit.eksilen);
+  return { birim: KAPI_UCRETI[k.ms.s[is.meslek]?.kd ?? 0]!, kalan: Math.max(0, tavan - buAy), tavan, tam, cesit, tedarik };
 }
 
 function isBul(id: unknown): IsId | undefined {
@@ -126,7 +155,7 @@ export interface Verim {
   pencere: number;
 }
 
-function verim(k: Karakter, id: IsId, ay: number, p?: CalismaParametreleri): Verim {
+function verim(k: Karakter, id: IsId, oyuncuSayisi: (m: MeslekId) => number, ay: number, p?: CalismaParametreleri): Verim {
   const is: TemelIs = TEMEL_ISLER[id];
   const acik = isAcik(k, id);
   const pencereAy = pencere(k, id, p);
@@ -146,7 +175,7 @@ function verim(k: Karakter, id: IsId, ay: number, p?: CalismaParametreleri): Ver
     return { mal: a?.mal ?? null, adet, sonraki: Math.max(0, sonraki), ...ortak };
   }
   // Kapıda müşteri varken azalan getiri işi durdurmaz (ücret müşteri başınadır).
-  const musteri = kapiUcreti(k, id, ay)?.kalan ?? 0;
+  const musteri = kapiUcreti(k, id, oyuncuSayisi, ay)?.kalan ?? 0;
   return { mal: is.mal ?? null, adet: acik ? Math.max(ham, musteri > 0 ? 1 : 0) : 0, sonraki: acik ? Math.max(hamSonraki, musteri > 1 ? 1 : 0) : 0, ...ortak };
 }
 
@@ -158,8 +187,8 @@ function birimDeger(k: Karakter, id: IsId, mal: MalId, oyuncuSayisi: (m: MeslekI
 
 /** Bu işin değeri ile aynı takatin mesleğindeki tahmini değeri (ana meslek bu iş değilse). */
 export function firsatMaliyeti(k: Karakter, id: IsId, oyuncuSayisi: (m: MeslekId) => number, ay: number, p?: CalismaParametreleri): Dokum {
-  const v = verim(k, id, ay, p);
-  const kapi = kapiUcreti(k, id, ay);
+  const v = verim(k, id, oyuncuSayisi, ay, p);
+  const kapi = kapiUcreti(k, id, oyuncuSayisi, ay);
   const kalemler = [{ k: "bu_is", d: v.mal ? v.adet * birimDeger(k, id, v.mal, oyuncuSayisi, p) : kapi && kapi.kalan > 0 ? kapi.birim : 0 }];
   const kayit = meslekKaydi(k);
   if (kayit.a && kayit.a !== TEMEL_ISLER[id].meslek) {
@@ -180,7 +209,7 @@ function isEngeli(id: IsId, v: Verim): IsEngeli | null {
 /** GET önizlemesi: her iş için şimdiki ve sonraki verim, açık mı, fırsat dökümü. */
 export function temelIsOnizleme(k: Karakter, oyuncuSayisi: (m: MeslekId) => number, ay: number, p?: CalismaParametreleri) {
   return (Object.keys(TEMEL_ISLER) as IsId[]).map((id) => {
-    const v = verim(k, id, ay, p);
+    const v = verim(k, id, oyuncuSayisi, ay, p);
     const engel = isEngeli(id, v);
     return {
       is: id,
@@ -191,7 +220,7 @@ export function temelIsOnizleme(k: Karakter, oyuncuSayisi: (m: MeslekId) => numb
       // Onarılacak aşınmış araç yoksa onarım kapalıdır (beceri değil araç eksik: neden `engel`de).
       acik: v.acik && engel !== "arac_yok",
       engel,
-      ucret: kapiUcreti(k, id, ay),
+      ucret: kapiUcreti(k, id, oyuncuSayisi, ay),
       takat: TEMEL_TAKAT,
       firsat: firsatMaliyeti(k, id, oyuncuSayisi, ay, p),
     };
@@ -222,12 +251,12 @@ export function temelIsYap(k: Karakter, idHam: unknown, oyuncuSayisi: (m: Meslek
   const id = isBul(idHam);
   if (!id) return hata("eylem_gecersiz");
   if (karakterYasi(k, ay) < TEMEL_IS_YASI) return hata("yas_kapisi");
-  const v = verim(k, id, ay, p);
+  const v = verim(k, id, oyuncuSayisi, ay, p);
   const engel = isEngeli(id, v);
   if (engel) return hata(engel);
   takatTazele(k, ay);
   const firsat = firsatMaliyeti(k, id, oyuncuSayisi, ay, p);
-  const kapi = kapiUcreti(k, id, ay);
+  const kapi = kapiUcreti(k, id, oyuncuSayisi, ay);
   if (!takatHarca(k, ay, TEMEL_TAKAT)) return hata("takat_yok");
   const ucret = kapi && kapi.kalan > 0 ? kapi.birim : 0;
   k.pa += ucret;
@@ -245,7 +274,7 @@ export function temelIsYap(k: Karakter, idHam: unknown, oyuncuSayisi: (m: Meslek
   basariSay(k, `is:${id}`, v.adet);
   const hizmet = hizmetEkle(k, TEMEL_ISLER[id].meslek, 1);
   halDegistir(k, ay, { kondisyon: -IS_KONDISYON * TEMEL_TAKAT }, "hal.neden.temelIs");
-  const sonra = verim(k, id, ay, p);
+  const sonra = verim(k, id, oyuncuSayisi, ay, p);
   return basarili({
     is: id,
     mal: v.mal,

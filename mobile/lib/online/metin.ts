@@ -53,6 +53,7 @@ const PARAM: Record<string, string[]> = {
   "sans.gonul": ["gonul"],
   // Dikey dilim: lonca siparişi olayları (isteyen ölmüşse "…Kimsesiz" biçimi) ve Hal etkileri.
   "olay.siparis.acildi": ["isteyen", "adet", "mal", "odul"],
+  "olay.siparis.baslangic": ["isteyen", "adet", "mal", "odul"],
   "olay.siparis.dustu": ["isteyen", "adet", "mal"],
   "olay.siparis.dustuKimsesiz": ["adet", "mal"],
   "olay.siparis.teslim": ["kim", "adet", "mal", "isteyen"],
@@ -235,7 +236,7 @@ export function olayIkonu(o: Pick<Olay, "ozet" | "tur">): string {
     "olay.han.yemin": "flame", "olay.han.yeminKisiye": "flame", "olay.han.sozlesme": "scroll", "olay.han.ittifak": "ring",
     "olay.han.ihbar": "speaker", "olay.han.meydanOku": "crossed-swords", "olay.han.kabul.sozlesme": "scroll", "olay.han.kabul.ittifak": "ring",
     "olay.han.duello": "crossed-swords", "olay.han.ziyafet": "bread", "olay.goc.geldi": "camel", "olay.kervan.vardi": "camel", "olay.oda.davet": "ring", "olay.oda.katildi": "ring", "olay.oda.ayrildi": "ring", "olay.oda.bitti": "ring", "olay.oda.gorusme": "scroll", "olay.kervan.dondu": "camel", "olay.goc.gitti": "camel", "olay.han.duelloOlmadi": "crossed-swords", "olay.han.atisma": "lyre", "olay.han.kabul.atisma": "lyre", "olay.han.atismaKazandi": "lyre", "olay.han.atismaBerabere": "lyre",
-    "olay.siparis.acildi": "scroll-open", "olay.siparis.dustu": "hourglass", "olay.siparis.teslim": "medal",
+    "olay.siparis.acildi": "scroll-open", "olay.siparis.baslangic": "scroll-open", "olay.siparis.dustu": "hourglass", "olay.siparis.teslim": "medal",
     "olay.hizmetTalep": "scroll-open", "olay.hizmetTalepTeslim": "medal",
     "olay.yonetim.telafiAkce": "gift", "olay.yonetim.telafiEsya": "gift",
     "olay.darbe.ganimetKayip": "scales", "olay.darbe.ganimetPay": "scales",
