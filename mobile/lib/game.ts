@@ -18,7 +18,7 @@ import { IzlenimDefteri, izlenimHazirla, izlenimler, izlenimToplami, belirginIzl
 import { Konusma, SohbetYanit, SohbetKonu, SOHBET_KONULARI, konusmaGecerli, ilkSozEtkisi, ilkSozAnahtari } from "./npc-sohbet";
 import { RumorHearing, rumorOrigin, rumorGraph, spreadRumor } from "./soylenti-agi";
 import { arcById, ArcChoice, availableArcs } from "./arcs";
-import { ZarKalemi, ZarKademe, zarOranHesapla, zarKademe } from "./zar";
+import { ZarKalemi, ZarKademe, zarOranHesapla, zarKademe, ZAR_ADIM } from "./zar";
 import { divanDavasi, kasabaOyu, DivanYol } from "./divan";
 export type { ZarKalemi, ZarKademe } from "./zar";
 
@@ -3951,6 +3951,8 @@ export function meslekYoluGucu(p: Player, id = p.profession): number {
 export function meslekYoluEtkiVar(p: Player, etki: YolEtki): number { const y = MESLEK_YOLLARI[p.profession]; return y && y.etki === etki ? meslekYoluGucu(p) : 0; }
 // Zar kalemi (yol gücü 1–4 → 1/1/2/3): şans dökümünde "Meslek yolu" diye görünür.
 export function meslekYoluZarKalemi(p: Player, etki: YolEtki): ZarKalemi[] { const g = meslekYoluEtkiVar(p, etki); return g ? [{ etiket: "ms.kalem.yol", deger: [0, 1, 1, 2, 3][g] }] : []; }
+// İz bilen avcı seferde de öncüdür: keşif zarına (yürüyüş ve kuşatma ayı) yol zarıyla aynı kalem eklenir.
+export function seferKesifSansi(p: Player, kesifEmri: boolean): number { return Math.min(0.95, (kesifEmri ? 0.8 : 0.5) + meslekYoluZarKalemi(p, "yol_zar").reduce((a, k) => a + k.deger, 0) * ZAR_ADIM); }
 // Ekrandaki tek cümlenin sayısı (güce göre): yüzde ya da miktar.
 // Akçe veren yol (sürü) çağın fiyatıyla ölçeklenir: s verilince ekrandaki sayı motorun ödediğiyle birebir aynıdır.
 export function meslekYoluEtkiDegeri(id: string, guc: number, s?: GameState): number {
@@ -14118,12 +14120,12 @@ function crownCampaignTick(s: GameState) {
   const scouted = c.scouted; c.scouted = false;
   c.month += 1;
   if (c.month === 1) {
-    if (gameRandom(s) < (scouted ? 0.8 : 0.5)) { c.edge += 3; push(s, "taht", `Öncüler geçitleri tuttu, köyler erzak verdi; yürüyüş hızlandı.`, "kişisel", false, { k: "crown.cmp.road1" }); }
+    if (gameRandom(s) < seferKesifSansi(p, !!scouted)) { c.edge += 3; push(s, "taht", `Öncüler geçitleri tuttu, köyler erzak verdi; yürüyüş hızlandı.`, "kişisel", false, { k: "crown.cmp.road1" }); }
     else { c.edge -= 2; push(s, "taht", `Yağmur yolları çamura çevirdi; arabalar geride kaldı.`, "kişisel", false, { k: "crown.cmp.road2" }); }
     return;
   }
   if (c.month === 2) {
-    if (gameRandom(s) < (scouted ? 0.8 : 0.5)) { c.edge += 4; push(s, "taht", `Lağımcılar surun altına indi; gedik an meselesi.`, "kişisel", false, { k: "crown.cmp.siege1" }); }
+    if (gameRandom(s) < seferKesifSansi(p, !!scouted)) { c.edge += 4; push(s, "taht", `Lağımcılar surun altına indi; gedik an meselesi.`, "kişisel", false, { k: "crown.cmp.siege1" }); }
     else { c.edge -= 3; p.health = Math.max(1, p.health - 4); push(s, "taht", `Ordugâha hastalık düştü; kuşatma gevşedi.`, "kişisel", false, { k: "crown.cmp.siege2" }); }
     return;
   }
