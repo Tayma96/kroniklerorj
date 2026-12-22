@@ -92,7 +92,7 @@ export default function Mahalle() {
         {/* Başlık: dönüş, "kim nerede", mahalle ve yerleşim adı */}
         <View style={{ paddingHorizontal: 14, paddingTop: 8, paddingBottom: 12 }}>
           <View style={{ flexDirection: rtl ? "row-reverse" : "row" }}>
-            <Pressable onPress={() => router.back()} style={({ pressed }) => ({ paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: "rgba(221,180,90,0.38)", backgroundColor: pressed ? "rgba(42,31,19,0.85)" : "rgba(14,10,6,0.6)" })}><BackLabel /></Pressable>
+            <Pressable onPress={() => router.back()} style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}><BackLabel /></Pressable>
           </View>
           <Animated.View entering={reduced ? undefined : FadeInDown.duration(320)} style={{ marginTop: 12 }}>
             <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 7 }}>

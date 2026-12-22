@@ -87,9 +87,9 @@ export function MulkKarti({ state, pr, i, open, hireOpen, onManage, onHire, appl
       </View>
       <IsletmePaneli state={state} pr={pr} i={i} act={act} />
 
-      <View style={{ flexDirection: row, gap: 8 }}>
+      <View style={{ flexDirection: row, flexWrap: "wrap", gap: 8 }}>
         {maxed
-          ? <View accessible accessibilityLabel={t("mulkler.maxLevel")} style={{ flex: 1, minHeight: 52, alignItems: "center", justifyContent: "center", gap: 2, borderRadius: 7, borderWidth: 1, borderColor: C.goldDim, backgroundColor: "rgba(221,180,90,0.08)" }}>
+          ? <View accessible accessibilityLabel={t("mulkler.maxLevel")} style={{ flexGrow: 1, paddingHorizontal: 8, minHeight: 52, alignItems: "center", justifyContent: "center", gap: 2, borderRadius: 7, borderWidth: 1, borderColor: C.goldDim, backgroundColor: "rgba(221,180,90,0.08)" }}>
               <GameIcon name="star" size={16} color={C.gold} />
               <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 12.5, color: C.gold }}>{t("mulkler.maxLevel")}</Text>
             </View>

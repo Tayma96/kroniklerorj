@@ -111,7 +111,7 @@ export default function DiyarDetay() {
                   const on = govTaxOf(state.player, name) === tp.rate;
                   const lbl = tp.id === "dusuk" ? t("gov.taxLow") : tp.id === "orta" ? t("gov.taxMid") : t("gov.taxHigh");
                   return (
-                    <Pressable accessibilityRole="button" accessibilityLabel={lbl} accessibilityState={{ disabled: !!(!here), selected: on }} key={tp.id} disabled={!here} onPress={() => apply((s) => setGovTax(s, name, tp.rate))} style={{ flex: 1, paddingVertical: 8, borderRadius: 5, borderWidth: 1, alignItems: "center", borderColor: on ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: on ? "rgba(201,168,76,0.12)" : C.card, opacity: here ? 1 : 0.6 }}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={lbl} accessibilityState={{ disabled: !!(!here), selected: on }} key={tp.id} disabled={!here} onPress={() => apply((s) => setGovTax(s, name, tp.rate))} style={{ flex: 1, paddingVertical: 8, borderRadius: 5, borderWidth: 1, alignItems: "center", borderColor: on ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: on ? "#2E2413" : C.card, opacity: here ? 1 : 0.6 }}>
                       <Text style={{ fontFamily: F.display, fontSize: 13, color: on ? C.gold : C.parchment }}>{lbl}</Text>
                       <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>{yuzdeL(tp.rate, lang)}</Text>
                     </Pressable>

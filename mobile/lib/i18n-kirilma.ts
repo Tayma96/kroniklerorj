@@ -14,7 +14,7 @@ const rows: Record<string, string[]> = {
     "نداءٌ في السوق: %1 يجهّز قافلةً كبيرة إلى طريق حلب ويطلب شراكتك. بعد ثمانية أشهر تعود القافلة بالربح أو لا تعود. فرصة العودة: %2٪.",
     "Зов на базаре: большой караван %1:р снаряжается в Алеппо, и тебя зовут в долю. Через восемь месяцев караван вернётся с прибылью или не вернётся вовсе. Шанс возвращения: %2%.",
   ],
-  "kir.teklif.c0": ["Büyük ortak ol (%1 akçe)", "Become a major partner (%1 coins)", "Socio mayor (%1 akçe)", "Sócio maior (%1 akçe)", "شراكة كبرى (%1 أقجة)", "Крупная доля (%1 акче)"],
+  "kir.teklif.c0": ["Büyük ortak ol (%1 akçe)", "Become a major partner (%1 akçe)", "Socio mayor (%1 akçe)", "Sócio maior (%1 akçe)", "شراكة كبرى (%1 أقجة)", "Крупная доля (%1 акче)"],
   "kir.teklif.y0": [
     "Kazanırsa koyduğunun 2,4 katı ve tüccar adı; batarsa ortaklığın borcu kapına gelir.",
     "If it wins: 2.4 times your stake and a merchant's name. If it sinks: the partnership's debt comes to your door.",
@@ -23,7 +23,7 @@ const rows: Record<string, string[]> = {
     "إن ربحت: ضعفان ونصف تقريبًا من الحصة واسمُ تاجر. وإن غرقت: يأتي دَين الشراكة إلى الباب.",
     "Удача: вклад вернётся в 2,4 раза и имя купца. Провал: долг товарищества придёт к порогу.",
   ],
-  "kir.teklif.c1": ["Küçük pay koy (%1 akçe)", "Put in a small share (%1 coins)", "Parte pequeña (%1 akçe)", "Parte pequena (%1 akçe)", "حصة صغيرة (%1 أقجة)", "Малая доля (%1 акче)"],
+  "kir.teklif.c1": ["Küçük pay koy (%1 akçe)", "Put in a small share (%1 akçe)", "Parte pequeña (%1 akçe)", "Parte pequena (%1 akçe)", "حصة صغيرة (%1 أقجة)", "Малая доля (%1 акче)"],
   "kir.teklif.y1": [
     "Az koyar, az kazanırsın; batarsa yalnız payın gider, borç gelmez.",
     "Small stake, small gain. If it sinks, only your share is lost; no debt follows.",
@@ -69,7 +69,7 @@ const rows: Record<string, string[]> = {
     "خبر سيئ من قافلة %1: عواصف في الطريق وأسعار تهبط في السوق. لكن الخبر خبر، وقد يخطئ.",
     "Дурные вести от каравана %1:р: бури в пути, цены на базаре падают. Слух есть слух, он может и обмануть.",
   ],
-  "kir.haber.c0": ["Payını sat (%1 akçe)", "Sell your share (%1 coins)", "Vender tu parte (%1 akçe)", "Vender a tua parte (%1 akçe)", "بيع الحصة (%1 أقجة)", "Продать долю (%1 акче)"],
+  "kir.haber.c0": ["Payını sat (%1 akçe)", "Sell your share (%1 akçe)", "Vender tu parte (%1 akçe)", "Vender a tua parte (%1 akçe)", "بيع الحصة (%1 أقجة)", "Продать долю (%1 акче)"],
   "kir.haber.y0": [
     "Koyduğunun yarısından fazlası hemen döner; kervanla işin biter.",
     "More than half your stake comes back now; you are done with the caravan.",
@@ -100,7 +100,7 @@ const rows: Record<string, string[]> = {
   "kir.alacakli.t": ["Alacaklı Kapıda", "The Creditor at the Door", "El acreedor a la puerta", "O credor à porta", "الدائن على الباب", "Заимодавец у порога"],
   "kir.alacakli.x": [
     "Kervan battı. Ortaklığın borcundan senin payına düşen %2 akçeyi %1 kapına kadar getirdi. Bu borç bir yolla kapanacak.",
-    "The caravan sank. %1 has brought your part of the partnership's debt, %2 coins, to your door. One way or another, it will be settled.",
+    "The caravan sank. %1 has brought your part of the partnership's debt, %2 akçe, to your door. One way or another, it will be settled.",
     "La caravana se hundió. %1 trajo hasta tu puerta tu parte de la deuda de la sociedad: %2 akçe. De un modo u otro, se saldará.",
     "A caravana afundou. %1 trouxe até à tua porta a tua parte da dívida da sociedade: %2 akçe. De uma forma ou de outra, será paga.",
     "غرقت القافلة. وجاء %1 إلى الباب بنصيبك من دَين الشراكة: %2 أقجة. وسيُقضى هذا الدَّين بطريقةٍ ما.",
@@ -164,7 +164,7 @@ const rows: Record<string, string[]> = {
   // Kronik
   "evj.kir.teklif.buyuk": [
     "%1 ile büyük ortaklığa girdin: kervana %2 akçe koydun. Sekiz ay sonra döner.",
-    "You entered the great partnership with %1: %2 coins went into the caravan. It returns in eight months.",
+    "You entered the great partnership with %1: %2 akçe went into the caravan. It returns in eight months.",
     "Entraste en la gran sociedad con %1: pusiste %2 akçe en la caravana. Vuelve en ocho meses.",
     "Entraste na grande sociedade com %1: puseste %2 akçe na caravana. Volta em oito meses.",
     "عُقدت الشراكة الكبرى مع %1: %2 أقجة في القافلة. تعود بعد ثمانية أشهر.",
@@ -172,7 +172,7 @@ const rows: Record<string, string[]> = {
   ],
   "evj.kir.teklif.kucuk": [
     "%1'in kervanına küçük bir pay koydun (%2 akçe).",
-    "You put a small share into %1's caravan (%2 coins).",
+    "You put a small share into %1's caravan (%2 akçe).",
     "Pusiste una parte pequeña en la caravana de %1 (%2 akçe).",
     "Puseste uma parte pequena na caravana de %1 (%2 akçe).",
     "حصة صغيرة في قافلة %1 (%2 أقجة).",
@@ -188,7 +188,7 @@ const rows: Record<string, string[]> = {
   ],
   "evj.kir.haber.sat": [
     "Payını yolda sattın; %1 akçe geri geldi. Kervanla işin bitti.",
-    "You sold your share on the road; %1 coins came back. You are done with the caravan.",
+    "You sold your share on the road; %1 akçe came back. You are done with the caravan.",
     "Vendiste tu parte en el camino; volvieron %1 akçe. Terminaste con la caravana.",
     "Vendeste a tua parte na estrada; voltaram %1 akçe. Acabaste com a caravana.",
     "بيعت الحصة في الطريق، وعادت %1 أقجة. انتهى أمر القافلة.",
@@ -220,7 +220,7 @@ const rows: Record<string, string[]> = {
   ],
   "evj.kir.kazanc.buyuk": [
     "%1'in kervanı kârla döndü: payına %2 akçe düştü. Çarşı artık sana tüccar diyor.",
-    "%1's caravan returned with profit: %2 coins fell to your share. The bazaar now calls you a merchant.",
+    "%1's caravan returned with profit: %2 akçe fell to your share. The bazaar now calls you a merchant.",
     "La caravana de %1 volvió con ganancia: te tocaron %2 akçe. El bazar ya te llama mercader.",
     "A caravana de %1 voltou com lucro: couberam-te %2 akçe. O bazar já te chama mercador.",
     "عادت قافلة %1 بالربح: نصيبك %2 أقجة. والسوق صار يسمّيك تاجرًا.",
@@ -228,7 +228,7 @@ const rows: Record<string, string[]> = {
   ],
   "evj.kir.kazanc.kucuk": [
     "%1'in kervanı kârla döndü; küçük payın %2 akçe getirdi.",
-    "%1's caravan returned with profit; your small share brought %2 coins.",
+    "%1's caravan returned with profit; your small share brought %2 akçe.",
     "La caravana de %1 volvió con ganancia; tu pequeña parte dio %2 akçe.",
     "A caravana de %1 voltou com lucro; a tua pequena parte rendeu %2 akçe.",
     "عادت قافلة %1 بالربح؛ وجلبت الحصة الصغيرة %2 أقجة.",
@@ -236,7 +236,7 @@ const rows: Record<string, string[]> = {
   ],
   "evj.kir.kayip.kucuk": [
     "%1'in kervanı battı; koyduğun %2 akçe gitti, başka borç yok.",
-    "%1's caravan sank; the %2 coins you put in are gone, but no debt follows.",
+    "%1's caravan sank; the %2 akçe you put in are gone, but no debt follows.",
     "La caravana de %1 se hundió; se perdieron tus %2 akçe, pero no hay deuda.",
     "A caravana de %1 afundou; perderam-se os teus %2 akçe, mas não há dívida.",
     "غرقت قافلة %1؛ ضاعت الحصة (%2 أقجة) ولا دَين بعدها.",
@@ -244,7 +244,7 @@ const rows: Record<string, string[]> = {
   ],
   "evj.kir.batti": [
     "%1'in kervanı battı. Koyduğun %2 akçe gitti; ortaklığın borcundan %3 akçe de senin payına düştü.",
-    "%1's caravan sank. The %2 coins you put in are gone, and %3 coins of the partnership's debt fall to you.",
+    "%1's caravan sank. The %2 akçe you put in are gone, and %3 akçe of the partnership's debt fall to you.",
     "La caravana de %1 se hundió. Se perdieron tus %2 akçe y te tocan %3 akçe de la deuda de la sociedad.",
     "A caravana de %1 afundou. Perderam-se os teus %2 akçe e cabem-te %3 akçe da dívida da sociedade.",
     "غرقت قافلة %1. ضاعت الحصة (%2 أقجة)، ووقع على عاتقك %3 أقجة من دَين الشراكة.",
@@ -268,7 +268,7 @@ const rows: Record<string, string[]> = {
   ],
   "evj.kir.ode": [
     "%1'e %2 akçeyi saydın; borç kapandı, sözün yerde kalmadı.",
-    "You counted out %2 coins to %1; the debt is closed and your word stands.",
+    "You counted out %2 akçe to %1; the debt is closed and your word stands.",
     "Contaste %2 akçe a %1; la deuda quedó saldada y tu palabra en pie.",
     "Contaste %2 akçe a %1; a dívida ficou saldada e a tua palavra de pé.",
     "عُدّت %2 أقجة إلى %1؛ قُضي الدَّين وبقيت الكلمة محفوظة.",
@@ -276,7 +276,7 @@ const rows: Record<string, string[]> = {
   ],
   "evj.kir.ode.mulk": [
     "%1'e %2 akçeyi ödemek için %3 mülkünü sattın; sözün yerde kalmadı.",
-    "To pay %1 the %2 coins you sold %3 of your properties; your word stands.",
+    "To pay %1 the %2 akçe you sold %3 of your properties; your word stands.",
     "Para pagar a %1 los %2 akçe vendiste %3 de tus propiedades; tu palabra en pie.",
     "Para pagar a %1 os %2 akçe vendeste %3 das tuas propriedades; a tua palavra de pé.",
     "لسداد %2 أقجة إلى %1 بيعت %3 من الأملاك؛ وبقيت الكلمة محفوظة.",
@@ -284,7 +284,7 @@ const rows: Record<string, string[]> = {
   ],
   "evj.kir.ode.borc": [
     "%1'e elinde olanı verdin; ödeyemediğin %3 akçe faizli borca döndü.",
-    "You gave %1 all you had; the %3 coins you could not pay became interest-bearing debt.",
+    "You gave %1 all you had; the %3 akçe you could not pay became interest-bearing debt.",
     "Diste a %1 todo lo que tenías; los %3 akçe que faltaron se volvieron deuda con interés.",
     "Deste a %1 tudo o que tinhas; os %3 akçe em falta tornaram-se dívida com juros.",
     "سُلّم كل ما في اليد إلى %1، وصار الباقي (%3 أقجة) دَينًا بفائدة.",
@@ -292,7 +292,7 @@ const rows: Record<string, string[]> = {
   ],
   "evj.kir.katip": [
     "%1'in kâtibi oldun: üç yıl defterini tutacak, %2 akçeyi emeğinle ödeyeceksin.",
-    "You became %1's clerk: for three years you will keep the ledgers and work off the %2 coins.",
+    "You became %1's clerk: for three years you will keep the ledgers and work off the %2 akçe.",
     "Te hiciste escribano de %1: tres años llevarás sus libros y pagarás los %2 akçe con trabajo.",
     "Tornaste-te escrivão de %1: três anos a manter os livros e a pagar os %2 akçe com trabalho.",
     "بدأت الكتابة في دفاتر %1: ثلاث سنوات يُقضى فيها دَين %2 أقجة بالعمل.",

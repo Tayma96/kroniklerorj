@@ -11,7 +11,7 @@ export function YetenekSecici({ adaylar, secili, onSec }: { adaylar: string[]; s
   const kart = (id: string | null) => {
     const on = secili === id;
     return (
-      <Pressable key={id || "yok"} onPress={() => { hap("tap"); onSec(id); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 5, borderWidth: 1, marginBottom: 7, borderColor: on ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: on ? "rgba(201,168,76,0.12)" : C.card }}>
+      <Pressable key={id || "yok"} onPress={() => { hap("tap"); onSec(id); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 5, borderWidth: 1, marginBottom: 7, borderColor: on ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: on ? "#2E2413" : C.card }}>
         <GameIcon name={id ? "hanedan" : "leaf"} size={16} color={on ? C.gold : C.parchmentDim} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontFamily: F.display, fontSize: 13, color: on ? C.gold : C.parchment }}>{id ? t("soy." + id + ".ad") : t("soy.yok")}</Text>

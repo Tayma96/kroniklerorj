@@ -3,6 +3,7 @@ import { View, Pressable, Text, StyleSheet, useWindowDimensions } from "react-na
 import Svg, { Defs, RadialGradient, Stop, Rect, Polygon, Circle } from "react-native-svg";
 import { useEffect, type ComponentProps } from "react";
 import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withSequence, withTiming, Easing, cancelAnimation } from "react-native-reanimated";
+import { useTamEkranMi } from "../../lib/tam-ekran";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { C, F } from "../../lib/theme";
@@ -201,6 +202,7 @@ export default function OyunLayout() {
   const insets = useSafeAreaInsets();
   const { state } = useGame();
   const yol = usePathname();
+  const tamEkran = useTamEkranMi(); // süren dövüşte alt çubuk gizli
   const { width } = useWindowDimensions();
   // Bu ay emek henüz verilmediyse Karakter sekmesinde rozet (çalışma ana sayfadan Karakter ekranına taşındı)
   const workDue = !!state && !state.player.dead && state.player.age >= 13 && state.player.profession !== "işsiz" && canWork(state) && !!state.player.duzen?.kapali; // düzen açıkken ay geçişi çalışır, rozet gereksiz
@@ -208,8 +210,8 @@ export default function OyunLayout() {
   return (
     <View style={{ flex: 1 }}>
       <Tabs
-        tabBar={(p) => <SekmeCubugu {...p} width={width} bottom={insets.bottom} workDue={workDue} t={t} />}
-        screenOptions={{ headerShown: false, tabBarStyle: { height: 70 + insets.bottom } }}>
+        tabBar={(p) => tamEkran ? null : <SekmeCubugu {...p} width={width} bottom={insets.bottom} workDue={workDue} t={t} />}
+        screenOptions={{ headerShown: false, tabBarStyle: { height: tamEkran ? 0 : 70 + insets.bottom } }}>
         <Tabs.Screen name="index" options={{ title: t("tab.home") }} />
         <Tabs.Screen name="karakter" options={{ title: t("tab.character") }} />
         <Tabs.Screen name="iliskiler" options={{ title: t("tab.relations") }} />
@@ -247,9 +249,9 @@ export default function OyunLayout() {
         <Tabs.Screen name="copcatan" options={{ href: null }} />
         <Tabs.Screen name="mahalle" options={{ href: null }} />
       </Tabs>
-      <GlobalBackdrop bottom={70 + insets.bottom} />
-      {(state && !state.player.dead) && <NavOrnament bottom={80 + insets.bottom} />}
-      <AdvanceFab bottom={insets.bottom} />
+      <GlobalBackdrop bottom={tamEkran ? 0 : 70 + insets.bottom} />
+      {(state && !state.player.dead && !tamEkran) && <NavOrnament bottom={80 + insets.bottom} />}
+      {!tamEkran && <AdvanceFab bottom={insets.bottom} />}
       <StatDeltaOverlay />
       <AnlarKatmani />
     </View>

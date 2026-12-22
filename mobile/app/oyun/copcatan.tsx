@@ -32,7 +32,7 @@ export default function Copcatan() {
     { v: -1, label: t("cc.age.all") }, { v: 2, label: t("cc.wealth.2") }, { v: 1, label: t("cc.wealth.1") }, { v: 0, label: t("cc.wealth.0") },
   ];
   const Chip = ({ active, label, onPress }: { active: boolean; label: string; onPress: () => void }) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: active }} onPress={() => { hap("tap"); onPress(); }} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 5, borderWidth: 1, borderColor: active ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: active ? "rgba(201,168,76,0.14)" : C.bg }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: active }} onPress={() => { hap("tap"); onPress(); }} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 5, borderWidth: 1, borderColor: active ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: active ? "#2E2413" : C.bg }}>
       <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: active ? C.gold : C.parchmentMuted }}>{label}</Text>
     </Pressable>
   );

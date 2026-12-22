@@ -164,7 +164,7 @@ export default function Hanedan() {
         {WILL_STYLES.map((w) => {
           const sel = (p.will_pref || "esit") === w.id;
           return (
-            <Pressable accessibilityRole="button" accessibilityLabel={t("will." + w.id + ".l")} accessibilityState={{ selected: sel }} key={w.id} onPress={() => setWill(w.id)} style={{ padding: 12, borderRadius: 5, borderWidth: 1, marginBottom: 7, borderColor: sel ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: sel ? "rgba(201,168,76,0.12)" : C.card }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("will." + w.id + ".l")} accessibilityState={{ selected: sel }} key={w.id} onPress={() => setWill(w.id)} style={{ padding: 12, borderRadius: 5, borderWidth: 1, marginBottom: 7, borderColor: sel ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: sel ? "#2E2413" : C.card }}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                 <Text style={{ fontFamily: F.display, fontSize: 13, color: sel ? C.gold : C.parchment }}>{t("will." + w.id + ".l")}</Text>
                 {sel && <Text style={{ color: C.gold, fontSize: 13 }}>✓</Text>}

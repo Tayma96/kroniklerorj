@@ -14,6 +14,7 @@ import { YaraYolu, YaraKarti } from "../../lib/yara-ui";
 import { DuelArena } from "../../lib/duel-arena";
 import { playCoin, playVictory, playWarDrum, playClash, playDefeat, playBeast, playThud } from "../../lib/sound";
 import { anlat, AnlatimYuvasi } from "../../lib/anlar";
+import { useTamEkran } from "../../lib/tam-ekran";
 import { GameIcon } from "../../lib/icons";
 import { C, F } from "../../lib/theme";
 import { useI18n, yuzdeL, applyParams, kucukHarf } from "../../lib/i18n";
@@ -51,6 +52,7 @@ export default function Savas() {
       return x;
     }));
   const [bs, setBs] = useState<BattleState | null>(null);
+  useTamEkran(!!bs);
   const [stance, setStance] = useState<Stance>("dengeli");
   const [encId, setEncId] = useState<string>("");
   const [applied, setApplied] = useState(false);
@@ -255,7 +257,7 @@ export default function Savas() {
     return (
       <ScreenFresk style={{ paddingTop: insets.top }}>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 20, paddingBottom: insets.bottom + 100 }}>
-          <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 2, color: C.blood, textAlign: "center", textTransform: "uppercase" }}>{t("yz.baslik")}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 2, color: C.ember, textAlign: "center", textTransform: "uppercase", textShadowColor: "rgba(0,0,0,0.95)", textShadowRadius: 6 }}>{t("yz.baslik")}</Text>
           <Text style={{ fontFamily: F.display, fontSize: 22, color: C.parchment, textAlign: "center", marginTop: 6 }}>{yz.e.title}</Text>
           <AnlatimYuvasi />
           <Text style={{ fontFamily: F.serifItalic, fontSize: 17, color: C.parchment, lineHeight: 26, marginTop: 14, marginBottom: 18, textAlign: "center" }}>{t(yzDurKey(yz.e.id, yz.rng))}</Text>
@@ -365,6 +367,7 @@ export default function Savas() {
       <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
         {slashKey > 0 && <Slash key={slashKey} />}
         {/* Kısa ekranda sahne ve günlük kayar; duruş ve hamle düğmeleri her zaman altta ve görünür kalır. */}
+        <View style={{ flex: 1 }}>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 6 }}>
         <View style={{ paddingHorizontal: 16, paddingTop: kisa ? 8 : 12, paddingBottom: 4, minHeight: 48, justifyContent: "center" }}>
           {!bs.over && (
@@ -373,10 +376,9 @@ export default function Savas() {
             </Pressable>
           )}
           {bs.lethal ? <View style={{ position: "absolute", right: 12, top: 14, flexDirection: "row", alignItems: "center", gap: 4 }}><GameIcon name="skull" size={12} color={C.blood} /><Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.blood }}>{t("cb.lethal")}</Text></View> : null}
-          <Text style={{ fontFamily: F.display, fontSize: 16, color: C.parchment, letterSpacing: 1, textAlign: "center", paddingHorizontal: 84 }}>{bs.enemyName}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 16, color: C.parchment, letterSpacing: 1, textAlign: "center", paddingHorizontal: 64 }}>{bs.enemyName}</Text>
           {!kisa && kimlik}
         </View>
-        <AnlatimYuvasi />
         {!kisa && kusam}
         {/* Arena: Karagöz perdesi — iki tasvir, rakibin niyeti, can/nefes/üstünlük; tur sonucu canlanır */}
         <Animated.View style={[{ paddingHorizontal: 12, position: "relative" }, shakeStyle]}>
@@ -391,7 +393,10 @@ export default function Savas() {
           ))}
         </View>
         </ScrollView>
-        <View style={{ paddingHorizontal: 12, paddingTop: kisa ? 6 : 10, borderTopWidth: 1, borderTopColor: C.border, paddingBottom: 30 }}>
+        {/* Anlatı şeridi arenayı aşağı itmez: sahnenin alt kenarında, düğmelerin hemen üstünde kısa süre durur. */}
+        <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}><AnlatimYuvasi dar /></View>
+        </View>
+        <View style={{ paddingHorizontal: 12, paddingTop: kisa ? 6 : 10, borderTopWidth: 1, borderTopColor: C.border, paddingBottom: insets.bottom + 10 }}>
           {bs.over ? (() => {
             const son = !bs.won && !bs.lethal && !applied ? applyBattleOutcome(state, encId, false, bs.playerHp) : null; // kayda yazılacak sonucun aynısı: oyuncu canını ve yolunu düğmeye basmadan görür
             const etiket = bs.won ? t("cb.claim") : bs.lethal ? t("cb.fate") : t("cb.bindWounds");
@@ -430,7 +435,7 @@ export default function Savas() {
                 {STANCES.map((s) => {
                   const on = stance === s.id; const nefes = s.nefes > 0 ? `−${s.nefes}` : s.nefes < 0 ? `+${-s.nefes}` : "0";
                   return (
-                    <Pressable accessibilityRole="button" accessibilityLabel={`${t("cb.stance." + s.id)}: ${yuzdeL(Math.round(s.atk * 100), lang)} / ${yuzdeL(Math.round(s.def * 100), lang)} · ${t("war.breath")} ${nefes}`} accessibilityState={{ selected: on }} key={s.id} onPress={() => { hap("tap"); setStance(s.id); }} style={{ flex: 1, minHeight: 44, justifyContent: "center", alignItems: "center", paddingVertical: 7, borderRadius: 5, borderWidth: 1, borderColor: on ? "rgba(201,168,76,0.7)" : C.border, backgroundColor: on ? "rgba(201,168,76,0.15)" : C.bg }}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`${t("cb.stance." + s.id)}: ${yuzdeL(Math.round(s.atk * 100), lang)} / ${yuzdeL(Math.round(s.def * 100), lang)} · ${t("war.breath")} ${nefes}`} accessibilityState={{ selected: on }} key={s.id} onPress={() => { hap("tap"); setStance(s.id); }} style={{ flex: 1, minHeight: 44, justifyContent: "center", alignItems: "center", paddingVertical: 7, borderRadius: 5, borderWidth: 1, borderColor: on ? "rgba(201,168,76,0.7)" : C.border, backgroundColor: on ? "#2E2413" : C.bg }}>
                       <DarEtiket metin={t("cb.stance." + s.id)} renk={on ? C.gold : C.parchmentMuted} uzun={STANCES.some((x) => t("cb.stance." + x.id).length > 7)} tek />
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 2, marginTop: 2 }}>
                         <GameIcon name="crossed-swords" size={8} color={C.parchmentDim} />

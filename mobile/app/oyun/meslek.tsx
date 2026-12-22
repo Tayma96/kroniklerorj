@@ -28,7 +28,7 @@ export default function Meslek() {
   const p = state.player, rtl = lang === "ar";
   const geri = (
     <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} hitSlop={6} onPress={() => router.back()}
-      style={{ position: "absolute", top: insets.top + 6, left: rtl ? undefined : 10, right: rtl ? 10 : undefined, minHeight: L.touch, justifyContent: "center", paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: C.borderHi + "99", backgroundColor: "rgba(14,10,6,0.62)" }}>
+      style={{ position: "absolute", top: insets.top + 6, left: rtl ? undefined : 10, right: rtl ? 10 : undefined, minHeight: L.touch, justifyContent: "center" }}>
       <BackLabel />
     </Pressable>
   );

@@ -274,9 +274,9 @@ const rows: Record<string, string[]> = {
   ],
   "war.order.done": [
     "Sefer emri: %1 (−%2 akçe). Bu ay başka emir verilemez.",
-    "Campaign order: %1 (−%2 coins). No further order this month.",
-    "Orden: %1 (−%2 monedas). No habrá otra este mes.",
-    "Ordem: %1 (−%2 moedas). Sem outra ordem este mês.",
+    "Campaign order: %1 (−%2 akçe). No further order this month.",
+    "Orden: %1 (−%2 akçe). No habrá otra este mes.",
+    "Ordem: %1 (−%2 akçe). Sem outra ordem este mês.",
     "أمر الحملة: %1 (−%2 أقجة). لا أمر آخر هذا الشهر.",
     "Приказ в походе: %1 (−%2 акче). Других приказов в этом месяце нет."
   ],

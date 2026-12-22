@@ -115,7 +115,7 @@ export default function Ayarlar() {
           {LANGS.map((l) => {
             const active = l.code === lang;
             return (
-              <Pressable key={l.code} onPress={() => setLang(l.code)} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 5, borderWidth: 1, borderColor: active ? "rgba(201,168,76,0.7)" : C.border, backgroundColor: active ? "rgba(201,168,76,0.18)" : C.card }}>
+              <Pressable key={l.code} onPress={() => setLang(l.code)} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 5, borderWidth: 1, borderColor: active ? "rgba(201,168,76,0.7)" : C.border, backgroundColor: active ? "#2E2413" : C.card }}>
                 <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.gold }}>{l.code.toUpperCase()}</Text>
                 <Text style={{ fontFamily: F.display, fontSize: 13, color: active ? C.gold : C.parchment }}>{l.label}</Text>
               </Pressable>

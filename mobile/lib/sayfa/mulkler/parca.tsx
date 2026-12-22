@@ -73,10 +73,10 @@ export function Plaka({ icon, label, cost, costTone, lang, tone = C.gold, primar
 }) {
   const sade = useSadeMod(); const gold = primary && !disabled; const ink = gold ? C.inkOnGold : tone;
   return <Pressable accessibilityLabel={a11y || label} accessibilityHint={hint} accessibilityState={{ disabled: !!disabled, expanded }} disabled={disabled || !onPress} onPress={onPress}
-    style={({ pressed }) => ({ flex: 1, minHeight: 52, borderRadius: 7, overflow: "hidden", borderWidth: 1, borderColor: gold ? C.goldBright : pressed ? C.goldBright : tone === C.gold ? C.borderHi : tone + "AA", borderBottomWidth: pressed && !sade ? 1 : 3, borderBottomColor: gold ? C.goldDim : C.bg, opacity: disabled ? 0.55 : 1, transform: [{ translateY: pressed && !sade ? 2 : 0 }] })}>
+    style={({ pressed }) => ({ flexGrow: 1, minWidth: 76, maxWidth: "100%", minHeight: 52, borderRadius: 7, overflow: "hidden", borderWidth: 1, borderColor: gold ? C.goldBright : pressed ? C.goldBright : tone === C.gold ? C.borderHi : tone + "AA", borderBottomWidth: pressed && !sade ? 1 : 3, borderBottomColor: gold ? C.goldDim : C.bg, opacity: disabled ? 0.55 : 1, transform: [{ translateY: pressed && !sade ? 2 : 0 }] })}>
     {gold ? <LinearGradient pointerEvents="none" colors={[C.goldBright, C.gold, C.goldDim]} style={StyleSheet.absoluteFill} /> : <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: C.cardHi }]} />}
     {gold ? <View pointerEvents="none" style={{ position: "absolute", top: 1, left: 5, right: 5, height: 1, backgroundColor: "rgba(255,248,220,0.6)" }} /> : null}
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 6, paddingVertical: 5 }}>
+    <View style={{ flexGrow: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 7, paddingVertical: 5 }}>
       <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 5, maxWidth: "100%" }}>
         <GameIcon name={icon} size={15} color={ink} />
         <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12.5, lineHeight: 17, letterSpacing: 0.4, color: ink }}>{label}</Text>
@@ -139,7 +139,7 @@ export function MulkSahnesi({ source, title, hint, purse, purseLabel, onBack, to
     <Image accessible={false} source={source} resizeMode="cover" style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%" }} />
     <LinearGradient pointerEvents="none" colors={["rgba(8,5,2,0.82)", "rgba(8,5,2,0.34)", "rgba(8,5,2,0)", "rgba(14,10,6,0.9)"]} locations={[0, 0.36, 0.62, 1]} style={StyleSheet.absoluteFill} />
     <View style={{ position: "absolute", top: topInset + 8, left: 12, right: 12, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between" }}>
-      <Pressable onPress={onBack} style={{ paddingHorizontal: 12, borderRadius: 8, backgroundColor: "rgba(8,5,2,0.55)", borderWidth: 1, borderColor: C.goldDim }}><BackLabel /></Pressable>
+      <Pressable onPress={onBack}><BackLabel /></Pressable>
       <View accessible accessibilityLabel={purseLabel} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: "rgba(8,5,2,0.62)", borderWidth: 1, borderColor: C.goldDim }}>
         <GameIcon name="akce" size={16} color={C.goldBright} />
         <Text style={{ fontFamily: F.display, fontSize: 15, lineHeight: 20, color: C.goldBright }}>{purse}</Text>
