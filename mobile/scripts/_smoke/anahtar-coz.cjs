@@ -26,14 +26,14 @@ const YILDIZ = () => ({ degerler: new Set(["*"]), tam: false });
  * `kaynakli`: değer türden çıkmazsa programdaki atamalara bakılır — fonksiyon parametresi için bütün çağrılar, nesne alanı
  * için o alanı dolduran bütün nesne yazımları. Hepsi çözülürse kesin sayılır.
  */
-function cozucu(program, { kaynakli = false } = {}) {
+function cozucu(program, { kaynakli = false, dosya = () => true } = {}) {
   const d = program.getTypeChecker();
   let dizin = null;
   function dizinKur() {
     dizin = { cagri: new Map(), alan: new Map() };
     const koy = (m, k, v) => { const l = m.get(k); if (l) l.push(v); else m.set(k, [v]); };
     for (const sf of program.getSourceFiles()) {
-      if (sf.isDeclarationFile || sf.fileName.includes("node_modules")) continue;
+      if (sf.isDeclarationFile || sf.fileName.includes("node_modules") || !dosya(sf.fileName)) continue;
       gez(sf, (n) => {
         if (ts.isCallExpression(n)) {
           const b = d.getResolvedSignature(n)?.declaration;
@@ -50,19 +50,23 @@ function cozucu(program, { kaynakli = false } = {}) {
     }
     return dizin;
   }
-  const yolda = new Set();
+  const yolda = new Set(), bellek = new Map();
   function kaynaktan(n, derinlik) {
     const sembol = ts.isShorthandPropertyAssignment(n.parent) && n.parent.name === n ? d.getShorthandAssignmentValueSymbol(n.parent) : d.getSymbolAtLocation(n);
     const b = sembol?.declarations?.[0];
     if (!b || yolda.has(b)) return null;
+    if (bellek.has(b)) return bellek.get(b);
     dizin ??= dizinKur();
     let l = null;
     if (ts.isParameter(b)) { const i = b.parent.parameters.indexOf(b); l = (dizin.cagri.get(b.parent) ?? []).map((c) => c.arguments[i]).filter(Boolean); if (b.initializer) l.push(b.initializer); }
     else if (ts.isPropertySignature(b) || ts.isPropertyDeclaration(b)) l = dizin.alan.get(b) ?? [];
-    if (!l?.length || l.length > 400) return null;
+    if (!l?.length || l.length > 400) { bellek.set(b, null); return null; }
     yolda.add(b);
-    const r = birlestir(...l.map((x) => coz(x, derinlik + 1)));
+    let r = { degerler: new Set(), tam: true };
+    // Bir kaynak çözülemezse sonuç zaten bilinmezdir: erken çık (dallanma patlamasın).
+    for (const x of l) { const y = coz(x, derinlik + 1); if (!y.tam) { r = null; break; } r = birlestir(r, y); }
     yolda.delete(b);
+    bellek.set(b, r);
     return r;
   }
   function turden(tur) {

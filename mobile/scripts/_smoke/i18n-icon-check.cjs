@@ -1,3 +1,5 @@
+// Kapsam: t()/tFor() argümanları TypeScript denetleyicisiyle çözülür (üçlü, tablo, önek + değişken; anahtar-coz.cjs); çevrimiçi
+// "onl.*" dizgileri nerede durursa dursun aranır; sunucu ↔ istemci metin uyumu online-metin-check.cjs ile birlikte koşar.
 // Tam tarama: (1) 6 dil anahtar tamlığı, (2) %N placeholder tutarlılığı, (3) kullanılan k/t anahtarlarının varlığı, (4) GameIcon ad geçerliliği.
 const ESBUILD = require("./esbuild-yolu.cjs");
 const fs = require("fs");
@@ -74,20 +76,73 @@ function walk(dir, exts, out = []) {
   return out;
 }
 const srcFiles = [...walk(path.join(ROOT, "lib"), [".ts", ".tsx"]), ...walk(path.join(ROOT, "app"), [".ts", ".tsx"])];
+const { ts, programKur, cozucu, gez, yer } = require("./anahtar-coz.cjs");
+const { denetle, kaynakDegerleri } = require("./online-metin-check.cjs");
 const usedKeys = new Map(); // key -> ilk kullanım yeri
-for (const f of srcFiles) {
-  const txt = fs.readFileSync(f, "utf8");
-  const rel = path.relative(ROOT, f);
-  // NOT: `"önek." + değişken` dinamik anahtarları elemek için kapanış tırnağından sonra + gelmemeli
-  // k: "anahtar"  (push olayları / TickEvent)
-  for (const m of txt.matchAll(/\bk:\s*"([a-zA-Z0-9_.]+)"(?!\s*\+)/g)) if (m[1].includes(".") && !usedKeys.has(m[1])) usedKeys.set(m[1], rel); // noktasız k: motor kimliğidir (intent/aktivite), i18n anahtarı değil
-  // t("anahtar") / tFor(lang, "anahtar")
-  for (const m of txt.matchAll(/\bt\(\s*"([a-zA-Z0-9_.]+)"(?!\s*\+)/g)) if (!usedKeys.has(m[1])) usedKeys.set(m[1], rel);
-  for (const m of txt.matchAll(/\btFor\(\s*[a-zA-Z_.]+,\s*"([a-zA-Z0-9_.]+)"(?!\s*\+)/g)) if (!usedKeys.has(m[1])) usedKeys.set(m[1], rel);
+
+// Tür denetleyicisi koşulla daraltmayı göremez: bu değerler o satıra hiç ulaşmaz (neden zorunlu).
+const ULASMAZ = {
+  "onl.tp.c.ode": "ödeme düğmesi ayrı çizilir (toplum-ui cevaplar)", "onl.br.sonraki.uyari": "zincirin ilk aşaması 'sonraki' olmaz",
+  "cb.tel.hayvan.toparlan": "", "cb.tel.caresiz.toparlan": "", "cb.tel.asker.toparlan": "", "cb.tel.usta.toparlan": "", "cb.tel.kaba.toparlan": "", "cb.tel.vahsi.toparlan": "",
+};
+const ULASMAZ_KALIP = [
+  [/^onl\.eko\.q\.[456]$|^onl\.es\.q\.[0-3]$/, "kademeAdi 0–3 ve 4–6'yı ayrı tablodan okur"],
+  [/^onl\.han\.olay\.(sozlesme|ittifak|ihbar|meydanOku|atisma)Yalniz$/, "bu eylemlerde hedef zorunlu"],
+  [/^onl\.han\.sartIpucu\.(ittifak|ihbar|meydanOku|atisma)$/, "şart alanı yalnız yemin ve sözleşmede"],
+  [/^onl\.ug\.sonuc\.(\w+\.(evet|hayir)|arabulucu|kiskirt|katil)$/, "evet/hayır yalnız katil'de; öbür türler kendi sonucuyla"],
+  [/^dlg\.cb\..*01$|^dlg\.cb\..*\.f$/, "varyant numarası 2'den başlar; .f yoksa ortak metin"],
+  [/^kan\.yak\.kardes$/, "kardeş .k/.e ekiyle yazılır"],
+];
+const ulasmaz = (k) => k in ULASMAZ || ULASMAZ_KALIP.some(([re]) => re.test(k));
+
+async function kullanilanlar() {
+  const program = programKur(ROOT);
+  const c = cozucu(program);
+  const eksik = new Map(), acik = new Map(), yedekli = new Map();
+  const ekle = (m, k, y) => { const l = m.get(k); if (l) l.push(y); else m.set(k, [y]); };
+  let kaynaksiz = 0;
+  for (const sf of program.getSourceFiles()) {
+    if (sf.isDeclarationFile || sf.fileName.includes("node_modules") || /\/(i18n-sayfa|scripts)\//.test(sf.fileName)) continue;
+    const cevrimici = /\/online[\/.-]/.test(sf.fileName.slice(ROOT.length));
+    // Bu çağrının sonucu anahtarla karşılaştırılıyorsa kod eksik anahtara hazırlıklıdır ("yedekli").
+    const yedekVar = (a) => {
+      let f = a.parent;
+      while (f && !ts.isFunctionLike(f)) f = f.parent;
+      if (!f) return false;
+      const metin = a.getText(sf);
+      let v = false;
+      gez(f, (n) => { if (ts.isBinaryExpression(n) && [ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken].includes(n.operatorToken.kind) && (n.left.getText(sf) === metin || n.right.getText(sf) === metin)) v = true; });
+      return v;
+    };
+    gez(sf, (n) => {
+      if (ts.isCallExpression(n)) {
+        const ad = ts.isIdentifier(n.expression) ? n.expression.text : "";
+        const a = ad === "t" ? n.arguments[0] : ad === "tFor" ? n.arguments[1] : null;
+        if (!a) return;
+        const y = yer(sf, n, ROOT);
+        for (const k of c.coz(a).degerler) {
+          if (k === "*") { kaynaksiz++; continue; } // bütünüyle değişken: anahtar başka yerde dizgi olarak durur (aşağıdaki tarama)
+          if (k.includes("*")) { ekle(acik, k, y); if (yedekVar(a)) ekle(yedekli, k, y); continue; }
+          if (!usedKeys.has(k)) usedKeys.set(k, y);
+          if (k && !union.has(k) && !ulasmaz(k) && !/^(dil|arc)\./.test(k)) ekle(yedekVar(a) ? yedekli : eksik, k, y);
+        }
+      } else if (ts.isPropertyAssignment(n) && n.name.getText(sf) === "k" && !cevrimici) { // motor olayları: k: "anahtar"
+        for (const k of c.coz(n.initializer).degerler) if (/^[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)+$/.test(k)) {
+          if (!usedKeys.has(k)) usedKeys.set(k, yer(sf, n, ROOT));
+          if (!union.has(k) && !/^(dil|arc)\./.test(k)) ekle(eksik, k, yer(sf, n, ROOT));
+        }
+      } else if (ts.isStringLiteralLike(n) && /^onl\.[\w.]*\w$/.test(n.text)) { // tabloda, dizide ya da üçlüde duran anahtar
+        const u = n.parent;
+        const onek = ts.isBinaryExpression(u) && u.operatorToken.kind === ts.SyntaxKind.PlusToken;
+        const yoklama = ts.isCallExpression(u) && ts.isPropertyAccessExpression(u.expression);
+        if (onek || yoklama) return;
+        if (!usedKeys.has(n.text)) usedKeys.set(n.text, yer(sf, n, ROOT));
+        if (!union.has(n.text) && !ulasmaz(n.text) && !eksik.has(n.text)) ekle(eksik, n.text, yer(sf, n, ROOT));
+      }
+    });
+  }
+  return { eksik, acik, yedekli, kaynaksiz };
 }
-const missingUsed = [];
-for (const [k, where] of usedKeys) if (!union.has(k) && !k.startsWith("dil.") && !k.startsWith("arc.")) missingUsed.push(`${k} (${where})`); // arc/dil TR-inline; varlık denetimi birleşik kümede
-if (missingUsed.length) report("KULLANILAN-YOK", `${missingUsed.length} anahtar sözlükte yok:\n  ${missingUsed.join("\n  ")}`);
 
 // ── D) GameIcon adları çözülüyor mu? (GameIcon: ICON[name] || name → ICON_PATHS; bulunamazsa SESSİZCE null döner) ──
 const iconSrc = fs.readFileSync(path.join(ROOT, "lib/icon-paths.ts"), "utf8");
@@ -97,7 +152,7 @@ const iconsSrc = fs.readFileSync(path.join(ROOT, "lib/icons.tsx"), "utf8");
 const alias = {};
 for (const m of iconsSrc.matchAll(/(?:"([\w-]+)"|(\w+)):\s*"([^"]+)"/g)) alias[m[1] || m[2]] = m[3];
 const resolves = (n) => iconKeys.has(alias[n] || n);
-console.log(`(bilgi) ICON_PATHS: ${iconKeys.size} ikon · alias: ${Object.keys(alias).length} · sözlük: ${union.size} anahtar · kullanılan: ${usedKeys.size}`);
+console.log(`(bilgi) ICON_PATHS: ${iconKeys.size} ikon · alias: ${Object.keys(alias).length} · sözlük: ${union.size} anahtar`);
 // alias haritasının kendisi geçerli mi?
 for (const [k, v] of Object.entries(alias)) if (!iconKeys.has(v)) report("ALIAS-KIRIK", `ICON.${k} → "${v}" ICON_PATHS'te yok`);
 const badIcons = [];
@@ -111,4 +166,43 @@ for (const f of srcFiles) {
 }
 if (badIcons.length) report("IKON-YOK", `${badIcons.length} geçersiz ikon adı:\n  ${[...new Set(badIcons)].join("\n  ")}`);
 
-console.log(problems === 0 ? "\nSONUÇ: TEMİZ (0 sorun)" : `\nSONUÇ: ${problems} sorun kategorisi`);
+(async () => {
+  const { eksik, acik, yedekli, kaynaksiz } = await kullanilanlar();
+  if (eksik.size) report("KULLANILAN-YOK", `${eksik.size} anahtar sözlükte yok:\n  ${[...eksik].map(([k, l]) => `${k} (${l.slice(0, 3).join(", ")})`).join("\n  ")}`);
+
+  // Sunucu ↔ istemci: olay, kayıt, neden, hata kodu, mal, meslek, tarif.
+  const s = await denetle({ dicts: DICTS });
+  if (s.sorunlar.length) report("SUNUCU-METIN", `${s.sorunlar.length} sorun:\n  ${s.sorunlar.join("\n  ")}`);
+
+  // Önek + değişken: değerler veri kaynağından (online-anahtar-kaynak.cjs) türetilir.
+  const KAYNAK = require("./online-anahtar-kaynak.cjs");
+  const degerYok = [], kaynakYok = [], yedekYok = [], tekOyunculu = [];
+  let denenen = 0;
+  for (const [kalip, l] of acik) {
+    if (!kalip.startsWith("onl.")) { // tek oyunculu: değerler motorda; en az bir karşılığı olmalı
+      const re = new RegExp("^" + kalip.split("*").map((x) => x.replace(/[.]/g, "\\.")).join(".*") + "$");
+      if (![...union].some((k) => re.test(k))) degerYok.push(`${kalip} (${l[0]}): bu biçimde tek anahtar yok`); else tekOyunculu.push(kalip);
+      continue;
+    }
+    let k = KAYNAK[kalip];
+    if (k?.ayni) k = KAYNAK[k.ayni];
+    if (!k) { kaynakYok.push(`${kalip} (${l[0]})`); continue; }
+    if (k.ozet) continue;
+    const v = await kaynakDegerleri(k, s);
+    if (!v) { kaynakYok.push(`${kalip} (${l[0]}): kaynak okunamadı`); continue; }
+    for (const x of v) {
+      const anahtar = k.tam ? x : kalip.replace("*", x);
+      denenen++;
+      if (!usedKeys.has(anahtar)) usedKeys.set(anahtar, l[0]);
+      if (LANGS.some((d) => DICTS[d][anahtar] === undefined) && !ulasmaz(anahtar)) (yedekli.has(kalip) ? yedekYok : degerYok).push(`${anahtar} (${l[0]})`);
+    }
+  }
+  if (degerYok.length) report("DEGISKENLI-YOK", `${degerYok.length} anahtar sözlükte yok:\n  ${degerYok.join("\n  ")}`);
+  if (kaynakYok.length) report("TURETILEMEDI", `${kaynakYok.length} önek + değişken anahtarın kaynağı bilinmiyor (online-anahtar-kaynak.cjs'e ekle):\n  ${kaynakYok.join("\n  ")}`);
+  console.log(`(bilgi) kullanılan anahtar: ${usedKeys.size} · önek + değişken: ${acik.size} kalıp, ${denenen} değer denendi · bütünüyle değişken çağrı: ${kaynaksiz}`);
+  if (yedekYok.length) console.log(`(liste) metni yok ama ekran yedek ada düşüyor (${yedekYok.length}):\n  ${yedekYok.join("\n  ")}`);
+  if (tekOyunculu.length) console.log(`(liste) tek oyunculu önek + değişken, değerleri motorda (${tekOyunculu.length}; türetilmedi, yalnız önek arandı): ${tekOyunculu.join(", ")}`);
+
+  console.log(problems === 0 ? "\nSONUÇ: TEMİZ (0 sorun)" : `\nSONUÇ: ${problems} sorun kategorisi`);
+  process.exit(problems === 0 ? 0 : 1);
+})().catch((e) => { console.error(e); process.exit(2); });

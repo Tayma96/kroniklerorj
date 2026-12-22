@@ -27,7 +27,7 @@ function istemciPaketi() {
   fs.mkdirSync(path.dirname(cikti), { recursive: true });
   return esbuild.build({
     stdin: {
-      contents: `export { ozetYaz, etkiYaz, kalemYaz, paramSirasi, olayIkonu, olayYolu, yanitBekler } from "./lib/online/metin";
+      contents: `export { ozetYaz, etkiYaz, kalemYaz, paramSirasi, sablon, olayIkonu, olayYolu, yanitBekler } from "./lib/online/metin";
         export { kayitMetni } from "./lib/online/siyaset-ui"; export { hataAnahtari } from "./lib/online/hata";
         export { ekHataAnahtari, ekHataMi } from "./lib/online/ek-istemci"; export { kunyeHataAnahtari } from "./lib/online/kunye-veri";
         export * as protokol from "./lib/online/protokol"; export * as i18n from "./lib/i18n";`,
@@ -44,7 +44,9 @@ function istemciPaketi() {
 
 /** Sunucudaki {k, p} anahtarları: Map(anahtar → {yer, p: Set|null}) ve türetilemeyenler. */
 function sunucuAnahtarlari(program) {
-  const c = cozucu(program, { kaynakli: true });
+  const kaynakMi = (f) => f.startsWith(SRC);
+  const c = cozucu(program, { kaynakli: true, dosya: kaynakMi }); // anahtar: çağrı ve atamalar izlenir
+  const cp = cozucu(program); // parametre değeri: yalnız tür
   const bulunan = new Map(), acik = new Map();
   const soyUst = (n) => { let u = n; while (u.parent && (ts.isParenthesizedExpression(u.parent) || ts.isAsExpression(u.parent) || ts.isNonNullExpression(u.parent) || ts.isConditionalExpression(u.parent) && u.parent.condition !== u)) u = u.parent; return u; };
   const pAdlari = (ifade) => {
@@ -53,14 +55,15 @@ function sunucuAnahtarlari(program) {
     let o = null;
     if (ata && ts.isPropertyAssignment(ata) && ts.isObjectLiteralExpression(ata.parent)) {
       for (const x of ata.parent.properties) if (x.name && x.name.getText() === "p") o = ts.isPropertyAssignment(x) ? x.initializer : x.name;
-    } else if (ata && ts.isCallExpression(ata)) o = ata.arguments[ata.arguments.indexOf(u) + 1] ?? null;
-    if (!o) return null;
+    } else if (ata && ts.isCallExpression(ata)) o = ata.arguments.slice(ata.arguments.indexOf(u) + 1).find((x) => ts.isObjectLiteralExpression(x)) ?? null;
+    while (o && (ts.isAsExpression(o) || ts.isParenthesizedExpression(o) || ts.isSatisfiesExpression(o))) o = o.expression;
+    if (!o || !ts.isObjectLiteralExpression(o)) return null; // değişkenle gelen p: adları burada bilinemez
     const s = new Map(); // ad → bilinen değerler ya da null
-    const nesne = ts.isObjectLiteralExpression(o) ? o : null;
-    for (const x of c.d.getTypeAtLocation(o).getProperties?.() ?? []) s.set(x.name, null);
-    for (const x of nesne?.properties ?? []) {
+    s.acik = o.properties.some((x) => ts.isSpreadAssignment(x) || x.name && ts.isComputedPropertyName(x.name));
+    for (const x of c.d.getTypeAtLocation(o).getProperties()) s.set(x.name, null);
+    for (const x of o.properties) {
       if (!ts.isPropertyAssignment(x) && !ts.isShorthandPropertyAssignment(x)) continue;
-      const r = c.coz(ts.isPropertyAssignment(x) ? x.initializer : x.name);
+      const r = cp.coz(ts.isPropertyAssignment(x) ? x.initializer : x.name);
       if (r.tam && r.degerler.size <= 40) s.set(x.name.text, [...r.degerler]);
     }
     return s;
@@ -88,7 +91,40 @@ function sunucuAnahtarlari(program) {
       }
     });
   }
-  return { bulunan, acik };
+  return { bulunan, acik, c };
+}
+
+/** online-anahtar-kaynak.cjs satırını değer listesine çevirir (sunucu programı ve modülleriyle). */
+async function kaynakDegerleri(k, { program, c, S }) {
+  if (Array.isArray(k)) return k;
+  const modul = (f) => c.d.getSymbolAtLocation(program.getSourceFile(path.join(SRC, f)));
+  const disari = (yol) => { const [f, ad] = yol.split(":"); const m = modul(f); return { ad, s: m && c.d.getExportsOfModule(m).find((e) => e.name === ad.split(".")[0]) }; };
+  const dizgiler = (tur) => (tur.isUnion() ? tur.types : [tur]).filter((x) => x.isStringLiteral()).map((x) => x.value);
+  if (typeof k === "string") {
+    const { ad, s } = disari(k);
+    if (!s) return null;
+    const alan = ad.split(".")[1];
+    if (alan) { const p = c.d.getDeclaredTypeOfSymbol(s).getProperty(alan); return p ? dizgiler(c.d.getTypeOfSymbol(p)) : null; }
+    if (s.flags & ts.SymbolFlags.TypeAlias) return dizgiler(c.d.getDeclaredTypeOfSymbol(s));
+    const tur = c.d.getTypeOfSymbol(s);
+    const deger = (await S(k.split(":")[0]))[ad];
+    if (Array.isArray(deger)) return deger.map((x) => (typeof x === "string" ? x : x.id));
+    if (deger && typeof deger === "object") return Object.keys(deger);
+    return dizgiler(tur);
+  }
+  if (k.kos) return k.kos(S);
+  if (k.cagri) {
+    const { s } = disari(k.cagri[0]);
+    const dosyalar = program.getSourceFiles().filter((f) => f.fileName.startsWith(SRC));
+    const v = new Set(k.ek ?? []);
+    const b = s?.valueDeclaration ?? program.getSourceFile(path.join(SRC, k.cagri[0].split(":")[0]))?.statements.find((x) => ts.isFunctionDeclaration(x) && x.name?.text === k.cagri[0].split(":")[1]);
+    if (!b) return null;
+    for (const f of dosyalar) gez(f, (n) => {
+      if (ts.isCallExpression(n) && n.arguments[k.cagri[1]] && c.d.getResolvedSignature(n)?.declaration === b) for (const x of c.coz(n.arguments[k.cagri[1]]).degerler) v.add(x);
+    });
+    return [...v];
+  }
+  return null;
 }
 
 async function denetle({ yaz = console.log, dicts } = {}) {
@@ -98,15 +134,15 @@ async function denetle({ yaz = console.log, dicts } = {}) {
   const D = dicts ?? I.__DICTS;
   const t = (l) => (k) => D[l][k] ?? k;
   const program = programKur(SUNUCU);
-  const { bulunan, acik } = sunucuAnahtarlari(program);
+  const { bulunan, acik, c } = sunucuAnahtarlari(program);
   const S = (f) => import(pathToFileURL(path.join(SRC, f)).href);
   const { HATA_DURUMU } = await S("tipler.ts");
   const { MAL_IDLERI } = await S("icerik/mallar.ts");
   const { MESLEK_IDLERI } = await S("icerik/meslekler.ts");
+  const { HIZMET_TARIFLERI } = await S("yerlesim/hizmet-tarif.ts");
   const { TARIFLER } = await S("icerik/tarifler.ts");
 
   // Anı türleri diziye (`iliski.an.push([tur, …])`) yazılır; görüş dökümünde `gorus.ani.<tur>` olur.
-  const c = cozucu(program, { kaynakli: true });
   for (const sf of program.getSourceFiles()) if (sf.fileName.startsWith(SRC)) gez(sf, (n) => {
     if (!ts.isCallExpression(n) || !/\.an\.push$/.test(n.expression.getText()) || !n.arguments[0] || !ts.isArrayLiteralExpression(n.arguments[0])) return;
     for (const v of c.coz(n.arguments[0].elements[0]).degerler) if (!v.includes("*") && !bulunan.has("gorus.ani." + v)) bulunan.set("gorus.ani." + v, [{ yer: yer(sf, n, SUNUCU), p: null }]);
@@ -117,7 +153,7 @@ async function denetle({ yaz = console.log, dicts } = {}) {
   // Örnek değer: kimlik beklenen parametreye tanınan bir kimlik verilir; değerleri bilinen parametrede hepsi denenir.
   const ornek = {
     mal: "bugday", meslek: "demirci", makam: "vali:konya", kisi: { id: "o1", ad: "Ayşe" }, sayi: 3, hal: 1, secim: "zanaat", huy: "mert", nam: "mertlik", beceri: "soz", ozellik: "guc",
-    hizmet: "nobet", tesis: "imaret", dert: "kitlik", senlik: "hidrellez", mekan: "carsi", gundem: "gecim", bitis: 5, ay: 5,
+    hizmet: HIZMET_TARIFLERI[0].id, gerekce: "ihmal", hakem: "divan", neden: "olum", sart: "ittifak", karar: "red", kademe: "uyari", lakap: 1, tesis: "imaret", dert: "kitlik", senlik: "hidrellez", mekan: "carsi", gundem: "gecim", bitis: 5, ay: 5,
   };
   let genel = 0;
   const bicimsiz = (m) => m.includes("onl.") || m.includes("undefined") || m.includes("[object") || /%[1-9](?!\d)/.test(m);
@@ -140,8 +176,8 @@ async function denetle({ yaz = console.log, dicts } = {}) {
         }
         if (!dogrudan && e.p && bicimsiz(m)) { bitti = true; rapor("PARAM", `${k} (${e.yer}, ${l}) → "${m.slice(0, 110)}" ${JSON.stringify(p)}`); break dongu; }
       }
-      if (!bitti && !dogrudan && !kayit && e.p) {
-        const eksik = I.paramSirasi(k, taban).filter((ad) => !e.p.has(ad));
+      if (!bitti && !dogrudan && !kayit && e.p && !e.p.acik) {
+        const eksik = I.paramSirasi(k, taban).filter((ad, i) => !e.p.has(ad) && (I.sablon ?? (() => ""))(k, taban, t("tr")).includes("%" + (i + 1)));
         if (eksik.length) rapor("PARAM", `${k} (${e.yer}) istemcinin beklediği parametre sunucuda yok: ${eksik.join(", ")}`);
       }
     }
@@ -166,11 +202,11 @@ async function denetle({ yaz = console.log, dicts } = {}) {
     if (!taninir) rapor("HATA-TANINMAZ", `${kod}: istemci tanımıyor, oyuncu "gecersiz_istek" görür`);
     for (const x of new Set([a, b])) if (x === "onl.h.genel" || LANGS.some((l) => !D[l][x])) { rapor("HATA-YOK", `${kod} → ${x}`); break; }
   }
-  yaz(`(bilgi) sunucu anahtarı: ${bulunan.size} · genel cümleye/ham anahtara düşen: ${genel} · hata kodu: ${Object.keys(HATA_DURUMU).length} · tarif: ${Object.keys(TARIFLER).length}`);
-  return { sorunlar, bulunan, program, I, D };
+  if (yaz) yaz(`(bilgi) sunucu anahtarı: ${bulunan.size} · genel cümleye/ham anahtara düşen: ${genel} · hata kodu: ${Object.keys(HATA_DURUMU).length} · tarif: ${Object.keys(TARIFLER).length}`);
+  return { sorunlar, bulunan, program, c, S, I, D };
 }
 
-module.exports = { denetle, ROOT, SUNUCU, SRC, LANGS };
+module.exports = { denetle, kaynakDegerleri, ROOT, SUNUCU, SRC, LANGS };
 if (require.main === module) {
   denetle().then(({ sorunlar }) => {
     for (const s of sorunlar) console.log(s);

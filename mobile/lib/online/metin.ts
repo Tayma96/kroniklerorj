@@ -157,12 +157,14 @@ function degerYaz(ad: string, v: unknown, t: Ceviri, lang: Lang, k = ""): string
 const KIMSESIZ: ReadonlySet<string> = new Set(["olay.siparis.dustu", "olay.siparis.teslim"]);
 const metinAnahtari = (kHam: string, p: Record<string, unknown>) =>
   KIMSESIZ.has(kHam) && !p.isteyen ? kHam + "Kimsesiz" : esyaAnahtar(ucgenBarinmaAnahtar(k4Anahtar(kHam, p), p));
+/** Çevrilmiş ham şablon (denetim betiği için). */
+export const sablon = (k: string, p: Record<string, unknown>, t: Ceviri) => t("onl." + metinAnahtari(k, p));
 function sablonYaz(kHam: string, p: Record<string, unknown>, t: Ceviri, lang: Lang): string {
   const k = metinAnahtari(kHam, p);
   const anahtar = "onl." + k;
-  const sablon = t(anahtar);
-  if (sablon === anahtar) return t("onl.olay.bilinmeyen");
-  return applyParams(sablon, paramSirasi(kHam, p).map((ad) => degerYaz(ad, p[ad], t, lang, k)), lang);
+  const metin = t(anahtar);
+  if (metin === anahtar) return t("onl.olay.bilinmeyen");
+  return applyParams(metin, paramSirasi(kHam, p).map((ad) => degerYaz(ad, p[ad], t, lang, k)), lang);
 }
 
 /** Olay özeti ya da eylem sonucu; `ek` sunucunun koymadığı parametreleri (ör. hedefin adı) ekler. */
