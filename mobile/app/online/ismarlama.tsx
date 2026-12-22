@@ -4,7 +4,6 @@ import { View, Text, TextInput } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useI18n, applyParams } from "../../lib/i18n";
 import { C, F } from "../../lib/theme";
-import { GameIcon } from "../../lib/icons";
 import { hap } from "../../lib/haptics";
 import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi, useOnline } from "../../lib/online/durum";

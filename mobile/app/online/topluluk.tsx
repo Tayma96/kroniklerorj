@@ -75,6 +75,9 @@ function ToplulukEkran() {
     <Bant tur="bilgi" metin={t("onl.v.profilYok")} rtl={rtl} eylem={t("onl.p.giriseDon")} onEylem={() => router.replace("/online")} />
   </View>;
 
+  // Zaten bağı ya da bekleyen teklifi olan kişi yeniden seçilemez.
+  const hamiBagli = new Set((durum ? [...durum.hami.suren, ...durum.hami.giden, ...durum.hami.gelen] : []).flatMap((b) => [b.hami.id, b.cirak.id]));
+  const hamiAdaylari = kisiler.filter((x) => !hamiBagli.has(x.id));
   const ay = online.yerlesim?.saat.oyunAyi ?? null;
   return <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 28, gap: 12 }}>
     <View style={{ flexDirection: yon(rtl), alignItems: "center" }}>
@@ -193,8 +196,8 @@ function ToplulukEkran() {
     {durum && (durum.hami.hamiOlabilir || durum.hami.yeniGelen) ? <Cerceve ic={{ padding: 12, gap: 8 }}>
       <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 13, textAlign: hiza(rtl) }}>{t(durum.hami.hamiOlabilir ? "onl.topluluk.hami.uygun" : "onl.topluluk.hami.yeniGelen")}</Text>
       <Text style={{ fontFamily: F.display, fontSize: 13.5, color: C.goldBright, textAlign: hiza(rtl) }}>{t(durum.hami.hamiOlabilir ? "onl.hm.secTeklif" : "onl.hm.secIste")}</Text>
-      <KisiSecici kisiler={kisiler} secili={hedefId} onSec={setHedefId} ipucu={false} />
-      {kisiler.length ? <CizgiDugme etiket={t(durum.hami.hamiOlabilir ? "onl.topluluk.hami.teklifVer" : "onl.topluluk.hami.iste")} icon="handshake" rtl={rtl} kapali={yukleniyor || !kisiler.some((x) => x.id === hedefId)}
+      <KisiSecici kisiler={hamiAdaylari} secili={hedefId} onSec={setHedefId} ipucu={false} />
+      {hamiAdaylari.length ? <CizgiDugme etiket={t(durum.hami.hamiOlabilir ? "onl.topluluk.hami.teklifVer" : "onl.topluluk.hami.iste")} icon="handshake" rtl={rtl} kapali={yukleniyor || !hamiAdaylari.some((x) => x.id === hedefId)}
         onPress={() => void gonder(() => istemci.hami({ islem: durum.hami.hamiOlabilir ? "teklif" : "iste", hedef: hedefId, istekNo: istekNoUret() }), t("onl.topluluk.hami.gonderildi"))} /> : null}
     </Cerceve> : null}
     <Baslik2 metin={t("onl.topluluk.toplumsal")} rtl={rtl} />

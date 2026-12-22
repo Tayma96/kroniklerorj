@@ -1,13 +1,10 @@
 // Topluluk ekranının kişi seçimli bölümleri: zaviye (kuruluş, davet, üyeler, kasa, arma, ahi başı oyu).
 // Oyuncu kimliği (o123) hiçbir yerde gösterilmez ya da yazdırılmaz; kişi listeden adıyla seçilir. Kural sayıları
 // sunucudan (`zaviye.kurallar`); sonucu sunucu belirler.
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { View, Text, TextInput } from "react-native";
-import { useRouter } from "expo-router";
 import { useI18n, applyParams } from "../i18n";
 import { C, F } from "../theme";
-import { DesignPressable as Pressable } from "../design-pressable";
-import { hap } from "../haptics";
 import { Cerceve, CizgiDugme, Madalyon, hiza, yon } from "./ui";
 import { Baslik2, KisiYuzu, Rozet } from "./yasam-ui";
 import { Secenekler } from "./toplum-ui";
@@ -17,7 +14,7 @@ import { hataAnahtari } from "./hata";
 import { IkiAdim } from "./siyaset-ui";
 import { ayTarihi, meslekYaz } from "./metin";
 import type { SaatOzeti, YerlesimDurumu } from "./protokol";
-import { oyuncuKimligiMi, type GelenYaniti, type ToplulukDurumu, type ZaviyeGorunumu, type ZaviyeIstegi } from "./toplum-veri";
+import type { ToplulukDurumu, ZaviyeGorunumu, ZaviyeIstegi } from "./toplum-veri";
 
 const SEKILLER = ["kalkan", "hilal", "yildiz", "lale", "ok", "cark"] as const;
 const RENKLER = ["al", "lacivert", "yesil", "altin", "siyah", "beyaz"] as const;
