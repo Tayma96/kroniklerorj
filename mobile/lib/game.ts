@@ -12183,7 +12183,7 @@ export function efsaneSohretSarti(p: Player, e: Encounter): number { return e.mi
 export function efsaneAcik(p: Player, e: Encounter): boolean { return !e.minFame || p.fame >= efsaneSohretSarti(p, e); }
 export const ENCOUNTERS: Encounter[] = [
   { id: "haydut",  title: "Yol Haydutları",   desc: "Pusudaki haydutlar kervanına göz dikti.", power: 6,  reward: 35,  fame: 4,  honor: 3,  danger: 14 },
-  { id: "ayi",     title: "Dağda Ayı",        desc: "Patikada azgın bir ayıyla burun buruna geldin.", power: 8,  reward: 30,  fame: 5,  honor: 4,  danger: 20 },
+  { id: "ayi",     title: "Dağda Ayı",        desc: "Patikada azgın bir ayıyla burun buruna geldin.", power: 10, reward: 30,  fame: 5,  honor: 4,  danger: 20 },
   { id: "duello",  title: "Meydan Okuma",     desc: "Bir yiğit seni teke tek dövüşe çağırdı.", power: 9,  reward: 25,  fame: 7,  honor: 6,  danger: 18 },
   { id: "turnuva", title: "Cirit Turnuvası",  desc: "Meydanda cirit oynanıyor; gözler üstünde.", power: 10, reward: 45,  fame: 11, honor: 7,  danger: 12 },
   { id: "korsan",  title: "Nehir Korsanları", desc: "Geçidi tutan korsanlar haraç istiyor.",     power: 12, reward: 60,  fame: 9,  honor: 6,  danger: 24 },

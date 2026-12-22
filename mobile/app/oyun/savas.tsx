@@ -9,7 +9,7 @@ import { useGame } from "../../lib/store";
 import { ArmyFront } from "../../lib/army-ui";
 import { ENCOUNTERS, efsaneAcik, efsaneSohretSarti, combatPower, armorDefense, weaponClass, hasShield, shieldBlockChance, applyBattleOutcome, nemesisEncounter, applyNemesisOutcome, reconcileNemesis, reconcileCost, diyetBedeli, diyetSansi, diyetOde, kisiProfil, trainCombat, trainCost, startBattleAttempt, inflationFactor, hireGuard, dismissGuards, retinueHireCost, retinueWage, RETINUE_MAX, inJail, Encounter, applyYuzlesme, yuzlesmeHarac, yuzlesmeKese, YUZLESME_YARA, settleBattlePending, noteBattleHp, encounterMinAge, tekeTek, duelPower, sporKarsilasma, dovusOdulu } from "../../lib/game";
 import { YZ_SECIMLER, YzCozum, YzSecim, yzTuru, yzSans, yzOran, yzCoz, yzUygula, yzDurKey, yzHaracRed } from "../../lib/yuzlesme";
-import { startBattle, stepBattle, battleMoveCost, recoverAmount, battleWins, ODDS_ORNEK, enemyMaxHp, encounterWeapon, intentRead, MOVES, STANCES, BattleState, Move, Stance, CbLogEntry } from "../../lib/combat";
+import { startBattle, stepBattle, battleMoveCost, recoverAmount, battleWins, oddsYeter, ODDS_ORNEK, enemyMaxHp, encounterWeapon, foeHabit, MOVES, STANCES, BattleState, Move, Stance, CbLogEntry } from "../../lib/combat";
 import { DuelArena } from "../../lib/duel-arena";
 import { playVictory, playWarDrum, playClash, playDefeat, playBeast, playThud } from "../../lib/sound";
 import { anlat } from "../../lib/anlar";
@@ -21,7 +21,7 @@ import { FloatingNumber, Slash } from "../../lib/fx";
 import { BackLabel, PageHeader, ProgressBar, ScreenFresk } from "../../lib/ui";
 
 
-const ODDS_KARE = 4; // bir kartın örneği kaç kareye bölünür (düşük cihazda kare atlamasın)
+const ODDS_KARE = 4; // bir karede en çok kaç deneme dövüşü oynanır (düşük telefonda ~20 ms; dokunuş araya girer)
 const ODDS_CACHE = new Map<string, Record<string, number>>(); // oyuncu-dövüş anahtarı → kart tahminleri (en çok 8 kayıt)
 
 /** Dar sütundaki hamle/duruş adı: satırda uzun bir ad varsa hepsi iki satırlık yer tutar, böylece alttaki sayılar hizada kalır. */
@@ -117,31 +117,32 @@ export default function Savas() {
   // Kart tahmini: aynı motorla, kayda dokunmadan kısa simülasyon (oyuncu değişmedikçe yeniden hesaplanmaz).
   const oddsPlayer = state?.player;
   // Yalnız dövüşü etkileyen alanlar değişince yeniden hesaplanır (talim/maiyet/kuşam/can); düşük cihazda her apply'da değil.
-  const oddsKey = oddsPlayer ? JSON.stringify([Math.round(oddsPlayer.health), oddsPlayer.stats, oddsPlayer.skills?.combat, oddsPlayer.equipped, oddsPlayer.equipped_q, oddsPlayer.retinue, oddsPlayer.perks, oddsPlayer.fame, oddsPlayer.inventory?.bicak, oddsPlayer.injuries?.length, oddsPlayer.faction, oddsPlayer.dead, state?.story?.nemesis?.power]) : "";
+  const oddsKey = oddsPlayer ? JSON.stringify([Math.round(oddsPlayer.health), oddsPlayer.stats, oddsPlayer.skills?.combat, oddsPlayer.equipped, oddsPlayer.equipped_q, oddsPlayer.retinue, oddsPlayer.perks, oddsPlayer.fame, oddsPlayer.inventory?.bicak, oddsPlayer.injuries?.length, oddsPlayer.faction, oddsPlayer.dead, oddsPlayer.childhood, oddsPlayer.temperament, state?.story?.nemesis?.power]) : "";
   // Ekranı bloklamasın: geçiş animasyonu bittikten sonra, karşılaşma başına bir kare ayrılarak hesaplanır; aynı oyuncu
   // durumu için modül önbelleğinden döner (ekrana yeniden girişte tekrar hesap yok). Etiket hazır olunca görünür.
   const [odds, setOdds] = useState<Record<string, number>>(() => ODDS_CACHE.get(oddsKey) || {});
   useEffect(() => {
-    const hazir = ODDS_CACHE.get(oddsKey);
-    if (hazir) { setOdds(hazir); return; }
-    setOdds({});
+    // Biten kartlar önbelleğe tek tek yazılır: ekrandan yarıda çıkılırsa kaldığı karttan sürer.
+    const m: Record<string, number> = ODDS_CACHE.get(oddsKey) || {};
+    setOdds({ ...m });
     if (!oddsPlayer || oddsPlayer.dead || !state) return;
     const pl = oddsPlayer;
     const list: Encounter[] = ENCOUNTERS.filter((e) => efsaneAcik(pl, e));
     const ne = nemesisEncounter(state); if (ne) list.push(ne);
-    const m: Record<string, number> = {};
+    const eksik = list.filter((e) => m[e.id] === undefined);
+    if (!eksik.length) return;
+    if (!ODDS_CACHE.has(oddsKey)) { ODDS_CACHE.set(oddsKey, m); if (ODDS_CACHE.size > 8) ODDS_CACHE.delete(ODDS_CACHE.keys().next().value!); }
     let iptal = false; let zaman: ReturnType<typeof setTimeout> | undefined;
-    const parca = ODDS_ORNEK / ODDS_KARE;
-    const adim = (i: number, k = 0, kazanan = 0) => {
-      if (iptal) return;
-      if (i >= list.length) { ODDS_CACHE.set(oddsKey, m); if (ODDS_CACHE.size > 8) ODDS_CACHE.delete(ODDS_CACHE.keys().next().value!); return; }
-      const toplam = kazanan + battleWins(pl, list[i], k * parca, (k + 1) * parca);
-      if (k + 1 < ODDS_KARE) { zaman = setTimeout(() => adim(i, k + 1, toplam), 0); return; }
-      m[list[i].id] = toplam / ODDS_ORNEK; // etiket ancak bütün örnek bitince görünür: ekranda zıplamaz
+    // Örnek uyarlanır (oddsYeter): sonuç açıksa kısa, oran bir etiket sınırına yakınsa uzun. Etiket ancak örnek bitince görünür: ekranda zıplamaz.
+    const adim = (i: number, n: number, kazanan: number) => {
+      if (iptal || i >= eksik.length) return;
+      const toplam = kazanan + battleWins(pl, eksik[i], n, n + ODDS_KARE), son = n + ODDS_KARE;
+      if (son % ODDS_ORNEK || !oddsYeter(toplam, son)) { zaman = setTimeout(() => adim(i, son, toplam), 0); return; }
+      m[eksik[i].id] = toplam / son;
       setOdds({ ...m });
-      zaman = setTimeout(() => adim(i + 1), 0);
+      zaman = setTimeout(() => adim(i + 1, 0, 0), 0);
     };
-    const is = InteractionManager.runAfterInteractions(() => adim(0));
+    const is = InteractionManager.runAfterInteractions(() => adim(0, 0, 0));
     return () => { iptal = true; is.cancel(); if (zaman) clearTimeout(zaman); };
   }, [oddsKey]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!state) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
@@ -353,9 +354,16 @@ export default function Savas() {
           {!bs.over && (() => {
             const shown = bs.intentShown ?? bs.enemyIntent;
             const okuma = yzOran(bs.readP ?? 0.5);
+            const h = foeHabit(bs); const huyAdi = t("cb.huy.ad." + (bs.enemyHp <= bs.enemyMax * 0.3 ? "caresiz" : bs.arch));
+            const huy = h ? applyParams(t("cb.huy"), [huyAdi, mvAd(h.cok, "o"), mvAd(h.az, "o")]) : applyParams(t("cb.huyDenk"), [huyAdi]);
             return <>
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, textAlign: "center", marginTop: 6, paddingHorizontal: 8, lineHeight: 21 }}>{bs.intentAlt ? applyParams(t("cb.tel.belirsiz"), [mvAd(shown, "o"), mvAd(bs.intentAlt, "o")]) : yzTuru(encId) === "hayvan" ? t(`cb.tel.hayvan.${shown}`) : bs.desperate ? t(`cb.tel.caresiz.${shown}`) : gt(`cb.tel.${encId}.${shown}`, t(`cb.tel.${bs.arch}.${shown}`))}</Text>
               <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.5, color: ORAN_RENK[okuma], textAlign: "center", marginTop: 3 }}>{applyParams(t("cb.read"), [t("yz.oran." + okuma)])}</Text>
+              {/* Rakibin huyu: gerçek hamle eğilimi; duruş ve nefes kararını o belirler */}
+              <View accessible accessibilityLabel={huy} style={{ alignSelf: "center", maxWidth: "100%", flexDirection: yon, alignItems: "center", gap: 6, marginTop: 5, paddingVertical: 4, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.4)", backgroundColor: "rgba(201,168,76,0.08)" }}>
+                <GameIcon name="eye" size={13} color={C.gold} />
+                <Text style={{ flexShrink: 1, fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.parchment }}>{huy}</Text>
+              </View>
             </>;
           })()}
           {(bs.repetition || 0) >= 2 && <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.ember, textAlign: "center", marginTop: 4 }}>{t("war.predictable")}</Text>}
@@ -395,19 +403,23 @@ export default function Savas() {
             </View>
           ) : (
             <>
-              {/* Duruş seçimi: sayılar bu turdaki niyetin okunuşuna göre değişir (net / belirsiz) */}
+              {/* Duruş seçimi: vuruş ve savunma çarpanı sabit; bedeli her hamlenin nefesinde (altta hamle düğmeleri de günceller) */}
               <Text accessibilityLiveRegion="polite" style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.parchmentMuted, marginBottom: 5 }}><Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5 }}>{t("cb.stanceLabel")}</Text> · {t("cb.stanceHint." + stance)}</Text>
               <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 6, marginBottom: 10 }}>
                 {STANCES.map((s) => {
-                  const on = stance === s.id; const v = s[intentRead(bs)];
+                  const on = stance === s.id; const nefes = s.nefes > 0 ? `−${s.nefes}` : s.nefes < 0 ? `+${-s.nefes}` : "0";
                   return (
-                    <Pressable accessibilityRole="button" accessibilityLabel={`${t("cb.stance." + s.id)}: ${yuzdeL(Math.round(v.atk * 100), lang)} / ${yuzdeL(Math.round(v.def * 100), lang)}`} accessibilityState={{ selected: on }} key={s.id} onPress={() => { hap("tap"); setStance(s.id); }} style={{ flex: 1, minHeight: 44, justifyContent: "center", alignItems: "center", paddingVertical: 7, borderRadius: 5, borderWidth: 1, borderColor: on ? "rgba(201,168,76,0.7)" : C.border, backgroundColor: on ? "rgba(201,168,76,0.15)" : C.bg }}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`${t("cb.stance." + s.id)}: ${yuzdeL(Math.round(s.atk * 100), lang)} / ${yuzdeL(Math.round(s.def * 100), lang)} · ${t("war.breath")} ${nefes}`} accessibilityState={{ selected: on }} key={s.id} onPress={() => { hap("tap"); setStance(s.id); }} style={{ flex: 1, minHeight: 44, justifyContent: "center", alignItems: "center", paddingVertical: 7, borderRadius: 5, borderWidth: 1, borderColor: on ? "rgba(201,168,76,0.7)" : C.border, backgroundColor: on ? "rgba(201,168,76,0.15)" : C.bg }}>
                       <DarEtiket metin={t("cb.stance." + s.id)} renk={on ? C.gold : C.parchmentMuted} uzun={STANCES.some((x) => t("cb.stance." + x.id).length > 7)} tek />
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 2, marginTop: 2 }}>
                         <GameIcon name="crossed-swords" size={8} color={C.parchmentDim} />
-                        <Text style={{ fontFamily: F.serif, fontSize: winW < 350 ? 12.5 : 14, color: C.parchmentDim }}>{yuzdeL(Math.round(v.atk * 100), lang)}</Text>
+                        <Text style={{ fontFamily: F.serif, fontSize: winW < 350 ? 12.5 : 14, color: C.parchmentDim }}>{yuzdeL(Math.round(s.atk * 100), lang)}</Text>
                         <GameIcon name="shield" size={8} color={C.parchmentDim} />
-                        <Text style={{ fontFamily: F.serif, fontSize: winW < 350 ? 12.5 : 14, color: C.parchmentDim }}>{yuzdeL(Math.round(v.def * 100), lang)}</Text>
+                        <Text style={{ fontFamily: F.serif, fontSize: winW < 350 ? 12.5 : 14, color: C.parchmentDim }}>{yuzdeL(Math.round(s.def * 100), lang)}</Text>
+                      </View>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 2, marginTop: 1 }}>
+                        <GameIcon name="hourglass" size={9} color={s.nefes > 0 ? C.ember : s.nefes < 0 ? C.sage : C.parchmentDim} />
+                        <Text style={{ fontFamily: F.serif, fontSize: winW < 350 ? 12.5 : 14, color: s.nefes > 0 ? C.ember : s.nefes < 0 ? C.sage : C.parchmentDim }}>{nefes}</Text>
                       </View>
                     </Pressable>
                   );
