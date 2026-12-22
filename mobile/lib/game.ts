@@ -4945,15 +4945,15 @@ export function yaraHali(s: GameState): { tur: "koruma"; ay: number } | { tur: "
 }
 function yaraIsle(s: GameState, giris: number) {
   const p = s.player; if (p.dead || p.age < 13 || p.health >= giris || p.health >= YARA_ESIK) return;
-  const gecen = p.yara_koruma === undefined ? Infinity : s.turn - p.yara_koruma;
-  if (giris >= YARA_ESIK || gecen >= YARA_KORUMA_AY * 2) p.yara_koruma = s.turn;
+  if (giris >= YARA_ESIK || p.yara_koruma === undefined) p.yara_koruma = s.turn; // damga iyileşince silinir (yaraKorumaBitti): düşük canla tekrar tekrar yenilmek koruma tazelemez
   const h = yaraHali(s); if (!h) return;
   const k = "evj.yara." + h.tur; const son = [...s.history].reverse().find((e) => (e.k || "").startsWith("evj.yara."));
   if (son && son.day === s.turn) return; // aynı ay ikinci temas (ordu görevi) aynı sözü yinelemez
   push(s, "saglik", h.tur === "koruma" ? `Yaran ağır (can ${Math.round(p.health)}). Bir yıl içinde bu yara seni öldürmez; hekim ya da şifalı ot canını toplar.` : h.tur === "hasta" ? `Yaran süren hastalığının üstüne geldi (can ${Math.round(p.health)}). Can ${YARA_ESIK} altında kaldıkça ölüm ihtimali var; hekime görün.` : `Eski yaran kapanmadan yeniden yaralandın (can ${Math.round(p.health)}). Can ${YARA_ESIK} altında kaldıkça ölüm ihtimali var; hekime görün.`, "kişisel", false, { k, p: [Math.round(p.health), YARA_ESIK] });
 }
 function yaraKorumaBitti(s: GameState) {
-  const p = s.player; if (p.dead || p.yara_koruma === undefined || s.turn - p.yara_koruma !== YARA_KORUMA_AY || p.health >= YARA_ESIK) return;
+  const p = s.player; if (p.yara_koruma !== undefined && p.health >= YARA_ESIK && s.turn - p.yara_koruma > YARA_KORUMA_AY) delete p.yara_koruma;
+  if (p.dead || p.yara_koruma === undefined || s.turn - p.yara_koruma !== YARA_KORUMA_AY || p.health >= YARA_ESIK) return;
   push(s, "saglik", `Yaranın üstünden bir yıl geçti ama toparlanamadın (can ${Math.round(p.health)}). Bundan sonra düşük can ölüm getirebilir; hekime görün.`, "kişisel", true, { k: "evj.yara.bitti", p: [Math.round(p.health), YARA_ESIK] });
 }
 
