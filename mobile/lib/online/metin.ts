@@ -108,7 +108,9 @@ const PARAM: Record<string, string[]> = {
 };
 /** İşaretli yazılan sayılar (görüş, şans puanı, emek başına kondisyon). */
 const ISARETLI = new Set(["gorus", "sans", "isBasina"]);
-function paramSirasi(k: string): string[] {
+/** Sunucu anahtarının (gerekirse biçimi seçilip) %1, %2 … parametre adları; denetim betiği de bunu okur. */
+export function paramSirasi(kHam: string, ham: Record<string, unknown> = {}): string[] {
+  const k = metinAnahtari(kHam, ham);
   const p = PARAM[k] ?? HANEDAN_PARAM[k];
   if (p) return p;
   if (k.startsWith("olay.eylem.")) return ["kisi", "hedef"];
@@ -152,12 +154,14 @@ function degerYaz(ad: string, v: unknown, t: Ceviri, lang: Lang, k = ""): string
 
 /** İsteyeni olmayan (ölmüş NPC) sipariş olayı kendi biçimiyle yazılır. */
 const KIMSESIZ: ReadonlySet<string> = new Set(["olay.siparis.dustu", "olay.siparis.teslim"]);
+const metinAnahtari = (kHam: string, p: Record<string, unknown>) =>
+  KIMSESIZ.has(kHam) && !p.isteyen ? kHam + "Kimsesiz" : esyaAnahtar(ucgenBarinmaAnahtar(k4Anahtar(kHam, p), p));
 function sablonYaz(kHam: string, p: Record<string, unknown>, t: Ceviri, lang: Lang): string {
-  const k = KIMSESIZ.has(kHam) && !p.isteyen ? kHam + "Kimsesiz" : esyaAnahtar(ucgenBarinmaAnahtar(k4Anahtar(kHam, p), p));
+  const k = metinAnahtari(kHam, p);
   const anahtar = "onl." + k;
   const sablon = t(anahtar);
   if (sablon === anahtar) return t("onl.olay.bilinmeyen");
-  return applyParams(sablon, paramSirasi(k).map((ad) => degerYaz(ad, p[ad], t, lang, k)), lang);
+  return applyParams(sablon, paramSirasi(kHam, p).map((ad) => degerYaz(ad, p[ad], t, lang, k)), lang);
 }
 
 /** Olay özeti ya da eylem sonucu; `ek` sunucunun koymadığı parametreleri (ör. hedefin adı) ekler. */
