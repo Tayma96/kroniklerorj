@@ -12,9 +12,9 @@ const root = path.resolve(__dirname, "../.."), copy = structuredClone;
   }
 
   const base = g.newGame("Usta", "Ocak", "kadın"), p = base.player, sec = g.meslekSaheserleri("demirci")[0];
-  Object.assign(p, { age: 50, base_age: 50, profession: "demirci", kademe: 3, capstones: ["demirci"], career_xp: 179, money: 2000 });
+  Object.assign(p, { age: 50, base_age: 50, profession: "demirci", kademe: 3, capstones: ["demirci"], career_xp: 125, money: 2000 }); // şaheser artık pirlikte değil kök salmış ocakta (126) açılır: pirliğin emek yollarından biri
   assert.equal(g.saheserYapabilir(base, sec.id), false); cases++;
-  p.career_xp = 180; p.meslek_pirleri = ["demirci"];
+  p.career_xp = 126;
   const cost = g.saheserBedeli(base), made = g.saheserYap(base, sec.id);
   assert.equal(base.saheserler, undefined); assert.equal(made.player.money, p.money - cost); assert.equal(made.saheserler.length, 1); assert.equal(made.saheserler[0].nesil, p.generation); assert(made.history.some((e) => e.k === "se.made")); cases += 5;
   assert.deepEqual(g.saheserYap(made, g.meslekSaheserleri("demirci")[1].id), made); cases++;
