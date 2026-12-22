@@ -75,6 +75,15 @@ export function yzCoz(s: GameState, e: Encounter, secim: YzSecim, rngState: numb
   return c(true, { can: -ilk, nefes: -15 });
 }
 
+// Haraç teklifini geri çevirip kılıca davranma: kavga düz başlar (ne avantaj ne ilk darbe).
+export function yzHaracRed(cz: YzCozum): YzCozum { return { secim: cz.secim, sonuc: cz.sonuc, metin: "yz.eskiya.konus.red", kavga: true, etki: {} }; }
+// Açılış anlatısı: karşılaşma başına üç anlatım; dövüşün tohumundan seçilir (yeniden çizimde değişmez).
+export const YZ_DUR_SAYI = 3;
+export function yzDurKey(encId: string, rngState: number): string {
+  const v = (Math.imul((rngState ^ (rngState >>> 15)) >>> 0, 0x2c1b3c6d) >>> 16) % YZ_DUR_SAYI;
+  return `yz.dur.${encId}${v ? "." + (v + 1) : ""}`;
+}
+
 // Kavgaya dönen yüzleşmenin etkisini açılış durumuna işler; anlatı satırı günlüğün başına eklenir.
 export function yzUygula(bs: BattleState, cz: YzCozum): BattleState {
   const n: BattleState = { ...bs, log: [...bs.log, { k: cz.metin }] };

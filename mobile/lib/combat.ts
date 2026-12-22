@@ -1,5 +1,5 @@
 // Tur-tabanlı taktik savaş motoru (saf). Sonuç savas ekranında GameState'e uygulanır.
-import { Player, Encounter, duelPower, armorDefense, weaponClass, shieldBlockChance, statEtki } from "./game";
+import { Player, Encounter, duelPower, armorDefense, weaponClass, shieldBlockChance, statEtki, YUZLESME_TURU } from "./game";
 import { WClass } from "./world";
 import { nextRandom } from "./random";
 
@@ -15,15 +15,20 @@ function beats(a: Move, b: Move): boolean {
   return (a === "hamle" && b === "ozel") || (a === "savustur" && b === "hamle") || (a === "ozel" && b === "savustur");
 }
 
-// Duruşlar (Vercel combat_engine.py portu): saldırı/savunma çarpanı.
+// Duruşlar: hangisinin doğru olduğunu niyetin okunuşu belirler (ekranda o tura ait değerler gösterilir).
+//  · Saldırgan net niyette öder (açığa sert girer), belirsizde kör dalıştır: az vurur, çok yer.
+//  · Savunmacı belirsizde öder: darbeyi emer, tutan savuşturma nefes ve sert karşılık verir; net niyette fırsat kaçırır
+//    ve üstünlük biriktiremez (zamanlayıcı yokken uzatmak bedelsiz olmasın).
+//  · Dengeli ortadadır; denk anda biriken üstünlüğü elde tutan tek duruştur.
 export type Stance = "saldirgan" | "dengeli" | "savunmaci";
-// Saldırgan duruş emin okumada öder (daha çok vurur, daha çok yer); savunmacı belirsizlikte korur ama
-// üstünlük biriktiremez ve kazandığı açık daha az can götürür — zamanlayıcı yokken uzatmak bedelsiz olmasın.
-export const STANCES: { id: Stance; label: string; icon: string; atk: number; def: number }[] = [
-  { id: "saldirgan", label: "Saldırgan", icon: "crossed-swords", atk: 1.4, def: 0.75 },
-  { id: "dengeli",   label: "Dengeli",   icon: "fist",           atk: 1.00, def: 1.00 },
-  { id: "savunmaci", label: "Savunmacı", icon: "shield",         atk: 0.70, def: 1.30 },
+export type IntentRead = "net" | "belirsiz"; // net = tek hamle görünür (çoğu zaman doğru, bazen fent); belirsiz = iki olası hamle (biri doğru)
+export interface StanceVal { atk: number; def: number }
+export const STANCES: { id: Stance; label: string; icon: string; net: StanceVal; belirsiz: StanceVal; ustunluk: number }[] = [
+  { id: "saldirgan", label: "Saldırgan", icon: "crossed-swords", net: { atk: 1.4, def: 0.95 }, belirsiz: { atk: 0.85, def: 0.6 }, ustunluk: 3 },
+  { id: "dengeli",   label: "Dengeli",   icon: "fist",           net: { atk: 1, def: 1 },      belirsiz: { atk: 1, def: 1 },     ustunluk: 3 },
+  { id: "savunmaci", label: "Savunmacı", icon: "shield",         net: { atk: 0.7, def: 1.1 },  belirsiz: { atk: 1, def: 1.8 },   ustunluk: 1 },
 ];
+export const SAVUNMA_KARSILIK = 1.3, SAVUNMA_NEFES = 8; // savunmacı duruşta tutan savuşturma: karşı vuruş çarpanı ve ek nefes
 const stanceOf = (s: Stance) => STANCES.find((x) => x.id === s) || STANCES[1];
 
 // Düşman arketipleri (her biri farklı hamle dağılımı + okunabilirlik): dövüşler birbirine benzemesin.
@@ -39,16 +44,22 @@ const ARCH: Record<EArch, { w: [number, number, number]; feint: number }> = {
 const ENCOUNTER_ARCH: Record<string, EArch> = {
   haydut: "vahsi", ayi: "kaba", duello: "usta", turnuva: "usta", korsan: "vahsi",
   sinir: "asker", reis: "kaba", akin: "vahsi", kusatma: "kaba", nemesis: "usta",
+  canavar: "vahsi", kara_alp: "asker", bozkir_kurdu: "vahsi", golge_okcusu: "usta", cansiz_bey: "kaba", yanik_yuzlu: "asker", kirk_yamali: "usta", kayip_sancaktar: "asker",
 };
 export function encounterArch(id: string): EArch { return ENCOUNTER_ARCH[id] || "asker"; }
+// Rakibin elindeki (arena çizimi): kimliğine göre — ayı pençe, okçu yay, derviş asa, sancaktar sancak, ciritçi cirit.
+export type RakipSilah = WClass | "pence" | "asa" | "sancak";
+const RAKIP_SILAH: Record<string, RakipSilah> = {
+  ayi: "pence", turnuva: "delici", sinir: "delici", reis: "ezici", kusatma: "delici",
+  canavar: "pence", golge_okcusu: "menzilli", cansiz_bey: "ezici", kirk_yamali: "asa", kayip_sancaktar: "sancak",
+};
+export function encounterWeapon(id: string): RakipSilah { return RAKIP_SILAH[id] || "kesici"; }
 
 // Savaş log'u dile bağımsız tutulur: combat.ts saf kalır, savas.tsx render anında çevirir.
 // Param: düz string/sayı, { mv } = hamle adı (cb.<id>), { lk } = çevrilecek alt-anahtar (fent/blok eki).
 export type CbLogParam = string | number | { mv: Move } | { lk: string };
 export interface CbLogEntry { k: string; p?: CbLogParam[]; }
 
-// Niyet okuması: net = tek hamle görünür (çoğu zaman doğru, bazen fent); belirsiz = iki olası hamle (biri doğru).
-export type IntentRead = "net" | "belirsiz";
 export interface BattleState {
   rng_state?: number; // dövüşe girişte kayıttan ayrılan zar; hamleler bu alt akışı ilerletir
   pp?: number; // bu dövüşteki savaş gücü (teke tek karşılaşmada maiyet sayılmaz)
@@ -83,6 +94,7 @@ export const OKUMA_BELIRSIZ_PAY = 0.5; // okunamayan turların yarısı belirsiz
 const OKUMA_TABAN = 0.32;
 // Rakip gücünün ölçeği: darbe 6 + güç×DARBE_K, can 30 + güç×CAN_K.
 const DARBE_K = 1.1, CAN_K = 5;
+const ELIT_DARBE_K = 0.9; // efsane ayarının üstünde darbe daha dik büyür: en ağır sınav tam zırhlı ustaya da sınav kalsın
 export function readAccuracy(p: Player, enemyPower: number, arch: EArch = "asker", desperate = false): number {
   const skill = statEtki(p.skills?.combat || 0); // K3: beceri 10 üstü azalan getiri
   const intel = statEtki(p.stats?.intelligence || 0); // K2: 10 üstü azalan getiri
@@ -111,15 +123,21 @@ function planEnemy(bs: BattleState, p: Player, forced?: Move): void {
 }
 export function intentRead(bs: BattleState): IntentRead { return bs.intentAlt ? "belirsiz" : "net"; }
 // Zırh düz çıkarılmaz, oransal azaltır: d/(d+30), tavan %60 — tam zırh güçlü darbeyi yarıya indirir, sıfırlamaz.
-export function armorReduction(p: Player): number { const d = armorDefense(p); return Math.min(0.6, d / (d + 30)); }
+// Efsane ayarındaki rakip (güç 20+) zırhın ek yerini bilir: zırh yine değerlidir ama sınavı tek başına kazandırmaz.
+export const ELIT_GUC = 20, ELIT_ZIRH = 0.5;
+export function armorReduction(p: Player, enemyPower = 0): number { const d = armorDefense(p); return Math.min(0.6, d / (d + 30)) * (enemyPower >= ELIT_GUC ? ELIT_ZIRH : 1); }
+// Elinde ne silah ne bıçak olan: darbeyi çelikle karşılayamaz (daha çok yer) ve yumruğu daha az can götürür.
+export function eliBos(p: Player): boolean { return !weaponClass(p) && !((p.inventory?.bicak || 0) > 0); }
+const BOS_EL_YER = 1.3, BOS_EL_VURUR = 0.75;
 // Ölümcül hesaplaşma: yalnız hasım (kan davası / adı konmuş hasım) — oyuncu "Hesaplaş"ı açıkça seçer.
 export function isLethalEncounter(id: string): boolean { return id === "nemesis"; }
 
-export function enemyMaxHp(power: number): number { return 30 + Math.round(power * CAN_K); }
+const HAYVAN_CAN = 1.3; // post ve ağırlık: hayvan aynı güçteki insandan daha zor devrilir
+export function enemyMaxHp(e: { id: string; power: number }): number { return Math.round((30 + Math.round(e.power * CAN_K)) * (YUZLESME_TURU[e.id] === "hayvan" ? HAYVAN_CAN : 1)); }
 export function startBattle(p: Player, e: Encounter, rngState: number): BattleState {
   const rng = { rng_state: (rngState ^ 0xa341316c) >>> 0 }; // ana akışın zarlarını dövüşte yeniden kullanma
   const pw = duelPower(p, e.id);
-  const enemyMax = enemyMaxHp(e.power);
+  const enemyMax = enemyMaxHp(e);
   let enemyHp = enemyMax;
   const log: CbLogEntry[] = [{ k: "cb.log.start", p: [e.title, pw, e.power] }];
   // Menzilli silah (yay): melee öncesi açılış oku.
@@ -128,6 +146,9 @@ export function startBattle(p: Player, e: Encounter, rngState: number): BattleSt
     enemyHp = Math.max(1, enemyHp - volley);
     log.push({ k: "cb.log.volley", p: [volley] });
   }
+  // Açılışta sayıları değiştiren iki kural oyuncuya söylenir: eli boş olmak ve zırhın ek yerini bilen elit rakip.
+  if (eliBos(p)) log.push({ k: "cb.log.bos" });
+  if (e.power >= ELIT_GUC && armorDefense(p) > 0) log.push({ k: "cb.log.elit" });
   const bm = 60 + Math.min(40, (p.stats.stamina || 1) * 4);
   const bs: BattleState = {
     enemyName: e.title, enemyPower: e.power, pp: pw, ...(isLethalEncounter(e.id) ? { lethal: true } : {}),
@@ -178,14 +199,16 @@ export function stepBattle(prev: BattleState, p: Player, mv: Move, stance: Stanc
   const em: Move = bs.enemyIntent; const feint = !!bs.intentFeint;
   const pw = bs.pp ?? duelPower(p, "");
   const wc = weaponClass(p);
-  const st = stanceOf(stance);                              // duruş: atk/def çarpanı
+  const durus = stanceOf(stance);
+  const st = durus[intentRead(bs)];                         // duruş: bu turun okunuşuna göre atk/def çarpanı
+  const bos = eliBos(p);
   const baseP = 6 + Math.round(pw * 0.6);
-  const baseE = 6 + Math.round(bs.enemyPower * DARBE_K);
-  const dealt = (d: number, outcome: "tie" | "win") => Math.max(1, Math.round(d * st.atk * classAtkMult(wc, bs.round, outcome, mv) * (exhausted ? 0.55 : 1) * (1 + (bs.momentum || 0) * 0.05)));
+  const baseE = 6 + Math.round(bs.enemyPower * DARBE_K + Math.max(0, bs.enemyPower - ELIT_GUC) * ELIT_DARBE_K);
+  const dealt = (d: number, outcome: "tie" | "win") => Math.max(1, Math.round(d * st.atk * classAtkMult(wc, bs.round, outcome, mv) * (exhausted ? 0.55 : 1) * (bos ? BOS_EL_VURUR : 1) * (1 + (bs.momentum || 0) * 0.05)));
   // Hızlı silah: hafif kaçış (alınan hasarı biraz azaltır).
   const evade = wc === "hizli" ? 0.85 : 1.0;
   const kalkanli = p.perks?.includes("kalkanli") ? 0.75 : 1.0; // kalkanlı hüneri: alınan hasar %25 azalır (vaat edilen etki artık gerçek)
-  const zirh = 1 - armorReduction(p); // zırh oransal azaltır (tavanlı)
+  const zirh = (1 - armorReduction(p, bs.enemyPower)) * (bos ? BOS_EL_YER : 1); // zırh oransal azaltır (tavanlı)
   const taken = (d: number) => Math.max(1, Math.round((d / st.def) * evade * kalkanli * zirh * (exhausted ? 1.2 : 1)));
 
   // Tur log'unun ortak başlık parametreleri: tur no, oyuncu hamlesi, düşman hamlesi, fent eki.
@@ -203,12 +226,13 @@ export function stepBattle(prev: BattleState, p: Player, mv: Move, stance: Stanc
     // Kalkan bloğu (denk anında da geçerli)
     let blocked = false;
     if (shieldBlockChance(p, stance === "savunmaci") > 0 && nextRandom(bs) < shieldBlockChance(p, stance === "savunmaci")) { ed = Math.round(ed * 0.4); blocked = true; }
-    bs.enemyHp -= pd; bs.playerHp -= ed; bs.momentum = 0;
+    bs.enemyHp -= pd; bs.playerHp -= ed; if (stance !== "dengeli") bs.momentum = 0; // dengeli duruş denk anda üstünlüğü korur
     entry = { k: "cb.log.tie", p: [bs.round, { mv }, { mv: em }, fp, pd, ed, blocked ? { lk: "cb.log.tieBlock" } : ""] };
   } else if (beats(mv, em)) {
-    const dmg = dealt(mv === "ozel" ? Math.round(baseP * 1.4) : baseP, "win");
-    bs.enemyHp -= dmg; bs.momentum = Math.min(stance === "savunmaci" ? 1 : 3, (bs.momentum || 0) + 1); // savunmacı duruş üstünlük biriktiremez
-    if (mv === "savustur") bs.breath = Math.min(maxBreath, bs.breath! + 10);
+    const karsilik = mv === "savustur" && stance === "savunmaci" && !!bs.intentAlt; // savunmacı duruşta belirsiz niyeti tutan savuşturma: sert karşılık + ek nefes
+    const dmg = dealt(Math.round(baseP * (mv === "ozel" ? 1.4 : karsilik ? SAVUNMA_KARSILIK : 1)), "win");
+    bs.enemyHp -= dmg; bs.momentum = Math.min(durus.ustunluk, (bs.momentum || 0) + 1);
+    if (mv === "savustur") bs.breath = Math.min(maxBreath, bs.breath! + 10 + (karsilik ? SAVUNMA_NEFES : 0));
     entry = { k: "cb.log.win", p: [bs.round, { mv }, { mv: em }, fp, dmg] };
   } else {
     let dmg = em === "ozel" ? Math.round(baseE * 1.4) : baseE;
@@ -238,17 +262,19 @@ export function stepBattle(prev: BattleState, p: Player, mv: Move, stance: Stanc
 
 // ── Karşılaşma kartı tahmini: aynı motorla, kayda dokunmadan, sabit tohumlu kısa simülasyon ──
 // Oyuncunun gördüğü bilgiyle oynayan makul bir eli taklit eder: net niyete karşı hamle, belirsizde iki adayı
-// birden karşılayan hamle, nefes bitince toparlan. Sonuç sözlü şans etiketiyle gösterilir (yüzde değil).
+// birden karşılayan hamle, nefes bitince toparlan; duruş hep dengeli (doğru duruş bunun üstüne beceri payıdır). Sonuç sözlü şans etiketiyle gösterilir (yüzde değil).
 const BEATER: Record<Move, Move> = { ozel: "hamle", hamle: "savustur", savustur: "ozel", toparlan: "hamle" };
 export function sensibleMove(bs: BattleState): Move {
   const a = bs.intentShown ?? bs.enemyIntent, b = bs.intentAlt;
   if (!b) return BEATER[a];
   return beats(a, b) ? a : b; // iki adaydan birini yener, öbürüne denk gelir
 }
-export function battleOdds(p: Player, e: Encounter, n = 12): number {
+export const ODDS_ORNEK = 48; // etiketin gerçek kazanma oranına oturması için dövüş sayısı
+// from/to: ekran örneği karelere böler (parça başına ODDS_ORNEK/4); toplam sonuç bölünmemiş hesapla aynıdır.
+export function battleWins(p: Player, e: Encounter, from: number, to: number): number {
   if (!(p.health > 0)) return 0;
   let won = 0;
-  for (let i = 0; i < n; i++) {
+  for (let i = from; i < to; i++) {
     let bs = startBattle(p, e, (0x9e3779b9 + i * 2654435761 + e.power * 97) >>> 0);
     while (!bs.over && bs.round < 60) {
       let mv = sensibleMove(bs);
@@ -257,5 +283,6 @@ export function battleOdds(p: Player, e: Encounter, n = 12): number {
     }
     if (bs.won) won++;
   }
-  return won / n;
+  return won;
 }
+export function battleOdds(p: Player, e: Encounter, n = ODDS_ORNEK): number { return battleWins(p, e, 0, n) / n; }

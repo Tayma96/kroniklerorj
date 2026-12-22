@@ -96,7 +96,7 @@ export function frontContact(w: ArmyWar, rng: { rng_state?: number }, move: Fron
     enemy.troops = Math.max(0, enemy.troops - (exposed ? 2 : 7));
     enemy.morale = clamp(enemy.morale - (exposed ? 0 : 2));
   } else {
-    hurt = duty.enemy === "press" ? 11 : 6;
+    hurt = duty.enemy === "arrows" ? 6 : 9; // her düşman emrinde: safı koru < yaralı taşı < ilerle (yardım metniyle aynı sıra)
     saved = Math.min(mine.wounded, duty.enemy === "press" ? 2 : 5);
     mine.wounded -= saved;
     mine.evacuated = (mine.evacuated || 0) + saved;

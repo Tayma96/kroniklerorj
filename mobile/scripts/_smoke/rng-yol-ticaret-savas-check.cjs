@@ -83,7 +83,7 @@ const quick = process.env.SMOKE_PROFILE === "quick"; // doğrudan/CI çağrısı
       assert.deepEqual(g.applyBattleOutcome(out, "haydut", won, 35), out, "Savaş ödülü iki kez verildi");
     }
   }
-  for (const key of quick ? [] : ["evj.pathAmbush", "evj.dogSave", "horse.lost", "evj.rideAmbush", "evj.diePath", "evj.trMerchWin", "evj.trMerchLose", "evj.home4"])
+  for (const key of quick ? [] : ["evj.pathAmbush", "evj.dogSave", "horse.lost", "evj.rideAmbush", "evj.pathDown", "evj.trMerchWin", "evj.trMerchLose", "evj.home4"])
     assert(roadKeys.has(key), "Yol dalı kapsanmadı: " + key);
   assert(roadKeys.size >= (quick ? 8 : 40), "Yol olay havuzu yeterince sınanmadı");
   assert(warKeys.has("evj.frontWin") && warKeys.has("evj.frontLose"));
