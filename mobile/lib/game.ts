@@ -158,6 +158,7 @@ export interface Player {
   battle_pending?: { id: string; turn: number; hp?: number }; // girilmiş ama sonucu yazılmamış dövüş: ekrandan çıkılırsa "meydandan çekildin" bedeli uygulanır (opsiyonel)
   yara_koruma?: number; // dövüş/ordu/cephe yarasının koruma başlangıcı (tur): 12 ay düşük candan gelen iki ek ölüm zarı işlemez (opsiyonel)
   enc_seri?: Record<string, { n: number; turn: number }>; // aynı karşılaşmada art arda zafer (azalan getiri; yalnız ara vermekle ya da başka rakip yenmekle düzelir, yenilgi dokunmaz; opsiyonel)
+  enc_tani?: Record<string, { n: number; turn: number }>; // sıradan rakip seni kaç galibiyetle tanıdı (gücü artar; ara verince geriler; opsiyonel)
   efsane_tekrar?: Record<string, true>; // ikinci kez yenilen efsaneler: bundan sonraki zaferleri akçe getirmez (opsiyonel)
   enc_won?: Record<string, true>; // yenilen efsane karşılaşmaların izi (başarımlar okur; opsiyonel — eski kayıt kırılmaz)
   bloodline_end?: string; // Kan Defteri'nin kapanış biçimi: kiyim/dunurluk/bedel (başarım okur; opsiyonel)
@@ -4978,7 +4979,7 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
 
 // ── Yenilgi yarası: haber verilmeyen ölüm yok. Dövüşte, orduda, cephede ya da seçilen bir kavgada yaralanıp canı 40'ın altına
 // inen oyuncu 12 ay korunur: düşük candan gelen iki ek ölüm zarı işlemez. Yaşlılık, kaza tabanı ve açlık sürer; süren hastalık
-// (chronic) korumayı kapatır. İyileşmeden (can 40 altında) yeniden serilen yeni koruma almaz, sayaç uzamaz: art arda yenilerek
+// (chronic) korumayı kapatır. İyileşmeden (can 40 altında) (yara ya da hastalıktan) serilen yeni koruma almaz, sayaç uzamaz: art arda yenilerek
 // ölümsüz kalınmaz. Her durumda oyuncuya söylenir: korunuyorsa ne kadar, korunmuyorsa neden; süre biterken canı hâlâ düşükse uyarı.
 export const YARA_KORUMA_AY = 12, YARA_ESIK = 40;
 export function yaraKorumada(s: GameState): boolean {
@@ -4990,13 +4991,15 @@ export function yaraHali(s: GameState): { tur: "koruma"; ay: number } | { tur: "
   if (p.chronic) return { tur: "hasta" };
   return yaraKorumada(s) ? { tur: "koruma", ay: Math.max(1, p.yara_koruma! + YARA_KORUMA_AY - s.turn) } : { tur: "acik" };
 }
+// Can zaten eşiğin altındayken dövüşe giren, yenilirse yeni koruma almaz: dövüş kartı bunu girişten önce söyler.
+export function yaraKorumasizGirer(p: Player): boolean { return !p.dead && p.age >= 13 && p.health < YARA_ESIK; }
 function yaraIsle(s: GameState, giris: number) {
   const p = s.player; if (p.dead || p.age < 13 || p.health >= giris || p.health >= YARA_ESIK) return;
-  if (giris >= YARA_ESIK || p.yara_koruma === undefined) p.yara_koruma = s.turn; // damga iyileşince silinir (yaraKorumaBitti): düşük canla tekrar tekrar yenilmek koruma tazelemez
+  if (giris >= YARA_ESIK) p.yara_koruma = s.turn; // damga iyileşince silinir (yaraKorumaBitti): düşük canla tekrar tekrar yenilmek koruma tazelemez
   const h = yaraHali(s); if (!h) return;
   const k = "evj.yara." + h.tur; const son = [...s.history].reverse().find((e) => (e.k || "").startsWith("evj.yara."));
   if (son && son.day === s.turn) return; // aynı ay ikinci temas (ordu görevi) aynı sözü yinelemez
-  push(s, "saglik", h.tur === "koruma" ? `Yaran ağır (can ${Math.round(p.health)}). Bir yıl içinde bu yara seni öldürmez; hekim ya da şifalı ot canını toplar.` : h.tur === "hasta" ? `Yaran süren hastalığının üstüne geldi (can ${Math.round(p.health)}). Can ${YARA_ESIK} altında kaldıkça ölüm ihtimali var; hekime görün.` : `Eski yaran kapanmadan yeniden yaralandın (can ${Math.round(p.health)}). Can ${YARA_ESIK} altında kaldıkça ölüm ihtimali var; hekime görün.`, "kişisel", false, { k, p: [Math.round(p.health), YARA_ESIK] });
+  push(s, "saglik", h.tur === "koruma" ? `Yaran ağır (can ${Math.round(p.health)}). Bir yıl içinde bu yara seni öldürmez; hekim ya da şifalı ot canını toplar.` : h.tur === "hasta" ? `Yaran süren hastalığının üstüne geldi (can ${Math.round(p.health)}). Can ${YARA_ESIK} altında kaldıkça ölüm ihtimali var; hekime görün.` : `Canın zaten düşükken yaralandın (can ${Math.round(p.health)}). Can ${YARA_ESIK} altında kaldıkça ölüm ihtimali var; hekime görün.`, "kişisel", false, { k, p: [Math.round(p.health), YARA_ESIK] });
 }
 function yaraKorumaBitti(s: GameState) {
   const p = s.player; if (p.yara_koruma !== undefined && p.health >= YARA_ESIK && s.turn - p.yara_koruma > YARA_KORUMA_AY) delete p.yara_koruma;
@@ -10768,7 +10771,7 @@ export function eulogy(s: GameState): { epithet: string; lines: EulLine[]; close
   if (profN >= 4) lines.push({ k: "eul.trades", p: [profN] });
   const arcN = s.story?.completed?.length || 0;
   if (arcN >= 5) lines.push({ k: "eul.storyArcs", p: [arcN] });
-  const encN = Object.keys(p.enc_won || {}).length;
+  const encN = efsaneSilsile(p).n;
   if (encN >= 3) lines.push({ k: "eul.legends", p: [encN] });
   return { epithet: deathEpithet(s), lines, close: dynastyNote(p) };
 }
@@ -12331,11 +12334,36 @@ const SERI_ORAN = [1, 0.7, 0.45, 0.25, 0.15], SERI_ARA = 24, SERI_DIGER = 1; // 
 export function zaferSerisi(s: GameState, encId: string): number {
   const k = s.player.enc_seri?.[encId]; return k ? Math.max(0, k.n - Math.floor(Math.max(0, s.turn - k.turn) / SERI_ARA)) : 0;
 }
+// Sıradan rakip yenildikçe seni tanır: galibiyet başına %4, en çok %20 güçlü gelir; iki yıl arada bir basamağını unutur.
+// Kart, şans tahmini, dövüş ve "delilik" ölçüsü hep bu işlevin döndürdüğü rakibi okur. Efsaneler ve adı konmuş hasım değişmez.
+export const TANI_PAY = 0.04, TANI_AZAMI = 5, TANI_ARA = 24;
+export function rakipTanima(s: GameState, encId: string): number {
+  const k = s.player.enc_tani?.[encId]; return k ? Math.max(0, Math.min(TANI_AZAMI, k.n) - Math.floor(Math.max(0, s.turn - k.turn) / TANI_ARA)) : 0;
+}
+export function guncelRakip(s: GameState, e: Encounter): Encounter {
+  const n = e.minFame || e.id === "nemesis" ? 0 : rakipTanima(s, e.id);
+  return n ? { ...e, power: Math.round(e.power * (1 + n * TANI_PAY) * 10) / 10 } : e;
+}
+// Şöhret: sıradan rakip adı en çok 70'e taşır; ötesi efsanelerden, ordudan ve büyük işlerden gelir. İlk kez yenilen efsane
+// yüksek şöhrette de adını duyurur (ham payın en az dörtte biri), böylece efsaneler birbirinin kapısını açar.
+export const SIRADAN_SOHRET_TAVAN = 70, EFSANE_SOHRET_PAY = 0.25;
+function dovusSohreti(p: Player, e: Encounter, oran: number): { kazanc: number; kalan: number } {
+  const q = { fame: p.fame, age: p.age, un_kalan: { ...p.un_kalan } } as Player;
+  if (!e.minFame && p.fame >= SIRADAN_SOHRET_TAVAN) return { kazanc: 0, kalan: q.un_kalan!.fame || 0 };
+  unEkle(q, "fame", e.fame * oran);
+  const tavan = e.minFame ? 100 : SIRADAN_SOHRET_TAVAN;
+  return { kazanc: Math.min(tavan, e.minFame ? Math.max(q.fame, p.fame + Math.round(e.fame * EFSANE_SOHRET_PAY)) : q.fame) - p.fame, kalan: q.un_kalan!.fame || 0 };
+}
+// Efsane silsilesi: yenilen efsaneler (sıradan rakipler sayılmaz). 3, 5 ve 8'de rozet (başarım) açılır; akçe getirmez.
+export function efsaneSilsile(p: Player): { idler: string[]; n: number; toplam: number } {
+  const hepsi = ENCOUNTERS.filter((e) => e.minFame).map((e) => e.id), idler = hepsi.filter((id) => p.enc_won?.[id]);
+  return { idler, n: idler.length, toplam: hepsi.length };
+}
 // Karşılaşmanın bu ayki ödülü (kart ve sonuç aynı işlevi okur). Efsane: ilk zafer tam ödül ve şöhret, ikinci zafer yarım akçe, sonrası akçesiz.
-export function dovusOdulu(s: GameState, e: Encounter): { akce: number; fame: number; oran: number; seri: number; tekrar: boolean; bitti: boolean } {
+export function dovusOdulu(s: GameState, e: Encounter): { akce: number; fame: number; oran: number; seri: number; tekrar: boolean; bitti: boolean; tavan: boolean } {
   const tekrar = !!e.minFame && !!s.player.enc_won?.[e.id], bitti = tekrar && !!s.player.efsane_tekrar?.[e.id], seri = e.minFame ? 0 : zaferSerisi(s, e.id);
   const oran = SERI_ORAN[Math.min(SERI_ORAN.length - 1, seri)];
-  return { akce: bitti ? 0 : Math.round(e.reward * inflationFactor(s) * oran * (tekrar ? 0.5 : 1)), fame: tekrar ? 0 : Math.max(1, Math.round(e.fame * oran)), oran, seri, tekrar, bitti };
+  return { akce: bitti ? 0 : Math.round(e.reward * inflationFactor(s) * oran * (tekrar ? 0.5 : 1)), fame: tekrar ? 0 : dovusSohreti(s.player, e, oran).kazanc, oran, seri, tekrar, bitti, tavan: !e.minFame && s.player.fame >= SIRADAN_SOHRET_TAVAN };
 }
 // Kuşanılı zırhın toplam savunması (gövde + kalkan + miğfer + eldiven + çizme). Savaşta hasarı azaltır.
 export function armorDefense(p: Player): number {
@@ -12522,7 +12550,7 @@ export function applyBattleOutcome(prev: GameState, id: string, won: boolean, fi
   p.battle_turn = s.turn; // giriş kilidi kurulmamışsa (eski akış) burada da kurulur — çifte güvence
   gainSkill(s, "combat", won ? 14 : 7);
   if (won) p.zafer = (p.zafer || 0) + 1; else p.bozgun = (p.bozgun || 0) + 1; // savaş sicili (lakaplar buradan beslenir)
-  if (e.power >= duelPower(p, id) * 1.6 + 2) { // kendinden çok güçlüye dalmak: cesaret değil delilik sayılır
+  if (guncelRakip(s, e).power >= duelPower(p, id) * 1.6 + 2) { // kendinden çok güçlüye dalmak: cesaret değil delilik sayılır
     p.delilik = (p.delilik || 0) + 1;
     push(s, "lakap", `Seyredenler başlarını iki yana salladı: o bilekle o rakibin üstüne yürünmez. Sende bir delilik olduğu fısıldanmaya başladı.`, "kişisel", false, { k: "evj.deli.dov" });
   }
@@ -12531,22 +12559,24 @@ export function applyBattleOutcome(prev: GameState, id: string, won: boolean, fi
     // Efsane bir kez yazılır: ilk zafer tam ödül ve şöhret, ikincisi yarım akçe, sonrası akçesiz (aylık gelir kapısı olmasın).
     // Aynı rakibe karşı art arda zaferde ödül ve ad azalır (dovusOdulu; kart aynı sayıyı gösterir).
     const spor = sporKarsilasma(id);
-    const { akce, oran, tekrar, seri, bitti } = dovusOdulu(s, e);
+    const { akce, fame, oran, tekrar, seri, bitti } = dovusOdulu(s, e);
     const reward = hasPerk(p, "savas_ustasi") ? Math.round(akce * 1.2) : akce; // ikincil
     p.money += reward;
     if (!tekrar) {
-      unEkle(p, "fame", e.fame * oran); unEkle(p, "honor", e.honor * oran);
+      p.un_kalan = { ...p.un_kalan, fame: dovusSohreti(p, e, oran).kalan }; p.fame += fame; // kartta yazan şöhret = verilen şöhret
+      unEkle(p, "honor", e.honor * oran);
       if (spor) unEkle(p, "reputation", (e.fame / 2) * oran); // yarışma korku değil alkış getirir
       else { unEkle(p, "fear", Math.round(e.fame / 2) * oran); bumpNam(p, "mert", Math.round(6 * oran)); }
     }
     if (!p.enc_won) p.enc_won = {}; p.enc_won[e.id] = true; // efsane defterine yaz
+    if (!e.minFame) p.enc_tani = { ...p.enc_tani, [e.id]: { n: Math.min(TANI_AZAMI, rakipTanima(s, e.id) + 1), turn: s.turn } };
     if (tekrar) p.efsane_tekrar = { ...p.efsane_tekrar, [e.id]: true };
     const oteki = Object.fromEntries(Object.entries(p.enc_seri || {}).map(([k, x]) => [k, { n: x.n, turn: x.turn - SERI_DIGER }])); // başka rakip yenildi: ötekilerle arandaki ara uzar
     p.enc_seri = e.minFame ? oteki : { ...oteki, [e.id]: { n: Math.min(SERI_ORAN.length - 1, seri + 1), turn: s.turn } };
     const giris = Math.max(1, Math.round(p.health));
     p.health = Math.min(giris, Math.max(dovusTabani(p, id, giris), Math.round(finalHp))); // zafer canı giriş canını aşamaz, yenilginin bıraktığının altına inmez
     maybeInjure(s, (giris - p.health) / giris, yaraTuru(id));
-    push(s, "savaş_zafer", `${e.title}: Zafer senin! (+${reward} akçe${tekrar ? "" : ", şöhretin arttı"}.)`, "kişisel", true, bitti ? { k: "evj.battleWinBos", p: [{ enc: e.id }] } : tekrar ? { k: "evj.battleWinAgain", p: [{ enc: e.id }, reward] } : { k: oran < 1 ? "evj.battleWinSeri" : "evj.battleWin2", p: [{ enc: e.id }, reward, { sfx: "enc." + e.id + ".w" }] });
+    push(s, "savaş_zafer", `${e.title}: Zafer senin! (+${reward} akçe${fame > 0 ? ", şöhretin arttı" : ""}.)`, "kişisel", true, bitti ? { k: "evj.battleWinBos", p: [{ enc: e.id }] } : tekrar ? { k: "evj.battleWinAgain", p: [{ enc: e.id }, reward] } : { k: oran < 1 ? "evj.battleWinSeri" : fame > 0 ? "evj.battleWin2" : "evj.battleWinDuz", p: [{ enc: e.id }, reward, { sfx: "enc." + e.id + ".w" }] });
   } else if (sporKarsilasma(id)) {
     const giris = Math.max(1, Math.round(p.health));
     const kalan = dovusTabani(p, id, giris); // cirit sopası: hafif bere
@@ -13025,6 +13055,9 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "kapiyoldasi", name: "Kapı Yoldaşı",   desc: "Köpeğinle bağın 80 sınırını aşsın.",  icon: "sheep",       done: (s) => !!s.player.dog_bff },
   { id: "ucyoldas",    name: "Üç Yoldaş",      desc: "Kediyi, köpeği ve atı aynı ocakta buluştur.", icon: "compass", done: (s) => !!s.player.pet && !!s.player.dog && !!s.player.horse },
   { id: "sancaktar",   name: "Sancağı Taşıyan", desc: "Kayıp Sancaktar'ı yenerek onun yükünü devral.", icon: "banner", done: (s) => !!s.player.enc_won?.kayip_sancaktar },
+  { id: "silsile3",    name: "Efsane Avcısı",   desc: "Sekiz efsaneden üçünü yen.",         icon: "medal",       done: (s) => efsaneSilsile(s.player).n >= 3 },
+  { id: "silsile5",    name: "Efsane Yıkan",    desc: "Sekiz efsaneden beşini yen.",        icon: "trophy",      done: (s) => efsaneSilsile(s.player).n >= 5 },
+  { id: "silsile8",    name: "Son Efsane",      desc: "Sekiz efsanenin sekizini de yen.",   icon: "crown",       done: (s) => efsaneSilsile(s.player).n >= 8 },
   { id: "gumus_ocak",  name: "Gümüş Ocak",     desc: "Aynı eşle çeyrek asrı devir.",       icon: "ring",        done: (s) => !!s.player.married && s.player.married_turn !== undefined && (s.turn - s.player.married_turn) >= 300 },
   { id: "altin_ocak",  name: "Altın Ocak",     desc: "Aynı eşle kırk yılı devir.",         icon: "ring",        done: (s) => !!s.player.married && s.player.married_turn !== undefined && (s.turn - s.player.married_turn) >= 480 },
   { id: "lonca2",   name: "Lonca Üstadı",    desc: "Bir loncada 60 itibar topla.",      icon: "crown",        done: (s) => Object.values(s.player.faction_standing || {}).some((v) => v >= 60) },
@@ -15105,6 +15138,7 @@ export function migrate(s: GameState): GameState {
   if (s.story && (s.story as any).nemesis_used !== undefined && !(Array.isArray((s.story as any).nemesis_used) && (s.story as any).nemesis_used.every((x: unknown) => typeof x === "string"))) delete (s.story as any).nemesis_used;
   if (p.battle_pending !== undefined && !(p.battle_pending && typeof p.battle_pending.id === "string" && Number.isFinite(p.battle_pending.turn) && (p.battle_pending.hp === undefined || Number.isFinite(p.battle_pending.hp)))) delete p.battle_pending; // yarım dövüş kaydı: bozuksa düşer
   if (p.yara_koruma !== undefined && !Number.isFinite(p.yara_koruma)) delete p.yara_koruma;
+  if (p.enc_tani !== undefined) p.enc_tani = p.enc_tani && typeof p.enc_tani === "object" && !Array.isArray(p.enc_tani) ? Object.fromEntries(Object.entries(p.enc_tani as Record<string, any>).filter(([, x]) => x && Number.isFinite(x.n) && Number.isFinite(x.turn))) : undefined;
   if (p.efsane_tekrar !== undefined && (!p.efsane_tekrar || typeof p.efsane_tekrar !== "object" || Array.isArray(p.efsane_tekrar))) delete p.efsane_tekrar;
   if (p.enc_seri !== undefined) p.enc_seri = p.enc_seri && typeof p.enc_seri === "object" && !Array.isArray(p.enc_seri) ? Object.fromEntries(Object.entries(p.enc_seri as Record<string, any>).filter(([, x]) => x && Number.isFinite(x.n) && x.n > 0 && Number.isFinite(x.turn)).map(([k, x]) => [k, { n: Math.min(5, x.n), turn: x.turn }])) : undefined;
   if (!p.stats || typeof p.stats !== "object") p.stats = { strength: 1, intelligence: 1, charisma: 1, stamina: 1 };

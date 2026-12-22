@@ -1,8 +1,8 @@
 // Serüven sekmesi: köken (çocukluk/gençlik izi), lakap ve savaş sicili, Kül Yemini destanı, lonca, yaralar.
 import { View, Text } from "react-native";
 import { useGame } from "../../store";
-import { yaraSirasi } from "../../game";
-import { useI18n, lakapAdi } from "../../i18n";
+import { efsaneSilsile, yaraSirasi } from "../../game";
+import { useI18n, lakapAdi, applyParams } from "../../i18n";
 import { GameIcon } from "../../icons";
 import { C, F } from "../../theme";
 import { Pano, Giris, AltBaslik, KR, yon } from "./parca";
@@ -15,6 +15,7 @@ export function SeruvenSekmesi() {
   const kadin = p.gender === "kadın";
   const z = p.zafer || 0, b = p.bozgun || 0;
   const gecmis = (p.lakaplar || []).filter((x) => x !== p.lakap);
+  const silsile = efsaneSilsile(p), sonraki = [3, 5, 8].find((x) => x > silsile.n);
   let i = 0;
 
   const koken = (icon: string, ad: string, aciklama: string, tone: string) => <View style={{ flexDirection: row, gap: 10, marginTop: 8 }}>
@@ -63,6 +64,11 @@ export function SeruvenSekmesi() {
               <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.serif, fontSize: 14, color: C.parchmentMuted, textAlign: ta }}>{t("kar.bozgun")}</Text>
             </View>
           </View>
+        </> : null}
+        {silsile.n > 0 ? <>
+          <AltBaslik icon="star" title={applyParams(t("cb.silsile"), [silsile.n, silsile.toplam])} rtl={rtl} />
+          <Text style={{ fontFamily: F.serifItalic, fontSize: 15, lineHeight: 21, color: C.parchmentDim, textAlign: ta }}>{silsile.idler.map((id) => t("enc." + id + ".t")).join(" · ")}</Text>
+          {sonraki ? <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.parchmentMuted, marginTop: 3, textAlign: ta }}>{applyParams(t("kar.silsileSonra"), [sonraki])}</Text> : null}
         </> : null}
         {gecmis.length > 0 ? <>
           <AltBaslik icon="crown" title={t("kar.lakaplar")} rtl={rtl} />

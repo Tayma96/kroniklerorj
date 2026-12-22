@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useGame } from "../../lib/store";
 import { ArmyFront } from "../../lib/army-ui";
-import { buyItem, buyPrice, ENCOUNTERS, efsaneAcik, efsaneSohretSarti, combatPower, armorDefense, weaponClass, hasShield, shieldBlockChance, applyBattleOutcome, nemesisEncounter, applyNemesisOutcome, reconcileNemesis, reconcileCost, diyetBedeli, diyetSansi, diyetOde, kisiProfil, trainCombat, trainCost, startBattleAttempt, inflationFactor, hireGuard, dismissGuards, retinueHireCost, retinueWage, RETINUE_MAX, inJail, Encounter, applyYuzlesme, yuzlesmeHarac, yuzlesmeKese, YUZLESME_YARA, settleBattlePending, noteBattleHp, encounterMinAge, tekeTek, duelPower, sporKarsilasma, dovusOdulu } from "../../lib/game";
+import { buyItem, buyPrice, ENCOUNTERS, efsaneAcik, efsaneSohretSarti, combatPower, armorDefense, weaponClass, hasShield, shieldBlockChance, applyBattleOutcome, guncelRakip, rakipTanima, TANI_PAY, efsaneSilsile, SIRADAN_SOHRET_TAVAN, YARA_ESIK, yaraKorumasizGirer, nemesisEncounter, applyNemesisOutcome, reconcileNemesis, reconcileCost, diyetBedeli, diyetSansi, diyetOde, kisiProfil, trainCombat, trainCost, startBattleAttempt, inflationFactor, hireGuard, dismissGuards, retinueHireCost, retinueWage, RETINUE_MAX, inJail, Encounter, applyYuzlesme, yuzlesmeHarac, yuzlesmeKese, YUZLESME_YARA, settleBattlePending, noteBattleHp, encounterMinAge, tekeTek, duelPower, sporKarsilasma, dovusOdulu } from "../../lib/game";
 import { YZ_SECIMLER, YzCozum, YzSecim, yzTuru, yzSans, yzOran, yzCoz, yzUygula, yzDurKey, yzHaracRed } from "../../lib/yuzlesme";
 import { startBattle, stepBattle, battleMoveCost, recoverAmount, battleWins, oddsYeter, ODDS_ORNEK, enemyMaxHp, encounterWeapon, foeHabit, eliBos, MOVES, STANCES, BattleState, Move, Stance, CbLogEntry } from "../../lib/combat";
 import { YaraYolu, YaraKarti } from "../../lib/yara-ui";
@@ -121,7 +121,7 @@ export default function Savas() {
   // Kart tahmini: aynı motorla, kayda dokunmadan kısa simülasyon (oyuncu değişmedikçe yeniden hesaplanmaz).
   const oddsPlayer = state?.player;
   // Yalnız dövüşü etkileyen alanlar değişince yeniden hesaplanır (talim/maiyet/kuşam/can); düşük cihazda her apply'da değil.
-  const oddsKey = oddsPlayer ? JSON.stringify([Math.round(oddsPlayer.health), oddsPlayer.stats, oddsPlayer.skills?.combat, oddsPlayer.equipped, oddsPlayer.equipped_q, oddsPlayer.retinue, oddsPlayer.perks, oddsPlayer.fame, oddsPlayer.inventory?.bicak, oddsPlayer.injuries?.length, oddsPlayer.faction, oddsPlayer.dead, oddsPlayer.childhood, oddsPlayer.temperament, state?.story?.nemesis?.power]) : "";
+  const oddsKey = oddsPlayer ? JSON.stringify([Math.round(oddsPlayer.health), oddsPlayer.stats, oddsPlayer.skills?.combat, oddsPlayer.equipped, oddsPlayer.equipped_q, oddsPlayer.retinue, oddsPlayer.perks, oddsPlayer.fame, oddsPlayer.inventory?.bicak, oddsPlayer.injuries?.length, oddsPlayer.faction, oddsPlayer.dead, oddsPlayer.childhood, oddsPlayer.temperament, state?.story?.nemesis?.power, state ? ENCOUNTERS.map((e) => rakipTanima(state, e.id)).join("") : ""]) : "";
   // Ekranı bloklamasın: geçiş animasyonu bittikten sonra, karşılaşma başına bir kare ayrılarak hesaplanır; aynı oyuncu
   // durumu için modül önbelleğinden döner (ekrana yeniden girişte tekrar hesap yok). Etiket hazır olunca görünür.
   const [odds, setOdds] = useState<Record<string, number>>(() => ODDS_CACHE.get(oddsKey) || {});
@@ -131,7 +131,7 @@ export default function Savas() {
     setOdds({ ...m });
     if (!oddsPlayer || oddsPlayer.dead || !state) return;
     const pl = oddsPlayer;
-    const list: Encounter[] = ENCOUNTERS.filter((e) => efsaneAcik(pl, e));
+    const list: Encounter[] = ENCOUNTERS.filter((e) => efsaneAcik(pl, e)).map((e) => guncelRakip(state, e)); // seni tanıyan rakip güçlüdür: şans buna göre
     const ne = nemesisEncounter(state); if (ne) list.push(ne);
     const eksik = list.filter((e) => m[e.id] === undefined);
     if (!eksik.length) return;
@@ -166,7 +166,8 @@ export default function Savas() {
   const nemOlen = nem?.olen ? kisiProfil(state, nem.olen, lang) : null;
   // Ay hakkı girişte yanar (çekirdek kilidi): kaybederken ekrandan kaçıp bedelsiz tekrar denenemez.
   const begin = (id: string) => {
-    const e = id === "nemesis" ? nemEnc : ENCOUNTERS.find((x) => x.id === id);
+    const ham = id === "nemesis" ? nemEnc : ENCOUNTERS.find((x) => x.id === id);
+    const e = ham && guncelRakip(state, ham);
     if (!e) return;
     apply((s) => {
       const next = startBattleAttempt(s, id);
@@ -652,11 +653,11 @@ export default function Savas() {
           );
         })()}
         {(() => {
-          const won = Object.keys(p.enc_won || {});
-          if (!won.length) return null;
+          const { idler: won, n, toplam } = efsaneSilsile(p);
+          if (!n && !ENCOUNTERS.some((e) => e.minFame && efsaneAcik(p, e))) return null;
           return (
             <View style={{ flexDirection: yon, flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 10 }}>
-              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim }}>{t("cb.legendBook")}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim }}>{applyParams(t("cb.silsile"), [n, toplam])}</Text>
               {won.map((id) => (
                 <View key={id} style={{ flexDirection: yon, alignItems: "center", gap: 4 }}><GameIcon name="star" size={11} color={C.goldBright} /><Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.goldBright }}>{gt("enc." + id + ".t", id)}</Text></View>
               ))}
@@ -669,7 +670,7 @@ export default function Savas() {
           const can = canFight && !genc;
           const kazanildi = !!(p.enc_won && p.enc_won[e.id]);
           const od = dovusOdulu(state, e); // sonuçla aynı işlev: efsane tekrarı ve art arda zafer kartta görünür
-          const seriAzaldi = od.oran < 1;
+          const seriAzaldi = od.oran < 1, tani = rakipTanima(state, e.id);
           const gucu = duelPower(p, e.id);
           return (
             <View key={e.id} style={{ backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 10 }}>
@@ -678,7 +679,7 @@ export default function Savas() {
                   <Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 14, color: C.parchment }}>{gt("enc." + e.id + ".t", e.title)}</Text>
                   {kazanildi ? <GameIcon name="star" size={11} color={C.goldBright} /> : null}
                 </View>
-                <Text style={{ fontFamily: F.display, fontSize: 13, color: C.goldDim }}>{t("cb.enemyPower")} {e.power}</Text>
+                <Text style={{ fontFamily: F.display, fontSize: 13, color: C.goldDim }}>{t("cb.enemyPower")} {Math.round(guncelRakip(state, e).power)}</Text>
               </View>
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 5, lineHeight: 22 }}>{gt("enc." + e.id + ".d", e.desc)}</Text>
               <View style={{ flexDirection: yon, flexWrap: "wrap", alignItems: "center", gap: 10, marginTop: 6 }}>
@@ -687,12 +688,15 @@ export default function Savas() {
               </View>
               {genc && <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.ember, marginTop: 4 }}>{t(encounterMinAge(e.id) < 16 ? "cb.tooYoungReis" : "cb.tooYoungWar")}</Text>}
               {seriAzaldi && <Text style={{ fontFamily: F.serifItalic, fontSize: 14, color: C.ember, marginTop: 4, lineHeight: 20 }}>{applyParams(t("cb.seri"), [yuzdeL(Math.round(od.oran * 100), lang)])}</Text>}
+              {tani > 0 && <Text style={{ fontFamily: F.serifItalic, fontSize: 14, color: C.parchmentMuted, marginTop: 4, lineHeight: 20, textAlign: rtl ? "right" : "left" }}>{applyParams(t("cb.tani"), [yuzdeL(Math.round(tani * TANI_PAY * 100), lang)])}</Text>}
+              {od.tavan && <Text style={{ fontFamily: F.serifItalic, fontSize: 14, color: C.parchmentMuted, marginTop: 4, lineHeight: 20, textAlign: rtl ? "right" : "left" }}>{applyParams(t("cb.sohretTavan"), [SIRADAN_SOHRET_TAVAN])}</Text>}
+              {can && yaraKorumasizGirer(p) && <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.ember, marginTop: 4, lineHeight: 20, textAlign: rtl ? "right" : "left" }}>{applyParams(t("cb.korumasiz"), [YARA_ESIK])}</Text>}
               {od.bitti && <Text style={{ fontFamily: F.serifItalic, fontSize: 14, color: C.parchmentMuted, marginTop: 4, lineHeight: 20 }}>{t("cb.efsaneBitti")}</Text>}
               <View style={{ flexDirection: yon, justifyContent: "space-between", alignItems: "center", marginTop: 10, gap: 8 }}>
                 <View style={{ flex: 1, flexDirection: yon, flexWrap: "wrap", alignItems: "center", gap: 4 }}>
                   {!od.bitti && <><Text style={{ fontFamily: F.serif, fontSize: 15, color: C.goldDim }}>{t("cb.reward")} +{od.akce}</Text>
                   <GameIcon name="coins" size={12} color={C.goldDim} /></>}
-                  {!od.tekrar && <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.goldDim }}>· {t("cb.fame")} +{od.fame}</Text>}
+                  {!od.tekrar && !od.tavan && <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.goldDim }}>· {t("cb.fame")} +{od.fame}</Text>}
                 </View>
                 <Pressable accessibilityRole="button" accessibilityLabel={`${t("cb.fight")}: ${gt("enc." + e.id + ".t", e.title)}${oran ? ". " + applyParams(t("cb.odds"), [t("yz.oran." + oran)]) : ""}`} accessibilityState={{ disabled: !can }} disabled={!can} onPress={() => begin(e.id)} style={{ minHeight: 44, justifyContent: "center", paddingVertical: 8, paddingHorizontal: 16, borderRadius: 5, borderWidth: 1, borderColor: "rgba(168,52,52,0.55)", backgroundColor: can ? "rgba(168,52,52,0.14)" : C.card }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: can ? C.blood : C.parchmentMuted, letterSpacing: 1 }}>{t("cb.fight")}</Text>

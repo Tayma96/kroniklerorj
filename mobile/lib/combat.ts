@@ -151,7 +151,7 @@ export function startBattle(p: Player, e: Encounter, rngState: number): BattleSt
   const pw = duelPower(p, e.id);
   const enemyMax = enemyMaxHp(e);
   let enemyHp = enemyMax;
-  const log: CbLogEntry[] = [{ k: "cb.log.start", p: [e.title, pw, e.power] }];
+  const log: CbLogEntry[] = [{ k: "cb.log.start", p: [e.title, pw, Math.round(e.power)] }];
   // Menzilli silah (yay): melee öncesi açılış oku.
   if (weaponClass(p) === "menzilli") {
     const volley = 6 + Math.round(statEtki(p.skills?.combat || 0)) + Math.round(pw * 0.18);
