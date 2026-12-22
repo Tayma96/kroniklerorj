@@ -41,7 +41,7 @@ export const SAHIT_METIN = {
     'mind.witness.good.sicak': 'هذا الخير يدفئ القلب.', 'mind.witness.good.ilkeli': 'العمل الطيب يستحق التقدير.', 'mind.witness.good.cikarci': 'أراقب صعود اسمك في السوق.', 'mind.witness.good.cekingen': 'هذا الخير يمنح الناس الثقة.',
     'mind.witness.bad.sicak': 'أثر فيّ ألم ذلك الموقف.', 'mind.witness.bad.ilkeli': 'الخطأ أمام عيني لا يصير صوابًا.', 'mind.witness.bad.cikarci': 'منذ ذلك اليوم ألزم الحذر في التعامل معك.', 'mind.witness.bad.cekingen': 'موقف كهذا يزيد حذري.',
     'mem.witness.hakaret': 'كنت هناك حين قيل كلام جارح لشخص.', 'mem.witness.tehdit': 'كنت هناك حين صدرت تلك التهديدات.', 'mem.witness.tatsiz_konu': 'تلك الكلمات زادت التوتر.',
-    'mem.witness.hirsizlik_tanigi': 'حدثت السرقة أمام عيني.', 'mem.witness.suc_tanigi': 'حدث ذلك الفعل المشبوه أمام عيني.', 'mem.witness.sadaka': 'رأيت توزيع النقود قرب النافورة.',
+    'mem.witness.hirsizlik_tanigi': 'حدثت السرقة أمام عيني.', 'mem.witness.suc_tanigi': 'حدث ذلك الفعل المشبوه أمام عيني.', 'mem.witness.sadaka': 'رأيت توزيع الأقجات قرب النافورة.',
     'rum.net.saw': '%1: حدث ذلك أمام عيني.', 'rum.net.participated': '%1: حدث ذلك لي شخصيًا.',
   },
   ru: {

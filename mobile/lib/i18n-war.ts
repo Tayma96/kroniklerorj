@@ -277,8 +277,8 @@ const rows: Record<string, string[]> = {
     "Campaign order: %1 (−%2 coins). No further order this month.",
     "Orden: %1 (−%2 monedas). No habrá otra este mes.",
     "Ordem: %1 (−%2 moedas). Sem outra ordem este mês.",
-    "أمر الحملة: %1 (−%2 قطعة). لا أمر آخر هذا الشهر.",
-    "Приказ в походе: %1 (−%2 монет). Других приказов в этом месяце нет."
+    "أمر الحملة: %1 (−%2 أقجة). لا أمر آخر هذا الشهر.",
+    "Приказ в походе: %1 (−%2 акче). Других приказов в этом месяце нет."
   ],
   "war.supply": [
     "Erzak %1/100",

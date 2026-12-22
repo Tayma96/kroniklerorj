@@ -1,7 +1,7 @@
 // Yalnız tasarım önizlemesi: Divan ekranını sunucunun GERÇEK siyaset motoruyla (online-server/src/siyaset) besler.
 // Uygulama paketine ve tsc'ye girmez (.mjs); design-preview.cjs `osiyaset=` parametresi varken istemcinin yerine takar.
 // osiyaset: sade (makamsız, oy/adaylık açık) · bey (şehir beyi, azil+onay+darbe daveti) · vali (yetkiler, hazırlık) ·
-// darbe (ilan edilmiş, savunan, ateşkes teklifi) · devlet (bağımsız beylik, ittifaklar).
+// darbe (ilan edilmiş, savunan, ateşkes teklifi) · devlet (bağımsız beyliğin beyi, ittifaklar) · devletuye (vali, vergisi beyde) · divan (divan dileği).
 import { bolgeAyi, bolgeEylem, bolgeGorunumu, bolgeKur } from "@sunucu/siyaset/bolge.ts";
 import { koltukBul, oyuncuTutucu } from "@sunucu/siyaset/makam.ts";
 import { darbeDestekle, darbeHazirla, darbeSavunmaYaz } from "@sunucu/siyaset/darbe.ts";
@@ -43,10 +43,12 @@ export function siyasetTohumu(tur) {
     darbeSavunmaYaz(d, ben, `sehirBeyi:${BOLGE}`, "garnizon", d.ay);
     d.darbe.barisTeklifi = { taraf: "saldiran", kisi: a.kisi, hesap: a.hesap, istekId: "onizleme-1", ay: d.ay, durum: "bekliyor" };
   }
-  if (tur === "devlet") {
-    otur(`vali:${BOLGE}`, ben);
-    d.devlet = { v: 1, ad: "Mehmet Çelebi Beyliği", kurulusAy: d.ay, beyKisi: ben.kisi, beyHesap: ben.hesap, beyAd: ben.ad, vergiOrani: 2, divan: [], mogol: "harac", sultan: "bagimsiz", taninma: "taninmadi", yeminler: {},
-      ittifaklar: { karesi: { durum: "aktif", baslangicAy: 1, sonAy: 13, ad: "Karesi Beyliği", istekId: "x1" } }, ittifakGelen: { germiyan: { istekId: "x2", ay: 1, ad: "Germiyan Beyliği", yanitlandi: false } } };
+  if (tur === "divan") { otur(`divanTemsilcisi:${BOLGE}`, ben); d.kasa += 320; d.giren += 320; }
+  if (tur === "devlet" || tur === "devletuye") {
+    const bey = tur === "devlet" ? ben : a;
+    otur(`vali:${BOLGE}`, bey); if (tur === "devletuye") otur(`vali:${BOLGE}`, ben);
+    d.devlet = { v: 1, ad: "Mehmet Çelebi Beyliği", kurulusAy: d.ay, beyKisi: bey.kisi, beyHesap: bey.hesap, beyAd: bey.ad, vergiOrani: 2, divan: [{ kisi: b.kisi, hesap: b.hesap, ad: b.ad }], mogol: "harac", sultan: "bagimsiz", taninma: "taninmadi", yeminler: {},
+      ittifaklar: { karesi: { durum: "aktif", baslangicAy: 1, sonAy: 13, ad: "Karesi Beyliği", istekId: "x1" } }, ittifakGelen: { germiyan: { istekId: "x2", ay: 1, ad: "Germiyan Beyliği", yanitlandi: false } }, taninmaGelen: { karaman: { istekId: "x3", ay: 1, ad: "Karaman Beyliği", yanitlandi: false } } };
   }
   d.sultanlik = d.sultanlik ?? ozet;
   // Protokoldeki gibi JSON'dan geçer (undefined alanlar düşer).

@@ -43,18 +43,18 @@ const ar: D = {
   "trial.case":"الملف: دليل %1 · شهود العيان %2", "trial.case.people":"شهود الاتهام: %1", "trial.case.victim":"المجني عليه: %1",
   "trial.level.weak":"ضعيف", "trial.level.medium":"متوسط", "trial.level.strong":"قوي",
   "trial.defBtn.odds":"دافع عن نفسك · النجاح %1", "trial.witBtn.named":"استدعِ %1 للدفاع · النجاح %2", "trial.witBtn.none":"لا صديق حي يشهد لصالحك",
-  "trial.settleBtn":"عوّض المجني عليه · %1 قطعة", "trial.settle.noFunds":"تحتاج التسوية إلى %1 قطعة", "trial.bowBtn":"اخضع للحكم",
+  "trial.settleBtn":"عوّض المجني عليه · %1 أقجة", "trial.settle.noFunds":"تحتاج التسوية إلى %1 أقجة", "trial.bowBtn":"اخضع للحكم",
   "trial.witWin.named":"شهد %1 لصالحك أمام القاضي فبرئت؛ ودين كهذا لا ينسى.", "trial.witLose.named":"لم تقنع شهادة %1 القاضي؛ فصدر الحكم.",
-  "trial.settle.done":"دفعت %2 قطعة لتعويض %1؛ فأغلق القاضي القضية.",
+  "trial.settle.done":"دفعت %2 أقجة لتعويض %1؛ فأغلق القاضي القضية.",
 };
 const ru: D = {
   "trial.text":"Пристав ставит тебя перед судом. Кадий выслушает потерпевшего и очевидцев, изучит следы; твой выбор столкнётся с весом дела.",
   "trial.case":"Дело: улика %1 · очевидцев %2", "trial.case.people":"Свидетели обвинения: %1", "trial.case.victim":"Потерпевший: %1",
   "trial.level.weak":"слабая", "trial.level.medium":"средняя", "trial.level.strong":"сильная",
   "trial.defBtn.odds":"Защищаться · успех %1", "trial.witBtn.named":"Позвать %1 в защиту · успех %2", "trial.witBtn.none":"Нет живого друга, готового выступить за тебя",
-  "trial.settleBtn":"Возместить ущерб · %1 монет", "trial.settle.noFunds":"Для примирения нужно %1 монет", "trial.bowBtn":"Склониться перед приговором",
+  "trial.settleBtn":"Возместить ущерб · %1 акче", "trial.settle.noFunds":"Для примирения нужно %1 акче", "trial.bowBtn":"Склониться перед приговором",
   "trial.witWin.named":"%1 выступил в твою защиту перед кадием; тебя оправдали. Такой долг не забывается.", "trial.witLose.named":"Слово %1 не убедило кадия; приговор был оглашён.",
-  "trial.settle.done":"Ты выплатил %2 монет в возмещение ущерба %1; кадий закрыл дело.",
+  "trial.settle.done":"Ты выплатил %2 акче в возмещение ущерба %1; кадий закрыл дело.",
 };
 
 const investigation: Record<Lang, D> = {

@@ -40,10 +40,10 @@ export const EMEK_METIN = {
     'work.hint.garantici': 'أجر وجهد أقل؛ الصحة +1.', 'work.hint.normal': 'أجر كامل؛ الشبع −6.',
   },
   ru: {
-    'work.forecast.pay': '%1–%2 монет', 'work.forecast.cost': 'Сытость −%1', 'work.forecast.rest': 'Здоровье +%1', 'work.forecast.risk': 'Риск стиля %1',
+    'work.forecast.pay': '%1–%2 акче', 'work.forecast.cost': 'Сытость −%1', 'work.forecast.rest': 'Здоровье +%1', 'work.forecast.risk': 'Риск стиля %1',
     'work.forecast.details': 'Расчёт заработка', 'work.forecast.base': 'Оплата ремесла', 'work.forecast.stat': 'Вклад: %1', 'work.forecast.title': 'Ранг',
     'work.forecast.bonus': 'Связи и таланты', 'work.forecast.style': 'Стиль работы', 'work.forecast.prices': 'Цены эпохи', 'work.forecast.daily': 'Дневной разброс',
-    'work.forecast.loss': 'Оплата при неудаче: %1–%2 монет.', 'work.forecast.hurt': 'Производственная травма: здоровье −4–9.', 'work.forecast.shame': 'Обнаруженная лень: репутация −2; отдых не приносит пользы.',
+    'work.forecast.loss': 'Оплата при неудаче: %1–%2 акче.', 'work.forecast.hurt': 'Производственная травма: здоровье −4–9.', 'work.forecast.shame': 'Обнаруженная лень: репутация −2; отдых не приносит пользы.',
     'work.forecast.extra': 'Диапазон показывает только зарплату. Заказы и рабочие события могут принести отдельный доход или потери.',
     'work.hint.garantici': 'Меньше заработок и нагрузка; здоровье +1.', 'work.hint.normal': 'Полная оплата; сытость −6.',
   },
