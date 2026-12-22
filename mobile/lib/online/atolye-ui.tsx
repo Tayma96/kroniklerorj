@@ -25,18 +25,13 @@ import { geciciHataMi } from "./tezgah-veri";
 import type { EmirDokumu, GenisletmeGorunumu, GunSonu, TezgahGorunumu, TopluSiparis, UretimEmri } from "./tezgah-veri";
 import { MESAI_TEK_EN_COK, atolyeHataMetni, depodaToplam, zanaatTarifleri, type AtolyeIstemci } from "./atolye-veri";
 import { topluIndirimKancasi } from "./kanca-ui";
+import { tarifAdi } from "./tarif-ui";
 import { EfsaneviDeneme, EfsaneviSonucKarti, KademeAdetleri, KaliteKisitiNotu, UstaNadideNotu } from "./kademe-ui";
 import { esyaHamdan, type EfsaneviSonucu, type EsyaGorunumu, type UstaNadide } from "./esya-veri";
 
 type Ceviri = (k: string) => string;
 type Tarif = ReturnType<typeof zanaatTarifleri>[number];
 const ak = (t: Ceviri, n: number) => applyParams(t("onl.is.akce"), [n]);
-/** Tarif adı: istemcide adı yazılmış tarif, yoksa çıktısının adı. */
-function tarifAdi(t: Ceviri, id: string, mal?: string): string {
-  const k = "onl.tarif." + id;
-  const v = t(k);
-  return v !== k ? v : mal ? malAdi(t, mal) : id;
-}
 const tarifIkonu = (id: string, mal?: string) => TARIF_IKON[id] ?? (mal ? malIkonu(mal) : "scroll-open");
 const zanaatAdi = (m: string, lang: Lang) => meslekYaz(m, lang);
 const zanaatIkonu = (m: string) => (MESLEK_IKON as Record<string, string>)[m] ?? "anvil";

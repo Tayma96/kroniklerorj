@@ -7,6 +7,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
 import type { Cinsiyet } from "./protokol";
+import { izTemizle } from "./istek-izi";
 
 const ONEK = "kronikler_online_";
 const OTURUM = ONEK + "oturum";
@@ -80,6 +81,7 @@ export async function oturumYaz(belirtec: string): Promise<void> {
   if (Platform.OS === "web") await yaz(OTURUM, belirtec);
 }
 export async function oturumSil(): Promise<void> {
+  izTemizle();
   try { await gizli()?.deleteItemAsync(OTURUM); } catch {}
   await sil(OTURUM);
 }

@@ -45,7 +45,7 @@ module.exports = {
   "onl.topluluk.zaviye.sekil.*": "yerlesim/lonca-grup.ts:ARMA_SEKILLERI",
   "onl.topluluk.zaviye.renk.*": "yerlesim/lonca-grup.ts:ARMA_RENKLERI",
   "onl.topluluk.zaviye.rol.*": ["ahiBasi", "kurucu", "uye"],
-  "onl.topluluk.zaviye.durum.*": ["kuruluyor", "acik", "yavas"],
+  "onl.topluluk.zaviye.durum.*": ["kuruluyor", "acik"],
   "onl.k4.hak.*": { kos: async (S) => Object.keys((await S("yerlesim/ortak-dert.ts")).DERT_HAK_EKI) },
   "onl.k4.esik.*": { kos: async (S) => { const o = await S("yerlesim/ortak-dert.ts"); return [o.DERT_ONDERLIK, o.DERT_BUYRUK, o.DERT_HAZIRLIK].flatMap((x) => Object.values(x)); } },
   "onl.k4.birim.*": ["duello", "yuk", "takat", "yuzde", "gonul", "carpan"], // esya.ts etki birimleri
@@ -66,7 +66,7 @@ module.exports = {
   "onl.hayrat.ad.*": "yerlesim/topluluk-kayit.ts:HAYRATLAR",
   "onl.tp.tur.*": "yerlesim/toplum.ts:Teklif.t",
   "onl.tp.n.*": { cagri: ["yerlesim/teklif.ts:kapat", 4], ek: ["verildi", "kayit", "teslim", "yapildi", "oldu", "odendi", "arabuluculuk_baris", "arabuluculuk_sartli", "arabuluculuk_ateskes", "arabuluculuk_ret", "arabuluculuk_gerekYok"] },
-  "onl.tp.arb.d.*": ["surer", "bitti", "geri", "dustu", "ret"],
+  "onl.tp.arb.*": ["davet", "taslak", "imzaBekliyor", "onaylandi", "emanette", "tamam", "ret", "geri", "dustu", "iptal"],
   "onl.tp.sy.t.*": "yerlesim/toplum.ts:SOYLENTI_TURLERI",
   "onl.tp.tv.k*": ["0", "1", "2", "3", "4", "5"],
   "onl.tp.onay.engelle.*": ["engelle", "kaldir"], "onl.tp.onay.engelle.*.d": ["engelle", "kaldir"],

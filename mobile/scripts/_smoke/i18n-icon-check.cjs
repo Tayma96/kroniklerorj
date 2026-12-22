@@ -90,7 +90,10 @@ const ULASMAZ_KALIP = [
   [/^onl\.han\.olay\.(sozlesme|ittifak|ihbar|meydanOku|atisma)Yalniz$/, "bu eylemlerde hedef zorunlu"],
   [/^onl\.han\.sartIpucu\.(ittifak|ihbar|meydanOku|atisma)$/, "şart alanı yalnız yemin ve sözleşmede"],
   [/^onl\.ug\.sonuc\.(\w+\.(evet|hayir)|arabulucu|kiskirt|katil)$/, "evet/hayır yalnız katil'de; öbür türler kendi sonucuyla"],
-  [/^dlg\.cb\..*01$|^dlg\.cb\..*\.f$/, "varyant numarası 2'den başlar; .f yoksa ortak metin"],
+  [/^dlg\.cb\..*1(\.f)?$|^(dlg\.cb|mem\.witness)\..*\.f$/, "varyant numarası 2'den başlar; .f yoksa ortak metin"],
+  [/^isl\.k\..*\.r[01]x$/, "zarsız karar başarısız olmaz"],
+  [/^crimesc\.(hideLose|runLose)$/, "not yalnız kaçınca yazılır"],
+  [/^evj\.kir\.kazanc\.satti$/, "kiracı satılan evde kazanç satırı yazılmaz"],
   [/^kan\.yak\.kardes$/, "kardeş .k/.e ekiyle yazılır"],
 ];
 const ulasmaz = (k) => k in ULASMAZ || ULASMAZ_KALIP.some(([re]) => re.test(k));
@@ -129,7 +132,7 @@ async function kullanilanlar() {
       } else if (ts.isPropertyAssignment(n) && n.name.getText(sf) === "k" && !cevrimici) { // motor olayları: k: "anahtar"
         for (const k of c.coz(n.initializer).degerler) if (/^[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)+$/.test(k)) {
           if (!usedKeys.has(k)) usedKeys.set(k, yer(sf, n, ROOT));
-          if (!union.has(k) && !/^(dil|arc)\./.test(k)) ekle(eksik, k, yer(sf, n, ROOT));
+          if (!union.has(k) && !ulasmaz(k) && !/^(dil|arc)\./.test(k)) ekle(eksik, k, yer(sf, n, ROOT));
         }
       } else if (ts.isStringLiteralLike(n) && /^onl\.[\w.]*\w$/.test(n.text)) { // tabloda, dizide ya da üçlüde duran anahtar
         const u = n.parent;
@@ -181,6 +184,7 @@ if (badIcons.length) report("IKON-YOK", `${badIcons.length} geçersiz ikon adı:
   for (const [kalip, l] of acik) {
     if (!kalip.startsWith("onl.")) { // tek oyunculu: değerler motorda; en az bir karşılığı olmalı
       const re = new RegExp("^" + kalip.split("*").map((x) => x.replace(/[.]/g, "\\.")).join(".*") + "$");
+      if (ulasmaz(kalip)) continue;
       if (![...union].some((k) => re.test(k))) degerYok.push(`${kalip} (${l[0]}): bu biçimde tek anahtar yok`); else tekOyunculu.push(kalip);
       continue;
     }

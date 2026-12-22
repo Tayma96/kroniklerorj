@@ -6,6 +6,8 @@
 import { DENEME_SAYISI, sunucuAdresi, ZAMAN_ASIMI_MS } from "./ayar";
 import { yanitOlayi, yenilemeOlayi } from "./oturum-olay";
 import { surumBasligi } from "./surum";
+import { ekMetinAnahtari } from "./hata-kodlari";
+import { izAl, izKapat } from "./istek-izi";
 import {
   basarili, basarisiz, davetBilgisiMi, davetKoduYanitiMi, dunyaMi, eylemYanitiMi, girisYanitiMi, hataKoduMu, kisiYanitiMi,
   loncaYanitiMi, meslekYanitiMi, oturumlarKapatYanitiMi, satYanitiMi, siparislerYanitiMi, siparisTeslimYanitiMi, tarifYanitiMi,
@@ -119,7 +121,8 @@ export function httpIstemci(ayar: HttpAyari): OnlineIstemci {
     if (yanit.ok) yenilemeOlayi(yanit, gonderilen);
     if (yanit.ok) return [veri === undefined ? basarisiz("gecersiz_yanit") : basarili(veri), yanit.status];
     const kod = typeof veri === "object" && veri !== null ? (veri as { hata?: unknown }).hata : undefined;
-    const hata = hataKoduMu(kod) ? kod : durumdanHata(yanit.status);
+    // Ek listedeki kod da (hata-kodlari.ts) kendi metniyle gösterilir: hataAnahtari onu tanır.
+    const hata = hataKoduMu(kod) || (typeof kod === "string" && ekMetinAnahtari(kod) !== undefined) ? (kod as HataKodu) : durumdanHata(yanit.status);
     yanitOlayi(hata, yanit.status, belirtecGitti);
     // Tanınmayan sunucu kodu `ham` olarak taşınır: ekran ek metin tablosundan (onl.hh.*) anlatabilir.
     return [typeof kod === "string" && kod !== hata ? { ok: false, hata, ham: kod } : basarisiz(hata), yanit.status];
@@ -129,10 +132,13 @@ export function httpIstemci(ayar: HttpAyari): OnlineIstemci {
     if (!adres) return basarisiz("sunucu_yok");
     const sinir = istek.tekrar ? deneme : 1;
     let son: Sonuc<unknown> = basarisiz("ag_yok");
+    // Aynı işlem belirsiz kaldıysa (yanıt yolda kayboldu) eski istekNo ile gider; bkz. istek-izi.ts.
+    const izli = istek.yontem === "POST" ? izAl(istek.yol, istek.govde) : { govde: istek.govde, imza: null };
     for (let n = 0; n < sinir; n++) {
       if (n > 0) await bekle(400 * 3 ** (n - 1)); // 400 ms, 1,2 sn
-      const [sonuc, durum] = await birKez(adres, istek);
+      const [sonuc, durum] = await birKez(adres, { ...istek, govde: izli.govde });
       son = sonuc;
+      izKapat(izli.imza, sonuc, durum);
       if (sonuc.ok || !geciciMi(sonuc.hata, durum)) break;
     }
     if (!son.ok) return son;

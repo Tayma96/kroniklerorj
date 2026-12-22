@@ -10,6 +10,8 @@ import { HANEDAN_PARAM } from "./hanedan-metin";
 import { ESYA_PARAM, esyaAnahtar, esyaDeger, esyaIkon } from "./esya-metin";
 import { UCGEN_BARINMA_PARAM, ucgenBarinmaAnahtar, ucgenBarinmaDeger, ucgenBarinmaIkon } from "./ucgen-barinma-metin";
 import { K4_PARAM, k4Anahtar, k4Deger, k4Ikon } from "./k4-metin";
+import { OLAY_PARAM, olayAnahtar, olayDeger, olayIkon } from "./olay-metin";
+export { olayYolu, yanitBekler } from "./olay-metin";
 
 type Ceviri = (k: string) => string;
 
@@ -19,6 +21,7 @@ const PARAM: Record<string, string[]> = {
   ...UCGEN_BARINMA_PARAM,
   ...ESYA_PARAM,
   ...K4_PARAM,
+  ...OLAY_PARAM,
   "olay.olum": ["kisi", "yas"],
   "olay.ustaOldu": ["kisi"],
   "olay.yakinOldu": ["kisi"],
@@ -130,12 +133,14 @@ function degerYaz(ad: string, v: unknown, t: Ceviri, lang: Lang, k = ""): string
   if (es !== undefined) return es;
   const k4 = k4Deger(k, ad, v, t);
   if (k4 !== undefined) return k4;
+  const ol = olayDeger(k, ad, v, t);
+  if (ol !== undefined) return ol;
   if (v && typeof v === "object") return String((v as { ad?: unknown }).ad ?? "?");
   if (typeof v === "number") return ISARETLI.has(ad) ? isaretli(v) : String(v);
   if (typeof v !== "string") return "";
   switch (ad) {
     case "gundem": return t("onl.gundem." + v);
-    case "meslek": return professionNameL(v, lang);
+    case "meslek": return meslekYaz(v, lang);
     case "secim": return t("onl.karar." + v);
     case "sebep": return t("onl." + v);
     case "ozellik": return t("onl.ozellik." + v);
@@ -156,7 +161,7 @@ function degerYaz(ad: string, v: unknown, t: Ceviri, lang: Lang, k = ""): string
 /** İsteyeni olmayan (ölmüş NPC) sipariş olayı kendi biçimiyle yazılır. */
 const KIMSESIZ: ReadonlySet<string> = new Set(["olay.siparis.dustu", "olay.siparis.teslim"]);
 const metinAnahtari = (kHam: string, p: Record<string, unknown>) =>
-  KIMSESIZ.has(kHam) && !p.isteyen ? kHam + "Kimsesiz" : esyaAnahtar(ucgenBarinmaAnahtar(k4Anahtar(kHam, p), p));
+  KIMSESIZ.has(kHam) && !p.isteyen ? kHam + "Kimsesiz" : esyaAnahtar(ucgenBarinmaAnahtar(k4Anahtar(olayAnahtar(kHam, p), p), p));
 /** Çevrilmiş ham şablon (denetim betiği için). */
 export const sablon = (k: string, p: Record<string, unknown>, t: Ceviri) => t("onl." + metinAnahtari(k, p));
 /** Adsız işletme: "Atölye, 2 numara (Develi)" (tür ve numara kimlikten, yerleşim adı sunucudan gelir). */
@@ -213,7 +218,7 @@ export const ruhAnahtari = (d: number) => `onl.ruh.${ruhDerecesi(d)}`;
 export function olayIkonu(o: Pick<Olay, "ozet" | "tur">): string {
   const k = o.ozet.k;
   if (k.startsWith("olay.eylem.")) return eylemIkonu(k.slice(11));
-  const ub = k4Ikon(k) ?? ucgenBarinmaIkon(k) ?? esyaIkon(k);
+  const ub = olayIkon(k) ?? k4Ikon(k) ?? ucgenBarinmaIkon(k) ?? esyaIkon(k);
   if (ub) return ub;
   const tablo: Record<string, string> = {
     "olay.olum": "tombstone", "olay.ustaOldu": "tombstone", "olay.yakinOldu": "tombstone", "olay.gundem": "scroll",

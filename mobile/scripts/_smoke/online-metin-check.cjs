@@ -17,6 +17,8 @@ const ONEK = /^(olay|kayit|hal|donus|kronik|sans|gorus|sonuc|guven|haber|ortakDe
 /** Oyuncuya {k, p} olarak hiç gitmeyen ya da başka yolla çizilen anahtarlar (neden zorunlu). */
 const HARIC = [
   [/^olay\.han\.\*$|^donus\.\*$/, "açıklama metni"],
+  [/^olay\.ucgen\.(laf|kiskirtma)$/, "haberVer bu türlerle yalnız NPC alıcıya çağrılır; olay yazılmaz"],
+  [/^olay\.han\.(atismaSonuc|kabul\.meydanOku)$/, "atışma sonucu atismaKazandi/atismaBerabere, meydan okuma kabulü duello olayıyla yazılır"],
 ];
 
 /** İstemcinin gerçek metin işlevlerini paketler; React Native ve benzeri paketler boş vekildir. */
@@ -29,7 +31,7 @@ function istemciPaketi() {
     stdin: {
       contents: `export { ozetYaz, etkiYaz, kalemYaz, paramSirasi, sablon, olayIkonu, olayYolu, yanitBekler } from "./lib/online/metin";
         export { kayitMetni } from "./lib/online/siyaset-ui"; export { hataAnahtari } from "./lib/online/hata";
-        export { ekHataAnahtari, ekHataMi } from "./lib/online/ek-istemci"; export { kunyeHataAnahtari } from "./lib/online/kunye-veri";
+        export { ekHataAnahtari, ekHataMi, bilinenHata } from "./lib/online/ek-istemci"; export { kunyeHataAnahtari } from "./lib/online/kunye-veri";
         export * as protokol from "./lib/online/protokol"; export * as i18n from "./lib/i18n";`,
       resolveDir: ROOT, loader: "ts", sourcefile: "online-metin-giris.ts",
     },
@@ -154,7 +156,11 @@ async function denetle({ yaz = console.log, dicts } = {}) {
   const ornek = {
     mal: "bugday", meslek: "demirci", makam: "vali:konya", kisi: { id: "o1", ad: "Ayşe" }, sayi: 3, hal: 1, secim: "zanaat", huy: "mert", nam: "mertlik", beceri: "soz", ozellik: "guc",
     hizmet: HIZMET_TARIFLERI[0].id, gerekce: "ihmal", hakem: "divan", neden: "olum", sart: "ittifak", karar: "red", kademe: "uyari", lakap: 1, tesis: "imaret", dert: "kitlik", senlik: "hidrellez", mekan: "carsi", gundem: "gecim", bitis: 5, ay: 5,
+    sebep: "gorus.ani.laf", urun: "kaftan_kadife", dugum: "demirci.aletcilik", asama: "kademe", rozet: "mudavim", kalite: "iyi", kim: { id: "o1", ad: "Ayşe" }, yeni: "memnun", onceki: "sinirli",
   };
+  const ORNEK_OZEL = { "olay.ucgen.casusBitti": { neden: "sure" } };
+  // Kayıt yazılırken sonradan eklenen parametre (devir.ts: varis, miras belli olunca konur).
+  const SONRADAN = { "kronik.devir": ["varis"] };
   let genel = 0;
   const bicimsiz = (m) => m.includes("onl.") || m.includes("undefined") || m.includes("[object") || /%[1-9](?!\d)/.test(m);
   for (const [k, yerler] of [...bulunan].sort((a, b) => a[0].localeCompare(b[0]))) {
@@ -166,9 +172,9 @@ async function denetle({ yaz = console.log, dicts } = {}) {
     for (const e of yerler) {
       if (bitti) break;
       const taban = {};
-      for (const [ad, v] of e.p ?? []) taban[ad] = v?.[0] ?? ornek[ad] ?? "x";
+      for (const [ad, v] of e.p ?? []) taban[ad] = ORNEK_OZEL[k]?.[ad] ?? v?.find((x) => x !== "") ?? ornek[ad] ?? "x";
       const denemeler = [taban];
-      for (const [ad, v] of e.p ?? []) for (const x of (v ?? []).slice(1)) denemeler.push({ ...taban, [ad]: x === "true" ? true : x === "false" ? false : x });
+      for (const [ad, v] of e.p ?? []) for (const x of v ?? []) if (x !== "" && x !== taban[ad]) denemeler.push({ ...taban, [ad]: x === "true" ? true : x === "false" ? false : x });
       dongu: for (const p of denemeler) for (const l of LANGS) {
         const m = yazdir(p, l);
         if (m === "onl." + k || m === t(l)("onl.olay.bilinmeyen") || (kayit && m === t(l)("onl.sy.kayitGenel"))) {
@@ -177,7 +183,7 @@ async function denetle({ yaz = console.log, dicts } = {}) {
         if (!dogrudan && e.p && bicimsiz(m)) { bitti = true; rapor("PARAM", `${k} (${e.yer}, ${l}) → "${m.slice(0, 110)}" ${JSON.stringify(p)}`); break dongu; }
       }
       if (!bitti && !dogrudan && !kayit && e.p && !e.p.acik) {
-        const eksik = I.paramSirasi(k, taban).filter((ad, i) => !e.p.has(ad) && (I.sablon ?? (() => ""))(k, taban, t("tr")).includes("%" + (i + 1)));
+        const eksik = I.paramSirasi(k, taban).filter((ad, i) => !e.p.has(ad) && !SONRADAN[k]?.includes(ad) && (I.sablon ?? (() => ""))(k, taban, t("tr")).includes("%" + (i + 1)));
         if (eksik.length) rapor("PARAM", `${k} (${e.yer}) istemcinin beklediği parametre sunucuda yok: ${eksik.join(", ")}`);
       }
     }
@@ -189,7 +195,7 @@ async function denetle({ yaz = console.log, dicts } = {}) {
   kimlik("onl.mes.", MESLEK_IDLERI, "MESLEK-YOK");
   // Tarif adı yoksa ekran çıktı malının adını yazar (tarif-ui.tsx tarifAdi); aynı malı veren iki adsız tarif ayırt edilemez.
   const adsiz = new Map();
-  for (const [id, x] of Object.entries(TARIFLER)) if (LANGS.some((l) => !D[l]["onl.tarif." + id])) (adsiz.get(x.cikti.mal) ?? adsiz.set(x.cikti.mal, []).get(x.cikti.mal)).push(id);
+  for (const [id, x] of Object.entries(TARIFLER)) if (LANGS.some((l) => !D[l]["onl.tarif." + id])) (adsiz.get(x.cikti[0]) ?? adsiz.set(x.cikti[0], []).get(x.cikti[0])).push(id);
   for (const [mal, l] of adsiz) if (l.length > 1) rapor("TARIF-BELIRSIZ", `${l.join(", ")} hepsi "${mal}" adıyla görünür; onl.tarif.<id> ekle`);
 
   // Hata kodları: istemcinin ortak çözümü her ekranda kendi metnini vermeli (uygulamayı güncelle / bir aksilik oldu değil).
@@ -198,7 +204,7 @@ async function denetle({ yaz = console.log, dicts } = {}) {
     if (HATA_HARIC[kod]) continue;
     const a = I.ekHataMi(kod) ? I.ekHataAnahtari(kod) : I.hataAnahtari(kod);
     const b = I.hataAnahtari(kod);
-    const taninir = I.protokol.hataKoduMu(kod) || I.ekHataMi(kod);
+    const taninir = I.bilinenHata(kod);
     if (!taninir) rapor("HATA-TANINMAZ", `${kod}: istemci tanımıyor, oyuncu "gecersiz_istek" görür`);
     for (const x of new Set([a, b])) if (x === "onl.h.genel" || LANGS.some((l) => !D[l][x])) { rapor("HATA-YOK", `${kod} → ${x}`); break; }
   }

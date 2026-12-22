@@ -33,7 +33,7 @@ export interface SiyasetBaglam {
 export const SIYASET_HATA_METNI = new Set(["oy_hakki_yok", "aday_uygun_degil", "yerlesim_gecersiz", "yas_kapisi", "kume_cakisma", "ardisik_donem", "makam_kapali", "olu", "yetki_yok", "secim_kapali", "hedef_uygun_degil", "sinir_asildi", "kasa_yetersiz", "taraf_degil", "darbe_soguma", "darbe_esik_eksik", "soguma", "ozerklik_var", "oy_kidem_yok", "zaten_aday", "vekil_gecersiz", "itiraz_kapali"]);
 export function siyasetHataAnahtari(kod: string): string {
   if (SIYASET_HATA_METNI.has(kod)) return "onl.sy.h." + kod;
-  return ekHataAnahtari((ekHataMi(kod) ? kod : "gecersiz_istek") as EkHata);
+  return ekHataAnahtari(kod as EkHata);
 }
 
 export const makamAdi = (t: T, id: string, yerAdi: (id: string) => string) => {

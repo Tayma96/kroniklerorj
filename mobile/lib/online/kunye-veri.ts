@@ -143,15 +143,9 @@ async function cagir<T>(yol: string, oku: (v: unknown) => T | null): Promise<EkS
 
 // ---- Hata metinleri ----
 
-/** Künyenin kendi kodları (ortak listede yok; ekCagir bunları `ham` ile taşır). */
+/** Künyenin kendi kodları (hata-kodlari.ts OZEL_HATA). */
 export type KunyeHata = OnlineHata | "arama_kisa" | "arama_siniri" | "numara_gecersiz";
-const KUNYE_KODLARI = ["arama_kisa", "arama_siniri", "numara_gecersiz"] as const;
-const kunyeHatasi = <T,>(r: EkSonuc<T>): KunyeSonuc<T> => {
-  if (r.ok) return r;
-  const ham = (r as { ham?: string }).ham;
-  if (ham && (KUNYE_KODLARI as readonly string[]).includes(ham)) return { ok: false, hata: ham as KunyeHata };
-  return { ok: false, hata: r.hata as KunyeHata };
-};
+const kunyeHatasi = <T,>(r: EkSonuc<T>): KunyeSonuc<T> => (r.ok ? r : { ok: false, hata: r.hata as KunyeHata });
 export type KunyeSonuc<T> = { ok: true; deger: T } | { ok: false; hata: KunyeHata };
 
 /** Sıcak, suçlamayan metin anahtarları (onl.kn.h.*); ortak kodlar hata.ts'ten. */

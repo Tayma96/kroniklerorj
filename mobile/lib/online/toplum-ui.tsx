@@ -489,7 +489,7 @@ export function ArabuluculukKarti({ x, toplum }: { x: OyuncuArabuluculukGorunumu
       <Madalyon icon="scales" size={38} aktif={x.durum === "davet" || x.durum === "imzaBekliyor" || x.durum === "emanette"} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ fontFamily: F.display, fontSize: 14, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.tp.arb.baslik")} · #{x.id}</Text>
-        <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.tp.arb.d." + x.durum)} · {t("onl.tp.arb.rol." + x.rol)}</Text>
+        <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.tp.arb." + x.durum)} · {t("onl.tp.arb.rol." + x.rol)}</Text>
       </View>
     </View>
     {[x.sikayetci, x.karsi, x.arabulucu].map((kisi, i) => <Text key={kisi.id} style={{ fontFamily: F.serif, fontSize: 14, color: C.parchmentDim, textAlign: hiza(rtl) }}>{[t("onl.tp.arb.sikayetci"), t("onl.tp.arb.karsi"), t("onl.tp.arb.arabulucu")][i]}: {kisi.ad}</Text>)}

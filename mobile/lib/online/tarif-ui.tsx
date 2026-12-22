@@ -17,6 +17,12 @@ import type { Envanter, MalId, TarifSatiri, TarifYaniti } from "./protokol";
 
 type Ceviri = (k: string) => string;
 const malAdi = (t: Ceviri, m: string) => t("onl.mal." + m);
+/** Tarif adı: kendi adı yazılmışsa o, yoksa çıkardığı malın adı. Liste, atölye ve sonuç penceresi aynı işlevi kullanır. */
+export function tarifAdi(t: Ceviri, id: string, mal?: string): string {
+  const k = "onl.tarif." + id;
+  const v = t(k);
+  return v !== k ? v : mal ? malAdi(t, mal) : t("onl.k4.bilinmez");
+}
 
 /** Girdi çipi: eldeki/gereken, yetmiyorsa kor rengi. */
 function GirdiCipi({ mal, gereken, elde, t }: { mal: string; gereken: number; elde: number; t: Ceviri }) {
@@ -34,8 +40,7 @@ export function TarifKarti({ tf, ev, rtl, t, bekliyor, hata, onYap }: {
 }) {
   const dar = useWindowDimensions().width < 360;
   const girdiler = Object.entries(tf.girdi).filter(([, n]) => (n ?? 0) > 0);
-  const adAnahtar = "onl.tarif." + tf.id;
-  const ad = t(adAnahtar) !== adAnahtar ? t(adAnahtar) : malAdi(t, tf.cikti.mal);
+  const ad = tarifAdi(t, tf.id, tf.cikti.mal);
   const kapali = !tf.yapilabilir;
   return <Cerceve aktif={tf.yapilabilir} ic={{ padding: 12, gap: 10 }}>
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10 }}>
@@ -85,7 +90,7 @@ export function TarifKarti({ tf, ev, rtl, t, bekliyor, hata, onYap }: {
     {tf.arac?.var ? <View accessibilityLabel={applyParams(t("onl.tf.asinma"), [tf.arac.kullanim, tf.arac.omur])} style={{ flexDirection: yon(rtl), gap: 3 }}>
       {Array.from({ length: tf.arac.omur }, (_, i) => <View key={i} style={{ flex: 1, height: 5, borderRadius: 2, backgroundColor: i < (tf.arac?.kullanim ?? 0) ? C.ember : "rgba(201,162,78,0.25)" }} />)}
     </View> : null}
-    {!tf.acik ? <Bant tur="bilgi" metin={applyParams(t("onl.tf.acanDugum"), [t("onl.mes." + tf.dugum), t("onl.mes." + tf.meslek)])} rtl={rtl} /> : null}
+    {!tf.acik ? <Bant tur="bilgi" metin={applyParams(t("onl.tf.acanDugum"), [t("onl.ba." + tf.dugum), t("onl.mes." + tf.meslek)])} rtl={rtl} /> : null}
     {hata ? <Bant metin={hata} rtl={rtl} /> : null}
   </Cerceve>;
 }
@@ -109,7 +114,7 @@ export function TarifSonucu({ y, rtl, t, lang, onTamam }: { y: TarifYaniti; rtl:
   return <>
     <View style={{ alignItems: "center", gap: 8, paddingTop: 6 }}>
       <Madalyon icon={MAL_IKON[y.cikti.mal]} size={64} aktif />
-      <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.6, color: C.gold }}>{t("onl.tarif." + y.tarif)}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.6, color: C.gold }}>{tarifAdi(t, y.tarif, y.cikti.mal)}</Text>
       <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={{ fontFamily: F.display, fontSize: 21, color: C.goldBright, textAlign: "center" }}>{applyParams(t("onl.is.cikti"), [y.cikti.adet, malAdi(t, y.cikti.mal)])}</Text>
       {girdi.length ? <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 20, color: C.parchmentDim, textAlign: "center" }}>
         {applyParams(t("onl.tf.harcanan"), [girdi.map(([m, n]) => `${n} ${malAdi(t, m)}`).join(", ")])}

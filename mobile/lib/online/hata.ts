@@ -1,6 +1,7 @@
 // Hata kodu → oyuncuya gösterilecek i18n anahtarı (metinler i18n-sayfa/online.ts'te, 6 dil).
 import type { OnlineHata } from "./protokol";
 import { TOPLUM_HATA_ANAHTARI } from "./toplum-metin";
+import { ekMetinAnahtari } from "./hata-kodlari";
 
 const ANAHTAR: Partial<Record<OnlineHata, string>> = {
   ...TOPLUM_HATA_ANAHTARI,
@@ -81,7 +82,7 @@ const ANAHTAR: Partial<Record<OnlineHata, string>> = {
 };
 
 export function hataAnahtari(kod: OnlineHata): string {
-  return ANAHTAR[kod] ?? "onl.h.genel";
+  return ANAHTAR[kod] ?? ekMetinAnahtari(kod) ?? "onl.h.genel";
 }
 
 export const oturumHatasiMi = (kod: OnlineHata | null | undefined) =>
