@@ -5,8 +5,7 @@ import { View, Text, Image, StyleSheet, useWindowDimensions } from "react-native
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSequence, withDelay, withRepeat, cancelAnimation, Easing } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path, Circle, Ellipse, G } from "react-native-svg";
-import type { BattleState, Move } from "./combat";
-import type { WClass } from "./world";
+import type { BattleState, Move, RakipSilah } from "./combat";
 import { MOVES } from "./combat";
 import { GameIcon } from "./icons";
 import { useSadeMod } from "./use-sade-mod";
@@ -33,9 +32,25 @@ function Body({ fill, trim }: { fill: string; trim: string }) {
   </Svg>;
 }
 
+// Hayvan gövdesi (sağa bakar): arka ayakları üstünde kalkmış, kürklü, miğfersiz ve kaftansız.
+function BeastBody({ fill, trim }: { fill: string; trim: string }) {
+  const ink = "#1A0F08";
+  return <Svg width={FIG_W} height={FIG_H} viewBox="0 0 100 160">
+    <Path d="M30 128 Q22 146 28 152 L46 152 L46 128 Z" fill={fill} stroke={ink} strokeWidth="1.5" />
+    <Path d="M52 128 L54 152 L74 152 Q78 144 68 128 Z" fill={fill} stroke={ink} strokeWidth="1.5" />
+    <Path d="M28 150 l-3 5 M34 152 l-1 5 M40 152 l0 5 M58 152 l1 5 M65 152 l2 5 M72 151 l4 4" stroke={ink} strokeWidth="1.8" strokeLinecap="round" />
+    <Path d="M30 68 L22 74 L27 80 L18 88 L25 94 L18 104 L26 110 L22 122 L32 136 Q50 144 68 134 Q80 112 72 84 Q68 66 58 60 L40 60 Z" fill={fill} stroke={ink} strokeWidth="1.6" strokeLinejoin="round" />
+    <Path d="M52 82 Q66 92 64 116 Q60 128 52 130 Q46 106 52 82 Z" fill={trim} opacity={0.35} />
+    <Path d="M36 48 Q32 38 38 34 Q44 34 45 40 Z M54 38 Q56 31 62 33 Q65 38 60 44 Z" fill={fill} stroke={ink} strokeWidth="1.4" />
+    <Path d="M36 62 Q32 46 46 40 Q58 36 66 46 L80 52 Q84 56 80 60 L70 62 L78 65 Q70 72 58 70 Q44 74 36 62 Z" fill={fill} stroke={ink} strokeWidth="1.6" strokeLinejoin="round" />
+    <Path d="M70 62 L72 65 L74 62.5 L76 65 L78 62" fill="none" stroke="#F3E6C8" strokeWidth="1.6" />
+    <Circle cx="80" cy="54" r="2.4" fill={ink} /><Circle cx="62" cy="50" r="2.2" fill="#F3D27A" stroke={ink} strokeWidth="0.8" />
+  </Svg>;
+}
+
 // Elde tutulan: kuşanılan silahın sınıfı (kesici kılıç, hızlı hançer, ezici gürz/balta, delici mızrak, menzilli yay),
-// silahsızsa yumruk, hayvanda pençe. Görsel varlık eklemeden aynı SVG kolda çizilir.
-export type ElSilah = WClass | "yumruk" | "pence";
+// silahsızsa yumruk, hayvanda pençe; dervişte asa, sancaktarda sancak. Görsel varlık eklemeden aynı SVG kolda çizilir.
+export type ElSilah = RakipSilah | "yumruk";
 const STEEL = "#E9E2D0", WOOD = "#8A5A2B";
 function Weapon({ kind, trim, ink }: { kind: ElSilah; trim: string; ink: string }) {
   switch (kind) {
@@ -57,6 +72,16 @@ function Weapon({ kind, trim, ink }: { kind: ElSilah; trim: string; ink: string 
       <Path d="M78 30 L78 84" stroke="#F3E6C8" strokeWidth="0.9" />
     </G>;
     case "yumruk": return <Circle cx="74" cy="57" r="5" fill={trim} stroke={ink} strokeWidth="1.3" />;
+    case "asa": return <G>
+      <Path d="M55 78 L93 26 L96 28 L58 80 Z" fill={WOOD} stroke={ink} strokeWidth="1.2" />
+      <Path d="M94 27 Q88 18 95 15 Q103 14 101 22 Q99 26 95 24" fill="none" stroke={WOOD} strokeWidth="3" strokeLinecap="round" />
+    </G>;
+    case "sancak": return <G>
+      <Path d="M56 76 L91 26 L93 28 L58 78 Z" fill={WOOD} stroke={ink} strokeWidth="1.1" />
+      <Path d="M90 25 L98 13 L97 28 Z" fill={STEEL} stroke={ink} strokeWidth="1.2" />
+      <Path d="M89 30 Q76 22 66 30 Q62 38 50 34 L58 44 L52 52 Q66 56 74 46 L79 45 Z" fill="#7A1F1A" stroke={ink} strokeWidth="1.2" />
+      <Path d="M70 36 a5 5 0 1 0 4 7 a4 4 0 1 1 -4 -7 Z" fill={trim} />
+    </G>;
     case "pence": return <G>
       <Path d="M73 52 Q82 46 86 38 M75 57 Q86 53 91 46 M74 62 Q85 62 90 56" fill="none" stroke="#F3E6C8" strokeWidth="2.4" strokeLinecap="round" />
     </G>;
@@ -100,7 +125,7 @@ function lastExchange(bs: BattleState): Exchange {
 type FigProps = { fill: string; trim: string; shield: boolean; weapon: ElSilah; armStyle: object; flashStyle: object };
 const Figure = memo(function Figure({ fill, trim, shield, weapon, armStyle, flashStyle }: FigProps) {
   return <View style={{ width: FIG_W, height: FIG_H }}>
-    <Body fill={fill} trim={trim} />
+    {weapon === "pence" ? <BeastBody fill={fill} trim={trim} /> : <Body fill={fill} trim={trim} />}
     <Animated.View style={[{ position: "absolute", left: 56 - ARM / 2, top: 58 - ARM / 2 }, armStyle]}>
       <Arm fill={fill} trim={trim} shield={shield} weapon={weapon} />
     </Animated.View>
@@ -168,7 +193,7 @@ export function DuelArena({ bs, youLabel, intentLabel, breathLabel, moveLabel, o
   const eFlashStyle = useAnimatedStyle(() => ({ opacity: eFlash.value * 0.55 }));
   const sparkStyle = useAnimatedStyle(() => ({ opacity: spark.value, transform: [{ scale: 0.5 + spark.value * 0.9 }] }));
 
-  const PL = { fill: "#2F6A63", trim: "#D9A441" }, EN = { fill: "#8A2E24", trim: "#E2B65A" };
+  const PL = { fill: "#2F6A63", trim: "#D9A441" }, EN = eWeapon === "pence" ? { fill: "#5A3A22", trim: "#B98A54" } : { fill: "#8A2E24", trim: "#E2B65A" };
   // Oyuncunun gördüğü niyet: net ise tek hamle, belirsizse iki aday (gerçek hamle gizli kalır).
   const intent = MOVES.find((m) => m.id === (bs.intentShown ?? bs.enemyIntent));
   const alt = bs.intentAlt ? MOVES.find((m) => m.id === bs.intentAlt) : undefined;
@@ -195,7 +220,7 @@ export function DuelArena({ bs, youLabel, intentLabel, breathLabel, moveLabel, o
       <View style={{ height: 4 }} />
       <Bar value={bs.breath ?? 100} max={bs.breathMax ?? 100} color="#4E7FA6" height={4} />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 }}>
-        <Text style={{ fontFamily: F.serif, fontSize: 12, color: "#3B230E" }}>{breathLabel}</Text>
+        <Text style={{ fontFamily: F.serif, fontSize: 12, color: "#3B230E", flexShrink: 1 }}>{breathLabel}</Text>
         {[0, 1, 2].map((i) => <View key={i} style={{ width: 8, height: 8, transform: [{ rotate: "45deg" }], borderWidth: 1, borderColor: "#3B230E", backgroundColor: i < (bs.momentum || 0) ? "#B8341F" : "transparent" }} />)}
       </View>
     </View>

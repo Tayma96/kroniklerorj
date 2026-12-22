@@ -1,6 +1,7 @@
 // Serüven sekmesi: köken (çocukluk/gençlik izi), lakap ve savaş sicili, Kül Yemini destanı, lonca, yaralar.
 import { View, Text } from "react-native";
 import { useGame } from "../../store";
+import { yaraSirasi } from "../../game";
 import { useI18n, lakapAdi } from "../../i18n";
 import { GameIcon } from "../../icons";
 import { C, F } from "../../theme";
@@ -101,7 +102,7 @@ export function SeruvenSekmesi() {
       <Pano title={t("char.injuries")} icon="healing" tone={C.blood} rtl={rtl}>
         {p.injuries.map((inj, k) => (
           <View key={k} style={{ flexDirection: row, justifyContent: "space-between", alignItems: "center", minHeight: 34, borderTopWidth: k ? 1 : 0, borderTopColor: C.border + "88" }}>
-            <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 15, color: "#E8796A", textAlign: ta }}>{inj.label}</Text>
+            <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 15, color: "#E8796A", textAlign: ta }}>{yaraSirasi(inj.label) >= 0 ? t("wound." + yaraSirasi(inj.label)) : inj.label}</Text>
             <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted }}>{inj.permanent ? t("char.permanent") : `${inj.weeks_left} ${t("char.mo")}`}</Text>
           </View>
         ))}
