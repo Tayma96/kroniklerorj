@@ -402,7 +402,7 @@ export function fiyatOnizle(k: Kasaba, kar: Karakter, isletme: string, govde: un
   const liste = satirlar.filter((s) => s.id !== sid);
   const hk = dukkanHKancasi(k, md, isletme)(MALLAR[mal].meslek).deger;
   liste.push({ id: sid, dukkan: isletme, mal, q: q as Kalite, adet, fiyat, ...(hk > 0 ? { hYuzde: hk } : {}) });
-  const r = talepCoz(k.tur, liste, dukkanlar, meslekOyuncuSayaci(k, saticilar(md, liste)), PAY_YONTEMI);
+  const r = talepCoz(k.tur, liste, dukkanlar, meslekOyuncuSayaci(k, saticilar(md, liste)), PAY_YONTEMI, md.hb);
   const x = r.satirlar.find((s) => s.id === sid)!;
   const meslek = r.meslekler.find((m) => m.meslek === MALLAR[mal].meslek)!;
   void kar;

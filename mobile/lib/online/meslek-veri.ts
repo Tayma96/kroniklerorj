@@ -69,7 +69,7 @@ export const MALLAR: Record<MalId, { taban: number; meslek: MeslekId }> = {
   ot: { taban: 1, meslek: "sifaci" }, yun: { taban: 2, meslek: "ciftci" }, su: { taban: 0, meslek: "hanci" },
   kereste: { taban: 3, meslek: "oduncu" }, cevher: { taban: 3, meslek: "oduncu" },
   komur: { taban: 3, meslek: "oduncu" }, tahil: { taban: 2, meslek: "ciftci" }, deri: { taban: 6, meslek: "dokumaci" },
-  alet: { taban: 24, meslek: "demirci" }, nal: { taban: 8, meslek: "demirci" },
+  alet: { taban: 25, meslek: "demirci" }, nal: { taban: 8, meslek: "demirci" },
   sifaliOt: { taban: 3, meslek: "sifaci" }, inceYun: { taban: 4, meslek: "ciftci" },
   kagit: { taban: 6, meslek: "tuccar" }, murekkep: { taban: 0, meslek: "katip" }, senet: { taban: 0, meslek: "katip" },
   sozlesme: { taban: 0, meslek: "katip" }, arbalet: { taban: 75, meslek: "demirci" },

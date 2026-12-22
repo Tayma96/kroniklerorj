@@ -55,7 +55,7 @@ export interface DepoSatiri { mal: string; kalite: Kademe; adet: number; esyalar
 export interface KancaDokumu { deger: number; tavan: number; kisiAd: string | null; kalemler?: { kanca: string; d: number }[] }
 /** Tüccar `hak:fiyatTablosu` bilene dükkânda: yerleşimdeki öbür dükkânların raf satırları (en çok 40). */
 export interface FiyatTablosuSatiri { isletme: string; ad: string; mal: string; kalite: Kademe; fiyat: number; adet: number; esyalar?: EsyaKamu[]; satilabilir?: number }
-export type SatirNedeni = "butce" | "stok" | "tavan" | "rakip" | "seviyeTavani";
+export type SatirNedeni = "butce" | "stok" | "tavan" | "rakip" | "seviyeTavani" | "pahali";
 export interface GunSonuSatiri {
   satir: number; mal: string; kalite: Kademe; fiyat: number; satilan: number; kalan: number; hasilat: number; payYuzde: number;
   carpanlar: Carpanlar; cekicilik: number; bMal: number; npcTavan: number; neden: SatirNedeni | string | null;

@@ -2,8 +2,8 @@
 // arasında çekicilikle paylaştıran saf hesap. Rastgelelik yoktur; sıra sabittir (mal kataloğu sırası, dükkân kimliği,
 // satır no), bu yüzden aynı girdi her zaman aynı sonucu verir (tekrar güvenli, kaçan aylar sırayla işlenebilir).
 //
-// Değişmez: bir maldan harcanan ≤ b_mal; yerleşimde NPC'nin dükkânlara harcadığı toplam ≤ ΣB (dükkân sayısı akçe
-// basmaz). Han payları toplamı ≤ Y. Her satır neden kodu ve F/Q/R/H çarpanlarıyla döner (gizli sayı yok).
+// Değişmez: bir meslekte harcanan ≤ B + geçen aydan aktarılan (≤ B); aylar toplamında NPC'nin dükkânlara harcadığı
+// ≤ ΣB (dükkân sayısı akçe basmaz). Han payları toplamı ≤ Y. Her satır neden kodu ve F/Q/R/H çarpanlarıyla döner (gizli sayı yok).
 
 import type { YerlesimTuru } from "../dunya-veri.ts";
 import { MALLAR, MAL_IDLERI, type MalId } from "../icerik/mallar.ts";
@@ -31,7 +31,7 @@ import {
 } from "./tezgah-kurallar.ts";
 
 /** Satırın NPC'ye satılamama/az satılma nedeni (gün sonu dökümü). */
-export type Neden = "butce" | "stok" | "tavan" | "rakip" | "seviyeTavani";
+export type Neden = "butce" | "stok" | "tavan" | "rakip" | "seviyeTavani" | "pahali";
 /** Meslek düzeyi: rafta hiç malı yoksa bütçe "kimse satmadı" diye yanar. */
 export type MeslekNedeni = "kimseSatmadi" | "satildi";
 
@@ -87,6 +87,9 @@ export interface MeslekOzeti {
   kitlik: boolean;
   malSayisi: number;
   harcanan: number;
+  /** Geçen aydan aktarılan ve bu aydan sonraya kalan bütçe (akçe). */
+  gelen: number;
+  devir: number;
   neden: MeslekNedeni;
 }
 
@@ -136,6 +139,14 @@ export function meslekButcesi(tur: YerlesimTuru, oyuncuSayisi: (m: MeslekId) => 
   return s;
 }
 
+/**
+ * [PARAMETRE] Harcanmayan hane bütçesi en çok bir ay sonraya, en çok bir aylık B kadar aktarılır (Y3): pahalı mal iki
+ * ayda bir satılabilir; bir birimi iki aylık bütçeyi aşan mal NPC'ye hiç satılmaz ("pahali").
+ */
+export const BUTCE_AKTARIM_AY = 1;
+/** Kasabalının bu meslekte bir mala verebileceği en çok birim fiyat (bu ay + aktarılan). */
+export const npcBirimEnCok = (B: number): number => B * (1 + BUTCE_AKTARIM_AY);
+
 const MAL_SIRA = new Map(MAL_IDLERI.map((m, i) => [m, i]));
 
 /**
@@ -148,37 +159,33 @@ export function talepCoz(
   dukkanlar: ReadonlyMap<string, Dukkan>,
   oyuncuSayisi: (m: MeslekId) => number,
   yontem: PayYontemi = PAY_YONTEMI,
+  devreden: Partial<Record<MeslekId, number>> = {},
 ): TalepSonucu {
   const butceler = meslekButcesi(tur, oyuncuSayisi);
   const sirali = satirlar
     .filter((s) => s.adet > 0 && MALLAR[s.mal].taban > 0 && dukkanlar.has(s.dukkan))
     .sort((a, b) => (MAL_SIRA.get(a.mal)! - MAL_SIRA.get(b.mal)!) || (a.dukkan < b.dukkan ? -1 : a.dukkan > b.dukkan ? 1 : 0) || (a.id < b.id ? -1 : 1));
-  // Meslek başına rafta bulunan, NPC'ye gerçekten satılabilir (fiyat ≤ NPC tavanı) farklı mal sayısı: B bunlar
-  // arasında eşit bölünür. Tavan üstü satır bütçeyi sulandırmaz.
-  const malMeslek = new Map<MeslekId, Set<MalId>>();
-  for (const s of sirali) {
-    if (s.fiyat > npcTavani(s.mal, s.q)) continue;
-    const m = MALLAR[s.mal].meslek;
-    if (!malMeslek.has(m)) malMeslek.set(m, new Set());
-    malMeslek.get(m)!.add(s.mal);
-  }
   const kalanTavan = new Map([...dukkanlar].map(([id, d]) => [id, Math.max(0, d.tavan)]));
   const sonuc: SatirSonucu[] = [];
-  const harcananMeslek = new Map<MeslekId, number>();
-  const mallar = [...new Set(sirali.map((s) => s.mal))];
-  for (const mal of mallar) {
-    const meslek = MALLAR[mal].meslek;
+  const ozet = new Map<MeslekId, { gelen: number; harcanan: number; malSayisi: number }>();
+  const gelenler = new Map(URETICI_MESLEKLER.map((m) => [m, Math.max(0, Math.min(devreden[m] ?? 0, (butceler.get(m)?.B ?? 0) * BUTCE_AKTARIM_AY))]));
+  for (const meslek of new Set(sirali.map((s) => MALLAR[s.mal].meslek))) {
     const B = butceler.get(meslek)?.B ?? 0;
-    const bMal = Math.floor(B / Math.max(1, malMeslek.get(meslek)?.size ?? 1));
-    const grup = sirali.filter((s) => s.mal === mal);
-    const r = malCoz(grup, bMal, dukkanlar, kalanTavan, yontem);
-    harcananMeslek.set(meslek, (harcananMeslek.get(meslek) ?? 0) + r.reduce((t, x) => t + x.hasilat, 0));
-    sonuc.push(...r);
+    const gelen = gelenler.get(meslek) ?? 0;
+    const grup = sirali.filter((s) => MALLAR[s.mal].meslek === meslek);
+    const r = meslekCoz(grup, B, gelen, dukkanlar, kalanTavan, yontem);
+    ozet.set(meslek, { gelen, harcanan: r.satirlar.reduce((t, x) => t + x.hasilat, 0), malSayisi: r.malSayisi });
+    sonuc.push(...r.satirlar);
   }
   const meslekler: MeslekOzeti[] = URETICI_MESLEKLER.map((m) => {
     const b = butceler.get(m)!;
-    const n = malMeslek.get(m)?.size ?? 0;
-    return { meslek: m, B: b.B, kitlik: b.kitlik, malSayisi: n, harcanan: harcananMeslek.get(m) ?? 0, neden: n > 0 ? "satildi" : "kimseSatmadi" };
+    const o = ozet.get(m);
+    const n = o?.malSayisi ?? 0;
+    const harcanan = o?.harcanan ?? 0;
+    const gelen = n > 0 ? o!.gelen : 0;
+    // Rafta o meslekten satılabilir mal yoksa bütçe yanar; varsa artan (en çok bir aylık B) sonraki aya kalır.
+    const devir = n > 0 ? Math.max(0, Math.min(b.B * BUTCE_AKTARIM_AY, b.B + gelen - harcanan)) : 0;
+    return { meslek: m, B: b.B, kitlik: b.kitlik, malSayisi: n, harcanan, gelen, devir, neden: n > 0 ? "satildi" : "kimseSatmadi" };
   });
   return {
     yontem,
@@ -189,65 +196,73 @@ export function talepCoz(
   };
 }
 
-/** Tek malın satırları: iki aşama (pay; stok/tavan yetmeyenin kullanmadığı pay bir kez kalanlara), artan yanar. */
-function malCoz(grup: readonly TalepSatiri[], bMal: number, dukkanlar: ReadonlyMap<string, Dukkan>, kalanTavan: Map<string, number>, yontem: PayYontemi): SatirSonucu[] {
-  const n = grup.length;
-  const ic = grup.map((s) => {
-    const c = cekicilik(s.mal, s.q, s.fiyat, dukkanlar.get(s.dukkan)!.itibar, s.hYuzde ?? 0);
+interface Is {
+  s: TalepSatiri;
+  c: Carpanlar & { a: number };
+  tavan: number;
+  uygun: boolean;
+  /** Mal içindeki pay (0–1), bu ayki akçe hakkı ve satılan adet. */
+  pay: number;
+  hak: number;
+  adet: number;
+}
+
+/**
+ * Bir mesleğin rafları. Havuz = B + geçen aydan aktarılan. Hak önce satılabilir mallara eşit, malın içinde satırlara
+ * çekicilikle bölünür; her satır hakkı kadar birim alır, kalan havuz hakkı en çok eksik kalan ve fiyatı kalan havuza
+ * sığan satırdan başlayarak birer birer harcanır. Böylece çeşit koymak bütçeyi yakmaz. Birimi eşit paydan pahalı
+ * mal varsa "önce o maldan bir birim" dağıtımları da denenir ve en çok harcayan dağıtım seçilir (eşitlikte ilki).
+ */
+function meslekCoz(grup: readonly TalepSatiri[], B: number, gelen: number, dukkanlar: ReadonlyMap<string, Dukkan>, kalanTavan: Map<string, number>, yontem: PayYontemi): { satirlar: SatirSonucu[]; malSayisi: number } {
+  const havuz = B + gelen;
+  const enCok = npcBirimEnCok(B);
+  const temel: Is[] = grup.map((s) => {
     const tavan = npcTavani(s.mal, s.q);
-    return { s, c, tavan, uygun: s.fiyat <= tavan, adet: 0, hak: 0, kisit: false as boolean, tavanDoldu: false as boolean };
+    return { s, c: cekicilik(s.mal, s.q, s.fiyat, dukkanlar.get(s.dukkan)!.itibar, s.hYuzde ?? 0), tavan, uygun: s.fiyat <= tavan && s.fiyat <= enCok, pay: 0, hak: 0, adet: 0 };
   });
-  const uygun = ic.filter((x) => x.uygun);
-  const toplamA = uygun.reduce((t, x) => t + x.c.a, 0);
-  const birim = (x: (typeof ic)[number]) => (yontem === "adet" ? adil(x.s.mal, x.s.q) : x.s.fiyat);
-  // Satırın alabileceği adet: hak (akçe) → adet (bütçe: fiyatla; adet talebi: adil birimle), stok ve dükkân tavanıyla.
-  const al = (x: (typeof ic)[number], hak: number) => {
-    const talep = Math.floor(hak / Math.max(1, birim(x)) + 1e-9);
-    const stok = x.s.adet - x.adet;
-    const tavanAdet = Math.floor((kalanTavan.get(x.s.dukkan) ?? 0) / x.s.fiyat);
-    const d = Math.max(0, Math.min(talep, stok, tavanAdet));
-    if (d < talep) {
-      x.kisit = true;
-      if (tavanAdet < Math.min(talep, stok)) x.tavanDoldu = true;
-    }
-    x.adet += d;
-    kalanTavan.set(x.s.dukkan, (kalanTavan.get(x.s.dukkan) ?? 0) - d * x.s.fiyat);
-    return d;
-  };
-  let harcanan = 0;
-  if (toplamA > 0 && bMal > 0) {
-    for (const x of uygun) {
-      x.hak = (bMal * x.c.a) / toplamA;
-      harcanan += al(x, x.hak) * x.s.fiyat;
-    }
-    // Adet talebi biçiminde fiyat adilden yüksekse harcama b_mal'ı aşabilir: en pahalı orandan birer adet geri.
-    while (harcanan > bMal) {
-      const enPahali = uygun.filter((x) => x.adet > 0).sort((a, b) => b.s.fiyat / birim(b) - a.s.fiyat / birim(a))[0]!;
-      enPahali.adet--;
-      enPahali.kisit = true;
-      kalanTavan.set(enPahali.s.dukkan, (kalanTavan.get(enPahali.s.dukkan) ?? 0) + enPahali.s.fiyat);
-      harcanan -= enPahali.s.fiyat;
-    }
-    // İkinci aşama: kısıtlı satırların kullanmadığı pay (akçe) kısıtsızlara çekicilikle bir kez dağıtılır.
-    const artik = uygun.filter((x) => x.kisit).reduce((t, x) => t + Math.max(0, x.hak - x.adet * x.s.fiyat), 0);
-    const kalanlar = uygun.filter((x) => !x.kisit && x.adet < x.s.adet);
-    const kalanA = kalanlar.reduce((t, x) => t + x.c.a, 0);
-    if (artik > 0 && kalanA > 0) {
-      for (const x of kalanlar) {
-        // Kalan bütçe tavanı: b_mal aşılmaz.
-        const pay = Math.min((artik * x.c.a) / kalanA + (x.hak - x.adet * x.s.fiyat), bMal - harcanan);
-        if (pay <= 0) continue;
-        const ek = Math.min(Math.floor(pay / x.s.fiyat + 1e-9), x.s.adet - x.adet, Math.floor((kalanTavan.get(x.s.dukkan) ?? 0) / x.s.fiyat));
-        if (ek <= 0) continue;
-        x.adet += ek;
-        kalanTavan.set(x.s.dukkan, (kalanTavan.get(x.s.dukkan) ?? 0) - ek * x.s.fiyat);
-        harcanan += ek * x.s.fiyat;
-      }
+  // Fiyatı NPC tavanını ya da kasabalının verebileceğini aşan satır bütçeyi sulandırmaz.
+  const mallar = [...new Set(temel.filter((x) => x.uygun).map((x) => x.s.mal))];
+  const bMal = Math.floor(havuz / Math.max(1, mallar.length));
+  for (const mal of mallar) {
+    const l = temel.filter((x) => x.uygun && x.s.mal === mal);
+    const toplam = l.reduce((t, x) => t + x.c.a, 0);
+    for (const x of l) {
+      x.pay = toplam > 0 ? x.c.a / toplam : 0;
+      x.hak = bMal * x.pay;
     }
   }
-  return ic.map((x) => {
-    const pay = x.uygun && toplamA > 0 ? x.c.a / toplamA : 0;
-    const neden: Neden = !x.uygun ? "tavan" : x.adet >= x.s.adet ? "stok" : x.tavanDoldu ? "seviyeTavani" : n > 1 && pay < 1 / n ? "rakip" : "butce";
+  const birim = (x: Is) => (yontem === "adet" ? adil(x.s.mal, x.s.q) : x.s.fiyat);
+  const dagit = (once: MalId | undefined) => {
+    const isler = temel.map((x) => ({ ...x }));
+    const tavan = new Map(kalanTavan);
+    let kalan = havuz;
+    const sigar = (x: Is) => x.uygun && x.adet < x.s.adet && x.s.fiyat <= kalan && x.s.fiyat <= (tavan.get(x.s.dukkan) ?? 0);
+    const ver = (x: Is) => {
+      x.adet++;
+      kalan -= x.s.fiyat;
+      tavan.set(x.s.dukkan, (tavan.get(x.s.dukkan) ?? 0) - x.s.fiyat);
+    };
+    const eksik = (x: Is) => x.hak - x.adet * x.s.fiyat;
+    const enEksik = (l: Is[]) => l.reduce<Is | undefined>((en, x) => (!en || eksik(x) > eksik(en) + 1e-9 ? x : en), undefined);
+    if (once) {
+      const x = enEksik(isler.filter((y) => y.s.mal === once && sigar(y)));
+      if (x) ver(x);
+    }
+    for (const x of isler) while (sigar(x) && (x.adet + 1) * birim(x) <= x.hak + 1e-9) ver(x);
+    for (let x = enEksik(isler.filter(sigar)); x; x = enEksik(isler.filter(sigar))) ver(x);
+    return { isler, tavan, harcanan: havuz - kalan };
+  };
+  let en = dagit(undefined);
+  for (const mal of mallar) {
+    if (Math.min(...temel.filter((x) => x.uygun && x.s.mal === mal).map((x) => x.s.fiyat)) <= bMal) continue;
+    const d = dagit(mal);
+    if (d.harcanan > en.harcanan) en = d;
+  }
+  for (const [id, t] of en.tavan) kalanTavan.set(id, t);
+  const satirlar = en.isler.map((x): SatirSonucu => {
+    const n = grup.filter((s) => s.mal === x.s.mal).length;
+    const tavanDoldu = x.s.fiyat > (kalanTavan.get(x.s.dukkan) ?? 0);
+    const neden: Neden = x.s.fiyat > x.tavan ? "tavan" : !x.uygun ? "pahali" : x.adet >= x.s.adet ? "stok" : tavanDoldu ? "seviyeTavani" : n > 1 && x.pay < 1 / n ? "rakip" : "butce";
     return {
       id: x.s.id,
       dukkan: x.s.dukkan,
@@ -257,7 +272,7 @@ function malCoz(grup: readonly TalepSatiri[], bMal: number, dukkanlar: ReadonlyM
       adet: x.adet,
       hasilat: x.adet * x.s.fiyat,
       kalan: x.s.adet - x.adet,
-      pay: yuvarla(pay),
+      pay: yuvarla(x.pay),
       a: x.c.a,
       carpan: { F: x.c.F, Q: x.c.Q, R: x.c.R, H: x.c.H },
       bMal,
@@ -265,6 +280,7 @@ function malCoz(grup: readonly TalepSatiri[], bMal: number, dukkanlar: ReadonlyM
       neden,
     };
   });
+  return { satirlar, malSayisi: mallar.length };
 }
 
 // ── Han yolcu havuzu (§5.3) ──

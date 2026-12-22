@@ -372,7 +372,8 @@ export function OnizlemeKarti({ veri, yukleniyor, hata, rtl, t }: { veri: Onizle
         <Text style={{ fontFamily: F.serif, fontSize: 12.5, lineHeight: 17, color: C.parchmentDim, textAlign: hiza(rtl) }}>
           {applyParams(t(veri.rakipSatir > 0 ? "onl.tz.butceRakip" : "onl.tz.butceTek"), [veri.butce.bMal, veri.rakipSatir])}
         </Text>
-        {nedenMetni(t, veri.neden) ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13, lineHeight: 18, color: C.gold, textAlign: hiza(rtl) }}>{nedenMetni(t, veri.neden)}</Text> : null}
+        {veri.neden === "pahali" || veri.neden === "tavan" ? <View accessibilityRole="alert"><Not metin={nedenMetni(t, veri.neden)} rtl={rtl} icon="hourglass" renk={C.emberSoft} /></View>
+          : nedenMetni(t, veri.neden) ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13, lineHeight: 18, color: C.gold, textAlign: hiza(rtl) }}>{nedenMetni(t, veri.neden)}</Text> : null}
         {hata ? <Text style={{ fontFamily: F.serif, fontSize: 12.5, color: C.ember, textAlign: hiza(rtl) }}>{hata}</Text> : null}
       </View>}
   </View>;

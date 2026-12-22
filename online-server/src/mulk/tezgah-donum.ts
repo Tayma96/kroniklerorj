@@ -155,7 +155,11 @@ export function tezgahDonumu(k: Kasaba, ay: number): OlayTaslagi[] {
       satirlar.push({ id: sid, dukkan: id, mal: s.m, q: s.q, adet: rafSatilabilir(s), fiyat: s.f, ...(h > 0 ? { hYuzde: h } : {}) });
     }
   }
-  const r = talepCoz(k.tur, satirlar, dukkanlar, meslekOyuncuSayaci(k, saticilar(md, satirlar)), PAY_YONTEMI);
+  const r = talepCoz(k.tur, satirlar, dukkanlar, meslekOyuncuSayaci(k, saticilar(md, satirlar)), PAY_YONTEMI, md.hb);
+  // Harcanmayan bütçe bir ay sonraya kalır (yalnız sıfırdan büyükler yazılır).
+  const hb = Object.fromEntries(r.meslekler.filter((m) => m.devir > 0).map((m) => [m.meslek, m.devir]));
+  if (Object.keys(hb).length) md.hb = hb;
+  else delete md.hb;
   const oran = Number.isInteger(md.vo) && md.vo! >= 0 && md.vo! <= 4 ? md.vo! : 0;
   let vergiToplam = 0;
   for (const id of tumu) {

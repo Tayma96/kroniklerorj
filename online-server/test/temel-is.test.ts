@@ -83,7 +83,7 @@ test("basit onarım: herkese açık, demircilik tecrübesi; aşınmış aracın 
   assert.equal(c.ms?.s.demirci?.hz, 1, "demircilik tecrübesi");
   assert.equal(c.ev.alet, 1, "araç envanterde kalır");
   const f = firsatMaliyeti(c, "onarim", hicKimse, k.ay);
-  assert.equal(f.kalemler.find((x) => x.k === "bu_is")?.d, 6, "1 kullanımın payı: 24 ÷ 4");
+  assert.equal(f.kalemler.find((x) => x.k === "bu_is")?.d, 7, "1 kullanımın payı: 25 ÷ 4, yukarı");
 });
 
 test("azalan getiri: 3, 1, 1, sonra verim yok (takat harcanmaz); 7 ay sonra yeniden 3", () => {

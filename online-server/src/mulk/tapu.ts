@@ -181,6 +181,8 @@ export interface MulkDefteri {
   /** Tezgâh (Dilim 1): işletme → depo + raf (dükkân ve atölye). Karakter envanteriyle aynı DO'da (tek yazım). */
   tz?: Record<string, Tezgah>;
   /** Ay dönümünde toplanan, henüz çıkış kutusuna yazılmamış işletme ay girdileri: işletme → [ay, net akçe, satış yapan satır]. */
+  /** Hane bütçesinden bir ay sonraya kalan akçe (meslek → tutar); NPC talebi hesabı okur, para değildir. */
+  hb?: Partial<Record<MeslekId, number>>;
   tzb?: Record<string, ([ay: number, net: number, satir: number] | [ay: number, net: number, satir: number, bakimIndirim: number])[]>;
   /** Son bilinen bölge vergi oranı (NPC raf satışında kullanılır; oyuncu satın alması ve raf işlemi tazeler). */
   vo?: number;

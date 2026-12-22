@@ -139,7 +139,7 @@ export const TARIFLER = {
     id: "molozDuvar", meslek: "oduncu", girdi: { tas: 9, kereste: 1 }, cikti: ["blok", 1], takat: 4, hizmet: 3, kaliteEk: -10,
   },
   saban: { id: "saban", meslek: "demirci", girdi: { kereste: 2, cevher: 1, komur: 1 }, cikti: ["alet", 1], takat: 2, hizmet: 3 },
-  orak: { id: "orak", meslek: "demirci", girdi: { cevher: 1, komur: 1, bicak: 1, kereste: 1 }, cikti: ["alet", 1], takat: 2, hizmet: 3 },
+  orak: { id: "orak", meslek: "demirci", girdi: { komur: 1, bicak: 1, kereste: 1 }, cikti: ["alet", 1], takat: 2, hizmet: 3 },
   suVerilmisKilic: {
     id: "suVerilmisKilic", meslek: "demirci", girdi: { cevher: 2, komur: 3, deri: 1 }, cikti: ["kilic", 1], takat: 4, hizmet: 5,
     grup: ["silah", "dovme"], kaliteEk: 20,
