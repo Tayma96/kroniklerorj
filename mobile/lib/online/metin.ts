@@ -3,6 +3,7 @@
 // Meslek, huy, tuhaflık ve hayal kanonik Türkçe gelir; tek oyunculudaki locale-data tablolarıyla çevrilir.
 import { applyParams } from "../i18n";
 import { goalL, professionNameL, quirkL, traitL, type Lang } from "../locale-data";
+import { rows as MESLEK_SATIR } from "../i18n-sayfa/online3";
 import type { Kalem, Olay, Ozet } from "./protokol";
 import { TOPLUM_PARAM } from "./toplum-metin";
 import { HANEDAN_PARAM } from "./hanedan-metin";
@@ -177,7 +178,12 @@ export function kalemYaz(k: Kalem, t: Ceviri, lang: Lang): string {
   return sablonYaz(k.k, k.p ?? {}, t, lang);
 }
 
-export const meslekYaz = (m: string, lang: Lang, kadin = false) => professionNameL(m, lang, kadin);
+const DIL_SIRA: readonly Lang[] = ["tr", "en", "es", "pt", "ar", "ru"];
+/** Meslek adı. Sunucunun Türkçe harfsiz anahtarları ("ciftci", "ozan") tek oyunculu tabloda yoktur; adları `onl.mes.*`ten gelir. */
+export const meslekYaz = (m: string, lang: Lang, kadin = false) => {
+  const ad = professionNameL(m, lang, kadin);
+  return ad !== m ? ad : MESLEK_SATIR["onl.mes." + m]?.[DIL_SIRA.indexOf(lang)] ?? m;
+};
 export const huyYaz = (h: string, lang: Lang) => traitL(h, lang);
 export const tuhaflikYaz = (q: string, lang: Lang) => quirkL(q, lang);
 export const hayalYaz = (r: string, lang: Lang) => goalL(r, lang);

@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Text } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import { usePathname } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useGame } from "./store";
@@ -35,6 +36,7 @@ export function AnlarKatmani() {
   const { state } = useGame();
   const { lang, langChosen } = useI18n();
   const insets = useSafeAreaInsets();
+  const yol = usePathname() ?? "";
   const [altyazi, setAltyazi] = useState<null | { metin: string; tick: number }>(null);
   const kuyruk = useRef<AnId[]>([]);
   const caliyor = useRef(false);
@@ -86,9 +88,10 @@ export function AnlarKatmani() {
   }, [state]);
 
   if (!altyazi) return null;
+  const savasta = yol.endsWith("/savas"); // dövüşte alt satır hamle düğmelerini örtmesin: altyazı üstte belirir
   const rtl = lang === "ar";
   return <Animated.View key={altyazi.tick} pointerEvents="none" entering={FadeIn.duration(500)} exiting={FadeOut.duration(400)}
-    style={{ position: "absolute", left: 18, right: 18, bottom: insets.bottom + 118, alignItems: "center" }}>
+    style={{ position: "absolute", left: 18, right: 18, ...(savasta ? { top: insets.top + 8 } : { bottom: insets.bottom + 118 }), alignItems: "center" }}>
     <Text accessibilityLiveRegion="polite" style={{ maxWidth: 520, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, overflow: "hidden", backgroundColor: "rgba(12,8,4,0.86)", borderWidth: 1, borderColor: "rgba(201,162,78,0.45)",
       fontFamily: F.serifItalic, fontSize: 17, lineHeight: 24, color: C.parchment, textAlign: "center", writingDirection: rtl ? "rtl" : "ltr" }}>{altyazi.metin}</Text>
   </Animated.View>;

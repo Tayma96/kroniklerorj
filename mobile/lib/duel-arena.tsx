@@ -143,7 +143,7 @@ function Bar({ value, max, color, height = 6 }: { value: number; max: number; co
 export function DuelArena({ bs, youLabel, intentLabel, breathLabel, moveLabel, orLabel, desperateLabel, pWeapon, eWeapon }: { bs: BattleState; youLabel: string; intentLabel: string; breathLabel: string; moveLabel: (m: Move) => string; orLabel: (a: Move, b: Move) => string; desperateLabel: string; pWeapon: ElSilah; eWeapon: ElSilah }) {
   const reduced = useSadeMod();
   const { width } = useWindowDimensions();
-  const W = Math.min(width - 24, 460), H = width < 364 ? 262 : 236; // dar ekranda üst bilgiler iki satıra iner, niyet rozeti figürün üstünde kalır
+  const W = Math.min(width - 24, 460), H = width < 430 ? 262 : 236; // dar ekranda üst bilgiler iki satıra iner, niyet rozeti figürün üstünde kalır
   const gap = W * 0.16; // figürlerin kenara uzaklığı
   const pX = useSharedValue(0), eX = useSharedValue(0), pArm = useSharedValue(-25), eArm = useSharedValue(-25);
   const pFlash = useSharedValue(0), eFlash = useSharedValue(0), spark = useSharedValue(0), bob = useSharedValue(0);
@@ -222,7 +222,7 @@ export function DuelArena({ bs, youLabel, intentLabel, breathLabel, moveLabel, o
       <Bar value={bs.breath ?? 100} max={bs.breathMax ?? 100} color="#4E7FA6" height={4} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 4, rowGap: 2, marginTop: 4 }}>
         <Text style={{ fontFamily: F.serif, fontSize: 12, lineHeight: 14, color: "#3B230E", maxWidth: "100%" }}>{breathLabel}</Text>
-        {[0, 1, 2].map((i) => <View key={i} style={{ width: 8, height: 8, transform: [{ rotate: "45deg" }], borderWidth: 1, borderColor: "#3B230E", backgroundColor: i < (bs.momentum || 0) ? "#B8341F" : "transparent" }} />)}
+        <View style={{ flexDirection: "row", gap: 4, paddingHorizontal: 2 }}>{[0, 1, 2].map((i) => <View key={i} style={{ width: 8, height: 8, transform: [{ rotate: "45deg" }], borderWidth: 1, borderColor: "#3B230E", backgroundColor: i < (bs.momentum || 0) ? "#B8341F" : "transparent" }} />)}</View>
       </View>
     </View>
     <View style={{ position: "absolute", top: 8, right: 10, width: W * 0.42, alignItems: "flex-end" }}>
