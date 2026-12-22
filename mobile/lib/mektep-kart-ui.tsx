@@ -38,7 +38,7 @@ export function MkMektep() {
     ? [{ etiket: t("mek.yol.cirak"), yol: t("mek.yol.cirak.d") }, { etiket: t("mek.yol.medrese"), yol: t("mek.yol.medrese.d") }]
     : [{ etiket: id === "kilic" ? applyParams(t("mek.kart.kilic.a"), [kilicBedeli(state)]) : t(`mek.kart.${id}.a`), yol: t(`mek.kart.${id}.ad`) }, { etiket: t(`mek.kart.${id}.b`), yol: t(`mek.kart.${id}.bd`) }];
   return <MkPanel red style={{ marginBottom: 10 }}>
-    <MkPanelHeader title={t("mek.kart.baslik")} rtl={rtl} right={<Text style={{ fontFamily: F.display, fontSize: 10.5, letterSpacing: 1, color: "#F4C9B8", borderWidth: 1, borderColor: "rgba(244,201,184,0.5)", borderRadius: 3, paddingHorizontal: 6, paddingVertical: 2 }}>{t("flow.secimBekliyor")}</Text>} />
+    <MkPanelHeader title={t("mek.kart.baslik")} rtl={rtl} right={<Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: "#F4C9B8", borderWidth: 1, borderColor: "rgba(244,201,184,0.5)", borderRadius: 3, paddingHorizontal: 6, paddingVertical: 2 }}>{t("flow.secimBekliyor")}</Text>} />
     <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: "#FBEBD6", paddingHorizontal: 14, paddingBottom: 2, textAlign: align }}>
       <Text style={{ color: MK.gold }}>{baslik}. </Text>{metin}
     </Text>

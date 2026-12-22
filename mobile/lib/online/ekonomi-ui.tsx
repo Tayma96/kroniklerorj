@@ -90,7 +90,7 @@ export function NabizKarti() {
         {n.gocNiyeti > 0 ? <Rozet icon="walk" metin={applyParams(t("onl.nb.goc"), [n.gocNiyeti])} renk={C.emberSoft} /> : null}
       </View>
       {gundem.length ? <View style={{ gap: 5 }}>
-        <Text style={{ fontFamily: F.display, fontSize: 11, letterSpacing: rtl ? 0 : 1.2, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.nb.gundem")}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.nb.gundem")}</Text>
         {gundem.map(([g, s]) => <View key={g} accessible accessibilityLabel={`${t("onl.nb.g." + g)}: ${s}`} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
           <Text numberOfLines={1} style={{ width: 96, fontFamily: F.serif, fontSize: 13.5, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.nb.g." + g)}</Text>
           <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: "rgba(201,162,78,0.15)", overflow: "hidden", flexDirection: yon(rtl) }}>

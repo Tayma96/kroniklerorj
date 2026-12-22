@@ -82,7 +82,7 @@ export function MkIdentity({ age, gender, name, role, stats, rtl, onPortrait, po
       <Portre age={age} gender={gender} size={80} ring={false} />
     </PressableScale>
     <View style={{ flex: 1, minWidth: 0, marginTop: 30, paddingHorizontal: 11, paddingTop: 8, paddingBottom: 9, borderRadius: 10, borderWidth: 1, borderColor: "rgba(201,162,78,0.5)", backgroundColor: "#16100A", shadowColor: "#000", shadowOpacity: 0.55, shadowRadius: 8, elevation: 5 }}>
-      <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 19, lineHeight: 23, color: "#F7EBD2", textAlign: align }}>{adBicim(name, lang)}</Text>
+      <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 19, lineHeight: 23, color: "#F7EBD2", textAlign: align }}>{adBicim(name, lang)}</Text>
       <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 18, color: C.gold, textAlign: align }}>{role}</Text>
       <View style={{ height: 1, backgroundColor: "rgba(201,162,78,0.4)", marginTop: 6, marginBottom: 7 }} />
       <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: narrow ? "wrap" : "nowrap", rowGap: 7 }}>
@@ -178,7 +178,7 @@ export function MkBookRow({ title, sub, rtl, onPress }: { title: string; sub: st
         <GameIcon name="book" size={28} color={MK.gold} />
         <View style={{ flex: 1, minWidth: 0, alignItems: rtl ? "flex-end" : "flex-start" }}>
           <Text style={{ fontFamily: F.serif, fontSize: 16, lineHeight: 20, color: "#F4E8CF" }}>{title}</Text>
-          <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: MK.muted }}>{sub}</Text>
+          <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: MK.muted, textAlign: rtl ? "right" : "left" }}>{sub}</Text>
         </View>
         <Chevron rtl={rtl} />
       </View>

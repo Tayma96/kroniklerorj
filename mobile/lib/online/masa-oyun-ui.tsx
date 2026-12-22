@@ -143,7 +143,7 @@ const CanakGorunumu = memo(function CanakGorunumu({ o, c, ben, benHesap, siraBen
             onPress={() => { hap("selection"); setSecim((l) => (l.includes(k) ? l.filter((x) => x !== k) : [...l, k])); }}
             style={({ pressed }) => ({ minWidth: 60, minHeight: 74, alignItems: "center", gap: 4, transform: [{ scale: pressed ? BASMA_OLCEK : 1 }] })}>
             <Zar deger={v} boyut={56} secili={s} />
-            <Text style={{ fontFamily: F.serifItalic, fontSize: 11.5, color: s ? C.goldBright : "transparent" }}>{t("onl.mo.canak.yenilenecek")}</Text>
+            <Text style={{ fontFamily: F.serifItalic, fontSize: 12, color: s ? C.goldBright : "transparent" }}>{t("onl.mo.canak.yenilenecek")}</Text>
           </Pressable>;
         })}
       </View>

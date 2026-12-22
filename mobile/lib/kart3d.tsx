@@ -110,8 +110,8 @@ function KartYuz({ k, tone = C.gold, children, style }: { k: Kart3D; tone?: stri
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ backgroundColor: C.card, borderWidth: 1.5, borderColor: tone + "99", borderRadius: 16, overflow: "hidden", padding: 22, shadowColor: C.bg, shadowOpacity: 0.9, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 14 }, style]}>
       <View pointerEvents="none" style={{ position: "absolute", top: 6, left: 6, right: 6, bottom: 6, borderWidth: 1, borderColor: tone + "33", borderRadius: 11 }} />
-      <Text pointerEvents="none" style={{ position: "absolute", top: 10, left: 13, fontSize: 11, color: tone + "88" }}>⚜</Text>
-      <Text pointerEvents="none" style={{ position: "absolute", bottom: 10, right: 13, fontSize: 11, color: tone + "88" }}>⚜</Text>
+      <Text pointerEvents="none" style={{ position: "absolute", top: 10, left: 13, fontSize: 12, color: tone + "88" }}>⚜</Text>
+      <Text pointerEvents="none" style={{ position: "absolute", bottom: 10, right: 13, fontSize: 12, color: tone + "88" }}>⚜</Text>
       {!k.reduced && w > 0 && <Isik tx={k.tx} idle={k.idle} w={w} />}
       {children}
     </View>
@@ -286,7 +286,7 @@ function KaderKarti({ dilemma, onChoose, female }: { dilemma: Dilemma; onChoose:
               {ikili && <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: C.gold + "2E" }, i === 0 ? solSt : sagSt]} />}
               <Text style={{ fontFamily: F.display, fontSize: 12.5, color: C.parchment, letterSpacing: 0.4, textAlign: "center" }}>{etiket(i)}</Text>
               <EtkiIzi c={c} />
-              {c.sans != null && <Text style={{ fontFamily: F.display, fontSize: 10.5, color: c.sans >= 60 ? C.sage : c.sans >= 40 ? C.ember : C.blood, textAlign: "center", marginTop: 5, letterSpacing: 0.5 }}>{applyParams(t("ahi.odds"), [c.sans])}</Text>}
+              {c.sans != null && <Text style={{ fontFamily: F.display, fontSize: 12, color: c.sans >= 60 ? C.sage : c.sans >= 40 ? C.ember : C.blood, textAlign: "center", marginTop: 5, letterSpacing: 0.5 }}>{applyParams(t("ahi.odds"), [c.sans])}</Text>}
             </Pressable>
           ))}
         </View>
@@ -334,7 +334,7 @@ function FirsatKarti({ opp, statVal, onResolve, onPass, progress, onProgress }: 
   const kapat = (cb: () => void) => { if (cikiyor.current) return; cikiyor.current = true; k.exit(cb); };
   const pill = (txt: string, color: string, bg: string = C.bg, bd: string = C.border) => (
     <View style={{ backgroundColor: bg, borderWidth: 1, borderColor: bd, borderRadius: 20, paddingVertical: 4, paddingHorizontal: 11 }}>
-      <Text style={{ fontFamily: F.display, fontSize: 11, color }}>{txt}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 12, color }}>{txt}</Text>
     </View>
   );
   const tone = phase === "result" ? (success ? C.sage : C.blood) : C.gold;
@@ -347,7 +347,7 @@ function FirsatKarti({ opp, statVal, onResolve, onPass, progress, onProgress }: 
             {phase === "intro" && (
               <>
                 <View style={{ alignItems: "center", marginBottom: 4, marginTop: 4 }}><GameIcon name="compass" size={28} color={C.gold} /></View>
-                <Text style={{ fontFamily: F.display, fontSize: 10, letterSpacing: 2, color: C.goldDim, textAlign: "center", marginTop: 4 }}>{t("frs.popTitle").toUpperCase()}</Text>
+                <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 2, color: C.goldDim, textAlign: "center", marginTop: 4 }}>{t("frs.popTitle").toUpperCase()}</Text>
                 <Text style={{ fontFamily: F.display, fontSize: 17, color: C.gold, textAlign: "center", letterSpacing: 0.5, marginTop: 4 }}>{gt("opp." + opp.key + ".t", opp.title)}</Text>
                 <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, textAlign: "center", lineHeight: 22, marginTop: 10, marginBottom: 14 }}>{gt("opp." + opp.key + ".d", opp.desc)}</Text>
                 <View style={{ flexDirection: "row", justifyContent: "center", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
@@ -429,7 +429,7 @@ function SinavKarti({ v, onSec, onKapat }: { v: SinavKartiVeri; onSec: (yol: num
             {!sonuc ? (
               <>
                 <View style={{ alignItems: "center", marginTop: 4 }}><GameIcon name={oz?.icon || "scroll-open"} size={26} color={C.gold} /></View>
-                <Text style={{ fontFamily: F.display, fontSize: 10, letterSpacing: 2, color: C.goldDim, textAlign: "center", marginTop: 6 }}>{(oz ? oz.ust : t("ahi.cardTitle")).toUpperCase()}</Text>
+                <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 2, color: C.goldDim, textAlign: "center", marginTop: 6 }}>{(oz ? oz.ust : t("ahi.cardTitle")).toUpperCase()}</Text>
                 <Text style={{ fontFamily: F.display, fontSize: 16, color: C.gold, textAlign: "center", marginTop: 4 }}>{oz ? oz.baslik : applyParams(t("ahi.target"), [v.hedefUnvan])}</Text>
                 <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, textAlign: "center", lineHeight: 22, marginTop: 10, marginBottom: 14 }}>{oz ? oz.sahne : t("sinav." + v.prof + ".x")}</Text>
                 {v.yollar.map((st, i) => (

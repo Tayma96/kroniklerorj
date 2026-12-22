@@ -33,7 +33,7 @@ export function SahneSeridi({ sahne, anlaticiAd, ben, basBen, acik, rtl, t, onKa
       <View accessible accessibilityRole="text" accessibilityLabel={`${t("onl.han.sahne.baslik")}. ${applyParams(t("onl.han.sahne.anlatiyor"), [anlaticiAd])}`} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10 }}>
         <KisiYuzu id={sahne.anlatici} ad={anlaticiAd} boyut={34} ben={sahne.anlatici === ben} />
         <View style={{ flexShrink: 1 }}>
-          <Text style={{ fontFamily: F.display, fontSize: 11, letterSpacing: rtl ? 0 : 1.2, color: C.emberSoft, textAlign: hiza(rtl) }}>{t("onl.han.sahne.baslik")}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.emberSoft, textAlign: hiza(rtl) }}>{t("onl.han.sahne.baslik")}</Text>
           <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 14, color: C.parchment, textAlign: hiza(rtl) }}>{applyParams(t("onl.han.sahne.anlatiyor"), [sahne.anlatici === ben ? t("onl.han.sen") : anlaticiAd])}</Text>
         </View>
         <GameIcon name="lyre" size={18} color={C.goldBright} />
@@ -56,7 +56,7 @@ function Taraf({ p, ad, renk, vurgu, kazanan, rtl, t }: { p: Plaka | undefined; 
       </View> : null}
     </View>
     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ maxWidth: "94%", fontFamily: F.display, fontSize: 12, color: renk, textAlign: "center" }}>{ad}</Text>
-    {vurgu ? <Text style={{ fontFamily: F.serif, fontSize: 11.5, color: C.parchmentDim }}>{t("onl.han.atisma.siraBunda")}</Text> : null}
+    {vurgu ? <Text style={{ fontFamily: F.serif, fontSize: 12, color: C.parchmentDim }}>{t("onl.han.atisma.siraBunda")}</Text> : null}
   </View>;
 }
 
@@ -110,7 +110,7 @@ export function AtismaPanosu({ atisma, son, plaka, ad, ben, basBen, acik, rtl, t
     <View style={{ width: "100%", paddingHorizontal: 12, paddingVertical: 10, gap: 8 }}>
       <View style={{ flexDirection: yon(rtl), alignItems: "center", justifyContent: "center", gap: 6 }}>
         <GameIcon name="lyre" size={14} color={C.goldBright} />
-        <Text style={{ fontFamily: F.display, fontSize: 11.5, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright }}>{t("onl.han.atisma.baslik")}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.goldBright }}>{t("onl.han.atisma.baslik")}</Text>
       </View>
       <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
         <Taraf p={plaka(a)} ad={a === ben ? t("onl.han.sen") : ad(a)} renk={A_RENK} vurgu={at.asama === "kita" && at.sira === a} rtl={rtl} t={t} />
@@ -118,10 +118,10 @@ export function AtismaPanosu({ atisma, son, plaka, ad, ben, basBen, acik, rtl, t
           style={{ minWidth: 56, alignItems: "center", gap: 2 }}>
           {at.asama === "kita" ? <>
             <Text style={{ fontFamily: F.display, fontSize: 20, color: C.parchment }}>{`${at.kita}/${at.toplam}`}</Text>
-            <Text style={{ fontFamily: F.serif, fontSize: 11.5, color: C.parchmentDim }}>{t("onl.han.atisma.kita")}</Text>
+            <Text style={{ fontFamily: F.serif, fontSize: 12, color: C.parchmentDim }}>{t("onl.han.atisma.kita")}</Text>
           </> : <>
             <GameIcon name="scales" size={18} color={C.goldBright} />
-            <Text style={{ fontFamily: F.serif, fontSize: 11.5, color: C.parchmentDim, textAlign: "center" }}>{applyParams(t("onl.han.atisma.oySayaci"), [at.oyVeren.length, at.hak.length])}</Text>
+            <Text style={{ fontFamily: F.serif, fontSize: 12, color: C.parchmentDim, textAlign: "center" }}>{applyParams(t("onl.han.atisma.oySayaci"), [at.oyVeren.length, at.hak.length])}</Text>
           </>}
         </View>
         <Taraf p={plaka(b)} ad={b === ben ? t("onl.han.sen") : ad(b)} renk={B_RENK} vurgu={at.asama === "kita" && at.sira === b} rtl={rtl} t={t} />
@@ -156,8 +156,8 @@ export const KitaBalonu = memo(function KitaBalonu({ ad, metin, sira, toplam, a,
     style={{ alignSelf: sola ? "flex-start" : "flex-end", maxWidth: "90%", borderRadius: 12, borderWidth: 1.5, borderColor: renk, backgroundColor: benim ? "rgba(70,50,22,0.95)" : "rgba(28,20,12,0.95)", paddingHorizontal: 12, paddingVertical: 8, gap: 4 }}>
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
       <GameIcon name="lyre" size={13} color={renk} />
-      <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 11.5, color: renk }}>{benim ? t("onl.han.sen") : ad}</Text>
-      <Text style={{ fontFamily: F.serif, fontSize: 11.5, color: C.parchmentMuted }}>{toplam ? `${sira}/${toplam}` : applyParams(t("onl.han.atisma.kitaNo"), [sira])}</Text>
+      <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, color: renk }}>{benim ? t("onl.han.sen") : ad}</Text>
+      <Text style={{ fontFamily: F.serif, fontSize: 12, color: C.parchmentMuted }}>{toplam ? `${sira}/${toplam}` : applyParams(t("onl.han.atisma.kitaNo"), [sira])}</Text>
     </View>
     <Text style={{ fontFamily: F.serifItalic, fontSize: 15.5, lineHeight: 22, color: C.parchment, textAlign: hiza(rtl) }}>{metin}</Text>
   </View>;

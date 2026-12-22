@@ -57,7 +57,7 @@ export function HalKarti({ hal, ay, rtl, t, lang }: { hal: HalGorunumu; ay: numb
         </View>
         <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>{s.etki}</Text>
         {s.g === "kondisyon" ? <View accessible accessibilityLabel={t("onl.hal.kademeler")} style={{ gap: 6 }}>
-          <Text style={{ fontFamily: F.display, fontSize: 11, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.hal.kademeler")}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.hal.kademeler")}</Text>
           <View style={{ flexDirection: yon(rtl), gap: 6 }}>
             {KONDISYON_KADEMELERI.map((k) => {
               const bu = k.kademe === kademe;
@@ -75,7 +75,7 @@ export function HalKarti({ hal, ay, rtl, t, lang }: { hal: HalGorunumu; ay: numb
       </View>;
     })}
     <View style={{ gap: 6, paddingTop: 10, borderTopWidth: 1, borderColor: "rgba(201,162,78,0.15)" }}>
-      <Text style={{ fontFamily: F.display, fontSize: 11, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.hal.nedenler")}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.hal.nedenler")}</Text>
       {hal.nedenler.length ? hal.nedenler.map((n, i) => <View key={`${n.gosterge}-${n.neden}-${n.ay}-${i}`} accessible
         accessibilityLabel={`${t("onl.hal." + n.gosterge)} ${isaretli(n.fark)}, ${t("onl." + n.neden)}, ${ayYaz(n.ay, ay, t)}`}
         style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, minHeight: 28 }}>

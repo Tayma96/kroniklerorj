@@ -39,7 +39,7 @@ export function MkHusumet() {
     { etiket: t("f6.hus.arabulucu"), yol: t("f6.hus.arabulucuD") },
   ];
   return <MkPanel red style={{ marginBottom: 10 }}>
-    <MkPanelHeader title={t("f6.hus.baslik")} rtl={rtl} right={<Text style={{ fontFamily: F.display, fontSize: 10.5, letterSpacing: 1, color: C.goldBright, borderWidth: 1, borderColor: C.goldDim, borderRadius: 3, paddingHorizontal: 6, paddingVertical: 2 }}>{t("flow.secimBekliyor")}</Text>} />
+    <MkPanelHeader title={t("f6.hus.baslik")} rtl={rtl} right={<Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.goldBright, borderWidth: 1, borderColor: C.goldDim, borderRadius: 3, paddingHorizontal: 6, paddingVertical: 2 }}>{t("flow.secimBekliyor")}</Text>} />
     <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: C.parchment, paddingHorizontal: 14, paddingBottom: 2, textAlign: ta }}>{applyParams(t("f6.hus.x"), [ad(a), ad(b)])}</Text>
     <View style={{ gap: 7, paddingHorizontal: 10, paddingTop: 10, paddingBottom: 10 }}>
       {secenekler.map((c, i) => <View key={i} style={{ gap: 4 }}>

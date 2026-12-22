@@ -195,7 +195,7 @@ export function DuelArena({ bs, youLabel, intentLabel, breathLabel, moveLabel, o
       <View style={{ height: 4 }} />
       <Bar value={bs.breath ?? 100} max={bs.breathMax ?? 100} color="#4E7FA6" height={4} />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 }}>
-        <Text style={{ fontFamily: F.serif, fontSize: 11, color: "#3B230E" }}>{breathLabel}</Text>
+        <Text style={{ fontFamily: F.serif, fontSize: 12, color: "#3B230E" }}>{breathLabel}</Text>
         {[0, 1, 2].map((i) => <View key={i} style={{ width: 8, height: 8, transform: [{ rotate: "45deg" }], borderWidth: 1, borderColor: "#3B230E", backgroundColor: i < (bs.momentum || 0) ? "#B8341F" : "transparent" }} />)}
       </View>
     </View>

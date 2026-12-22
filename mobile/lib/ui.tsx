@@ -202,9 +202,9 @@ export function MilestoneModal({ visible, type, text, onClose, kok, etkiler }: {
             <IconPulse icon={meta.icon} color={accent} />
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", alignSelf: "stretch", gap: 8, marginTop: 10 }}>
-            {msTag.length <= 16 && <View style={{ height: 1, width: 24, backgroundColor: accent + "88" }} />}
-            <Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, letterSpacing: msTag.length > 16 ? 1.5 : 3, color: accent, textTransform: "uppercase", textAlign: "center" }}>{msTag}</Text>
-            {msTag.length <= 16 && <View style={{ height: 1, width: 24, backgroundColor: accent + "88" }} />}
+            {msTag.length <= 10 && <View style={{ height: 1, width: 24, backgroundColor: accent + "88" }} />}
+            <Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, letterSpacing: msTag.length > 10 ? 1.5 : 3, color: accent, textTransform: "uppercase", textAlign: "center" }}>{msTag}</Text>
+            {msTag.length <= 10 && <View style={{ height: 1, width: 24, backgroundColor: accent + "88" }} />}
           </View>
           <Text style={{ fontFamily: F.serif, fontSize: 16, color: C.parchment, textAlign: "center", lineHeight: 24, marginTop: 14 }}>{text}</Text>
           {/* Hissiyat 3: geri dönen sonucun kökü (hangi karar) ve getirdiği — "rastgele" değil, senin seçiminin karşılığı */}
