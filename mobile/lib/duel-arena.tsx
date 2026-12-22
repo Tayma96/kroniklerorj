@@ -140,10 +140,12 @@ function Bar({ value, max, color, height = 6 }: { value: number; max: number; co
   </View>;
 }
 
-export function DuelArena({ bs, youLabel, intentLabel, breathLabel, moveLabel, orLabel, desperateLabel, pWeapon, eWeapon }: { bs: BattleState; youLabel: string; intentLabel: string; breathLabel: string; moveLabel: (m: Move) => string; orLabel: (a: Move, b: Move) => string; desperateLabel: string; pWeapon: ElSilah; eWeapon: ElSilah }) {
+export function DuelArena({ bs, youLabel, intentLabel, breathLabel, moveLabel, orLabel, desperateLabel, pWeapon, eWeapon, kisa = false }: { kisa?: boolean; bs: BattleState; youLabel: string; intentLabel: string; breathLabel: string; moveLabel: (m: Move) => string; orLabel: (a: Move, b: Move) => string; desperateLabel: string; pWeapon: ElSilah; eWeapon: ElSilah }) {
   const reduced = useSadeMod();
   const { width } = useWindowDimensions();
-  const W = Math.min(width - 24, 460), H = width < 430 ? 262 : 236; // dar ekranda üst bilgiler iki satıra iner, niyet rozeti figürün üstünde kalır
+  const W = Math.min(width - 24, 460), H = kisa ? 196 : width < 430 ? 262 : 236; // kısa ekranda (≤760 px) perde alçalır, figürler küçülür: niyet ve düğmeler hep görünür · dar ekranda üst bilgiler iki satıra iner, niyet rozeti figürün üstünde kalır
+  const K = kisa ? 0.72 : 1, FW = FIG_W * K, FH = FIG_H * K;
+  const olcek = { width: FIG_W, height: FIG_H, transform: [{ translateX: (FW - FIG_W) / 2 }, { translateY: (FH - FIG_H) / 2 }, { scale: K }] };
   const gap = W * 0.16; // figürlerin kenara uzaklığı
   const pX = useSharedValue(0), eX = useSharedValue(0), pArm = useSharedValue(-25), eArm = useSharedValue(-25);
   const pFlash = useSharedValue(0), eFlash = useSharedValue(0), spark = useSharedValue(0), bob = useSharedValue(0);
@@ -199,7 +201,7 @@ export function DuelArena({ bs, youLabel, intentLabel, breathLabel, moveLabel, o
   const alt = bs.intentAlt ? MOVES.find((m) => m.id === bs.intentAlt) : undefined;
   const intentText = intent ? (alt ? orLabel(intent.id, alt.id) : moveLabel(intent.id)) : "";
   const showShield = bs.lastMove === "savustur";
-  const figTop = H - FIG_H - 18;
+  const figTop = H - FH - 18;
   const dar = W < 340;
 
   return <View style={{ width: W, height: H, alignSelf: "center", borderRadius: 10, overflow: "hidden", borderWidth: 3, borderColor: "#5A3A1C" }}>
@@ -210,8 +212,8 @@ export function DuelArena({ bs, youLabel, intentLabel, breathLabel, moveLabel, o
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderWidth: 6, borderColor: "rgba(60,35,15,0.25)", borderRadius: 6 }]} />
     {/* Zemin gölgeleri */}
     <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
-      <Ellipse cx={gap + FIG_W / 2} cy={H - 16} rx={34} ry={6} fill="rgba(40,22,8,0.35)" />
-      <Ellipse cx={W - gap - FIG_W / 2} cy={H - 16} rx={34} ry={6} fill="rgba(40,22,8,0.35)" />
+      <Ellipse cx={gap + FW / 2} cy={H - 16} rx={34} ry={6} fill="rgba(40,22,8,0.35)" />
+      <Ellipse cx={W - gap - FW / 2} cy={H - 16} rx={34} ry={6} fill="rgba(40,22,8,0.35)" />
     </Svg>
 
     {/* Üst bilgiler: sende can+nefes+üstünlük, rakipte can+niyet */}
@@ -231,16 +233,16 @@ export function DuelArena({ bs, youLabel, intentLabel, breathLabel, moveLabel, o
     </View>
 
     {/* Rakibin niyeti: başının üstünde */}
-    {/* Kısa rozet (hamle adı); niyetin hikâyeli satırı arenanın altında. Dar ekranda sol bilgilere taşmasın diye yalnız ad. */}
-    {!bs.over && intent && <View accessible accessibilityLabel={`${intentLabel} ${intentText}${bs.desperate ? " · " + desperateLabel : ""}`} style={{ position: "absolute", bottom: H - figTop + 2, right: dar ? 8 : gap - 6, maxWidth: W * (dar ? 0.48 : 0.44), flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, backgroundColor: "rgba(26,15,8,0.82)", borderWidth: 1, borderColor: bs.desperate ? "#E05A30" : "#C9A24E" }}>
+    {/* Kısa rozet (hamle adı); niyetin hikâyeli satırı düğmelerin üstünde, hep görünür (kısa ekranda rozet yerine yalnız o). Dar ekranda sol bilgilere taşmasın diye yalnız ad. */}
+    {!kisa && !bs.over && intent && <View accessible accessibilityLabel={`${intentLabel} ${intentText}${bs.desperate ? " · " + desperateLabel : ""}`} style={{ position: "absolute", bottom: H - figTop + 2, right: dar ? 8 : gap - 6, maxWidth: W * (dar ? 0.48 : 0.44), flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, backgroundColor: "rgba(26,15,8,0.82)", borderWidth: 1, borderColor: bs.desperate ? "#E05A30" : "#C9A24E" }}>
       <GameIcon name={bs.desperate ? "flame" : alt ? "hourglass" : intent.icon} size={14} color={bs.desperate ? "#FF9C6A" : "#F3D27A"} />
       <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 12, lineHeight: 14, color: "#F6EAD0", flexShrink: 1 }}>{bs.desperate ? `${intentText} · ${desperateLabel}` : intentText}</Text>
     </View>}
 
     {/* Figürler */}
-    <Animated.View style={[{ position: "absolute", left: gap, top: figTop }, pStyle]}><Figure fill={PL.fill} trim={PL.trim} shield={showShield} weapon={pWeapon} armStyle={pArmStyle} flashStyle={pFlashStyle} /></Animated.View>
-    <Animated.View style={[{ position: "absolute", right: gap, top: figTop }, eStyle]}>
-      <View style={{ transform: [{ scaleX: -1 }] }}><Figure fill={EN.fill} trim={EN.trim} shield={false} weapon={eWeapon} armStyle={eArmStyle} flashStyle={eFlashStyle} /></View>
+    <Animated.View style={[{ position: "absolute", left: gap, top: figTop, width: FW, height: FH }, pStyle]}><View style={olcek}><Figure fill={PL.fill} trim={PL.trim} shield={showShield} weapon={pWeapon} armStyle={pArmStyle} flashStyle={pFlashStyle} /></View></Animated.View>
+    <Animated.View style={[{ position: "absolute", right: gap, top: figTop, width: FW, height: FH }, eStyle]}>
+      <View style={olcek}><View style={{ transform: [{ scaleX: -1 }] }}><Figure fill={EN.fill} trim={EN.trim} shield={false} weapon={eWeapon} armStyle={eArmStyle} flashStyle={eFlashStyle} /></View></View>
     </Animated.View>
 
     {/* Kıvılcım: çarpışma noktası */}

@@ -1,6 +1,6 @@
 import { DesignPressable as Pressable } from "../../lib/design-pressable";
-import { useState, useMemo } from "react";
-import { View, Text, ScrollView, TextInput, Image } from "react-native";
+import { useState, useMemo, type ReactNode } from "react";
+import { View, Text, ScrollView, TextInput, Image, type TextStyle } from "react-native";
 import { armaImage } from "../../lib/assets";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -29,6 +29,7 @@ import { aileUyesi,
 import { generateDynasties, houseName as rivalHouseName, localFirstName } from "../../lib/world";
 import { professionNameL, placeName } from "../../lib/locale-data";
 import { GameIcon } from "../../lib/icons";
+import { YaraKarti } from "../../lib/yara-ui";
 import { yzOran } from "../../lib/yuzlesme";
 import { C, F } from "../../lib/theme";
 import { Torunlar } from "../../lib/torun-ui";
@@ -39,6 +40,13 @@ import { BackLabel, PageHeader, ScreenFresk } from "../../lib/ui";
 function attKey(a: number) { return a >= 40 ? "dost" : a >= 10 ? "dostane" : a > -10 ? "tarafsiz" : a > -40 ? "soguk" : "hasim"; }
 function attTone(a: number) { return a >= 10 ? C.sage : a > -10 ? C.parchmentMuted : a > -40 ? C.ember : C.blood; }
 
+// Akçe tutarı: sayı + para ikonu (glif yerine GameIcon). `son`: ikondan sonra gelen söz; `hiza`: satırın yeri.
+function Akceli({ children, style, son, hiza }: { children: ReactNode; style: TextStyle; son?: string; hiza?: "flex-start" | "center" | "flex-end" }) {
+  const { rtl } = useI18n(); const { marginTop, marginBottom, ...yazi } = style;
+  return <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", alignItems: "center", justifyContent: hiza, gap: 4, marginTop, marginBottom }}>
+    <Text style={[yazi, { flexShrink: 1 }]}>{children}</Text><GameIcon name="coins" size={12} color={style.color as string} />{son ? <Text style={yazi}>{son}</Text> : null}
+  </View>;
+}
 function SecTitle({ children }: { children: string }) {
   return <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, textTransform: "uppercase", marginTop: 18, marginBottom: 9 }}>{children}</Text>;
 }
@@ -219,10 +227,10 @@ export default function Hanedan() {
                   </View>
                   <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
                     <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.pret.suppress")} accessibilityState={{ disabled: !!(acted || p.money < PRETENDER_SUPPRESS_COST) }} disabled={acted || p.money < PRETENDER_SUPPRESS_COST} onPress={() => { hap("advance"); apply((x) => suppressPretender(x)); }} style={{ flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(200,64,64,0.6)", backgroundColor: "rgba(200,64,64,0.14)", opacity: (acted || p.money < PRETENDER_SUPPRESS_COST) ? 0.45 : 1 }}>
-                      <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: C.blood }}>{t("dyn.pret.suppress")} · {PRETENDER_SUPPRESS_COST}⚜</Text>
+                      <Akceli style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: C.blood }}>{t("dyn.pret.suppress")} · {PRETENDER_SUPPRESS_COST}</Akceli>
                     </Pressable>
                     <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.pret.reconcile")} accessibilityState={{ disabled: !!(acted || p.money < PRETENDER_RECONCILE_COST) }} disabled={acted || p.money < PRETENDER_RECONCILE_COST} onPress={() => { hap("success"); apply((x) => reconcilePretender(x)); }} style={{ flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.55)", backgroundColor: "rgba(201,168,76,0.12)", opacity: (acted || p.money < PRETENDER_RECONCILE_COST) ? 0.45 : 1 }}>
-                      <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: C.gold }}>{t("dyn.pret.reconcile")} · {PRETENDER_RECONCILE_COST}⚜</Text>
+                      <Akceli style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: C.gold }}>{t("dyn.pret.reconcile")} · {PRETENDER_RECONCILE_COST}</Akceli>
                     </Pressable>
                   </View>
                   <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 7, lineHeight: 22 }}>{acted ? t("dyn.pret.acted") : t("dyn.pret.hint")}</Text>
@@ -242,7 +250,7 @@ export default function Hanedan() {
                 <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: backing ? C.sage : C.blood }}>{backing ? "✓ " : "✕ "}{t("thr.backing")}</Text>
               </View>
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.ember, lineHeight: 22, marginTop: 9 }}>{"\u26A0\uFE0E "}{t("thr.risk")}</Text>
-              {claimable && <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold, marginTop: 8 }}>{t("thr.odds")}: {yuzdeL(Math.round(throneOdds(state) * 100), lang)} · {t("thr.cost")} {THRONE_COST} ⚜</Text>}
+              {claimable && <Akceli style={{ fontFamily: F.display, fontSize: 13, color: C.gold, marginTop: 8 }}>{t("thr.odds")}: {yuzdeL(Math.round(throneOdds(state) * 100), lang)} · {t("thr.cost")} {THRONE_COST}</Akceli>}
               <Pressable accessibilityRole="button" accessibilityLabel={claimable ? t("thr.claim") : t("thr.need")} accessibilityState={{ disabled: !claimable }} onPress={doClaim} disabled={!claimable} style={{ marginTop: 10, paddingVertical: 13, borderRadius: 5, alignItems: "center", borderWidth: 1.5, borderColor: claimable ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: claimable ? C.gold : C.bg }}>
                 <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: claimable ? C.inkOnGold : C.parchmentMuted }}>{claimable ? t("thr.claim") : t("thr.need")}</Text>
               </Pressable>
@@ -318,12 +326,12 @@ export default function Hanedan() {
                 <View style={{ gap: 6 }}>
                   {CROWN_DECREES.map((d) => {
                     const can = canIssueDecree(state, d.id);
-                    const cost = d.gold < 0 ? `−${-d.gold} ⚜` : `+${d.gold} ⚜`;
+                    const cost = d.gold < 0 ? `−${-d.gold}` : `+${d.gold}`;
                     return (
                       <Pressable accessibilityRole="button" accessibilityLabel={t("crown.dn." + d.id)} accessibilityState={{ disabled: !!(!can) }} key={d.id} disabled={!can} onPress={() => { hap("tap"); apply((s) => issueDecree(s, d.id)); }} style={{ paddingVertical: 8, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: can ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: can ? "rgba(201,168,76,0.10)" : C.bg, opacity: can ? 1 : 0.5 }}>
                         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                           <Text style={{ fontFamily: F.display, fontSize: 13, color: can ? C.gold : C.parchmentMuted }}>{t("crown.dn." + d.id)}</Text>
-                          <Text style={{ fontFamily: F.serif, fontSize: 15, color: d.gold < 0 ? C.parchmentMuted : C.sage }}>{cost}</Text>
+                          <Akceli style={{ fontFamily: F.serif, fontSize: 15, color: d.gold < 0 ? C.parchmentMuted : C.sage }}>{cost}</Akceli>
                         </View>
                         <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, marginTop: 2 }}>{t("crown.dd." + d.id)}</Text>
                       </Pressable>
@@ -385,7 +393,7 @@ export default function Hanedan() {
                 )}
                 {conquests.length > 0 && <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.sage, marginTop: 8 }}>{t("crown.conquests")}: {conquests.map((b) => t("beylik." + b)).join(", ")}</Text>}
                 {/* Vali atama/azil */}
-                <Text style={sub}>{t("crown.appointTitle").toUpperCase()} · {APPOINT_FEE} ⚜</Text>
+                <Akceli style={sub}>{t("crown.appointTitle").toUpperCase()} · {APPOINT_FEE}</Akceli>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                   {appointable.map((loc) => {
                     const can = canAppointGovernor(state, loc);
@@ -460,12 +468,12 @@ export default function Hanedan() {
             <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap", marginTop: 9 }}>
               {st.dev < 100 && (() => { const dc = developSettlementCost(st); return (
                 <Pressable accessibilityRole="button" accessibilityLabel={t("set.develop")} accessibilityState={{ disabled: !!(p.money < dc) }} onPress={() => { hap("tap"); apply((s) => developSettlement(s, i)); }} disabled={p.money < dc} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 5, borderWidth: 1, borderColor: p.money < dc ? C.border : "rgba(127,166,106,0.5)", backgroundColor: p.money < dc ? C.bg : "rgba(127,166,106,0.12)" }}>
-                  <Text style={{ fontFamily: F.display, fontSize: 13, color: p.money < dc ? C.parchmentMuted : C.sage }}>{t("set.develop")} {dc}⚜</Text>
+                  <Akceli style={{ fontFamily: F.display, fontSize: 13, color: p.money < dc ? C.parchmentMuted : C.sage }}>{t("set.develop")} {dc}</Akceli>
                 </Pressable>
               ); })()}
               {up.next && (
                 <Pressable accessibilityRole="button" accessibilityLabel={applyParams(t("set.toTier"), [t("stt." + up.next)], lang)} accessibilityState={{ disabled: !!(!up.ok) }} onPress={() => { if (!up.ok) return; hap("success"); apply((s) => upgradeSettleTier(s, i)); }} disabled={!up.ok} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 5, borderWidth: 1, borderColor: up.ok ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: up.ok ? "rgba(201,168,76,0.14)" : C.bg }}>
-                  <Text style={{ fontFamily: F.display, fontSize: 13, color: up.ok ? C.gold : C.parchmentMuted }}>{applyParams(t("set.toTier"), [t("stt." + up.next)], lang)} · {settleFee(state, up.next)}⚜</Text>
+                  <Akceli style={{ fontFamily: F.display, fontSize: 13, color: up.ok ? C.gold : C.parchmentMuted }}>{applyParams(t("set.toTier"), [t("stt." + up.next)], lang)} · {settleFee(state, up.next)}</Akceli>
                 </Pressable>
               )}
             </View>
@@ -481,7 +489,7 @@ export default function Hanedan() {
           );
         })}
         {settlements.length > 0 && (
-          <Text style={{ fontFamily: F.display, fontSize: 13, color: C.goldDim, marginBottom: 10, textAlign: "right" }}>+{settlementIncome(state)} ⚜ {t("set.tax")}</Text>
+          <Akceli style={{ fontFamily: F.display, fontSize: 13, color: C.goldDim, marginBottom: 10 }} hiza="flex-end" son={t("set.tax")}>+{settlementIncome(state)}</Akceli>
         )}
         {/* Kurucu — bulunduğun bölgede yeterli mülkün varsa mezra kur */}
         {settlements.length < SETTLE_MAX && (
@@ -496,9 +504,8 @@ export default function Hanedan() {
                 <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: settleChk.ok && settleName.trim() ? C.gold : C.parchmentMuted }}>{t("set.found")}</Text>
               </Pressable>
             </View>
-            <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: settleChk.ok ? C.goldDim : C.ember, marginTop: 8 }}>
-              {settleChk.ok ? `${t("set.fee")}: ${settleFee(state, "mezra")} ⚜` : t("set.r." + settleChk.reason)}
-            </Text>
+            {settleChk.ok ? <Akceli style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.goldDim, marginTop: 8 }}>{t("set.fee")}: {settleFee(state, "mezra")}</Akceli>
+              : <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.ember, marginTop: 8 }}>{t("set.r." + settleChk.reason)}</Text>}
           </View>
         )}
 
@@ -518,7 +525,7 @@ export default function Hanedan() {
                 <Text style={{ fontFamily: F.display, fontSize: 13, color: C.sage }}>✓ {t("prx.done")}</Text>
               ) : (
                 <Pressable accessibilityRole="button" accessibilityLabel={`${t("prx." + id + ".n")}. ${applyParams(t("dice.btn"), [cost], lang)}`} accessibilityState={{ disabled: !!(!afford) }} onPress={() => { if (!afford) return; hap("success"); apply((s) => fundPrestige(s, id)); }} disabled={!afford} style={{ paddingVertical: 8, paddingHorizontal: 13, borderRadius: 5, borderWidth: 1, borderColor: afford ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: afford ? "rgba(201,168,76,0.14)" : C.bg }}>
-                  <Text style={{ fontFamily: F.display, fontSize: 13, color: afford ? C.gold : C.parchmentMuted }}>{cost}⚜</Text>
+                  <Akceli style={{ fontFamily: F.display, fontSize: 13, color: afford ? C.gold : C.parchmentMuted }}>{cost}</Akceli>
                 </Pressable>
               )}
             </View>
@@ -547,7 +554,7 @@ export default function Hanedan() {
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 7, lineHeight: 22 }}>{t("est.hint")}</Text>
               {!full && (
                 <Pressable accessibilityRole="button" accessibilityLabel={t("est.t." + ESTATE_TIERS[tier].id)} accessibilityState={{ disabled: !!(!afford) }} disabled={!afford} onPress={() => { hap("success"); apply((x) => upgradeEstate(x)); }} style={{ marginTop: 9, paddingVertical: 10, borderRadius: 5, alignItems: "center", borderWidth: 1, borderColor: afford ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: afford ? "rgba(201,168,76,0.14)" : C.bg }}>
-                  <Text style={{ fontFamily: F.display, fontSize: 13, color: afford ? C.gold : C.parchmentMuted }}>{t("est.t." + ESTATE_TIERS[tier].id)} · {cost}⚜</Text>
+                  <Akceli style={{ fontFamily: F.display, fontSize: 13, color: afford ? C.gold : C.parchmentMuted }}>{t("est.t." + ESTATE_TIERS[tier].id)} · {cost}</Akceli>
                 </Pressable>
               )}
               {full && <Text style={{ fontFamily: F.display, fontSize: 13, color: C.sage, marginTop: 8, textAlign: "center" }}>✓ {t("est.full")}</Text>}
@@ -563,13 +570,13 @@ export default function Hanedan() {
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <GameIcon name="prayer-beads" size={14} color={C.sage} />
                 <Text style={{ flex: 1, fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.sage, textTransform: "uppercase" }}>{t("est.vakif.title")}</Text>
-                <Text style={{ fontFamily: F.display, fontSize: 13, color: C.sage }}>{(p.vakif_fon || 0).toLocaleString()} ⚜</Text>
+                <Akceli style={{ fontFamily: F.display, fontSize: 13, color: C.sage }}>{(p.vakif_fon || 0).toLocaleString()}</Akceli>
               </View>
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 5, lineHeight: 22 }}>{t("est.vakif.hint")}</Text>
               <View style={{ flexDirection: "row", gap: 8, marginTop: 9 }}>
                 {VAKIF_DONATE_AMOUNTS.map((amt) => (
                   <Pressable key={amt} accessibilityRole="button" accessibilityLabel={`${t("est.vakif.title")}. ${applyParams(t("dice.btn"), [amt], lang)}`} accessibilityState={{ disabled: donated || p.money < amt }} disabled={donated || p.money < amt} onPress={() => { hap("success"); apply((x) => donateVakif(x, amt)); }} style={{ flex: 1, alignItems: "center", paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: (donated || p.money < amt) ? C.border : "rgba(127,166,106,0.55)", backgroundColor: (donated || p.money < amt) ? C.bg : "rgba(127,166,106,0.12)", opacity: (donated || p.money < amt) ? 0.5 : 1 }}>
-                    <Text style={{ fontFamily: F.display, fontSize: 13, color: (donated || p.money < amt) ? C.parchmentMuted : C.sage }}>{amt.toLocaleString()}⚜</Text>
+                    <Akceli style={{ fontFamily: F.display, fontSize: 13, color: (donated || p.money < amt) ? C.parchmentMuted : C.sage }}>{amt.toLocaleString()}</Akceli>
                   </Pressable>
                 ))}
               </View>
@@ -603,9 +610,8 @@ export default function Hanedan() {
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: chk.ok ? C.sage : C.parchmentMuted }}>{t("mlev.dump")}</Text>
                   </Pressable>
                 </View>
-                <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: chk.ok ? C.goldDim : C.ember, marginTop: 8 }}>
-                  {chk.ok ? `${t("mlev.cost")}: ${cost} ⚜` : chk.reason === "cool" ? t("mlev.cool") : t("mlev.poor")}
-                </Text>
+                {chk.ok ? <Akceli style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.goldDim, marginTop: 8 }}>{t("mlev.cost")}: {cost}</Akceli>
+                  : <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.ember, marginTop: 8 }}>{chk.reason === "cool" ? t("mlev.cool") : t("mlev.poor")}</Text>}
               </View>
             </>
           );
@@ -653,6 +659,7 @@ export default function Hanedan() {
               </View>
               {f.stage >= 3 && !acted && meydanYaraEngeli(p) && <Text style={{ fontFamily: F.serifItalic, fontSize: 15, lineHeight: 21, color: C.ember, marginTop: 7, textAlign: "center" }}>{applyParams(t("feud.meydanKapi"), [MEYDAN_YARA_AZ, MEYDAN_YARA_COK])}</Text>}
               {acted && <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 7, textAlign: "center" }}>{t("feud.acted")}</Text>}
+              {f.stage >= 3 && <View style={{ marginTop: 8 }}><YaraKarti /></View>}
             </View>
           );
         })()}

@@ -10,7 +10,7 @@ import { useGame } from "./store";
 import { useI18n, applyParams, renderEvt } from "./i18n";
 import { pendingMonthScene, chooseMonthDilemma } from "./month-scene";
 import { ikilemTema, SAHNE_GORSEL } from "./sahne-tema";
-import { etkiler, ETKI, yonOku } from "./kart3d";
+import { etkiler, ETKI, yonOku, canYazi } from "./kart3d";
 import { playTap } from "./sound";
 import { F } from "./theme";
 import { DanisanSesler } from "./danisan-ui";
@@ -71,12 +71,12 @@ export function MkDecision() {
         const label = text(`dil.${d.id}.c${index}`, choice.label);
         const list = etkiler(choice);
         const lead = [...list].sort((a, b) => Number(b.big) - Number(a.big))[0];
-        return <PressableScale key={index} accessibilityLabel={label} haptic="selection" onPress={() => { playTap(); apply(s => chooseMonthDilemma(s, m.id, index)); }}
+        return <PressableScale key={index} accessibilityLabel={label + (canYazi(state, choice) ? `. ${t("char.health")} ${canYazi(state, choice)}` : "")} haptic="selection" onPress={() => { playTap(); apply(s => chooseMonthDilemma(s, m.id, index)); }}
           style={{ flexGrow: 1, flexBasis: two ? "45%" : "100%", minHeight: 58, borderRadius: 4, borderWidth: 1, borderColor: MK.frame, backgroundColor: "rgba(18,13,8,0.88)", flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 8, paddingHorizontal: 9, paddingVertical: 7 }}>
           <View style={{ width: 34, alignItems: "center" }}>{lead ? <GameIcon name={ETKI[lead.k].icon} size={30} color={MK.gold} /> : <Ornament size={22} />}</View>
           <View style={{ flex: 1, minWidth: 0, alignItems: rtl ? "flex-end" : "flex-start" }}>
             <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 19, color: "#F4E8CF", textAlign: rtl ? "right" : "left" }}>{label}</Text>
-            {list.length > 0 && <Text style={{ fontFamily: F.serif, fontSize: 12.5, lineHeight: 16, color: MK.muted, textAlign: rtl ? "right" : "left" }}>{list.map((x) => `${t(ETKI_LABEL[x.k] || x.k)} ${yonOku(x)}`).join(" · ")}</Text>}
+            {list.length > 0 && <Text style={{ fontFamily: F.serif, fontSize: 12.5, lineHeight: 16, color: MK.muted, textAlign: rtl ? "right" : "left" }}>{list.map((x) => `${t(ETKI_LABEL[x.k] || x.k)} ${(x.k === "health" && canYazi(state, choice)) || yonOku(x)}`).join(" · ")}</Text>}
             {choice.sans !== undefined && <Text style={{ fontFamily: F.serif, fontSize: 12.5, lineHeight: 16, color: MK.muted, textAlign: rtl ? "right" : "left" }}>{applyParams(t("ahi.odds"), [choice.sans])}</Text>}
           </View>
         </PressableScale>;

@@ -7,7 +7,7 @@ import { PressableScale } from "./ui";
 import { useGame } from "./store";
 import { useI18n, applyParams, renderEvt, type EvtParam } from "./i18n";
 import { pendingMonthScene, chooseMonthKirilma } from "./month-scene";
-import { kirilmaTeklif, kirilmaHaber, halOf, nufusOf, knParam, ORTAK_SURE, type GameState, type KirSahne } from "./game";
+import { KERVAN_YARA, kirilmaTeklif, kirilmaHaber, halOf, nufusOf, knParam, ORTAK_SURE, type GameState, type KirSahne } from "./game";
 import { MkPanel, MkPanelHeader } from "./home-mockup-ui";
 import { MK } from "./mk-sus";
 import { playTap } from "./sound";
@@ -31,7 +31,7 @@ function sahneIcerik(s: GameState, tip: KirSahne, kisi: string | undefined, r: (
     return { baslik: r("kir.haber.t"), metin: r(h.iyi ? "kir.haber.iyi.x" : "kir.haber.kotu.x", [kp]), secenekler: [
       { etiket: r("kir.haber.c0", [h.geri]), yol: r("kir.haber.y0") },
       { etiket: r("kir.haber.c1"), yol: r("kir.haber.y1") },
-      { etiket: r("kir.haber.c2"), yol: r("kir.haber.y2"), sans: h.yetis },
+      { etiket: r("kir.haber.c2"), yol: r("kir.haber.y2", [Math.min(KERVAN_YARA, Math.max(0, Math.round(s.player.health) - 1))]), sans: h.yetis },
     ] };
   }
   const a = (s.player.kirilmalar || []).find((k) => k.id === "ortaklik" && k.faz === "alacakli"); if (!a) return null;

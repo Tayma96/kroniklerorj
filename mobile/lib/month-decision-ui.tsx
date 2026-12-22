@@ -4,7 +4,7 @@ import { useGame } from "./store";
 import { useI18n, applyParams, renderEvt } from "./i18n";
 import { pendingMonthScene, chooseMonthDilemma } from "./month-scene";
 import { OrnatePanel } from "./ornament-ui";
-import { EtkiIzi, etkiler, ETKI } from "./kart3d";
+import { EtkiIzi, etkiler, ETKI, canYazi } from "./kart3d";
 import { ikilemTema, SAHNE_GORSEL } from "./sahne-tema";
 import { GameIcon } from "./icons";
 import { C, F, T } from "./theme";
@@ -41,7 +41,7 @@ export function MonthDecisionCard({ bare = false }: { bare?: boolean } = {}) {
       {d.choices.map((choice, index) => {
         const label = text(`dil.${d.id}.c${index}`, choice.label);
         const lead = etkiler(choice).sort((a, b) => Number(b.big) - Number(a.big))[0]; // seçeneğin en büyük etkisi ikon olur
-        return <PressableScale key={index} accessibilityLabel={label} haptic="selection" onPress={() => apply(s => chooseMonthDilemma(s, m.id, index))}
+        return <PressableScale key={index} accessibilityLabel={label + (canYazi(state, choice) ? `. ${t("char.health")} ${canYazi(state, choice)}` : "")} haptic="selection" onPress={() => apply(s => chooseMonthDilemma(s, m.id, index))}
           style={{ flexGrow: 1, flexBasis: two ? "45%" : "100%", minHeight: 64, borderRadius: 6, borderWidth: 1, borderColor: C.borderHi, overflow: "hidden" }}>
           <LinearGradient colors={["#2C2114", "#1E160D"]} style={{ flexGrow: 1, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 9, paddingVertical: 10, paddingHorizontal: 11 }}>
             <View pointerEvents="none" style={{ position: "absolute", top: 2, left: 2, right: 2, bottom: 2, borderWidth: 1, borderColor: "rgba(221,180,90,0.14)", borderRadius: 4 }} />
@@ -49,7 +49,7 @@ export function MonthDecisionCard({ bare = false }: { bare?: boolean } = {}) {
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={{ fontFamily: F.serif, fontSize: 17, lineHeight: 21, color: "#F6EAD0" }}>{label}</Text>
               {/* Alt satır (mockup "Şan kazan, risk al"): yön söylemeden neyin kıpırdayacağı yazıyla */}
-              {etkiler(choice).length > 0 && <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: C.parchmentDim, marginTop: 1 }}>{etkiler(choice).map((x) => t(ETKI_LABEL[x.k] || x.k)).join(" · ")}</Text>}
+              {etkiler(choice).length > 0 && <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: C.parchmentDim, marginTop: 1 }}>{etkiler(choice).map((x) => t(ETKI_LABEL[x.k] || x.k) + (x.k === "health" && canYazi(state, choice) ? " " + canYazi(state, choice) : "")).join(" · ")}</Text>}
               {choice.sans !== undefined && <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentMuted, marginTop: 4 }}>{applyParams(t("ahi.odds"), [choice.sans])}</Text>}
             </View>
           </LinearGradient>

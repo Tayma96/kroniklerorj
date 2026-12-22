@@ -6,6 +6,7 @@ import { useGame } from "../../lib/store";
 import { FACTIONS, factionById, doFactionTask, joinFaction, leaveFaction, joinThreshold, playerWar, supportWar, frontWinChance, FACTION_RANKS, factionRankIndex, BEYLIKS, beylikName, defaultRealm, factionHoldsHere, regionOf, factionBanLeft, canUseFactionPower, useFactionPower, FAC_POWER_COST, inCourt, canEnterCourt, enterCourt, leaveCourt, courtRankId, courtSalary, canServeCourt, serveCourt, courtActionCooldownLeft, canCurryFavor, curryFavor, COURT_FAVOR_GIFT_COST } from "../../lib/game";
 import { C, F } from "../../lib/theme";
 import { GameIcon } from "../../lib/icons";
+import { YaraKarti } from "../../lib/yara-ui";
 import { yzOran } from "../../lib/yuzlesme";
 import { useI18n, applyParams } from "../../lib/i18n";
 import { hap } from "../../lib/haptics";
@@ -102,6 +103,7 @@ export default function Orgutler() {
         </View>
       )}
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 80 }}>
+        {myWar && <YaraKarti />}
         <PageHeader kicker={t("scr.orgutler")} title={t("scr.orgutler")} />
 
         {/* ── Saray / Dîvân kariyeri (taht dışı hizmet yolu) ── */}

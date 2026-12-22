@@ -3,7 +3,7 @@ import { View, Text, ScrollView} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useGame } from "../../lib/store";
-import { beginArc, advanceArc } from "../../lib/game";
+import { beginArc, advanceArc, yayCanBedeli } from "../../lib/game";
 import { arcById, availableArcs, ARCS } from "../../lib/arcs";
 import { storyArcText } from "../../lib/story-arc-locales";
 import { GameIcon } from "../../lib/icons";
@@ -14,7 +14,7 @@ import { BackLabel, PageHeader, Panel, SectionHead, ScreenFresk } from "../../li
 export default function Hikayeler() {
   const insets = useSafeAreaInsets(); const router = useRouter();
   const { state, apply } = useGame();
-  const { t, tg } = useI18n();
+  const { t, tg, lang } = useI18n();
   // i18n anahtarı varsa onu, yoksa arc'ın kendi (TR) verisini kullan; kadın oyuncuya .f varyantı.
   const gt = (key: string, fb: string) => {
     const added = storyArcText(state?.dil || "tr", key);
@@ -24,6 +24,7 @@ export default function Hikayeler() {
   if (!state) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   const p = state.player;
   const st = state.story;
+  const canBedeli = (c: { delta?: { health?: number } }) => yayCanBedeli(p, c.delta?.health || 0); // yara öldürmez; bedeli düğmede yazar
   const active = arcById(st.active?.id || null);
   const stage = active && st.active ? active.stages[st.active.stage] : null;
   const avail = availableArcs(p, st.completed, st.tension, st.active?.id || null);
@@ -40,8 +41,9 @@ export default function Hikayeler() {
           <Panel title={gt("arc." + active.id + ".t", active.title)} tone={C.gold}>
             <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, lineHeight: 22, marginBottom: 14 }}>{gt("arc." + active.id + "." + st.active!.stage + ".x", stage.text)}</Text>
             {stage.choices.map((c, i) => (
-              <Pressable key={i} onPress={() => apply((s) => advanceArc(s, i, { result: gt("arc." + active.id + "." + st.active!.stage + ".r" + i, c.result), endLabel: t("hik.ended").replace("%s", gt("arc." + active.id + ".t", active.title)) }))} style={{ paddingVertical: 12, paddingHorizontal: 14, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.4)", backgroundColor: "rgba(201,168,76,0.08)", marginBottom: 9 }}>
+              <Pressable key={i} accessibilityRole="button" accessibilityLabel={gt("arc." + active.id + "." + st.active!.stage + ".c" + i, c.label) + (canBedeli(c) ? `. ${t("char.health")} −${canBedeli(c)}` : "")} onPress={() => apply((s) => advanceArc(s, i, { result: gt("arc." + active.id + "." + st.active!.stage + ".r" + i, c.result), endLabel: t("hik.ended").replace("%s", gt("arc." + active.id + ".t", active.title)) }))} style={{ paddingVertical: 12, paddingHorizontal: 14, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.4)", backgroundColor: "rgba(201,168,76,0.08)", marginBottom: 9 }}>
                 <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchment, letterSpacing: 0.5, textAlign: "center" }}>{gt("arc." + active.id + "." + st.active!.stage + ".c" + i, c.label)}</Text>
+                {canBedeli(c) > 0 && <View style={{ flexDirection: lang === "ar" ? "row-reverse" : "row", justifyContent: "center", alignItems: "center", gap: 5, marginTop: 5 }}><GameIcon name="saglik" size={12} color={C.ember} /><Text style={{ fontFamily: F.serif, fontSize: 14, color: C.ember }}>{t("char.health")} −{canBedeli(c)}</Text></View>}
               </Pressable>
             ))}
           </Panel>

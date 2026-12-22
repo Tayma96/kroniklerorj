@@ -9,7 +9,7 @@ import { useState, useEffect, useRef, useMemo, useSyncExternalStore } from "reac
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useGame } from "../../lib/store";
-import { rakipYarisi, tezgahKart, tezgahHuner, tezgahHunerStat, tezgahSans, tezgahBasari, resolveTezgah, TEZGAH_HUNER, achievementsOf, GameEvent, resolveMicro, resolveSaga, resolveBloodline, BL_CHOICES, BL_COST, SAGA_CHOICES, SAGA_COST, resolveDivan, inJail, jailBribeCost, bribeJailer, eulogy, playerWar, beylikName, kariyerXp, kisiProfil, gorus, gorusSebebi, echoWorkBlock, npcTeklifYanit, donumAni, pencereAni, acikHesaplar, ayNotu, onemliMi, kapiMetni, hakemIpucu, araciSansi, hayatOzeti, kisiOf, knParam } from "../../lib/game";
+import { rakipYarisi, tezgahKart, tezgahHuner, tezgahHunerStat, tezgahSans, tezgahBasari, resolveTezgah, TEZGAH_HUNER, achievementsOf, GameEvent, resolveMicro, resolveSaga, resolveBloodline, BL_CHOICES, BL_COST, SAGA_CHOICES, SAHNE_CAN, SAGA_COST, resolveDivan, inJail, jailBribeCost, bribeJailer, eulogy, playerWar, beylikName, kariyerXp, kisiProfil, gorus, gorusSebebi, echoWorkBlock, npcTeklifYanit, donumAni, pencereAni, acikHesaplar, ayNotu, onemliMi, kapiMetni, hakemIpucu, araciSansi, hayatOzeti, kisiOf, knParam } from "../../lib/game";
 import { pendingMonthScene, progressMonthOpportunity, resolveMonthOpportunity } from "../../lib/month-scene";
 import { Dilemma, Choice } from "../../lib/events";
 import { SinavKartiModal, SinavKartiVeri } from "../../lib/kart3d";
@@ -670,8 +670,9 @@ export default function Dashboard() {
                 const need = BL_COST[sc]?.[c] || 0;
                 const dis = need > 0 && p.money < need;
                 return (
-                  <Pressable key={c} disabled={dis} accessibilityRole="button" accessibilityLabel={t("bl." + sc + ".c" + c)} accessibilityState={{ disabled: dis }} onPress={() => { hap("heavy"); playEffect(panelSecimEfekti("kan")); apply((s) => resolveBloodline(s, c as 0 | 1 | 2)); }} style={{ minHeight: 44, justifyContent: "center", paddingVertical: 8, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(168,52,52,0.4)", backgroundColor: "rgba(168,52,52,0.06)", opacity: dis ? 0.4 : 1 }}>
+                  <Pressable key={c} disabled={dis} accessibilityRole="button" accessibilityLabel={t("bl." + sc + ".c" + c) + (SAHNE_CAN[sc + ":" + c] ? `. ${t("char.health")} −${Math.min(SAHNE_CAN[sc + ":" + c], Math.max(0, Math.round(p.health) - 1))}` : "")} accessibilityState={{ disabled: dis }} onPress={() => { hap("heavy"); playEffect(panelSecimEfekti("kan")); apply((s) => resolveBloodline(s, c as 0 | 1 | 2)); }} style={{ minHeight: 44, justifyContent: "center", paddingVertical: 8, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(168,52,52,0.4)", backgroundColor: "rgba(168,52,52,0.06)", opacity: dis ? 0.4 : 1 }}>
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: C.blood, letterSpacing: 0.5 }}>{t("bl." + sc + ".c" + c)}</Text>
+                    {SAHNE_CAN[sc + ":" + c] ? <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.ember, marginTop: 3 }}>{t("char.health")} −{Math.min(SAHNE_CAN[sc + ":" + c], Math.max(0, Math.round(p.health) - 1))}</Text> : null}
                   </Pressable>
                 );
               })}
@@ -696,8 +697,9 @@ export default function Dashboard() {
                 const need = SAGA_COST[sc]?.[c] || 0;
                 const dis = need > 0 && p.money < need;
                 return (
-                  <Pressable key={c} disabled={dis} accessibilityRole="button" accessibilityLabel={t("saga." + sc + ".c" + c)} accessibilityState={{ disabled: dis }} onPress={() => { hap("selection"); playEffect(panelSecimEfekti("destan")); apply((s) => resolveSaga(s, c as 0 | 1 | 2)); }} style={{ minHeight: 44, justifyContent: "center", paddingVertical: 8, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.4)", backgroundColor: "rgba(201,168,76,0.07)", opacity: dis ? 0.4 : 1 }}>
+                  <Pressable key={c} disabled={dis} accessibilityRole="button" accessibilityLabel={t("saga." + sc + ".c" + c) + (SAHNE_CAN[sc + ":" + c] ? `. ${t("char.health")} −${Math.min(SAHNE_CAN[sc + ":" + c], Math.max(0, Math.round(p.health) - 1))}` : "")} accessibilityState={{ disabled: dis }} onPress={() => { hap("selection"); playEffect(panelSecimEfekti("destan")); apply((s) => resolveSaga(s, c as 0 | 1 | 2)); }} style={{ minHeight: 44, justifyContent: "center", paddingVertical: 8, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.4)", backgroundColor: "rgba(201,168,76,0.07)", opacity: dis ? 0.4 : 1 }}>
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold, letterSpacing: 0.5 }}>{t("saga." + sc + ".c" + c)}</Text>
+                    {SAHNE_CAN[sc + ":" + c] ? <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.ember, marginTop: 3 }}>{t("char.health")} −{Math.min(SAHNE_CAN[sc + ":" + c], Math.max(0, Math.round(p.health) - 1))}</Text> : null}
                   </Pressable>
                 );
               })}

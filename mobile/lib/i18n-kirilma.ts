@@ -89,12 +89,12 @@ const rows: Record<string, string[]> = {
   ],
   "kir.haber.c2": ["Kervana yetiş", "Ride after the caravan", "Alcanzar la caravana", "Alcançar a caravana", "اللحاق بالقافلة", "Догнать караван"],
   "kir.haber.y2": [
-    "Yola düşersin: başarırsan kervanı sen kurtarırsın; başaramazsan yaralı dönersin.",
-    "You take the road yourself: succeed and you save the caravan; fail and you come back wounded.",
-    "Sales tú mismo: si lo logras, salvas la caravana; si no, vuelves herido.",
-    "Partes tu mesmo: se conseguires, salvas a caravana; se não, voltas ferido.",
-    "خروجٌ بنفسك إلى الطريق: النجاح ينقذ القافلة، والإخفاق يعيدك جريحًا.",
-    "Дорога лично: удача спасёт караван, неудача вернёт с ранами.",
+    "Yola düşersin: başarırsan kervanı sen kurtarırsın; başaramazsan yaralı dönersin (−%1 can, ölüm yok).",
+    "You take the road yourself: succeed and you save the caravan; fail and you come back wounded (−%1 health, no death).",
+    "Sales tú mismo: si lo logras, salvas la caravana; si no, vuelves herido (−%1 salud, sin muerte).",
+    "Partes tu mesmo: se conseguires, salvas a caravana; se não, voltas ferido (−%1 de vida, sem morte).",
+    "خروجٌ بنفسك إلى الطريق: النجاح ينقذ القافلة، والإخفاق يعيدك جريحًا (−%1 صحة، لا موت).",
+    "Дорога лично: удача спасёт караван, неудача вернёт с ранами (−%1 здоровья, без смерти).",
   ],
   // Alacaklı kapıda
   "kir.alacakli.t": ["Alacaklı Kapıda", "The Creditor at the Door", "El acreedor a la puerta", "O credor à porta", "الدائن على الباب", "Заимодавец у порога"],

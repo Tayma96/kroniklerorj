@@ -21,7 +21,8 @@ import { sahneSes } from "./ses-plan";
 import { GameIcon } from "./icons";
 import { useI18n, applyParams } from "./i18n";
 import type { Dilemma, Choice } from "./events";
-import type { Opportunity } from "./game";
+import { ikilemCanBedeli, type GameState, type Opportunity } from "./game";
+import { useGame } from "./store";
 
 const YAY = { damping: 15, stiffness: 170, mass: 0.8 };
 const KART_W = 360;
@@ -164,15 +165,22 @@ export function etkiler(c: Choice): { k: string; big: boolean; yon: 1 | -1 }[] {
 }
 // Yön oku: ↑ kazanç, ↓ kayıp; çift ok büyük etki (renk tek başına anlam taşımaz).
 export const yonOku = (e: { big: boolean; yon: 1 | -1 }) => (e.yon > 0 ? "↑" : "↓").repeat(e.big ? 2 : 1);
+// Seçeneğin etkisi yazıyla. Can bedeli yön oku yerine sayıyla (zar ve güç hesaplı aralık): kart öldürmez ama neye mal olacağını söyler.
+export const canYazi = (s: GameState | null | undefined, c: Choice): string => {
+  const v = c.delta?.health || 0; if (!s || v >= 0) return "";
+  const { az, cok } = ikilemCanBedeli(s.player, v); return az === cok ? `−${cok}` : `−${az}–${cok}`;
+};
 export function EtkiIzi({ c }: { c: Choice }) {
-  const list = etkiler(c);
+  const { state } = useGame();
+  const list = etkiler(c), can = canYazi(state, c);
   if (!list.length) return null;
   return (
     <View style={{ flexDirection: "row", justifyContent: "center", marginTop: 7 }}>
       {list.map(({ k, big }) => (
         <View key={k} style={{ alignItems: "center", marginHorizontal: 5 }}>
           <GameIcon name={ETKI[k].icon} size={14} color={ETKI[k].color} />
-          <View style={{ width: big ? 6 : 3.5, height: big ? 6 : 3.5, borderRadius: 3, backgroundColor: ETKI[k].color, marginTop: 3 }} />
+          {k === "health" && can ? <Text style={{ fontFamily: F.serif, fontSize: 12.5, lineHeight: 16, color: C.ember }}>{can}</Text>
+            : <View style={{ width: big ? 6 : 3.5, height: big ? 6 : 3.5, borderRadius: 3, backgroundColor: ETKI[k].color, marginTop: 3 }} />}
         </View>
       ))}
     </View>
@@ -180,7 +188,7 @@ export function EtkiIzi({ c }: { c: Choice }) {
 }
 
 function KaderKarti({ dilemma, onChoose, female }: { dilemma: Dilemma; onChoose: (c: Choice, i: number) => void; female?: boolean }) {
-  const { t, tg } = useI18n();
+  const { t, tg } = useI18n(); const { state } = useGame();
   const gt = (key: string, fb: string) => { const v = tg(key, !!female); return v === key ? fb : v; }; // kadın oyuncuya .f varyantı
   // Sonuç metni: kadın oyuncuda dişil varyant (.f) varsa o — günlükteki renderEvt ile aynı kural.
   const sonuc = (i: number) => { const c = dilemma.choices[i]; const k = c.rk || "dil." + dilemma.id + ".r" + i; if (female) { const fv = t(k + ".f"); if (fv !== k + ".f") return fv; } return gt(k, c.result); };
@@ -282,7 +290,7 @@ function KaderKarti({ dilemma, onChoose, female }: { dilemma: Dilemma; onChoose:
       {secim === null && (
         <View style={{ flexDirection: ikili ? "row" : "column", direction: "ltr", gap: 10, marginTop: 30 }}>
           {dilemma.choices.map((c, i) => (
-            <Pressable key={i} accessibilityRole="button" accessibilityLabel={etiket(i)} onPress={() => dokun(i)} style={{ flex: ikili ? 1 : undefined, paddingVertical: 11, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1, borderColor: C.gold + "66", backgroundColor: C.card, overflow: "hidden" }}>
+            <Pressable key={i} accessibilityRole="button" accessibilityLabel={etiket(i) + (canYazi(state, c) ? `. ${t("char.health")} ${canYazi(state, c)}` : "")} onPress={() => dokun(i)} style={{ flex: ikili ? 1 : undefined, paddingVertical: 11, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1, borderColor: C.gold + "66", backgroundColor: C.card, overflow: "hidden" }}>
               {ikili && <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: C.gold + "2E" }, i === 0 ? solSt : sagSt]} />}
               <Text style={{ fontFamily: F.display, fontSize: 12.5, color: C.parchment, letterSpacing: 0.4, textAlign: "center" }}>{etiket(i)}</Text>
               <EtkiIzi c={c} />
