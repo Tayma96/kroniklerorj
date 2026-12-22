@@ -15,7 +15,7 @@ import {
   siparisTeslim,
 } from "../src/yerlesim/siparis.ts";
 import { gorusDegeri } from "../src/yerlesim/gorus.ts";
-import { KITLIK_PRIM } from "../src/yerlesim/npc-taban.ts";
+import { kitlikPrimi } from "../src/yerlesim/npc-taban.ts";
 import type { Kasaba } from "../src/yerlesim/tipler.ts";
 import { oyuncuEkle, testKasabasi } from "./kasaba-yardimci.ts";
 
@@ -52,13 +52,13 @@ test("ödül: adet × satış değeri × 1.5 (yukarı); NPC'den alıp teslim etm
   for (const s of k.sp!) {
     // Kasabada oyuncu yok → kıtlık primi dahil.
     const taban = MALLAR[s.mal].taban;
-    const birim = taban + Math.ceil(taban * KITLIK_PRIM);
+    const birim = taban + kitlikPrimi(s.mal);
     assert.equal(s.odul, Math.ceil(s.adet * birim * SIPARIS_ODUL_CARPANI));
   }
   for (const liste of Object.values(SIPARIS_MALLARI)) {
     for (const { mal } of liste) {
       const taban = MALLAR[mal as MalId].taban;
-      const enCok = (taban + Math.ceil(taban * KITLIK_PRIM)) * SIPARIS_ODUL_CARPANI;
+      const enCok = (taban + kitlikPrimi(mal as MalId)) * SIPARIS_ODUL_CARPANI;
       assert.ok(enCok <= npcFiyat(mal as MalId).toplam, `${mal}: sipariş birimi NPC fiyatını geçmez`);
     }
   }

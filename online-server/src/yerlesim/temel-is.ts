@@ -3,7 +3,7 @@
 // ayrı bir iştir ve meslek düğümü ister (sert odun seç, cevher ayıkla, ince yün ayıkla, şifalı ot seç).
 // "Basit onarım" herkese açıktır ve demircinin işidir: aşınmış aracın kullanım sayacını düşürür.
 // Beceri ağacı v2: her meslekte tecrübe veren en az bir iş vardır; malı olmayan meslekte "yamaklık" (mal çıkmaz,
-// akçe doğmaz, yalnız tecrübe; azalan getiri aynı). Usta işini düğüm seviyesi açar (`IS_KILIDI`); verim ve araç
+// tecrübe verir; hizmet mesleğini ana mesleği yapan ayda birkaç müşteriden ücret alır: `kapiUcreti`). Usta işini düğüm seviyesi açar (`IS_KILIDI`); verim ve araç
 // (alet: balta/kazma) etkileri çıktıyı artırır, araç aşınır.
 // Aynı işte azalan getiri vardır (ana mesleğin kendi işinde pencere kısa); sıfır verimli iş takat harcatmaz.
 // Fırsat maliyeti ve sonraki verim döküm olarak görünür: "bu takatle mesleğinde ne kazanırdın".
@@ -28,7 +28,7 @@ interface TemelIs {
   meslek: MeslekId;
   /** Usta iş (kilidi `IS_KILIDI`'nde). */
   usta?: true;
-  /** Yamaklık: mal çıkmaz, yalnız tecrübe. */
+  /** Yamaklık: mal çıkmaz, tecrübe verir (hizmet mesleğinin ana erbabına kapı müşterisi ücreti; `kapiUcreti`). */
   yamak?: true;
   /** Azalan getiriden önceki çıktı (yamaklıkta emek birimi). */
   cikti: number;
@@ -58,6 +58,8 @@ export const TEMEL_ISLER = {
   sahitlik: { meslek: "arabulucu", yamak: true, cikti: TEMEL_CIKTI },
   karakol: { meslek: "asker", yamak: true, cikti: TEMEL_CIKTI },
   evrak: { meslek: "divan", yamak: true, cikti: TEMEL_CIKTI },
+  misafir: { meslek: "hanci", yamak: true, cikti: TEMEL_CIKTI },
+  hastaBak: { meslek: "sifaci", yamak: true, cikti: TEMEL_CIKTI },
   // Usta işleri (ayrı iş, ayrı azalan getiri)
   sertOdun: { mal: "sertOdun", meslek: "oduncu", usta: true, cikti: USTA_IS_CIKTI },
   cevher: { mal: "cevher", meslek: "oduncu", usta: true, cikti: USTA_IS_CIKTI },
@@ -73,6 +75,23 @@ export const AZALAN_PENCERE_KENDI = 2;
 export const TEMEL_IS_YASI = 13;
 /** [PARAMETRE] Mesleğinde takat başına tahmini akçe, kademeye göre (çırak, kalfa, usta, pir). */
 export const MESLEK_TAKAT_DEGERI: readonly number[] = [2, 3, 5, 8];
+
+/**
+ * [PARAMETRE] Kapıya gelen müşteri (O3): sattığı malı olmayan hizmet mesleğinin ana erbabı kendi işinde ayda bu kadar NPC
+ * müşteriye bakar ve ücret alır (kademeye göre akçe). NPC'nin mal alım kotasının hizmet karşılığıdır: takat ve aylık
+ * kotayla sınırlı. Yan meslek ve başka mesleğin yamağı ücret almaz.
+ */
+export const KAPI_MUSTERI_AYLIK = 4;
+export const KAPI_UCRETI: readonly number[] = [5, 6, 7, 8];
+export const HIZMET_MESLEKLERI: ReadonlySet<MeslekId> = new Set(["hanci", "sifaci", "ozan", "katip", "tuccar", "arabulucu", "asker", "divan"]);
+
+/** Bu işte kapı müşterisi ücreti: birim akçe ve bu ay kalan müşteri; ücretsiz işte null. */
+export function kapiUcreti(k: Karakter, id: IsId, ay: number): { birim: number; kalan: number; tavan: number } | null {
+  const is: TemelIs = TEMEL_ISLER[id];
+  if (!is.yamak || k.ms?.a !== is.meslek || !HIZMET_MESLEKLERI.has(is.meslek)) return null;
+  const buAy = (k.tz?.[id] ?? []).filter((x) => x === ay).length;
+  return { birim: KAPI_UCRETI[k.ms.s[is.meslek]?.kd ?? 0]!, kalan: Math.max(0, KAPI_MUSTERI_AYLIK - buAy), tavan: KAPI_MUSTERI_AYLIK };
+}
 
 function isBul(id: unknown): IsId | undefined {
   return typeof id === "string" && Object.hasOwn(TEMEL_ISLER, id) ? (id as IsId) : undefined;
@@ -126,7 +145,9 @@ function verim(k: Karakter, id: IsId, ay: number, p?: CalismaParametreleri): Ver
     const sonraki = a ? Math.min(hamSonraki, a.kullanim - adet) : 0;
     return { mal: a?.mal ?? null, adet, sonraki: Math.max(0, sonraki), ...ortak };
   }
-  return { mal: is.mal ?? null, adet: acik ? ham : 0, sonraki: acik ? hamSonraki : 0, ...ortak };
+  // Kapıda müşteri varken azalan getiri işi durdurmaz (ücret müşteri başınadır).
+  const musteri = kapiUcreti(k, id, ay)?.kalan ?? 0;
+  return { mal: is.mal ?? null, adet: acik ? Math.max(ham, musteri > 0 ? 1 : 0) : 0, sonraki: acik ? Math.max(hamSonraki, musteri > 1 ? 1 : 0) : 0, ...ortak };
 }
 
 /** Bir birim çıktının değeri (onarımda bir kullanımın payı: taban ÷ ömür, yukarı). */
@@ -138,7 +159,8 @@ function birimDeger(k: Karakter, id: IsId, mal: MalId, oyuncuSayisi: (m: MeslekI
 /** Bu işin değeri ile aynı takatin mesleğindeki tahmini değeri (ana meslek bu iş değilse). */
 export function firsatMaliyeti(k: Karakter, id: IsId, oyuncuSayisi: (m: MeslekId) => number, ay: number, p?: CalismaParametreleri): Dokum {
   const v = verim(k, id, ay, p);
-  const kalemler = [{ k: "bu_is", d: v.mal ? v.adet * birimDeger(k, id, v.mal, oyuncuSayisi, p) : 0 }];
+  const kapi = kapiUcreti(k, id, ay);
+  const kalemler = [{ k: "bu_is", d: v.mal ? v.adet * birimDeger(k, id, v.mal, oyuncuSayisi, p) : kapi && kapi.kalan > 0 ? kapi.birim : 0 }];
   const kayit = meslekKaydi(k);
   if (kayit.a && kayit.a !== TEMEL_ISLER[id].meslek) {
     const kd = kayit.s[kayit.a]?.kd ?? 0;
@@ -155,6 +177,7 @@ export function temelIsOnizleme(k: Karakter, oyuncuSayisi: (m: MeslekId) => numb
     dugum: IS_KILIDI[id]?.dugum ?? null,
     seviye: IS_KILIDI[id]?.seviye ?? null,
     ...verim(k, id, ay, p),
+    ucret: kapiUcreti(k, id, ay),
     takat: TEMEL_TAKAT,
     firsat: firsatMaliyeti(k, id, oyuncuSayisi, ay, p),
   }));
@@ -173,6 +196,8 @@ export type TemelIsSonucu = {
   /** Araçla yapıldıysa aşınma. */
   arac?: { mal: MalId; kullanim: number; omur: number; asindi: boolean; kalite: number };
   hizmet: number;
+  /** Kapıya gelen müşteriden alınan akçe (yalnız ücretli hizmet işinde). */
+  ucret?: number;
   firsat: Dokum;
   takat: number;
   hal: HalGorunumu;
@@ -188,7 +213,10 @@ export function temelIsYap(k: Karakter, idHam: unknown, oyuncuSayisi: (m: Meslek
   if (v.adet <= 0 || (!v.mal && !v.yamak)) return hata("verim_yok");
   takatTazele(k, ay);
   const firsat = firsatMaliyeti(k, id, oyuncuSayisi, ay, p);
+  const kapi = kapiUcreti(k, id, ay);
   if (!takatHarca(k, ay, TEMEL_TAKAT)) return hata("takat_yok");
+  const ucret = kapi && kapi.kalan > 0 ? kapi.birim : 0;
+  k.pa += ucret;
   const tz = (k.tz ??= {});
   tz[id] = [...(tz[id] ?? []).filter((x) => ay - x < (p?.AZALAN_PENCERE_IS ?? AZALAN_PENCERE_IS)), ay];
   let onarim: TemelIsSonucu["onarim"];
@@ -211,6 +239,7 @@ export function temelIsYap(k: Karakter, idHam: unknown, oyuncuSayisi: (m: Meslek
     sonraki: sonra.adet,
     usta: v.usta,
     yamak: v.yamak,
+    ...(ucret > 0 ? { ucret } : {}),
     ...(onarim ? { onarim } : {}),
     ...(arac ? { arac } : {}),
     hizmet,

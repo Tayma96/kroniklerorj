@@ -108,6 +108,7 @@ export const TEMEL_ISLER: Record<IsId, { mal: MalId | null; meslek: MeslekId; us
   ezber: { mal: null, meslek: "ozan", yamak: true }, kalem: { mal: null, meslek: "katip", yamak: true },
   hamal: { mal: null, meslek: "tuccar", yamak: true }, sahitlik: { mal: null, meslek: "arabulucu", yamak: true },
   karakol: { mal: null, meslek: "asker", yamak: true }, evrak: { mal: null, meslek: "divan", yamak: true },
+  misafir: { mal: null, meslek: "hanci", yamak: true }, hastaBak: { mal: null, meslek: "sifaci", yamak: true },
   sertOdun: { mal: "sertOdun", meslek: "oduncu", usta: true }, cevher: { mal: "cevher", meslek: "oduncu", usta: true },
   inceYun: { mal: "inceYun", meslek: "ciftci", usta: true }, sifaliOt: { mal: "sifaliOt", meslek: "sifaci", usta: true },
 };
@@ -133,7 +134,7 @@ export const MAL_IKON: Record<MalId, string> = {
 };
 export const IS_IKON: Record<IsId, string> = {
   odun: "saw", tas: "castle", ot: "herbs", yun: "sheep", su: "bucket", onarim: "anvil", koruk: "flame", tezgah: "saw", tarak: "wool",
-  mutfak: "bread", ezber: "lyre", kalem: "scroll", hamal: "backpack", sahitlik: "family", karakol: "shield", evrak: "scroll-open",
+  mutfak: "bread", ezber: "lyre", kalem: "scroll", hamal: "backpack", sahitlik: "family", karakol: "shield", evrak: "scroll-open", misafir: "amphora", hastaBak: "healing",
   sertOdun: "saw", cevher: "gems", inceYun: "sheep", sifaliOt: "healing",
 };
 export const TUR_IKON: Record<DugumTuru, string> = { tarif: "scroll-open", kalite: "star", toplu: "coins", ozel: "medal", hak: "crown" };
@@ -196,11 +197,14 @@ export const ALET_OMRU = 4;
 export const NPC_SATIS_KOTASI = 6;
 /** Kasaba talebi: yüksek değerli demirci mallarında daha dar aylık alım. */
 export const npcSatisKotasi = (mal: MalId, digerMeslektas = 0) => (mal === "alet" || mal === "nal") && digerMeslektas <= 0 ? 2 : NPC_SATIS_KOTASI;
+/** Kıtlık priminin birim tavanı (sunucu npc-taban.ts): pahalı malda prim küçülür, el aletinde geniş. */
 export const KITLIK_PRIM = 0.5;
+export const KITLIK_PRIM_TAVAN = 4;
+export const KITLIK_PRIM_TAVAN_ALET = 12;
 /** Satılabilen mallar (su ticarete girmez). */
 export const satilirMi = (mal: MalId) => MALLAR[mal].taban > 0;
 /** Kıtlık primi (o malın mesleğinde oyuncu yoksa); asıl fiyat dökümünü satıştan sonra sunucu verir. */
-export const kitlikPrimi = (mal: MalId) => Math.ceil(MALLAR[mal].taban * KITLIK_PRIM);
+export const kitlikPrimi = (mal: MalId) => Math.min(Math.ceil(MALLAR[mal].taban * KITLIK_PRIM), mal === "alet" ? KITLIK_PRIM_TAVAN_ALET : KITLIK_PRIM_TAVAN);
 
 /** Sunucu tarifListesi kopyası: yalnız sahte istemci ve eski sunucu (ben.tarifler yok) gösterimi için. */
 export function tarifListesiYerel(acikMi: (dugum: string) => boolean, ev: Envanter, takat: number, kullanim: Partial<Record<string, number>> = {}): TarifSatiri[] {

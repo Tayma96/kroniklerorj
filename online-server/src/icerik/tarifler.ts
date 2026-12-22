@@ -113,7 +113,7 @@ export const TARIFLER = {
   arbalet: { id: "arbalet", meslek: "demirci", girdi: { kereste: 2, civi: 3, deri: 1 }, cikti: ["arbalet", 1], takat: 3, hizmet: 4 },
   // Aşçı
   ekmek: { id: "ekmek", meslek: "asci", girdi: { tahil: 2, odun: 1 }, cikti: ["ekmek", 3], takat: 1, hizmet: 2, grup: ["sofra"] },
-  corba: { id: "corba", meslek: "asci", girdi: { tahil: 1, su: 1 }, cikti: ["corba", 2], takat: 1, hizmet: 2, grup: ["sofra"] },
+  corba: { id: "corba", meslek: "asci", girdi: { tahil: 1, su: 1 }, cikti: ["corba", 3], takat: 1, hizmet: 2, grup: ["sofra"] },
   un: { id: "un", meslek: "asci", girdi: { bugday: 2 }, cikti: ["un", 2], takat: 1, hizmet: 2 },
   kuruEt: { id: "kuruEt", meslek: "asci", girdi: { et: 2, tuz: 1 }, cikti: ["kuruEt", 2], takat: 1, hizmet: 2 },
   peksimet: { id: "peksimet", meslek: "asci", girdi: { un: 2, odun: 1 }, cikti: ["peksimet", 3], takat: 1, hizmet: 2 },

@@ -5,6 +5,7 @@
 
 import { etkinlikKatil } from "../etkinlik/katilim.ts";
 import { hata, basarili, type Sonuc } from "../tipler.ts";
+import { hayratGorunumu, hayratIslem } from "./hayrat.ts";
 import { hamiGorunumu, hamiIslem } from "./hami.ts";
 import { zaviyeIslem, zaviyeOzeti } from "./lonca-grup.ts";
 import { mesrepGorunumu, mesrepSec } from "./mesrep.ts";
@@ -41,6 +42,7 @@ export function toplulukOku(m: YerlesimMotoru, hesapId: string): Promise<Sonuc<u
       mudavim: mudavimGorunumu(kar, simdi, ay),
       zaviye: zaviyeOzeti(k, kar, ay),
       gostergeler: gostergeGorunumu(k),
+      hayrat: hayratGorunumu(k, kar, ay),
       ...(k.tl?.hk?.length ? { hazineDefteri: hazineDefteriGorunumu(k) } : {}),
       ...(k.tl?.ko !== undefined ? { koru: koruGorunumu(k) } : {}),
     });
@@ -104,6 +106,17 @@ export function senlikUc(m: YerlesimMotoru, hesapId: string, govde: unknown): Pr
   if (!nesneMi(govde)) return Promise.resolve(hata("gecersiz_istek"));
   return m.toplulukYaz(hesapId, govde, [], (kar, ay, ek) => {
     const r = senlikKatki(m.kasaba, kar, govde, ay);
+    if (!r.ok) return r;
+    ek.olaylar.push(...r.deger.olaylar);
+    return basarili(r.deger.yanit);
+  });
+}
+
+/** POST /v1/hayrat {islem: "yaptir", tur} | {islem: "sofra"} + istekNo (hayrat.ts). */
+export function hayratUc(m: YerlesimMotoru, hesapId: string, govde: unknown): Promise<Sonuc<unknown>> {
+  if (!nesneMi(govde)) return Promise.resolve(hata("gecersiz_istek"));
+  return m.toplulukYaz(hesapId, govde, [], (kar, ay, ek) => {
+    const r = hayratIslem(m.kasaba, kar, govde, ay);
     if (!r.ok) return r;
     ek.olaylar.push(...r.deger.olaylar);
     return basarili(r.deger.yanit);

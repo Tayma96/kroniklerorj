@@ -184,6 +184,9 @@ export function sahteToplumKur(kasabaAl: () => SahteKasaba | null, meslekAl: () 
   let secim = { el: "orta", cesaret: "orta", gurur: "orta" };
   let dertPuan = 28;
   let senlikSayi = 1;
+  const hayratKademe: Record<string, number> = { cesme: 1, imaret: 0, fener: 0 };
+  const hayratBedel = [80, 180, 360];
+  let sofraAyi: number | null = null;
   let hamiGelen = true;
   let hamiGiden = false;
   let hamiSuren = false;
@@ -202,7 +205,13 @@ export function sahteToplumKur(kasabaAl: () => SahteKasaba | null, meslekAl: () 
     senlik: { simdiki: { id: "nevruz-1252", tur: "nevruz", durum: "acik", acilis: ay() - 1, bitis: ay() + 2, levha: [], benim: { sayi: senlikSayi, kalan: 3 - senlikSayi }, susleme: true }, sonKapanan: null, kurallar: { suslemeMoral: 2 } },
     mudavim: { rozet: "mudavim", ziyaret: 4, sonraki: { rozet: "hanDemirbasi", gereken: 6 }, indirim: { deger: 2, tavan: 5 } },
     zaviye: { benim: zaviyeBen, davetler: [...zaviyeDavetler], kasabada: [...zaviyeKasabada], ahiSarti: { teveccuhKademe: 2, benimKademem: 1, adayim: false } },
-    gostergeler: { arz: 56, moral: 61, asayis: 48, denge: 50, taban: 0, tavan: 100 },
+    gostergeler: { arz: 56, moral: 61, asayis: 48, denge: 50, taban: 0, tavan: 100, dengeler: { arz: 50 + 4 * hayratKademe.imaret, moral: 50 + 4 * hayratKademe.cesme, asayis: 50 + 4 * Math.max(2, hayratKademe.fener) } },
+    hayrat: {
+      turler: ([["cesme", "moral"], ["imaret", "arz"], ["fener", "asayis"]] as const).map(([tur, gosterge]) => ({ tur, gosterge, kademe: hayratKademe[tur], enCok: 3, bedel: hayratBedel[hayratKademe[tur]] ?? null })),
+      kitabeler: [{ ad: "Ayşe", tur: "fener" as const, kademe: 2, ay: ay() - 9 }, ...(["cesme", "imaret", "fener"] as const).filter((tur) => hayratKademe[tur] > 0).map((tur) => ({ ad: benAd().ad, tur, kademe: hayratKademe[tur], ay: ay() - 1 }))],
+      sofra: { bedel: 35, acilisAy: sofraAyi === null ? ay() : Math.max(ay(), sofraAyi + 3), son: sofraAyi === null ? { ad: "Kerem", ay: ay() - 2 } : { ad: benAd().ad, ay: sofraAyi } },
+      kurallar: { yas: 16, denge: 4, nam: 3, gonul: 2, sofraMoral: 3, sofraGonul: 3, sofraNam: 2, sofraAralik: 3 },
+    },
     hazineDefteri: { satirlar: [{ ay: ay() - 2, bakiye: 410, fark: null, tutanAd: "Kâtip Selim" }, { ay: ay() - 1, bakiye: 385, fark: -25, tutanAd: "Kâtip Selim" }, { ay: ay(), bakiye: 402, fark: 17, tutanAd: "Kâtip Selim" }] },
     koru: { sonDikim: ay() - 7, sonraki: ay() - 1, kurallar: { aralikAy: 6, takat: 2, odun: 2, pay: { sertOdun: 1 } } },
   });
@@ -219,6 +228,18 @@ export function sahteToplumKur(kasabaAl: () => SahteKasaba | null, meslekAl: () 
     async mesrep(i) { await bekle(); secim = { el: i.el, cesaret: i.cesaret, gurur: i.gurur }; return basarili({ mesrep: pano().mesrep }); },
     async ortakDert(i) { await bekle(); dertPuan += i.katki === "elEmegi" ? 4 : 8; return basarili({ puan: dertPuan }); },
     async senlik(i) { await bekle(); senlikSayi = Math.min(3, senlikSayi + 1); return basarili({ sayi: senlikSayi }); },
+    async hayrat(i) {
+      await bekle();
+      if (i.islem === "sofra") {
+        if (sofraAyi !== null && ay() < sofraAyi + 3) return basarisiz("sofra_erken");
+        sofraAyi = ay();
+        return basarili({ islem: "sofra", bedel: 35, moral: 3, nam: 2 });
+      }
+      const bedel = hayratBedel[hayratKademe[i.tur]];
+      if (bedel === undefined) return basarisiz("hayrat_tamam");
+      hayratKademe[i.tur] += 1;
+      return basarili({ islem: "yaptir", tur: i.tur, kademe: hayratKademe[i.tur], bedel, nam: 3 });
+    },
     async zaviye(i: ZaviyeIstegi) {
       await bekle();
       const kisi = (id: string) => oyuncular.find((x) => x.o === id);

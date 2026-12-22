@@ -17,7 +17,7 @@ import { ITIBAR_BASLANGIC, NPC_HAN_NO, isletmeCoz, isletmeKimligi } from "./kura
 import { rafBos, rafSatilabilir, raftanSat } from "./raf.ts";
 import { hanNolari, mulkDefteri, vergiAyir } from "./tapu.ts";
 import { CIKIS_EN_COK, cikisAc } from "./transfer.ts";
-import { DUKKAN_NPC_TAVAN, KONSINYE_SATISSIZ_AY, NPC_EMEK_AY, PAY_YONTEMI, TEZGAH_KAYIT_PAYI, URETIM_DOKUM_EN_COK } from "./tezgah-kurallar.ts";
+import { DEVRALMA_KEPENK_AY, DEVRALMA_UYARI_KALAN, DUKKAN_NPC_TAVAN, KONSINYE_SATISSIZ_AY, NPC_EMEK_AY, PAY_YONTEMI, TEZGAH_KAYIT_PAYI, URETIM_DOKUM_EN_COK } from "./tezgah-kurallar.ts";
 import { malIade } from "./iade.ts";
 import { kaliteliEkle } from "../yerlesim/kalite.ts";
 import { depoKapasitesi } from "./depo.ts";
@@ -208,8 +208,9 @@ export function tezgahDonumu(k: Kasaba, ay: number): OlayTaslagi[] {
     const adet = benim.reduce((a, x) => a + x.adet, 0);
     // Kepenk = biten ayda hiç satış yok (NPC'ye ya da oyuncuya): bakım, borç/iflas sayacı, itibar, faaliyet, maaş işlemez.
     const satisVar = adet > 0 || t.os === ay - 1;
-    // Devralma sayacı: satışsız VE sahibin/vekilin tezgâh eylemi olmayan üst üste ay.
-    t.kk = satisVar || t.se === ay - 1 ? 0 : t.kk + 1;
+    // Devralma sayacı (O5): NPC'ye ya da küme dışı oyuncuya raf satışı olmayan üst üste ay; düzenleme sayılmaz.
+    t.kk = adet > 0 || t.of === ay - 1 ? 0 : t.kk + 1;
+    devralmaUyarisi(olaylar, id, tapu, t.kk);
     const satirDokumu = benim.map((x) => ({
       satir: satirHaritasi.get(x.id)!.n,
       mal: x.mal,
@@ -280,6 +281,13 @@ export function tezgahDonumu(k: Kasaba, ay: number): OlayTaslagi[] {
   return olaylar;
 }
 
+/** Devralma yaklaşınca sahibe haber (yuvalar boş olsa da: dolduğu an risk doğar). */
+function devralmaUyarisi(olaylar: OlayTaslagi[], id: string, tapu: { s: string; y?: { ad?: string } }, kk: number): void {
+  const kalan = DEVRALMA_KEPENK_AY - kk;
+  if (!DEVRALMA_UYARI_KALAN.includes(kalan)) return;
+  olaylar.push({ t: "tezgah", w: tapu.s, h: "", g: tapu.s, n: 5, k: "olay.tezgah.devralmaUyari", p: { isletme: id, ad: tapu.y?.ad ?? "", kepenkAy: kk, kalan } });
+}
+
 /**
  * Atölye ay dönümü (Dilim 2): üretim emirleri havuzdaki emek ve o ayın NPC emeğiyle işlenir (alt istek yok; ustalar
  * dönümde yüklü). Biten ayda anlık üretim ya da toplu sipariş teslimi olduysa ya da emir işlendiyse ay üretimlidir:
@@ -319,7 +327,8 @@ function atolyeDonumu(k: Kasaba, ay: number): OlayTaslagi[] {
       if (lv) olaylar.push(lv.olay);
     }
     const uretimli = t.ua === ay - 1 || u.yapim > 0;
-    t.kk = uretimli || t.se === ay - 1 ? 0 : t.kk + 1;
+    t.kk = uretimli ? 0 : t.kk + 1;
+    devralmaUyarisi(olaylar, id, tapu, t.kk);
     const dokum = { ay, kepenk: !uretimli, anlik: t.ua === ay - 1, yapim: u.yapim, emek: u.emek, npc: npcDokumu(ne, nt), emirler: u.emirler.slice(0, URETIM_DOKUM_EN_COK) };
     t.gs = dokum;
     if (uretimli && yerVar(k, id)) girdiEkle(k, id, ay, 0, 1, bakimIndirimi(k, md, id, ay - 1).deger);

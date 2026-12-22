@@ -642,6 +642,7 @@ export class HesapDO {
       case "senlik":
       case "zaviye":
       case "etkinlik":
+      case "hayrat":
       case "koru":
       // Ekonomi (Faz 6): ileti aynen yerleşime gider.
       case "pazarIlan":

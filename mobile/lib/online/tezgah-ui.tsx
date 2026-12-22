@@ -133,12 +133,12 @@ export function KepenkSatiri({ g, rtl, t, musteri = false, devralmaAy }: { g: Te
   const atolye = g.tur === "atolye";
   const metin = atolye ? t(g.kepenk ? (musteri ? "onl.atl.kepenk.kapaliZiyaretci" : "onl.atl.kepenk.kapali") : "onl.atl.kepenk.acik") : musteri ? (g.raf.some((x) => x.adet > 0) ? t("onl.tz.kepenk.musteriAcik") : t("onl.tz.kepenk.musteriBos"))
     : g.kepenk ? t("onl.tz.kepenk.kapaliNot") : t("onl.tz.kepenk.acikNot");
-  // Sahibin kendi dükkânında devralma sayacı yarıyı geçtiyse sakin bilgi (korkutmadan).
-  const uzun = !musteri && !atolye && !!devralmaAy && g.kepenkAy >= Math.ceil(devralmaAy / 2);
+  // Sahibin dükkân/atölyesinde devralma sayacı üçte biri geçtiyse açık uyarı: kalan ay ve sayacı neyin sıfırladığı (O5).
+  const uzun = !musteri && !!devralmaAy && g.kepenkAy >= Math.ceil(devralmaAy / 3);
   return <View style={{ gap: 6 }}>
     <Not metin={metin} rtl={rtl} icon={g.kepenk ? "hourglass" : "sun"} renk={g.kepenk ? C.parchmentDim : C.sage} />
     {!musteri && g.kepenk && g.kepenkAy > 1 && !uzun ? <Not metin={applyParams(t("onl.tz.kepenk.ay"), [g.kepenkAy])} rtl={rtl} /> : null}
-    {uzun ? <Not metin={applyParams(t("onl.tz.kepenk.uzun"), [g.kepenkAy, devralmaAy ?? 0])} rtl={rtl} icon="leaf" renk={C.gold} /> : null}
+    {uzun ? <Not metin={applyParams(t(atolye ? "onl.atl.kepenk.uzun" : "onl.tz.kepenk.uzun"), [g.kepenkAy, Math.max(0, (devralmaAy ?? 0) - g.kepenkAy)])} rtl={rtl} icon="hourglass" renk={C.ember} /> : null}
     {!musteri && !atolye && g.gecenAyKepenk && g.gunSonu === undefined ? <Not metin={t("onl.tz.kepenk.gecenAy")} rtl={rtl} /> : null}
   </View>;
 }

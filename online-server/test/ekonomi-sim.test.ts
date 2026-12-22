@@ -1,5 +1,5 @@
 // Faz 6 ekonomi simülasyonu (sim.test.ts / pompa-sim.test.ts deseni): 10 oyunculu kasaba (çiftçi, oduncu, demirci,
-// marangoz, dokumacı, aşçı), 24 ay. Her oyuncu her ay takatini en kârlı işe harcar (temel iş, tarif); eksik girdiyi
+// marangoz, dokumacı, aşçı; `hizmetli` koşuda sekiz hizmet mesleği de), 60 ay. Her oyuncu her ay takatini en kârlı işe harcar (temel iş, tarif); eksik girdiyi
 // önce oyuncu pazarındaki en ucuz satış ilanından, yoksa kasaba stoğundan/NPC'den alır; başka meslekten gelen girdisi
 // için taban fiyatla alım ilanı açar; NPC kotası kadar satar, kalanla başkalarının alım ilanlarını doldurur ve açık
 // lonca siparişlerini teslim eder. İki oyuncu (pompa çifti) ayrıca her ay
@@ -7,13 +7,15 @@
 // Ölçülen: (1) toplam akçe değişmezi — oyuncular + emanet + hazine yalnız NPC satışı ve sipariş ödülüyle artar, NPC
 // alımıyla azalır (pazar ve bac aktarımdır); (2) pompa: aynı simülasyon pompalı ve pompasız koşulur; alanın aylık
 // armağan sayılan kazancı tavanlı, tavanı aşan deneme `pompa_siniri`, çiftin toplamı pompasız koşudakini %10'dan fazla
-// geçmez; (3) meslek gelirleri (pompasız koşu) birbirinin ±%40'ı içinde — henüz açık (todo).
+// geçmez; (3) meslek gelirleri (pompasız koşu) birbirinin ±%40'ı içinde — altı üretici ve on dört meslek ayrı ayrı;
+// (4) hayrat ve sofra (`batakli` koşu) geç oyunda akçeyi dünyadan çeker, kimseyi parasız bırakmaz.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { MALLAR, MAL_IDLERI, type MalId } from "../src/icerik/mallar.ts";
 import { TARIFLER } from "../src/icerik/tarifler.ts";
 import { seviyeVer } from "../src/yerlesim/beceri.ts";
 import { ekonomiDonumu } from "../src/yerlesim/ekonomi-donum.ts";
+import { hayratDonumu, hayratGorunumu, hayratIslem } from "../src/yerlesim/hayrat.ts";
 import { ismarlamaEmaneti } from "../src/yerlesim/ismarlama.ts";
 import { takatTazele } from "../src/yerlesim/karakter.ts";
 import { oyuncuSayaci } from "../src/yerlesim/lonca.ts";
@@ -28,7 +30,8 @@ import { temelIsOnizleme, temelIsYap } from "../src/yerlesim/temel-is.ts";
 import type { Karakter } from "../src/yerlesim/tipler.ts";
 import { oyuncuEkle, testKasabasi } from "./kasaba-yardimci.ts";
 
-const AY = 24;
+/** [PARAMETRE] Ufuk: 60 ay (30 gerçek gün). 24 ay geç oyunda açılan makası gizliyordu (denetim O2). */
+const AY = 60;
 /** [PARAMETRE] Meslekler arası aylık akçe farkı sınırı (en yüksek ≤ en düşük × (1 + bu)). */
 export const EKONOMI_SIM_MESLEK_FARKI = 0.4;
 /** [PARAMETRE] Pompa çiftinin düz çifte göre en çok oranı (Faz 5 planı G7: %110). */
@@ -45,7 +48,11 @@ const alimPayi = (mal: MalId) => mal === "alet" || mal === "nal" ? 1.1 : ALIM_PA
 /** Test pazarında tek tedarikçili alet/nal alım ilanı 1,3× tabanı aşamaz. */
 const pazarTavan = (mal: MalId) => mal === "alet" || mal === "nal" ? 1.3 : NPC_CARPAN;
 
-type M = "ciftci" | "oduncu" | "demirci" | "marangoz" | "dokumaci" | "asci";
+/** Hizmet meslekleri (O3): satacak malı yoktur; NPC geliri kapıya gelen müşteri + kamu görevi + temel iştir. */
+const HIZMET = ["hanci", "sifaci", "ozan", "katip", "tuccar", "arabulucu", "asker", "divan"] as const;
+type M = "ciftci" | "oduncu" | "demirci" | "marangoz" | "dokumaci" | "asci" | (typeof HIZMET)[number];
+/** Batak koşusunda botun üretim için ayırdığı akçe; hayrat ve sofrayı yalnız bunun üstündeki akçeyle yaptırır. */
+const BATAK_AYIR = 200;
 /** Oyuncu planı: meslek ve verilen düğümler (öğrenme süresi simülasyon dışı). Oduncular ya madende (cevher, kömür)
  * ya ormanda (kereste, sert odun), çiftçiler ya ekinde (hasat) ya sürüde (kırkım, kesim) uzmanlaşır. */
 const CIFTCI_EKIN: [string, number][] = [["ciftci.ekinBilgisi", 2]];
@@ -65,10 +72,12 @@ const PLAN: { m: M; d: [string, number][] }[] = [
   { m: "oduncu", d: [["oduncu.baltacilik", 2], ["oduncu.tasOcagi", 1]] },
 ];
 
-function ekonomiSim(pompali: boolean) {
+interface SimSecenek { pompali?: boolean; hizmetli?: boolean; batakli?: boolean }
+function ekonomiSim({ pompali = false, hizmetli = false, batakli = false }: SimSecenek = {}) {
+  const plan = hizmetli ? [...PLAN, ...HIZMET.map((m): { m: M; d: [string, number][] } => ({ m, d: [] }))] : PLAN;
   const k = testKasabasi("develi", 0);
   k.st = {};
-  const oyuncular = PLAN.map(({ m, d }, i) => {
+  const oyuncular = plan.map(({ m, d }, i) => {
     const c = oyuncuEkle(k, i + 1, k.ay - 16 * 12);
     c.e = 9000 + i; // ayrı ocaklar (aynı hane pompası birim testte)
     c.pa = BASLANGIC_SERMAYE; // herkese aynı sermaye (alım ilanının emaneti için)
@@ -87,6 +96,7 @@ function ekonomiSim(pompali: boolean) {
   const t0 = toplam();
   let kaynak = 0;
   let gider = 0;
+  let batak = 0;
   let pompaRed = 0;
   let pompaKabul = 0;
   let enCokAylikHediye = 0;
@@ -116,6 +126,7 @@ function ekonomiSim(pompali: boolean) {
 
   for (let ay = 1; ay <= AY; ay++) {
     k.ay = ay;
+    hayratDonumu(k, ay);
     ekonomiDonumu(k, ay);
     siparisDonumu(k, ay);
     const pa0 = new Map(herkes.map((c) => [c.o, servet(c)]));
@@ -178,6 +189,7 @@ function ekonomiSim(pompali: boolean) {
       for (let adim = 0; adim < 40 && c.tk > 0; adim++) {
         let enIyi: { tur: "is" | "tarif"; id: string; d: number; al: [MalId, number][] } | undefined;
         for (const v of temelIsOnizleme(c, sayac(), ay)) {
+          if (v.ucret && v.ucret.kalan > 0 && (!enIyi || v.ucret.birim > enIyi.d)) enIyi = { tur: "is", id: v.is, d: v.ucret.birim, al: [] };
           if (!v.acik || v.adet <= 0 || !v.mal || v.is === "onarim") continue;
           const d = getiri(v.mal, v.adet);
           if (d > 0 && (!enIyi || d > enIyi.d)) enIyi = { tur: "is", id: v.is, d, al: [] };
@@ -200,7 +212,9 @@ function ekonomiSim(pompali: boolean) {
         }
         if (!enIyi) break;
         if (enIyi.tur === "is") {
-          assert.ok(temelIsYap(c, enIyi.id, sayac(), ay).ok);
+          const y = temelIsYap(c, enIyi.id, sayac(), ay);
+          assert.ok(y.ok);
+          kaynak += y.deger.ucret ?? 0;
           continue;
         }
         // Ön denetim: eksik girdi pazar + stok + NPC kotasıyla bulunabilir ve parası yeter mi (yarım alım yok).
@@ -297,6 +311,19 @@ function ekonomiSim(pompali: boolean) {
       }
       enCokAylikHediye = Math.max(enCokAylikHediye, (pa.ha?.[0] === ay ? pa.ha[1] : 0) - once);
     }
+    if (batakli) {
+      for (const c of herkes) {
+        for (const x of hayratGorunumu(k, c, ay).turler) {
+          if (x.bedel === null || c.pa < x.bedel + BATAK_AYIR) continue;
+          assert.ok(hayratIslem(k, c, { islem: "yaptir", tur: x.tur }, ay).ok);
+          batak += x.bedel;
+        }
+        const so = hayratGorunumu(k, c, ay).sofra;
+        if (so.acilisAy > ay || c.pa < so.bedel + BATAK_AYIR) continue;
+        assert.ok(hayratIslem(k, c, { islem: "sofra" }, ay).ok);
+        batak += so.bedel;
+      }
+    }
     for (const c of herkes) aylik.get(c.o)!.push(servet(c) - pa0.get(c.o)!);
   }
   ekonomiDonumu(k, AY + 1); // açık ilanların emaneti iade
@@ -311,6 +338,9 @@ function ekonomiSim(pompali: boolean) {
     t1: toplam(),
     kaynak,
     gider,
+    batak,
+    servetOrt: herkes.reduce((a, c) => a + servet(c), 0) / herkes.length,
+    enAzAkce: Math.min(...herkes.map((c) => c.pa)),
     meslekOrt,
     pompa: pa.pa + pb.pa,
     pompaRed,
@@ -321,9 +351,9 @@ function ekonomiSim(pompali: boolean) {
   };
 }
 
-test("ekonomi simülasyonu: 10 oyuncu, 24 ay — toplam akçe değişmezi ve pazarla pompa yok", () => {
-  const s = ekonomiSim(false);
-  const p = ekonomiSim(true);
+test("ekonomi simülasyonu: 10 oyuncu, 60 ay — toplam akçe değişmezi ve pazarla pompa yok", () => {
+  const s = ekonomiSim();
+  const p = ekonomiSim({ pompali: true });
   console.log(
     `sim-ekonomi: ${Object.entries(s.meslekOrt).map(([m, v]) => `${m}=${v.toFixed(1)}`).join(" ")} ` +
       `pazarIslemi=${s.pazarIslemi} hazine=${s.hazine} kaynak=${s.kaynak} gider=${s.gider} | pompali: cift=${p.pompa} pompasiz=${s.pompa} ` +
@@ -340,14 +370,30 @@ test("ekonomi simülasyonu: 10 oyuncu, 24 ay — toplam akçe değişmezi ve paz
   assert.ok(Object.values(s.meslekOrt).every((v) => v > 0), `her meslek kazanır: ${JSON.stringify(s.meslekOrt)}`);
 });
 
-// (3) Meslek gelirleri ±%40: AÇIK (denge işi). Ölçüm çalışır ve yazdırılır ama henüz ölçütü karşılamıyor: tek
-// oyunculu işleyen meslek kıtlık primi + kasaba stok kanalıyla öne geçiyor (demirci ~45), ham üretici takatle sınırlı
-// (oduncu ~17). Ayar `denge-denetcisi`ne: nal/alet (dikey dilim) ve stok kanalı birlikte ele alınmalı.
+// (3) O2: kıtlık primi tavanlı (KITLIK_PRIM_TAVAN) ve çorba 3 kâse; önceki ölçüm 60 ayda 1,78 kattı (marangoz 39, aşçı 22).
 test("ekonomi simülasyonu: meslek gelirleri birbirinin ±%40'ı içinde", () => {
-  const d = Object.values(ekonomiSim(false).meslekOrt);
+  const d = Object.values(ekonomiSim().meslekOrt);
   assert.ok(Math.max(...d) <= Math.min(...d) * (1 + EKONOMI_SIM_MESLEK_FARKI), d.map((x) => x.toFixed(1)).join(","));
 });
 
 test("ekonomi simülasyonu: aynı tohumla aynı sonuç", () => {
-  assert.deepEqual(ekonomiSim(true), ekonomiSim(true));
+  assert.deepEqual(ekonomiSim({ pompali: true }), ekonomiSim({ pompali: true }));
+});
+
+test("ekonomi simülasyonu: hizmet meslekleriyle on dört meslek 60 ayda ±%40 içinde (O3)", () => {
+  const s = ekonomiSim({ hizmetli: true });
+  console.log(`sim-hizmetli: ${Object.entries(s.meslekOrt).map(([m, v]) => `${m}=${v.toFixed(1)}`).join(" ")} kaynak=${s.kaynak} gider=${s.gider}`);
+  const d = Object.values(s.meslekOrt);
+  assert.equal(d.length, 14);
+  assert.ok(Math.max(...d) <= Math.min(...d) * (1 + EKONOMI_SIM_MESLEK_FARKI), d.map((x) => x.toFixed(1)).join(","));
+});
+
+test("ekonomi simülasyonu: hayrat ve sofra geç oyunda birikeni çeker (O1)", () => {
+  const duz = ekonomiSim({ hizmetli: true });
+  const s = ekonomiSim({ hizmetli: true, batakli: true });
+  const oran = (x: typeof s) => (x.gider + x.batak) / x.kaynak;
+  console.log(`sim-batak: oran ${oran(duz).toFixed(2)} → ${oran(s).toFixed(2)}, servet ${duz.servetOrt.toFixed(0)} → ${s.servetOrt.toFixed(0)}, batak=${s.batak} enAzAkce=${s.enAzAkce}`);
+  assert.equal(s.t1 - s.t0, s.kaynak - s.gider - s.batak, "hayrat akçesi dünyadan çıkar, kimseye geçmez");
+  assert.ok(oran(s) >= 0.5, `batak/kaynak ${oran(s).toFixed(2)}`);
+  assert.ok(s.servetOrt < duz.servetOrt * 0.75);
 });

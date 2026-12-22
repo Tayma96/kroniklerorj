@@ -100,6 +100,7 @@
 //   POST /v1/hami {islem: teklif|iste|kabul|ret|birak, hedef, istekNo} → {bag, hami}  (hami akçe almaz, aşamada nam)
 //   POST /v1/ortak-dert {dert, katki, mal?, adet?, istekNo} → {dert, katki (döküm), odul, basardi}
 //   POST /v1/senlik {katki: yemek|sus|hayir, mal?, adet?, tutar?, istekNo} → {senlik, katki, odul}
+//   POST /v1/hayrat {islem: yaptir, tur: cesme|imaret|fener} | {islem: sofra} + istekNo → {islem, bedel, nam, kademe?|moral?}
 //   POST /v1/koru {istekNo}              → {koru: {sonDikim, sonraki, yenilenen, pay?, kurallar}} (oduncu koru dikimi)
 //   POST /v1/etkinlik {id, istekNo}      → {etkinlik, tur, odul, etkinlikler}  (canlı etkinliğe bir kez katılım; src/etkinlik/)
 //   POST /v1/zaviye {islem: kur|davet|katil|reddet|ayril|cikar|yatir|ver|arma|oy, ..., istekNo} → {zaviye, zaviyeler}
@@ -652,6 +653,8 @@ async function yonlendir(istek: Request, env: Env): Promise<Response> {
       return yontem === "POST" ? toplulukGovdeli(istek, env, "ortakDert") : hataYaniti("yontem_yok");
     case "/v1/koru":
       return yontem === "POST" ? toplulukGovdeli(istek, env, "koru") : hataYaniti("yontem_yok");
+    case "/v1/hayrat":
+      return yontem === "POST" ? toplulukGovdeli(istek, env, "hayrat") : hataYaniti("yontem_yok");
     case "/v1/senlik":
       return yontem === "POST" ? toplulukGovdeli(istek, env, "senlik") : hataYaniti("yontem_yok");
     case "/v1/zaviye":

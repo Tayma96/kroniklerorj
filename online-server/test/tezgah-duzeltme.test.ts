@@ -160,7 +160,7 @@ test("4: çalışan depodan günlük adil değer tavanıyla alır, defter satır
   assert.deepEqual(satinAl(k, b, id, { satir: 1, adet: 1 }, AN, "s-2000001", 0), { ok: false, hata: "kendine" });
 });
 
-test("5–6: kepenk = satışsız ay: rafta satılamayan malla 3 ay bakım/borç/itibar/maaş işlemez; satış ya da sahip eylemi sayacı sıfırlar", () => {
+test("5–6: kepenk = satışsız ay: rafta satılamayan malla 3 ay bakım/borç/itibar/maaş işlemez; sahibin düzenlemesi devralma sayacını sıfırlamaz (O5)", () => {
   const { k, a, id } = dukkanli();
   kaliteliEkle(a, "ekmek", [[0, 1]]);
   assert.ok(depoTasi(k, a, id, { yon: "koy", mal: "ekmek", adet: 1 }).ok);
@@ -169,31 +169,51 @@ test("5–6: kepenk = satışsız ay: rafta satılamayan malla 3 ay bakım/borç
   const md = mulkDefteri(k);
   assert.equal(md.tzb?.[id], undefined, "satışsız aylarda işletmeye kayıt (bakım) gitmez");
   assert.equal((md.tz![id]!.gs as { kepenk: boolean }).kepenk, true);
-  assert.equal(md.tz![id]!.kk, 2, "sahibin AY ayındaki eylemi ilk ayı sayılmaz kıldı");
+  assert.equal(md.tz![id]!.kk, 3, "mal koymak faaliyet değildir: üç ay da sayılır");
   // IsletmeDO: dükkân kayıtsız aylarda bakım, borç, itibar ve maaş işlemez.
   const is = isletmeKur(id, "develi", "dukkan", 1, { h: a.h, o: a.o, ad: a.ad }, 1, AY);
   is.emanet = 10;
   is.pr.push({ n: 1, k: { t: "npc", n: "n1", ad: "Ali" }, r: "yonetici", y: [], m: 5, b: AY, od: 0, kd: 1, d: "etkin" });
   ayIlerlet(is, AY + 3, AN + 3 * AY_MS);
   assert.deepEqual([is.kasa, is.borc, is.borcAy, is.it, is.emanet, is.pr[0]!.d, is.durum], [0, 0, 0, 10, 10, "etkin", "acik"]);
-  // Satış (oyuncu) sayacı anında sıfırlar.
   md.tz![id]!.kk = 30;
-  assert.ok(rafIslem(k, a, id, { islem: "fiyat", satir: 1, fiyat: 6 }).ok);
-  assert.equal(md.tz![id]!.kk, 0, "sahibin fiyat eylemi sayacı sıfırlar");
+  assert.ok(rafIslem(k, a, id, { islem: "fiyat", satir: 1, fiyat: 12 }).ok);
+  assert.equal(md.tz![id]!.kk, 30, "fiyat oynatmak yuvayı tutmaz");
+  // Küme dışı oyuncuya satış sayacı anında sıfırlar; kendi kümesine satış sıfırlamaz.
+  kaliteliEkle(a, "ekmek", [[0, 2]]);
+  assert.ok(depoTasi(k, a, id, { yon: "koy", mal: "ekmek", adet: 2 }).ok);
+  assert.ok(rafIslem(k, a, id, { islem: "koy", mal: "ekmek", adet: 2, fiyat: 4 }).ok);
+  const satir = md.tz![id]!.r.at(-1)!.n;
+  const c = yetiskin(k, 3);
+  c.h = a.h;
+  c.e = a.e;
+  Object.assign(k.sakin.find((s) => s.o === "o3")!, { e: a.e, h: a.h });
+  assert.ok(satinAl(k, c, id, { satir, adet: 1 }, AN, "s-3000001", 0).ok);
+  assert.equal(md.tz![id]!.kk, 30, "kendi kümesine satış yuvayı tutmaz");
+  assert.ok(satinAl(k, yetiskin(k, 4), id, { satir, adet: 1 }, AN, "s-3000002", 0).ok);
+  assert.equal(md.tz![id]!.kk, 0, "gerçek müşteriye satış sayacı sıfırlar");
+  assert.equal(md.tz![id]!.of, k.ay);
 });
 
-test("5–6: devralma: 59 ay etkinliksizlikte red, 60'ta kabul; sahibin eylemi reddettirir; köyde ikinci yuvayla rakip sıfırlanamaz", () => {
+test("5–6: devralma: 59 ay faaliyetsizlikte red, 60'ta kabul; satış reddettirir; sahip 24, 12 ve 3 ay kala uyarılır; köyde ikinci yuvayla rakip sıfırlanamaz", () => {
   const { k, a, b, id } = dukkanli("kizilca");
   assert.equal(MULK_YUVA.koy.dukkan, 2);
   assert.ok(edin(k, b, { tur: "dukkan" }, AN, "e-0000002").ok, "saldırgan ikinci yuvayı alır");
   mulkDefteri(k).cik.k = [];
-  for (let ay = AY + 1; ay <= AY + 59; ay++) tezgahDonumu(k, ay);
+  const uyari: [string, unknown][] = [];
+  for (let ay = AY + 1; ay <= AY + 59; ay++) {
+    for (const o of tezgahDonumu(k, ay)) if (o.k === "olay.tezgah.devralmaUyari" && o.p?.isletme === id) uyari.push([o.w, o.p.kalan]);
+  }
+  assert.deepEqual(uyari, [["o1", 24], ["o1", 12], ["o1", 3]], "sahip önceden üç kez uyarılır");
   assert.equal(mulkDefteri(k).tz![id]!.kk, 59);
   assert.deepEqual(devral(k, b, id, AN, "dr-0000001"), { ok: false, hata: "devralma_kosulu" }, "59. ayda red");
   kaliteliEkle(a, "ekmek", [[0, 1]]);
   assert.ok(depoTasi(k, a, id, { yon: "koy", mal: "ekmek", adet: 1 }).ok, "sahip mal koyar");
+  assert.ok(rafIslem(k, a, id, { islem: "koy", mal: "ekmek", adet: 1, fiyat: 4 }).ok);
+  assert.ok(satinAl(k, b, id, { satir: mulkDefteri(k).tz![id]!.r.at(-1)!.n, adet: 1 }, AN, "s-3000003", 0).ok);
+  k.ay = AY + 60;
   for (let ay = AY + 60; ay <= AY + 60 + 58; ay++) tezgahDonumu(k, ay);
-  assert.deepEqual(devral(k, b, id, AN, "dr-0000002"), { ok: false, hata: "devralma_kosulu" }, "eylem sayacı sıfırladı");
+  assert.deepEqual(devral(k, b, id, AN, "dr-0000002"), { ok: false, hata: "devralma_kosulu" }, "satış sayacı sıfırladı");
   tezgahDonumu(k, AY + 60 + 59);
   tezgahDonumu(k, AY + 60 + 60);
   assert.ok(mulkDefteri(k).tz![id]!.kk >= DEVRALMA_KEPENK_AY);

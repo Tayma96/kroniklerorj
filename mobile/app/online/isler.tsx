@@ -44,11 +44,11 @@ function AkceDokumu({ dokum, baslik, rtl, t, lang }: { dokum: Dokum; baslik: str
 }
 
 /** Liste satırı: sunucu önizlemesi varsa ondan, yoksa (eski sunucu) yerel tablodan. */
-type IsSatiri = { is: IsId; meslek: string; mal: MalId | null; usta: boolean; yamak: boolean; acik: boolean; dugum: string | null; seviye: number | null; adet: number | null; sonraki: number | null };
-const satirdan = (s: TemelIsSatiri): IsSatiri => ({ is: s.is, meslek: s.meslek, mal: s.mal, usta: s.usta, yamak: s.yamak, acik: s.acik, dugum: s.dugum, seviye: s.seviye, adet: s.adet, sonraki: s.sonraki });
+type IsSatiri = { is: IsId; meslek: string; mal: MalId | null; usta: boolean; yamak: boolean; acik: boolean; dugum: string | null; seviye: number | null; adet: number | null; sonraki: number | null; ucret: TemelIsSatiri["ucret"] };
+const satirdan = (s: TemelIsSatiri): IsSatiri => ({ is: s.is, meslek: s.meslek, mal: s.mal, usta: s.usta, yamak: s.yamak, acik: s.acik, dugum: s.dugum, seviye: s.seviye, adet: s.adet, sonraki: s.sonraki, ucret: s.ucret ?? null });
 const tablodan = (is: IsId): IsSatiri => {
   const x = TEMEL_ISLER[is];
-  return { is, meslek: x.meslek, mal: x.mal, usta: !!x.usta, yamak: !!x.yamak, acik: !x.usta, dugum: null, seviye: null, adet: null, sonraki: null };
+  return { is, meslek: x.meslek, mal: x.mal, usta: !!x.usta, yamak: !!x.yamak, acik: !x.usta, dugum: null, seviye: null, adet: null, sonraki: null, ucret: null };
 };
 const GRUPLAR = [["temel", "onl.is.temel"], ["yamak", "onl.is.grupYamak"], ["usta", "onl.is.grupUsta"]] as const;
 const grubu = (s: IsSatiri) => (s.usta ? "usta" : s.yamak ? "yamak" : "temel");
@@ -127,12 +127,13 @@ function IslerEkran() {
           <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 21, color: C.parchment, textAlign: "center" }}>{t("onl.is." + sonuc.y.is)}</Text>
           <Text style={{ fontFamily: F.display, fontSize: 18, color: C.goldBright, textAlign: "center" }}>
             {sonuc.y.onarim ? applyParams(t("onl.is.onarildi"), [sonuc.y.adet, t("onl.mal." + sonuc.y.onarim.mal)])
-              : sonuc.y.mal ? applyParams(t("onl.is.cikti"), [sonuc.y.adet, t("onl.mal." + sonuc.y.mal)]) : t("onl.is.yamakCikti")}
+              : sonuc.y.mal ? applyParams(t("onl.is.cikti"), [sonuc.y.adet, t("onl.mal." + sonuc.y.mal)]) : t(sonuc.y.ucret ? "onl.is.kapiCikti" : "onl.is.yamakCikti")}
           </Text>
           {sonuc.y.usta ? <Rozet icon="star" metin={t("onl.is.ustaIs")} renk={C.goldBright} dolu /> : null}
         </View>
         <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", justifyContent: "center", gap: 8 }}>
           <Degisim icon="flame" metin={applyParams(t("onl.is.takatHarcandi"), [TEMEL_TAKAT])} olumlu={false} />
+          {sonuc.y.ucret ? <Degisim icon="coins" metin={applyParams(t("onl.is.akce"), [isaretli(sonuc.y.ucret)])} olumlu /> : null}
           {sonuc.y.hizmet > 0 ? <Degisim icon="star" metin={applyParams(t("onl.is.hizmet"), [sonuc.y.hizmet])} olumlu /> : null}
         </View>
         <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: C.gold, textAlign: hiza(rtl) }}>{t("onl.is.firsat")}</Text>
@@ -255,7 +256,8 @@ function IslerEkran() {
             const kapali = genc || !x.acik;
             const hataBu = isHata?.is === x.is ? isHata.metin : null;
             const ikon = IS_IKON[x.is] ?? "anvil";
-            const alt = x.mal ? applyParams(t("onl.is.verir"), [t("onl.mal." + x.mal)]) : x.is === "onarim" ? t("onl.is.onarimAlt") : t("onl.is.yamakAlt");
+            const alt = x.mal ? applyParams(t("onl.is.verir"), [t("onl.mal." + x.mal)]) : x.is === "onarim" ? t("onl.is.onarimAlt")
+              : !x.ucret ? t("onl.is.yamakAlt") : x.ucret.kalan > 0 ? applyParams(t("onl.is.kapiAlt"), [x.ucret.birim, x.ucret.kalan]) : t("onl.is.kapiBitti");
             const verim = x.acik && x.adet !== null && x.mal ? applyParams(t("onl.is.verim"), [x.adet, x.sonraki ?? 0]) : null;
             const kilit = !x.acik && x.dugum ? applyParams(t("onl.is.kilit"), [t("onl.ba." + x.dugum), x.seviye ?? 1]) : !x.acik ? t("onl.is.h.kilitli") : null;
             return <Animated.View key={x.is} entering={giris(n * 40)}>
@@ -282,7 +284,7 @@ function IslerEkran() {
                 <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 6 }}>
                   <Rozet icon={ikon} metin={applyParams(t("onl.is.kimin"), [t("onl.mes." + x.meslek)])} renk={kendi ? C.sage : C.gold} dolu={kendi} />
                   {x.usta ? <Rozet icon="star" metin={t("onl.is.ustaIs")} renk={C.goldBright} /> : null}
-                  {x.yamak ? <Rozet icon="walk" metin={t("onl.is.yamak")} /> : null}
+                  {x.ucret ? <Rozet icon="coins" metin={t("onl.is.kapi")} renk={C.goldBright} /> : x.yamak ? <Rozet icon="walk" metin={t("onl.is.yamak")} /> : null}
                 </View>
                 {hataBu ? <Bant metin={hataBu} rtl={rtl} /> : kilit ? <Bant tur="bilgi" metin={kilit} rtl={rtl} /> : null}
               </Cerceve>

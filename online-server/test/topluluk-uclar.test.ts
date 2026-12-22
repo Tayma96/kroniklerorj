@@ -68,6 +68,24 @@ test("topluluk uçları: görünüm, meşrep seçimi, katkı ve zaviye kapılar�
     const sn = await cagir("POST", "/v1/senlik", { oturum: ayse, govde: { katki: "hayir", tutar: 1, istekNo: "senlik-0001" } });
     assert.ok(sn.durum === 200 || sn.govde.hata === "senlik_yok", JSON.stringify(sn.govde));
     assert.equal((await cagir("GET", "/v1/mesrep", { oturum: ayse })).govde.hata, "yontem_yok");
+
+    // Hayrat ve sofra (O1): yaş kapısı, sonra aynı istekNo ikinci kez akçe almaz.
+    assert.equal((await cagir("POST", "/v1/hayrat", { oturum: ayse, govde: { islem: "sofra", istekNo: "hayrat-0001" } })).govde.hata, "yas_kapisi");
+    saat += 22 * GUN;
+    for (let i = 0; i < 6; i++) await ornek.alarm();
+    // Kayıttaki akçeyi yükseltip nesneyi yeniden aç (uyanma gibi).
+    const kayit = [...yerlesimler.ornekler.values()][0]!;
+    for (const [anahtarAd, v] of await kayit.depolama.list!<Nesne>({ prefix: "o:" })) await kayit.depolama.put(anahtarAd, { ...v, pa: 500 });
+    kayit.ornek = new YerlesimDO({ id: { toString: () => "x" }, storage: kayit.depolama } as never, env, () => saat);
+    const h1 = await cagir("POST", "/v1/hayrat", { oturum: ayse, govde: { islem: "yaptir", tur: "cesme", istekNo: "hayrat-0002" } });
+    assert.equal(h1.durum, 200, JSON.stringify(h1.govde));
+    const h1b = await cagir("POST", "/v1/hayrat", { oturum: ayse, govde: { islem: "yaptir", tur: "cesme", istekNo: "hayrat-0002" } });
+    assert.deepEqual(h1b.govde, h1.govde);
+    const g1 = await cagir("GET", "/v1/topluluk", { oturum: ayse });
+    assert.equal(g1.govde.hayrat.turler[0].kademe, 1);
+    assert.equal(g1.govde.hayrat.kitabeler[0].ad, "Ayşe");
+    assert.equal(g1.govde.gostergeler.dengeler.moral, 54);
+    assert.equal((await cagir("POST", "/v1/hayrat", { oturum: ayse, govde: { islem: "yaptir", tur: "cesme" } })).durum, 400);
   } finally {
     globalThis.fetch = eskiFetch;
   }

@@ -207,10 +207,9 @@ function devralinabilir(k: Kasaba, md: MulkDefteri, isletme: string): boolean {
   return !!md.t[isletme] && (t?.kk ?? 0) >= DEVRALMA_KEPENK_AY && bosYuva(k, md, c.tur) === undefined;
 }
 
-/** Sahibin/vekilin tezgâh eylemi: devralma sayacı anında sıfırlanır. */
+/** Sahibin/vekilin son tezgâh eylemi (bilgi). Devralma sayacını sıfırlamaz: yuvayı satış ya da üretim tutar (O5). */
 function etkinlik(k: Kasaba, t: Tezgah): void {
   t.se = k.ay;
-  t.kk = 0;
 }
 
 function sahipAdi(k: Kasaba, o: string): string {
@@ -701,9 +700,12 @@ export function satinAl(k: Kasaba, kar: Karakter, isletme: string, govde: unknow
   const p = raftanSat(t, s, adet as number, esya)!;
   kaliteliEkle(kar, mal, elDegistir(p, k.ay, "satis", kar.ad));
   if (pompa?.ok && satici) pompaYaz(satici, kar, pompa.deger, k.ay);
-  // Satış kepengi açar ve devralma sayacını sıfırlar.
+  // Satış kepengi açar; devralma sayacını yalnız kendi kümesi dışındaki alıcıya satış sıfırlar.
   t.os = k.ay;
-  t.kk = 0;
+  if (!c.deger.kume) {
+    t.of = k.ay;
+    t.kk = 0;
+  }
   return basarili({
     satis: { isletme, satir: s.n, mal, kalite: q, adet, birim: s.f, tutar, vergi: { oran, tutar: v.vergi }, kasaya: v.net, islem, kume: c.deger.kume, karsilikli: c.deger.karsilikli, yapan: p.find((x) => x[2] !== undefined)?.[2] ?? null },
   });
@@ -843,6 +845,7 @@ export function atolyedeUret(k: Kasaba, kar: Karakter, isletme: string, govde: u
   const ur = (kar.ur ??= {});
   ur[r.deger.cikti.mal] = (ur[r.deger.cikti.mal] ?? 0) + r.deger.cikti.adet;
   t.ua = k.ay;
+  t.kk = 0;
   if (izinler(md, isletme, kar.o).yonetici) etkinlik(k, t);
   return basarili({ uretim: { ...r.deger, atolye: { isletme, ad }, levha: !!lv }, depo: depoGorunumu(t), depoDolu: depoAdedi(t), depoKapasite: kapasite });
 }
@@ -906,6 +909,7 @@ export function topluUc(k: Kasaba, kar: Karakter, isletme: string, govde: unknow
   }
   md.kaynak = (md.kaynak ?? 0) + s.odul;
   t.ua = k.ay;
+  t.kk = 0;
   if (iz.yonetici) etkinlik(k, t);
   (md.ob ??= []).push({ t: "tezgah", w: md.t[isletme]!.s, h: "", g: "", n: 4, k: "olay.tezgah.topluTeslim", p: { isletme, ad, mal: s.mal, adet: r.deger.adet, odul: s.odul } });
   return basarili({ toplu: { siparis: s.id, mal: s.mal, adet: r.deger.adet, siparisAdet: s.adet, indirimYuzde: r.deger.indirimYuzde, odul: s.odul, kasaya: s.odul, islem: `y:${k.y}:toplu:${s.id}` }, depo: depoGorunumu(t), depoDolu: depoAdedi(t) });

@@ -65,10 +65,14 @@ export const PAY_YONTEMI: PayYontemi = "butce";
 // ── Kepenk ve devralma (§4) ──
 
 /**
- * [PARAMETRE] Bu kadar ay (1 ay = 12 gerçek saat; 60 ay = 30 gün) üst üste satışsız VE sahibinin/vekilinin hiçbir
- * raf-depo-fiyat eylemi olmayan dükkân, bütün yuvalar doluyken devralınabilir.
+ * [PARAMETRE] Bu kadar ay (1 ay = 12 gerçek saat; 60 ay = 30 gün) üst üste gerçek faaliyeti olmayan işletme, bütün
+ * yuvalar doluyken devralınabilir (O5). Gerçek faaliyet: dükkânda NPC'ye ya da başka kümeden bir oyuncuya raf satışı,
+ * atölyede üretim ya da toplu sipariş teslimi. Yalnız fiyat, raf ya da depo düzenlemek ve kendi alt hesabına satış
+ * yuvayı tutmaz.
  */
 export const DEVRALMA_KEPENK_AY = 60;
+/** [PARAMETRE] Sahibe önceden uyarı: devralmaya bu kadar ay kala birer haber (12, 6 ve 1,5 gerçek gün). */
+export const DEVRALMA_UYARI_KALAN: readonly number[] = [24, 12, 3];
 /** [PARAMETRE] Çalışanın (sahip ve vekil değil) depodan envantere günlük alış tavanı (malın adil değeri, akçe). */
 export const CALISAN_DEPO_GUNLUK_ADIL = 20;
 /** [PARAMETRE] Depo defterinde tutulan en çok satır. */

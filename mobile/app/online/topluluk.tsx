@@ -10,6 +10,7 @@ import { OnlineKapisi, useOnline } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { Bant, Cerceve, CizgiDugme, GeriDugme, Madalyon, geriGit, hiza, yon } from "../../lib/online/ui";
 import { Baslik2, SayfaBasi, Yukleniyor } from "../../lib/online/yasam-ui";
+import { HayratKarti } from "../../lib/online/hayrat-ui";
 import { DertEkleri, HazineDefteriKarti, KoruKarti, dertSonucMetni } from "../../lib/online/k4-ui";
 import { hataAnahtari } from "../../lib/online/hata";
 import { istekNoUret } from "../../lib/online/depo";
@@ -99,9 +100,14 @@ function ToplulukEkran() {
           <View style={{ height: 7, borderRadius: 5, overflow: "hidden", backgroundColor: "rgba(201,162,78,0.16)" }}>
             <View style={{ width: `${oran}%` as `${number}%`, height: 7, backgroundColor: alan === "asayis" ? C.sage : C.gold, borderRadius: 5 }} />
           </View>
+          {(durum.gostergeler.dengeler?.[alan] ?? durum.gostergeler.denge) > durum.gostergeler.denge ? <Text style={{ fontFamily: F.serif, fontSize: 12.5, color: C.sage, textAlign: hiza(rtl) }}>{applyParams(t("onl.hayrat.denge"), [durum.gostergeler.dengeler?.[alan] ?? 0])}</Text> : null}
         </View>;
       })}
     </Cerceve> : null}
+
+    {durum?.hayrat ? <HayratKarti h={durum.hayrat} ay={online.yerlesim?.saat.oyunAyi ?? null} para={online.yerlesim?.ben.para ?? null} mesgul={yukleniyor}
+      onYaptir={(tur) => void gonder(() => istemci.hayrat({ islem: "yaptir", tur, istekNo: istekNoUret() }), t("onl.hayrat.tamam"))}
+      onSofra={() => void gonder(() => istemci.hayrat({ islem: "sofra", istekNo: istekNoUret() }), t("onl.hayrat.sofra.tamam"))} /> : null}
 
     <Baslik2 metin={t("onl.topluluk.mesrep")} rtl={rtl} />
     {durum ? <Cerceve ic={{ padding: 12, gap: 10 }}>

@@ -29,10 +29,12 @@ export interface Tezgah extends Envanterli {
   r: RafSatiri[];
   /** Raf satır sayacı. */
   n: number;
-  /** Devralma sayacı: üst üste satışsız VE sahip/vekil tezgâh eylemi olmayan ay (satış ya da eylem anında sıfırlar). */
+  /** Devralma sayacı: üst üste gerçek faaliyetsiz ay (O5: raf satışı/üretim sıfırlar; düzenleme eylemi sıfırlamaz). */
   kk: number;
   /** Son oyuncu satışının ayı ve sahibin/vekilin son tezgâh eyleminin ayı (kepenk ve devralma sayımı). */
   os?: number;
+  /** Küme dışı bir oyuncuya son satışın ayı (devralma sayacını sıfırlayan satış; eski kayıtta yok). */
+  of?: number;
   se?: number;
   /** Çalışanların depodan envantere günlük alışı (adil değer): [TR günü, yerel kimlik → toplam]. */
   cg?: [gun: number, Record<string, number>];

@@ -23,6 +23,13 @@ export const GOSTERGE_AYLIK_DONUS = 2;
 export const GOSTERGE_TETIK_ORANI = 0.01;
 export const GOSTERGE_TETIK_TAVAN = 1.3;
 
+/** Hayrat türleri ve dengesini yükselttikleri gösterge (O1; kurallar hayrat.ts). */
+export const HAYRATLAR = { cesme: "moral", imaret: "arz", fener: "asayis" } as const satisfies Record<string, Gosterge>;
+export type HayratTuru = keyof typeof HAYRATLAR;
+export const HAYRAT_TURLERI = Object.keys(HAYRATLAR) as readonly HayratTuru[];
+/** [PARAMETRE] Kasabadaki en yüksek kademeli hayratın kademesi başına gösterge dengesi artışı (üç kademe: +12). */
+export const HAYRAT_DENGE_KADEME = 4;
+
 export interface ToplulukKaydi {
   /** Hami bağları (açık teklifler, sürenler, son kapananlar). */
   hb: HamiBagi[];
@@ -50,6 +57,10 @@ export interface ToplulukKaydi {
   hk?: [ay: number, bakiye: number, ad: string][];
   /** Kanca partisi 2: ozanın kronik kalemi izi (src/yerlesim/kronik.ts). */
   kl?: { y: Record<string, [number, number]>; s: number[]; n: Record<string, number> };
+  /** Hayratlar (O1): yaptıran, adı, tür, kademe (1–3), ilk yapım ayı. Ölünce de durur. */
+  hy?: { o: string; ad: string; t: HayratTuru; k: number; ay: number }[];
+  /** Son meydan sofrası (ay, kuran) ve kişi → son sofra ayı. */
+  sf?: { ay: number; o: string; ad: string; k: Record<string, number> };
   /** Kanca partisi 2 `koruDikimi`: son koru dikimi ayı (src/yerlesim/koru.ts). */
   ko?: number;
 }
@@ -63,6 +74,12 @@ export function toplulukAl(k: Kasaba): ToplulukKaydi {
 export function gostergeOku(k: Pick<Kasaba, "tl">, g: Gosterge): number {
   if (g === "asayis") return k.tl?.as ?? GOSTERGE_DENGE;
   return k.tl?.gs[g === "arz" ? 0 : 1] ?? GOSTERGE_DENGE;
+}
+
+/** Göstergenin dengesi: olağan 50, o göstergeye bağlı en yüksek hayrat kademesi kadar yüksek. */
+export function gostergeDengesi(tl: Pick<ToplulukKaydi, "hy"> | undefined, g: Gosterge): number {
+  const kademe = (tl?.hy ?? []).reduce((a, x) => (HAYRATLAR[x.t] === g ? Math.max(a, x.k) : a), 0);
+  return GOSTERGE_DENGE + HAYRAT_DENGE_KADEME * kademe;
 }
 
 /** Göstergeyi değiştirir (taban/tavan içinde); gerçekte uygulanan farkı döndürür. */
@@ -85,7 +102,8 @@ export function gostergeDonumu(tl: ToplulukKaydi, ay?: number): void {
   for (const g of GOSTERGELER) {
     const v = gostergeOku({ tl }, g);
     const asinma = g === "asayis" && ay !== undefined && tl.gt === ay - 1 ? GENC_TALIMI_ASINMA : GOSTERGE_AYLIK_DONUS;
-    const hedef = v > GOSTERGE_DENGE ? Math.max(GOSTERGE_DENGE, v - asinma) : Math.min(GOSTERGE_DENGE, v + GOSTERGE_AYLIK_DONUS);
+    const denge = gostergeDengesi(tl, g);
+    const hedef = v > denge ? Math.max(denge, v - asinma) : Math.min(denge, v + GOSTERGE_AYLIK_DONUS);
     gostergeDegistir(tl, g, hedef - v);
   }
 }
@@ -107,6 +125,8 @@ export function gostergeGorunumu(k: Pick<Kasaba, "tl">) {
     moral: gostergeOku(k, "moral"),
     asayis: gostergeOku(k, "asayis"),
     denge: GOSTERGE_DENGE,
+    /** Gösterge başına denge (hayratla yükselir; istemci bunu gösterir). */
+    dengeler: { arz: gostergeDengesi(k.tl, "arz"), moral: gostergeDengesi(k.tl, "moral"), asayis: gostergeDengesi(k.tl, "asayis") },
     taban: GOSTERGE_TABAN,
     tavan: GOSTERGE_TAVAN,
     etkiler: [

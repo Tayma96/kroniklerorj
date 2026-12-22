@@ -15,6 +15,13 @@ import type { CalismaParametreleri, Dokum, Karakter } from "./tipler.ts";
 export const NPC_CARPAN = 2.5;
 export const NPC_AYLIK_KOTA = 3;
 export const KITLIK_PRIM = 0.5;
+/**
+ * [PARAMETRE] Kıtlık priminin birim başına üst sınırı (akçe; KITLIK_PRIM olağan değerdeyken). Yüzde prim kağnı, araba gibi
+ * pahalı malda tek satışta +23–54 akçe veriyor, 60 ayda meslek makasını açıyordu (marangoz 39, aşçı 22; O2). Herkesin
+ * işini gören el aletinde (alet) sınır geniştir: demircisiz kasaba alete gerçekten muhtaçtır.
+ */
+export const KITLIK_PRIM_TAVAN = 4;
+export const KITLIK_PRIM_TAVAN_ALET = 12;
 /** [PARAMETRE] Kasaba stoğundan satış çarpanı ve mal başına stok tavanı. */
 export const STOK_CARPAN = 1.5;
 export const STOK_EN_COK = 12;
@@ -48,11 +55,18 @@ export function stokFiyat(mal: MalId, p?: CalismaParametreleri): Dokum {
   return { toplam, kalemler: [{ k: "taban", d: taban }, { k: "stok", d: toplam - taban }] };
 }
 
+/** Birim kıtlık primi: taban × oran, tavanlı (etkinlik oranı değiştirirse tavan aynı oranda ölçeklenir). */
+export function kitlikPrimi(mal: MalId, p?: CalismaParametreleri): number {
+  const oran = p?.KITLIK_PRIM ?? KITLIK_PRIM;
+  const tavan = mal === "alet" ? KITLIK_PRIM_TAVAN_ALET : KITLIK_PRIM_TAVAN;
+  return Math.min(Math.ceil(MALLAR[mal].taban * oran), Math.ceil((tavan * oran) / KITLIK_PRIM));
+}
+
 /** Bir birimin satış değeri; o malın mesleğinde (satıcı hariç) oyuncu yoksa kıtlık primi eklenir. */
 export function satisDegeri(mal: MalId, oyuncuSayisi: number, p?: CalismaParametreleri): Dokum {
   const taban = MALLAR[mal].taban;
   const kalemler = [{ k: "taban", d: taban }];
-  if (oyuncuSayisi <= 0 && taban > 0) kalemler.push({ k: "kitlik", d: Math.ceil(taban * (p?.KITLIK_PRIM ?? KITLIK_PRIM)) });
+  if (oyuncuSayisi <= 0 && taban > 0) kalemler.push({ k: "kitlik", d: kitlikPrimi(mal, p) });
   return { toplam: kalemler.reduce((a, x) => a + x.d, 0), kalemler };
 }
 

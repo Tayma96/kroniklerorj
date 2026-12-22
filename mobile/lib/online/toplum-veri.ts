@@ -13,6 +13,7 @@ export const TOPLUM_HATALARI = [
   "kendini_sikayet", "sikayet_gecersiz", "sikayet_siniri", "kuyruk_dolu", "susturuldu",
   // E5–E7 topluluk (meşrep, hami, ortak dert, şenlik, zaviye) ve oyuncu arabuluculuğu; metinler "onl.hata.<kod>".
   "mesrep_gecersiz", "mesrep_erken", "mesrep_kilitli", "hami_gecersiz", "hami_uygun_degil", "hami_var", "hami_dolu", "bag_yok", "dert_yok", "dert_kapandi", "katki_gecersiz", "katki_siniri", "senlik_yok", "zaviye_gecersiz", "zaviye_yok", "zaviye_var", "zaviye_dolu", "zaviye_kuruluyor", "kidem_yetersiz", "aday_uygun_degil", "arabulucu_tarafsiz_degil",
+  "hayrat_tamam", "hayrat_dolu", "sofra_erken",
 ] as const;
 export type ToplumHataKodu = (typeof TOPLUM_HATALARI)[number];
 
@@ -299,6 +300,16 @@ export interface ZaviyeIstegi {
   islem: "kur" | "davet" | "katil" | "reddet" | "ayril" | "cikar" | "yatir" | "ver" | "arma" | "oy";
   istekNo: string; hedef?: string; zaviye?: string; ad?: string; tutar?: number; sekil?: string; renk?: string;
 }
+export const HAYRAT_TURLERI = ["cesme", "imaret", "fener"] as const;
+export type HayratTuru = (typeof HAYRAT_TURLERI)[number];
+/** GET /v1/topluluk `hayrat` (sunucu hayrat.ts hayratGorunumu); `acilisAy` ve `ay` oyun ayıdır. */
+export interface HayratGorunumu {
+  turler: { tur: HayratTuru; gosterge: "arz" | "moral" | "asayis"; kademe: number; enCok: number; bedel: number | null }[];
+  kitabeler: { ad: string; tur: HayratTuru; kademe: number; ay: number }[];
+  sofra: { bedel: number; acilisAy: number; son: { ad: string; ay: number } | null };
+  kurallar: { yas: number; denge: number; nam: number; gonul: number; sofraMoral: number; sofraGonul: number; sofraNam: number; sofraAralik: number };
+}
+export type HayratIstegi = { islem: "yaptir"; tur: HayratTuru; istekNo: string } | { islem: "sofra"; istekNo: string };
 export interface ToplulukDurumu {
   mesrep: { secildi: boolean; secimAcik: boolean; kapali?: string; eksenler: { eksen: string; secili: string; uclar: { uc: string; etkiler: { k: string; tur: string; p: Record<string, number> }[] }[] }[] };
   hami: { hamiOlabilir: boolean; yeniGelen: boolean; suren: HamiBagGorunumu[]; gelen: HamiBagGorunumu[]; giden: HamiBagGorunumu[]; biten: HamiBagGorunumu[]; buAyHamiNami: number };
@@ -306,7 +317,9 @@ export interface ToplulukDurumu {
   senlik: { simdiki: ToplulukSenlik | null; sonKapanan: unknown; kurallar: Record<string, unknown> };
   mudavim: { rozet: string | null; ziyaret: number; sonraki: { rozet: string; gereken: number } | null; indirim?: { deger: number; tavan: number } };
   zaviye: { benim: ZaviyeGorunumu | null; davetler: { id: string; ad: string; uyeSayisi: number }[]; kasabada: { id: string; ad: string; arma: { sekil: string; renk: string }; uyeSayisi: number; durum: string; ahiBasi: string | null }[]; ahiSarti: { teveccuhKademe: number; benimKademem: number; adayim: boolean } };
-  gostergeler: { arz: number; moral: number; asayis: number; denge: number; taban: number; tavan: number };
+  gostergeler: { arz: number; moral: number; asayis: number; denge: number; taban: number; tavan: number; dengeler?: { arz: number; moral: number; asayis: number } };
+  /** Hayrat ve meydan sofrası (eski sunucuda yok). */
+  hayrat?: HayratGorunumu;
   hazineDefteri?: HazineDefteri;
   koru?: KoruGorunumu;
 }
@@ -325,6 +338,13 @@ function zaviyeGorunumuMi(v: unknown): v is ZaviyeGorunumu {
   if (v.davetler !== undefined && (!dizi(v.davetler) || !v.davetler.every((d) => nesne(d) && metin(d.id) && metin(d.ad) && sayi(d.ay)))) return false;
   return true;
 }
+const hayratTuruMu = (v: unknown): v is HayratTuru => (HAYRAT_TURLERI as readonly unknown[]).includes(v);
+function hayratGorunumuMu(v: unknown): v is HayratGorunumu {
+  return nesne(v) && dizi(v.turler) && v.turler.every((x) => nesne(x) && hayratTuruMu(x.tur) && (x.gosterge === "arz" || x.gosterge === "moral" || x.gosterge === "asayis") && sayi(x.kademe) && sayi(x.enCok) && (x.bedel === null || sayi(x.bedel)))
+    && dizi(v.kitabeler) && v.kitabeler.every((x) => nesne(x) && metin(x.ad) && hayratTuruMu(x.tur) && sayi(x.kademe) && sayi(x.ay))
+    && nesne(v.sofra) && sayi(v.sofra.bedel) && sayi(v.sofra.acilisAy) && (v.sofra.son === null || (nesne(v.sofra.son) && metin(v.sofra.son.ad) && sayi(v.sofra.son.ay)))
+    && nesne(v.kurallar) && Object.values(v.kurallar).every(sayi);
+}
 export function toplulukDurumuMi(v: unknown): v is ToplulukDurumu {
   if (!nesne(v) || !nesne(v.mesrep) || !dizi(v.mesrep.eksenler) || !mantik(v.mesrep.secildi) || !mantik(v.mesrep.secimAcik)) return false;
   if (!nesne(v.ortakDert) || !dizi(v.ortakDert.acik) || !dizi(v.ortakDert.son) || !dizi(v.ortakDert.uygunKatkilarim)) return false;
@@ -335,5 +355,6 @@ export function toplulukDurumuMi(v: unknown): v is ToplulukDurumu {
     || !dizi(v.zaviye.davetler) || !v.zaviye.davetler.every((d) => nesne(d) && metin(d.id) && metin(d.ad) && sayi(d.uyeSayisi))
     || !dizi(v.zaviye.kasabada) || !v.zaviye.kasabada.every((z) => nesne(z) && metin(z.id) && metin(z.ad) && sayi(z.uyeSayisi) && metin(z.durum))
     || !nesne(v.zaviye.ahiSarti) || !sayi(v.zaviye.ahiSarti.teveccuhKademe) || !sayi(v.zaviye.ahiSarti.benimKademem) || !mantik(v.zaviye.ahiSarti.adayim)) return false;
+  if (v.hayrat !== undefined && !hayratGorunumuMu(v.hayrat)) return false;
   return nesne(v.gostergeler) && sayi(v.gostergeler.arz) && sayi(v.gostergeler.moral) && sayi(v.gostergeler.asayis);
 }

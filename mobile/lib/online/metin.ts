@@ -87,6 +87,9 @@ const PARAM: Record<string, string[]> = {
   "olay.tezgah.kepenkIndi": ["ad"],
   "olay.tezgah.devralindi": ["ad", "bedel", "mal", "kepenkAy"],
   "olay.tezgah.devralmaKasasi": ["tutar"],
+  "olay.tezgah.devralmaUyari": ["ad", "kepenkAy", "kalan"],
+  "olay.hayrat.yapildi": ["kisi", "hayrat", "kademe"],
+  "olay.hayrat.sofra": ["kisi", "moral"],
   "olay.han.yolcuPayi": ["ad", "tutar", "payYuzde"],
   // Dilim 2: atölye ay sonu üretimi, kasabaya yeni toplu sipariş, toplu teslim.
   "olay.tezgah.uretim": ["ad", "yapim", "adet", "mal"],
@@ -138,8 +141,9 @@ function degerYaz(ad: string, v: unknown, t: Ceviri, lang: Lang, k = ""): string
     case "huy": return traitL(v, lang);
     case "mal": return t("onl.mal." + v);
     case "hizmet": return t("onl.hizmet.ad." + v);
+    case "hayrat": return t("onl.hayrat.ad." + v);
     case "tur": return t("onl.tp.tur." + v);
-    case "ad": return v || (k === "olay.tezgah.uretim" || k === "olay.tezgah.topluTeslim" ? t("onl.mk.tur.atolye") : k.startsWith("olay.tezgah.") ? t("onl.mk.tur.dukkan") : k === "olay.han.yolcuPayi" ? t("onl.mk.tur.han") : v);
+    case "ad": return v || (k === "olay.tezgah.devralmaUyari" ? t("onl.tz.isletmen") : k === "olay.tezgah.uretim" || k === "olay.tezgah.topluTeslim" ? t("onl.mk.tur.atolye") : k.startsWith("olay.tezgah.") ? t("onl.mk.tur.dukkan") : k === "olay.han.yolcuPayi" ? t("onl.mk.tur.han") : v);
     case "neden": return k === "olay.han.duelloOlmadi" ? t("onl.han.duelloNeden." + v) : v;
     case "sart": return k === "olay.oda.gorusme" ? t("onl.oda.sart." + v) : v;
     default: return v;
@@ -205,7 +209,7 @@ export function olayIkonu(o: Pick<Olay, "ozet" | "tur">): string {
     "olay.yonetim.telafiAkce": "gift", "olay.yonetim.telafiEsya": "gift",
     "olay.darbe.ganimetKayip": "scales", "olay.darbe.ganimetPay": "scales",
     "olay.tezgah.gunSonu": "coins", "olay.tezgah.kepenkIndi": "hourglass", "olay.tezgah.devralindi": "crown",
-    "olay.tezgah.devralmaKasasi": "coins", "olay.han.yolcuPayi": "camel",
+    "olay.tezgah.devralmaUyari": "hourglass", "olay.hayrat.yapildi": "bucket", "olay.hayrat.sofra": "bread", "olay.tezgah.devralmaKasasi": "coins", "olay.han.yolcuPayi": "camel",
     "olay.tezgah.uretim": "anvil", "olay.tezgah.topluSiparis": "scroll-open", "olay.tezgah.topluTeslim": "medal",
   };
   return tablo[k] ?? "scroll-open";

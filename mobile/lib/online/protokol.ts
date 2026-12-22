@@ -435,7 +435,7 @@ export const MAL_IDLERI = [
 export type MalId = (typeof MAL_IDLERI)[number];
 /** Sunucu temel-is.ts TEMEL_ISLER sırası: temel işler, onarım, yamaklık işleri, usta işleri. */
 export const IS_IDLERI = [
-  "odun", "tas", "ot", "yun", "su", "onarim", "koruk", "tezgah", "tarak", "mutfak", "ezber", "kalem", "hamal", "sahitlik", "karakol", "evrak",
+  "odun", "tas", "ot", "yun", "su", "onarim", "koruk", "tezgah", "tarak", "mutfak", "ezber", "kalem", "hamal", "sahitlik", "karakol", "evrak", "misafir", "hastaBak",
   "sertOdun", "cevher", "inceYun", "sifaliOt",
 ] as const;
 export type IsId = (typeof IS_IDLERI)[number];
@@ -481,12 +481,16 @@ export interface TemelIsYaniti extends YazmaOrtak {
   sonraki?: number; yamak?: boolean;
   /** Onarımda: aracın kalan kullanım sayacı ve etkin ömrü. */
   onarim?: { mal: MalId; kullanim: number; omur: number };
+  /** Hizmet mesleğinde kapıya gelen müşteriden alınan akçe. */
+  ucret?: number;
 }
 /** GET /v1/yerlesim ben.temelIsler satırı (sunucu temel-is.ts temelIsOnizleme). */
 export interface TemelIsSatiri {
   is: IsId; meslek: MeslekId; dugum: string | null; seviye: number | null; mal: MalId | null; adet: number; sonraki: number;
   usta: boolean; yamak: boolean; acik: boolean; tekrar: number; pencere: number; takat: number; firsat: Dokum;
   arac: { mal: string; arti: number; var: boolean; kalite: number } | null;
+  /** Kapı müşterisi: birim ücret, bu ay kalan ve aylık müşteri sayısı (yalnız ana hizmet mesleğinin kendi işinde). */
+  ucret?: { birim: number; kalan: number; tavan: number } | null;
 }
 /** POST /v1/taban-al gövdesi. */
 export interface TabanAlIstegi { mal: MalId; adet: number; istekNo: string }
@@ -528,7 +532,8 @@ export function temelIsYanitiMi(v: unknown): v is TemelIsYaniti {
 export function temelIsSatiriMi(v: unknown): v is TemelIsSatiri {
   return nesne(v) && metin(v.is) && IS_KUMESI.has(v.is) && meslekIdMi(v.meslek) && (v.dugum === null || metin(v.dugum))
     && (v.seviye === null || sayi(v.seviye)) && malVeyaNull(v.mal) && sayi(v.adet) && sayi(v.sonraki) && typeof v.usta === "boolean"
-    && typeof v.yamak === "boolean" && typeof v.acik === "boolean" && sayi(v.takat) && dokumMi(v.firsat);
+    && typeof v.yamak === "boolean" && typeof v.acik === "boolean" && sayi(v.takat) && dokumMi(v.firsat)
+    && (v.ucret === undefined || v.ucret === null || (nesne(v.ucret) && sayi(v.ucret.birim) && sayi(v.ucret.kalan) && sayi(v.ucret.tavan)));
 }
 export function tabanAlYanitiMi(v: unknown): v is TabanAlYaniti {
   return nesne(v) && yazmaOrtakMi(v) && dokumMi(v.fiyat) && sayi(v.adet);

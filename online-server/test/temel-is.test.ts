@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { seviyeVer } from "../src/yerlesim/beceri.ts";
 import { meslekSec } from "../src/yerlesim/meslek.ts";
-import { AZALAN_PENCERE_KENDI, ONARIM_CIKTI, TEMEL_CIKTI, USTA_IS_CIKTI, firsatMaliyeti, temelIsOnizleme, temelIsYap } from "../src/yerlesim/temel-is.ts";
+import { AZALAN_PENCERE_KENDI, KAPI_MUSTERI_AYLIK, KAPI_UCRETI, ONARIM_CIKTI, TEMEL_CIKTI, USTA_IS_CIKTI, firsatMaliyeti, kapiUcreti, temelIsOnizleme, temelIsYap } from "../src/yerlesim/temel-is.ts";
 import type { Karakter, Kasaba } from "../src/yerlesim/tipler.ts";
 import { oyuncuEkle, testKasabasi } from "./kasaba-yardimci.ts";
 
@@ -144,4 +144,37 @@ test("Y2 runtime temel iş çıktısı ve azalan getiri penceresi uygulanır", (
   const pencereSonrasi = temelIsYap(c, "odun", hicKimse, k.ay + 2, p);
   assert.ok(pencereSonrasi.ok);
   assert.equal(pencereSonrasi.deger.adet, 5);
+});
+
+test("O3 kapı müşterisi: hizmet mesleğinin ana erbabı ayda en çok KAPI_MUSTERI_AYLIK müşteriden ücret alır", () => {
+  const k = testKasabasi();
+  const c = hazir(k, "hanci");
+  const once = c.pa;
+  assert.deepEqual(kapiUcreti(c, "misafir", k.ay), { birim: KAPI_UCRETI[0], kalan: KAPI_MUSTERI_AYLIK, tavan: KAPI_MUSTERI_AYLIK });
+  for (let i = 0; i < KAPI_MUSTERI_AYLIK; i++) {
+    const r = temelIsYap(c, "misafir", hicKimse, k.ay);
+    assert.ok(r.ok && r.deger.ucret === KAPI_UCRETI[0], JSON.stringify(r));
+  }
+  assert.equal(c.pa, once + KAPI_MUSTERI_AYLIK * KAPI_UCRETI[0]!);
+  assert.equal(temelIsOnizleme(c, hicKimse, k.ay).find((x) => x.is === "misafir")!.ucret!.kalan, 0);
+  const pa = c.pa;
+  temelIsYap(c, "misafir", hicKimse, k.ay);
+  assert.equal(c.pa, pa, "kota dolunca ücret yok");
+  assert.equal(kapiUcreti(c, "misafir", k.ay + 1)!.kalan, KAPI_MUSTERI_AYLIK, "ertesi ay yeniden");
+  assert.ok(temelIsYap(c, "misafir", hicKimse, k.ay + 1).ok);
+});
+
+test("O3: yan meslek ve başka mesleğin yamağı ücret almaz; takat bitince ücret de yok", () => {
+  const k = testKasabasi();
+  const c = hazir(k, "demirci");
+  assert.equal(kapiUcreti(c, "hastaBak", k.ay), null);
+  const pa = c.pa;
+  const r = temelIsYap(c, "hastaBak", hicKimse, k.ay);
+  assert.ok(r.ok && r.deger.ucret === undefined);
+  assert.equal(c.pa, pa);
+  const s = hazir(k, "sifaci", 2);
+  s.tk = 0;
+  const once = s.pa;
+  assert.deepEqual(temelIsYap(s, "hastaBak", hicKimse, k.ay), { ok: false, hata: "takat_yok" });
+  assert.equal(s.pa, once);
 });

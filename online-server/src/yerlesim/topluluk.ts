@@ -8,6 +8,7 @@ import { hanedanKasabasi, olduMu } from "./hanedan.ts";
 import { hamiDonumu } from "./hami.ts";
 import { zaviyeDonumu } from "./lonca-grup.ts";
 import { ortakDertDonumu } from "./ortak-dert.ts";
+import { hayratDonumu } from "./hayrat.ts";
 import { senlikDonumu } from "./senlik.ts";
 import { gostergeDonumu, toplulukAl } from "./topluluk-kayit.ts";
 import type { Kasaba, OlayTaslagi } from "./tipler.ts";
@@ -39,6 +40,7 @@ export function hazineDefteriGorunumu(k: Pick<Kasaba, "tl">) {
 export function toplulukDonumu(k: Kasaba, ay: number): OlayTaslagi[] {
   const tl = toplulukAl(k);
   gostergeDonumu(tl, ay);
+  hayratDonumu(k, ay);
   hazineDefteriDonumu(k, ay);
   return [...hamiDonumu(k, ay), ...ortakDertDonumu(k, ay), ...senlikDonumu(k, ay), ...zaviyeDonumu(k, ay)];
 }
