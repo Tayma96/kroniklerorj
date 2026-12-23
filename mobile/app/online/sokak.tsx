@@ -1,5 +1,5 @@
 // Sokak sekmesi: yerleşimin mekânları büyük, görselli karolar olarak (Han/Hanlar, Pazar, Çarşı, Lonca, Divan, Kervansaray,
-// Zaviye, Hizmet Pazarı, Mahalle). Canlı durum satırı yalnız eldeki yerleşim verisinden (harita, meslek); yeni çağrı yok.
+// Zaviye, Hizmet Pazarı, Mahalle, Arka Sokak). Canlı durum satırı yalnız eldeki yerleşim verisinden (harita, meslek); yeni çağrı yok.
 import { View, type ImageSourcePropType } from "react-native";
 import { useRouter } from "expo-router";
 import Animated from "react-native-reanimated";
@@ -13,7 +13,7 @@ import { MekanKarosu } from "../../lib/online/gezinti-ui";
 import { MESLEK_YASI } from "../../lib/online/meslek-veri";
 import { hatirlananDukkanlar } from "../../lib/online/tezgah-veri";
 
-type MekanId = "han" | "pazar" | "carsi" | "lonca" | "divan" | "kervansaray" | "zaviye" | "hizmet" | "mahalle";
+type MekanId = "han" | "pazar" | "carsi" | "lonca" | "divan" | "kervansaray" | "zaviye" | "hizmet" | "mahalle" | "arka";
 interface Mekan { id: MekanId; icon: string; yol: string; gorsel?: ImageSourcePropType }
 
 /** Mekân sırası: en çok uğranan önce. Hizmet Pazarı için uygun görsel yok (degrade + madalyon). */
@@ -27,6 +27,7 @@ const MEKANLAR: readonly Mekan[] = [
   { id: "zaviye", icon: "prayer-beads", yol: "/online/topluluk", gorsel: require("../../assets/arka/cami_avlu.webp") },
   { id: "hizmet", icon: "backpack", yol: "/online/hizmet" },
   { id: "mahalle", icon: "walk", yol: "/online/mahalle", gorsel: require("../../assets/tasarim/v4/venue-mahalle.webp") },
+  { id: "arka", icon: "hood", yol: "/online/yeralti", gorsel: require("../../assets/arka/ev_yoksul.webp") },
 ];
 
 function SokakEkran() {

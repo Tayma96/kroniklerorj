@@ -108,6 +108,8 @@ export function yerelKapilar(k: Kasaba, kar: Karakter, ay: number): Record<Yerel
     || (ek?.hi ?? []).some((x) => x.o === o && x.d === "acik")
     // Kervan (D2): yoldaki kervanın hasılatı ve dönen malı bu yerleşimdeki karaktere yazılır.
     || (k.kv?.c.k ?? []).some((x) => x.t === "kervan" && (x.y as { o?: unknown }).o === o)
+    // Kadının çağırdığı fail hüküm verilene dek göç edemez (yalnız kendi görür).
+    || (k.su?.d ?? []).some((x) => x.d === "celp" && x.f.includes(o))
     // H12: oda sandığında ya da han emanetinde mal (barınma kaydı göçte taşınır; mal önce alınmalı, çoğalmasın).
     || sandikAdedi(kar.br?.sd) > 0;
   const md = k.mk;

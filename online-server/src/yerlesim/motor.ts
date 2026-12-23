@@ -129,6 +129,9 @@ import type { MulkDefteri } from "../mulk/tapu.ts";
 // Ölümde mülk devri: tapuyu vârise taşıyan kimlik taşıyıcısını kaydeder.
 import "../mulk/miras.ts";
 import { toplulukDonumu } from "./topluluk.ts";
+import { sucDonumu } from "./suc-hukum.ts";
+import { sucDavetleri, sucKisiSil, sucOrtakligiIptal, sucTaraflari, type SucDefteri } from "./suc-dosya.ts";
+import { sicilVar } from "./suc-sicil.ts";
 import type { ToplulukKaydi } from "./topluluk-kayit.ts";
 import type { KervanDefteri } from "./kervan.ts";
 import { istekBul, istekYaz } from "./istek-defteri.ts";
@@ -177,6 +180,8 @@ const UCGEN = "ug";
 const MULK = "mk";
 /** Kervan (D2): yoldaki kervanlar, varış defteri ve kotası, fiyat haberi. */
 const KERVAN = "kv";
+/** Suç ve asayiş: iz dosyaları (yalnız /v1/yeralti okur). */
+const SUC = "su";
 /** [PARAMETRE] Gelen kutusunda gösterilen son kapanan teklif sayısı; söylenti yalanlamanın takat bedeli. */
 export const GELEN_KAPALI_EN_COK = 20;
 /** [PARAMETRE] Yönetici telafisinin teknik üst sınırı (işlem başına; kurucu tavansızdır, bu yalnız sayı güvenliği). */
@@ -278,6 +283,8 @@ export interface TekrarEki {
   topluluk?: boolean;
   /** D2: kervan defteri değişti. */
   kervan?: boolean;
+  /** Suç defteri değişti (iz dosyası, ortaklık). */
+  suc?: boolean;
   /** Mülk defteri değişti (ör. dağılan zaviye kasası: iade bekleyeni, hazine kutusu). */
   mulk?: boolean;
 }
@@ -399,6 +406,7 @@ export class YerlesimMotoru {
     const mk = await depo.al<MulkDefteri>(MULK);
     const tl = await depo.al<ToplulukKaydi>(TOPLULUK);
     const kv = await depo.al<KervanDefteri>(KERVAN);
+    const su = await depo.al<SucDefteri>(SUC);
     const kasaba: Kasaba = {
       y: meta.y,
       tur: y.tur,
@@ -418,6 +426,7 @@ export class YerlesimMotoru {
       ...(mk ? { mk } : {}),
       ...(tl ? { tl } : {}),
       ...(kv ? { kv } : {}),
+      ...(su ? { su } : {}),
       no: meta.no,
       ...(meta.hd ? { hd: meta.hd } : {}),
       ...(meta.st ? { st: meta.st } : {}),
@@ -453,6 +462,7 @@ export class YerlesimMotoru {
       else if (a === MULK) kayit[a] = k.mk;
       else if (a === TOPLULUK) kayit[a] = k.tl;
       else if (a === KERVAN) kayit[a] = k.kv;
+      else if (a === SUC) kayit[a] = k.su;
       else if (a.startsWith(KAR)) {
         const o = a.slice(KAR.length);
         const kar = k.kar.get(o);
@@ -590,6 +600,7 @@ export class YerlesimMotoru {
       for (const t of barinmaDonumu(k, ay)) await this.#olayEkle(t, ay);
       for (const t of ucgenDonumu(k, ay)) await this.#olayEkle(t, ay);
       for (const t of toplulukDonumu(k, ay)) await this.#olayEkle(t, ay);
+      for (const t of sucDonumu(k, ay)) await this.#olayEkle(t, ay);
       // Denetim eki: görev ulufesi rezervi çorba ve zahireden sonra (hazinenin en çok yarısı).
       hizmetGorevAcilisi(k, ay);
       // Tezgâh modeli: dükkân raflarının NPC satışı (hane bütçesi) ve han yolcu payı.
@@ -606,6 +617,7 @@ export class YerlesimMotoru {
     if (k.ek) this.#kirli.add(EKONOMI);
     if (k.ug) this.#kirli.add(UCGEN);
     if (k.tl) this.#kirli.add(TOPLULUK);
+    if (k.su) this.#kirli.add(SUC);
     for (const s of k.sakin) this.#kirli.add(KAR + s.o).add(ILI + s.o);
     // Ölüler de yazılır (devir arşivi); devirle gelen vâris yeni kimliktedir.
     for (const o of k.kar.keys()) this.#kirli.add(KAR + o).add(ILI + o);
@@ -1113,6 +1125,7 @@ export class YerlesimMotoru {
     if (ek.ekonomi) this.#kirli.add(EKONOMI);
     if (ek.topluluk) this.#kirli.add(TOPLULUK);
     if (ek.kervan) this.#kirli.add(KERVAN);
+    if (ek.suc && this.kasaba.su) this.#kirli.add(SUC);
     if (ek.mulk && this.kasaba.mk) this.#kirli.add(MULK);
     await this.kaydet();
     return basarili(yanit);
@@ -1192,6 +1205,34 @@ export class YerlesimMotoru {
       },
       "topluluk",
     );
+  }
+
+  /** Bu kişinin dosyalarındaki ve ortaklıklarındaki öteki oyuncular: karar ve görünüm için önce yüklenir. */
+  async #sucTaraflari(hesapId: string, ek: readonly string[] = []): Promise<void> {
+    const o = this.kasaba.sakin.find((x) => x.h === hesapId)?.o;
+    if (!o) return;
+    const l = [...ek, ...sucTaraflari(this.kasaba, o)].filter((x) => x !== o && this.kasaba.sakin.some((s) => s.o === x));
+    if (l.length) await this.#yukle([...new Set(l)]);
+  }
+
+  /** Suç ve asayiş yazma kabuğu (suc-uclar.ts). Değişen herkes (ortak, aydınlatanlar) ve suç defteri yazılır. */
+  async sucYaz(hesapId: string, govde: unknown, yukle: readonly string[], isle: (kar: Karakter, ay: number, ek: TekrarEki) => Sonuc<Record<string, unknown>>): Promise<Sonuc<unknown>> {
+    await this.#sucTaraflari(hesapId, yukle);
+    return this.#tekrarGuvenli(hesapId, govde, (kar, _s, ay, ek) => {
+      const taraflar = sucTaraflari(this.kasaba, kar.o);
+      const r = isle(kar, ay, ek);
+      if (r.ok) {
+        ek.suc = true;
+        ek.topluluk = true;
+        ek.digerleri.push(...yukle, ...taraflar);
+      }
+      return r;
+    });
+  }
+
+  async sucOku(hesapId: string, oku: (kar: Karakter, ay: number) => Sonuc<unknown>): Promise<Sonuc<unknown>> {
+    await this.#sucTaraflari(hesapId);
+    return this.toplulukOku(hesapId, oku);
   }
 
   /** Topluluk okuma ucu: sakin karakteriyle okur (yazmaz). */
@@ -1697,6 +1738,8 @@ export class YerlesimMotoru {
         .filter((h) => h.d === "acik" && (h.g === kar.o || h.h === kar.o))
         .map((h) => ({ ...ad(h.g === kar.o ? h.h : h.g), yon: h.g === kar.o ? "ilanEttim" : "ilanEdildi", ay: h.ay })),
       soylentiler: soylentiGorunumu(k, kar, dil),
+      // Suç ortaklığı daveti: karar bekleyen satır (yalnız davet varsa gider; eski istemci bilinmeyen alanı yok sayar).
+      ...sucDavetleri(k, kar.o),
       engellenenler: engelListesi(t, kar.o).map(ad),
       // Kanca partisi 2 `husumetListesi` (ihtiyar heyeti): kasabadaki bütün açık husumetler tek listede; her birinde
       // sürmekte olan oyuncu arabuluculuğu varsa arabulucunun adı (atanmamışsa null). Yalnız hakkı olana.
@@ -1718,6 +1761,7 @@ export class YerlesimMotoru {
         if (!r.ok) return r;
         liste = r.deger;
         taraflarArasiIptal(k, kar.o, o.o, ay);
+        if (sucOrtakligiIptal(k, kar.o, o.o)) this.#kirli.add(SUC);
         if (kar.tn[o.o] === "dost") kar.tn[o.o] = "tanidik";
         if (o.tn[kar.o] === "dost") o.tn[kar.o] = "tanidik";
       } else return hata("gecersiz_istek");
@@ -1762,6 +1806,8 @@ export class YerlesimMotoru {
       ...(kar.kk?.length ? { kk: [...kar.kk] } : {}),
       // Son göç ayı: oy kıdemi (SECIM.oyKidemAy) bu aydan sayılır; yerlinin yok.
       ...(kar.gg !== undefined ? { gg: kar.gg } : {}),
+      // Suç sicili sürerken makam adaylığı kapalıdır (makam.ts); hüküm zaten herkese açıktır.
+      ...(sicilVar(kar, k.ay) ? { sicil: true } : {}),
       // H12: adres veren geçerli kira. Veri hazır; henüz hiçbir kapı (makam adaylığı) buna bağlı değil.
       ikamet: ikametVar(kar, k.y, this.#simdi),
     });
@@ -2355,6 +2401,7 @@ export class YerlesimMotoru {
     const ay = k.ay;
     gc.d = "kapandi";
     k.sakin.splice(i, 1);
+    if (sucKisiSil(k, kar.o)) this.#kirli.add(SUC);
     // Emanet geri alma için arşiv dizini (hesap → arşiv karakterleri).
     const ga = (toplumAl(k).ga ??= {});
     ga[hesapId] = [...(ga[hesapId] ?? []).filter((x) => x !== kar.o), kar.o].slice(-EMANET_ARSIV_EN_COK);
@@ -2413,6 +2460,9 @@ export class YerlesimMotoru {
         delete kar.kk;
         // İstek defteri yanıtları serbest metin (ilan, kronik kalemi) taşıyabilir: silinir (tekrar güvenliği artık gerekmez).
         delete (kar as { ist?: unknown }).ist;
+        delete kar.sg;
+        delete kar.sl;
+        if (sucKisiSil(k, o)) this.#kirli.add(SUC);
         k.kar.set(o, kimlikDegistir(kar, hesapId, anon));
         if (kar.br) {
           gecmis.add(kar.br.iy);
@@ -2433,7 +2483,7 @@ export class YerlesimMotoru {
     }
     if (k.tp?.ga && arsiv.length) this.#kirli.add(TOPLUM);
     // Toplu kayıtlar: hesap kimliği anon olur, kişi başvurularındaki ad silinir.
-    const toplu = { tp: TOPLUM, ek: EKONOMI, ug: UCGEN, mk: MULK, tl: TOPLULUK, kv: KERVAN, sp: SIPARIS } as const;
+    const toplu = { tp: TOPLUM, ek: EKONOMI, ug: UCGEN, mk: MULK, tl: TOPLULUK, kv: KERVAN, su: SUC, sp: SIPARIS } as const;
     for (const [alan, anahtar] of Object.entries(toplu) as [keyof typeof toplu, string][]) {
       const eski = k[alan];
       if (eski === undefined) continue;

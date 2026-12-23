@@ -249,6 +249,12 @@ export async function hatirlatmaOku(): Promise<boolean> {
 }
 export const hatirlatmaYaz = (acik: boolean) => (acik ? yaz(HATIRLATMA, "1") : sil(HATIRLATMA));
 
+/** Arka Sokak'ın ilk açıklaması: her rol için cihazda bir kez görünür. */
+export async function sucIlkGoruldu(rol: string): Promise<boolean> {
+  return (await oku(ONEK + "suc_ilk_" + rol)) === "gordu";
+}
+export const sucIlkIsaretle = (rol: string) => yaz(ONEK + "suc_ilk_" + rol, "gordu");
+
 /** 4.9: yerleşim başına son seçilen han numarası (cihazda; yalnız kolaylık, sunucu hiçbir şeyi buna bağlamaz). */
 async function hanSecimleri(): Promise<Record<string, number>> {
   try {

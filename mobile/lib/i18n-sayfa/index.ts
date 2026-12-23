@@ -56,12 +56,13 @@ import { rows as onlineSiyasetUi } from "./online-siyaset-ui";
 import { rows as onlineTur3 } from "./online-tur3";
 import { rows as onlineTur4 } from "./online-tur4";
 import { rows as onlineTur5 } from "./online-tur5";
+import { rows as onlineSuc } from "./online-suc";
 import { rows as yayin } from "./yayin";
 import { rows as oynanis } from "./oynanis";
 import { rows as oynanis2 } from "./oynanis2";
 import { rows as tek3 } from "./tek3";
 
-const all: Record<string, string[]> = { ...ana, ...karakter, ...iliskiler, ...menu, ...sehir, ...pazar, ...atolye, ...meslek, ...mulkler, ...isletme, ...isletme2, ...mahalle, ...sinematik, ...online, ...online2, ...online3, ...online4, ...online5, ...onlineToplum, ...online6, ...online7, ...online8, ...online9, ...online10, ...online11, ...online12, ...online13, ...online14, ...online15, ...online16, ...online17, ...online18, ...online19, ...online20, ...online21, ...online22, ...online24, ...online25, ...online26, ...online27, ...online28, ...online29, ...online30, ...online31, ...online32, ...onlineSiyasetUi, ...onlineTur3, ...onlineTur4, ...onlineTur5, ...zar, ...stat, ...huner, ...mektep, ...insan, ...tehlike, ...tehlike2 };
+const all: Record<string, string[]> = { ...ana, ...karakter, ...iliskiler, ...menu, ...sehir, ...pazar, ...atolye, ...meslek, ...mulkler, ...isletme, ...isletme2, ...mahalle, ...sinematik, ...online, ...online2, ...online3, ...online4, ...online5, ...onlineToplum, ...online6, ...online7, ...online8, ...online9, ...online10, ...online11, ...online12, ...online13, ...online14, ...online15, ...online16, ...online17, ...online18, ...online19, ...online20, ...online21, ...online22, ...online24, ...online25, ...online26, ...online27, ...online28, ...online29, ...online30, ...online31, ...online32, ...onlineSiyasetUi, ...onlineTur3, ...onlineTur4, ...onlineTur5, ...onlineSuc, ...zar, ...stat, ...huner, ...mektep, ...insan, ...tehlike, ...tehlike2 };
 Object.assign(all, yayin); // yayın öncesi tek oyunculu düzeltmeler
 Object.assign(all, oynanis); // yayın öncesi oynanabilirlik turu
 Object.assign(all, oynanis2); // meslek ve mülk oyun testi düzeltmeleri

@@ -39,6 +39,12 @@ export const OLAY_PARAM: Record<string, string[]> = {
   "olay.gundem.yeni": ["kisi", "gundem"], "olay.gundem.cozuldu": ["kisi", "gundem"],
   "olay.hizmetGorevTamam": ["oyuncu", "odul"],
   "olay.teklif.retKimsesiz": [],
+  "olay.suc.davet": ["kisi"], "olay.suc.kabul": ["kisi"], "olay.suc.ret": ["kisi"], "olay.suc.vazgecti": ["kisi"], "olay.suc.davetBitti": ["kisi"], "olay.suc.satti": ["kisi"], "olay.suc.sadik": ["kisi"],
+  "olay.suc.ortakOldu": ["kisi", "is"], "olay.suc.ortakBosa": ["kisi", "is"], "olay.suc.aydinlattin": ["is", "nam"],
+  "olay.suc.teslim": ["kisi", "is", "ceza"], "olay.suc.hukum.0": ["kisi", "is", "ceza"], "olay.suc.hukum.1": ["kisi", "is", "ceza"], "olay.suc.hukum.2": ["kisi", "is", "ceza"], "olay.suc.hukum.3": ["kisi", "is", "ceza"],
+  "olay.suc.celp": ["is"], "olay.suc.iz": ["is"], "olay.suc.soguk": ["is"], "olay.suc.sezilmedi": ["is"], "olay.suc.mechul": ["is"], "olay.suc.iade": ["is"], "olay.suc.siyrildi": ["is"], "olay.suc.gezgin": ["is"], "olay.suc.kacak": ["is"], "olay.suc.tesebbus": ["is"],
+  "olay.suc.kesif.kese": [], "olay.suc.kesif.ambar": [], "olay.suc.kesif.kervansaray": [],
+  "kronik.suc.hukum": ["kisi", "is"],
   "ortakDert.puan.mal": ["adet", "mal"], "ortakDert.puan.elEmegi": [], "ortakDert.puan.emek": [], "ortakDert.puan.kademe": [], "ortakDert.puan.carpan": ["carpan"],
 };
 
@@ -62,6 +68,7 @@ export function olayDeger(k: string, param: string, v: unknown, t: Ceviri): stri
   if (param === "asama" && k === "olay.hami.asama") return ad(t, "onl.topluluk.hami.asama.", v, t("onl.k4.bilinmez"));
   if (param === "rozet") return ad(t, "onl.topluluk.rozet.", v, t("onl.k4.bilinmez"));
   if (param === "dugum") return ad(t, "onl.ba.", v, t("onl.k4.bilinmez"));
+  if (param === "is" && (k.startsWith("olay.suc.") || k.startsWith("kronik.suc."))) return ad(t, "onl.sc.is.", v, t("onl.k4.bilinmez"));
   if (param === "urun") return ad(t, "onl.db.urun.", v, t("onl.db.baslik"));
   return undefined;
 }
@@ -74,6 +81,7 @@ export function olayIkon(k: string): string | undefined {
   if (k.startsWith("olay.beceri.")) return "graduate-cap";
   if (k.startsWith("olay.gundem.")) return "scroll";
   if (k === "olay.levha" || k === "olay.mudavim.rozet" || k === "olay.hizmetGorevTamam") return "medal";
+  if (k.startsWith("olay.suc.")) return k.startsWith("olay.suc.hukum") || k === "olay.suc.celp" || k === "olay.suc.teslim" ? "scales" : "hood";
   if (k === "olay.debdebe.armagan") return "gems";
   if (k === "olay.kasaba.kitlik") return "wheat";
   if (k === "olay.kasaba.haydut") return "crossed-swords";
@@ -89,7 +97,7 @@ const YOLLAR: readonly (readonly [string, string])[] = [
   ["olay.siparis.", "/online/siparisler"], ["olay.hizmetTalep", "/online/hizmet"], ["olay.hizmetGorev", "/online/hizmet"],
   ["olay.beceri.", "/online/beceri-agaci"], ["olay.debdebe.", "/online/debdebe"],
   ["olay.tezgah.", "/online/mulk"], ["olay.kervan.", "/online/kervan"], ["olay.oda.", "/online/han"], ["olay.han.", "/online/han"],
-  ["olay.darbe.", "/online/siyaset"],
+  ["olay.darbe.", "/online/siyaset"], ["olay.suc.", "/online/yeralti"],
 ];
 type OlayBenzeri = { tur?: string; hedef?: string | null; ay?: number; ozet: { k: string; p?: Param } };
 /** Dokununca açılacak ekran; kişiye bağlı olay kişinin sayfasına, geri kalanı null (satır düğme olmaz). */
@@ -102,7 +110,7 @@ export function olayYolu(o: OlayBenzeri): string | null {
   return YOLLAR.find(([on]) => k.startsWith(on))?.[1] ?? null;
 }
 
-const YANIT = ["olay.teklif.geldi.", "olay.npcTeklif.", "olay.dostluk.istek", "olay.ismarlama.geldi", "olay.zaviye.davet", "olay.hami.iste", "olay.hami.teklif", "olay.ucgen.araciTalebi"];
+const YANIT = ["olay.teklif.geldi.", "olay.npcTeklif.", "olay.dostluk.istek", "olay.ismarlama.geldi", "olay.zaviye.davet", "olay.hami.iste", "olay.hami.teklif", "olay.ucgen.araciTalebi", "olay.suc.davet"];
 /** Oyuncudan yanıt isteyen olay mı (yalnız muhatabına)? */
 export const yanitBekler = (o: OlayBenzeri, benId?: string): boolean =>
   (benId === undefined || !o.hedef || o.hedef === benId) && YANIT.some((x) => o.ozet.k.startsWith(x));

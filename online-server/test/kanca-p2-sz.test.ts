@@ -78,7 +78,8 @@ test("p2 s–z kilit: bağlananlar kayıtta, boşta listesinde değil; kalan s�
     assert.ok(!BOSTA_KANCALAR.includes(a), a);
   }
   const kalan = BOSTA_KANCALAR.filter((a) => /^hak:[s-z]/.test(a) && !/^hak:[a-r]/.test(a));
-  assert.equal(kalan.length, 17, kalan.join(","));
+  // 17 → 14: sahteBelge, soylentiDurdurma, soylentiTasima iz dosyasına (suç ve asayiş) bağlandı.
+  assert.equal(kalan.length, 14, kalan.join(","));
 });
 
 // ── Ortak dert ──

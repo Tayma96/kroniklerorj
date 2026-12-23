@@ -35,6 +35,8 @@ export interface SiyasiKimlik {
   teveccuh: number;
   /** Makamla ilgili hak düğümleri (beceri ağacı v2: kasabaMakami, bolgeMakami). */
   haklar: string[];
+  /** Suç sicili sürüyor (yalnız sürerken gönderilir): adaylık kapalı. */
+  sicil?: boolean;
   /** H12: adres veren geçerli kira (ikamet). Veri hazır; henüz hiçbir kapı bağlı değil (eski yanıtta yok). */
   ikamet?: boolean;
   /** Hesap kümesi izi (B3; cihaz/IP tuzlu özetleri): küme anahtarlarına girer (eski yanıtta yok). */

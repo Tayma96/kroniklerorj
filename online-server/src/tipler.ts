@@ -393,6 +393,28 @@ export const HATA_DURUMU = {
   katki_siniri: 429,
   senlik_yok: 409,
   // Hayrat ve meydan sofrası (src/yerlesim/hayrat.ts)
+  // Suç ve asayiş (yerlesim/suc*.ts). Kodlar failin kimliğine bağlı hiçbir ayrım taşımaz.
+  suc_sure: 409,
+  suc_kota: 409,
+  suc_tetikte: 409,
+  suc_bos: 409,
+  suc_ortak_gerek: 409,
+  suc_ortaklik_yok: 404,
+  suc_ortaklik_var: 409,
+  suc_ortak_erken: 409,
+  suc_ortak_hazir_degil: 409,
+  suc_usul_uygun_degil: 409,
+  suc_usul_erken: 409,
+  suc_dosya_yok: 404,
+  suc_dosya_kapali: 409,
+  suc_dosya_kadida: 409,
+  suc_iz_silindi: 409,
+  suc_karar_yok: 409,
+  suc_hamle_bitti: 409,
+  suc_iz_bitti: 409,
+  suc_kurgu_tamam: 409,
+  suc_kurgu_denendi: 409,
+  suc_sicil: 409,
   hayrat_tamam: 409,
   hayrat_dolu: 409,
   sofra_erken: 409,
@@ -772,10 +794,10 @@ export type HanedanIletisi =
   | { islem: "kronik"; hesapId: string; imlec?: string | null; dil?: string | null };
 
 /** Topluluk (E5–E7) gövdeli işlemleri: POST /v1/mesrep, /v1/hami, /v1/ortak-dert, /v1/senlik, /v1/zaviye. */
-export const TOPLULUK_ISLEMLERI = ["mesrep", "hami", "ortakDert", "senlik", "zaviye", "etkinlik", "koru", "hayrat"] as const;
+export const TOPLULUK_ISLEMLERI = ["mesrep", "hami", "ortakDert", "senlik", "zaviye", "etkinlik", "koru", "hayrat", "yeralti"] as const;
 export type ToplulukIslem = (typeof TOPLULUK_ISLEMLERI)[number];
 /** Topluluk iletileri (HesapDO aynen YerlesimDO'ya iletir; `yerlesim` eklenir). */
-export type ToplulukIletisi = { islem: ToplulukIslem; hesapId: string; govde: unknown } | { islem: "topluluk"; hesapId: string; dil?: string | null };
+export type ToplulukIletisi = { islem: ToplulukIslem; hesapId: string; govde: unknown } | { islem: "topluluk" | "yeraltiOku"; hesapId: string; dil?: string | null };
 
 /** Ekonomi (Faz 6) gövdeli işlemleri: POST /v1/pazar/ilan, /v1/pazar/islem, /v1/pazar/geri, /v1/ismarlama,
  * /v1/ismarlama/cevap. */

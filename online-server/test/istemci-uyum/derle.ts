@@ -27,6 +27,7 @@ export { useKervanIstemci } from "./kervan-veri";
 export { useKunyeIstemci, kunyeHataAnahtari } from "./kunye-veri";
 export { useMulkIstemci } from "./mulk-veri";
 export { httpSiyasetIstemci } from "./siyaset-veri";
+export { useSucIstemci } from "./suc-veri";
 export { useTezgahIstemci } from "./tezgah-veri";
 export { useUcgenIstemci } from "./ucgen-veri";
 export { vitrinMi as masaVitriniMi } from "./masa-oyun-veri";

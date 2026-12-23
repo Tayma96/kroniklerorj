@@ -10,9 +10,9 @@
  * tek satır neden yazar ("// boşta: ..."). 160: a–e/konsinye dalı (10) ve kalite/eşya dalı (13) birleşti; gece devriyesinin
  * hırsızlık tespiti ve kılıcı yalnız devriye görevinde (nöbete sayılmaz). 151: hak l–r dalı (9; namYayma/hileliTarti çarşı hilesinde) birleşti.
  * 133: hizmet/tarif/sinerji dalı (18; 9 kasaba görevi, ısmarlama zırh, uzak kervan) birleşti. 122: hak s–z dalı (11).
- * 104: hak f–k dalı (18; ortak dert önderlik/buyruk, kronik, koru) birleşti.
+ * 104: hak f–k dalı (18; ortak dert önderlik/buyruk, kronik, koru) birleşti. 97: suç ve asayiş (iz dosyasının dört ehli, sahte iz, kurgu, han sözü) 7 kanca bağladı.
  */
-export const BOSTA_TAVAN = 104;
+export const BOSTA_TAVAN = 97;
 
 export const BOSTA_KANCALAR: readonly string[] = [
   // av sistemi yok (izSur hizmeti hizmet ajanında; hedefi "av" olan araçlı hizmet gelince bağlanır)
@@ -22,12 +22,10 @@ export const BOSTA_KANCALAR: readonly string[] = [
   "hak:ahsapKopru", // boşta: köprü/bayındırlık projesi sistemi yok (yalnız işletme genişletmesi var)
   "hak:akinOnculugu", // boşta: akın/sefer sistemi yok
   "hak:alpYemini", // boşta: yemin (ant) sistemi yok
-  "hak:asayisAmirligi", // boşta: subaşı/asayiş amiri makamı yok (makamlar: vali, şehir beyi, ahi başı, kasaba ağası, Divan temsilcisi)
   "hak:asiklarMeclisi", // boşta: âşıklar meclisi ve ozan icazeti sistemi yok
   "hak:barisKitabesi", // boşta: kitabe/anıt sistemi yok
   "hak:barisYemini", // boşta: kan davası ve yemin bozma (hane lekesi) sistemi yok
   "hak:beylikMeclisi", // boşta: beylik meclisi yok
-  "hak:bilinenGercek", // boşta: şahit dinleme kaydı (bilinen gerçek) sistemi yok
   "hak:birlikKomutanligi", // boşta: ordu/birlik sistemi yok
   "hak:bolgeHakemi", // boşta: bölge hakemliği makamı yok
   "hak:butceOnerisi", // boşta: hazine bütçe önerisi akışı yok
@@ -44,7 +42,7 @@ export const BOSTA_KANCALAR: readonly string[] = [
   "hak:ebeIcazeti", // boşta: icazet sistemi yok
   "hak:elcilikAdayligi", // boşta: elçi makamı yok
   "hak:gecisAkcesi", // köprü yapımı/köprübaşı sistemi yok (ahsapKopru da boşta)
-  "hak:haberSatisi", // oyuncular arası bilgi satışı (teklif türü + haber kopyası) yeni sistem ister
+  "hak:haberSatisi", // oyuncular arası bilgi satışı akçe aktarır; suç dosyasında ipucu satışı ise danışıklılığa açık
   "hak:hamamProjesi", // hamam yapısı yok; genişletme indirimi anlamı bozar
   "hak:hanedanDestani", // hanedan destanı (vâris devrinde nam korunumu) için destan kaydı ve devir kuralı yeni sistem
   "hak:haracSecenegi", // beylik elçiliği/haraç müzakeresi (BolgeDO) yok; beylikElciligi hizmeti de boşta
@@ -55,10 +53,8 @@ export const BOSTA_KANCALAR: readonly string[] = [
   "hak:ipekYoluSeferi", // uzak pazar/mesafe kavramı yok (kervan her beyliğe gider)
   "hak:kadilikAdayligi", // kadı makamı siyasette yok
   "hak:kafile", // kervanda haydut kaybı ve çok tüccarlı kafile yok (ikinci dilim)
-  "hak:kapiDefteri", // yerleşime giriş/ziyaret kavramı yok; göç zaten kronikte
-  "hak:kararDefteri", // meclis karar sistemi yok
+  "hak:kararDefteri", // boşta: meclis kararı yok; kadının hükmü zaten kasaba kroniğine düşer
   "hak:kararOnerisi", // meclis karar/oylama sistemi yok
-  "hak:kasabaSicili", // senet/tasdik sistemi yok
   "hak:katkiDefteri", // yerel şenlik önerisi (yerelSenlik) olmadan anlamsız; şenlik katkısı zaten defterli
   "hak:kayitDisiKalem", // kasabada kayıt dışı vergi mekaniği yok; bölge vergisini artırmak akçe basar
   "hak:kayitDisiSifir", // kasabada kayıt dışı vergi mekaniği yok; bölge vergisini artırmak akçe basar
@@ -78,15 +74,12 @@ export const BOSTA_KANCALAR: readonly string[] = [
   "hak:riskPaylasimi", // boşta: kervanda kayıp riski ve ortak kafile yok
   "hak:rotaSecimi", // boşta: kervanda rota ve yol tehlikesi yok
   "hak:safDuzeni", // boşta: çatışmada asker rolü/saf seçeneği yok (siyaset çatışması yalnız makam emri)
-  "hak:sahteBelge", // boşta: sahte belge (sahtecilik) sistemi yok
   "hak:senetliIhtilaf", // boşta: senet ihtilafı (senet davası) akışı yok; hakemlik yalnız kasaba görevi
   "hak:serdarAdayligi", // boşta: serdar makamı yok (siyaset makam listesi)
   "hak:seyhAdayligi", // boşta: tekke/şeyhlik makamı yok
-  "hak:soylentiDurdurma", // boşta: susturma için yeni uç ve hak edilmiş kötü söylentiyi örtme denetimi gerekir
-  "hak:soylentiTasima", // boşta: söylentiyi komşu yerleşime taşımak yerleşimler arası ileti ister
-  "hak:subasiAdayligi", // boşta: subaşı makamı yok (siyaset makam listesi)
+  "hak:subasiAdayligi", // boşta: subaşı makamı yok (siyaset makam listesi); asayiş amirliği dosyada kurguyu güçlendirir
   "hak:surKitabesi", // boşta: sur/bayındırlık projesi ve kitabe kaydı yok
-  "hak:tehditHaberi", // boşta: tehdit olayları ay dönümünde zarla doğar; erken haber önden kurulan tehdit takvimi ister
+  "hak:tehditHaberi", // boşta: tehdit olayları ay dönümünde zarla doğar; erken haber önden kurulan tehdit takvimi ister (gece işi önceden haber verilmez)
   "hak:toreOnerisi", // boşta: töre (yerel kural) önerisi sistemi yok
   "hak:uzakMalSiparisi", // boşta: kervanda dönüş yükü/uzaktan alım yok
   "hak:vadeliAlim", // boşta: vadeli (borçlu) alım borç/teminat ister; ucuz alım raf/NPC arbitrajı açar
