@@ -35,12 +35,9 @@ export default function Haberler() {
         
         <View style={{ width: 36 }} />
       </View>
-      <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, paddingHorizontal: 16, marginBottom: 6 }}>
-        {t("cal.month." + cal.month_no)} {cal.year} · {t("hab.dropped")}
-      </Text>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 80 }}>
-        <PageHeader title={t("scr.haberler")} />
+        <PageHeader title={t("scr.haberler")} sub={`${t("cal.month." + cal.month_no)} ${cal.year} · ${t("hab.dropped")}`} />
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 10, marginBottom: 8 }}><GameIcon name="haberler" size={12} color={C.goldDim} /><Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, textTransform: "uppercase" }}>{t("hab.news")}</Text></View>
         {news.map((n) => (
           <View key={n.id} style={{ backgroundColor: C.card, borderWidth: 1, borderColor: n.local ? "rgba(201,168,76,0.45)" : C.border, borderLeftColor: C.gold, borderLeftWidth: n.local ? 4 : 2.5, borderRadius: 5, padding: 12, marginBottom: 8 }}>

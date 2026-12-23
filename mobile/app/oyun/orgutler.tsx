@@ -43,9 +43,6 @@ export default function Orgutler() {
           <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{p.money}</Text>
         </View>
       </View>
-      <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, paddingHorizontal: 16, marginBottom: 8 }}>
-        {t("org.subtitle")}
-      </Text>
 
       {current && (
         <View style={{ marginHorizontal: 16, marginBottom: 6, padding: 12, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.45)", backgroundColor: "rgba(201,168,76,0.08)" }}>
@@ -104,7 +101,7 @@ export default function Orgutler() {
       )}
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 80 }}>
         {myWar && <YaraKarti />}
-        <PageHeader kicker={t("scr.orgutler")} title={t("scr.orgutler")} />
+        <PageHeader kicker={t("scr.orgutler")} title={t("scr.orgutler")} sub={t("org.subtitle")} />
 
         {/* ── Saray / Dîvân kariyeri (taht dışı hizmet yolu) ── */}
         {!p.crowned && (() => {

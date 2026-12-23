@@ -18,6 +18,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { usePathname } from "expo-router";
 import { screenArt, screenDesign } from "./screen-design";
 import { OrnatePanel } from "./ornament-ui";
+import { YasayanSahne } from "./yasayan-sahne";
 
 // Değişince yumuşakça sayan (count-up/down) sayı — UI thread'de, re-render yok.
 const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
@@ -440,7 +441,7 @@ export function ScreenFresk({ children, style }: { children: React.ReactNode; st
   return (
     <View style={[{ flex: 1, backgroundColor: C.bg }, style]}>
       {art ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: bant }}>
-        <Image accessible={false} source={art} resizeMode="cover" style={{ width: "100%", height: "100%" }} />
+        <YasayanSahne source={art} width={width} height={bant} />
         <LinearGradient colors={["rgba(12,9,5,0.55)", "rgba(12,9,5,0.22)", "rgba(12,9,5,0.40)", "rgba(12,9,5,0.78)", C.bg]} locations={[0, 0.25, 0.5, 0.78, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
       </View> : null}
       {children}
