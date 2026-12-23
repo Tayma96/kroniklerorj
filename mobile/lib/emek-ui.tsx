@@ -29,6 +29,7 @@ export function EmekOngoru({ state, styleId }: { state: GameState; styleId: Work
     [t("work.forecast.title"), "×" + number(f.titleMult)],
     [t("work.forecast.style"), "×" + number(f.styleMult)],
     [t("work.forecast.prices"), "×" + number(f.inflation)],
+    ...(f.sicil < 1 ? [[t("ms.kalem.sicil"), "×" + number(f.sicil)] as [string, string]] : []),
   ];
   const hafif = f.hafif ? text("hafif." + f.hafif, [HAFIF_SAGLIK]) : ""; // hafif iş: neden, ücret payı ve nasıl düzeleceği
   return <>

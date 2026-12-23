@@ -1,3 +1,4 @@
+import { sicilNotu } from "../../lib/sicil-notu";
 import { DesignPressable as Pressable } from "../../lib/design-pressable";
 import { View, Text, ScrollView} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -146,7 +147,7 @@ export default function Orgutler() {
                   <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.gold }}>{t("court.enterBtn")}</Text>
                 </Pressable>
               ) : (
-                <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted }}>{t("court.enterHint")}</Text>
+                <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted }}>{[t("court.enterHint"), sicilNotu(state, "divan", t, lang)].filter(Boolean).join(" · ")}</Text>
               )}
             </View>
           );
@@ -192,7 +193,7 @@ export default function Orgutler() {
         {(p.faction ? FACTIONS.filter((f) => f.id === p.faction) : FACTIONS).map((f) => {
           const standing = p.faction_standing[f.id] || 0;
           const isMember = p.faction === f.id;
-          const need = joinThreshold(p, f);
+          const need = joinThreshold(p, f, state.turn);
           const banLeft = factionBanLeft(p, f.id, state.turn);
           const canJoin = !isMember && standing >= need && banLeft <= 0;
           const taskDone = p.faction_task_turn === state.turn;
@@ -214,6 +215,7 @@ export default function Orgutler() {
                 {isMember && <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold, letterSpacing: 1 }}>{t("misc.member")} ✓</Text>}
               </View>
               <Bar value={standing} max={need} />
+              {!isMember && !!sicilNotu(state, "lonca", t, lang, f.id) && <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.parchmentMuted, marginTop: 4 }}>{sicilNotu(state, "lonca", t, lang, f.id)}</Text>}
               {isMember && (() => {
                 const ri = factionRankIndex(standing); const rank = FACTION_RANKS[ri]; const next = FACTION_RANKS[ri + 1];
                 return (
