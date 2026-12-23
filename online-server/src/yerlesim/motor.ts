@@ -64,6 +64,7 @@ import { kumeIziCoz } from "../kume-izi.ts";
 import { meydanEngeli } from "./duello.ts";
 import { TANIDIK_EN_COK, dostDurumu, dostlukIslem, dostluguSil, husumetIslem, husumetListesi, oyuncuProfili, bagGorunumu, acikHusumet } from "./iliski.ts";
 import { duzenGorunumu, duzenGuncelle } from "./duzen.ts";
+import { ayniHesap } from "../takma.ts";
 import { engelAyrilikHakki, engelKaldir, engelle, engelListesi, engelliMi } from "./engel.ts";
 import { mekanTaniklari, soylentiEkle, soylentiGorunumu, yalanla } from "./soylenti.ts";
 import {
@@ -99,7 +100,7 @@ import { OYUNCU_TEKLIF_TURLERI, oyuncuArabuluculukAl, toplumAl, type OyuncuArabu
 import { MALLAR, MAL_IDLERI, malBul } from "../icerik/mallar.ts";
 import { ayakIsiOnizleme, ayakIsiYap } from "./ayak-isi.ts";
 import { temelIsOnizleme, temelIsYap } from "./temel-is.ts";
-import { devirHesapla, devirUygula, kimlikTasiyiciEkle, planKarmasi } from "./devir.ts";
+import { devirHesapla, devirUygula, kimlikTasiyiciEkle, planKarmasi, planYaniti } from "./devir.ts";
 import { bosan, npcEvlilikTeklifi, oyuncuEvlilikEngeli, silinenEsiCoz } from "./evlilik.ts";
 import { hanedanKasabasi, hanedanKaydi, olduMu, oyuncuNoAl, type HanedanKasabasi } from "./hanedan.ts";
 import { hanedanGorunumu, hanedanOzeti } from "./hanedan-gorunum.ts";
@@ -1476,7 +1477,8 @@ export class YerlesimMotoru {
   async sakinHesabi(hesapId: string, hedef: unknown): Promise<Sonuc<{ hesap: string }>> {
     if (!this.kasaba.sakin.some((x) => x.h === hesapId)) return hata("sakin_yok");
     const o = this.#sakinKimligi(hedef);
-    const s = o ? this.kasaba.sakin.find((x) => x.o === o) : undefined;
+    // Han masasından gelen takma kimlik de çözülür (şikâyet).
+    const s = this.kasaba.sakin.find((x) => (o ? x.o === o : ayniHesap(x.h, hedef)));
     return s ? basarili({ hesap: s.h }) : hata("kisi_yok");
   }
 
@@ -1934,7 +1936,7 @@ export class YerlesimMotoru {
   async duelloKapisi(hesapId: string, hedefHesap: string): Promise<Sonuc<unknown>> {
     const r = await this.#oyuncu(hesapId);
     if (!r.ok) return r;
-    const h = this.kasaba.sakin.find((x) => x.h === hedefHesap);
+    const h = this.kasaba.sakin.find((x) => ayniHesap(x.h, hedefHesap));
     if (!h) return hata("kisi_yok");
     await this.#yukle([h.o]);
     const hedef = this.kasaba.kar.get(h.o);
@@ -1978,7 +1980,7 @@ export class YerlesimMotoru {
     if (!nesneMi(govde)) return hata("gecersiz_istek");
     const ikram = govde.ikram;
     if (typeof ikram !== "string" || !Object.hasOwn(IKRAM_MENUSU, ikram)) return hata("ikram_gecersiz");
-    const hs = typeof govde.hedef === "string" ? this.kasaba.sakin.find((x) => x.h === govde.hedef) : undefined;
+    const hs = typeof govde.hedef === "string" ? this.kasaba.sakin.find((x) => ayniHesap(x.h, govde.hedef)) : undefined;
     const hanSahibi = this.#hanSahibi(govde.han);
     const yuk = [...(hs ? [hs.o] : []), ...(hanSahibi ? [hanSahibi] : [])];
     if (yuk.length) await this.#yukle(yuk);
@@ -2224,7 +2226,7 @@ export class YerlesimMotoru {
     await this.#yukle(k.sakin.map((s) => s.o));
     const p = devirHesapla(k, r.deger.kar.o, varisHam ?? undefined, k.ay);
     if (!p.ok) return p;
-    return basarili({ plan: p.deger, pk: planKarmasi(p.deger), varsayim: !olduMu(r.deger.kar), kronik: kronikYaz({ a: k.ay, ...p.deger.kronik }, dilCoz(dilHam)) });
+    return basarili({ plan: planYaniti(p.deger), pk: planKarmasi(p.deger), varsayim: !olduMu(r.deger.kar), kronik: kronikYaz({ a: k.ay, ...p.deger.kronik }, dilCoz(dilHam)) });
   }
 
   /** POST /v1/devir {varis?, pk, istekNo}: önizlenen plan aynen uygulanır; pk tutmazsa devir_degisti (409). */
@@ -2249,7 +2251,7 @@ export class YerlesimMotoru {
     const olay = olayYaz(await this.#olayEkle(u.deger.olay, k.ay), dil);
     for (const x of u.deger.ekOlaylar) await this.#olayEkle(x, k.ay);
     const varis = u.deger.kar;
-    const yanit = structuredClone({ id: varis.o, pk: govde.pk, plan: plan.deger, olay, para: varis.pa, hanedan: hanedanOzeti(varis, k.ay) });
+    const yanit = structuredClone({ id: varis.o, pk: govde.pk, plan: planYaniti(plan.deger), olay, para: varis.pa, hanedan: hanedanOzeti(varis, k.ay) });
     // Aynı istekNo, hesap artık vârise baksa da aynı yanıtı döndürür.
     for (const x of [kar, varis]) istekYaz(x, no.deger, yanit, this.#simdi);
     this.#hepsiKirli();

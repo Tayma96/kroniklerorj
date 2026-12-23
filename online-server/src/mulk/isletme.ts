@@ -679,7 +679,7 @@ export function personel(is: Isletme, b: Baglam, govde: unknown, hedef: Personel
       if (is.on.length >= ONERI_EN_COK) return hata("teklif_siniri");
       const o: Oneri = { n: ++is.sn, oneren: b.o, hedef: h, r, m, ay };
       is.on.push(o);
-      return basarili({ oneri: o });
+      return basarili({ oneri: hedefGorunumu(o) });
     }
     case "onayla": {
       if (!yonetir(d)) return hata("yetki_yok");
@@ -837,7 +837,13 @@ function iseAl(is: Isletme, tur: "teklif" | "npc", govde: Record<string, unknown
   const t: IseTeklif = { n: ++is.sn, hedef: { h: o.h, o: o.o, ad: o.ad }, r, y: [...ROL_YETKILERI[r]], m, ay };
   is.tk.push(t);
   personelOlayi(is, `${is.ts}:${t.n}`, "olay.is.teklif", o.o, { ad: is.ad, maas: m }, an);
-  return basarili({ teklif: t, sicil: is.sicil });
+  return basarili({ teklif: hedefGorunumu(t), sicil: is.sicil });
+}
+
+/** İstemciye giden teklif/öneri: hedefin hesap kimliği çıkarılır. */
+function hedefGorunumu<T extends { hedef: Partial<Kisi> }>(t: T) {
+  const { h: _h, ...hedef } = t.hedef;
+  return { ...t, hedef };
 }
 
 export function sozlesmeGorunumu(s: Sozlesme) {
@@ -1173,7 +1179,7 @@ export function panel(is: Isletme, o: string, ay: number, an: number) {
       npcGeliri: npcGeliri(is),
       bakim: bakim(is),
       personel: etkinler(is).map(sozlesmeGorunumu),
-      ...(yonetici ? { teklifler: is.tk, oneriler: is.on, sicil: is.sicil, izleme: { ay: is.iz.ay, bayrakli: is.iz.b, musteri: is.iz.s.length, inceleme: is.iz.in } } : {}),
+      ...(yonetici ? { teklifler: is.tk.map(hedefGorunumu), oneriler: is.on.map(hedefGorunumu), sicil: is.sicil, izleme: { ay: is.iz.ay, bayrakli: is.iz.b, musteri: is.iz.s.length, inceleme: is.iz.in } } : {}),
       cekim: { bugun, tavan: d.konum === "sahip" ? SAHIP_GUNLUK_CEKIM : CALISAN_GUNLUK_CEKIM },
       tezyinKalan: Math.max(0, TEZYIN_DEGISIM_EN_COK - is.tzSay),
       adUcretsizKalan: Math.max(0, AD_UCRETSIZ_DEGISIM - is.adSay),

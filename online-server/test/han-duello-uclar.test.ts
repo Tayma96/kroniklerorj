@@ -6,7 +6,8 @@ import { yerlesimCagir } from "../src/ic.ts";
 import { oyunAyi } from "../src/saat.ts";
 import type { Env } from "../src/tipler.ts";
 import { hibernasyonlu, sahteAraclar, type SahteWebSoket } from "./han-yardimci.ts";
-import { googleYuku, ISTEMCI, jwtImzala, rsaAnahtari, sahteAdAlani, sahteJwks } from "./yardimci.ts";
+import { takmaKimlik } from "../src/takma.ts";
+import { gercekKimlikli, googleYuku, ISTEMCI, jwtImzala, rsaAnahtari, sahteAdAlani, sahteJwks } from "./yardimci.ts";
 
 type Yanit = { durum: number; govde: Record<string, any> };
 let sayac = 0;
@@ -39,7 +40,7 @@ test("H6 uçtan uca: meydan okuma teklif olur, kabul düelloya gider; kapı tutm
     const oturum = (await cagir("POST", "/v1/giris", { govde: { idToken: t } })).govde.oturum as string;
     const p = await cagir("POST", "/v1/profil", { oturum, govde: { ad, cinsiyet: "kadın", yerlesim: "kizilca", istekNo: no() } });
     assert.equal(p.durum, 200, `profil ${ad}`);
-    return { oturum, hesap: p.govde.hesapId as string };
+    return { oturum, hesap: p.govde.hesapId as string, takma: takmaKimlik(p.govde.hesapId as string) };
   };
   const baglan = async (oturum: string) => {
     await cagir("GET", "/v1/han/masa/1/baglan", { oturum, baslik: { upgrade: "websocket" } });
@@ -57,7 +58,7 @@ test("H6 uçtan uca: meydan okuma teklif olur, kabul düelloya gider; kapı tutm
   const eylem = (oturum: string, govde: Record<string, unknown>) => cagir("POST", "/v1/han/eylem", { oturum, govde: { masa: 1, istekNo: no(), ...govde } });
 
   // Tur3: şartlar artık meydan okurken denetlenir; 12 yaşında istek masaya hiç gitmez, günlük tavandan da düşmez.
-  const t0 = await eylem(ayse.oturum, { tur: "meydanOku", hedef: bora.hesap });
+  const t0 = await eylem(ayse.oturum, { tur: "meydanOku", hedef: bora.takma });
   assert.deepEqual([t0.durum, t0.govde.hata], [409, "duello_yas"]);
 
   // İkisi de 20 yaşında ve yerleşimde eski; Bora'nın takati yok (yalnız kabulde belli olur).
@@ -78,12 +79,12 @@ test("H6 uçtan uca: meydan okuma teklif olur, kabul düelloya gider; kapı tutm
   bs.gi = ay;
   kayit.depolama.veri.set("s", sakinler);
   yenile();
-  assert.equal((await eylem(ayse.oturum, { tur: "meydanOku", hedef: bora.hesap })).govde.hata, "duello_sure");
+  assert.equal((await eylem(ayse.oturum, { tur: "meydanOku", hedef: bora.takma })).govde.hata, "duello_sure");
   bs.gi = ay - 100;
   kayit.depolama.veri.set("s", sakinler);
   yenile();
 
-  const t1 = await eylem(ayse.oturum, { tur: "meydanOku", hedef: bora.hesap });
+  const t1 = await eylem(ayse.oturum, { tur: "meydanOku", hedef: bora.takma });
   assert.equal(t1.durum, 200, JSON.stringify(t1.govde));
   assert.equal(t1.govde.olay.durum, "teklif");
   const k1 = await eylem(bora.oturum, { tur: "kabul", olay: t1.govde.olay.no });
@@ -95,12 +96,12 @@ test("H6 uçtan uca: meydan okuma teklif olur, kabul düelloya gider; kapı tutm
   assert.deepEqual(ad.map((o) => [o.ozet.k, o.ozet.p.neden]), [["olay.han.duelloOlmadi", "takat"]], "takat yetmezse düello olmaz");
   assert.equal((await duello(bora.oturum)).length, 1);
   const olay = k1.govde.olay;
-  const tekrar = await yerlesimCagir(env, { islem: "hanOlayi", yerlesim: "kizilca", hesapId: bora.hesap, govde: { anahtar: `${olay.masa}#${olay.no}`, olay } });
+  const tekrar = await yerlesimCagir(env, { islem: "hanOlayi", yerlesim: "kizilca", hesapId: bora.hesap, govde: { anahtar: `${olay.masa}#${olay.no}`, olay: gercekKimlikli(olay, [ayse, bora]) } });
   assert.deepEqual(tekrar, { ok: true, deger: { tekrar: true } });
   assert.equal((await duello(ayse.oturum)).length, 1, "tekrar teslim ikinci olay üretmez");
 
   // Meydan okuyan kalkıp yeniden oturursa teklif düşer.
-  const t2 = await eylem(ayse.oturum, { tur: "meydanOku", hedef: bora.hesap });
+  const t2 = await eylem(ayse.oturum, { tur: "meydanOku", hedef: bora.takma });
   await yolla(a, { t: "kalk" });
   await yolla(a, { t: "otur" });
   const k2 = await eylem(bora.oturum, { tur: "kabul", olay: t2.govde.olay.no });
@@ -108,7 +109,7 @@ test("H6 uçtan uca: meydan okuma teklif olur, kabul düelloya gider; kapı tutm
   assert.equal(k2.durum, 409);
 
   // Teklif açıkken masa başı kavgayı yasaklarsa kabul reddedilir.
-  const t3 = await eylem(ayse.oturum, { tur: "meydanOku", hedef: bora.hesap });
+  const t3 = await eylem(ayse.oturum, { tur: "meydanOku", hedef: bora.takma });
   assert.equal(t3.durum, 200);
   await yolla(b, { t: "ayar", kavgaYasak: true });
   const k3 = await eylem(bora.oturum, { tur: "kabul", olay: t3.govde.olay.no });
