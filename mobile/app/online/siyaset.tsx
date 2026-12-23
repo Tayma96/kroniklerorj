@@ -27,7 +27,7 @@ import { AzilKarti, DarbeHazirlikKarti, IkiAdim, MakamKarti, Not, kayitMetni, si
 function SiyasetEkran() {
   const router = useRouter();
   const ins = useSafeAreaInsets();
-  const { t, rtl } = useI18n();
+  const { t, rtl, lang } = useI18n();
   const online = useOnline();
   const istemci = useSiyasetIstemci();
   const [durum, setDurum] = useState<SiyasetDurumu | null>(null);
@@ -218,7 +218,7 @@ function SiyasetEkran() {
         {savunmaVerebilir ? <>
           <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t("onl.siyaset.savunmaAlt"), [t("onl.siyaset.makam." + savunmaMakam.tur)])}</Text>
           <IkiAdim etiket={t("onl.siyaset.savunmaEmri")} icon="shield" yikici={false} rtl={rtl} kapali={yukleniyor} onayla={t("onl.siyaset.savunmaEmri")} vazgec={t("onl.sy.vazgec")}
-            uyari={applyParams(t("onl.siyaset.savunmaUyari"), [String(darbe.ganimet?.akceYuzde ?? 25)])}
+            uyari={applyParams(t("onl.siyaset.savunmaUyari"), [String(darbe.ganimet?.akceYuzde ?? 25)], lang)}
             onPress={() => void islem({ islem: "darbeSavunma", makam: savunmaMakam.id }, t("onl.siyaset.savunmaVerildi"))} />
         </> : null}
         {darbe?.benimDestek ? <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.siyaset.savunmaDestekCakisma")}</Text> : null}
@@ -227,7 +227,7 @@ function SiyasetEkran() {
           onPress={() => void islem({ islem: "darbeBarisTeklif", istekId: istekNoUret() }, t("onl.siyaset.barisTeklifEdildi"))} /> : null}
         {!teklifVerebilir && !yanitlayabilir && baris?.durum !== "bekliyor" ? <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.siyaset.barisYok")}</Text> : null}
         {darbe.ganimet && pencereAcik ? <Text style={{ fontFamily: F.serif, fontSize: 12, lineHeight: 18, color: C.goldDim, textAlign: hiza(rtl) }}>
-          {applyParams(t("onl.siyaset.ganimetBedel"), [String(darbe.ganimet.akceYuzde), String(darbe.ganimet.pencereAy)])}
+          {applyParams(t("onl.siyaset.ganimetBedel"), [String(darbe.ganimet.akceYuzde), String(darbe.ganimet.pencereAy)], lang)}
         </Text> : null}
         {talimatVerebilir ? <View style={{ borderTopWidth: 1, borderColor: C.border }}>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: talimatAcik }} accessibilityLabel={`${t("onl.siyaset.talimatBaslik")}. ${t("onl.siyaset.talimat." + (talimat ?? "yok"))}`}

@@ -461,6 +461,7 @@ export function AzilKarti({ b }: { b: SiyasetBaglam }) {
 
 export function DarbeHazirlikKarti({ b }: { b: SiyasetBaglam }) {
   const { t, rtl, durum, kurallar: K, mesgul, islem } = b;
+  const { lang } = useI18n();
   const [tutar, setTutar] = useState<string | null>(null);
   const darbe = durum.bolge.darbe as Record<string, any> | null | undefined;
   const benim = durum.benim;
@@ -468,7 +469,7 @@ export function DarbeHazirlikKarti({ b }: { b: SiyasetBaglam }) {
   const valiyim = !!benim && !!vali && benim.makamlar.includes(vali.id) && vali.etkin.kisi === benim.kisi && vali.etkin.neden === "sahip";
   const ileriGelenKoltuk = durum.makamlar.find((m) => (m.tur === "sehirBeyi" || m.tur === "ahiBasi") && benim?.makamlar.includes(m.id) && m.etkin.kisi === benim?.kisi);
   if (!K) return null;
-  const bedel = applyParams(t("onl.sy.darbeBedel"), [darbe?.ganimet?.akceYuzde ?? 25, darbe?.ganimet?.pencereAy ?? 6, K.darbe.sogumaAy]);
+  const bedel = applyParams(t("onl.sy.darbeBedel"), [darbe?.ganimet?.akceYuzde ?? 25, darbe?.ganimet?.pencereAy ?? 6, K.darbe.sogumaAy], lang);
   const sart = applyParams(t("onl.sy.darbeSart"), [K.darbe.ahiDestekMin, K.darbe.garnizonEsik, K.darbe.hazineRezerv, K.darbe.dusukMesruiyet, K.darbe.valiDestekAhiEsik]);
   const bitti = !darbe || ["ateskes", "bastirildi", "pat", "basarili", "mogol", "iptal"].includes(darbe.durum);
   if (bitti) {

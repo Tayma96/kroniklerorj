@@ -76,6 +76,7 @@ export function DukkanKancaPaneli({ g, ist, musteri, yonetici, onYenile, rtl, t 
   g: TezgahGorunumu; ist: TezgahIstemci; musteri: boolean; yonetici: boolean; onYenile: () => Promise<void> | void; rtl: boolean; t: Ceviri;
 }) {
   const o = useOnline();
+  const { lang } = useI18n();
   const yaz = useTekIstek();
   const [hata, setHata] = useState<string | null>(null);
   const [bilgi, setBilgi] = useState<string | null>(null);
@@ -165,7 +166,7 @@ export function DukkanKancaPaneli({ g, ist, musteri, yonetici, onYenile, rtl, t 
 
     {tarti ? <Baslikli icon="scales" baslik={t("onl.k4.tarti.baslik")} alt={t(tarti.acik ? "onl.k4.tarti.acik" : "onl.k4.tarti.kapali")} rtl={rtl} aktif={tarti.acik}>
       <View accessible style={{ gap: 6, padding: 10, borderRadius: 8, borderWidth: 1, borderColor: "rgba(200,64,64,0.5)", backgroundColor: "rgba(60,16,12,0.45)" }}>
-        <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{applyParams(t("onl.k4.tarti.kazanc"), [tarti.yuzde, tarti.adetEnCok])}</Text>
+        <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{applyParams(t("onl.k4.tarti.kazanc"), [tarti.yuzde, tarti.adetEnCok], lang)}</Text>
         {typeof tarti.yakalanma.uygulanan === "number" ? <Text style={{ fontFamily: F.display, fontSize: 14.5, lineHeight: 20, color: C.ember, textAlign: hiza(rtl) }}>{applyParams(t("onl.k4.tarti.uygulanan"), [tarti.yakalanma.uygulanan])}</Text> : null}
         <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 20, color: C.emberSoft, textAlign: hiza(rtl) }}>{applyParams(t("onl.k4.tarti.risk"), [tarti.yakalanma.taban, tarti.yakalanma.denetciyle])}</Text>
         <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 20, color: C.emberSoft, textAlign: hiza(rtl) }}>{applyParams(t("onl.k4.tarti.bedel"), [tarti.leke.sure, tarti.leke.itibar, tarti.leke.nam])}</Text>

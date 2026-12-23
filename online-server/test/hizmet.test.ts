@@ -6,7 +6,7 @@ import { HIZMET_TARIFLERI, hizmetTarifiBul } from "../src/yerlesim/hizmet-tarif.
 import { hizmetGorevDonumu, hizmetGorevTeslim, hizmetGorevleri } from "../src/yerlesim/hizmet-gorev.ts";
 import { gostergeOku } from "../src/yerlesim/topluluk-kayit.ts";
 import { oyuncuEkle, testKasabasi } from "./kasaba-yardimci.ts";
-import { hizmetHazirla, hizmetIlanAc, hizmetIlanBul, hizmetIlanGeri, hizmetIlanIsle, hizmetIlanlar, hizmetNpcTalepleri, hizmetNpcTalebiAc, hizmetNpcTalepTeslim, hizmetStoguGecerli, hizmetStokDonumu, hizmetYetkiliMi } from "../src/yerlesim/hizmet-pazari.ts";
+import { hizmetHazirla, hizmetIlanAc, hizmetIlanBul, hizmetIlanEngeli, hizmetIlanGeri, hizmetIlanIsle, hizmetIlanlar, hizmetNpcTalepleri, hizmetNpcTalebiAc, hizmetNpcTalepTeslim, hizmetStoguGecerli, hizmetStokDonumu, hizmetYetkiliMi } from "../src/yerlesim/hizmet-pazari.ts";
 import type { Karakter, Kasaba } from "../src/yerlesim/tipler.ts";
 import type { EkonomiKaydi } from "../src/yerlesim/pazar-tahta.ts";
 
@@ -615,4 +615,22 @@ test("baklaYemegi sinerjisi ziyafet hizmetini aşçı senlik ziyafeti ve çiftç
 
   const eksikCiftci = { ...asci, o: "eksik-ciftci", ev: { un: 1, ekmek: 1, corba: 1 }, ms: { a: "asci", y: "", s: { asci: { a: "asci", kd: 0, hz: 0, cy: 0, sv: { "asci.senlikZiyafeti": 2 } } } } } as unknown as Karakter;
   assert.equal(hizmetYetkiliMi(eksikCiftci, ziyafet), false);
+});
+
+test("etkisiz hizmet: canı tam alıcıya satılmaz, akçe ve stok yerinde kalır, ekran önceden bilir (bağımsız test 3)", () => {
+  const satici = sifaciKarakter(2, 3, 6);
+  satici.pa = 0;
+  const alici = sifaciKarakter(0, 0, 6);
+  Object.assign(alici, { o: "o2", h: "hesap-2", e: 2, pa: 100 });
+  const ek = ekonomi();
+  const hazir = hizmetHazirla(ek, satici, "yaraBak", 2, 12);
+  assert.ok(hazir.ok);
+  const ilan = hizmetIlanAc(ek, satici, `h${hazir.deger.stok.i}`, 2, 6, 12);
+  assert.ok(ilan.ok);
+  assert.equal(hizmetIlanEngeli(ilan.deger, alici, 12), null);
+  alici.hl![0] = 100;
+  const once = structuredClone(alici);
+  assert.equal(hizmetIlanEngeli(ilan.deger, alici, 12), "etki_yok");
+  assert.deepEqual(hizmetIlanIsle(ek, alici, satici, `hi${ilan.deger.i}`, 1, 12), { ok: false, hata: "etki_yok" });
+  assert.deepEqual([alici.pa, alici.hl![0], satici.pa, ilan.deger.n], [once.pa, 100, 0, 2]);
 });

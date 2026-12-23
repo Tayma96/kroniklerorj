@@ -34,7 +34,7 @@ const toplulukHatasi = (h: Parameters<typeof hataAnahtari>[0]) => ((h as string)
 function ToplulukEkran() {
   const router = useRouter();
   const ins = useSafeAreaInsets();
-  const { t, rtl } = useI18n();
+  const { t, rtl, lang } = useI18n();
   const online = useOnline();
   const istemci = online.toplumIstemci();
   const [durum, setDurum] = useState<ToplulukDurumu | null>(null);
@@ -148,7 +148,7 @@ function ToplulukEkran() {
         onKatki={(g) => void gonder(() => istemci.ortakDert({ dert: d.id, ...g, istekNo: istekNoUret() }), (v) => dertSonucMetni(t, v))} />
       <DertEkleri d={d} t={t} rtl={rtl} />
     </Cerceve>) : <Text style={{ fontFamily: F.serif, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.topluluk.dert.bos")}</Text>}
-    {durum?.ortakDert.acik.length && typeof durum.ortakDert.kurallar.kamuYuzde === "number" ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.k4.dert.kamu"), [durum.ortakDert.kurallar.kamuYuzde])}</Text> : null}
+    {durum?.ortakDert.acik.length && typeof durum.ortakDert.kurallar.kamuYuzde === "number" ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.k4.dert.kamu"), [durum.ortakDert.kurallar.kamuYuzde], lang)}</Text> : null}
 
     <Baslik2 metin={t("onl.topluluk.senlik")} rtl={rtl} />
     {durum?.senlik.simdiki ? <Cerceve ic={{ padding: 12, gap: 8 }}>
