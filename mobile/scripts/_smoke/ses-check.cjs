@@ -12,7 +12,7 @@ function player(id, deferred = false) {
   let resolve, reject; const seek = new Promise((a,b) => { resolve = a; reject = b; }); if (!deferred) resolve();
   return { id, volume: 0, loop: false, played: 0, removed: 0, paused: 0, listeners: 0,
     play() { assert.equal(this.removed, 0); this.played++; }, pause() { this.paused++; }, remove() { this.removed++; assert.equal(this.removed, 1); },
-    seekTo: () => seek, resolve, reject,
+    seeks: [], seekTo(sec) { this.seeks.push(sec); return seek; }, resolve, reject,
     onEnd(fn) { this.end = fn; this.listeners++; return () => { this.listeners--; }; },
     addListener(_, fn) { const off = this.onEnd(() => fn({ didJustFinish: true })); return { remove: off }; },
   };
@@ -50,13 +50,22 @@ async function bundle(entry, context) {
   mix.effect('fx-kapali',1000); assert.equal(mix.snapshot().voices,1);
   mix.setPreferences({music:false,ambiance:true,effects:false}); assert.equal(mix.snapshot().voices,0);
   mix.dispose(); assert(made.every(p=>p.removed===1 && p.listeners===0)); assert.equal(timer.tasks.size,0);
+  // Arka plandan dönen sinematik: saat durur, anlatım kaldığı saniyeden sürer ve kalan süresi kadar yer tutar.
+  { const { SahneSaati, sesYeri } = await bundle('lib/sinematik/saat.ts', {}); const tm=clock(), sesler=[]; const m=new SesMikser(id=>{const p=player(id);sesler.push(p);return p;},tm);
+    m.setPreferences({music:true,ambiance:false,effects:false}); m.setActive(true); const saat=new SahneSaati(tm.now);
+    const cal=()=>{const y=sesYeri(saat.gecen(),120,20000); if(y) tm.later(()=>m.effect('vo',20000,true,'narration',y.konum),y.bekle); return y;};
+    cal(); tm.step(5120); await flush(); assert.deepEqual(sesler.at(-1).seeks,[0]);
+    m.setActive(false); saat.dur(); tm.step(60000); assert.equal(saat.gecen(),5120); assert.equal(m.snapshot().voices,0);
+    m.setActive(true); saat.sur(); assert.deepEqual(cal(),{bekle:0,konum:5000}); tm.step(0); await flush(); assert.deepEqual(sesler.at(-1).seeks,[5]); assert.equal(sesler.at(-1).played,1);
+    tm.step(15600); assert.equal(m.snapshot().voices,1); tm.step(200); assert.equal(m.snapshot().voices,0); assert.equal(sesYeri(saat.gecen(),120,20000),null);
+    saat.sifirla(); assert.equal(saat.gecen(),0); m.dispose(); }
   const failures=[]; const bad=new SesMikser(id=>{const p=player(id); p.play=()=>{throw new Error('native');}; failures.push(p); return p;},clock());
   bad.setPreferences({music:true,ambiance:false,effects:true}); bad.setPlan({music:'bad',ambiance:null}); bad.setActive(true); assert.equal(failures[0].removed,1); bad.effect('badfx',100); await flush(); assert.equal(bad.snapshot().voices,0); assert(failures.every(p=>p.removed===1)); bad.dispose();
   // Gerçek yönetici: geç ayar yükü, katman önceliği, yeniden mount, arka plan ve temizleme.
   const native=[], stateListeners=new Set(), writes=[], timing=clock(); let load;
   const ctx={clock:timing, audio:{createAudioPlayer: id=>{const p=player(id); native.push(p);return p;},setAudioModeAsync:async mode=>{assert.equal(mode.shouldPlayInBackground,false);assert.equal(mode.allowsRecording,false);}},
     rn:{AppState:{currentState:'active',addEventListener:(_,fn)=>{stateListeners.add(fn);return{remove:()=>stateListeners.delete(fn)};}}},
-    storage:{multiGet:()=>new Promise(fn=>{load=fn;}),setItem:async(k,v)=>{writes.push([k,v]);}},perf:{isReduceMotion:()=>false}};
+    storage:{multiGet:()=>new Promise(fn=>{load=fn;}),setItem:async(k,v)=>{writes.push([k,v]);}},perf:{sesKapaliBaslar:()=>false}};
   const audio=await bundle('lib/sound.ts',ctx), stop=audio.initializeAudio();
   assert.equal(native.length,0); await audio.setMusicEnabled(false); await audio.setSoundEnabled(true);
   load([['kronikler_music_v1','1'],['kronikler_sound_v1','0'],['kronikler_ambiance_v1','0']]); await flush(); assert.equal(audio.isMusicEnabled(),false); assert.equal(audio.isSoundEnabled(),true); assert.equal(native.length,0);
@@ -72,7 +81,7 @@ async function bundle(entry, context) {
   const stop2=audio.initializeAudio(); stop2(); load([]); await flush(); assert.equal(native.filter(p=>!p.removed).length,0); assert.equal(stateListeners.size,0);
   const beforeFailure=native.length; ctx.audio.setAudioModeAsync=async()=>{throw new Error('mode');}; ctx.storage.multiGet=async()=>[['kronikler_music_v1','1'],['kronikler_sound_v1','1']];
   const failedAudio=await bundle('lib/sound.ts',ctx), stopFailed=failedAudio.initializeAudio(); await flush(); failedAudio.playTap(); await flush(); assert.equal(native.length,beforeFailure); stopFailed(); assert.equal(stateListeners.size,0);
-  ctx.perf.isReduceMotion=()=>true; ctx.audio.setAudioModeAsync=async()=>{}; ctx.storage.multiGet=async()=>[];
+  ctx.perf.sesKapaliBaslar=()=>true; ctx.audio.setAudioModeAsync=async()=>{}; ctx.storage.multiGet=async()=>[];
   const low=await bundle('lib/sound.ts',ctx), stopLow=low.initializeAudio(); await flush(); assert.equal(low.isMusicEnabled(),false); assert.equal(low.isAmbianceEnabled(),false); assert.equal(native.length,beforeFailure); assert(writes.some(([k,v])=>k==='kronikler_music_v1' && v==='0')); await low.setMusicEnabled(true); await flush(); assert.equal(low.isMusicEnabled(),true); stopLow(); assert(native.every(p=>p.removed===1));
   const plans=await bundle('lib/ses-plan.ts',{}), bctx={path:'/oyun',age:30,season:'Kış'};
   assert.equal(plans.ekranSes(bctx).ambiance,'kis_ruzgar'); assert.equal(plans.ekranSes({...bctx,dead:true,path:'/oyun/pazar'}).music,'cenaze');

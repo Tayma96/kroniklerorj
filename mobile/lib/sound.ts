@@ -2,7 +2,7 @@
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { isReduceMotion } from './perf';
+import { sesKapaliBaslar } from './perf';
 import { MUZIK, ORTAM, EFEKT, EFEKT_SURE, type EfektId } from './ses-katalog';
 import { SesMikser, type SesOynatici, type SesPlan, type SesTercih } from './ses-mikser';
 import type { OrtamPlan } from './ses-plan';
@@ -65,12 +65,12 @@ async function loadPreferences(run: number) {
   let rows: readonly (readonly [string, string | null])[] = [];
   try { rows = await AsyncStorage.multiGet(Object.values(KEYS)); } catch {}
   if (run !== epoch) return;
-  const stored = new Map(rows), musicDefault = !isReduceMotion();
+  const stored = new Map(rows), musicDefault = !sesKapaliBaslar();
 
   for (const name of ['music', 'ambiance', 'effects'] as const) {
     if (version[name] !== revisions[name]) continue; // Geç dönen yükleme yeni kullanıcı tercihini ezemez.
     const value = stored.get(KEYS[name]);
-    prefs = { ...prefs, [name]: value == null ? (name === 'music' ? musicDefault : name === 'ambiance' ? prefs.music && !isReduceMotion() : false) : value === '1' };
+    prefs = { ...prefs, [name]: value == null ? (name === 'music' ? musicDefault : name === 'ambiance' ? prefs.music && !sesKapaliBaslar() : false) : value === '1' };
     if (value == null && name !== 'effects') {
       const selected = prefs[name], rev = revisions[name];
       writes[name] = (writes[name] || Promise.resolve()).then(async () => {
@@ -121,7 +121,7 @@ function varyant(id: EfektId): EfektId {
 const KISIK = new Set<string>(['zar_canak', 'zar_canak_2', 'tas_koy', 'tas_koy_2', 'tas_al']);
 export function playEffect(id: EfektId) { const v = varyant(id); mixer.effect('effect:' + v, EFEKT_SURE[v], !v.startsWith('ui_') && !KISIK.has(v)); }
 // Sinematik anlatıcısı: müzik ya da efekt açıksa çalar, konuşurken müziği kısar.
-export function playNarration(id: string) { const a = ANLATIM[id]; if (a) mixer.effect('narration:' + id, a.ms, true, 'narration'); }
+export function playNarration(id: string, baslaMs = 0) { const a = ANLATIM[id]; if (a) mixer.effect('narration:' + id, a.ms, true, 'narration', baslaMs); }
 export function stopNarration(id: string) { mixer.stop('narration:' + id); }
 export function playTap() { playEffect('ui_dokun'); }
 export function playAdvance() { playEffect('ui_ilerle'); }
