@@ -20,7 +20,7 @@ import { acilabilirMulk, mulkListesiniHatirla } from "../../lib/online/simdi-reh
 import { dukkanOzetMetni, hatirlananTezgah, rafaKonabilir, tezgahHatirla, useTezgahIstemci, type TezgahGorunumu } from "../../lib/online/tezgah-veri";
 
 const ISIM_GORSELI = require("../../assets/arka/atolye_demirci.webp");
-const MULK_GORSELI = require("../../assets/tasarim/v4/venue-mulkler.webp");
+const MULK_GORSELI = require("../../assets/mulk/dukkan.webp");
 
 function IsimEkran() {
   const router = useRouter();

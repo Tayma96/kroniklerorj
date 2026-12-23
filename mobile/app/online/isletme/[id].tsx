@@ -18,7 +18,8 @@ import { OnlineYakinda } from "../../../lib/online-yakinda";
 import { OnlineKapisi, useOnline } from "../../../lib/online/durum";
 import { onlineEkranAcik } from "../../../lib/online/kapi";
 import { AltinDugme, Bant, Cerceve, CizgiDugme, GeriDugme, Madalyon, ONL, geriGit, hiza, yon } from "../../../lib/online/ui";
-import { Baslik2, BosKart, Hap, OnlineSayfa, Rozet, SayfaBasi, YerlesimBekle, Yukleniyor, sahneGorseli } from "../../../lib/online/yasam-ui";
+import { Baslik2, BosKart, Hap, OnlineSayfa, Rozet, SayfaBasi, YerlesimBekle, Yukleniyor } from "../../../lib/online/yasam-ui";
+import { ISLETME_GORSEL } from "../../../lib/online/sayfa-gorsel";
 import { Sayac, Secenekler } from "../../../lib/online/toplum-ui";
 import { ayTarihi } from "../../../lib/online/metin";
 import { ekHataAnahtari, type EkHata } from "../../../lib/online/ek-istemci";
@@ -399,7 +400,7 @@ function IsletmeEkran() {
       onBitti={async (bedel) => { kapat(); setBilgi(bedel ? applyParams(t("onl.tz.dv.tamam"), [bedel]) : t("onl.tz.dv.tamamKisa")); await Promise.all([yukle(), tezgahYukle()]); if (!sahte) void o.yerlesimYukle(true); }} />
   </> : null;
 
-  return <OnlineSayfa gorsel={sahneGorseli(y.yerlesim.tur, y.saat.mevsim)} oran={0.3} rtl={rtl} t={t}>
+  return <OnlineSayfa gorsel={ISLETME_GORSEL[isletmeParca(id)?.tur ?? "han"]} oran={0.3} rtl={rtl} t={t}>
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 6 }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, tezgahli && !konum ? "/online/carsi" : "/online/mulk")} />
       <View style={{ flex: 1 }} />

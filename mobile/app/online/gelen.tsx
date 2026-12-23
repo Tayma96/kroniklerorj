@@ -15,7 +15,8 @@ import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { Bant, Cerceve, CizgiDugme, GeriDugme, geriGit, YatayCipler, hiza, yon } from "../../lib/online/ui";
-import { Baslik2, BosKart, KisiYuzu, OnlineSayfa, Rozet, SatirOku, TakatHapi, YerlesimBekle, Yukleniyor, sahneGorseli, useYerlesimEkrani } from "../../lib/online/yasam-ui";
+import { Baslik2, BosKart, KisiYuzu, OnlineSayfa, Rozet, SatirOku, TakatHapi, YerlesimBekle, Yukleniyor, useYerlesimEkrani } from "../../lib/online/yasam-ui";
+import { SAYFA_GORSEL } from "../../lib/online/sayfa-gorsel";
 import { IkiAdim } from "../../lib/online/siyaset-ui";
 import { hataAnahtari } from "../../lib/online/hata";
 import type { KisiAdi, OnlineHata } from "../../lib/online/protokol";
@@ -160,7 +161,7 @@ function GelenEkran() {
     }
   };
 
-  return <OnlineSayfa gorsel={sahneGorseli(y.yerlesim.tur, y.saat.mevsim)} oran={0.3} rtl={rtl} t={t}>
+  return <OnlineSayfa gorsel={SAYFA_GORSEL.gelen} oran={0.3} rtl={rtl} t={t}>
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/yasam")} />
       <Text style={{ flex: 1, fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 2, color: C.goldBright, textAlign: hiza(rtl), textShadowColor: "rgba(0,0,0,0.95)", textShadowRadius: 6 }}>{t("onl.tp.gk.ust")}</Text>

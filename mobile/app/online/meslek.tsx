@@ -15,7 +15,8 @@ import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi, type MeslekGirdisi } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { AltinDugme, Bant, Cerceve, Check, CizgiDugme, GLOW, GeriDugme, Madalyon, ONL, geriGit, giris, hiza, yon } from "../../lib/online/ui";
-import { AltPanel, Baslik2, BosKart, Hap, OnlineSayfa, Rozet, SayfaBasi, TakatHapi, YerlesimBekle, sahneGorseli, useBirKez, useYerlesimEkrani } from "../../lib/online/yasam-ui";
+import { AltPanel, Baslik2, BosKart, Hap, OnlineSayfa, Rozet, SayfaBasi, TakatHapi, YerlesimBekle, useBirKez, useYerlesimEkrani } from "../../lib/online/yasam-ui";
+import { SAYFA_GORSEL } from "../../lib/online/sayfa-gorsel";
 import { hataAnahtari } from "../../lib/online/hata";
 import {
   AGIR_KALFA_YASI, AILE_IKON, KADEME_HIZMET_VARSAYILAN, MESLEKLER, MESLEK_IKON, MESLEK_YASI, PIR_CIRAK, PUAN_TECRUBE,
@@ -272,7 +273,7 @@ function MeslekEkran() {
   // --- seçim listesi (mesleğim yok, değiştiriyorum ya da yan sanat seçiyorum)
   if (mod) {
     const liste = MESLEK_IDLERI.filter((m) => (mod === "yan" ? m !== kayit.a : true));
-    return <OnlineSayfa gorsel={sahneGorseli(y.yerlesim.tur, y.saat.mevsim)} oran={0.3} rtl={rtl} t={t} alt={paneller}>
+    return <OnlineSayfa gorsel={SAYFA_GORSEL.meslek} oran={0.3} rtl={rtl} t={t} alt={paneller}>
       {ust}
       {md === null && o.oturum?.tur === "sunucu" ? <View style={{ marginTop: 12 }}><Bant tur="bilgi" metin={t("onl.ms.bilinmiyor")} rtl={rtl} /></View> : null}
       {secimModu ? <View style={{ marginTop: 12 }}><CizgiDugme etiket={t("onl.ms.vazgec")} rtl={rtl} kucuk onPress={() => setSecimModu(null)} /></View> : null}
@@ -287,7 +288,7 @@ function MeslekEkran() {
   }
 
   // --- beceri ağacı
-  return <OnlineSayfa gorsel={sahneGorseli(y.yerlesim.tur, y.saat.mevsim)} oran={0.3} rtl={rtl} t={t} alt={paneller}>
+  return <OnlineSayfa gorsel={SAYFA_GORSEL.meslek} oran={0.3} rtl={rtl} t={t} alt={paneller}>
     {ust}
     {kayit.y ? <View accessibilityRole="tablist" style={{ marginTop: 14, flexDirection: yon(rtl), gap: 8 }}>
       {(["a", "y"] as const).map((g) => {

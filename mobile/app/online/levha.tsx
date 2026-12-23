@@ -9,7 +9,8 @@ import { OnlineKapisi, useOnline } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { BASMA_OLCEK, Bant, Cerceve, GeriDugme, Madalyon, geriGit, hiza, yon } from "../../lib/online/ui";
 import { ayTarihi } from "../../lib/online/metin";
-import { Baslik2, BosKart, OnlineSayfa, SayfaBasi, Yukleniyor, YerlesimBekle, sahneGorseli } from "../../lib/online/yasam-ui";
+import { Baslik2, BosKart, OnlineSayfa, SayfaBasi, Yukleniyor, YerlesimBekle } from "../../lib/online/yasam-ui";
+import { SAYFA_GORSEL } from "../../lib/online/sayfa-gorsel";
 import { useEkonomiIstemci, type LevhaYaniti } from "../../lib/online/ekonomi-veri";
 import { malAdi } from "../../lib/online/ekonomi-ui";
 import { KademeAdetleri, KademeRozeti } from "../../lib/online/kademe-ui";
@@ -30,7 +31,7 @@ function LevhaEkran() {
   }, [ist]);
   useEffect(() => { void yukle(); }, [yukle]);
   if (!y) return <YerlesimBekle rtl={rtl} t={t} onGiris={() => router.replace("/online")} />;
-  return <OnlineSayfa gorsel={sahneGorseli(y.yerlesim.tur, y.saat.mevsim)} oran={0.3} rtl={rtl} t={t}>
+  return <OnlineSayfa gorsel={SAYFA_GORSEL.levha} oran={0.3} rtl={rtl} t={t}>
     <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/karakter")} />
     <SayfaBasi ust={t("onl.eko.baslik")} baslik={t("onl.lv.baslik")} alt={t("onl.lv.alt")} rtl={rtl} />
     {hata && !veri ? <Bant metin={t(ekHataAnahtari(hata))} rtl={rtl} /> : null}

@@ -18,7 +18,8 @@ import { istekTekrarMi } from "../../lib/online/hata";
 import { malAdi } from "../../lib/online/ekonomi-ui";
 import { useGocIstemci, type EmanetOnizleme, type GocOnizleme } from "../../lib/online/goc-veri";
 import { AltinDugme, Bant, Cerceve, CizgiDugme, GeriDugme, ONL, geriGit, hiza, yon } from "../../lib/online/ui";
-import { Baslik2, OnlineSayfa, Rozet, SayfaBasi, Yukleniyor, YerlesimBekle, sahneGorseli } from "../../lib/online/yasam-ui";
+import { Baslik2, OnlineSayfa, Rozet, SayfaBasi, Yukleniyor, YerlesimBekle } from "../../lib/online/yasam-ui";
+import { SAYFA_GORSEL } from "../../lib/online/sayfa-gorsel";
 
 function GocEkran() {
   const router = useRouter();
@@ -82,7 +83,7 @@ function GocEkran() {
   </View>;
   const mallar = (m: Record<string, number>) => Object.entries(m).map(([k, n]) => `${malAdi(t, k)} ×${n}`).join(", ");
 
-  return <OnlineSayfa gorsel={sahneGorseli(y.yerlesim.tur, y.saat.mevsim)} oran={0.3} rtl={rtl} t={t}>
+  return <OnlineSayfa gorsel={SAYFA_GORSEL.goc} oran={0.3} rtl={rtl} t={t}>
     <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/karakter")} />
     <SayfaBasi ust={t("onl.goc.ust")} baslik={t("onl.goc.baslik")} alt={applyParams(t("onl.goc.alt"), [yerAdi(kaynak)])} rtl={rtl} />
 

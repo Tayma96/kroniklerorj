@@ -120,6 +120,18 @@ Model `eleven_text_to_sound_v3` (ElevenLabs MCP, 45 aday, 125,5 kredi). İşlem 
 | `efekt/zanaat.m4a` | wooden mallet tapping a chisel twice on a workbench, muffled | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 7 KB |
 | `ortam/han.m4a` | quiet medieval tavern interior, low murmur of a few patrons, soft hearth (20 sn döngü) | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 239 KB |
 
+### Suç bölümü (23 Aralık 2026)
+
+Model `eleven_text_to_sound_v3` (24 aday, sayaçta 40 kredi; `eleven_v4` yalnız konuşma modeli olduğu için kullanılmadı). İşlem `scripts/ses/yumusak.py`: 3–4 kHz alçak geçiren, 180–400 ms yumuşak kuyruk, tepe -7…-10 dBFS, AAC mono 80 kbps. Seçilmeyen adaylar oyunda yok; istemler `uretim.json`'da.
+
+| Dosya | İçerik (istem) | Kaynak | Yazar | Lisans | Kesit | Boyut |
+|---|---|---|---|---|---|---|
+| `efekt/gizli_adim.m4a` | thick woolen cloak rustling softly, one gentle swish | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 9 KB |
+| `efekt/gizli_adim_2.m4a` | thick woolen cloak rustling softly (variant) | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 8 KB |
+| `efekt/kilit.m4a` | small wooden door bolt lifted and slid open, soft low double clack | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 6 KB |
+| `efekt/asa.m4a` | wooden walking staff tapped twice on a stone street, distant and muted | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 8 KB |
+| `efekt/zindan_kapi.m4a` | thick heavy wooden cellar door pushed shut, deep soft thud with a muffled latch | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 9 KB |
+
 **Bit hızı (Aralık 2026):** müzik, ortam ve giriş sinematiği AAC stereo 96 kbps; NPC sesleri (`npc/`) ve an anlatıcıları (`anlar/`) AAC mono 64 kbps olarak yeniden kodlandı (ses klasörü 41,3 → 29,7 MB). Yukarıdaki tabloların boyut sütunları eski değerleri gösterebilir.
 
 ## Atıf

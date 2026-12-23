@@ -55,3 +55,18 @@ Uygulama, gradyan ve ses yaşam döngüsü için sürüme uygun resmi [Expo Audi
 - **Ölçüt:** efektler 0,15–1,2 sn (büyük törensel anlar en çok 1,8 sn), 7 kHz üstü kırpık, tepe ≤ -6 dBFS; zar/taş müziği kısmaz ve 2 varyantla döner. Efekt varsayılanı kapalı, sade mod ve düşük kaynak kuralları aynı.
 - **Boyut:** ses klasörü 41,3 → 29,7 MB (müzik/ortam/giriş 96k stereo, konuşma 64k mono). Ayrıntı ve lisans `mobile/assets/ses/LISANS.md`, üretim kaydı `uretim.json`.
 - **Açık:** cihazda dinlenmedi; Berkay'ın kulağıyla onay gerekir (özellikle `fisilti`, `tehlike`, `han` ortamı, yeniden kodlanan müzik döngü dikişleri).
+
+## Suç bölümü sesleri (23 Aralık 2026)
+
+| An | İşlev | Efekt | Süre | LUFS / tepe |
+|---|---|---|---|---|
+| İşe başlama | `playSneak` | `gizli_adim` (2 varyant) | 0,73 / 0,71 sn | -29,6 / -10,1 · -28,5 / -10,7 |
+| İş başarıldı | `playLock` | `kilit` | 0,49 sn | -31,1 / -7,6 |
+| Fark edildin | `playStaff` | `asa` | 0,69 sn | -33,3 / -7,7 |
+| Zindana giriş | `playDungeon` | `zindan_kapi` | 0,79 sn | -30,4 / -7,0 |
+| Yetenek açıldı | `playSkill` | `zil` (mevcut) | 0,76 sn | -23,0 / -8,8 |
+
+- Tek durum değişiminde tek ses: yakalanıp zindana düşünce yalnız `playDungeon`, zindansız fark edilmede yalnız `playStaff`. Akçe sesi `playLock` ile üst üste çalınmaz.
+- Mevcut `kapi` zindanda kullanılmadı: iki vuruşlu, gıcırtılı köy evi kapısı; usta kapısının anlamını taşıyor.
+- Mevcut efektlerin ortancası 0,80 sn, -24,2 LUFS, -6,1 dBTP; yeni dosyaların hepsi bunun altında.
+- **Açık:** kulakla dinlenmedi; seçim dalga biçimi, tayf, yükseklik ve kuyruk ölçümüyle yapıldı.

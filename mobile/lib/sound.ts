@@ -109,6 +109,7 @@ export function stopMusic() { mixer.setPreferences({ ...prefs, music: false }); 
 const VARYANT: Partial<Record<EfektId, EfektId[]>> = {
   ui_dokun: ['ui_dokun', 'ui_dokun_2'], ui_ilerle: ['ui_ilerle', 'ui_ilerle_2', 'ui_ilerle_3'],
   basari: ['basari', 'basari_2'], basarisiz: ['basarisiz', 'basarisiz_2'], zar_canak: ['zar_canak', 'zar_canak_2'], tas_koy: ['tas_koy', 'tas_koy_2'],
+  gizli_adim: ['gizli_adim', 'gizli_adim_2'],
 };
 const sonVaryant: Partial<Record<EfektId, EfektId>> = {};
 function varyant(id: EfektId): EfektId {
@@ -142,3 +143,9 @@ export function playNey() { playEffect('ney_nefes'); cue({ music: 'tekke', ambia
 export function playWater() { playEffect('su'); }
 export function playPurr() { playEffect('mirilti'); }
 export function playBark() { playEffect('hav'); }
+// Suç bölümü: tek durum değişiminde tek ses; işin müziği ve ortamı ekran planından gelir.
+export function playSneak() { playEffect('gizli_adim'); } // işe başlama: kumaş hışırtısı
+export function playLock() { playEffect('kilit'); } // iş başarıldı: ahşap sürgü tıkırtısı
+export function playStaff() { playEffect('asa'); } // fark edildin: uzakta iki asa vuruşu
+export function playDungeon() { playEffect('zindan_kapi'); } // zindana giriş: tok, yumuşak kapanış
+export function playSkill() { playEffect('zil'); } // yetenek açıldı: tek alçak, sıcak ut tınısı

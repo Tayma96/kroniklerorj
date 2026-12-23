@@ -92,6 +92,12 @@ export const EFEKT = {
   tas_koy_2: require('../assets/ses/efekt/tas_koy_2.m4a'),
   tas_al: require('../assets/ses/efekt/tas_al.m4a'),
   zanaat: require('../assets/ses/efekt/zanaat.m4a'),
+  // Suç bölümü (kısa, yumuşak; scripts/ses/yumusak.py)
+  gizli_adim: require('../assets/ses/efekt/gizli_adim.m4a'),
+  gizli_adim_2: require('../assets/ses/efekt/gizli_adim_2.m4a'),
+  kilit: require('../assets/ses/efekt/kilit.m4a'),
+  asa: require('../assets/ses/efekt/asa.m4a'),
+  zindan_kapi: require('../assets/ses/efekt/zindan_kapi.m4a'),
 } as const;
 export type MuzikId = keyof typeof MUZIK;
 export type OrtamId = keyof typeof ORTAM;
@@ -146,5 +152,10 @@ export const EFEKT_SURE: Record<EfektId, number> = {
   "tas_koy": 150,
   "tas_koy_2": 160,
   "tas_al": 470,
-  "zanaat": 560
+  "zanaat": 560,
+  "gizli_adim": 730,
+  "gizli_adim_2": 710,
+  "kilit": 490,
+  "asa": 690,
+  "zindan_kapi": 790
 };

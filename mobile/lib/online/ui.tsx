@@ -2,6 +2,7 @@
 // doluluk çubuğu, hata bandı. Dil yeni oyun ekranıyla aynıdır; lib/home-mockup-ui içe aktarılmaz (o modül tek
 // oyunculu motoru çeker), gereken birkaç ton burada kopyalanır.
 import { useEffect, useRef, type ReactNode } from "react";
+import { YasayanSahne } from "../yasayan-sahne";
 import { View, Text, Image, ActivityIndicator, ScrollView, StyleSheet, useWindowDimensions, type ImageSourcePropType, type StyleProp, type ViewStyle } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path, Circle } from "react-native-svg";
@@ -87,11 +88,11 @@ const ORTU_DURAK = 11;
 
 /** Tam ekran sahne: üstte görsel, aşağı doğru koyulaşan örtü. `oran` görselin kapladığı ekran yüksekliği. */
 export function Sahne({ gorsel, oran = 0.6, koyu = 0.35, children }: { gorsel: ImageSourcePropType; oran?: number; koyu?: number; children: ReactNode }) {
-  const { height: H } = useWindowDimensions();
+  const { width: W, height: H } = useWindowDimensions();
   const renkler = Array.from({ length: ORTU_DURAK }, (_, i) => `rgba(14,10,6,${ortuAlfa(i / (ORTU_DURAK - 1), koyu).toFixed(3)})`) as [string, string, ...string[]];
   return <View style={{ flex: 1, backgroundColor: C.bg }}>
     <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: H * oran }}>
-      <Image accessible={false} source={gorsel} resizeMode="cover" style={StyleSheet.absoluteFill} />
+      <YasayanSahne source={gorsel} width={W} height={H * oran} />
       <LinearGradient pointerEvents="none" colors={renkler} style={StyleSheet.absoluteFill} />
       {/* Üst çubuk (geri + adım izi) açık gökyüzünde de okunsun */}
       <LinearGradient pointerEvents="none" colors={["rgba(10,7,4,0.82)", "rgba(10,7,4,0.45)", "rgba(10,7,4,0)"]} locations={[0, 0.55, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, height: 160 }} />

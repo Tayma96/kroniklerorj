@@ -1,4 +1,4 @@
-import { View, Image, ImageBackground, Modal, Text, Pressable, TextInput, ViewStyle, StyleProp, TextStyle, Share, ScrollView } from "react-native";
+import { useWindowDimensions, View, Image, ImageBackground, Modal, Text, Pressable, TextInput, ViewStyle, StyleProp, TextStyle, Share, ScrollView } from "react-native";
 import { useEffect, useState, useRef } from "react";
 import Animated, { useSharedValue, useAnimatedStyle, useAnimatedProps, useDerivedValue, withTiming, withSpring, withRepeat, withSequence, cancelAnimation, ZoomIn, FadeIn, FadeInUp, FadeInDown } from "react-native-reanimated";
 import { portreImage } from "./assets";
@@ -18,6 +18,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { usePathname } from "expo-router";
 import { screenArt, screenDesign } from "./screen-design";
 import { OrnatePanel } from "./ornament-ui";
+import { YasayanSahne } from "./yasayan-sahne";
+import { SAHNE_GORSEL, type SahneTema } from "./sahne-tema";
 
 // Değişince yumuşakça sayan (count-up/down) sayı — UI thread'de, re-render yok.
 const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
@@ -430,14 +432,20 @@ export function Panel({ title, icon, tone = C.gold, right, children, noPad, dela
   return <OrnatePanel title={title} icon={icon} tone={tone} right={right} inset={!noPad}>{children}</OrnatePanel>;
 }
 
-// Ekran sahnesi: her sayfanın kendi mekân fotoğrafı tüm ekranı kaplar (siyah zemin yerine yaşayan dünya).
-// Üstte ışık daha açık kalır (başlık sahnenin içinde okunur), aşağı indikçe metin için koyulaşır.
-export function ScreenFresk({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
-  const path = usePathname();
+// Ekran sahnesi: sayfanın resmi üstte yatay bant olarak durur; oranı korunduğu için konu kırpılmaz ve büyütülüp
+// bulanıklaşmaz. Alt kenarı düz zemine erir: kartların arkasında resim kalmaz. Resmi olmayan sayfa (ayar, yardım) sade zemindir.
+export const FRESK_ORAN = 0.68; // bant yüksekliği / genişlik (16:9 resimde yanlardan en çok ~%17 kırpılır)
+/** `sahne` sayfanın resmini duruma göre değiştirir (zindan gibi); `gerilim` 0–1, ateşi huzursuzlaştırıp kısar. */
+export function ScreenFresk({ children, style, sahne, gerilim }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; sahne?: SahneTema; gerilim?: number }) {
+  const path = usePathname(), art = sahne ? SAHNE_GORSEL[sahne] : screenArt(path);
+  const { width, height } = useWindowDimensions();
+  const bant = Math.round(Math.min(width * FRESK_ORAN, height * 0.42));
   return (
     <View style={[{ flex: 1, backgroundColor: C.bg }, style]}>
-      <Image accessible={false} source={screenArt(path)} resizeMode="cover" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, width: "100%", height: "100%" }} />
-      <LinearGradient pointerEvents="none" colors={["rgba(8,5,2,0.40)", "rgba(10,7,4,0.32)", "rgba(12,9,5,0.80)", "rgba(12,9,5,0.87)"]} locations={[0, 0.12, 0.24, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+      {art ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: bant }}>
+        <YasayanSahne key={sahne ?? "sayfa"} source={art} width={width} height={bant} gerilim={gerilim} />
+        <LinearGradient colors={["rgba(12,9,5,0.55)", "rgba(12,9,5,0.22)", "rgba(12,9,5,0.40)", "rgba(12,9,5,0.78)", C.bg]} locations={[0, 0.25, 0.5, 0.78, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+      </View> : null}
       {children}
     </View>
   );

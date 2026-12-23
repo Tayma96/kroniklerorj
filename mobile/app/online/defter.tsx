@@ -8,7 +8,8 @@ import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi, useOnline } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { Bant, Cerceve, CizgiDugme, GeriDugme, geriGit, hiza, yon } from "../../lib/online/ui";
-import { Baslik2, BosKart, OnlineSayfa, SayfaBasi, Yukleniyor, YerlesimBekle, sahneGorseli } from "../../lib/online/yasam-ui";
+import { Baslik2, BosKart, OnlineSayfa, SayfaBasi, Yukleniyor, YerlesimBekle } from "../../lib/online/yasam-ui";
+import { SAYFA_GORSEL } from "../../lib/online/sayfa-gorsel";
 import { useEkonomiIstemci, type DefterYaniti } from "../../lib/online/ekonomi-veri";
 import { ayTarihi } from "../../lib/online/metin";
 import { ekHataAnahtari, type EkHata } from "../../lib/online/ek-istemci";
@@ -28,7 +29,7 @@ function DefterEkran() {
   useEffect(() => { void yukle(); }, [yukle]);
   const akce = (n: number) => applyParams(t("onl.is.akce"), [n]);
   if (!y) return <YerlesimBekle rtl={rtl} t={t} onGiris={() => router.replace("/online")} />;
-  return <OnlineSayfa gorsel={sahneGorseli(y.yerlesim.tur, y.saat.mevsim)} oran={0.3} rtl={rtl} t={t}>
+  return <OnlineSayfa gorsel={SAYFA_GORSEL.defter} oran={0.3} rtl={rtl} t={t}>
     <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/isim")} />
     <SayfaBasi ust={t("onl.eko.baslik")} baslik={t("onl.df.baslik")} alt={t("onl.df.alt")} rtl={rtl} />
     {hata && !veri ? <Bant metin={t(ekHataAnahtari(hata))} rtl={rtl} /> : null}
