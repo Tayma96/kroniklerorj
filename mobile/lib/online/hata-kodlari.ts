@@ -24,7 +24,7 @@ export const EK_HATALAR = [
   "han_gecersiz", "han_yok", "han_siniri",
   "etkinlik_yok", "etkinlik_katildin",
   "olu", "evli", "akraba_evlilik", "gorus_yetersiz", "vasiyet_gecersiz", "varis_gecersiz", "devir_yok", "devir_degisti",
-  "karsi_yas", "karsi_evli", "bosanma_soguma", "gorucu_bekleme", "dugun_bedeli_yok", "evli_degil", "etki_yok", "ayak_isi_yapildi", "alici_beceri_yok", "ayak_isi_buyudun",
+  "karsi_yas", "karsi_evli", "bosanma_soguma", "gorucu_bekleme", "dugun_bedeli_yok", "evli_degil", "etki_yok", "ayak_isi_yapildi", "alici_beceri_yok", "ayak_isi_buyudun", "ismarlama_sinir",
   ...UCGEN_BARINMA_HATALARI, ...EKO_MULK_HATALARI,
 ] as const;
 const EK: ReadonlySet<string> = new Set(EK_HATALAR);

@@ -116,8 +116,9 @@ function HizmetEkran() {
         : <><KisiPayiNotu kisi={x.kisi} />
           {x.engel ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13, lineHeight: 18, color: C.emberSoft, textAlign: hiza(rtl) }}>{t(ekHataAnahtari(x.engel as Parameters<typeof ekHataAnahtari>[0]))}</Text> : null}
           <CizgiDugme etiket={t("onl.hizmet.satinAl")} icon="coins" rtl={rtl} kucuk kapali={yukleniyor || !!x.engel} onPress={() => void islem(() => istemci!.satinAl(x.id, 1), (v) => [t("onl.hizmet.satinAlindi"),
+          v.islem?.istenen ? applyParams(t("onl.t5.gerekenAdet"), [v.islem.adet, v.islem.istenen, v.islem.tutar]) : "",
           ...Object.entries(v.islem?.onarim ?? {}).map(([mal, n]) => applyParams(t("onl.k4.hz.onarildi"), [malAdi(t, mal), n])),
-          ...Object.entries(v.islem?.isleme ?? {}).map(([mal, n]) => applyParams(t("onl.k4.hz.islendi"), [n, malAdi(t, mal)]))].join(" "))} /></>}
+          ...Object.entries(v.islem?.isleme ?? {}).map(([mal, n]) => applyParams(t("onl.k4.hz.islendi"), [n, malAdi(t, mal)]))].filter(Boolean).join(" "))} /></>}
     </HizmetKarti>) : <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.hizmet.pazarBos")}</Text>}
     <Baslik2 metin={t("onl.hizmet.gorevler")} rtl={rtl} sag={durum ? <Text style={{ fontFamily: F.display, color: C.gold }}>{durum.gorevler.length}</Text> : undefined} />
     {durum?.gorevler.length ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.k4.gr.koltuk")}</Text> : null}

@@ -20,7 +20,7 @@ import { akceIade, iadeTeslim, malIade, konsinyeIade } from "./iade.ts";
 import type { Karakter, Kasaba } from "../yerlesim/tipler.ts";
 import { basarili, hata, type Sonuc } from "../tipler.ts";
 import { bosTezgah, depoAdedi, depoGorunumu, depoKapasitesi, depodanAl, depoyaKoy, tasimaCoz, tezgahBosalt, type RafSatiri, type Tezgah } from "./depo.ts";
-import { adil, npcTavani, talepCoz, type Dukkan, type TalepSatiri } from "./hane-butcesi.ts";
+import { dukkanTavani, adil, npcTavani, talepCoz, type Dukkan, type TalepSatiri } from "./hane-butcesi.ts";
 import type { Kisi } from "./isletme.ts";
 import { EDINIM_FIYATI, ITIBAR_BASLANGIC, KISI_MULK_EN_COK, MULK_YUVA, isletmeCoz, isletmeEtiketi, type MulkTuru, type Yetki } from "./kurallar.ts";
 import { fiyatBandi, fiyatGecerli, rafAdedi, rafBos, rafEsyaAlanlari, rafSatilabilir, rafSatirSiniri, rafaKoy, raftanAl, raftanSat, satirBul, satirGorunumu } from "./raf.ts";
@@ -45,7 +45,6 @@ import {
   DEPO_DEFTER_EN_COK,
   DEVRALMA_KEPENK_AY,
   DEVRALMA_TURLERI,
-  DUKKAN_NPC_TAVAN,
   EMIR_KEZ_EN_COK,
   MESAI_TEK_EN_COK,
   NPC_ATOLYE_MAAS_EN_AZ,
@@ -297,7 +296,9 @@ export function tezgahGorunumu(k: Kasaba, kar: Karakter, isletme: string): Sonuc
     gecenAyKepenk: (t.gs as { kepenk?: boolean } | undefined)?.kepenk ?? true,
     raf: tur === "dukkan" ? t.r.map((s) => satirGorunumu(s, itibar)) : [],
     rafSiniri: tur === "dukkan" ? (() => { const e = rafEki(k, md, isletme); return { satir: rafSatirSiniri(etkin) + e.satir, adet: RAF_SATIR_ADET + e.adet }; })() : { satir: 0, adet: RAF_SATIR_ADET },
-    npcTavanSeviye: tur === "dukkan" ? (DUKKAN_NPC_TAVAN[seviye] ?? DUKKAN_NPC_TAVAN[0]!) : 0,
+    npcTavanSeviye: tur === "dukkan" ? dukkanTavani(seviye).aylik : 0,
+    // O3: geçen aydan kalan ve bu seviyede birim fiyatın NPC'ye satılabileceği en yüksek tutar.
+    ...(tur === "dukkan" ? { npcTavanGelen: dukkanTavani(seviye, t.td).gelen, npcBirimEnCok: dukkanTavani(seviye).enCok } : {}),
     devralinabilir: devralinabilir(k, md, isletme) && tapu.s !== kar.o,
     // Kanca partisi 2: konsinye (herkese: açık mı, komisyon; benim konsinye satırım).
     ...(tur === "dukkan" ? { komisyon: { ...komisyonGorunumu(k, md, isletme, t), benimSatir: t.r.find((x) => x.ko?.o === kar.o)?.n ?? null } } : {}),
@@ -369,9 +370,9 @@ function talepGirdisi(k: Kasaba, md: MulkDefteri) {
     const c = isletmeCoz(id);
     const t = md.tz?.[id];
     if (!c || c.tur !== "dukkan" || !t || tapu.y?.durum === "iflas") continue;
-    const seviye = tapu.y?.seviye ?? 0;
+    const dt = dukkanTavani(tapu.y?.seviye ?? 0, t.td);
     // Önizleme = sonraki dönüm (k.ay + 1): lekeli dükkân düşük itibarla.
-    dukkanlar.set(id, { id, itibar: dukkanItibari(tapu.y?.it ?? ITIBAR_BASLANGIC, t, k.ay + 1), tavan: DUKKAN_NPC_TAVAN[seviye] ?? DUKKAN_NPC_TAVAN[0]! });
+    dukkanlar.set(id, { id, itibar: dukkanItibari(tapu.y?.it ?? ITIBAR_BASLANGIC, t, k.ay + 1), tavan: dt.tavan, enCok: dt.enCok });
     const hk = dukkanHKancasi(k, md, id);
     for (const s of t.r) {
       const h = hk(MALLAR[s.m].meslek).deger;
@@ -422,6 +423,7 @@ export function fiyatOnizle(k: Kasaba, kar: Karakter, isletme: string, govde: un
       tahminiAdet: x.adet,
       tahminiHasilat: x.hasilat,
       neden: x.neden,
+      seviyeTavan: (({ aylik, gelen, enCok }) => ({ aylik, gelen, enCok }))(dukkanTavani(md.t[isletme]?.y?.seviye ?? 0, h.deger.t.td)),
       yontem: r.yontem,
     },
   });

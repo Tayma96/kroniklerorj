@@ -40,6 +40,10 @@ export interface Tezgah extends Envanterli {
   cg?: [gun: number, Record<string, number>];
   /** Depo defteri: çalışanın her depodan alışı [ay, kim, mal, kalite, adet] (en yeni sonda, sınırlı). */
   dd?: [ay: number, o: string, mal: string, kalite: number, adet: number][];
+  /** Dükkân: geçen aydan kalan kullanılmamış NPC tavanı (akçe; DUKKAN_TAVAN_AKTARIM_AY, eski kayıtta yok). */
+  td?: number;
+  /** Süren askıyı (satışsız/üretimsiz ay: ücret işlemez) öğrenmiş çalışanlar; ilk açık ayda silinir. */
+  ak?: string[];
   /** Son gün sonu dökümü (ay dönümü; atölyede üretim dökümü). */
   gs?: unknown;
   // ── Dilim 2 ──

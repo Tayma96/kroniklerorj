@@ -188,6 +188,8 @@ export interface Karakter {
   gb?: Record<string, number>;
   /** Aynı kişiyle bu ay adil fiyattan sapma ve ondan alınan mallar (aktarim-sayac.ts; eski kayıtta yok). */
   sp?: import("./aktarim-sayac.ts").AktarimSayaci;
+  /** Bu ay bütün oyunculardan alınan armağan sayılmayan sapma [ay, akçe] (AKTARIM_TOPLAM; eski kayıtta yok). */
+  ss?: [ay: number, akce: number];
   /** Oyuncu hanlarına bu ayki ikram/ziyafet ödemesi (armağan tavanı denetimi): [ay, işletme → akçe]. */
   hho?: [ay: number, isletme: Record<string, number>];
   /** Han sahibinin bu ayki armağan sayılmayan (serbest) han geliri toplamı [ay, akçe] (B4; tapu.ts hanHediyesi). */

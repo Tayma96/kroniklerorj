@@ -59,7 +59,7 @@ export interface HizmetIslemYaniti {
   stok?: HizmetStokSatiri;
   ilan?: HizmetIlanSatiri;
   iade?: number;
-  islem?: { ilan: HizmetIlanSatiri; adet: number; tutar: number; etki: Record<string, number>; hizmetPuani: number; odul: number; onarim?: Record<string, number>; isleme?: Record<string, number> };
+  islem?: { ilan: HizmetIlanSatiri; adet: number; /** Yalnız gereken adet satıldıysa istenen adet. */ istenen?: number; tutar: number; etki: Record<string, number>; hizmetPuani: number; odul: number; onarim?: Record<string, number>; isleme?: Record<string, number> };
   /** Kasaba görevi teslimi (kanca partisi 2): katkı dökümü, ana ve ikinci araç aşınması. */
   gorev?: { id: string; tur: string; durum: string }; katki?: GorevKatkisi; arac?: AracAsinmasi | null; ekArac?: AracAsinmasi | null;
   odul?: number; hizmetPuani?: number;

@@ -74,7 +74,7 @@ test("yerleşim uçları: durum, kişi, eylem (istekNo), tanıdık, olaylar, ala
     const e2 = await cagir("POST", "/v1/eylem", { oturum, govde: eylem });
     assert.equal(e1.durum, 200);
     assert.deepEqual(e2.govde, e1.govde);
-    assert.equal(e1.govde.takat.kalan, 5);
+    assert.equal(e1.govde.takat.kalan, 9);
     assert.equal(e1.govde.hedefAd, hedef.ad);
     const cirak = await cagir("POST", "/v1/eylem", { oturum, govde: { tur: "cirak", hedef: hedef.id, istekNo: "eylem-uc-0002" } });
     assert.deepEqual([cirak.durum, cirak.govde], [403, { hata: "ogrenme_kapali" }]);

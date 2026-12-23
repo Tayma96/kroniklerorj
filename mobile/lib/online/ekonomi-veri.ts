@@ -39,11 +39,13 @@ export interface PazarOzeti { mal: string; npcTaban: number; npcdenAlis: number;
 export interface PazarKurallari {
   ilanEnCok: number; sureEnCok: number; adetEnCok: number; bacOrani: number; adilBant: { alt: number; ust: number };
   kumeCarpani: number; kaliteCarpani: number[]; armaganTavani: { verme: number; alma: number };
+  /** Bir kişinin bütün oyunculardan ayda alabileceği serbest sapma (eski sunucuda yok). */
+  toplamSerbest?: number;
 }
 /** GET /v1/pazar?mal= */
 export interface PazarYaniti {
   ilanlar: IlanGorunumu[]; benim: IlanGorunumu[]; ozet: PazarOzeti[]; kurallar: PazarKurallari; kaliteler: KaliteAdi[];
-  armaganKalan: { verme: number; alma: number }; emanet: number;
+  armaganKalan: { verme: number; alma: number; /** Bütün oyunculardan bu ay kalan serbest sapma. */ serbest?: number }; emanet: number;
 }
 export interface PazarIslemYaniti {
   islem: { ilan: IlanGorunumu; adet: number; kalite: KaliteAdi; tutar: number; bac: number; net: number; karsilastirma: Karsilastirma; pompa: PompaDokumu };
@@ -59,7 +61,7 @@ export interface IsmarlamaSicili { teslim: number; gecikme: number; guven: numbe
 /** GET /v1/ismarlama */
 export interface IsmarlamaYaniti {
   gelen: IsmarlamaGorunumu[]; giden: IsmarlamaGorunumu[]; sicil: IsmarlamaSicili; emanet: number;
-  kurallar: { adetEnCok: number; sureEnCok: number; musteriEnCok: number; ustaEnCok: number; adilBant: { alt: number; ust: number }; armaganTavani: { verme: number; alma: number }; kisiSerbest?: number };
+  kurallar: { adetEnCok: number; sureEnCok: number; musteriEnCok: number; ustaEnCok: number; adilBant: { alt: number; ust: number }; armaganTavani: { verme: number; alma: number }; kisiSerbest?: number; toplamSerbest?: number };
   /** Oyuncu kimliği → bu ay kalan pay (yalnız payı eksilmiş kişiler). */
   kisiKalan?: Record<string, number>;
 }

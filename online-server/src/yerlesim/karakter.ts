@@ -18,6 +18,8 @@ export type Nam = (typeof NAMLAR)[number];
 export const TAKAT_AYLIK = 6;
 export const TAKAT_TASINAN_AY = 2;
 export const TAKAT_TAVAN = TAKAT_AYLIK * (1 + TAKAT_TASINAN_AY);
+/** [PARAMETRE] Hesabın ilk karakterinin bir kerelik ek başlangıç takatı (vâriste ve sonraki karakterde yok). */
+export const ILK_KARAKTER_TAKAT = 4;
 /** [PARAMETRE] Ay başına beceri ve nam kazanç tavanı (farm yok). */
 export const BECERI_AYLIK_TAVAN = 4;
 export const NAM_AYLIK_TAVAN = 3;

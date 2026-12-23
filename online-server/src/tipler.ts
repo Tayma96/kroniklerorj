@@ -252,6 +252,8 @@ export const HATA_DURUMU = {
   ilan_kapandi: 409,
   ilan_siniri: 429,
   pompa_siniri: 409,
+  /** Ismarlama bu ay kabul/teslim edilemez: aynı kişiyle fiyat farkı payı dolu (ustaya gecikme yazılmaz). */
+  ismarlama_sinir: 409,
   ayni_kume: 403,
   ismarlama_gecersiz: 400,
   ismarlama_yok: 404,

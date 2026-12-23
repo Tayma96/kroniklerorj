@@ -3,6 +3,7 @@
 // hanının kiracıları, karşılıklı işlem izleme ve devir. Saf fonksiyonlar; karakter ve kasabayı yerinde değiştirir.
 // Cüzdan (karakterin akçesi) ve tapu aynı DO'da olduğu için edinim ve devir ödemesi tek yazımda atomiktir.
 
+import { AKTARIM_SERBEST, aktarimSapmasi, aktarimYaz } from "../yerlesim/aktarim-sayac.ts";
 import { karakterYasi } from "../yerlesim/karakter.ts";
 import { hizmetAcik } from "../yerlesim/beceri-etki.ts";
 import { barinmaGorunumu, kiraTut, oyuncuHanOdaAcik } from "../yerlesim/barinma.ts";
@@ -111,32 +112,33 @@ export interface DevirPompa {
   yon: "alicidan" | "saticidan" | null;
   verenKalan: number;
   alanKalan: number;
+  /** Fiyatın adil değerden (edinim bedeli + depo malı) farkı: iki kişinin ortak aylık sayacına yazılır. */
+  sapma: number;
 }
 
 /**
  * Devir fiyatının hediye sayılan kısmı (değiştirmez). Bant dışı fark verenin ve alanın aylık armağan tavanına
  * (HEDIYE_VERME_AYLIK / HEDIYE_ALMA_AYLIK) sayılır; aşarsa `pompa_siniri`. Aynı kümede fiyat yalnız 0 olabilir.
+ * Bant içi fark pazar, raf, hizmet ve ısmarlamayla aynı kişi sayacını paylaşır: devrin serbest payı bandın kendisidir,
+ * ama bu ay aynı kişiyle öteki kanallarda kullanılmış pay ondan düşer (bant ek bir aktarma payı açmaz).
  */
 export function devirPompa(k: Kasaba, satici: Karakter, alici: Karakter, isletme: string, f: number): Sonuc<DevirPompa> {
   if (ayniKume(satici, alici)) {
     if (f !== 0) return hata("ayni_kume");
-    return basarili({ bant: { alt: 0, ust: 0 }, hediye: 0, yon: null, verenKalan: 0, alanKalan: 0 });
+    return basarili({ bant: { alt: 0, ust: 0 }, hediye: 0, yon: null, verenKalan: 0, alanKalan: 0, sapma: 0 });
   }
   const eb = iadeBedeli(k, isletme);
   const depo = tezgahDegeri(k.mk?.tz?.[isletme]);
   const bant = { alt: Math.floor(eb * DEVIR_ADIL_ALT + depo * DEVIR_DEPO_ALT), ust: Math.ceil(eb * DEVIR_ADIL_UST + depo * DEVIR_DEPO_UST) };
-  let hediye = 0;
-  let yon: DevirPompa["yon"] = null;
-  if (f > bant.ust) {
-    hediye = f - bant.ust;
-    yon = "alicidan";
-  } else if (f < bant.alt) {
-    hediye = bant.alt - f;
-    yon = "saticidan";
-  }
+  const adil = eb + depo;
+  const sapma = Math.abs(f - adil);
+  const once = aktarimSapmasi(satici, alici, k.ay);
+  const serbest = Math.max(AKTARIM_SERBEST, f > adil ? bant.ust - adil : adil - bant.alt);
+  const hediye = sapma === 0 ? 0 : Math.max(f > bant.ust ? f - bant.ust : bant.alt - f, once + sapma - Math.max(serbest, once), 0);
+  const yon: DevirPompa["yon"] = hediye === 0 ? null : f > adil ? "alicidan" : "saticidan";
   const veren = yon === "saticidan" ? satici : alici;
   const alan = yon === "saticidan" ? alici : satici;
-  const d: DevirPompa = { bant, hediye, yon, verenKalan: HEDIYE_VERME_AYLIK - aylik(veren.hv, k.ay), alanKalan: HEDIYE_ALMA_AYLIK - aylik(alan.ha, k.ay) };
+  const d: DevirPompa = { bant, hediye, yon, verenKalan: HEDIYE_VERME_AYLIK - aylik(veren.hv, k.ay), alanKalan: HEDIYE_ALMA_AYLIK - aylik(alan.ha, k.ay), sapma };
   if (hediye > 0 && (hediye > d.verenKalan || hediye > d.alanKalan)) return hata("pompa_siniri");
   return basarili(d);
 }
@@ -715,6 +717,7 @@ export function devirKabul(k: Kasaba, alici: Karakter, isletme: string, an: numb
   md.t[isletme] = { s: alici.o, h: alici.h, ts, a: k.ay, f, eb, sd: k.ay, de: 1, ...(tapu.y ? { y: { ...tapu.y, ts } } : {}) };
   devralmaSayaciSifirla(md, isletme);
   const p = pompa.deger;
+  aktarimYaz(satici, alici, p.sapma, undefined, k.ay);
   if (p.hediye > 0 && p.yon) {
     const veren = p.yon === "saticidan" ? satici : alici;
     const alan = p.yon === "saticidan" ? alici : satici;

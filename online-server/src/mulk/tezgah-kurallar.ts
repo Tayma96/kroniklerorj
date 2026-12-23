@@ -58,6 +58,12 @@ export const H_TAVAN_YUZDE = 30;
  * dükkânın net NPC kazancı ≤ ~90 akçe; tavan olmadan tek dükkân bütün meslek bütçelerini (8 × 70) toplayabiliyordu.
  */
 export const DUKKAN_NPC_TAVAN: readonly number[] = [30, 60, 100, 160, 240];
+/**
+ * [PARAMETRE] Dükkânın kullanılmayan aylık tavanı en çok bu kadar ay sonraya kalır (hane bütçesindeki gibi). 1. seviyede
+ * tavandan pahalı tek mal (kılıç) iki ayda bir satılabilir; aylar toplamında NPC satışı yine ≤ ay × tavan. Rafta NPC'ye
+ * satılabilir mal yoksa birikmez (boş dükkân tavan toplamaz).
+ */
+export const DUKKAN_TAVAN_AKTARIM_AY = 1;
 /** [PARAMETRE] Pay biçimi: "butce" (belgedeki bütçe payı, varsayılan) ya da "adet" (adet talebi payı; karşılaştırma). */
 export type PayYontemi = "butce" | "adet";
 export const PAY_YONTEMI: PayYontemi = "butce";

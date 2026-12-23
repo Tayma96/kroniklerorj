@@ -154,15 +154,15 @@ export function esiCoz(k: Karakter, eski: string): void {
  * POST /v1/evlilik/ayril {}: oyuncu eşten tek taraflı ayrılma. Bedel ve akçe hareketi yoktur; çocuklar iki
  * ebeveynin kaydında kalır. Yalnız öteki tarafa özel olay düşer. `es` yüklü olmalıdır (yoksa yalnız bu taraf çözülür).
  */
-export function bosan(kar: Karakter, es: Karakter | undefined, ay: number): Sonuc<{ sonuc: Record<string, unknown>; olaylar: OlayTaslagi[] }> {
+export function bosan(kar: Karakter, es: Karakter | undefined, ay: number, beklemesiz = false): Sonuc<{ sonuc: Record<string, unknown>; olaylar: OlayTaslagi[] }> {
   const id = kar.hd?.es;
   if (!id || !id.startsWith("o")) return hata("evli_degil");
   if (olduMu(kar)) return hata("olu");
   esiCoz(kar, id);
-  kar.hd!.ba = ay;
+  if (!beklemesiz) kar.hd!.ba = ay; // eşini en az ENGEL_AYRILIK_AY aydır engelleyen ceza almaz (engel.ts)
   if (es) esiCoz(es, kar.o);
   return basarili({
-    sonuc: { ayrildi: id, sogumaAy: BOSANMA_SOGUMA_AY },
+    sonuc: { ayrildi: id, sogumaAy: beklemesiz ? 0 : BOSANMA_SOGUMA_AY },
     olaylar: [{ t: "hanedan", w: kar.o, h: id, g: id, n: 9, k: "olay.esAyrildi", p: { kisi: oyuncuRef(kar) } }],
   });
 }

@@ -167,3 +167,15 @@ test("O4 giriş izi: kurulum kimliği tuzlu özet olarak IP izinin önüne eklen
   // Kurulum yoksa yalnız IP (eski istemci).
   assert.equal((await girisIzleri(sir, "203.0.113.7")).length, 1);
 });
+
+test("Düşük 4: fazla adet hizmette yalnız gereken adet satılır ve ücretlendirilir; kalan ilanda durur", () => {
+  const { satici, alici, ek, id } = ilanKur(6, 5);
+  // Can 85: yara bakımı birim başına en az 10 can verir; iki adet yeter, beşi istenir.
+  alici.hl = [85, 50, 50, 12];
+  const r = hizmetIlanIsle(ek, alici, satici, id, 5, 12);
+  assert.ok(r.ok, JSON.stringify(r));
+  assert.deepEqual([r.deger.istenen, r.deger.adet, r.deger.tutar], [5, 2, 12]);
+  assert.equal(alici.pa, 200 - 12);
+  assert.equal(ek.hi?.[0]?.n, 3);
+  assert.equal(satici.pa, 12);
+});

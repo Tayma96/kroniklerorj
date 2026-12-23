@@ -1,5 +1,5 @@
-// Ayak işi: temel iş yaşına gelmemiş (13 altı) oyuncunun ilk günden açık dört küçük işi. Her biri 1 takat, ayda bir kez;
-// 1–2 akçe ve küçük bir beceri, nam ya da tanışıklık verir. 13'te kapanır, yerini temel işler alır.
+// Ayak işi: ilk günden açık dört küçük iş. Her biri 1 takat, ayda bir kez; 1–2 akçe ve küçük bir beceri, nam ya da
+// tanışıklık verir. 13 altında herkese, 13'ten sonra yalnız mesleği olmayana açıktır; meslek seçilince kapanır.
 // NPC'ye yapılan "ayakIsi" eyleminden (eylem.ts, zarlı, öğrenmenin 4. günü) ayrıdır: burada zar ve hedef seçimi yoktur.
 
 import type { Dil } from "../icerik/adlar.ts";
@@ -31,10 +31,10 @@ export const AYAK_ISI_IDLERI = Object.keys(AYAK_ISLERI) as AyakIsiId[];
 
 const bit = (id: AyakIsiId) => 1 << AYAK_ISI_IDLERI.indexOf(id);
 const maske = (k: Karakter, ay: number) => (k.kc && k.kc[0] === ay ? k.kc[1] : 0);
-/** Bu yaşta ayak işi yapılır mı (13'te temel işlere devreder). */
-export const ayakIsiYasinda = (k: Karakter, ay: number) => {
+/** Ayak işi açık mı: 7 yaş ve üstü; 13'ten sonra yalnız mesleksiz (mesleği olan temel işlerden kazanır). */
+export const ayakIsiAcik = (k: Karakter, ay: number) => {
   const y = karakterYasi(k, ay);
-  return y >= AYAK_ISI_ALT_YAS && y < TEMEL_IS_YASI;
+  return y >= AYAK_ISI_ALT_YAS && (y < TEMEL_IS_YASI || !k.ms?.a);
 };
 
 /** Haberin gittiği komşu: hane dışından bir yetişkin; oyuncuya ve aya göre deterministik. */
@@ -43,9 +43,9 @@ function haberKomsusu(kasaba: Kasaba, k: Karakter, ay: number): Npc | undefined 
   return adaylar.length ? adaylar[karma("haber", kasaba.y, k.o, ay) % adaylar.length] : undefined;
 }
 
-/** GET yerleşim `ben.ayakIsleri`: yalnız 13 altında; her iş için ücret, kazanç ve bu ay yapıldı mı. */
+/** GET yerleşim `ben.ayakIsleri`: açık değilse null; her iş için ücret, kazanç ve bu ay yapıldı mı. */
 export function ayakIsiOnizleme(k: Karakter, ay: number) {
-  if (!ayakIsiYasinda(k, ay)) return null;
+  if (!ayakIsiAcik(k, ay)) return null;
   const m = maske(k, ay);
   return AYAK_ISI_IDLERI.map((id) => {
     const is: AyakIsi = AYAK_ISLERI[id];
@@ -59,8 +59,8 @@ export function ayakIsiOnizleme(k: Karakter, ay: number) {
 export function ayakIsiYap(kasaba: Kasaba, k: Karakter, ili: IliskiHaritasi, idHam: unknown, ay: number, dil: Dil): Sonuc<Record<string, unknown>> {
   if (typeof idHam !== "string" || !Object.hasOwn(AYAK_ISLERI, idHam)) return hata("eylem_gecersiz");
   const id = idHam as AyakIsiId;
-  if (karakterYasi(k, ay) >= TEMEL_IS_YASI) return hata("ayak_isi_buyudun");
-  if (!ayakIsiYasinda(k, ay)) return hata("yas_kapisi");
+  if (karakterYasi(k, ay) >= TEMEL_IS_YASI && k.ms?.a) return hata("ayak_isi_buyudun");
+  if (!ayakIsiAcik(k, ay)) return hata("yas_kapisi");
   const m = maske(k, ay);
   if (m & bit(id)) return hata("ayak_isi_yapildi");
   takatTazele(k, ay);

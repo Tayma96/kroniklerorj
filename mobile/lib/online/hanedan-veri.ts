@@ -25,7 +25,7 @@ export const UZAK = "uzak";
 export const VASIYET_PAY_EN_COK = 8;
 
 export interface HanedanGorunumu extends HanedanOzeti {
-  es: { id: string; ad: string | null; oyuncu: boolean; evlilikAyi: number | null; ayrilabilir?: boolean } | null;
+  es: { id: string; ad: string | null; oyuncu: boolean; evlilikAyi: number | null; ayrilabilir?: boolean; /** En az bir aydır engellediği eş: ayrılıkta bekleme yok. */ beklemesiz?: boolean } | null;
   /** Ayrılıktan sonra yeniden evlenmeye kalan ay (eski sunucu göndermez). */
   bosanmaKalan?: number;
   cocuklar: HanedanKisi[];

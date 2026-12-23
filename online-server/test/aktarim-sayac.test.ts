@@ -1,8 +1,10 @@
 // Bağımsız test Y1: aynı iki kişi arasında pazar, hizmet, raf ve ısmarlamayla aylık akçe aktarımı sınırlı.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { AKTARIM_SERBEST, aktarimGorunumu, aktarimSapmasi } from "../src/yerlesim/aktarim-sayac.ts";
-import { ismarla, ismarlamaCevap } from "../src/yerlesim/ismarlama.ts";
+import { AKTARIM_SERBEST, AKTARIM_TOPLAM, aktarimGorunumu, aktarimSapmasi, toplamSerbestKalan } from "../src/yerlesim/aktarim-sayac.ts";
+import { ismarla, ismarlamaCevap, ismarlamaDonumu, ismarlamaSicili } from "../src/yerlesim/ismarlama.ts";
+import { devirKabul, devirPompa, devirTeklif, edin } from "../src/mulk/tapu.ts";
+import { AY_MS, DUNYA_BASLANGICI_MS } from "../src/saat.ts";
 import { kaliteliEkle, type Kalite } from "../src/yerlesim/kalite.ts";
 import { meslekSec } from "../src/yerlesim/meslek.ts";
 import { adilBirim, ekonomiAl, ilanAc, ilanGorunumu, ilanIsle, pompaGorunumu } from "../src/yerlesim/pazar-tahta.ts";
@@ -122,4 +124,107 @@ test("Y1: pazar, hizmet ve ısmarlama aynı sayacı okur; önizleme küme bilgis
   // Armağan tavanı da aynı tavanı paylaşır.
   const t = teklifOlustur(k, a!, b!, { tur: "hediye", tutar: 40 }, k.ay);
   if (t.ok) assert.equal(teklifCevap(k, b!, `t${t.deger.teklif.i}`, "kabul", {}, k.ay).ok, false);
+});
+
+const kabulEt = (k: Kasaba, usta: Karakter, m: Karakter, g: Record<string, unknown>) => {
+  const x = ismarla(k, m, usta, g, k.ay);
+  assert.ok(x.ok, JSON.stringify(x));
+  const id = `i${x.deger.ismarlama.i}`;
+  const c = ismarlamaCevap(k, usta, m, id, "kabul", undefined, k.ay);
+  return { id, c, ism: x.deger.ismarlama };
+};
+
+test("O2: kabul edilen ısmarlamanın farkı hemen sayaca yazılır; müşterinin sonraki alımı ustanın teslimini engelleyemez", () => {
+  const { k, o: [m, u] } = kur();
+  assert.ok(meslekSec(u!, "demirci", k.ay).ok);
+  mal(u!, "alet", 0, 10);
+  const adil = adilBirim("alet", 0);
+  const { id, c } = kabulEt(k, u!, m!, { mal: "alet", adet: 1, sure: 1, ucret: adil + 60 });
+  assert.ok(c.ok);
+  assert.equal(aktarimGorunumu(m!, u!.h, k.ay).kalan, 0, "pazar, raf ve hizmet aynı sayacı görür");
+  const once = u!.pa;
+  let ek = 0;
+  for (let i = 0; i < 6; i++) if (sat(k, u!, m!, "alet", 0, Math.floor(adil * 3)).ok) ek += Math.floor(adil * 3) - adil;
+  assert.ok(ek <= HEDIYE_ALMA_AYLIK, `ek fark ${ek}`);
+  const t = ismarlamaCevap(k, u!, m!, id, "teslim", undefined, k.ay);
+  assert.ok(t.ok, JSON.stringify(t));
+  assert.ok(u!.pa - once > 0);
+  assert.deepEqual(ismarlamaSicili(u!), { teslim: 1, gecikme: 0, guven: 100 });
+});
+
+test("O2: istenenden iyi kalite teslimi reddedilmez; adlı olmayan malda fark istenen kaliteyle ölçülür", () => {
+  const { k, o: [m, u] } = kur();
+  assert.ok(meslekSec(u!, "demirci", k.ay).ok);
+  mal(u!, "nal", 3, 20);
+  const ucret = Math.round(adilBirim("nal", 0) * 20);
+  const { id, c } = kabulEt(k, u!, m!, { mal: "nal", adet: 20, sure: 2, ucret });
+  assert.ok(c.ok);
+  const t = ismarlamaCevap(k, u!, m!, id, "teslim", undefined, k.ay);
+  assert.ok(t.ok, JSON.stringify(t));
+  assert.equal(t.deger.teslim?.kalite, 3);
+});
+
+test("O2: pay doluysa kabul `ismarlama_sinir` döner ve sicile yazılmaz; eski kayıtta da sınırdan kalan gecikme sayılmaz", () => {
+  const { k, o: [m, u] } = kur();
+  assert.ok(meslekSec(u!, "demirci", k.ay).ok);
+  mal(u!, "alet", 0, 10);
+  const adil = adilBirim("alet", 0);
+  const x = ismarla(k, m!, u!, { mal: "alet", adet: 1, sure: 1, ucret: adil + 60 }, k.ay);
+  assert.ok(x.ok);
+  for (let i = 0; i < 8; i++) sat(k, u!, m!, "alet", 0, Math.floor(adil * 3));
+  const id = `i${x.deger.ismarlama.i}`;
+  assert.deepEqual(ismarlamaCevap(k, u!, m!, id, "kabul", undefined, k.ay), { ok: false, hata: "ismarlama_sinir" });
+  // Eski kayıt: kabul edilmiş ama fark yazılmamış.
+  x.deger.ismarlama.d = "surer";
+  assert.deepEqual(ismarlamaCevap(k, u!, m!, id, "teslim", undefined, k.ay), { ok: false, hata: "ismarlama_sinir" });
+  const pa = m!.pa;
+  ismarlamaDonumu(k, k.ay + 1);
+  assert.equal(x.deger.ismarlama.d, "dustu");
+  assert.equal(m!.pa, pa + adil + 60, "emanet müşteriye döndü");
+  assert.equal(ismarlamaSicili(u!).gecikme, 0);
+});
+
+test("Düşük 1: bir kişi bütün oyunculardan ayda en çok AKTARIM_TOPLAM serbest fark toplar, üstü armağan tavanına sayılır", () => {
+  const { k, o } = kur(13);
+  const ana = o[0]!;
+  mal(ana, "zincir", 0, 60);
+  const adil = adilBirim("zincir", 0);
+  let kazanc = 0;
+  for (const yan of o.slice(1)) for (let i = 0; i < 4; i++) {
+    const r = sat(k, ana, yan, "zincir", 0, adil + 30);
+    if (r.ok) kazanc += 30;
+  }
+  assert.ok(kazanc <= AKTARIM_TOPLAM + HEDIYE_ALMA_AYLIK, `12 hesaptan ${kazanc}`);
+  assert.ok(kazanc >= AKTARIM_TOPLAM);
+  assert.equal(toplamSerbestKalan(ana, k.ay), 0);
+  k.ay++;
+  assert.equal(toplamSerbestKalan(ana, k.ay), AKTARIM_TOPLAM, "yeni ay sıfırdan");
+  assert.ok(sat(k, ana, o[1]!, "zincir", 0, adil + 30).ok);
+});
+
+test("Kuşku 1: mülk devri aynı kişi sayacını okur ve yazar; tek başına bant içi devir eskisi gibi serbest", () => {
+  const AN = DUNYA_BASLANGICI_MS + 200 * AY_MS + 1000;
+  const ID = "develi.dukkan.1";
+  const dunya = () => {
+    const x = kur();
+    for (const c of x.o) c.nm = [30, 30, 0, 0];
+    assert.ok(edin(x.k, x.o[0]!, { tur: "dukkan" }, AN, "e-0000001").ok);
+    const bos = devirPompa(x.k, x.o[0]!, x.o[1]!, ID, 0);
+    assert.ok(bos.ok);
+    return { ...x, ust: bos.deger.bant.ust };
+  };
+  const t = dunya();
+  const tek = devirPompa(t.k, t.o[0]!, t.o[1]!, ID, t.ust);
+  assert.ok(tek.ok);
+  assert.equal(tek.deger.hediye, 0);
+  assert.ok(devirTeklif(t.k, t.o[0]!, ID, { islem: "teklif", alici: t.o[1]!.o, fiyat: t.ust }, ).ok);
+  assert.ok(devirKabul(t.k, t.o[1]!, ID, AN, "dv-0000001").ok);
+  assert.equal(aktarimGorunumu(t.o[0]!, t.o[1]!.h, t.k.ay).kalan, 0, "devir payı öteki kanallarda da harcanmış sayılır");
+  // Önce pazarda harcanan pay devrin serbest payından düşer.
+  const y = dunya();
+  mal(y.o[0]!, "alet", 0, 1);
+  assert.ok(sat(y.k, y.o[0]!, y.o[1]!, "alet", 0, adilBirim("alet", 0) + 40).ok);
+  const sonra = devirPompa(y.k, y.o[0]!, y.o[1]!, ID, y.ust);
+  assert.ok(sonra.ok, JSON.stringify(sonra));
+  assert.equal(sonra.deger.hediye, 40);
 });

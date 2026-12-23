@@ -12,7 +12,7 @@
 import { MALLAR, malBul, type MalId } from "../icerik/mallar.ts";
 import { basarili, hata, type Sonuc } from "../tipler.ts";
 import { defterYaz } from "./defter.ts";
-import { AKTARIM_SERBEST, aktarimGorunumu, aktarimSapmasi, aktarimYaz, geriSatisMi } from "./aktarim-sayac.ts";
+import { AKTARIM_SERBEST, aktarimGorunumu, aktarimSapmasi, aktarimYaz, geriSatisMi, toplamSerbestKalan } from "./aktarim-sayac.ts";
 import { engelliMi } from "./engel.ts";
 import { hanedanKasabasi } from "./hanedan.ts";
 import { elDegistir, esyaKamuGorunumu } from "./esya.ts";
@@ -230,6 +230,9 @@ export interface PompaDokumu {
   /** Bu işlemin adil değerden sapması ve bu kişiyle bu ay kalan serbest sapma (işlemden sonra). */
   sapma: number;
   kisiKalan: number;
+  /** Sapmanın yönü (armağan olmasa da) ve armağan sayılmayan kısmı: alanın aylık AKTARIM_TOPLAM sınırına yazılır. */
+  sapmaYon: "alicidan" | "saticidan" | null;
+  serbest: number;
   /** Aynı ay alıcısına geri satılan mal: serbest pay yok, her sapma armağandır. */
   geriSatis: boolean;
 }
@@ -249,7 +252,8 @@ export function pompaDenetle(satici: Karakter, alici: Karakter, mal: MalId, q: K
  * Adil değeri verilmiş bir el değiştirmenin hediye payı ve tavan denetimi (pazar malı, hizmet ilanı; değiştirmez).
  * Aynı kümede (hesap, ocak ya da ortak cihaz/IP izi) bant adil değere kilitlenir; sapma çarpanla tavana sayılır.
  * Küme dışında bant içi sapma da aynı kişiyle ayda AKTARIM_SERBEST akçeye kadar serbesttir, üstü tavana sayılır (Y1).
- * `bekleyen`: aynı iki kişinin henüz teslim edilmemiş ısmarlamalarındaki sapma (açılışta hesaba katılır).
+ * Serbest pay, alanın bütün oyunculardan aylık toplamıyla da sınırlıdır (AKTARIM_TOPLAM); aşan kısım armağandır.
+ * `bekleyen`: aynı iki kişinin henüz kabul edilmemiş ısmarlamalarındaki sapma (açılışta hesaba katılır).
  */
 export function adilPompaDenetle(satici: Karakter, alici: Karakter, adil: number, tutar: number, ay: number, ustCarpan = PAZAR_ADIL_UST, mal?: MalId, bekleyen = 0): Sonuc<PompaDokumu> {
   const kume = ayniKume(satici, alici);
@@ -263,8 +267,10 @@ export function adilPompaDenetle(satici: Karakter, alici: Karakter, adil: number
   const yonu: PompaDokumu["yon"] = sapma === 0 ? null : tutar > tam.ust ? "alicidan" : "saticidan";
   const once = aktarimSapmasi(satici, alici, ay);
   const bantDisi = tutar > bant.ust ? tutar - bant.ust : tutar < bant.alt ? bant.alt - tutar : 0;
-  const serbestUstu = Math.max(0, once + bekleyen + sapma - Math.max(AKTARIM_SERBEST, once));
-  const hediye = Math.max(bantDisi * carpan, serbestUstu);
+  const serbestUstu = sapma === 0 ? 0 : Math.max(0, once + bekleyen + sapma - Math.max(AKTARIM_SERBEST, once));
+  const kisiHediye = Math.max(bantDisi * carpan, serbestUstu);
+  const kazanan = yonu === "saticidan" ? alici : satici;
+  const hediye = kisiHediye + Math.max(0, sapma - kisiHediye - toplamSerbestKalan(kazanan, ay));
   const yon = hediye > 0 ? yonu : null;
   const veren = yon === "saticidan" ? satici : alici;
   const alan = yon === "saticidan" ? alici : satici;
@@ -278,6 +284,8 @@ export function adilPompaDenetle(satici: Karakter, alici: Karakter, adil: number
     sapma,
     kisiKalan: Math.max(0, AKTARIM_SERBEST - once - bekleyen - sapma),
     geriSatis,
+    sapmaYon: yonu,
+    serbest: Math.max(0, sapma - hediye),
   };
   if (hediye > 0 && (hediye > d.verenKalan || hediye > d.alanKalan)) return hata("pompa_siniri");
   return basarili(d);
@@ -286,6 +294,10 @@ export function adilPompaDenetle(satici: Karakter, alici: Karakter, adil: number
 /** Denetimden geçen işlemi kişi sayacına, hediye payını armağan tavanlarına yazar. */
 export function pompaYaz(satici: Karakter, alici: Karakter, d: PompaDokumu, ay: number, mal?: MalId): void {
   aktarimYaz(satici, alici, d.sapma, mal, ay);
+  if (d.serbest > 0) {
+    const kazanan = d.sapmaYon === "saticidan" ? alici : satici;
+    kazanan.ss = [ay, aylik(kazanan.ss, ay) + d.serbest];
+  }
   if (d.hediye <= 0 || !d.yon) return;
   const veren = d.yon === "saticidan" ? satici : alici;
   const alan = d.yon === "saticidan" ? alici : satici;

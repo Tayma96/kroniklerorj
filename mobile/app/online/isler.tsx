@@ -244,7 +244,8 @@ function IslerEkran() {
       <SayfaBasi ust={t("onl.is.ust")} baslik={t("onl.is.baslik")} alt={t(genc ? "onl.ai.sayfa" : "onl.is.alt")} rtl={rtl} />
     </View>
     {genc ? <View style={{ marginTop: 12 }}><Bant tur="bilgi" metin={applyParams(t("onl.is.h.yas"), [TEMEL_IS_YASI])} rtl={rtl} /></View> : null}
-    {genc ? <AyakIsleri o={o} rtl={rtl} t={t} /> : null}
+    {!genc && !ben.meslek?.a ? <View style={{ marginTop: 12 }}><Bant tur="bilgi" metin={t("onl.t5.onceMeslek")} rtl={rtl} eylem={t("onl.ms.secBaslik")} onEylem={() => router.push("/online/meslek")} /></View> : null}
+    <AyakIsleri o={o} rtl={rtl} t={t} />
 
     {/* Temel işler: temel + onarım, yamaklık, usta işleri (sunucu önizlemesi) */}
     {(genc ? [] : GRUPLAR).map(([grup, baslik]) => {

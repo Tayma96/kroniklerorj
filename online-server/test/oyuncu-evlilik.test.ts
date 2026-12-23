@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { devirHesapla, devirUygula, esPayiEnCok } from "../src/yerlesim/devir.ts";
-import { engelle } from "../src/yerlesim/engel.ts";
+import { ENGEL_AYRILIK_AY, engelAyrilikHakki, engelKaldir, engelle } from "../src/yerlesim/engel.ts";
 import { BOSANMA_SOGUMA_AY, bosan, dogumDonumu, DUGUN_BEDELI, evlilikKaydet, oyuncuEvlilikEngeli, silinenEsiCoz } from "../src/yerlesim/evlilik.ts";
 import { yerelKapilar } from "../src/yerlesim/goc.ts";
 import { hanedanGorunumu } from "../src/yerlesim/hanedan-gorunum.ts";
@@ -229,4 +229,28 @@ test("O1: aynı kişiye görücü ret sonrası 3, geri alma ve süre dolumu sonr
   k.ay = t.deger.teklif.sa + 1;
   teklifDonumu(k, k.ay);
   assert.deepEqual(ac(), { ok: false, hata: "gorucu_bekleme", kalanAy: b.dz ? GORUCU_RET_BEKLEME : GORUCU_GERI_BEKLEME });
+});
+
+test("Düşük 3: eşini en az bir aydır engelleyen beklemesiz ayrılır; yeni engel, kaldırılan engel ve engellenen taraf bekler", () => {
+  const { k, a, b } = kur();
+  evlendir(k, a, b);
+  const t = toplumAl(k);
+  assert.ok(engelle(t, a.o, b.o, k.ay).ok);
+  assert.equal(engelAyrilikHakki(t, a.o, b.o, k.ay), false, "aynı ay hak yok");
+  assert.equal(hanedanGorunumu(k, a, k.ay, "tr").es?.beklemesiz, false);
+  k.ay += ENGEL_AYRILIK_AY;
+  // Kaldırıp yeniden engellemek süreyi baştan başlatır; tekrar engelleme isteği süreyi değiştirmez.
+  engelKaldir(t, a.o, b.o);
+  assert.ok(engelle(t, a.o, b.o, k.ay).ok);
+  assert.equal(engelAyrilikHakki(t, a.o, b.o, k.ay), false);
+  k.ay += ENGEL_AYRILIK_AY;
+  assert.ok(engelle(t, a.o, b.o, k.ay).ok);
+  assert.equal(engelAyrilikHakki(t, a.o, b.o, k.ay), true);
+  assert.equal(engelAyrilikHakki(t, b.o, a.o, k.ay), false, "engellenenin hakkı yok");
+  assert.equal(hanedanGorunumu(k, a, k.ay, "tr").es?.beklemesiz, true);
+  const r = bosan(a, b, k.ay, engelAyrilikHakki(t, a.o, b.o, k.ay));
+  assert.ok(r.ok);
+  assert.equal(r.deger.sonuc.sogumaAy, 0);
+  assert.equal(hanedanGorunumu(k, a, k.ay, "tr").bosanmaKalan, 0);
+  assert.equal(b.hd?.es, undefined);
 });

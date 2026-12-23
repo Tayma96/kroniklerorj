@@ -2,7 +2,9 @@
 // Müşteri usta oyuncuya mal + en az kalite + süre + ücret ısmarlar; ücret açılışta müşteriden emanete kilitlenir
 // (avans). Usta kabul eder ya da reddeder; kabul edilmiş ısmarlamayı süresi içinde teslim edince ücret ustaya
 // geçer, mal yapan iziyle müşteriye gider ve usta mesleğinde tecrübe (hizmet) kazanır. Gecikmede varsayılan
-// uygulanır: emanet müşteriye iade edilir, ustanın sicilinde gecikme yazılır (para cezası yok). Cevapsız ısmarlama
+// uygulanır: emanet müşteriye iade edilir, ustanın sicilinde gecikme yazılır (para cezası yok). Ücretin istenen
+// kalitedeki adil değerden farkı, usta kabul ettiği anda iki kişinin ortak sayacına ve armağan tavanlarına yazılır:
+// sonraki pazar, raf ve hizmet alışverişi onu görür, teslim artık bu sınıra takılmaz (O2). Cevapsız ısmarlama
 // cezasız düşer. Kendine ve aynı hesap kümesine (aynı hane) ısmarlama verilemez; ücretin adil banttan sapan kısmı
 // teslimde pazarla aynı pompa sınırına yazılır. Tecrübe aynı müşteriden azalan getiriyle gelir (alt hesapla
 // tecrübe kasılmasın). Saf fonksiyonlar; tarafların karakterleri yüklü olmalıdır.
@@ -14,6 +16,7 @@ import { basariSay, hizmetAcik } from "./beceri-etki.ts";
 import { defterYaz } from "./defter.ts";
 import { engelliMi } from "./engel.ts";
 import { hanedanKasabasi } from "./hanedan.ts";
+import { aktarimYaz } from "./aktarim-sayac.ts";
 import { AZALAN_PENCERE, getiriCarpani } from "./eylem.ts";
 import { elDegistir } from "./esya.ts";
 import { KALITE_ADLARI, KALITE_NADIDE, kaliteliCikar, kaliteliEkle, kaliteMi, secilebilirAdet, type Kalite } from "./kalite.ts";
@@ -21,7 +24,7 @@ import { karakterYasi } from "./karakter.ts";
 import { hizmetEkle } from "./meslek.ts";
 import { malMeslegindeMi } from "./npc-taban.ts";
 import { oyuncuRef } from "./ortak.ts";
-import { adilBirim, ekonomiAl, esyaKimligi, pompaDenetle, pompaYaz, secimNedeni, type PompaDokumu } from "./pazar-tahta.ts";
+import { adilBirim, adilPompaDenetle, ekonomiAl, esyaKimligi, pompaDenetle, pompaYaz, secimNedeni, type PompaDokumu } from "./pazar-tahta.ts";
 import { TEKLIF_YASI } from "./teklif.ts";
 import { ayniKume } from "./teveccuh.ts";
 import type { Karakter, Kasaba, OlayTaslagi } from "./tipler.ts";
@@ -51,6 +54,8 @@ export interface Ismarlama {
   /** Teslim edilen kalite, başlıca yapan, ustanın kazandığı hizmet. */
   tq?: Kalite;
   hz?: number;
+  /** Kabulde sayaca yazılan fiyat dökümü (eski kayıtta yok: teslimde denetlenir). */
+  pz?: PompaDokumu;
 }
 
 /** [PARAMETRE] Adet, en uzun süre (ay), müşteri başına açık/süren ve ustaya gelen açık sınırı, ücret doğrulama sınırı. */
@@ -90,10 +95,10 @@ function olay(k: string, n: number, p: OlayTaslagi["p"], w: string, h: string, g
   return { t: "ismarlama", w, h, g, n, k, p };
 }
 
-/** Aynı iki kişi arasında süren ısmarlamaların en az kaliteye göre adil değerden toplam sapması. */
+/** Aynı iki kişi arasında sayaca henüz yazılmamış (kabul bekleyen) ısmarlamaların en az kaliteye göre adil değerden toplam sapması. */
 function bekleyenSapma(liste: readonly Ismarlama[], usta: string, musteri: string): number {
   return liste
-    .filter((x) => SUREN.includes(x.d) && ((x.u === usta && x.m === musteri) || (x.u === musteri && x.m === usta)))
+    .filter((x) => SUREN.includes(x.d) && !x.pz && ((x.u === usta && x.m === musteri) || (x.u === musteri && x.m === usta)))
     .reduce((t, x) => t + Math.abs(x.uc - Math.round(adilBirim(x.ml, x.q) * x.n)), 0);
 }
 
@@ -166,6 +171,10 @@ export function ismarlamaCevap(
       if (!usta) return hata("taraf_degil");
       if (ism.d !== "acik" || ay > ism.sa) return hata("ismarlama_kapandi");
       if (cevap === "kabul") {
+        const pompa = pompaDenetle(ben, diger, ism.ml, ism.q, ism.n, ism.e, ay);
+        if (!pompa.ok) return hata("ismarlama_sinir");
+        pompaYaz(ben, diger, pompa.deger, ay, ism.ml);
+        ism.pz = pompa.deger;
         ism.d = "surer";
         ism.ka = ay;
       } else {
@@ -195,9 +204,22 @@ export function ismarlamaCevap(
       if (kaliteHam !== undefined) q = kaliteMi(kaliteHam) && kaliteHam >= ism.q && secilebilirAdet(ben, ism.ml, kaliteHam, esya) >= ism.n ? kaliteHam : null;
       else for (let x = ism.q; x <= KALITE_NADIDE && q === null; x++) if (secilebilirAdet(ben, ism.ml, x as Kalite) >= ism.n) q = x as Kalite;
       if (q === null) return hata(kaliteHam !== undefined && kaliteMi(kaliteHam) && esya === undefined ? (secimNedeni(ben, ism.ml, kaliteHam, ism.n) ?? "mal_yok") : "mal_yok");
-      const pompa = pompaDenetle(ben, diger, ism.ml, q, ism.n, ism.e, ay);
-      if (!pompa.ok) return pompa;
-      pompaYaz(ben, diger, pompa.deger, ay, ism.ml);
+      // Fark kabulde istenen kaliteyle yazıldı: teslimde yeniden denetlenmez, istenenden iyi mal vermek ustayı
+      // zor durumda bırakmaz. Eski kayıt (kabulde yazılmamış) burada istenen kaliteyle denetlenir.
+      let pz = ism.pz;
+      if (!pz) {
+        const pompa = pompaDenetle(ben, diger, ism.ml, ism.q, ism.n, ism.e, ay);
+        if (!pompa.ok) return hata("ismarlama_sinir");
+        pz = pompa.deger;
+        pompaYaz(ben, diger, pz, ay, ism.ml);
+      } else aktarimYaz(ben, diger, 0, ism.ml, ay); // aynı ay geri satışta serbest pay yok
+      // Adlı eşya bilerek seçilir: istenenden değerliyse fazlası ustadan müşteriye armağan sayılır.
+      const fazla = esya === undefined ? 0 : Math.floor(adilBirim(ism.ml, q) - Math.max(adilBirim(ism.ml, ism.q), ism.e));
+      if (fazla > 0) {
+        const pompa = adilPompaDenetle(ben, diger, fazla, 0, ay);
+        if (!pompa.ok) return pompa;
+        pompaYaz(ben, diger, pompa.deger, ay);
+      }
       kaliteliEkle(diger, ism.ml, elDegistir(kaliteliCikar(ben, ism.ml, ism.n, q, esya)!, ay, "ismarlama", diger.ad));
       const ucret = ism.e;
       ben.pa += ucret;
@@ -215,7 +237,7 @@ export function ismarlamaCevap(
       ig[0] += 1;
       return basarili({
         ismarlama: ism,
-        teslim: { kalite: q, ucret, hizmet, tekrar, carpan, pompa: pompa.deger, zirhEk },
+        teslim: { kalite: q, ucret, hizmet, tekrar, carpan, pompa: pz, zirhEk },
         // Teşekkür izi (§5.5): herkese görünür, ustanın adıyla.
         olaylar: [olay("olay.ismarlama.teslim", 5, { ...p, musteri: oyuncuRef(diger), kalite: KALITE_ADLARI[q] }, ben.o, karsi, "")],
       });
@@ -239,13 +261,13 @@ export function ismarlamaDonumu(k: Kasaba, ay: number): OlayTaslagi[] {
       defterYaz(musteri, ay, "ismarlamaIade", ism.e);
     } else if (ism.e > 0) hanedanKasabasi(k).hz += ism.e;
     ism.e = 0;
-    const gecikti = ism.d === "surer";
+    const u = k.kar.get(ism.u);
+    // Eski kayıt: son ayında aktarma sınırı yüzünden teslim edilemeyecek durumdaysa gecikme sayılmaz (yalnız düşer).
+    const sinirdan = !ism.pz && !!u && !!musteri && !pompaDenetle(u, musteri, ism.ml, ism.q, ism.n, ism.uc, ism.sa).ok;
+    const gecikti = ism.d === "surer" && !sinirdan;
     ism.d = gecikti ? "gecikti" : "dustu";
     ism.kp = ay;
-    if (gecikti) {
-      const u = k.kar.get(ism.u);
-      if (u) (u.ig ??= [0, 0])[1] += 1;
-    }
+    if (gecikti && u) (u.ig ??= [0, 0])[1] += 1;
     const p = { mal: ism.ml, adet: ism.n };
     olaylar.push(olay(`olay.ismarlama.${ism.d}`, 3, p, ism.u, ism.m, ism.m));
     if (gecikti) olaylar.push(olay("olay.ismarlama.gecikti", 3, p, ism.u, ism.m, ism.u));

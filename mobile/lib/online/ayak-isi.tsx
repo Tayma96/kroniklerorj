@@ -1,5 +1,5 @@
 // Ayak işleri (online-server yerlesim/ayak-isi.ts): 13 yaş altına ilk günden açık dört küçük iş. Liste ve açıklık
-// sunucunun ben.ayakIsleri önizlemesindendir; 13'te alan null olur ve yerini temel işler alır.
+// sunucunun ben.ayakIsleri önizlemesindendir; 13'ten sonra yalnız mesleksiz karaktere açıktır (yoksa alan null).
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { applyParams } from "../i18n";

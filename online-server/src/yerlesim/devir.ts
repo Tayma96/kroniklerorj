@@ -390,6 +390,7 @@ export function devirUygula(kasaba: Kasaba, plan: DevirPlani, ay: number): Sonuc
   if (olu.hv && olu.hv[0] === ay) kar.hv = [ay, olu.hv[1]];
   if (olu.ha && olu.ha[0] === ay) kar.ha = [ay, olu.ha[1]];
   if (olu.sp && olu.sp[0] === ay) kar.sp = structuredClone(olu.sp);
+  if (olu.ss && olu.ss[0] === ay) kar.ss = [ay, olu.ss[1]];
   if (olu.hho && olu.hho[0] === ay) kar.hho = [ay, { ...olu.hho[1] }];
   // B10: nam kazanç tavanı, temel iş azalan getirisi, ayak işi, efsanevi denemesi, hami namı, han serbest geliri ve
   // hesap kümesi izi de geçer (ölüp dirilerek tazelenmez).

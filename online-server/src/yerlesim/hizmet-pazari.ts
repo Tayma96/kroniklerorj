@@ -423,6 +423,25 @@ function hizmetEtkisiHesapla(ilan: HizmetIlan, tarif: HizmetTarifi, alici: Karak
   return basarili({ fark, onarim, isleme, asinmis });
 }
 
+/**
+ * Gereken adet: `adet` birimden kaçı alıcıda gerçekten iş görür (hal tavana varınca, onarılacak aşınma bitince fazlası
+ * boşa gider). İşlemede her birim mal verir, hepsi gereklidir. Fazlası satılmaz ve ücretlendirilmez.
+ */
+export function gerekenAdet(ilan: HizmetIlan, tarif: HizmetTarifi, alici: Karakter, satici: Karakter | undefined, adet: number, ay: number): number {
+  const h = halAl(alici, ay);
+  for (let n = 1; n < adet; n++) {
+    const e = hizmetEtkisiHesapla(ilan, tarif, alici, satici, n, ay);
+    if (!e.ok || e.deger.isleme.length) return adet;
+    const { fark, onarim, asinmis } = e.deger;
+    const halDoldu = (["can", "kondisyon", "gonul"] as const).every((g) => (fark[g] ?? 0) <= 0 || h[g] + fark[g]! >= HAL_TAVAN);
+    const aileler = new Set(onarim.map((o) => o.aile));
+    const onarimBitti = [...aileler].every((aile) =>
+      onarim.reduce((t, o) => t + (o.aile === aile ? o.deger : 0), 0) >= asinmis.reduce((t, [m, x]) => t + (esyaAilesi(m) === aile ? (x ?? 0) : 0), 0));
+    if (halDoldu && onarimBitti) return n;
+  }
+  return adet;
+}
+
 /** Önizleme: bu hizmet bakan oyuncuya şimdi işe yarar mı (yaramıyorsa hata kodu; ekran almadan söyler). */
 export function hizmetIlanEngeli(ilan: HizmetIlan, alici: Karakter, ay: number): string | null {
   const tarif = hizmetTarifiBul(ilan.h);
@@ -439,7 +458,7 @@ export function hizmetIlanIsle(
   id: unknown,
   adetHam: unknown,
   ay: number,
-): Sonuc<{ ilan: HizmetIlan; adet: number; tutar: number; etki: Partial<Hal>; hizmetPuani: number; odul: number; onarim: Record<string, number> | null; isleme: Record<string, number> | null }> {
+): Sonuc<{ ilan: HizmetIlan; adet: number; istenen: number; tutar: number; etki: Partial<Hal>; hizmetPuani: number; odul: number; onarim: Record<string, number> | null; isleme: Record<string, number> | null }> {
   const ilan = hizmetIlanBul(ek, id);
   if (!ilan) return hata("ilan_yok");
   if (ilan.d !== "acik" || ilan.sa < ay || ilan.n < 1) return hata("ilan_kapandi");
@@ -451,7 +470,8 @@ export function hizmetIlanIsle(
   if (!tarif) return hata("tarif_gecersiz");
   if (tarif.hedef !== "kisi") return hata("hedef_uygun_degil");
 
-  const adet = adetHam as number;
+  const istenen = adetHam as number;
+  const adet = gerekenAdet(ilan, tarif, alici, satici, istenen, ay);
   const e = hizmetEtkisiHesapla(ilan, tarif, alici, satici, adet, ay);
   if (!e.ok) return e;
   const { fark, onarim, isleme, asinmis } = e.deger;
@@ -513,7 +533,7 @@ export function hizmetIlanIsle(
   ilan.is.push([ay, alici.o, adet, tutar]);
   if (ilan.is.length > 10) ilan.is.splice(0, ilan.is.length - 10);
   if (ilan.n === 0) ilan.d = "bitti";
-  return basarili({ ilan, adet, tutar, etki, hizmetPuani, odul, onarim: onarimSonucu, isleme: islemeSonucu });
+  return basarili({ ilan, adet, istenen, tutar, etki, hizmetPuani, odul, onarim: onarimSonucu, isleme: islemeSonucu });
 }
 
 

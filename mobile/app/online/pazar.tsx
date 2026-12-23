@@ -204,6 +204,9 @@ function PazarEkran() {
       <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl) }}>
         {applyParams(t("onl.pz.pompaMetni"), [Math.round(k.adilBant.alt * 100), Math.round(k.adilBant.ust * 100), p.armaganKalan.verme, p.armaganKalan.alma])}
       </Text>
+      {p.armaganKalan.serbest !== undefined && k.toplamSerbest ? <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl) }}>
+        {applyParams(t("onl.t5.toplamPay"), [p.armaganKalan.serbest, k.toplamSerbest])}
+      </Text> : null}
       {p.emanet > 0 ? <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold, textAlign: hiza(rtl) }}>{applyParams(t("onl.pz.emanetToplam"), [p.emanet])}</Text> : null}
     </View> : null}
 

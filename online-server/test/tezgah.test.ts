@@ -10,11 +10,12 @@ import { ayIlerlet, isletmeKur, type Baglam, type Isletme } from "../src/mulk/is
 import { MULK_YUVA } from "../src/mulk/kurallar.ts";
 import { edin, girisIsle, mulkDefteri, telafi } from "../src/mulk/tapu.ts";
 import { cikisKapat, type CikisKaydi } from "../src/mulk/transfer.ts";
-import { depoAdedi, partiToplam } from "../src/mulk/depo.ts";
+import { depoAdedi, partiToplam, type Tezgah } from "../src/mulk/depo.ts";
 import { tezgahDonumu, tezgahKayitlariAc, yolcuKarti } from "../src/mulk/tezgah-donum.ts";
 import { depoTasi, devral, dukkanListesi, fiyatOnizle, rafIslem, satinAl, tezgahGorunumu } from "../src/mulk/tezgah-uclar.ts";
 import { yolcuCoz } from "../src/mulk/hane-butcesi.ts";
-import { DEVRALMA_KEPENK_AY, HANE_BUTCESI, KITLIK_BUTCE_CARPANI, URETICI_MESLEKLER, YOLCU_BUTCESI } from "../src/mulk/tezgah-kurallar.ts";
+import { MALLAR, MAL_IDLERI, type MalId } from "../src/icerik/mallar.ts";
+import { DEVRALMA_KEPENK_AY, DUKKAN_NPC_TAVAN, HANE_BUTCESI, KITLIK_BUTCE_CARPANI, URETICI_MESLEKLER, YOLCU_BUTCESI } from "../src/mulk/tezgah-kurallar.ts";
 import type { Karakter, Kasaba } from "../src/yerlesim/tipler.ts";
 import { oyuncuEkle, testKasabasi } from "./kasaba-yardimci.ts";
 
@@ -455,4 +456,66 @@ test("ay dönümü olayları (ayda bir, yalnız sahibe) ve han yolcu kartı (yal
   assert.deepEqual(Object.keys(kart.carpan), ["F", "K", "R", "H"]);
   assert.deepEqual(yolcuKarti(s, "demirhan.han.2", calisan.o), kart, "çalışan görür");
   assert.equal(yolcuKarti(s, "demirhan.han.2", yabanci.o), undefined, "rakip görmez");
+});
+
+test("O3: 1. seviye dükkânda kılıç iki ayda bir satılır; 24 ayda NPC hasılatı ay × tavanı aşmaz (tavan aktarımı gelir artırmaz)", () => {
+  const TAVAN = DUKKAN_NPC_TAVAN[0]!;
+  const surdur = (raf: [MalId, number][], ay = 24) => {
+    const { k, a } = hazir();
+    mulkDefteri(k).t[ID]!.y!.seviye = 0;
+    const md = mulkDefteri(k);
+    const t = ((md.tz ??= {})[ID] = { r: [], n: 0, kk: 0 } as unknown as Tezgah);
+    const aylar: number[] = [];
+    let onizleme: Record<string, unknown> | undefined;
+    for (let i = 1; i <= ay; i++) {
+      t.r = raf.map(([m, f], n) => ({ n, m, q: 0 as const, f, p: [[0, 40]] })) as unknown as Tezgah["r"];
+      if (i === 1) {
+        const o = fiyatOnizle(k, a, ID, { mal: raf[0]![0], fiyat: raf[0]![1], adet: 1 });
+        assert.ok(o.ok);
+        onizleme = o.deger.onizleme as Record<string, unknown>;
+      }
+      tezgahDonumu(k, AY + i);
+      k.ay = AY + i;
+      const gs = t.gs as { kepenk: boolean; hasilat?: number; tavan: { seviye: number; gelen: number; kullanilan: number; devir: number } };
+      assert.ok(gs.tavan.gelen <= TAVAN && gs.tavan.devir <= TAVAN, "en çok bir ay aktarılır");
+      assert.ok(gs.tavan.kullanilan <= TAVAN + gs.tavan.gelen);
+      aylar.push(gs.kepenk ? 0 : gs.hasilat!);
+      if (md.cik) md.cik.k = [];
+      delete md.tzb;
+    }
+    const son = (t.gs as { satirlar?: { neden: string }[] }).satirlar?.[0]?.neden;
+    return { aylar, toplam: aylar.reduce((x, y) => x + y, 0), onizleme: onizleme!, son };
+  };
+  const kilicF = MALLAR.kilic.taban;
+  assert.ok(kilicF > TAVAN && kilicF <= 2 * TAVAN);
+  const kilic = surdur([["kilic", kilicF]]);
+  assert.ok(kilic.aylar.filter((x) => x === kilicF).length >= 12, `kılıç satışları: ${kilic.aylar.join(",")}`);
+  assert.ok(kilic.toplam <= 24 * TAVAN, `kılıç 24 ay: ${kilic.toplam}`);
+  // Tavanı zaten dolduran çeşitli raf: aktarım ortalamayı tavanın üstüne çıkarmaz.
+  const dolu = surdur([["ekmek", MALLAR.ekmek.taban], ["nal", MALLAR.nal.taban], ["kumas", MALLAR.kumas.taban], ["kereste", MALLAR.kereste.taban]]);
+  assert.ok(dolu.toplam <= 24 * TAVAN && dolu.toplam >= 24 * TAVAN * 0.9, `dolu raf 24 ay: ${dolu.toplam}`);
+  // İki aylık tavanı da aşan fiyat: önizleme ve gün sonu açıkça söyler, hiç satılmaz.
+  const pahali = surdur([["kilic", 2 * TAVAN + 1]], 4);
+  assert.deepEqual([pahali.toplam, pahali.son], [0, "tavan"]);
+  const zirh = MAL_IDLERI.find((m) => MALLAR[m].taban > 2 * TAVAN && MALLAR[m].taban <= 2 * HANE_BUTCESI.kasaba * KITLIK_BUTCE_CARPANI);
+  if (zirh) assert.equal(surdur([[zirh, MALLAR[zirh].taban]], 4).son, "seviyeAsimi");
+  console.log(`24 ay NPC hasılatı (tavan ${TAVAN}/ay = ${24 * TAVAN}): yalnız kılıç ${kilic.toplam}, dolu raf ${dolu.toplam}; önce kılıç 0`);
+});
+
+test("Düşük 2: satışsız ayda çalışana ücretin askıda olduğu yalnız ilk ay haber verilir; açık aydan sonra sayım yenilenir", () => {
+  const { k, a, b } = hazir();
+  yansit(k, ID, { po: [b.o] });
+  const t = ((mulkDefteri(k).tz ??= {})[ID] = { r: [], n: 0, kk: 0 } as unknown as Tezgah);
+  const haber = (ay: number) => tezgahDonumu(k, ay).filter((x) => x.k === "olay.is.askida");
+  const ilk = haber(AY + 1);
+  assert.deepEqual(ilk.map((x) => [x.g, x.w]), [[b.o, a.o]]);
+  assert.equal(haber(AY + 2).length, 0, "ikinci askılı ayda haber yok");
+  // Yeni çalışan kendi ilk askılı ayında öğrenir.
+  const c = yetiskin(k, 3);
+  mulkDefteri(k).t[ID]!.y!.po = [b.o, c.o];
+  assert.deepEqual(haber(AY + 3).map((x) => x.g), [c.o]);
+  t.r = [{ n: 1, m: "ekmek", q: 0, f: 2, p: [[0, 1]] }] as unknown as Tezgah["r"];
+  assert.equal(haber(AY + 4).length, 0);
+  assert.equal(t.ak, undefined, "satışlı ay askıyı bitirir");
+  assert.equal(haber(AY + 5).length, 2);
 });

@@ -36,6 +36,7 @@ import {
   BECERILER,
   NAMLAR,
   OZELLIKLER,
+  ILK_KARAKTER_TAKAT,
   TAKAT_TAVAN,
   adlandir,
   karakterOlustur,
@@ -63,7 +64,7 @@ import { kumeIziCoz } from "../kume-izi.ts";
 import { meydanEngeli } from "./duello.ts";
 import { TANIDIK_EN_COK, dostDurumu, dostlukIslem, dostluguSil, husumetIslem, husumetListesi, oyuncuProfili, bagGorunumu, acikHusumet } from "./iliski.ts";
 import { duzenGorunumu, duzenGuncelle } from "./duzen.ts";
-import { engelKaldir, engelle, engelListesi, engelliMi } from "./engel.ts";
+import { engelAyrilikHakki, engelKaldir, engelle, engelListesi, engelliMi } from "./engel.ts";
 import { mekanTaniklari, soylentiEkle, soylentiGorunumu, yalanla } from "./soylenti.ts";
 import {
   ciraklikUstasi,
@@ -777,6 +778,8 @@ export class YerlesimMotoru {
     const ocak = ocakSec(k, kayit.hesapId);
     const sakin: Sakin = { o, h: kayit.hesapId, ad: kayit.ad, k: kayit.cinsiyet === "kadın" ? 1 : 0, d: kayit.dogumAyi, e: ocak.e, mk: "", ma: -1e9, gi: k.ay };
     const kar = karakterOlustur(sakin, ocak, k.ay);
+    // Hesabın ilk karakteri (vâris ve devir karakteri buradan geçmez): bir kez ek başlangıç takatı.
+    kar.tk = Math.min(TAKAT_TAVAN, kar.tk + ILK_KARAKTER_TAKAT);
     kar.im = Math.max(0, this.#meta.sq - OLAY_SAYFA);
     k.sakin.push(sakin);
     k.kar.set(o, kar);
@@ -1711,7 +1714,7 @@ export class YerlesimMotoru {
       let liste: readonly string[];
       if (govde.islem === "kaldir") liste = engelKaldir(t, kar.o, o.o);
       else if (govde.islem === undefined || govde.islem === "engelle") {
-        const r = engelle(t, kar.o, o.o);
+        const r = engelle(t, kar.o, o.o, ay);
         if (!r.ok) return r;
         liste = r.deger;
         taraflarArasiIptal(k, kar.o, o.o, ay);
@@ -2229,7 +2232,7 @@ export class YerlesimMotoru {
     if (es?.startsWith("o") && this.kasaba.sakin.some((s) => s.o === es)) await this.#yukle([es]);
     return this.#tekrarGuvenli(hesapId, govde, (kar, _s, ay, ek) => {
       const esId = kar.hd?.es;
-      const r = bosan(kar, esId ? this.kasaba.kar.get(esId) : undefined, ay);
+      const r = bosan(kar, esId ? this.kasaba.kar.get(esId) : undefined, ay, !!esId && engelAyrilikHakki(this.kasaba.tp, kar.o, esId, ay));
       if (!r.ok) return r;
       ek.olaylar.push(...r.deger.olaylar);
       if (esId) ek.digerleri.push(esId);

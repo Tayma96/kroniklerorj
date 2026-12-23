@@ -5,6 +5,7 @@
 import type { Dil } from "../icerik/adlar.ts";
 import { DEVIR_SURE_AY, akrabalar, hanedanKimligi, nesil, olduMu, varisAdaylari, varsayilanVaris } from "./hanedan.ts";
 import { NAM_DEVIR_ORANI, VERGI_ORANI, esPayiEnCok } from "./devir.ts";
+import { engelAyrilikHakki } from "./engel.ts";
 import { BOSANMA_SOGUMA_AY, DUGUN_BEDELI, EVLILIK_GORUS_ESIGI, EVLILIK_YASI, EVLILIK_YAS_FARKI, bosanmaKalan } from "./evlilik.ts";
 import { kisiAdi, npcAdi, npcKimlik, yas } from "./ortak.ts";
 import type { Karakter, Kasaba, Npc } from "./tipler.ts";
@@ -30,7 +31,7 @@ export function hanedanGorunumu(kasaba: Kasaba, kar: Karakter, ay: number, dil: 
   const tereke = kasaba.hd?.tr.find((t) => t.o === kar.o);
   return {
     ...hanedanOzeti(kar, ay),
-    es: hd?.es ? { id: hd.es, ad: kisiAdi(kasaba, hd.es, dil) ?? null, oyuncu: hd.es.startsWith("o"), evlilikAyi: hd.ea ?? null, ayrilabilir: hd.es.startsWith("o") && !olduMu(kar) } : null,
+    es: hd?.es ? { id: hd.es, ad: kisiAdi(kasaba, hd.es, dil) ?? null, oyuncu: hd.es.startsWith("o"), evlilikAyi: hd.ea ?? null, ayrilabilir: hd.es.startsWith("o") && !olduMu(kar), beklemesiz: engelAyrilikHakki(kasaba.tp, kar.o, hd.es, ay) } : null,
     /** Kendi isteğiyle ayrıldıysa yeniden evlenmesine kalan ay (yoksa 0). */
     bosanmaKalan: bosanmaKalan(kar, ay),
     cocuklar: cocuklar.map(kisi),

@@ -171,8 +171,10 @@ export function DukkanBasligi({ g, rtl, t, konum }: { g: TezgahGorunumu; rtl: bo
 
 // ---------------------------------------------------------------- raf ızgarası
 
-function RafHucresi({ s, t, rtl, musteri, onPress }: { s: RafSatiri; t: Ceviri; rtl: boolean; musteri: boolean; onPress: () => void }) {
-  const yalnizOyuncu = s.fiyat > s.npcTavan;
+function RafHucresi({ s, t, rtl, musteri, enCok, onPress }: { s: RafSatiri; t: Ceviri; rtl: boolean; musteri: boolean; enCok?: number; onPress: () => void }) {
+  const seviyeUstu = s.fiyat <= s.npcTavan && !!enCok && s.fiyat > enCok;
+  const yalnizOyuncu = s.fiyat > s.npcTavan || seviyeUstu;
+  const yalnizMetni = t(seviyeUstu ? "onl.t5.seviyeUstuKisa" : "onl.tz.yalnizOyuncu");
   const bos = s.adet <= 0;
   const lakaplar = esyalarOku(s.esyalar).map((e) => `«${lakapAdi(t, e.lakap)}»`).join(" · ");
   const erisim = [
@@ -180,7 +182,7 @@ function RafHucresi({ s, t, rtl, musteri, onPress }: { s: RafSatiri; t: Ceviri; 
     `${malAdi(t, s.mal)}, ${kaliteAdi(t, s.kalite)}`,
     applyParams(t("onl.tz.adetN"), [s.adet]),
     applyParams(t("onl.tz.birimFiyat"), [s.fiyat]),
-    !musteri && yalnizOyuncu ? t("onl.tz.yalnizOyuncu") : null,
+    !musteri && yalnizOyuncu ? yalnizMetni : null,
     s.yapan ? applyParams(t("onl.eko.yapan"), [s.yapan]) : null,
     s.konsinye ? applyParams(t("onl.k4.ks.hucre"), [s.konsinye.ad, s.konsinye.komisyon]) : null,
   ].filter(Boolean).join(". ");
@@ -200,7 +202,7 @@ function RafHucresi({ s, t, rtl, musteri, onPress }: { s: RafSatiri; t: Ceviri; 
       </View>
       {!musteri && yalnizOyuncu ? <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 5 }}>
         <GameIcon name="family" size={12} color={C.ember} />
-        <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.serif, fontSize: 12, lineHeight: 14, color: C.emberSoft, textAlign: hiza(rtl) }}>{t("onl.tz.yalnizOyuncu")}</Text>
+        <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.serif, fontSize: 12, lineHeight: 14, color: C.emberSoft, textAlign: hiza(rtl) }}>{yalnizMetni}</Text>
       </View> : null}
       {lakaplar ? <Text numberOfLines={2} style={{ fontFamily: F.serifItalic, fontSize: 12, lineHeight: 15, color: C.goldBright, textAlign: hiza(rtl) }}>{lakaplar}</Text> : null}
       {s.yapan ? <Text numberOfLines={1} style={{ fontFamily: F.serifItalic, fontSize: 12, color: C.gold, textAlign: hiza(rtl) }}>{applyParams(t("onl.eko.yapan"), [s.yapan])}</Text> : null}
@@ -248,7 +250,7 @@ export function RafIzgarasi({ g, t, rtl, musteri, onSatir, onBos }: { g: TezgahG
   if (!g.raf.length && !bosSay) return <BosKart icon="scales" metin={t(musteri ? "onl.tz.rafBosMusteri" : "onl.tz.rafBosYetkisiz")} rtl={rtl} />;
   return <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 10 }}>
     {g.raf.map((s) => <Animated.View key={s.satir} entering={belir()} style={{ width: "48%", flexGrow: 1, display: "flex" }}>
-      <RafHucresi s={s} t={t} rtl={rtl} musteri={musteri} onPress={() => onSatir(s.satir)} />
+      <RafHucresi s={s} t={t} rtl={rtl} musteri={musteri} enCok={g.npcBirimEnCok} onPress={() => onSatir(s.satir)} />
     </Animated.View>)}
     {Array.from({ length: bosSay }, (_, i) => <BosYuva key={"b" + i} t={t} rtl={rtl} kapali={!onBos} onPress={() => onBos?.()} />)}
     {/* tek sütun kaldıysa satır dengesi için boş hücre */}
@@ -372,7 +374,7 @@ export function OnizlemeKarti({ veri, yukleniyor, hata, rtl, t }: { veri: Onizle
         <Text style={{ fontFamily: F.serif, fontSize: 12.5, lineHeight: 17, color: C.parchmentDim, textAlign: hiza(rtl) }}>
           {applyParams(t(veri.rakipSatir > 0 ? "onl.tz.butceRakip" : "onl.tz.butceTek"), [veri.butce.bMal, veri.rakipSatir])}
         </Text>
-        {veri.neden === "pahali" || veri.neden === "tavan" ? <View accessibilityRole="alert"><Not metin={nedenMetni(t, veri.neden)} rtl={rtl} icon="hourglass" renk={C.emberSoft} /></View>
+        {veri.neden === "pahali" || veri.neden === "tavan" || veri.neden === "seviyeAsimi" ? <View accessibilityRole="alert"><Not metin={nedenMetni(t, veri.neden)} rtl={rtl} icon="hourglass" renk={C.emberSoft} /></View>
           : nedenMetni(t, veri.neden) ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13, lineHeight: 18, color: C.gold, textAlign: hiza(rtl) }}>{nedenMetni(t, veri.neden)}</Text> : null}
         {hata ? <Text style={{ fontFamily: F.serif, fontSize: 12.5, color: C.ember, textAlign: hiza(rtl) }}>{hata}</Text> : null}
       </View>}
@@ -530,7 +532,8 @@ export function GunSonuKarti({ gs, ozet, t, rtl }: { gs: GunSonu | null | undefi
     <Satir etiket={t("onl.tz.gs.hasilat")} deger={ak(t, gs.hasilat)} renk={C.goldBright} rtl={rtl} />
     {gs.vergi ? <Satir etiket={applyParams(t("onl.tz.gs.vergi"), [yuzdeL(gs.vergi.oran, lang)])} deger={gs.vergi.tutar ? `−${gs.vergi.tutar}` : "—"} renk={gs.vergi.tutar ? C.ember : C.parchmentMuted} rtl={rtl} /> : null}
     <Satir etiket={t("onl.tz.gs.net")} deger={ak(t, gs.net ?? 0)} renk={C.sage} rtl={rtl} />
-    {gs.tavan ? <Satir etiket={t("onl.tz.gs.tavan")} deger={`${gs.tavan.kullanilan}/${gs.tavan.seviye}`} rtl={rtl} /> : null}
+    {gs.tavan ? <Satir etiket={t("onl.tz.gs.tavan")} deger={`${gs.tavan.kullanilan}/${gs.tavan.seviye + (gs.tavan.gelen ?? 0)}`} rtl={rtl} /> : null}
+    {gs.tavan?.devir ? <Not metin={applyParams(t("onl.t5.tavanDevir"), [gs.tavan.devir])} rtl={rtl} icon="hourglass" /> : null}
     {hicYok ? <Not metin={t("onl.tz.gs.satisYok")} rtl={rtl} icon="compass" renk={C.gold} /> : null}
     {bosMeslek.length ? <Not metin={applyParams(t("onl.tz.gs.firsat"), [bosMeslek.join(", ")])} rtl={rtl} icon="star" renk={C.gold} /> : null}
     {Object.entries(gs.hKanca ?? {}).filter(([, d]) => d.deger > 0).map(([m, d]) => <Not key={"h" + m} icon="sun" renk={C.sage} rtl={rtl}
@@ -695,6 +698,7 @@ export function RafCekmecesi({ acik, oturum, g, satirNo, ist, onKapat, onYenile,
       {g.izin.fiyat ? <View style={{ gap: 10 }}>
         <AltBaslik metin={t("onl.tz.fiyatBaslik")} rtl={rtl} />
         <FiyatAdimlayici deger={fiyat} bant={bilgiBant.bant} adil={bilgiBant.adil} npcTavan={bilgiBant.npcTavan} onDegis={(n) => { setFiyat(n); setBilgi(null); setHata(null); }} rtl={rtl} t={t} kapali={yaz.bekliyor} />
+        {g.npcBirimEnCok && fiyat > g.npcBirimEnCok && fiyat <= bilgiBant.npcTavan ? <Not metin={applyParams(t("onl.t5.seviyeUstu"), [g.npcBirimEnCok, g.npcTavanSeviye])} rtl={rtl} icon="family" renk={C.emberSoft} /> : null}
         {g.fiyatTablosu ? <CarsiFiyatlari satirlar={g.fiyatTablosu} mal={hedef.mal} kalite={hedef.kalite} t={t} rtl={rtl} /> : null}
         <OnizlemeKarti veri={oniz.veri} yukleniyor={oniz.yukleniyor} hata={oniz.hata} rtl={rtl} t={t} />
         {satir ? <AltinDugme etiket={applyParams(t("onl.tz.fiyatKaydet"), [fiyat])} icon="scales" rtl={rtl} kapali={!fiyatDegisti} bekliyor={yaz.bekliyor}

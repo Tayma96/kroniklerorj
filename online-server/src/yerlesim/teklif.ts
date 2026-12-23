@@ -932,6 +932,11 @@ export function toplumKimligiTasi(k: Kasaba, eski: string, yeni: string): void {
     if (yeniListe.length) eg[cevir(kim)] = [...new Set([...(eg[cevir(kim)] ?? []), ...yeniListe])];
   }
   tp.eg = eg;
+  if (tp.ega) {
+    const ega: Record<string, Record<string, number>> = {};
+    for (const [kim, l] of Object.entries(tp.ega)) for (const [hedef, b] of Object.entries(l)) if (eg[cevir(kim)]?.includes(cevir(hedef))) (ega[cevir(kim)] ??= {})[cevir(hedef)] = b;
+    tp.ega = ega;
+  }
   for (const h of tp.hu) {
     if (h.d !== "acik") continue;
     h.g = cevir(h.g);

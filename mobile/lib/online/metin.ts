@@ -112,6 +112,7 @@ const PARAM: Record<string, string[]> = {
   "olay.is.cikarildi": ["ad"],
   "olay.is.istifa": ["ad", "calisan"],
   "olay.is.gecikenOdendi": ["ad", "maas"],
+  "olay.is.askida": ["ad"],
   "olay.is.gecikenKaldi": ["ad", "maas"],
   "olay.is.gecikenKaldi.isveren": ["ad", "calisan", "maas"],
   "olay.darbe.ganimetKayip": ["tutar", "yuzde"],

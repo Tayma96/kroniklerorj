@@ -9,6 +9,8 @@ import type { Karakter } from "./tipler.ts";
 
 /** [PARAMETRE] Aynı iki kişi arasında ayda armağan sayılmayan toplam sapma (akçe). */
 export const AKTARIM_SERBEST = 60;
+/** [PARAMETRE] Bir kişinin bir ayda bütün oyunculardan toplayabileceği armağan sayılmayan sapma (akçe; çok hesapla aktarma). */
+export const AKTARIM_TOPLAM = 300;
 
 /** Kişi başı satır: toplam sapma, bu ay ondan alınan (`a`) ve ona satılan (`v`) mallar. */
 interface KisiSatiri {
@@ -24,6 +26,11 @@ const satir = (k: Pick<Karakter, "sp"> | undefined, h: string, ay: number) => (k
 /** İki kişi arasında bu ay biriken sapma. */
 export function aktarimSapmasi(a: Karakter, b: Karakter, ay: number): number {
   return Math.max(satir(a, b.h, ay)?.s ?? 0, satir(b, a.h, ay)?.s ?? 0);
+}
+
+/** Bu kişinin bu ay bütün oyunculardan alabileceği kalan serbest sapma. */
+export function toplamSerbestKalan(k: Pick<Karakter, "ss">, ay: number): number {
+  return Math.max(0, AKTARIM_TOPLAM - (k.ss && k.ss[0] === ay ? k.ss[1] : 0));
 }
 
 /** `mal` bu ay `alici`dan `satici`ya satıldı mı (geri satış: bant kapalı, adil fiyat). */

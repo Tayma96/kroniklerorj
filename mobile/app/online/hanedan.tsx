@@ -391,7 +391,7 @@ function HanedanEkran() {
     {/* ayrılma onayı */}
     <AltPanel acik={panel === "ayril"} onKapat={() => setPanel(null)} etiket={t("onl.hd.ayril")} rtl={rtl} t={t}>
       <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 17, color: C.parchment, textAlign: hiza(rtl), paddingEnd: 36 }}>{t("onl.hd.ayril")}</Text>
-      {h?.es ? <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: C.parchment, textAlign: hiza(rtl) }}>{applyParams(t("onl.hd.ayrilNot"), [h.es.ad ?? t("onl.hd.es"), h.kurallar.bosanmaSogumaAy ?? 12])}</Text> : null}
+      {h?.es ? <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: C.parchment, textAlign: hiza(rtl) }}>{applyParams(t(h.es.beklemesiz ? "onl.t5.ayrilNotEngelli" : "onl.hd.ayrilNot"), [h.es.ad ?? t("onl.hd.es"), h.kurallar.bosanmaSogumaAy ?? 12])}</Text> : null}
       {islemHata ? <Bant metin={t(ekHataAnahtari(islemHata))} rtl={rtl} /> : null}
       <CizgiDugme etiket={t("onl.hd.ayril")} icon="ring" rtl={rtl} kapali={bekliyor} onPress={() => { void ayril(); }} />
     </AltPanel>

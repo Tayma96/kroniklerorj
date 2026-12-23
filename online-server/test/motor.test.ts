@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { karakterOlustur, TAKAT_TAVAN, takatTazele } from "../src/yerlesim/karakter.ts";
 import { bellekDepo, type BellekDepo } from "../src/depo.ts";
 import { yerlesimeIlet } from "../src/mantik.ts";
 import { AY_MS, DUNYA_BASLANGICI_MS } from "../src/saat.ts";
@@ -42,7 +43,7 @@ test("durum: karakter, harita (6 mekân), öğrenme şeridi, imleç; ad dile gö
   assert.deepEqual(await m.durum("hesap-yok", an(0), "tr"), { ok: false, hata: "sakin_yok" });
   const d = deger(await m.durum("hesap-1", an(0), "en"));
   assert.equal(d.ben.yas, 12);
-  assert.deepEqual(d.ben.takat, { kalan: 6, tavan: 18, aylik: 6 });
+  assert.deepEqual(d.ben.takat, { kalan: 10, tavan: 18, aylik: 6 });
   assert.equal(d.ben.ogrenme.gun, 1);
   assert.equal(d.harita.length, 6);
   assert.equal(d.harita.at(-1).id, "mektep");
@@ -54,6 +55,19 @@ test("durum: karakter, harita (6 mekân), öğrenme şeridi, imleç; ad dile gö
   assert.equal(anne.k, 1);
 });
 
+test("Düşük 6: yalnız hesabın ilk karakteri +4 takatla başlar; tekrar kayıt eklemez, vâris olağan başlar", async () => {
+  const { m } = await kur(1);
+  const kar = m.kasaba.kar.get("o1")!;
+  assert.equal(kar.tk, 10);
+  await m.sakinEkle({ hesapId: "hesap-1", ad: "Oyuncu1", cinsiyet: "kadın", dogumAyi: -144 });
+  assert.equal(kar.tk, 10);
+  const s = m.kasaba.sakin[0]!;
+  assert.equal(karakterOlustur({ ...s, o: "o9" }, { e: kar.e, an: kar.an, ba: kar.ba }, m.kasaba.ay).tk, 6, "devir bu işlevi doğrudan kullanır");
+  kar.ta = m.kasaba.ay;
+  takatTazele(kar, m.kasaba.ay + 5);
+  assert.ok(kar.tk <= TAKAT_TAVAN);
+});
+
 test("eylem: aynı istekNo iki kez işlenmez; takat bir kez düşer", async () => {
   const { m } = await kur(1);
   const kar = m.kasaba.kar.get("o1")!;
@@ -62,12 +76,12 @@ test("eylem: aynı istekNo iki kez işlenmez; takat bir kez düşer", async () =
   const r1 = deger(await m.eylem("hesap-1", govde));
   const r2 = deger(await m.eylem("hesap-1", govde));
   assert.deepEqual(r2, r1);
-  assert.equal(kar.tk, 5);
-  assert.equal(r1.takat.kalan, 5);
+  assert.equal(kar.tk, 9, "ilk karakter 6 + 4 takatla başlar");
+  assert.equal(r1.takat.kalan, 9);
   assert.equal(typeof r1.zar, "number");
   assert.equal(r1.sans.kalemler.reduce((a: number, k: Nesne) => a + k.d, 0), r1.sans.toplam);
   const r3 = deger(await m.eylem("hesap-1", { ...govde, istekNo: "eylem-0002" }));
-  assert.equal(r3.takat.kalan, 4);
+  assert.equal(r3.takat.kalan, 8);
   assert.equal(r3.getiri.tekrar, 1);
   assert.deepEqual(await m.eylem("hesap-1", { tur: "sohbet", hedef: `n${npc.i}` }), { ok: false, hata: "istekno_gecersiz" });
 });
@@ -80,7 +94,7 @@ test("istekNo depodan yeniden açılışta da tanınır", async () => {
   const r1 = deger(await m.eylem("hesap-1", govde));
   const m2 = (await YerlesimMotoru.ac(depo, "develi", an(0)))!;
   assert.deepEqual(deger(await m2.eylem("hesap-1", govde)), r1);
-  assert.equal(deger(await m2.durum("hesap-1", an(0), "tr")).ben.takat.kalan, 5);
+  assert.equal(deger(await m2.durum("hesap-1", an(0), "tr")).ben.takat.kalan, 9);
 });
 
 test("Güvenlik O4: istekNo izi karakter değerinden ayrı anahtarda, sabit uzunluklu özetle; eski gömülü iz göç eder", async () => {

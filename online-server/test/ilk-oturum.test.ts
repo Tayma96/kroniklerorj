@@ -6,6 +6,7 @@ import type { Env } from "../src/tipler.ts";
 import { AYAK_ISI_IDLERI, AYAK_ISLERI, ayakIsiOnizleme, ayakIsiYap } from "../src/yerlesim/ayak-isi.ts";
 import { GONUL_DENGE, gonulDonumu } from "../src/yerlesim/hal.ts";
 import { KAPI_MUSTERI_AYLIK, KAPI_UCRETI } from "../src/yerlesim/temel-is.ts";
+import { meslekSec } from "../src/yerlesim/meslek.ts";
 import { oyuncuEkle, testKasabasi } from "./kasaba-yardimci.ts";
 import { googleYuku, ISTEMCI, jwtImzala, rsaAnahtari, sahteAdAlani, sahteJwks } from "./yardimci.ts";
 
@@ -35,7 +36,7 @@ test("gönül: çalışan ya da haneli kişi yalnız kalsa da kırılmaz; katkı
   assert.equal(c.hl![2], GONUL_DENGE);
 });
 
-test("ayak işi: ayda bir kez, takatle sınırlı, tanışıklık verir; 13'te kapanır", () => {
+test("ayak işi: ayda bir kez, takatle sınırlı, tanışıklık verir; 13'ten sonra yalnız mesleksize açık", () => {
   const k = testKasabasi();
   const c = oyuncuEkle(k);
   c.d = k.ay - 12 * 12;
@@ -53,7 +54,11 @@ test("ayak işi: ayda bir kez, takatle sınırlı, tanışıklık verir; 13'te k
   c.tk = 0;
   c.kc = [k.ay - 1, 15];
   assert.deepEqual(ayakIsiYap(k, c, ili, "su", k.ay, "tr"), { ok: false, hata: "takat_yok" });
-  c.d = k.ay - 13 * 12;
+  c.d = k.ay - 30 * 12;
+  c.tk = 1;
+  assert.equal(ayakIsiOnizleme(c, k.ay)!.length, 4, "mesleksiz yetişkine de açık");
+  assert.ok(ayakIsiYap(k, c, ili, "su", k.ay, "tr").ok);
+  assert.ok(meslekSec(c, "demirci", k.ay).ok);
   assert.deepEqual(ayakIsiYap(k, c, ili, "su", k.ay, "tr"), { ok: false, hata: "ayak_isi_buyudun" });
   assert.equal(ayakIsiOnizleme(c, k.ay), null);
 });

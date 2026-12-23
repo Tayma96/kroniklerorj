@@ -45,7 +45,7 @@ import {
   pazarBacOrani,
   pazarIlanTavani,
 } from "./pazar-tahta.ts";
-import { AKTARIM_SERBEST, aktarimGorunumu } from "./aktarim-sayac.ts";
+import { AKTARIM_SERBEST, AKTARIM_TOPLAM, aktarimGorunumu, toplamSerbestKalan } from "./aktarim-sayac.ts";
 import { HEDIYE_ALMA_AYLIK, HEDIYE_VERME_AYLIK } from "./teklif.ts";
 import type { Karakter, Kasaba } from "./tipler.ts";
 
@@ -133,6 +133,7 @@ export async function hizmetIslemUc(m: YerlesimMotoru, hesapId: string, govde: u
       islem: {
         ilan: hizmetIlanGorunumu(r.deger.ilan, alici.o, ay),
         adet: r.deger.adet,
+        ...(r.deger.istenen > r.deger.adet ? { istenen: r.deger.istenen } : {}),
         tutar: r.deger.tutar,
         etki: r.deger.etki,
         hizmetPuani: r.deger.hizmetPuani,
@@ -188,6 +189,8 @@ export const PAZAR_KURALLARI = {
   armaganTavani: { verme: HEDIYE_VERME_AYLIK, alma: HEDIYE_ALMA_AYLIK },
   /** Aynı kişiyle ayda adil fiyattan serbest toplam sapma (akçe; Y1). */
   kisiSerbest: AKTARIM_SERBEST,
+  /** Bir kişinin bütün oyunculardan ayda alabileceği serbest sapma (akçe). */
+  toplamSerbest: AKTARIM_TOPLAM,
 } as const;
 
 /** Yerel kimlik → hesap (sakin dizini; karakter yüklenmeden). İstemciye verilmez. */
@@ -201,7 +204,7 @@ function kisiKalanlari(k: Kasaba, kar: Karakter, ay: number): Record<string, num
 }
 
 function armaganKalan(kar: Karakter, ay: number) {
-  return { verme: HEDIYE_VERME_AYLIK - aylik(kar.hv, ay), alma: HEDIYE_ALMA_AYLIK - aylik(kar.ha, ay) };
+  return { verme: HEDIYE_VERME_AYLIK - aylik(kar.hv, ay), alma: HEDIYE_ALMA_AYLIK - aylik(kar.ha, ay), serbest: toplamSerbestKalan(kar, ay) };
 }
 
 /** GET /v1/pazar?mal=: açık ilanlar (karşılaştırmalı), benim ilanlarım, mal özeti, kurallar, kalan armağan tavanı. */
@@ -324,7 +327,7 @@ export function ismarlamaCevapUc(m: YerlesimMotoru, hesapId: string, govde: unkn
     if (!r.ok) return r;
     ek.digerleri.push(diger!.o);
     ek.olaylar.push(...r.deger.olaylar);
-    return basarili({ ismarlama: ismarlamaGorunumu(r.deger.ismarlama, kar.o, ay), teslim: r.deger.teslim ? { ...r.deger.teslim, pompa: pompaGorunumu(r.deger.teslim.pompa) } : null });
+    return basarili({ ismarlama: ismarlamaGorunumu(r.deger.ismarlama, kar.o, ay), ...(govde.cevap === "kabul" && r.deger.ismarlama.pz ? { pompa: pompaGorunumu(r.deger.ismarlama.pz) } : {}), teslim: r.deger.teslim ? { ...r.deger.teslim, pompa: pompaGorunumu(r.deger.teslim.pompa) } : null });
   });
 }
 

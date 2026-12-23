@@ -55,7 +55,7 @@ export interface DepoSatiri { mal: string; kalite: Kademe; adet: number; esyalar
 export interface KancaDokumu { deger: number; tavan: number; kisiAd: string | null; kalemler?: { kanca: string; d: number }[] }
 /** Tüccar `hak:fiyatTablosu` bilene dükkânda: yerleşimdeki öbür dükkânların raf satırları (en çok 40). */
 export interface FiyatTablosuSatiri { isletme: string; ad: string; mal: string; kalite: Kademe; fiyat: number; adet: number; esyalar?: EsyaKamu[]; satilabilir?: number }
-export type SatirNedeni = "butce" | "stok" | "tavan" | "rakip" | "seviyeTavani" | "pahali";
+export type SatirNedeni = "butce" | "stok" | "tavan" | "rakip" | "seviyeTavani" | "seviyeAsimi" | "pahali";
 export interface GunSonuSatiri {
   satir: number; mal: string; kalite: Kademe; fiyat: number; satilan: number; kalan: number; hasilat: number; payYuzde: number;
   carpanlar: Carpanlar; cekicilik: number; bMal: number; npcTavan: number; neden: SatirNedeni | string | null;
@@ -63,7 +63,7 @@ export interface GunSonuSatiri {
 /** Son ay dönümünün dökümü: kepenkli ay `{ay, kepenk:true}`; kayıt bir sonraki tura kaldıysa `ertelendi`. */
 export interface GunSonu {
   ay: number; kepenk: boolean; ertelendi?: boolean;
-  hasilat?: number; vergi?: { oran: number; tutar: number }; net?: number; tavan?: { seviye: number; kullanilan: number }; satirlar?: GunSonuSatiri[];
+  hasilat?: number; vergi?: { oran: number; tutar: number }; net?: number; tavan?: { seviye: number; kullanilan: number; gelen?: number; devir?: number }; satirlar?: GunSonuSatiri[];
   /** Atölye (Dilim 2) ay dönümü dökümü: atolye-veri.ts `AtolyeGunSonu`. Dükkânda yok. */
   anlik?: boolean; yapim?: number; emek?: { oyuncuOnce: number; oyuncuSonra: number; npcVerilen: number; npcKullanilan: number };
   npc?: NpcDokumu; emirler?: EmirDokumu[];
@@ -104,6 +104,8 @@ export interface GenisletmeGorunumu {
 export interface TezgahGorunumu {
   isletme: string; tur: "dukkan" | "atolye"; ad: string; sahip: { id: string; ad: string }; seviye: number; itibar: number;
   kepenk: boolean; kepenkAy: number; raf: RafSatiri[]; rafSiniri: { satir: number; adet: number }; npcTavanSeviye: number;
+  /** Geçen aydan kalan halk tavanı ve bu seviyede halkın tek mala verebileceği en yüksek tutar. Eski sunucuda yok. */
+  npcTavanGelen?: number; npcBirimEnCok?: number;
   devralinabilir: boolean; izin: TezgahIzni;
   /** Son ay dönümü kepenkli geçti mi (o ay hiç satış olmadı; bakım, borç, maaş ve itibar kaybı işlemedi). Eski sunucuda yok. */
   gecenAyKepenk?: boolean;

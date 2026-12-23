@@ -11,6 +11,8 @@ import type { MeslekId } from "../icerik/meslekler.ts";
 import { KALITE_DEGER_CARPANI, type Kalite } from "../yerlesim/kalite.ts";
 import { KALITE_GELIR_YUZDE, NPC_GELIR_TAVAN } from "./kurallar.ts";
 import {
+  DUKKAN_NPC_TAVAN,
+  DUKKAN_TAVAN_AKTARIM_AY,
   F_ALT,
   F_US,
   F_UST,
@@ -31,7 +33,7 @@ import {
 } from "./tezgah-kurallar.ts";
 
 /** Satırın NPC'ye satılamama/az satılma nedeni (gün sonu dökümü). */
-export type Neden = "butce" | "stok" | "tavan" | "rakip" | "seviyeTavani" | "pahali";
+export type Neden = "butce" | "stok" | "tavan" | "rakip" | "seviyeTavani" | "seviyeAsimi" | "pahali";
 /** Meslek düzeyi: rafta hiç malı yoksa bütçe "kimse satmadı" diye yanar. */
 export type MeslekNedeni = "kimseSatmadi" | "satildi";
 
@@ -52,6 +54,15 @@ export interface Dukkan {
   itibar: number;
   /** Bu ay kalan NPC hasılat tavanı (seviye tavanı). */
   tavan: number;
+  /** Aktarımla birlikte erişilebilecek en yüksek tavan: birim fiyatı bunu aşan satır bu seviyede NPC'ye hiç satılamaz. */
+  enCok?: number;
+}
+
+/** Dükkânın bu ayki NPC tavanı: seviyenin aylık tavanı + geçen aydan kalan (≤ DUKKAN_TAVAN_AKTARIM_AY ay). */
+export function dukkanTavani(seviye: number, devir = 0): { aylik: number; gelen: number; tavan: number; enCok: number } {
+  const aylik = DUKKAN_NPC_TAVAN[seviye] ?? DUKKAN_NPC_TAVAN[0]!;
+  const gelen = Math.max(0, Math.min(devir, aylik * DUKKAN_TAVAN_AKTARIM_AY));
+  return { aylik, gelen, tavan: aylik + gelen, enCok: aylik * (1 + DUKKAN_TAVAN_AKTARIM_AY) };
 }
 
 export interface Carpanlar {
@@ -218,7 +229,7 @@ function meslekCoz(grup: readonly TalepSatiri[], B: number, gelen: number, dukka
   const enCok = npcBirimEnCok(B);
   const temel: Is[] = grup.map((s) => {
     const tavan = npcTavani(s.mal, s.q);
-    return { s, c: cekicilik(s.mal, s.q, s.fiyat, dukkanlar.get(s.dukkan)!.itibar, s.hYuzde ?? 0), tavan, uygun: s.fiyat <= tavan && s.fiyat <= enCok, pay: 0, hak: 0, adet: 0 };
+    return { s, c: cekicilik(s.mal, s.q, s.fiyat, dukkanlar.get(s.dukkan)!.itibar, s.hYuzde ?? 0), tavan, uygun: s.fiyat <= tavan && s.fiyat <= enCok && s.fiyat <= (dukkanlar.get(s.dukkan)!.enCok ?? Infinity), pay: 0, hak: 0, adet: 0 };
   });
   // Fiyatı NPC tavanını ya da kasabalının verebileceğini aşan satır bütçeyi sulandırmaz.
   const mallar = [...new Set(temel.filter((x) => x.uygun).map((x) => x.s.mal))];
@@ -262,7 +273,7 @@ function meslekCoz(grup: readonly TalepSatiri[], B: number, gelen: number, dukka
   const satirlar = en.isler.map((x): SatirSonucu => {
     const n = grup.filter((s) => s.mal === x.s.mal).length;
     const tavanDoldu = x.s.fiyat > (kalanTavan.get(x.s.dukkan) ?? 0);
-    const neden: Neden = x.s.fiyat > x.tavan ? "tavan" : !x.uygun ? "pahali" : x.adet >= x.s.adet ? "stok" : tavanDoldu ? "seviyeTavani" : n > 1 && x.pay < 1 / n ? "rakip" : "butce";
+    const neden: Neden = x.s.fiyat > x.tavan ? "tavan" : x.s.fiyat > enCok ? "pahali" : !x.uygun ? "seviyeAsimi" : x.adet >= x.s.adet ? "stok" : tavanDoldu ? "seviyeTavani" : n > 1 && x.pay < 1 / n ? "rakip" : "butce";
     return {
       id: x.s.id,
       dukkan: x.s.dukkan,

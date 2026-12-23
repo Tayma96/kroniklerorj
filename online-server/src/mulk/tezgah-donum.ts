@@ -12,12 +12,12 @@ import { olduMu } from "../yerlesim/hanedan.ts";
 import type { Kasaba, OlayTaslagi } from "../yerlesim/tipler.ts";
 import { iadeCoz } from "./iade.ts";
 import { bosTezgah, partiToplam, type Tezgah } from "./depo.ts";
-import { talepCoz, yolcuCoz, type Dukkan, type TalepSatiri, type YolcuHani } from "./hane-butcesi.ts";
+import { dukkanTavani, talepCoz, yolcuCoz, type Dukkan, type TalepSatiri, type YolcuHani } from "./hane-butcesi.ts";
 import { ITIBAR_BASLANGIC, NPC_HAN_NO, isletmeCoz, isletmeEtiketi, isletmeKimligi } from "./kurallar.ts";
 import { rafBos, rafSatilabilir, raftanSat } from "./raf.ts";
 import { hanNolari, mulkDefteri, vergiAyir } from "./tapu.ts";
 import { CIKIS_EN_COK, cikisAc } from "./transfer.ts";
-import { DEVRALMA_KEPENK_AY, DEVRALMA_UYARI_KALAN, DUKKAN_NPC_TAVAN, KONSINYE_SATISSIZ_AY, NPC_EMEK_AY, PAY_YONTEMI, TEZGAH_KAYIT_PAYI, URETIM_DOKUM_EN_COK } from "./tezgah-kurallar.ts";
+import { DEVRALMA_KEPENK_AY, DEVRALMA_UYARI_KALAN, DUKKAN_TAVAN_AKTARIM_AY, KONSINYE_SATISSIZ_AY, NPC_EMEK_AY, PAY_YONTEMI, TEZGAH_KAYIT_PAYI, URETIM_DOKUM_EN_COK } from "./tezgah-kurallar.ts";
 import { malIade } from "./iade.ts";
 import { kaliteliEkle } from "../yerlesim/kalite.ts";
 import { depoKapasitesi } from "./depo.ts";
@@ -123,6 +123,7 @@ export function tezgahDonumu(k: Kasaba, ay: number): OlayTaslagi[] {
   const dukkanlar = new Map<string, Dukkan>();
   const satirHaritasi = new Map<string, { t: Tezgah; n: number }>();
   const tumu: string[] = [];
+  const tavanlar = new Map<string, ReturnType<typeof dukkanTavani>>();
   const hkHarita = new Map<string, (m: MeslekId) => KancaSonucu>();
   for (const [id, tapu] of Object.entries(md.t)) {
     const c = isletmeCoz(id);
@@ -140,10 +141,13 @@ export function tezgahDonumu(k: Kasaba, ay: number): OlayTaslagi[] {
       malIade(k, s.ko.o, (h) => kaliteliEkle(h, s.m, p));
       t.r = t.r.filter((x) => x !== s);
     }
-    if (!t.r.some((s) => partiToplam(s.p) > 0) || !yerVar(k, id)) continue;
-    const seviye = tapu.y?.seviye ?? 0;
+    const bosRaf = !t.r.some((s) => partiToplam(s.p) > 0);
+    if (bosRaf) delete t.td; // boş rafta tavan birikmez
+    if (bosRaf || !yerVar(k, id)) continue;
+    const dt = dukkanTavani(tapu.y?.seviye ?? 0, t.td);
+    tavanlar.set(id, dt);
     // Kanca partisi 2: hileli tartıda yakalanan dükkân lekeli dönümlerde düşük itibarla satar.
-    dukkanlar.set(id, { id, itibar: dukkanItibari(tapu.y?.it ?? ITIBAR_BASLANGIC, t, ay), tavan: DUKKAN_NPC_TAVAN[seviye] ?? DUKKAN_NPC_TAVAN[0]! });
+    dukkanlar.set(id, { id, itibar: dukkanItibari(tapu.y?.it ?? ITIBAR_BASLANGIC, t, ay), tavan: dt.tavan, enCok: dt.enCok });
     // Kanca kişi kuralı biten ayın (ay − 1) gözüyle: o ay görülen önizleme dönümde uygulanır.
     const hk = dukkanHKancasi(k, md, id, ay - 1);
     hkHarita.set(id, hk);
@@ -210,11 +214,21 @@ export function tezgahDonumu(k: Kasaba, ay: number): OlayTaslagi[] {
     }
     const iadeDokumu = konsinyeIadeDokumu.length ? { konsinyeIade: konsinyeIadeDokumu } : {};
     const adet = benim.reduce((a, x) => a + x.adet, 0);
+    // Kullanılmayan tavan bir ay sonraya kalır: yalnız rafta bu seviyede satılabilir mal vardıysa.
+    const dt = tavanlar.get(id);
+    if (dt) {
+      const satilabilir = benim.some((x) => x.neden !== "tavan" && x.neden !== "pahali" && x.neden !== "seviyeAsimi");
+      const kalan = satilabilir ? Math.min(dt.aylik * DUKKAN_TAVAN_AKTARIM_AY, dt.tavan - benim.reduce((a, x) => a + x.hasilat, 0)) : 0;
+      if (kalan > 0) t.td = kalan;
+      else delete t.td;
+    }
+    const tavanDokumu = dt ? { tavan: { seviye: dt.aylik, gelen: dt.gelen, kullanilan: benim.reduce((a, x) => a + x.hasilat, 0), devir: t.td ?? 0 } } : {};
     // Kepenk = biten ayda hiç satış yok (NPC'ye ya da oyuncuya): bakım, borç/iflas sayacı, itibar, faaliyet, maaş işlemez.
     const satisVar = adet > 0 || t.os === ay - 1;
     // Devralma sayacı (O5): NPC'ye ya da küme dışı oyuncuya raf satışı olmayan üst üste ay; düzenleme sayılmaz.
     t.kk = adet > 0 || t.of === ay - 1 ? 0 : t.kk + 1;
     devralmaUyarisi(olaylar, id, tapu, t.kk);
+    askiHaberi(olaylar, id, tapu, t, !satisVar);
     const satirDokumu = benim.map((x) => ({
       satir: satirHaritasi.get(x.id)!.n,
       mal: x.mal,
@@ -233,7 +247,7 @@ export function tezgahDonumu(k: Kasaba, ay: number): OlayTaslagi[] {
     const hileDokumu = hile ? { hileliTarti: hile } : {};
     if (hile?.yakalandi) olaylar.push({ t: "tezgah", w: tapu.s, h: "", g: tapu.s, n: 2, k: "olay.tezgah.hileYakalandi", p: { isletme: id, ad: tapu.y?.ad ?? "", bitis: hile.lekeBitis ?? 0, nam: hile.nam ?? 0 } });
     if (!satisVar || !yerVar(k, id)) {
-      t.gs = { ay, kepenk: true, ...(satirDokumu.length ? { satirlar: satirDokumu } : {}), ...hileDokumu, ...iadeDokumu };
+      t.gs = { ay, kepenk: true, ...tavanDokumu, ...(satirDokumu.length ? { satirlar: satirDokumu } : {}), ...hileDokumu, ...iadeDokumu };
       continue;
     }
     const hasilat = benim.reduce((a, x) => a + x.hasilat, 0);
@@ -262,14 +276,13 @@ export function tezgahDonumu(k: Kasaba, ay: number): OlayTaslagi[] {
       olaylar.push({ t: "tezgah", w: tapu.s, h: "", g: tapu.s, n: 2, k: "olay.tezgah.gunSonu", p: { isletme: id, ad, adet, hasilat, mal: enCok.mal } });
       if (rafBos(t)) olaylar.push({ t: "tezgah", w: tapu.s, h: "", g: tapu.s, n: 2, k: "olay.tezgah.kepenkIndi", p: { isletme: id, ad } });
     }
-    const seviye = tapu.y?.seviye ?? 0;
     t.gs = {
       ay,
       kepenk: false,
       hasilat,
       vergi: { oran, tutar: v.vergi },
       net: v.net,
-      tavan: { seviye: DUKKAN_NPC_TAVAN[seviye] ?? DUKKAN_NPC_TAVAN[0]!, kullanilan: hasilat },
+      ...tavanDokumu,
       satirlar: satirDokumu,
       ...hKancaDokumu(k, hkHarita.get(id), benim.map((x) => x.mal)),
       ...(konsinyeDokumu.length ? { konsinye: konsinyeDokumu } : {}),
@@ -283,6 +296,25 @@ export function tezgahDonumu(k: Kasaba, ay: number): OlayTaslagi[] {
   olaylar.push(...atolyeDonumu(k, ay));
   olaylar.push(...hanDonumu(k, ay));
   return olaylar;
+}
+
+/**
+ * Satışsız (üretimsiz) ayda çalışanın ücreti askıdadır: sözleşme sürer, ücret işlemez. Çalışana yalnız ilk askılı
+ * ayında bir kez haber verilir; işletme yeniden açılınca sayım baştan başlar.
+ */
+function askiHaberi(olaylar: OlayTaslagi[], id: string, tapu: { s: string; y?: { ad?: string; po?: string[] } }, t: Tezgah, askida: boolean): void {
+  if (!askida) {
+    delete t.ak;
+    return;
+  }
+  const calisan = tapu.y?.po ?? [];
+  const bilen = new Set(t.ak ?? []);
+  for (const o of calisan) {
+    if (bilen.has(o)) continue;
+    olaylar.push({ t: "tezgah", w: tapu.s, h: "", g: o, n: 4, k: "olay.is.askida", p: { isletme: id, ad: tapu.y?.ad ?? "", ...isletmeEtiketi(id) } });
+  }
+  if (calisan.length) t.ak = [...calisan];
+  else delete t.ak;
 }
 
 /** Devralma yaklaşınca sahibe haber (yuvalar boş olsa da: dolduğu an risk doğar). */
@@ -333,6 +365,7 @@ function atolyeDonumu(k: Kasaba, ay: number): OlayTaslagi[] {
     const uretimli = t.ua === ay - 1 || u.yapim > 0;
     t.kk = uretimli ? 0 : t.kk + 1;
     devralmaUyarisi(olaylar, id, tapu, t.kk);
+    askiHaberi(olaylar, id, tapu, t, !uretimli);
     const dokum = { ay, kepenk: !uretimli, anlik: t.ua === ay - 1, yapim: u.yapim, emek: u.emek, npc: npcDokumu(ne, nt), emirler: u.emirler.slice(0, URETIM_DOKUM_EN_COK) };
     t.gs = dokum;
     if (uretimli && yerVar(k, id)) girdiEkle(k, id, ay, 0, 1, bakimIndirimi(k, md, id, ay - 1).deger);

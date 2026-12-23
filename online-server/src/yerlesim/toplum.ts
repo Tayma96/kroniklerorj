@@ -178,6 +178,8 @@ export interface Toplum {
   hu: Husumet[];
   /** Engelleyen → engellenenler. */
   eg: Record<string, string[]>;
+  /** Engelin başladığı ay (engelleyen → engellenen → ay). Eski engelde yok: uzun süredir sürüyor sayılır. */
+  ega?: Record<string, Record<string, number>>;
   sy: Soylenti[];
   /** Reddedilen dostluk istekleri (sıralı çift, isteyen, ay): aynı kişiye hemen yeniden istek atılamaz. */
   rd?: { a: string; b: string; g: string; ay: number }[];
