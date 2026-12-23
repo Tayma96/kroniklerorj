@@ -12,7 +12,7 @@ import { kayitGovdesi, kayitKuyrugu } from "./kayit-kuyrugu";
 export { migrate }; // testler store üzerinden erişmeye devam eder
 
 const KEY = "kronikler_save_v1";
-export const oyunKaydi = kayitKuyrugu(AsyncStorage, KEY);
+export const oyunKaydi = kayitKuyrugu(AsyncStorage, KEY, undefined, () => AppState.currentState === "background" || AppState.currentState === "inactive");
 
 // Kaydın ham JSON'unu dışa ver (ayarlar ekranındaki yedekle/paylaş): tek offline kayıt telefonla birlikte kaybolmasın.
 export async function exportSaveText(): Promise<string | null> {

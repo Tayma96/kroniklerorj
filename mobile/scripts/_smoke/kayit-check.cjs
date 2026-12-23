@@ -42,5 +42,13 @@ const d=storage(),q=kayitKuyrugu(d,key,clock());for(const bad of [null,[],{playe
 {
 const d=storage(),q=kayitKuyrugu(d,key,clock());let notices=0;const stop=q.subscribe(()=>notices++);q.schedule(state(1));await q.flush();assert.equal(notices,3);stop();await q.replace(state(2));assert.equal(notices,3);cases++;
 }
+{
+// Dövüş arka plana düşünce sonuç, mağazanın kendi boşaltmasından SONRA gelir: beklemeden, tek yazımla kaydolmalı.
+let arka=false;const d=storage({[key]:JSON.stringify(state(0))}),c=clock(),q=kayitKuyrugu(d,key,c,()=>arka);
+q.remember(state(0));q.schedule(state(1));assert.equal(c.count(),1);arka=true;await q.flush();q.schedule(state(2));assert.equal(c.count(),0,'arka planda zamanlayıcı kurulmaz');await q.idle();
+assert.equal(JSON.parse(d.data.get(key)).turn,2);assert.equal(JSON.parse(d.data.get(bak)).turn,1);assert.equal(q.status(),'idle');assert.equal(d.max(),1);
+assert.equal(d.calls.filter(x=>x.type==='set'&&x.key===key).length,2);c.run();await q.flush();assert.equal(d.calls.filter(x=>x.type==='set'&&x.key===key).length,2,'çift yazma');
+arka=false;q.schedule(state(3));assert.equal(c.count(),1);assert.equal(JSON.parse(d.data.get(key)).turn,2);c.run();await q.idle();assert.equal(JSON.parse(d.data.get(key)).turn,3);cases++;
+}
 console.log('KAYIT: TEMİZ · '+cases+' senaryo · 500 birleştirilmiş hamle · eşzamanlı depo işlemi en çok 1');
 })().catch(e=>{console.error(e);process.exitCode=1;});

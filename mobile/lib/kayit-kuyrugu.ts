@@ -25,7 +25,7 @@ export function kayitGovdesi(raw: string | null): any | null {
   } catch { return null; }
 }
 
-export function kayitKuyrugu(depo: KayitDeposu, key: string, saat: Saat = GERCEK_SAAT) {
+export function kayitKuyrugu(depo: KayitDeposu, key: string, saat: Saat = GERCEK_SAAT, arkada: () => boolean = () => false) {
   let chain: Promise<void> = Promise.resolve();
   let revision = 0, ticket = 0;
   let timer: unknown = null, pending: unknown = null, latest: unknown = null;
@@ -88,6 +88,8 @@ export function kayitKuyrugu(depo: KayitDeposu, key: string, saat: Saat = GERCEK
     schedule(state: unknown) {
       latest = state; pending = state;
       if (status !== "error") durum("pending");
+      // Arka planda zamanlayıcı durur: gecikmeli yazım uygulama kapatılırsa hiç çalışmaz. Aynı sıradan hemen yazılır.
+      if (arkada()) { void flush(); return; }
       if (timer == null) timer = saat.set(() => { timer = null; void flush(); }, 1200);
     },
     saveNow(state: unknown) {
