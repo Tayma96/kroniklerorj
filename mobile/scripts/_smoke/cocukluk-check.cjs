@@ -26,6 +26,18 @@ try{
   assert(!dava(8,false).feud);const kalan=dava(8,true);assert.equal(kalan.feud.heat,70);assert(!kalan.history.some(v=>/^evj\.feud/.test(v.k||"")));
   let basladi=0;for(let i=0;i<6;i++)if(dava(20,false).history.some(v=>/^evj\.feud\.start/.test(v.k||"")))basladi++;assert(basladi>0);
   grup++;
-  // GRUP
+  // Kart grubu: benzer kartlardan (kuş, kese) bir çocuklukta en çok biri; aynı kart 6 aydan önce yinelenmez; 13'ten sonra kural işlemez.
+  const GRUPLAR=[["cocuk_kus","cocukluk_kus","cocuk_kus_kuscu"],["kese","cocuk_kese","cocukluk_kese"]];
+  for(let h=0;h<12;h++){Math.random=mulberry(900+h);let s=ms.ilkAySahnesi(g.newGame("Can","Ocak",h%2?"erkek":"kadın"));const gor={};let ay=0;
+    while(s.player.age<13&&!s.player.dead&&ay++<90){for(let i=0,m;i<4&&(m=ms.pendingMonthScene(s));i++){let x=s;
+        if(m.dilemma){const id=m.dilemma.id;if(!/^fest_/.test(id)&&gor[id]!=null)assert(s.turn-gor[id]>=6,id+" "+(s.turn-gor[id])+" ay sonra yinelendi");gor[id]=s.turn;x=ms.chooseMonthDilemma(s,m.id,Math.floor(Math.random()*m.dilemma.choices.length));}
+        else if(m.opp){x=ms.progressMonthOpportunity(s,m.id,"play");x=ms.progressMonthOpportunity(x,m.id,"result",true);x=ms.resolveMonthOpportunity(x,m.id);}
+        else if(m.mek)x=ms.chooseMonthMektep(s,m.id,0);
+        if(x===s)break;s=x;}
+      if(s.micro)s=g.resolveMicro(s,0);s.player.hunger=100;s=ms.advanceWithMonthScene(s,1);}
+    for(const l of GRUPLAR)assert(l.filter(id=>gor[id]!=null).length<=1,l+" → "+l.filter(id=>gor[id]!=null));}
+  const buyuk=yasinda(20);buyuk.hafiza=[iz(1,{k:"dil:cocukluk_kese:0"})];let keseGeldi=false;for(let i=0;i<4000&&!keseGeldi;i++)keseGeldi=e.pickDilemma(buyuk)?.id==="kese";assert(keseGeldi);
+  const torunVaris=yasinda(8);torunVaris.hafiza=[iz(1,{k:"dil:cocuk_kus:0",ata:"Ata"})];let kusGeldi=false;for(let i=0;i<4000&&!kusGeldi;i++)kusGeldi=/kus/.test(e.pickDilemma(torunVaris)?.id||"");assert(kusGeldi,"atanın kartı çocuk vârisin destesini kapatmaz");
+  grup++;
   console.log("ÇOCUKLUK: TEMİZ · "+grup+" küme");
 }finally{Math.random=asil;}
