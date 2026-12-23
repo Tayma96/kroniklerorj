@@ -2894,7 +2894,7 @@ function resolveEvtParam(v: EvtParam | undefined, lang: Lang, t: (k: string) => 
     if ("wevt" in v) return t("wev." + v.wevt + ".t"); // iş olayı başlığı
     if ("wevw" in v) { const wk = "wev." + v.wevw + ".win"; if (female) { const fv = t(wk + ".f"); if (fv !== wk + ".f") return fv; } return t(wk); } // iş olayı başarı (dişil varyant varsa o)
     if ("wevl" in v) { const wk = "wev." + v.wevl + ".lose"; if (female) { const fv = t(wk + ".f"); if (fv !== wk + ".f") return fv; } return t(wk); } // iş olayı başarısızlık (dişil varyant varsa o)
-    if ("cr" in v) return t("crime." + v.cr + ".l"); // suç adı
+    if ("cr" in v) return kucukHarf(t("crime." + v.cr + ".l"), lang); // suç adı cümle içinde küçük; satır başındaysa renderEvt büyütür
     if ("wd" in v) return t("wound." + v.wd); // yaralanma adı
     if ("wds" in v) return v.wds.map((x) => t("wound." + x)).join(", "); // iyileşen yaralar listesi
     if ("wai" in v) { const wk = "whoami." + v.wai; if (female) { const fv = t(wk + ".f"); if (fv !== wk + ".f") return fv; } return t(wk); } // kim olduğun (aynadaki) — kadın için dişil varyant
@@ -3065,7 +3065,8 @@ export function renderEvt(k: string | undefined, fallback: string, p: EvtParam[]
   if (lang === "tr") tpl = trApplySuffixes(tpl, (n) => resolveEvtParam(p[n - 1], lang, t, female)); // ekli yer tutucular önce, doğru allomorfla
   if (lang === "ru") tpl = tpl.replace(/((?:^|[\s(«—])(?:[Дд]ом|[Рр]од)[а-я]*\s+)%(\d+)/g, (m, on: string, n: string) => { const v = resolveEvtParam(p![+n - 1], lang, t, female); return /^[А-ЯЁ][а-яё]+ы$/.test(v) ? on + v + "х" : m; }); // "Дом Волковы" → "Дом Волковых" (hane adı çoğul yalın saklanır)
   if (lang === "ru") tpl = ruApplyCases(tpl, (n) => resolveEvtParam(p[n - 1], lang, t, female), (n) => { const v = p[n - 1]; return (typeof v === "string" && !/^(Дом|Род|Орден|Гильдия|Братство|Бейлик|Клан|Караван)/.test(v)) || (!!v && typeof v === "object" && ("kn" in v || "kf" in v || "fn" in v)); }); // edattan sonra gelen kişi adı doğru hâle
-  return cogulCoz(tpl.replace(/%(\d+)/g, (_, n) => resolveEvtParam(p[+n - 1], lang, t, female)), lang);
+  const son = cogulCoz(tpl.replace(/%(\d+)/g, (_, n) => resolveEvtParam(p![+n - 1], lang, t, female)), lang);
+  return p.some((x) => !!x && typeof x === "object" && "cr" in x) ? (lang === "tr" && son[0] === "i" ? "İ" : son.charAt(0).toUpperCase()) + son.slice(1) : son;
 }
 
 interface Ctx { lang: Lang; rtl: boolean; langChosen: boolean | null; setLang: (l: Lang) => void; t: (key: string) => string; tg: (key: string, female: boolean) => string; } // tg: oyuncuya hitap eden metin — kadın oyuncuya .f varyantı (varsa)

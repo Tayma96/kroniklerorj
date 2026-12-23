@@ -89,6 +89,25 @@ const copy = (x) => structuredClone(x);
   assert.equal(g.migrate(damaged).player.crime_case, undefined, "Bozuk soruşturma kaydı temizlenmedi");
   const saved = g.migrate(copy(court)); assert.deepEqual(g.migrate(copy(saved)), saved, "Soruşturma/mahkeme kaydı göçte idempotent değil");
 
+  // Oyuncu testi bulguları: ortak kendi işinin tanığı/soruşturmacısı olmaz, iz sıfırken dosya ayı işler, eski dosyanın hükmü son işin kartına yazılmaz.
+  let acilan = 0;
+  for (let i = 0; i < 60; i++) {
+    const s = copy(base); s.rng_state = 7919 * (i + 1); s.player.suc_ortak = { id: living[i % living.length].id, t: 0, sad: 60, is: 1 };
+    const ortak = s.player.suc_ortak.id; let r = g.doCrime(s, "dukkan_soyma", "zor");
+    if (r.pendingScene?.kind === "crime") r = g.resolveCrimeScene(r, "kac");
+    const c = r.player.crime_case;
+    if (c) { acilan++; assert.notEqual(c.investigator_id, ortak, "Ortak soruşturmacı oldu"); assert(!c.witnesses.includes(ortak), "Ortak tanık yazıldı"); }
+  }
+  assert(acilan >= 5, "Ortaklı soruşturma sınaması boş kaldı");
+  const soguk = makeCase(60); soguk.player.crime_heat = 0; const sogukOut = g.layLow(soguk);
+  assert(sogukOut.player.crime_case.evidence < 60, "İz sıfırken dosya ayı işlemedi");
+  assert(sogukOut.history.some((e) => e.k === "crime.layLow.done.dosya"));
+  const kart = makeCase(95, 1); kart.rng_state = 1; kart.player.suc_son = { t: kart.turn, is: "yankesicilik", yol: "sessiz", son: "basari", oran: 88, et: { k: "suc.et.sans", v: 0 }, kal: [], kaz: 40 };
+  let hukum; try { Math.random = () => 0.99; for (let i = 1; i < 40 && hukum?.pendingScene?.kind !== "trial"; i++) { const k = copy(kart); k.rng_state = i; hukum = g.advance(k); } } finally { Math.random = original; }
+  assert.equal(hukum.pendingScene?.kind, "trial"); hukum = g.resolveTrial(hukum, "boyun");
+  assert.equal(hukum.player.suc_son.is, "konak_soygunu", "Hüküm yanlış işin kartına yazıldı");
+  assert.equal(hukum.player.suc_son.kaz, undefined, "Eski işin kazancı duruşma kartında kaldı");
+
   const event = escaped.history.findLast((e) => e.k === "crime.investigation.opened");
   for (const lang of ["tr", "en", "es", "pt", "ar", "ru"]) {
     const line = renderEvt(event.k, event.text, event.p, lang, (k) => tFor(lang, k), false);

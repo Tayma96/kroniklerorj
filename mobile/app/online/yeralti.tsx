@@ -112,7 +112,7 @@ function YeraltiEkran() {
     const takat = v.gece.isler.find((x) => x.id === "kervansaray")?.planlar[0]?.takat ?? 0;
     return <>
       {dosya ? <DosyaKarti key={dosya.id + dosya.durum} d={dosya} bekliyor={bekliyor} onYap={yap} />
-        : ortaklik ? <OrtaklikKarti key={ortaklik.id} x={ortaklik} takat={takat} bekliyor={bekliyor} onYap={yap} />
+        : ortaklik ? <OrtaklikKarti key={ortaklik.id} x={ortaklik} takat={takat} kalan={v.gece.kalan} bekliyor={bekliyor} onYap={yap} />
           : <YeniIsKarti g={v.gece} oyuncular={oyuncular} bekliyor={bekliyor} onYap={yap} />}
       <View>
         {sira.filter((id) => id !== ana).map((id) => {

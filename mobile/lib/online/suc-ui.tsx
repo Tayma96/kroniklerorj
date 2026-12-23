@@ -142,7 +142,7 @@ export function YeniIsKarti({ g, oyuncular, bekliyor, onYap }: { g: YeraltiGorun
 
 // ---------------------------------------------------------------- ortaklık
 
-export function OrtaklikKarti({ x, takat, bekliyor, onYap }: { x: SucOrtakligi; takat: number; bekliyor: boolean; onYap: Yap }) {
+export function OrtaklikKarti({ x, takat, kalan, bekliyor, onYap }: { x: SucOrtakligi; takat: number; kalan: number; bekliyor: boolean; onYap: Yap }) {
   const { t, rtl, lang } = useI18n();
   const [neden, setNeden] = useState(false);
   const gelen = x.durum === "davet" && !x.benden;
@@ -154,7 +154,8 @@ export function OrtaklikKarti({ x, takat, bekliyor, onYap }: { x: SucOrtakligi; 
     {gelen ? <Yazi metin={t("onl.sc.or.gelenNot")} rtl={rtl} /> : x.durum === "kabul" && !x.benden ? <Yazi metin={applyParams(t("onl.sc.or.bekle"), [x.kisi.ad])} rtl={rtl} /> : null}
     {gelen ? <AltinDugme etiket={t("onl.sc.or.kabul")} icon="users" rtl={rtl} bekliyor={bekliyor} onPress={() => onYap({ islem: "kabul", ortaklik: x.id })} /> : null}
     {x.durum === "kabul" && x.benden ? <>
-      <AltinDugme etiket={applyParams(t("onl.sc.cik"), [takat])} icon="hood" rtl={rtl} bekliyor={bekliyor} onPress={() => onYap({ islem: "isle", ortaklik: x.id })} />
+      <AltinDugme etiket={applyParams(t("onl.sc.cik"), [takat])} icon="hood" rtl={rtl} kapali={kalan <= 0} bekliyor={bekliyor} onPress={() => onYap({ islem: "isle", ortaklik: x.id })} />
+      {kalan <= 0 ? <Yazi metin={hataYaz(t, "suc_kota")} rtl={rtl} boy={13} renk={C.emberSoft} /> : null}
       {x.sans ? <CizgiDugme etiket={t(neden ? "onl.sc.nedenGizle" : "onl.sc.neden")} rtl={rtl} kucuk onPress={() => setNeden(!neden)} /> : null}
       {x.sans && neden ? <DokumListesi kalemler={x.sans.kalemler} toplam={x.sans.toplam} toplamEtiket={t("onl.sc.sans")} rtl={rtl} t={t} lang={lang} /> : null}
     </> : null}
@@ -172,7 +173,7 @@ export function DosyaKarti({ d, bekliyor, onYap }: { d: KendiDosyam; bekliyor: b
   const k = d.kararlar.find((x) => x.id === secim);
   const celp = d.durum === "celp";
   const not = d.sezi !== null ? t(d.sezi ? "onl.sc.sezi.evet" : "onl.sc.sezi.hayir") : t(d.kovalayan ? "onl.sc.kovalayan" : "onl.sc.sakin");
-  const aciklama = !k ? null : applyParams(t("onl.sc.kn." + k.id), [k.id === "teslim" ? ad(t, "derece", String(k.derece ?? 1)) : k.id === "siyril" ? `%${k.sans?.toplam ?? 0}` : ""]);
+  const aciklama = !k ? null : applyParams(k.id === "itiraf" && d.soz ? t("onl.sc.kn.itiraf.soz") : t("onl.sc.kn." + k.id), [k.id === "teslim" ? ad(t, "derece", String(k.derece ?? 1)) : k.id === "siyril" ? `%${k.sans?.toplam ?? 0}` : ""]);
   const bedel = k ? bedelYaz(t, k.bedel) : "";
   const etiket = k ? ad(t, "k", k.id) + (bedel ? ` · ${bedel}` : "") : "";
   const gonder = () => { if (k) onYap({ islem: k.id as SucKarari, dosya: d.id, ...(k.id === "izSil" ? { iz } : {}) }); };
@@ -196,7 +197,7 @@ export function DosyaKarti({ d, bekliyor, onYap }: { d: KendiDosyam; bekliyor: b
       </> : null}
       {k.engel ? <Yazi metin={hataYaz(t, k.engel)} rtl={rtl} renk={C.emberSoft} boy={13.5} /> : null}
       {(k.id === "teslim" || k.id === "siyril") && !k.engel
-        ? <IkiAdim etiket={etiket} uyari={k.id === "teslim" ? t("onl.sc.teslimEmin") : (k.sans?.kalemler ?? []).map((x) => `${kalemYaz(x, t, lang)} ${x.d > 0 ? "+" : ""}${x.d}`).join(" · ")} onayla={ad(t, "k", k.id)} vazgec={t("onl.sc.vazgec")} rtl={rtl} kapali={bekliyor} icon="scales" onPress={gonder} />
+        ? <IkiAdim etiket={etiket} uyari={k.id === "teslim" ? t(k.derece === 0 ? "onl.sc.teslimEmin.0" : "onl.sc.teslimEmin") : (k.sans?.kalemler ?? []).map((x) => `${kalemYaz(x, t, lang)} ${x.d > 0 ? "+" : ""}${x.d}`).join(" · ")} onayla={ad(t, "k", k.id)} vazgec={t("onl.sc.vazgec")} rtl={rtl} kapali={bekliyor} icon="scales" onPress={gonder} />
         : <AltinDugme etiket={etiket} rtl={rtl} kapali={!!k.engel || d.kararim === k.id} bekliyor={bekliyor} onPress={gonder} />}
     </Animated.View> : null}
   </Cerceve>;
@@ -349,7 +350,7 @@ export function sonucMetni(t: Ceviri, g: SucGovdesi, y: YeraltiYaniti, kisi: str
     case "gozdagi": return m("gozdagi", "fist", [kisi]);
     case "siyrildi": case "tutuldu": return m(s.tur, "walk", [s.can ?? 0]);
     case "sus": case "itiraf": return { icon: "scales", baslik: t("onl.sc.r." + s.tur), neden: t("onl.sc.r.karar.n") };
-    case "teslim": return s.ceza ? m("teslim", "scales", [ad(t, "derece", String(s.ceza.derece)), s.ceza.akce, s.ceza.sicil], t("onl.sc.r.teslim.s")) : null;
+    case "teslim": return s.ceza?.derece === 0 ? { icon: "scales", baslik: t("onl.sc.r.teslim"), neden: applyParams(t("onl.sc.r.teslim.n0"), [s.ceza.akce]) } : s.ceza ? m("teslim", "scales", [ad(t, "derece", String(s.ceza.derece)), s.ceza.akce, s.ceza.sicil], t("onl.sc.r.teslim.s")) : null;
     case "iz": {
       const iz = ad(t, "iz", s.iz ?? "");
       const r = s.cevap ? m("cozuldu", "check", [iz, ad(t, "c", s.cevap)]) : s.yaniltici ? m("uydurma", "eye") : s.elenen?.length ? m("elendi", "eye", [iz, s.elenen.map((c) => ad(t, "c", c)).join(", ")]) : m("delil", "eye");

@@ -150,10 +150,11 @@ export function FirsatKarti() {
     </Kart>
   );
   const buyuk = f.tur === "buyuk"; const d = crimePlanDetay(state, f.is, f.yol, true, buyuk); const ct = CRIME_TYPES[f.is], inf = inflationFactor(state), h = crimeVerdict(state, f.is, false, buyuk);
+  const or = ortakKatilir(state, f.is), kalan = 1 - (or ? ortakPayi(or, state.player) : 0); // hazırlık ekranıyla aynı hesap: ortağın payı düşülmüş
   if (f.tur === "sakin") return (
     <Kart ton={C.goldDim}>
       <Metin bold tone={C.gold} size={16}>{t("suc.ay.sakin")}</Metin>
-      <Metin mt={6} tone={C.parchment}>{t("suc.ay.sakin.d")}</Metin>
+      <Metin mt={6} tone={C.parchment}>{t("suc.ay.sakin.d" + ["", "1", "2"][state.turn % 3])}</Metin>
       <AnaDugme onPress={() => apply((s) => scoutCrime(s, f.is))}>{P("suc.btn.kesif", [t("suc.is." + f.is)])}</AnaDugme>
     </Kart>
   );
@@ -162,7 +163,7 @@ export function FirsatKarti() {
       <Metin size={13} tone={C.goldDim} bold>{t(buyuk ? "suc.ay.buyuk" : "suc.ay.is")}</Metin>
       <Metin bold tone={C.gold} size={19} mt={2}>{t("suc.is." + f.is)}</Metin>
       {f.kosul && <Metin mt={6} tone={C.parchment}>{R(f.kosul.k, f.kosul.p)}</Metin>}
-      <Metin mt={6}>{P("suc.ay.ozet", [Math.round(ct.lootMin * inf * d.loot), Math.round(ct.lootMax * inf * d.loot), yz(d.success)])}</Metin>
+      <Metin mt={6}>{P("suc.ay.ozet", [Math.round(ct.lootMin * inf * d.loot * kalan), Math.round(ct.lootMax * inf * d.loot * kalan), yz(d.success)])}</Metin>
       <Metin>{h.ay > 0 ? P(h.oran >= 1 ? "suc.ay.riskKesin" : "suc.ay.riskAy", [h.ceza, h.ay, yz(h.oran)]) : P("suc.ay.risk", [h.ceza])}</Metin>
       <GelecekSatiri />
       {sec ? <YaklasimSecimi kind={f.is} buyuk={buyuk} /> : <AnaDugme onPress={() => setSec(true)}>{t("suc.btn.hazirlan")}</AnaDugme>}
@@ -196,13 +197,13 @@ export function SonucIcerik() {
   return (
     <View>
       <Metin bold tone={iyi ? C.sage : C.ember} size={19}>{P("suc.son." + r.son)}{r.kaz ? "  " + P("suc.son.kaz", [r.kaz]) : ""}</Metin>
-      <Metin size={14}>{P("suc.son.satir", [t("suc.is." + r.is), t("crime.plan." + r.yol), yz(r.oran / 100)])}</Metin>
+      <Metin size={14}>{r.dos ? t("suc.is." + r.is) : P("suc.son.satir", [t("suc.is." + r.is), t("crime.plan." + r.yol), yz(r.oran / 100)])}</Metin>
       {!!anlati && <Metin mt={8} tone={C.parchment}>{anlati}</Metin>}
-      <Metin mt={8} tone={C.gold}>{P("suc.son.belirleyen", [R(r.et.k, r.et.p) + (r.et.v ? ` (${isaretli(r.et.v)})` : "")])}</Metin>
+      {!r.dos && <Metin mt={8} tone={C.gold}>{P("suc.son.belirleyen", [R(r.et.k, r.et.p) + (r.et.v ? ` (${isaretli(r.et.v)})` : "")])}</Metin>}
       {(bilen.length ? bilen : r.son === "basari" ? [{ k: "suc.bil.kimse", p: undefined }] : []).slice(-2).map((b, i) => <Metin key={i}>{R(b.k, b.p)}</Metin>)}
       <Metin>{R(sira.k, sira.p)}</Metin>
-      <MetinDugme onPress={() => setDokum((x) => !x)}>{t(dokum ? "suc.son.gizle" : "suc.son.dokum")}</MetinDugme>
-      {dokum && <Dokum kal={r.kal} />}
+      {!r.dos && <MetinDugme onPress={() => setDokum((x) => !x)}>{t(dokum ? "suc.son.gizle" : "suc.son.dokum")}</MetinDugme>}
+      {dokum && !r.dos && <Dokum kal={r.kal} />}
     </View>
   );
 }
@@ -311,7 +312,7 @@ export function SicilBolumu() {
   return (
     <View>
       <Metin tone={C.parchment}>{t(heat >= 75 ? "crime.heat.severe" : heat >= 45 ? "crime.heat.high" : heat >= 20 ? "crime.heat.medium" : "crime.heat.low")}</Metin>
-      {heat > 0 && <KararSatiri ad={t("suc.btn.iz")} alt={t("crime.layLow.d")} neden={blok ? kapali(state, blok) : undefined} onPress={() => apply(layLow)} />}
+      {(heat > 0 || inv) && <KararSatiri ad={t("suc.btn.iz")} alt={t("crime.layLow.d")} neden={blok ? kapali(state, blok) : undefined} onPress={() => apply(layLow)} />}
       {inv && <View style={{ marginTop: 14 }}>
         <Metin bold tone={C.ember} size={14}>{t("crime.investigation.title")} · {inv.evidence}/100</Metin>
         <Metin mt={2} tone={C.parchment}>{P("crime.investigation.investigator", [inv.investigatorName])}</Metin>
@@ -374,12 +375,12 @@ export function DurusmaSahnesi() {
       <Metin tone={C.parchment}>{P("trial.case", [t(`trial.level.${e.level}`), e.witnessCount])}</Metin>
       {e.victimName && <Metin>{P("trial.case.victim", [e.victimName])}</Metin>}
       {!!e.witnessNames.length && <Metin>{P("trial.case.people", [e.witnessNames.join(lang === "ar" ? "، " : ", ")])}</Metin>}
-      <KararSatiri ad={P("trial.defBtn.odds", [yz(trialDefenseOdds(state))])} alt={P(h.oran >= 1 ? "suc.dur.kayipKesin" : "suc.dur.kayip", [h.ceza, yz(h.oran), h.ay])} onPress={() => apply((s) => resolveTrial(s, "savun"))} />
+      <KararSatiri ad={P("trial.defBtn.odds", [yz(trialDefenseOdds(state))])} alt={P(h.ay <= 0 ? "suc.dur.kayipPara" : h.oran >= 1 ? "suc.dur.kayipKesin" : "suc.dur.kayip", [h.ceza, yz(h.oran), h.ay])} onPress={() => apply((s) => resolveTrial(s, "savun"))} />
       <KararSatiri ad={w ? P("trial.witBtn.named", [w.name, yz(w.chance)]) : t("trial.witBtn")} alt={t("suc.dur.tanik")} neden={w ? undefined : t("trial.witBtn.none")} onPress={() => apply((s) => resolveTrial(s, "tanik"))} />
       {o && k && <KararSatiri ad={P("suc.dur.ortak." + o.tavir, [kisiAdi(k, lang), yz(o.oran)])} alt={P(`suc.dur.ortak.${o.tavir}.d`)} onPress={() => apply((s) => resolveTrial(s, "ortak"))} />}
       {sh && <KararSatiri ad={P("suc.dur.sahit", [sh.bedel, yz(sh.oran)])} alt={t("suc.dur.sahit.d")} neden={state.player.money < sh.bedel ? kapali(state, "akce") : undefined} onPress={() => apply((s) => resolveTrial(s, "sahit"))} />}
       {u != null && <KararSatiri ad={P("trial.settleBtn", [u])} alt={t("suc.dur.uzlas")} neden={state.player.money < u ? kapali(state, "akce") : undefined} onPress={() => apply((s) => resolveTrial(s, "uzlas"))} />}
-      <KararSatiri ad={t("trial.bowBtn")} alt={P(y.oran >= 1 ? "suc.dur.boyunKesin" : "suc.dur.boyun", [y.ceza, yz(y.oran), y.ay])} onPress={() => apply((s) => resolveTrial(s, "boyun"))} />
+      <KararSatiri ad={t("trial.bowBtn")} alt={P(y.ay <= 0 ? "suc.dur.boyunPara" : y.oran >= 1 ? "suc.dur.boyunKesin" : "suc.dur.boyun", [y.ceza, yz(y.oran), y.ay])} onPress={() => apply((s) => resolveTrial(s, "boyun"))} />
     </Sahne>
   );
 }

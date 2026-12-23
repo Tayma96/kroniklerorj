@@ -220,8 +220,8 @@ export function hukumVer(k: Kasaba, d: SucDosyasi, ay: number, m: ReadonlyMap<st
 /** Subaşının adamlarının bir dosyanın peşine düşme olasılığı (yüzde). */
 export const subasiOlasiligi = (k: Kasaba, ay: number): number => Math.round(SUBASI.taban + gostergeOku(k, "asayis") / SUBASI.bolen) + (kasabaTetikte(k, ay) ? SUBASI.tetikte : 0);
 
-/** Bir dosyanın aylık aranma olasılığı: hiçbir oyuncunun bakmadığı dosyaya subaşı daha sık bakar. */
-const dosyaAramasi = (d: SucDosyasi, kasabaYuzde: number): number => kasabaYuzde + (Object.keys(d.kt ?? {}).length ? 0 : SUBASI.sahipsiz);
+/** Bir dosyanın aylık aranma olasılığı: hiçbir asayişçinin bakmadığı dosyaya subaşı daha sık bakar (failin kendi dosyasına hamlesi sayılmaz). */
+const dosyaAramasi = (d: SucDosyasi, kasabaYuzde: number): number => kasabaYuzde + (Object.keys(d.kt ?? {}).some((o) => !d.f.includes(o)) ? 0 : SUBASI.sahipsiz);
 
 /** Göz Kulak: bugünkü gidişle subaşının adamları gelecek ay bu dosyanın peşine düşecek mi. */
 export function aramaSezisi(k: Kasaba, d: SucDosyasi, ay: number): boolean {
