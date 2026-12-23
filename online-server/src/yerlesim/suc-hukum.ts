@@ -51,8 +51,9 @@ export const DUYAN_NPC = 6;
 export const AYDINLATMA_NAM = [2, 1] as const;
 /** [PARAMETRE] Mahkûm ikilemi: satılanın gönlü, satanın ek nam kaybı (söz bağlanmışsa iki katı), ağzı sıkı ikilinin gönlü. */
 export const IKILEM = { satilanGonul: -6, satanNam: 3, sadikGonul: 3 } as const;
-/** [PARAMETRE] Subaşı araması: aylık olasılık (yüzde) = taban + asayiş / bölen + tetikte eki; bulununca delil. */
-export const SUBASI = { taban: 20, bolen: 5, tetikte: 8, delil: 17 } as const;
+/** [PARAMETRE] Subaşı araması: aylık olasılık (yüzde) = taban + asayiş / bölen + tetikte eki; bulununca delil. Hiçbir oyuncunun bakmadığı dosyaya
+ *  adamlar daha sık bakar (`sahipsiz`): asayişçisi olmayan kasabada gece işi karşılıksız kalmaz. */
+export const SUBASI = { taban: 20, bolen: 5, tetikte: 8, delil: 17, sahipsiz: 10 } as const;
 /** [PARAMETRE] Gezgin hırsız: kasabada yürüyen dosya azsa aylık olasılık; öteki hamlelerinin olasılığı. */
 export const GEZGIN = { olasilik: 14, acikEnCok: 2, izSil: 35, izSilDelil: 7, pisman: 12, usul: 45, gozdagi: 10, siyrilma: 25, kacak: 30 } as const;
 /** [PARAMETRE] Asayişe etkiler. */
@@ -312,7 +313,7 @@ function dosyaAyi(k: Kasaba, d: SucDosyasi, ay: number, aramaYuzde: number): Ola
       kapat(k, d, "iade", ay);
       return olaylar;
     }
-    if (zar && zar() * 100 < aramaYuzde) delilEkle(d, SUBASI.delil, ay);
+    if (zar && zar() * 100 < aramaYuzde + (Object.keys(d.kt ?? {}).length ? 0 : SUBASI.sahipsiz)) delilEkle(d, SUBASI.delil, ay);
     else if (d.sd !== ay - 1) d.dl = Math.max(d.tb ?? 0, d.dl - DELIL_SOGUMA);
     if (zar && d.us === "vekil" && zar() * 100 < VEKIL_KONUSMA.olasilik) delilEkle(d, VEKIL_KONUSMA.delil, ay);
     if (zar && d.np && zar() * 100 < GEZGIN.izSil) {

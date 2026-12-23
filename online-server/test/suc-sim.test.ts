@@ -137,7 +137,7 @@ const yaz = (ad: string, x: Sonuc & { oran: number }) =>
   console.log(`${ad.padEnd(26)} gelir/ay ${x.gelir.toFixed(1)} (dürüstün ${(x.gelir / durust.gelir).toFixed(2)} katı), iş ${x.is.toFixed(1)}, çözme ${x.oran.toFixed(2)}`);
 
 /** [PARAMETRE] Cezadan sonra suçlunun geliri dürüst oyuncununkinin en çok bu katı (asayişçi yokken / varken). */
-const GELIR_NPC = 1.3;
+const GELIR_NPC = 1.2;
 const GELIR_ASAYIS = 0.95;
 
 test("24 ay gelir: suçlu dürüst oyuncuyu belirgin geçmez; asayişçi varken geride kalır (bütün yapılar)", () => {
