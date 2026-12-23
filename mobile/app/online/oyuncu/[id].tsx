@@ -88,7 +88,7 @@ function MeslekiGecmis({ p, rtl, t, onMeslek }: { p: OyuncuProfili; rtl: boolean
   </Cerceve>;
 }
 
-function VitrinSatiri({ a, ay, rtl, t, lang, secim }: { a: VitrinArmagani; ay: number; rtl: boolean; t: Ceviri; lang: Lang; secim?: { secili: boolean; onSec: () => void; kilit: boolean } }) {
+function VitrinSatiri({ a, ay, rtl, t, lang, secim }: { a: VitrinArmagani; ay: number; rtl: boolean; t: Ceviri; lang: ReturnType<typeof useI18n>["lang"]; secim?: { secili: boolean; onSec: () => void; kilit: boolean } }) {
   const icerik = armaganYaz(t, a);
   const etiket = `${applyParams(t("onl.tp.vt.kimden"), [a.kimden.ad], lang)}: ${icerik}`;
   const govde = <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 9, minHeight: 44 }}>

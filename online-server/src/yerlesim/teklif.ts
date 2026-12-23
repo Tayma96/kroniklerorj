@@ -295,6 +295,9 @@ export function teklifOlustur(k: Kasaba, gon: Karakter, alici: Karakter, govde: 
     if (gon.h === hedef.h || alici.h === hedef.h || (gon.e !== 0 && gon.e === hedef.e) || (alici.e !== 0 && alici.e === hedef.e)) return hata("ayni_kume");
     if ((k.tp?.tk ?? []).some((x) => x.t === "is" && x.s.it === "mektup" && x.g === gon.o && x.s.he === hedef.o && x.ac === ay)) return hata("teklif_siniri");
   }
+  // İşi yapacak beceri baştan aranır: kabul edilemeyecek teklif akçeyi emanette bekletmez (bağımsız test 7).
+  const kural = t_ === "is" ? isKurali(s.it) : undefined;
+  if (kural && !hizmetAcik(alici, kural.hizmet)) return hata("alici_beceri_yok");
   let e = 0;
   if (t_ === "cirak") {
     const u = s.us === gon.o ? gon : alici;

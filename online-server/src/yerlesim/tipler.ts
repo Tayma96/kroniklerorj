@@ -172,6 +172,8 @@ export interface Karakter {
   as?: Record<string, number>;
   /** Ayak işi aylık sayacı (denemeler): [ay, sayı]. */
   ai?: [ay: number, sayi: number];
+  /** Oyuncunun henüz görmediği ölüm ve devirler (Dönüş Kartı'nın en üstü); `g`: gösterildiği an, oturum bitince silinir. */
+  yd?: GorulmemisDevir[];
   /** 13 yaş altı ayak işleri: [ay, bu ay yapılanların bit maskesi] (ayak-isi.ts). */
   kc?: [ay: number, yapilan: number];
   /** NPC'ye satış kotası: [ay, mal → adet]. */
@@ -287,6 +289,9 @@ export interface KisiRef {
   ad?: string;
 }
 export type OlayParam = string | number | KisiRef;
+
+/** Yokken yaşanan ölüm ve devir: ölen, vâris, kuşak, ölüm yaşı ve ayları. */
+export interface GorulmemisDevir { olu: KisiRef; varis: KisiRef; nesil: number; yas: number; ol: number; a: number; g?: number }
 
 /** Olay defteri kaydı. */
 export interface Olay {

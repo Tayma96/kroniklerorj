@@ -424,7 +424,25 @@ test("ulak siparişi: gönderen Kâtip köy mektubu üçüncü seviye hakkına s
   const govde = { tur: "is", is: "mektup", tutar: 5, mektupHedef: hedef.o, mektupMetni: "Selam." };
   assert.deepEqual(teklifOlustur(k, a, b, govde, k.ay), { ok: false, hata: "dugum_kapali" });
   ulakSiparisiAc(a);
+  isBecerisi(b, "katip", "katip.koyMektubu");
   assert.equal(teklifOlustur(k, a, b, govde, k.ay).ok, true);
+});
+
+test("iş teklifi: alıcı işin becerisini bilmiyorsa teklif açılmaz, akçe emanete alınmaz (bağımsız test 7)", () => {
+  const { k, a, b } = kur();
+  a.h = "uygun-veren"; b.h = "uygun-yapan"; a.e = 311; b.e = 312;
+  const hedef = oyuncuEkle(k, 3, k.ay - 13 * 12 - 2); hedef.e = 313;
+  ulakSiparisiAc(a);
+  const once = a.pa;
+  const muhafiz = { tur: "is", is: "muhafiz", tutar: 8 };
+  for (const govde of [muhafiz, { tur: "is", is: "mektup", tutar: 5, mektupHedef: hedef.o, mektupMetni: "Selam." }]) {
+    assert.deepEqual(teklifOlustur(k, a, b, govde, k.ay), { ok: false, hata: "alici_beceri_yok" });
+    assert.equal(a.pa, once);
+    assert.equal(k.tp?.tk.length ?? 0, 0);
+  }
+  isBecerisi(b, "asker", "asker.kervanMuhafizligi", 1);
+  assert.ok(teklifOlustur(k, a, b, muhafiz, k.ay).ok, "beceri öğrenilince teklif gider");
+  assert.equal(a.pa, once - 8);
 });
 
 test("iki taraflı mektup işi: emanet, açık rıza, beceri kapısı, teslim ve tek ödeme", () => {
@@ -433,6 +451,7 @@ test("iki taraflı mektup işi: emanet, açık rıza, beceri kapısı, teslim ve
   const hedef = oyuncuEkle(k, 3, k.ay - 13 * 12 - 2); hedef.e = 303;
   const ilkPara = a.pa;
   ulakSiparisiAc(a);
+  isBecerisi(b, "katip", "katip.koyMektubu");
   const teklif = teklifOlustur(k, a, b, { tur: "is", is: "mektup", tutar: 12, mektupHedef: hedef.o, mektupMetni: "Akşam hanın avlusunda buluşalım." }, k.ay);
   assert.ok(teklif.ok);
   if (!teklif.ok) return;
@@ -441,6 +460,7 @@ test("iki taraflı mektup işi: emanet, açık rıza, beceri kapısı, teslim ve
   assert.equal(teklif.deger.teklif.e, 12);
   assert.equal(teklif.deger.teklif.v, "dustu", "iş sözleşmesi çevrimdışı otomatik kabul edilmez");
   assert.deepEqual(duzenGuncelle(b, { gelen: { is: "kabul" } }), { ok: false, hata: "duzen_gecersiz" });
+  delete b.ms; // eski kayıt: becerisi olmayan alıcıya açılmış teklif kabulde yine denetlenir
   assert.deepEqual(teklifCevap(k, b, id, "kabul", {}, k.ay), { ok: false, hata: "dugum_kapali" });
 
   isBecerisi(b, "katip", "katip.koyMektubu");
@@ -462,13 +482,13 @@ test("iki taraflı mektup işi: emanet, açık rıza, beceri kapısı, teslim ve
 test("iki taraflı muhafız işi: zincir zırhı olmadan teslim olmaz; teslimde asayiş ve ücret birlikte işlenir", () => {
   const { k, a, b } = kur();
   a.h = "muhafiz-veren"; b.h = "muhafiz-yapan"; a.e = 303; b.e = 404;
+  isBecerisi(b, "asker", "asker.kervanMuhafizligi", 2);
+  b.ms!.s.asker!.kd = 2; // kervan muhafızlığı kalfa-2 düğümüdür.
+  b.ms!.s.asker!.sv!["asker.kervanMuhafizligi"] = 2; // zincir aracı açılır.
   const teklif = teklifOlustur(k, a, b, { tur: "is", is: "muhafiz", tutar: 8 }, k.ay);
   assert.ok(teklif.ok);
   if (!teklif.ok) return;
   const id = `t${teklif.deger.teklif.i}`;
-  isBecerisi(b, "asker", "asker.kervanMuhafizligi", 2);
-  b.ms!.s.asker!.kd = 2; // kervan muhafızlığı kalfa-2 düğümüdür.
-  b.ms!.s.asker!.sv!["asker.kervanMuhafizligi"] = 2; // zincir aracı açılır.
   assert.ok(teklifCevap(k, b, id, "kabul", {}, k.ay).ok);
   assert.deepEqual(teklifCevap(k, b, id, "teslim", {}, k.ay), { ok: false, hata: "arac_yok" });
   b.ev = { zincir: 1 };
@@ -494,6 +514,7 @@ test("iki taraflı işler: aynı hesap/hane engeli, ret, iptal ve süre aşımı
   const ayniHane = teklifOlustur(k, a, { ...b, e: a.e }, sart(c), k.ay);
   assert.deepEqual(ayniHane, { ok: false, hata: "ayni_kume" });
 
+  isBecerisi(b, "katip", "katip.koyMektubu");
   const ret = teklifOlustur(k, a, b, sart(c), k.ay);
   assert.ok(ret.ok);
   if (!ret.ok) return;
@@ -623,6 +644,7 @@ test("iki taraflı işler: oyuncunun aynı anda taşıyabileceği sözleşme say
   a.h = "aktif-a"; b.h = "aktif-b"; c.h = "aktif-c"; d.h = "aktif-d";
   a.e = 801; b.e = 802; c.e = 803; d.e = 804;
   ulakSiparisiAc(a);
+  isBecerisi(b, "katip", "katip.koyMektubu");
   const ab = teklifOlustur(k, a, b, { tur: "is", is: "mektup", tutar: 5, mektupHedef: c.o, mektupMetni: "Birinci mektup." }, k.ay);
   assert.ok(ab.ok);
   if (!ab.ok) return;
@@ -650,6 +672,7 @@ test("E4.3-D: bekleyen iş teklifi sonradan kabul edilse bile gönderenin aktif 
     x.h = h; x.e = ev;
   }
   ulakSiparisiAc(b);
+  isBecerisi(a, "katip", "katip.koyMektubu");
   const ilk = teklifOlustur(k, b, a, { tur: "is", is: "mektup", tutar: 3, mektupHedef: e.o, mektupMetni: "İlk iş." }, k.ay);
   assert.ok(ilk.ok);
   if (!ilk.ok) return;
@@ -657,6 +680,7 @@ test("E4.3-D: bekleyen iş teklifi sonradan kabul edilse bile gönderenin aktif 
   assert.ok(teklifCevap(k, a, `t${ilk.deger.teklif.i}`, "kabul", {}, k.ay).ok);
 
   ulakSiparisiAc(a);
+  isBecerisi(c, "katip", "katip.koyMektubu");
   const bekleyen = teklifOlustur(k, a, c, { tur: "is", is: "mektup", tutar: 4, mektupHedef: d.o, mektupMetni: "Bekleyen iş." }, k.ay);
   assert.ok(bekleyen.ok);
   if (!bekleyen.ok) return;

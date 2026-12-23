@@ -63,6 +63,8 @@ function olayKisisi(o: Olay, benId: string): string | null {
   return typeof k === "string" && k !== benId ? k : null;
 }
 
+/** Kendi karakterinin ölümü ve devir kartın en üstünde kalır (sunucu bunları eksi sırayla verir). */
+const devirMi = (o: Olay) => Number(o.sira < 0);
 interface Gerilim { id: string; ad: string; gorus: number; isaret?: Isaret; oyuncu?: boolean; sebep?: string }
 /** Açık gerilimler: bana kırgın ya da düşman işaretli kişiler (en çok 5, en kırgın önce); sebep defterdeki hamleden. */
 function gerilimler(y: YerlesimDurumu, defter: Olay[]): Gerilim[] {
@@ -132,7 +134,7 @@ function YasamEkran() {
   const isaretler = useMemo(() => new Map((y?.ben.tanidiklar ?? []).map((k) => [k.id, k.isaret] as const)), [y]);
   const kart = useMemo(() => {
     if (!y) return [];
-    return y.donusKarti.map((ol, i) => ({ ol, i, r: yakinlik(ol, y.ben.id, isaretler), b: Number(yanitBekler(ol, y.ben.id)) })).sort((a, b) => b.b - a.b || b.r - a.r || a.i - b.i).slice(0, KART_EN_COK);
+    return y.donusKarti.map((ol, i) => ({ ol, i, r: yakinlik(ol, y.ben.id, isaretler), b: Number(yanitBekler(ol, y.ben.id)) })).sort((a, b) => devirMi(b.ol) - devirMi(a.ol) || b.b - a.b || b.r - a.r || a.i - b.i).slice(0, KART_EN_COK);
   }, [y, isaretler]);
   const sonOlaylar = useMemo(() => (y ? [...y.donusKarti, ...o.defter] : []), [y, o.defter]);
   const gerilim = useMemo(() => (y ? gerilimler(y, o.defter) : []), [y, o.defter]);

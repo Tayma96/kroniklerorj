@@ -90,7 +90,19 @@ test("süre dolunca varsayılan vâris seçilir (yokluk cezası yok)", async () 
   assert.equal(d.ben.hanedan.olu, false);
   assert.equal(d.ben.hanedan.nesil, 2);
   assert.equal(d.ben.yas, 30 + Math.floor((2 + DEVIR_SURE_AY) / 12));
-  assert.ok(d.donusKarti.some((o: Nesne) => o.ozet.k === "olay.devir"));
+  // Bağımsız test 1: ölüm ve devir en üstte; oturum boyunca durur, sonraki girişte yinelenmez, defterde iki kez yazmaz.
+  const donus = an(2 + DEVIR_SURE_AY);
+  const anahtarlar = (x: Nesne): string[] => x.donusKarti.map((o: Nesne) => o.ozet.k);
+  assert.deepEqual(anahtarlar(d).slice(0, 2), ["olay.oyuncuOldu", "olay.devir"]);
+  assert.equal(anahtarlar(d).filter((x) => x === "olay.devir" || x === "olay.oyuncuOldu").length, 2);
+  assert.ok(d.donusKarti.length <= 5);
+  assert.equal(d.donusKarti[0].ozet.p.kisi.ad, "Dede");
+  assert.equal(d.donusKarti[0].ozet.p.yas, 70);
+  assert.deepEqual(anahtarlar(deger(await m.durum("hesap-1", donus + 60_000, "tr"))).slice(0, 2), ["olay.oyuncuOldu", "olay.devir"]);
+  const sonra = deger(await m.durum("hesap-1", donus + 3 * 3_600_000, "tr"));
+  assert.ok(sonra.donusKarti.every((o: Nesne) => o.sira > 0), "sonraki girişte öne alınmaz");
+  assert.equal(m.kasaba.kar.get(d.ben.id)!.yd, undefined);
+  assert.ok(!anahtarlar(deger(await m.durum("hesap-2", donus, "tr"))).slice(0, 1).includes("olay.oyuncuOldu"), "başkasının kartında öne alınmaz");
   assert.deepEqual(m.kasaba.hd!.tr, []);
 });
 

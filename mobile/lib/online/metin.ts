@@ -23,6 +23,7 @@ const PARAM: Record<string, string[]> = {
   ...K4_PARAM,
   ...OLAY_PARAM,
   "olay.olum": ["kisi", "yas"],
+  "olay.olum.bebek": ["kisi"],
   "olay.ustaOldu": ["kisi"],
   "olay.yakinOldu": ["kisi"],
   "olay.gundem": ["kisi", "gundem"],
@@ -176,6 +177,7 @@ function degerYaz(ad: string, v: unknown, t: Ceviri, lang: Lang, k = ""): string
 /** İsteyeni olmayan (ölmüş NPC) sipariş olayı kendi biçimiyle yazılır. */
 const KIMSESIZ: ReadonlySet<string> = new Set(["olay.siparis.dustu", "olay.siparis.teslim"]);
 const metinAnahtari = (kHam: string, p: Record<string, unknown>) =>
+  kHam === "olay.olum" && p.yas === 0 ? "olay.olum.bebek" :
   KIMSESIZ.has(kHam) && !p.isteyen ? kHam + "Kimsesiz" : esyaAnahtar(ucgenBarinmaAnahtar(k4Anahtar(olayAnahtar(kHam, p), p), p));
 /** Çevrilmiş ham şablon (denetim betiği için). */
 export const sablon = (k: string, p: Record<string, unknown>, t: Ceviri) => t("onl." + metinAnahtari(k, p));

@@ -261,6 +261,8 @@ export const HATA_DURUMU = {
   ayak_isi_yapildi: 409,
   ayak_isi_buyudun: 409,
   usta_yapamaz: 409,
+  /** İş teklifinin alıcısı bu hizmeti öğrenmemiş (gönderene söylenir, akçe alınmaz). */
+  alici_beceri_yok: 409,
   /** Hizmet bu alıcıda hiçbir şey değiştirmez; akçe alınmaz. */
   etki_yok: 409,
   // Barınma (Faz 14)

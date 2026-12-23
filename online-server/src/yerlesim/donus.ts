@@ -19,6 +19,27 @@ function yakinlik(o: Olay, kar: Karakter): number {
   return 0;
 }
 
+const DEVIR_OLAYLARI: ReadonlySet<string> = new Set(["olay.oyuncuOldu", "olay.devir"]);
+
+/**
+ * Oyuncu yokken ölen karakteri ve devir kartın en üstündedir (bağımsız test 1): başka biri olarak açan oyuncu nedenini
+ * ilk satırda görür. Kayıt karakterde taşınır; olay defterinin o sayfası silinmiş olsa da kaybolmaz. Sıra eksidir.
+ */
+export function devirSatirlari(kar: Karakter): Olay[] {
+  return [...(kar.yd ?? [])].reverse().flatMap((x, i): Olay[] => [
+    { s: -(2 * i + 1), a: x.ol, t: "hanedan", w: kar.o, h: kar.o, g: "", n: 10, k: "olay.oyuncuOldu", p: { kisi: x.olu, yas: x.yas } },
+    { s: -(2 * i + 2), a: x.a, t: "hanedan", w: kar.o, h: kar.o, g: "", n: 10, k: "olay.devir", p: { olu: x.olu, varis: x.varis, nesil: x.nesil } },
+  ]);
+}
+
+/** Kartın son hâli: önce kendi ölüm ve devir satırları, sonra seçilen olaylar (aynı devrin defter satırı yinelenmez). */
+export function kartaDevirKoy(kart: readonly Olay[], kar: Karakter, enCok = DONUS_KARTI_EN_COK): Olay[] {
+  const ust = devirSatirlari(kar);
+  const olenler = new Set((kar.yd ?? []).map((x) => JSON.stringify(x.olu)));
+  const kalan = kart.filter((o) => !(DEVIR_OLAYLARI.has(o.k) && olenler.has(JSON.stringify(o.p.kisi ?? o.p.olu))));
+  return [...ust, ...kalan].slice(0, enCok);
+}
+
 export function donusKartiSec(olaylar: readonly Olay[], kar: Karakter, enCok = DONUS_KARTI_EN_COK): Olay[] {
   return olaylar
     .filter((o) => gorebilir(o, kar) && (o.w !== kar.o || o.h === kar.o))

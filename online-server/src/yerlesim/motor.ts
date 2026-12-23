@@ -20,7 +20,7 @@ import { harita, npcMekani } from "./cizelge.ts";
 import { arkaPlanGorunumu, type ArkaPlan } from "./arka-plan.ts";
 import { tezgahDonumu, tezgahKayitlariAc, yolcuKarti } from "../mulk/tezgah-donum.ts";
 import { ayDonumu } from "./donum.ts";
-import { donusKartiSec, gorebilir } from "./donus.ts";
+import { donusKartiSec, gorebilir, kartaDevirKoy } from "./donus.ts";
 import {
   EYLEMLER,
   NPC_EYLEMLERI,
@@ -886,6 +886,13 @@ export class YerlesimMotoru {
       kart = donusKartiSec([...onceki, ...yeni], kar);
       kar.kt = kart.map((o) => o.s);
     } else kart = await this.#siradan(kar.kt);
+    if (kar.yd) {
+      // Bir kez, gösterildiği oturum boyunca durur.
+      kar.yd = kar.yd.filter((x) => x.g === undefined || oturumSurer);
+      for (const x of kar.yd) x.g ??= simdi;
+      if (kar.yd.length === 0) delete kar.yd;
+      else kart = kartaDevirKoy(kart, kar);
+    }
     kar.im = this.#meta.sq;
     kar.kz = simdi;
 

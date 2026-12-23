@@ -46,6 +46,8 @@ export const ATA_NAMI_EN_COK = 40;
 export const KUSME_YUKU = -15;
 /** [PARAMETRE] Uzak akraba bu yaşta gelir. */
 export const UZAK_AKRABA_YASI = 16;
+/** [PARAMETRE] Dönüş Kartı için saklanan en çok görülmemiş devir. */
+export const GORULMEMIS_DEVIR_EN_COK = 2;
 export const UZAK = "uzak";
 /** [PARAMETRE] Aile adı: vâris, ölen ebeveynin (ölüm ayındaki) teveccühünün bu oranıyla başlar; en çok bu kadar.
  * Hediye teveccühü (verenler) geçmez; yalnız bu küçük başlangıç ayrı bir döküm kalemi olarak yazılır. */
@@ -429,6 +431,7 @@ export function devirUygula(kasaba: Kasaba, plan: DevirPlani, ay: number): Sonuc
 
   const varisRef: KisiRef = oyuncuRef(kar);
   kronikEkle(kasaba, { ...plan.kronik, a: ay, p: { ...plan.kronik.p, varis: varisRef } });
+  kar.yd = [...(olu.yd ?? []).filter((x) => x.g === undefined), { olu: oyuncuRef(olu), varis: varisRef, nesil: plan.nesil, yas: yas(olu.d, olu.hd!.ol ?? ay), ol: olu.hd!.ol ?? ay, a: ay }].slice(-GORULMEMIS_DEVIR_EN_COK);
   const olay: OlayTaslagi = {
     t: "hanedan",
     w: o,
