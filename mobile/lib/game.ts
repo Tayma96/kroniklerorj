@@ -2812,11 +2812,13 @@ function kokuYaz(s: GameState, t: Seed) {
   if (t.iz != null) ev.kok = t.iz;
   if (t.etki && Object.values(t.etki).some((v) => !!v)) ev.etki = { ...t.etki };
 }
+// Çocukluk seçiminin "yıllar sonra" dönüşü: oyuncu bu yaşa gelmeden biçilmez, vadesi dolsa da bekler.
+const TOHUM_YAS: Record<string, number> = { kese_goren: 18, durust_cocuk: 18 };
 function seedTick(s: GameState) {
   const seeds = s.seeds; if (!seeds || !seeds.length) return;
   const turn = s.turn; const ready: [Seed, boolean][] = [];
   for (const t of seeds) {
-    if (t.ip) continue; // açık ipler kendi vadesiyle ödenir (ipTick)
+    if (t.ip || s.player.age < (TOHUM_YAS[t.kaynak] || 0)) continue; // açık ipler kendi vadesiyle ödenir (ipTick)
     const yas = turn - t.ekim;
     if (yas >= t.hmax) ready.push([t, true]); // vadesi doldu — zorla biçilir
     // Büyük tohumlar doruğu bekler (directorTick'te biçilir); küçük/orta tohumlar kendiliğinden filizlenir.
@@ -2945,12 +2947,14 @@ const YANKI_ETKI: Record<IzEt, (p: Player) => void> = {
   cesur: (p) => { p.fame = clampStat(p.fame + 1); unEkle(p, "reputation", 1); },
   temkin: (p) => { p.health = clampStat(p.health + 2); },
 };
+// Yankının yaşı: ata izi kendini bilen gence (12), oyuncunun kendi izi çocukluktan çıkınca (13) döner. İz silinmez, bekler (çocuk vâriste de).
+function yankiYasi(p: Player, x: Iz): boolean { return p.age >= (x.ata ? 12 : 13); }
 export function yankiTick(s: GameState) {
   const p = s.player; if (p.dead || inJail(p) || !s.hafiza?.length) return;
-  const aday = s.hafiza.filter((x) => !x.ref && s.turn - x.t >= 8 && (!x.ata || p.age >= 12)); // ata izi çocuğa değil, kendini bilen gence döner
+  const aday = s.hafiza.filter((x) => !x.ref && s.turn - x.t >= 8 && yankiYasi(p, x));
   if (!aday.length) return;
   const fisli = aday.find((x) => x.fis); // fısıltının haber verdiği iz: zar atılmadan gelir (söz verilen yankı boşa düşmez)
-  if (!fisli && gameRandom(s) >= Math.min(0.55, 0.18 + 0.05 * aday.length)) return;
+  if (!fisli && gameRandom(s) >= Math.min(0.55, 0.18 + 0.05 * Math.min(aday.length, p.age < 18 ? 3 : 99))) return; // gençlikte çocukluktan biriken izler yığılmaz, sırayla döner
   const iz = fisli || aday.sort((a, b) => (a.ata ? 0 : 1) - (b.ata ? 0 : 1) || a.t - b.t)[0]; // ata izi (en eski) önce: soy, torun kendini bilince konuşur
   const v = Math.floor(gameRandom(s) * (iz.ata ? 2 : 3));
   iz.ref = 1;
@@ -5415,7 +5419,7 @@ export function advance(prev: GameState, n = 1): GameState {
         "Çarşı kapısındaki dilenci bugün sadaka almadı; 'bugün sıra bende' deyip avucundakini dağıttı, kimse anlamadı.",
       ];
       // Yankı fısıltısı: dönmeyi bekleyen eski bir karar varsa fısıltı onu haber verir; gelecek ay yankı onu öder.
-      const fz = (s.hafiza || []).filter((x) => !x.ref && !x.fis && !x.k.startsWith("kapi:") && s.turn - x.t >= 8 && (!x.ata || s.player.age >= 12) && izBaslik(x));
+      const fz = (s.hafiza || []).filter((x) => !x.ref && !x.fis && !x.k.startsWith("kapi:") && s.turn - x.t >= 8 && yankiYasi(s.player, x) && izBaslik(x));
       if (fz.length && chance(s, 0.5)) {
         const iz = fz.sort((a, b) => a.t - b.t)[0]; const b = izBaslik(iz)!; iz.fis = s.turn;
         if (iz.ata) push(s, "fisilti", `Yaşlılar atanın adını anıyor; eski bir mesele yeniden açılacak gibi.`, "kişisel", false, { k: "fis.yanki.ata", p: [iz.ata, b] });
@@ -5699,9 +5703,10 @@ function tickPlot(s: GameState, rivals: RivalHouse[]) {
     }
   }
 }
+const DAVA_YAS = 16; // iki ocak çocukla hesaplaşmaz: dava başlamaz, çocuk vârise kalan dava da bu yaşa dek bekler
 function tickFeud(s: GameState, rivals: RivalHouse[]) {
   const p = s.player;
-  if (p.dead) return;
+  if (p.dead || p.age < DAVA_YAS) return;
   if (!s.feud) {
     // Tutuşma: derin husumetli bir hane (tutum ≤ -45) davayı başlatabilir.
     // Sıklık yerin asayişine bağlı (pusula 3.5): kadının sözü geçmeyen yerde şeref kendi hakkını arar, düzenli şehirde seyrek tutuşur.
@@ -10924,11 +10929,11 @@ export function opportunitiesFor(s: GameState): Opportunity[] {
     { key: "pazar_duzen", minAge: 14, title: "Pazarda Düzen", desc: "Voyvoda kavgayı yatıştırmanı istiyor.", reward: 30, risk: 0.4, stat: "charisma" },
     { key: "kervan_muhafiz", minAge: 15, title: "Kervan Muhafızlığı", desc: "Tehlikeli yolda kervana eşlik et.", reward: 60, risk: 0.6, stat: "strength" },
     { key: "sifa_ot", title: "Şifalı Ot Topla", desc: "Şifacı için dağdan ot getir.", reward: 20, risk: 0.25, stat: "stamina" },
-    { key: "hesap_tut", title: "Hesap Tut", desc: "Tüccarın defterini düzelt.", reward: 25, risk: 0.3, stat: "intelligence" },
+    { key: "hesap_tut", minAge: 13, title: "Hesap Tut", desc: "Tüccarın defterini düzelt.", reward: 25, risk: 0.3, stat: "intelligence" },
     // ── Vercel opportunities.py'den ek fırsatlar ──
     { key: "kurt_avi", minAge: 15, title: "Kurt Avı", desc: "Köyü basan kurt sürüsünü avla.", reward: 55, risk: 0.55, stat: "strength" },
     { key: "alacak_tahsil", minAge: 14, title: "Alacak Tahsili", desc: "Borçlu bir esnaftan tüccarın alacağını topla.", reward: 35, risk: 0.45, stat: "charisma" },
-    { key: "haber_gotur", title: "Haber Götür", desc: "Komşu sancağa acele bir mektup ulaştır.", reward: 28, risk: 0.35, stat: "stamina" },
+    { key: "haber_gotur", minAge: 14, title: "Haber Götür", desc: "Komşu sancağa acele bir mektup ulaştır.", reward: 28, risk: 0.35, stat: "stamina" },
     { key: "kopru_onarim", minAge: 13, title: "Köprü Onarımı", desc: "Sel basmış köprünün onarımına el ver.", reward: 32, risk: 0.4, stat: "strength" },
     { key: "sinir_devriye", minAge: 15, title: "Sınır Devriyesi", desc: "Sancak beyi için sınır yolunu kolla.", reward: 48, risk: 0.5, stat: "strength" },
     { key: "dugun_kahya", minAge: 14, title: "Düğün Kâhyalığı", desc: "Bir konağın düğün hazırlığını yönet.", reward: 38, risk: 0.3, stat: "charisma" },
@@ -10937,7 +10942,7 @@ export function opportunitiesFor(s: GameState): Opportunity[] {
     // ── Yaşayan dünyaya bağlı fırsatlar (vefat/düğün/yetim) ──
     { key: "miras_katibi", minAge: 15, title: "Miras Kâtibi", desc: "Vefat eden bir konak sahibinin mirasını adilce paylaştır.", reward: 42, risk: 0.4, stat: "intelligence" },
     { key: "dugun_sazi", title: "Düğün Sazı", desc: "Bir düğünde saz çalıp meclisi şenlendir.", reward: 30, risk: 0.3, stat: "charisma" },
-    { key: "yetime_kanat", title: "Yetime Kanat", desc: "Kimsesiz kalmış bir çocuğa kol kanat ger.", reward: 24, risk: 0.3, stat: "charisma" },
+    { key: "yetime_kanat", minAge: 14, title: "Yetime Kanat", desc: "Kimsesiz kalmış bir çocuğa kol kanat ger.", reward: 24, risk: 0.3, stat: "charisma" },
     { key: "hasat_imece", title: "Hasat İmecesi", desc: "Köyün hasadına imece ile omuz ver.", reward: 28, risk: 0.35, stat: "stamina" },
     { key: "kayip_cocuk", title: "Kayıp Çocuk", desc: "Pazarda kaybolan bir çocuğu bul.", reward: 34, risk: 0.45, stat: "intelligence" },
     { key: "esnaf_arasi", minAge: 14, title: "Esnaf Arası", desc: "Kavgaya tutuşan iki esnafı ayır.", reward: 30, risk: 0.45, stat: "strength" },
