@@ -2976,7 +2976,7 @@ function tutarlilik(s: GameState, et: IzEt, haric: number, yay?: string) {
   const h = (s.hafiza || []).filter((x) => x.n !== haric && !x.ata && !x.k.startsWith("kapi:") && !(yay && x.k.startsWith(`arc:${yay}:`))); // yay kendi önceki sahnesini kaynak göstermez
   const ayni = h.filter((x) => x.et === et), zit = h.filter((x) => x.et === IZ_ZIT[et]);
   const p = s.player;
-  if (ayni.length >= 2) {
+  if (ayni.length >= 2 && ayni.length > zit.length) { // zıt izler ağır basıyorsa "seni bu yoldan tanırlar" denmez
     const eski = ayni.find((x) => !x.ref) || ayni[ayni.length - 1]; const b = izBaslik(eski); if (!b) return;
     if (!yay && gameRandom(s) >= 0.5) return;
     eski.ref = (eski.ref || 0) + 1;
@@ -13903,6 +13903,8 @@ const IKILEM_ROL: Record<string, IkilemRol> = {
   orta_sirdas: "dost", orta_terazi: "esnaf", orta_komsu_duvar: "komsu", tavuk_davasi: "komsu", iki_evin_kedisi: "cocuk", kefil_imzasi: "yoldas", bulunan_kese: "komsu",
   yalanci_sahit: "esnaf", dilenci: "yoksul", hasta: "yolcu", kayip_cocuk: "cocuk", borc: "dost", yetim: "cocuk", fest_kis_3: "yolcu", fest_hasat_5: "komsu", fest_hasat_4: "komsu",
 };
+// Metni "kimse görmedi" diyen kartlar: keseyi alıkoymanın tanığı yoktur, kötü anı kimseye yazılmaz (geri vermenin iyi anısı kalır).
+const TANIKSIZ = new Set(["cocukluk_kese", "bulunan_kese"]);
 function ikilemRolKisisi(s: GameState, rol: IkilemRol): Kisi | undefined {
   const p = s.player; const pop = nufusOf(s); const wy = worldYears(s); const yas = (k: Kisi) => wy - k.dy;
   const aileDegil = (k: Kisi) => k.ol == null && !oyuncuAkrabasi(p, k.id) && k.id !== p.spouse_id && k.es !== OYUNCU;
@@ -13926,7 +13928,7 @@ function ikilemRolKisisi(s: GameState, rol: IkilemRol): Kisi | undefined {
 function ikilemKisisi(s: GameState, id: string, delta: Delta) {
   const rol = IKILEM_ROL[id]; if (!rol) return;
   const n = delta.nam || {}; const yon = (delta.honor || 0) + (n.comert || 0) + (n.mert || 0) + (n.dindar || 0) - 1.5 * (n.zalim || 0);
-  if (Math.abs(yon) < 2) return; // tarafsız seçim — kimsenin hafızasına düşmez
+  if (Math.abs(yon) < 2 || (yon < 0 && TANIKSIZ.has(id))) return; // tarafsız seçim — kimsenin hafızasına düşmez
   const k = ikilemRolKisisi(s, rol); if (!k) return;
   const iyi = yon > 0;
   remember(s, { id: k.id, name: kisiAdi(k, "tr") }, iyi ? "ikilem_iyi" : "ikilem_kotu"); if (s.relationships[k.id] === undefined) s.relationships[k.id] = 0;

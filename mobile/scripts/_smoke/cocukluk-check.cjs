@@ -40,5 +40,13 @@ try{
   const buyuk=yasinda(20);buyuk.hafiza=[iz(1,{k:"dil:cocukluk_kese:0"})];let keseGeldi=false;for(let i=0;i<4000&&!keseGeldi;i++)keseGeldi=e.pickDilemma(buyuk)?.id==="kese";assert(keseGeldi);
   const torunVaris=yasinda(8);torunVaris.hafiza=[iz(1,{k:"dil:cocuk_kus:0",ata:"Ata"})];let kusGeldi=false;for(let i=0;i<4000&&!kusGeldi;i++)kusGeldi=/kus/.test(e.pickDilemma(torunVaris)?.id||"");assert(kusGeldi,"atanın kartı çocuk vârisin destesini kapatmaz");
   grup++;
+  // "Kimse görmedi" diyen kartın kötü seçimi tanık yazmaz; iyi seçimin anısı kalır.
+  for(const [id,yas] of [["cocukluk_kese",9],["bulunan_kese",25]]){const d=e.DILEMMAS.find(x=>x.id===id);let iyiAni=0;
+    d.choices.forEach((c,i)=>{for(let t=0;t<8;t++){const s=yasinda(yas);s.turn=t;const r=g.applyDilemma(s,c.delta,c.result,id+":"+i),ani=r.history.filter(v=>/^ikilem\.kisi/.test(v.k||""));if(c.delta.honor<0)assert.equal(ani.length,0);else iyiAni+=ani.length;}});assert(iyiAni>0);}
+  grup++;
+  // "Bu huyunu biliyorlar" satırı yalnız aynı yöndeki izler zıtlarından fazlaysa düşer.
+  const huy=(durust,hile)=>{let n=0;for(let t=0;t<30;t++){const s=yasinda(20);s.turn=20;s.hafiza=[...Array(durust).fill("durust"),...Array(hile).fill("hile")].map((et,i)=>iz(i+1,{et,ref:1}));s.hafiza_seq=20;if(g.applyDilemma(s,{honor:5},"","cocuk_yalan:0").history.some(v=>v.k==="yanki.tutarli.durust"))n++;}return n;};
+  assert(huy(3,0)>0);assert(huy(3,2)>0);assert.equal(huy(2,2),0);assert.equal(huy(2,5),0);assert.equal(huy(1,0),0);
+  grup++;
   console.log("ÇOCUKLUK: TEMİZ · "+grup+" küme");
 }finally{Math.random=asil;}
