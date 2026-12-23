@@ -1,4 +1,5 @@
 // Sarraf sekmesi: hesap özeti, ödünç/borç, emanet, at rehini, zekât ve hane geçimi.
+import { sicilNotu } from "../../sicil-notu";
 import { View, Text } from "react-native";
 import type { GameState } from "../../game";
 import { loanCapacity, loanRate, borrow, repay, depositCoin, withdrawCoin, DEPOSIT_ANNUAL_YIELD, lifestyleUpkeep, giveZekat, zekatDue, zekatAvailable, pawnHorse, redeemHorse, horsePawnValue, horseRedeemCost } from "../../game";
@@ -47,6 +48,7 @@ export function SarrafSekmesi({ state, apply, rtl }: { state: GameState; apply: 
 
     {/* Ödünç / borç */}
     <Bolum title={t("paz.borrow")} icon="coins" rtl={rtl} right={<Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchmentMuted }}>{t("paz.borrowCap").replace("%c", String(cap))}</Text>}>
+      {!!sicilNotu(state, "kredi", t, lang) && <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 20, color: C.parchmentMuted, marginBottom: 6, textAlign: rtl ? "right" : "left" }}>{sicilNotu(state, "kredi", t, lang)}</Text>}
       <Not rtl={rtl}>{t("paz.sarrafRate").replace("%r", String(ratePct))}</Not>
       {cap > 0 ? (
         <View style={btnRow}>

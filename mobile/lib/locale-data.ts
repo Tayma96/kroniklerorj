@@ -20,8 +20,10 @@ export const PLACE_NAMES: Record<Lang, string[]> = {
   ar: ["كرمستان","الينبوع","حصن الحديد","المدينة الجديدة","الدردار","الصفصاف","البادية","حصن الفضة","الحصباء","الحور","صخرة الذهب","الميناء الأبيض"],
   ru: ["Виноградное","Белый Ключ","Железоград","Новоград","Чёрный Вяз","Ивовка","Серолесье","Среброград","Каменка","Тополёвка","Златоскал","Беломорье"],
 };
+const ZINDAN_ADI: Record<Lang, string> = { tr: "Zindan", en: "Prison", es: "Prisión", pt: "Prisão", ar: "السجن", ru: "Темница" };
 export function placeName(canonical: string, lang: Lang): string {
   const i = PLACE_CANON.indexOf(canonical);
+  if (canonical === "@zindan") return ZINDAN_ADI[lang]; // zindandaki gerçek kişi (suc-kural ZINDAN_YER)
   if (i < 0) return canonical;
   return (PLACE_NAMES[lang] && PLACE_NAMES[lang][i]) || canonical;
 }

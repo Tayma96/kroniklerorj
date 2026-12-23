@@ -1,4 +1,5 @@
 // Lonca sekmesi: çarşıdaki rakip usta (bayrak yarışı) ve yetiştirilen çırak.
+import { sicilNotu } from "../../sicil-notu";
 import type { ReactNode } from "react";
 import { View, Text, Pressable } from "react-native";
 import { useRouter } from "expo-router";
@@ -30,12 +31,12 @@ export function LoncaPaneli() {
   const p = state.player, fid = npcLonca(p.profession), f = fid ? factionById(fid) : undefined;
   if (!f) return null;
   const kadin = p.gender === "kadın";
-  const standing = p.faction_standing?.[f.id] || 0, need = joinThreshold(p, f), uye = p.faction === f.id;
+  const standing = p.faction_standing?.[f.id] || 0, need = joinThreshold(p, f, state.turn), uye = p.faction === f.id;
   const baska = p.faction && p.faction !== f.id ? factionById(p.faction) : undefined;
   const meslekler = loncaMesleklari(f.id).map((m) => professionNameL(m, lang, kadin)).join(", ");
   const durum = uye ? applyParams(t("ms.lonca.uye"), [t("fac." + f.id + ".n"), t("frank." + f.id + "." + factionRankIndex(standing))], lang)
     : baska ? applyParams(t("ms.lonca.baska"), [t("fac." + baska.id + ".n"), t("fac." + f.id + ".n")], lang)
-    : applyParams(t("ms.lonca.degil"), [t("fac." + f.id + ".n"), need, standing], lang);
+    : [applyParams(t("ms.lonca.degil"), [t("fac." + f.id + ".n"), need, standing], lang), sicilNotu(state, "lonca", t, lang, f.id)].filter(Boolean).join(" · ");
   return (
     <Panel title={t("ms.lonca.baslik")} icon="banner">
       <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 12 }}>

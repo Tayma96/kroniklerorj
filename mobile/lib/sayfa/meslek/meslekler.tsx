@@ -1,4 +1,5 @@
 // Zanaatlar sekmesi: tezgâhın, sana açık meslekler ve henüz kapalı olanlar. Satır açılır, şartlar ve geçiş düğmesi görünür.
+import { sicilNotu } from "../../sicil-notu";
 import { useState } from "react";
 import { View, Text, Pressable } from "react-native";
 import { changeProfession, PROFESSIONS, meslekSarti, meslekEksik, meslekSermaye, meslegeUygun, effStat, meslekXpMin, meslekYoluGucu, npcLonca, meslekDegisimBedeli, ustaKapisiAcik, irgatMi, ustaKapisiYasi, mektepEvresi, irgatUcreti, inJail, type Profession } from "../../game";
@@ -71,7 +72,8 @@ export function MeslekListesi({ onGecti }: { onGecti: () => void }) {
               <View style={{ marginTop: 8 }}>
                 <Etiket rtl={rtl} tone={C.parchmentMuted}>{t("mes.need")}</Etiket>
                 {m.statMin > 0 && sart(`${t("st." + m.stat)} ${m.statMin}`, ek.stat, String(Math.floor(effStat(p, m.stat))))}
-                {m.xpMin > 0 && sart(applyParams(t("mes.xp"), [t("skill." + m.skill), meslekXpMin(p, pr.id)], lang), ek.xp, String(p.skill_xp?.[m.skill] || 0))}
+                {m.xpMin > 0 && sart(applyParams(t("mes.xp"), [t("skill." + m.skill), meslekXpMin(p, pr.id, state.turn)], lang), ek.xp, String(p.skill_xp?.[m.skill] || 0))}
+                {m.xpMin > 0 && sicilNotu(state, "xp", t, lang) ? <Text style={[{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 20, color: C.emberSoft }, hiza(rtl)]}>{sicilNotu(state, "xp", t, lang)}</Text> : null}
                 {ser > 0 && sart(applyParams(t("mes.capital"), [ser], lang), ek.sermaye, String(Math.floor(p.money)))}
               </View>
             ))}
