@@ -41,6 +41,9 @@ export function sahneSes(theme: SahneTema, festival = false): OrtamPlan {
     medrese: { music: 'genclik', ambiance: 'avlu' }, ahi_tekke: { music: 'ciraklik', ambiance: 'dokuma' },
     kadi_divan: { music: 'divan', ambiance: 'avlu' }, gurbet_yol: { music: 'yolculuk', ambiance: 'kervan' },
     ev_yoksul: { music: 'gunluk', ambiance: 'ocak' }, ev_varlikli: { music: 'olgunluk', ambiance: 'ocak' },
+    pazar_yeri: { music: 'carsi', ambiance: 'carsi' }, mahalle_sokak: { music: 'gunluk', ambiance: 'avlu' }, konak_avlu: { music: 'miras', ambiance: 'avlu' },
+    tellal_meydan: { music: 'gunluk', ambiance: 'carsi' }, komsu_sofra: { music: 'gunluk', ambiance: 'ocak' }, yazi_masasi: { music: 'miras', ambiance: 'ocak' },
+    lonca_avlu: { music: 'ustalik', ambiance: 'ors' }, is_ambar: { music: 'gunluk', ambiance: 'suru' }, hayrat_cesme: { music: 'tekke', ambiance: 'dere' }, arazi_tapu: { music: 'gunluk', ambiance: 'suru' },
     atolye_demirci: { music: 'ustalik', ambiance: 'ors' }, hasat: { music: 'gunluk', ambiance: 'suru' },
     nehir: { music: 'gunluk', ambiance: 'dere' }, dogum: { music: 'dogum', ambiance: 'ocak' }, cami_avlu: { music: 'tekke', ambiance: 'avlu' }, mahzen: { music: 'gerilim', ambiance: 'yaz_gece' }, zindan: { music: 'kitlik', ambiance: 'guz_ruzgar' },
   };

@@ -48,15 +48,15 @@ export function townSeasonImage(season: string): any { return TOWN_SEASON[season
 
 // Şehir mekânı kartlarının her biri kendi sahnesini kullanır (aynı panoramanın kırpıntısı değil).
 const VENUE: Record<string, any> = {
-  pazar: require("../assets/tasarim/v4/venue-pazar.webp"),
-  mahalle: require("../assets/tasarim/v4/venue-mahalle.webp"),
-  mulkler: require("../assets/tasarim/v4/venue-mulkler.webp"),
-  hanedan: require("../assets/tasarim/v4/venue-hanedan.webp"),
+  pazar: require("../assets/arka/pazar_yeri.webp"),
+  mahalle: require("../assets/arka/mahalle_sokak.webp"),
+  mulkler: require("../assets/arka/arazi_tapu.webp"),
+  hanedan: require("../assets/arka/konak_avlu.webp"),
   atolye: require("../assets/arka/atolye_demirci.webp"),
   mektep: require("../assets/arka/medrese.webp"),
-  orgutler: require("../assets/arka/ahi_tekke.webp"),
-  iliskiler: require("../assets/arka/dugun.webp"),
-  haberler: require("../assets/mulk/han.webp"),
+  orgutler: require("../assets/arka/lonca_avlu.webp"),
+  iliskiler: require("../assets/arka/komsu_sofra.webp"),
+  haberler: require("../assets/arka/tellal_meydan.webp"),
 };
 export function venueImage(id: string): any { return VENUE[id] || VENUE.pazar; }
 
@@ -67,10 +67,11 @@ const MULK: Record<string, any> = {
   dukkan: require("../assets/mulk/dukkan.webp"),
   han: require("../assets/mulk/han.webp"),
   degirmen: require("../assets/mulk/degirmen.webp"),
+  bag: require("../assets/mulk/bag.webp"),
 };
 export const MULK_BOS = require("../assets/mulk/bos.webp");
 export const MULK_HERO = require("../assets/mulk/mulk_hero.webp");
-export function mulkImage(type: string): any { return MULK[type] || (type === "bag" ? MULK.tarla : MULK.ev); } // bağın görseli tarlaya düşer (asma görseli gelene dek)
+export function mulkImage(type: string): any { return MULK[type] || MULK.ev; }
 
 // Mektep illüstrasyonları (FLUX; ders amblemleri + okul atmosferi).
 const MEKTEP: Record<string, any> = {

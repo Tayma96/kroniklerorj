@@ -11,7 +11,7 @@ import { useSadeMod } from "../../use-sade-mod";
 import { C, F, T } from "../../theme";
 import { Madalyon } from "./parcalar";
 
-const CARSI = require("../../../assets/tasarim/v4/venue-pazar.webp");
+const CARSI = require("../../../assets/arka/pazar_yeri.webp");
 export const KENAR = 14; // sayfanın yatay iç boşluğu; sahne ve çubuk ekran kenarına taşar
 
 export function PazarSahnesi({ title, econ, econTone, spec, onBack, rtl }: { title: string; econ: string; econTone: string; spec: string; onBack: () => void; rtl: boolean }) {

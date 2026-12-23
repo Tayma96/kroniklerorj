@@ -4,19 +4,19 @@ import type { ImageSourcePropType } from "react-native";
 
 export type SayfaGorselId = "isler" | "meslek" | "lonca" | "siparisler" | "ismarlama" | "mulk" | "pazar" | "kervan" | "goc" | "defter" | "gelen" | "levha" | "cevrem";
 export const SAYFA_GORSEL: Record<SayfaGorselId, ImageSourcePropType> = {
-  isler: require("../../assets/arka/hasat.webp"),
+  isler: require("../../assets/arka/is_ambar.webp"),
   meslek: require("../../assets/arka/atolye_demirci.webp"),
-  lonca: require("../../assets/arka/ahi_tekke.webp"),
+  lonca: require("../../assets/arka/lonca_avlu.webp"),
   siparisler: require("../../assets/arka/ahi_tekke.webp"),
   ismarlama: require("../../assets/arka/atolye_demirci.webp"),
-  mulk: require("../../assets/mulk/mulk_hero.webp"),
-  pazar: require("../../assets/tasarim/v4/venue-pazar.webp"),
+  mulk: require("../../assets/arka/arazi_tapu.webp"),
+  pazar: require("../../assets/arka/pazar_yeri.webp"),
   kervan: require("../../assets/arka/gurbet_yol.webp"),
   goc: require("../../assets/arka/gurbet_yol.webp"),
   defter: require("../../assets/arka/medrese.webp"),
-  gelen: require("../../assets/arka/kadi_divan.webp"),
-  levha: require("../../assets/arka/cami_avlu.webp"),
-  cevrem: require("../../assets/arka/dugun.webp"),
+  gelen: require("../../assets/arka/yazi_masasi.webp"),
+  levha: require("../../assets/arka/tellal_meydan.webp"),
+  cevrem: require("../../assets/arka/komsu_sofra.webp"),
 };
 /** İşletme sayfası: işletmenin türüne göre. */
 export const ISLETME_GORSEL: Record<"han" | "dukkan" | "atolye", ImageSourcePropType> = {

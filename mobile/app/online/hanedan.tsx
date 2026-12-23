@@ -25,7 +25,7 @@ import {
 import type { Dil } from "../../lib/online/protokol";
 import type { Lang } from "../../lib/locale-data";
 
-const EV_GORSEL = require("../../assets/arka/ev_varlikli.webp");
+const EV_GORSEL = require("../../assets/arka/konak_avlu.webp");
 type Ceviri = (k: string) => string;
 const NAM_SIRASI = ["comertlik", "dindarlik", "mertlik", "caliskanlik"] as const;
 

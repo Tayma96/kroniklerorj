@@ -36,14 +36,14 @@ export const MENU_DESTS: MenuDest[] = [
   { to: "/oyun/mahalle", key: "mahalle", icon: "house", group: "sehir", scene: sabit(venueImage("mahalle")) },
   { to: "/oyun/mektep", key: "mektep", icon: "mektep", group: "sehir", scene: sabit(venueImage("mektep")), acik: (s) => s.player.age >= 7 || s.player.dead }, // F3: sıbyan/medrese/ders halkası (18+ artık ölü değil)
   { to: "/oyun/haberler", key: "haberler", icon: "haberler", group: "sehir", scene: sabit(venueImage("haberler")) },
-  { to: "/oyun/gorevler", key: "gorevler", icon: "scroll-open", group: "sehir", scene: sabit(SAHNE_GORSEL.hasat) },
+  { to: "/oyun/gorevler", key: "gorevler", icon: "scroll-open", group: "sehir", scene: sabit(SAHNE_GORSEL.is_ambar) },
   { to: "/oyun/harita", key: "harita", icon: "map", group: "sehir", scene: sabit(MAP_HERO) },
   // Güç & Mevki
   { to: "/oyun/orgutler", key: "orgutler", icon: "orgutler", group: "guc", scene: sabit(venueImage("orgutler")), acik: RESIT },
   { to: "/oyun/sosyal", key: "sosyal", icon: "sosyal", group: "guc", scene: sabit(venueImage("iliskiler")), acik: RESIT },
   { to: "/oyun/beceriler", key: "beceriler", icon: "medal", group: "guc", scene: sabit(subjImage("beden")) },
   { to: "/oyun/savas", key: "savas", icon: "savas", group: "guc", scene: sabit(SAHNE_GORSEL.mogol_baskin), acik: (s) => RESIT(s) || !!s.story?.nemesis },
-  { to: "/oyun/suc", key: "suc", icon: "suc", group: "guc", scene: sabit(SAHNE_GORSEL.kadi_divan), acik: RESIT },
+  { to: "/oyun/suc", key: "suc", icon: "suc", group: "guc", scene: sabit(SAHNE_GORSEL.mahzen), acik: RESIT },
   { to: "/oyun/divan", key: "divan", icon: "tarih", group: "guc", scene: sabit(SAHNE_GORSEL.kadi_divan), acik: (s) => divanErisim(s.player) }, // F6b: divan hizmeti/kâtip/icazet/tüccar (13+): ayın davası ya da dilekçe
   // Aile & Soy
   { to: "/oyun/hanedan", key: "hanedan", icon: "hanedan", group: "aile", scene: sabit(venueImage("hanedan")) },
