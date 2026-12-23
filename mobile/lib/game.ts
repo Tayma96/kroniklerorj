@@ -1404,7 +1404,7 @@ function npcLifeTick(s: GameState) {
       const kz = kardes(o.a) ? o.a : kardes(o.b) ? o.b : null;
       if (kz && !p.dead) { const obur = kz === o.a ? o.b : o.a; push(s, "evlilik", `Kardeşin ${ad(kz)}, ${ad(obur)} ile dünyaevine girdi; ocağın bir dalı daha filizlendi.`, "kişisel", false, { k: gk(kz, "evj.siblingMarry"), p: [prf(kz), prm(obur)] }); continue; }
       const yerel = pop.k[o.a]?.loc === p.location_name;
-      if (evlilikHaberi < 2 && (yerel || tanidik(o.a) || tanidik(o.b))) { evlilikHaberi++; push(s, "dunya_olayi", `${ad(o.a)} ile ${ad(o.b)} dünyaevi kurdu.`, tanidik(o.a) || tanidik(o.b) ? "kişisel" : "makro", false, { k: "npclife.marry", p: [prm(o.a), prm(o.b)] }); }
+      if (evlilikHaberi < 2 && (yerel || tanidik(o.a) || tanidik(o.b))) { evlilikHaberi++; push(s, "dunya_olayi", `${ad(o.a)} ile ${ad(o.b)} dünyaevine girdi.`, tanidik(o.a) || tanidik(o.b) ? "kişisel" : "makro", false, { k: "npclife.marry", p: [prm(o.a), prm(o.b)] }); }
     } else if (o.t === "dogum") {
       if (!p.dead && (evlatKimlikleri(p).includes(o.anne) || evlatKimlikleri(p).includes(o.baba))) {
         const baby = pop.k[o.id], used = new Set([...p.children, ...(p.grandchildren || []), kisiIlkAd(pop.k[o.anne], (s.dil || "tr") as Lang), kisiIlkAd(pop.k[o.baba], (s.dil || "tr") as Lang)]);
@@ -1992,8 +1992,9 @@ export function danisanEtkisi(s: GameState, danis: DanisanSes[] | undefined, ind
   p.danis_turn = s.turn; const pop = nufusOf(s);
   for (const d of danis) {
     const k = pop.k[d.id]; if (!k || k.ol != null) continue;
-    if (d.i === index) { s.relationships[d.id] = Math.min(100, (s.relationships[d.id] || 0) + (relWith(s, d.id) > 60 ? 1 : 2)); push(s, "sohbet", `${kisiAdi(k, "tr")} sözünü dinlediğine sevindi.`, "kişisel", false, { k: "f6.danis.uydun", p: [knParam(k)] }); }
-    else if (relWith(s, d.id) >= 20) { s.relationships[d.id] = Math.max(-100, (s.relationships[d.id] || 0) - 1); push(s, "sohbet", `${kisiAdi(k, "tr")} sözünün dinlenmediğine biraz kırıldı.`, "kişisel", false, { k: "f6.danis.uymadin", p: [knParam(k)] }); }
+    const eb = d.id === p.mother_id ? ".anne" : d.id === p.father_id ? ".baba" : "", kim = eb === ".anne" ? "Annen" : eb ? "Baban" : kisiAdi(k, "tr"); // anne baba tam adıyla değil, akrabalığıyla anılır
+    if (d.i === index) { s.relationships[d.id] = Math.min(100, (s.relationships[d.id] || 0) + (relWith(s, d.id) > 60 ? 1 : 2)); push(s, "sohbet", `${kim} sözünü dinlediğine sevindi.`, "kişisel", false, { k: "f6.danis.uydun" + eb, p: [knParam(k)] }); }
+    else if (relWith(s, d.id) >= 20) { s.relationships[d.id] = Math.max(-100, (s.relationships[d.id] || 0) - 1); push(s, "sohbet", `${kim} sözünün dinlenmediğine biraz kırıldı.`, "kişisel", false, { k: "f6.danis.uymadin" + eb, p: [knParam(k)] }); }
   }
 }
 // Oyuncunun önündeki açık gerilimler (ilke 1: en çok 3–5): bekleyen teklif, hesap, kısa sahne, destan, soy ve açık hesaplar.
@@ -4869,7 +4870,7 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
       p.hunger = Math.min(100, p.hunger + 2); // fare kilere inemedi: kışlık zahire yerinde
       push(s, "gunluk", `Kilerde fare izi yok; ${pet.n} gece nöbetini ciddiye alıyor. Zahire olduğu gibi duruyor, un çuvalları delinmedi.`, "kişisel", false, { k: "evj.catPantry", p: [pet.n] });
     } else if (pet.huy === "tembel" && chance(s, 0.04)) {
-      push(s, "gunluk", `Güneş sabahtan akşama minder değiştirdi; ${pet.n} de onunla birlikte. Bugünkü tek işi buydu ve hakkını sonuna dek verdi.`, "kişisel", false, { k: "evj.catLazy", p: [pet.n] });
+      push(s, "gunluk", `Güneş sabahtan akşama minder değiştirdi, ${pet.n} peşinden hiç ayrılmadı. Bugünkü tek işi buydu ve hakkını sonuna dek verdi.`, "kişisel", false, { k: "evj.catLazy", p: [pet.n] });
     } else if (pet.huy === "nazli" && chance(s, 0.04)) {
       push(s, "gunluk", `${pet.n} kapının önünde mırıldandı; açınca girmedi, üç kez çağrılmayı bekledi. Sonunda lütfeder gibi girdi — ev onun, sen misafirsin.`, "kişisel", false, { k: "evj.catCoy", p: [pet.n] });
     } else if (p.health < 45 && chance(s, pet.huy === "sokulgan" ? 0.12 : 0.07)) {
@@ -5425,7 +5426,8 @@ export function advance(prev: GameState, n = 1): GameState {
         if (iz.ata) push(s, "fisilti", `Yaşlılar atanın adını anıyor; eski bir mesele yeniden açılacak gibi.`, "kişisel", false, { k: "fis.yanki.ata", p: [iz.ata, b] });
         else push(s, "fisilti", `Çarşıda eski bir kararının konuşulduğunu duydun.`, "kişisel", false, { k: "fis.yanki." + (gameRandom(s) < 0.5 ? 0 : 1), p: [b] });
       } else {
-      const fi = Math.floor(gameRandom(s) * FIS.length);
+      const sonFis = new Set(s.history.filter((e) => s.turn - e.day < 18).map((e) => e.k)), taze = FIS.map((_, i) => i).filter((i) => !sonFis.has("fis." + i)); // aynı fısıltı bir buçuk yıl içinde yinelenmez
+      const fi = taze.length ? rnd(s, taze) : Math.floor(gameRandom(s) * FIS.length);
       push(s, "fisilti", FIS[fi], "kişisel", false, { k: "fis." + fi });
       }
     }
@@ -6045,8 +6047,8 @@ const WORLD_NEWS: string[] = [
   "%b ile %b2 müneccimleri ortak bir yıldız takvimi bastırdı; iki pazarın panayır günleri artık çakışmıyor.",
   "%b hanında bir aşçı, yolcuların anlattığı yemekleri pişiriyormuş; %b2 kervancıları memleket kokusunu orada buluyor, kimi ağlayarak yiyormuş.",
   "%b değirmeninin taşı çatladı; un kıtlığı söylentisi %b2 pazarına düşmeden fırıncılar stok yapmaya başladı, ekmek bir gecede pahalandı.",
-  "%b tekkesinde bir derviş kırk gündür susuyor; %b2'den kalkan ziyaretçiler yalnız yüzüne bakıp dönüyor, dönenler 'içim rahatladı' diyor.",
-  "%b'de bir çırak ustasının ölümünden sonra tezgâhı devraldı; ilk işini bedava yaptı, 'ustamın borcu' dedi — %b2 çarşısında bile konuşuldu.",
+  "%b tekkesinde bir derviş kırk gündür susuyor; %b2'nden kalkan ziyaretçiler yalnız yüzüne bakıp dönüyor, dönenler 'içim rahatladı' diyor.",
+  "%b'nde bir çırak ustasının ölümünden sonra tezgâhı devraldı; ilk işini bedava yaptı, 'ustamın borcu' dedi — %b2 çarşısında bile konuşuldu.",
   "%b ile %b2 arasında bir köprü çöktü; iki beyliğin taşçıları ilk kez omuz omuza çalışıyor, kavga bir yana bırakıldı.",
 ];
 function worldNews(s: GameState) {
@@ -13830,8 +13832,8 @@ const clampStat = (x: number) => Math.max(0, Math.min(100, x));
 export const DILEMMA_SEEDS: Record<string, Omit<Seed, "id" | "ekim">> = {
   "cocuk_kese:0": { kaynak: "kese_goren", hmin: 24, hmax: 120, agirlik: "kucuk", nesil: false, etki: { money: -20, reputation: -4 } },
   "cocuk_kese:1": { kaynak: "durust_cocuk", hmin: 36, hmax: 120, agirlik: "kucuk", nesil: false, etki: { reputation: 6 } },
-  "cocuk_kavga:0": { kaynak: "savundugun_cocuk", hmin: 120, hmax: 240, agirlik: "buyuk", nesil: true, etki: { money: 100, reputation: 8 } },
-  "cocuk_kavga:1": { kaynak: "savunmadigin_cocuk", hmin: 120, hmax: 240, agirlik: "buyuk", nesil: true, etki: { reputation: -8 } },
+  "cocuk_kavga:0": { kaynak: "savundugun_cocuk", hmin: 240, hmax: 360, agirlik: "buyuk", nesil: true, etki: { money: 100, reputation: 8 } },
+  "cocuk_kavga:1": { kaynak: "savunmadigin_cocuk", hmin: 240, hmax: 360, agirlik: "buyuk", nesil: true, etki: { reputation: -8 } },
   "yetiskin_yangin:1": { kaynak: "yangin_sustun", hmin: 60, hmax: 144, agirlik: "buyuk", nesil: true, etki: { reputation: -6 } },
   "yetiskin_yangin:0": { kaynak: "yangin_kahramani", hmin: 36, hmax: 120, agirlik: "orta", nesil: false, etki: { reputation: 6 } },
   "yetiskin_kumar:0": { kaynak: "kumar_borcu", hmin: 12, hmax: 60, agirlik: "kucuk", nesil: false, etki: { money: 15 } },

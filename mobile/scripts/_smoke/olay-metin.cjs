@@ -35,6 +35,15 @@ for (let h = 0; h < HAYAT; h++) {
     }
   }
 }
+// Türkçe ek uyumu: yer ve beylik adlarına gelen -daki/-nde/-nden/-miş, bağımsız yazılmış kurala göre her adda doğru mu?
+{ const t = (k) => tFor("tr", k), goster = (k, p) => renderEvt(k, "", p, "tr", t); let ek = 0;
+  const kalin = (ad) => "aıouâû".includes(ad.toLocaleLowerCase("tr").match(/[aeıioöuüâîû]/g).at(-1)), sert = (ad) => /[fstkçşhp]$/.test(ad);
+  const bekle = (k, p, parca) => { ek++; const x = goster(k, p); if (!x.includes(parca)) { sorun++; ornek.push(`ek ${k}: "${parca}" yok → ${x.slice(0, 90)}`); } };
+  for (const l of g.LOCATIONS) { const d = `${l}'${sert(l) ? "t" : "d"}${kalin(l) ? "a" : "e"}ki `; bekle("evj.propBuy2", [{ pl: l }, { pt2: "ev" }], d); bekle("evj.propRepair2", [{ pt2: "ev" }, { pl: l }, 5], d); bekle("evj.propUp2", [{ pt2: "ev" }, { pl: l }, 2, 5], d); bekle("npct.tanidikIsOk", ["Ali", { pl: l }, 5], d); bekle("npct.tanidikHaberOk", ["Ali", { pl: l }, { il: "et" }], d); }
+  for (const b of g.BEYLIKS) { const ad = t("beylik." + b.id), a = kalin(ad) ? "a" : "e"; bekle("wnews.46", [{ bl: b.id }, { bl: b.id }], `${ad}'nd${a}n `); bekle("wnews.47", [{ bl: b.id }, { bl: b.id }], `${ad}'nd${a} `); }
+  for (const [ad, mis] of [["Ali", "ymiş"], ["Murat", "mış"], ["Uğur", "muş"], ["Gül", "müş"], ["Ayşe", "ymiş"], ["Fatma", "ymış"]]) bekle("rumor.alay.1", [ad, "Veli"], `${ad}'${mis}`);
+  for (const d of ["hat", "kilic"]) for (const k of ["mek.icazet.aldi", "mek.icazet.kaldi"]) { ek++; const x = goster(k, [{ tk: "mek.ders." + d }, { tk: "mek.derece.1" }, 60]); if (x[0] !== x[0].toLocaleUpperCase("tr")) { sorun++; ornek.push(`${k}: cümle küçük harfle başlıyor → ${x.slice(0, 60)}`); } }
+  console.log(`Türkçe ek uyumu: ${ek} yazım denendi`); }
 ornek.forEach((o) => console.log("  " + o));
 console.log(sorun ? `OLAY METNİ: ${sorun} sorun / ${toplam} yazım` : `OLAY METNİ: TEMİZ (${toplam} yazım, 0 sorun)`);
 process.exit(sorun ? 1 : 0);
