@@ -1,7 +1,7 @@
 // Bağımsız test Y4: çalışan teklifi emanetle güvenceli; ödenemeyen ay önce uyarı, sonra fesih; iki taraf haber alır.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isletmeKur, maasOde, maasYuku, panel, personel, type Baglam, type Isletme, type Kisi } from "../src/mulk/isletme.ts";
+import { iflasEt, isletmeKur, maasOde, maasYuku, panel, personel, type Baglam, type Isletme, type Kisi } from "../src/mulk/isletme.ts";
 import { girisIsle, mulkDefteri } from "../src/mulk/tapu.ts";
 import { oyuncuEkle, testKasabasi } from "./kasaba-yardimci.ts";
 
@@ -74,4 +74,48 @@ test("Y4: bildirim yerleşimde ilgilisine özel olaya döner; bilinmeyen anahtar
   girisIsle(k, { ...kayit, i: "x3", y: { ...kayit.y, kime: "o77" } }, 1);
   assert.equal(md.ob?.length, 1);
   assert.deepEqual([md.ob![0]!.g, md.ob![0]!.h, md.ob![0]!.k, md.ob![0]!.p?.maas], ["o2", "o2", "olay.is.teklif", 10]);
+});
+
+test("Y7: istifada geciken ücret emanetten ödenir; yetmeyen kısım işverenin siciline yazılır", () => {
+  for (const [emanet, odendi, sicil] of [[0, 0, 1], [6, 6, 1], [25, 10, 0]] as const) {
+    const is = iseAlinmis(0);
+    maasOde(is, 11, 1);
+    is.emanet = emanet;
+    const r = personel(is, b(ISCI), { islem: "istifa" }, {}, 11, 1, "i1");
+    assert.ok(r.ok);
+    assert.deepEqual(r.deger.geciken, { odenen: odendi, kalan: 10 - odendi });
+    assert.deepEqual([odenen(is), is.emanet, is.sicil], [odendi, emanet - odendi, sicil]);
+    assert.equal(is.pr[0]!.gm, undefined);
+    assert.equal(olaylar(is).includes("o1:olay.is.gecikenKaldi.isveren"), sicil === 1);
+    assert.equal(olaylar(is).includes("o2:olay.is.gecikenOdendi"), odendi > 0);
+  }
+  const borcsuz = iseAlinmis(10);
+  const r = personel(borcsuz, b(ISCI), { islem: "istifa" }, {}, 10, 1, "i2");
+  assert.ok(r.ok);
+  assert.equal(r.deger.geciken, undefined);
+  assert.equal(borcsuz.sicil, 0);
+});
+
+test("Y7: çıkarmada geciken ücret tazminattan ayrı ödenir; emanet ikisini karşılamadan çıkarılamaz; iflasta da ödenir", () => {
+  const is = iseAlinmis(10);
+  maasOde(is, 11, 1);
+  maasOde(is, 12, 1);
+  assert.equal(is.pr[0]!.gm, 12);
+  const cikar = (n: string) => personel(is, b(SAHIP), { islem: "cikar", sozlesme: is.pr[0]!.n }, { tz: { v: 60, a: { o2: 60 } } }, 12, 1, n);
+  is.emanet = 19;
+  assert.deepEqual(cikar("c1"), { ok: false, hata: "emanet_yetersiz" });
+  assert.equal(is.pr[0]!.gm, 12, "ret hiçbir şeyi değiştirmez");
+  is.emanet = 20;
+  const r = cikar("c2");
+  assert.ok(r.ok, JSON.stringify(r));
+  assert.deepEqual([r.deger.tazminat, r.deger.geciken], [10, { odenen: 10, kalan: 0 }]);
+  assert.deepEqual([odenen(is), is.emanet, is.sicil], [30, 0, 0]);
+
+  const iflas = iseAlinmis(0);
+  maasOde(iflas, 11, 1);
+  iflas.emanet = 15;
+  iflasEt(iflas, 12, 1);
+  const isci = iflas.cik.k.filter((x) => x.t === "cuzdana" && x.y.o === "o2").reduce((t, x) => t + x.a, 0);
+  assert.equal(isci, 10);
+  assert.equal(odenen(iflas), 15, "kalan sahibe");
 });

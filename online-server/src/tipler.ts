@@ -237,6 +237,8 @@ export const HATA_DURUMU = {
   karsi_yas: 403,
   karsi_evli: 409,
   bosanma_soguma: 409,
+  /** Aynı kişiye yeniden görücü için bekleme (yanıtta `kalanAy`). */
+  gorucu_bekleme: 409,
   dugun_bedeli_yok: 409,
   evli_degil: 409,
   gorus_yetersiz: 409,
@@ -486,8 +488,8 @@ export const HATA_DURUMU = {
 export type HataKodu = keyof typeof HATA_DURUMU;
 
 export type Basarili<T> = { ok: true; deger: T };
-/** `bitis`: yalnız yaptırım engellerinde (uzaklastirildi/susturuldu); null = kalıcı. */
-export type Basarisiz = { ok: false; hata: HataKodu; bitis?: number | null };
+/** `bitis`: yalnız yaptırım engellerinde (uzaklastirildi/susturuldu); null = kalıcı. `kalanAy`: bekleme bitimine kalan ay. */
+export type Basarisiz = { ok: false; hata: HataKodu; bitis?: number | null; kalanAy?: number };
 export type Sonuc<T> = Basarili<T> | Basarisiz;
 
 export function basarili<T>(deger: T): Basarili<T> {

@@ -79,7 +79,7 @@ function SozlesmeKarti({ s, t, rtl, sahip, yonetici, bekliyor, onKomut, npcMaasE
         </Text>
       </View>
     </View>
-    {s.geciken != null ? <Not metin={t("onl.isl.gecikenUcret")} rtl={rtl} /> : null}
+    {s.geciken != null ? <><Not metin={t("onl.isl.gecikenUcret")} rtl={rtl} /><Not metin={applyParams(t("onl.isl.gecikenAyrilik"), [s.maas])} rtl={rtl} /></> : null}
     <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 6 }}>
       {YETKILER.filter((y) => sahip || s.yetkiler.includes(y)).map((y) => {
         const var_ = s.yetkiler.includes(y);

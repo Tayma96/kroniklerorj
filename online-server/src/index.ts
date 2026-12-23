@@ -209,7 +209,7 @@ function hataYaniti(kod: HataKodu): Response {
 
 function basarisizYanit(s: Basarisiz): Response {
   const durum = Object.hasOwn(HATA_DURUMU, s.hata) ? HATA_DURUMU[s.hata] : 500;
-  return jsonYanit(s.bitis !== undefined ? { hata: s.hata, bitis: s.bitis } : { hata: s.hata }, durum);
+  return jsonYanit({ hata: s.hata, ...(s.bitis !== undefined ? { bitis: s.bitis } : {}), ...(s.kalanAy !== undefined ? { kalanAy: s.kalanAy } : {}) }, durum);
 }
 
 /** [PARAMETRE] `GET /v1/dunya` kenar önbelleği süresi (sn; 17 Kasım denetimi S4): herkese aynı özet, tek DO'ya yük binmez. */

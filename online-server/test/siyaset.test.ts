@@ -560,6 +560,31 @@ test("P5 savunma üstün gelirse darbe bastırılır ve vali makamı boşalır",
   assert.ok(son.ok || son.hata !== "darbe_yasagi");
 });
 
+test("Y6: darbe bastırılmadan çekilen, azledilen ya da düşen vali yasaktan kaçamaz; yerine geçen koltukta kalır", () => {
+  for (const yol of ["cekil", "bosalma", "yeniVali"] as const) {
+    const d = bolgeKur("demirhan", 0);
+    const vali = kimlik("vali-kacan");
+    const yeni = kimlik("vali-yeni");
+    valiYap(d, vali);
+    d.mesruiyet.puan = 90;
+    d.g.guvenlik = 100;
+    d.sultanlik = sultanlikOzeti(sultanlikKur(0));
+    d.sultanlik.mesruiyet.puan = 100;
+    const kume = [...koltukBul(d, "vali:demirhan")!.s.kume];
+    if (yol === "cekil") assert.ok(eylem(d, vali, { islem: "yetki", makam: "vali:demirhan", yetki: "cekil" }).ok);
+    else koltukBul(d, "vali:demirhan")!.s = { ...koltukBul(d, "vali:demirhan")!.s, kisi: "npc", hesap: "", npc: true, kume: [] };
+    if (yol === "yeniVali") valiYap(d, yeni);
+    d.darbe = {
+      v: 1, id: "demirhan:darbe:kacis", durum: "catışma", baslatanKisi: vali.kisi, baslatanHesap: vali.hesap, baslatanKume: kume,
+      acilisAy: d.ay, sogumaSonAy: d.ay, destekler: [], garnizonSadakati: 0, yatirilan: 0, mod: "baskin", ilanAy: d.ay, cozumAy: d.ay + 1, izler: [],
+    };
+    bolgeAyi(d, d.ay + 1, SIMDI);
+    assert.equal(d.darbe?.durum, "bastirildi");
+    assert.deepEqual(eylem(d, vali, { islem: "aday", makam: "vali:demirhan" }), { ok: false, hata: "darbe_yasagi" }, yol);
+    if (yol === "yeniVali") assert.equal(koltukBul(d, "vali:demirhan")!.s.kisi, yeni.kisi, "yerine geçen düşmez");
+  }
+});
+
 test("bayındırlık sınırı kasayla büyür, etki gösterge başına azalır, harcama deftere yazılır (bağımsız test 8)", () => {
   const d = bolgeKur("demirhan", 0);
   const a = kimlik("o1");

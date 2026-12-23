@@ -94,7 +94,7 @@ export interface TeveccuhEtkisi { k: string; p: { deger: number } }
 export interface TeveccuhGorunumu { kademe: number; puan: number; sonrakiEsik: number | null; verenSayisi: number; etkiler: TeveccuhEtkisi[] }
 export interface VitrinArmagani { id: string; kimden: KisiAdi; ay: number; akce?: number; mal?: MalId; adet?: number; yapan: KisiAdi | null }
 /** Oyuncu profilindeki eylem: dostluk (iste|kabul|bekliyor|bitir), teklif.<tür>, husumet (ilan|kaldir), engelle (engelle|kaldir), sikayet. */
-export interface OyuncuEylemi { tur: string; islem?: string; acik: boolean; engel?: string }
+export interface OyuncuEylemi { tur: string; islem?: string; acik: boolean; engel?: string; kalanAy?: number }
 /** Dost satırı: `durum` ölmüş ("oldu") ya da yerleşimden ayrılmış ("gitti") dostta bulunur; bağ yine de silinebilir (dostluk "bitir"). */
 export type DostKisi = AyliKisi & { durum?: "oldu" | "gitti" };
 export interface ProfilHusumeti { id: string; ad: string; yon: "ilanEtti" | "hedef"; ay: number }

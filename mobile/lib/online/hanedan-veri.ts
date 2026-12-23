@@ -52,6 +52,10 @@ export type DevirKalemi =
   | { tur: "pay"; kime: string; oran: number; akce: number }
   | { tur: "vergi"; akce: number }
   | { tur: "emanet"; akce: number }
+  /** Başka hesaptan gelen emanetin vârise geçemeyen kısmı: oyuncuya ("o3") ya da "hazine"ye. */
+  | { tur: "emanetIade"; kime: string; ad?: string; akce: number }
+  /** Vârisin NPC'yken kurulu oyuncu evliliği geçersizse çözülür. */
+  | { tur: "esAyrilir"; kim: string; ad?: string }
   | { tur: "envanter"; mallar: Record<string, number> }
   /** Ölünün işletmeleri bölünmeden vârise geçer (sunucu mulk/miras.ts). */
   | { tur: "mulk"; isletmeler: string[] }

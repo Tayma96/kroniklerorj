@@ -148,5 +148,5 @@ export function defterBuda(defter: GirisDefteri, an: number): void {
 }
 
 /** Yerleşimin olay akışına yazılabilecek personel bildirimleri (tapu.ts girisIsle yalnız bunları kabul eder). */
-export const PERSONEL_OLAYLARI = ["olay.is.teklif", "olay.is.kabul", "olay.is.red", "olay.is.gecikti", "olay.is.gecikti.isveren", "olay.is.fesih", "olay.is.fesih.isveren", "olay.is.cikarildi", "olay.is.istifa"] as const;
+export const PERSONEL_OLAYLARI = ["olay.is.teklif", "olay.is.kabul", "olay.is.red", "olay.is.gecikti", "olay.is.gecikti.isveren", "olay.is.fesih", "olay.is.fesih.isveren", "olay.is.cikarildi", "olay.is.istifa", "olay.is.gecikenOdendi", "olay.is.gecikenKaldi", "olay.is.gecikenKaldi.isveren"] as const;
 export type PersonelOlayKodu = (typeof PERSONEL_OLAYLARI)[number];

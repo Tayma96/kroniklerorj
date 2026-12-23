@@ -319,9 +319,10 @@ export function bolgeAyi(d: BolgeDurumu, ay: number, simdi: number, ozet?: Sulta
   darbeAyi(d, ay);
   if (darbeOnce === "catışma" && (d.darbe?.durum === "bastirildi" || d.darbe?.durum === "mogol")) {
     const valiKoltugu = koltukBul(d, `vali:${d.id}`);
-    if (valiKoltugu && valiKoltugu.s.kisi === d.darbe.baslatanKisi) {
-      bosalt(d, valiKoltugu, ay, d.darbe.durum === "mogol" ? "mogolMud" : "darbeBastirildi");
-      // Düşen, aynı makama soğuma süresi dolmadan ne aday olur ne atanır.
+    if (valiKoltugu) {
+      if (valiKoltugu.s.kisi === d.darbe.baslatanKisi) bosalt(d, valiKoltugu, ay, d.darbe.durum === "mogol" ? "mogolMud" : "darbeBastirildi");
+      // Başlatan, aynı makama soğuma süresi dolmadan ne aday olur ne atanır; bu arada çekilmiş, azledilmiş ya da
+      // yokluktan düşmüş olması yasağı kaldırmaz (Y6).
       valiKoltugu.darbeYasagi = [
         ...(valiKoltugu.darbeYasagi ?? []).filter((x) => x.son > ay),
         { kume: d.darbe.baslatanKume ?? [`h:${d.darbe.baslatanHesap}`], son: ay + DARBE.makamYasakAy },

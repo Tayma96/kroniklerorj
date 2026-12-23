@@ -5,7 +5,7 @@
 // eski sahibin kasası ve emaneti cüzdanına gider (kayıp yok), itibar ve seviye sıfırlanır.
 
 import type { Isletme, Kisi } from "./isletme.ts";
-import { bakim, defterYaz, etkinler, iflasEt, isletmeKur, kalite, maasOde } from "./isletme.ts";
+import { bakim, defterYaz, etkinler, gecikenOde, iflasEt, isletmeKur, kalite, maasOde } from "./isletme.ts";
 import { IFLAS_BORC_AY, ITIBAR_BORC, ITIBAR_EN_COK, ITIBAR_KALITE, ITIBAR_MAAS_BOZMA, ITIBAR_MUSTERI, ITIBAR_MUSTERI_TAVAN, isletmeCoz } from "./kurallar.ts";
 import { cikisAc, type CevapDurumu, type CikisKaydi } from "./transfer.ts";
 import { zanaatMi } from "./atolye.ts";
@@ -93,6 +93,7 @@ export function devralUygula(is: Isletme | undefined, x: CikisKaydi, ay: number,
   yeni.as = is.as;
   if (is.durum === "acik") {
     for (const s of etkinler(is)) {
+      gecikenOde(is, s, ay, an);
       s.d = "bitti";
       s.e = ay;
     }

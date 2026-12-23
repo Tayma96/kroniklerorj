@@ -20,6 +20,7 @@ export function hanedanDonumu(kasaba: Kasaba, ay: number): OlayTaslagi[] {
       if (kasaba.dizin.has(Number(i))) continue;
       hk.hz += akce;
       delete hk.em[i];
+      delete hk.emk?.[i];
     }
   }
   for (const s of kasaba.sakin) {

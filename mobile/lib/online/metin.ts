@@ -111,6 +111,9 @@ const PARAM: Record<string, string[]> = {
   "olay.is.fesih.isveren": ["ad", "calisan"],
   "olay.is.cikarildi": ["ad"],
   "olay.is.istifa": ["ad", "calisan"],
+  "olay.is.gecikenOdendi": ["ad", "maas"],
+  "olay.is.gecikenKaldi": ["ad", "maas"],
+  "olay.is.gecikenKaldi.isveren": ["ad", "calisan", "maas"],
   "olay.darbe.ganimetKayip": ["tutar", "yuzde"],
   "olay.darbe.ganimetPay": ["tutar"],
   "hal.can.saglam": ["toparlama", "esik", "taban"],
@@ -241,7 +244,7 @@ export function olayIkonu(o: Pick<Olay, "ozet" | "tur">): string {
   const k = o.ozet.k;
   if (k.startsWith("olay.eylem.")) return eylemIkonu(k.slice(11));
   if (k.startsWith("olay.is.")) return "scroll";
-  if (k === "olay.evlendin" || k === "olay.esAyrildi") return "ring";
+  if (k === "olay.evlendin" || k === "olay.esAyrildi" || k === "olay.evlilikDustu") return "ring";
   const ub = olayIkon(k) ?? k4Ikon(k) ?? ucgenBarinmaIkon(k) ?? esyaIkon(k);
   if (ub) return ub;
   const tablo: Record<string, string> = {

@@ -184,6 +184,8 @@ export interface Karakter {
   hv?: [ay: number, akce: number];
   ha?: [ay: number, akce: number];
   hg?: Record<string, number[]>;
+  /** Görücü beklemesi: alıcı → yeniden gönderilebileceği ay (teklif.ts gorucuBekleme; eski kayıtta yok). */
+  gb?: Record<string, number>;
   /** Aynı kişiyle bu ay adil fiyattan sapma ve ondan alınan mallar (aktarim-sayac.ts; eski kayıtta yok). */
   sp?: import("./aktarim-sayac.ts").AktarimSayaci;
   /** Oyuncu hanlarına bu ayki ikram/ziyafet ödemesi (armağan tavanı denetimi): [ay, işletme → akçe]. */

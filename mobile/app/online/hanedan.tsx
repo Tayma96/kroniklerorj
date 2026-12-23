@@ -163,6 +163,8 @@ function HanedanEkran() {
       case "pay": return { icon: "coins", metin: applyParams(t("onl.hd.k.pay"), [ad(k.kime), k.oran, k.akce]) };
       case "vergi": return { icon: "scales", metin: applyParams(t("onl.hd.k.vergi"), [k.akce]) };
       case "emanet": return { icon: "coins", metin: applyParams(t("onl.hd.k.emanet"), [k.akce]) };
+      case "emanetIade": return { icon: "scales", metin: k.kime === "hazine" ? applyParams(t("onl.hd.k.emanetHazine"), [k.akce]) : applyParams(t("onl.hd.k.emanetIade"), [k.ad ?? ad(k.kime), k.akce]) };
+      case "esAyrilir": return { icon: "ring", metin: applyParams(t("onl.hd.k.esAyrilir"), [k.ad ?? ad(k.kim)]) };
       case "envanter": return { icon: "backpack", metin: applyParams(t("onl.hd.k.envanter"), [Object.values(k.mallar).reduce((s, n) => s + n, 0)]) };
       case "mulk": return { icon: "house", metin: applyParams(t("onl.hd.k.mulk"), [k.isletmeler.length]) };
       case "nam": return { icon: "medal", metin: applyParams(t("onl.hd.k.nam"), [NAM_SIRASI.map((n, i) => `${t("onl.nam." + n)} ${k.nam[i] ?? 0}`).join(", ")]) };

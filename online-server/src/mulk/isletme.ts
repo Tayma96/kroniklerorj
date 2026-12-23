@@ -65,7 +65,7 @@ import {
   type Yetki,
 } from "./kurallar.ts";
 import { NPC_ATOLYE_MAAS_EN_AZ } from "./tezgah-kurallar.ts";
-import { bekleyenToplam, bosDefter, bosKutu, cikisAc, type CikisKutusu, type GirisDefteri, type PersonelOlayKodu } from "./transfer.ts";
+import { bekleyenToplam, bosDefter, bosKutu, CIKIS_EN_COK, cikisAc, type CikisKutusu, type GirisDefteri, type PersonelOlayKodu } from "./transfer.ts";
 
 export interface Kisi {
   h: string;
@@ -720,11 +720,18 @@ export function personel(is: Isletme, b: Baglam, govde: unknown, hedef: Personel
       // Ekonomi denetimi B1: tazminat yalnız kıdemli (en az bir tam ay çalışılmış) sözleşmeye; armağan tavanına sayılır
       // (YerlesimDO yazar), işveren-çalışan çifti 12 ay yeniden işe alınamaz: işe al–çıkar döngüsüyle aktarım yok.
       const tazminat = ay - s.b > CIKARMA_TAZMINAT_KIDEM_AY ? s.m * CIKARMA_TAZMINAT_AY : 0;
-      if (is.emanet < tazminat) return hata("emanet_yetersiz");
+      // Y7: geciken ücret önce ödenir, tazminat onun üstünedir.
+      const gecikmis = s.k.t === "oyuncu" && s.gm !== undefined ? s.m : 0;
+      if (tazminat > 0 && is.emanet < tazminat + gecikmis) return hata("emanet_yetersiz");
+      let geciken: GecikenOdeme | undefined;
       if (s.k.t === "oyuncu") {
         if (tazminat > 0) {
           const kalan = Math.min(hedef.tz?.v ?? 0, hedef.tz?.a[s.k.o] ?? 0);
           if (tazminat > kalan) return hata("tavan_doldu");
+        }
+        if (cikisDolu(is, (tazminat > 0 ? 1 : 0) + (gecikmis > 0 && is.emanet > 0 ? 1 : 0))) return hata("transfer_bekliyor");
+        geciken = gecikenOde(is, s, ay, an);
+        if (tazminat > 0) {
           if (!cuzdanaGonder(is, islemNo, s.k, tazminat, "tazminat", an, { v: is.sahip.o })) return hata("transfer_bekliyor");
           is.cs = [...(is.cs ?? []).filter((x) => ay - x[2] < YENIDEN_ISE_ALMA_SOGUMA_AY), [is.sahip.o, s.k.o, ay]];
         }
@@ -735,18 +742,20 @@ export function personel(is: Isletme, b: Baglam, govde: unknown, hedef: Personel
       defterYaz(is, ay, "tazminat", -tazminat, `${s.n}`);
       if (s.k.t === "oyuncu") personelOlayi(is, `s${s.n}`, "olay.is.cikarildi", s.k.o, { ad: is.ad }, an);
       sozlesmeArsivKirp(is);
-      return basarili({ sozlesme: sozlesmeGorunumu(s), tazminat });
+      return basarili({ sozlesme: sozlesmeGorunumu(s), tazminat, ...(geciken ? { geciken } : {}) });
     }
     case "istifa": {
       const s = d.sozlesme;
       if (!s) return hata("sozlesme_yok");
+      if (s.gm !== undefined && is.emanet > 0 && cikisDolu(is, 1)) return hata("transfer_bekliyor");
+      const geciken = gecikenOde(is, s, ay, an);
       s.d = "istifa";
       s.e = ay;
       delete s.vk;
       defterYaz(is, ay, "istifa", 0, `${s.n}`);
       personelOlayi(is, `s${s.n}`, "olay.is.istifa", is.sahip.o, { ad: is.ad, calisan: b.ad }, an);
       sozlesmeArsivKirp(is);
-      return basarili({ sozlesme: sozlesmeGorunumu(s) });
+      return basarili({ sozlesme: sozlesmeGorunumu(s), ...(geciken ? { geciken } : {}) });
     }
     case "yetki": {
       if (d.konum !== "sahip") return hata("yetki_yok");
@@ -943,6 +952,40 @@ export function maasOde(is: Isletme, ay: number, an: number): number {
   return bozulan;
 }
 
+export interface GecikenOdeme {
+  odenen: number;
+  /** Emanette karşılığı olmayan kısım: ödenmedi, işverenin siciline yazıldı. */
+  kalan: number;
+}
+
+/**
+ * Y7: sözleşme bitmeden (istifa, çıkarma, iflas, devralma) geciken ayın ücreti emanetten ödenir; yetmeyen kısım
+ * işverenin siciline ödenmeyen ücret olarak yazılır. Borç yoksa undefined. İki taraf haber alır.
+ */
+export function gecikenOde(is: Isletme, s: Sozlesme, ay: number, an: number): GecikenOdeme | undefined {
+  if (s.gm === undefined || s.k.t !== "oyuncu") return undefined;
+  delete s.gm;
+  let odenen = Math.min(is.emanet, s.m);
+  if (odenen > 0 && !cuzdanaGonder(is, `${is.id}:geciken:${s.n}:${ay}`, s.k, odenen, "maas", an)) odenen = 0;
+  is.emanet -= odenen;
+  const kalan = s.m - odenen;
+  if (odenen > 0) {
+    defterYaz(is, ay, "maas", -odenen, `${s.n}`);
+    personelOlayi(is, `o${s.n}:${ay}`, "olay.is.gecikenOdendi", s.k.o, { ad: is.ad, maas: odenen }, an);
+  }
+  if (kalan === 0) s.od++;
+  else {
+    is.sicil++;
+    defterYaz(is, ay, "maasOdenmedi", 0, `${s.n}:${kalan}`);
+    personelOlayi(is, `o${s.n}:${ay}`, "olay.is.gecikenKaldi", s.k.o, { ad: is.ad, maas: kalan }, an);
+    personelOlayi(is, `o${s.n}:${ay}`, "olay.is.gecikenKaldi.isveren", is.sahip.o, { ad: is.ad, calisan: s.k.ad, maas: kalan }, an);
+  }
+  return { odenen, kalan };
+}
+
+/** Çıkış kutusunda `n` yeni akçe kaydına yer yok mu. */
+const cikisDolu = (is: Isletme, n: number): boolean => is.cik.k.length + n > CIKIS_EN_COK;
+
 function sozlesmeBoz(is: Isletme, s: Sozlesme, ay: number): void {
   s.d = "bozuldu";
   s.e = ay;
@@ -960,6 +1003,7 @@ export function iflasEt(is: Isletme, ay: number, an: number): void {
   if (is.durum !== "acik") return;
   is.durum = "iflas";
   for (const s of etkinler(is)) {
+    gecikenOde(is, s, ay, an);
     s.d = "bitti";
     s.e = ay;
     delete s.vk;

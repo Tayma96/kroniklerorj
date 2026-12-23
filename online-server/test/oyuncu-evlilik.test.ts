@@ -8,6 +8,7 @@ import { yerelKapilar } from "../src/yerlesim/goc.ts";
 import { hanedanGorunumu } from "../src/yerlesim/hanedan-gorunum.ts";
 import { teklifCevap, teklifDonumu, teklifKimlikli, teklifOlustur, taraflarArasiIptal } from "./evlilik-yardimci.ts";
 import { toplumAl } from "../src/yerlesim/toplum.ts";
+import { GORUCU_GERI_BEKLEME, GORUCU_RET_BEKLEME } from "../src/yerlesim/teklif.ts";
 import { ayniKume } from "../src/yerlesim/teveccuh.ts";
 import { oyuncuOlumu } from "../src/yerlesim/yaslilik.ts";
 import type { Karakter, Kasaba } from "../src/yerlesim/tipler.ts";
@@ -77,6 +78,8 @@ test("Y2: kapılar — yaş, evli, engel, küme, akraba, yaş farkı; ret ve sü
   assert.ok(t.ok);
   assert.ok(teklifCevap(k, b, teklifKimlikli(t.deger.teklif.i), "ret", {}, k.ay).ok);
   assert.equal(a.pa, 100);
+  // Ret sonrası bekleme (O1) aşağıda ayrıca denenir; burada dolmuş sayılır.
+  delete a.gb;
   // Engel: açık teklif düşer, bedel döner.
   const u = teklifOlustur(k, a, b, { tur: "gorucu" }, k.ay);
   assert.ok(u.ok);
@@ -85,6 +88,7 @@ test("Y2: kapılar — yaş, evli, engel, küme, akraba, yaş farkı; ret ve sü
   assert.equal(a.pa, 100);
   assert.equal(teklifCevap(k, b, teklifKimlikli(u.deger.teklif.i), "kabul", {}, k.ay).ok, false);
   delete toplumAl(k).eg[b.o];
+  delete a.gb;
   // Süre dolumu.
   const v = teklifOlustur(k, a, b, { tur: "gorucu" }, k.ay);
   assert.ok(v.ok);
@@ -92,6 +96,7 @@ test("Y2: kapılar — yaş, evli, engel, küme, akraba, yaş farkı; ret ve sü
   teklifDonumu(k, k.ay);
   assert.equal(a.pa, 100);
   // Kabul anında yeniden denetim: bu arada başkasıyla evlenen kişi.
+  k.ay += GORUCU_GERI_BEKLEME;
   const w = teklifOlustur(k, a, b, { tur: "gorucu" }, k.ay);
   assert.ok(w.ok);
   const c = oyuncuEkle(k, 4, k.ay - 25 * 12);
@@ -187,4 +192,41 @@ test("Y2: hesabı silinen kişinin eşi evli kalmaz", () => {
   silinenEsiCoz(a, b);
   assert.equal(b.hd?.es, undefined);
   assert.equal(b.hd?.ba, undefined, "kalan eşe soğuma yok");
+});
+
+test("O1: aynı kişiye görücü ret sonrası 3, geri alma ve süre dolumu sonrası 1 ay bekler; kalan ay döner, başkasına engel olmaz", () => {
+  const { k, a, b } = kur();
+  const ac = () => teklifOlustur(k, a, b, { tur: "gorucu" }, k.ay);
+  const kapat = (cevap: "ret" | "geri") => {
+    const t = ac();
+    assert.ok(t.ok, JSON.stringify(t));
+    assert.ok(teklifCevap(k, cevap === "ret" ? b : a, teklifKimlikli(t.deger.teklif.i), cevap, {}, k.ay).ok);
+  };
+  let gecti = 0;
+  for (let i = 0; i < 50; i++) {
+    const t = ac();
+    if (!t.ok) continue;
+    gecti++;
+    teklifCevap(k, a, teklifKimlikli(t.deger.teklif.i), "geri", {}, k.ay);
+  }
+  assert.equal(gecti, 1, "aynı ayda ikinci görücü gitmez");
+  assert.deepEqual(ac(), { ok: false, hata: "gorucu_bekleme", kalanAy: GORUCU_GERI_BEKLEME });
+  assert.equal(a.pa, 100, "bedel döndü");
+  k.ay += GORUCU_GERI_BEKLEME;
+  kapat("ret");
+  assert.deepEqual(ac(), { ok: false, hata: "gorucu_bekleme", kalanAy: GORUCU_RET_BEKLEME });
+  k.ay += GORUCU_RET_BEKLEME - 1;
+  assert.deepEqual(ac(), { ok: false, hata: "gorucu_bekleme", kalanAy: 1 });
+  const c = oyuncuEkle(k, 5, k.ay - 24 * 12);
+  c.k = b.k;
+  c.e = 9050;
+  c.an = c.ba = 0;
+  const d = teklifOlustur(k, a, c, { tur: "gorucu" }, k.ay);
+  assert.ok(d.ok, "başka kişiye bekleme yok");
+  k.ay++;
+  const t = ac();
+  assert.ok(t.ok);
+  k.ay = t.deger.teklif.sa + 1;
+  teklifDonumu(k, k.ay);
+  assert.deepEqual(ac(), { ok: false, hata: "gorucu_bekleme", kalanAy: b.dz ? GORUCU_RET_BEKLEME : GORUCU_GERI_BEKLEME });
 });

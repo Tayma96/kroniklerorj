@@ -141,7 +141,7 @@ export function evlilikKaydet(kasaba: Kasaba, a: Karakter, bId: string, ay: numb
 }
 
 /** Evliliği iki yandan çözer; ayrılan eş vasiyetten de çıkar (payı kalan vasiyet geçersizdir, dağılım silinir). */
-function esiCoz(k: Karakter, eski: string): void {
+export function esiCoz(k: Karakter, eski: string): void {
   if (!k.hd || k.hd.es !== eski) return;
   delete k.hd.es;
   if (k.hd.vs?.paylar?.some((p) => p.kime === eski)) {

@@ -67,6 +67,9 @@ export const HEDIYE_NAM = 2;
 export const HEDIYE_DONGU_ARALIK = 3;
 export const AYNI_OCAK_CARPANI = 2;
 export const GORUCU_YASI = EVLILIK_YASI;
+/** [PARAMETRE] Aynı kişiye yeniden görücü göndermeden önceki bekleme (ay): ret sonrası; geri alma, süre dolumu ya da iptal sonrası. */
+export const GORUCU_RET_BEKLEME = 3;
+export const GORUCU_GERI_BEKLEME = 1;
 /** [PARAMETRE] Alınan armağanlardan tutulan ve vitrinde gösterilen en çok sayı. */
 export const ARMAGAN_TUTULAN = 20;
 export const VITRIN_EN_COK = 6;
@@ -125,6 +128,11 @@ function surenler(k: Kasaba, o: string, tur: Teklif["t"]): Teklif[] {
 export function ciraklikUstasi(k: Kasaba, cirakO: string, m: MeslekId): string | undefined {
   const t = surenler(k, cirakO, "cirak").find((x) => cirak(x) === cirakO && x.s.m === m);
   return t ? usta(t) : undefined;
+}
+
+/** Bu kişiye yeniden görücü göndermeye kalan ay (yoksa 0). */
+export function gorucuBekleme(gon: Karakter, alici: string, ay: number): number {
+  return Math.max(0, (gon.gb?.[alici] ?? 0) - ay);
 }
 
 /** Meslek ilerlemesi (kayıt yoksa undefined). */
@@ -267,6 +275,8 @@ export function teklifOlustur(k: Kasaba, gon: Karakter, alici: Karakter, govde: 
   if (t_ === "gorucu") {
     const engel = oyuncuEvlilikEngeli(k, gon, alici, ay);
     if (engel) return hata(engel);
+    const kalanAy = gorucuBekleme(gon, alici.o, ay);
+    if (kalanAy > 0) return { ...hata("gorucu_bekleme"), kalanAy };
   }
   const acik = (k.tp?.tk ?? []).filter((t) => t.d === "acik");
   if (acik.filter((t) => t.g === gon.o).length >= TEKLIF_ACIK_EN_COK) return hata("teklif_siniri");
@@ -376,6 +386,11 @@ function kapat(k: Kasaba, t: Teklif, d: Teklif["d"], ay: number, sn?: string): v
   t.kp = ay;
   if (sn) t.sn = sn;
   if (d !== "surer" && d !== "bitti") iade(k, t);
+  const gon = t.t === "gorucu" ? k.kar.get(t.g) : undefined;
+  if (gon) {
+    const kalan = Object.entries(gon.gb ?? {}).filter(([, a]) => a > ay);
+    gon.gb = { ...Object.fromEntries(kalan), [t.a]: ay + (d === "ret" ? GORUCU_RET_BEKLEME : GORUCU_GERI_BEKLEME) };
+  }
   if (t.g.startsWith("n")) {
     const a = k.kar.get(t.a);
     if (a) a.nt = ay;

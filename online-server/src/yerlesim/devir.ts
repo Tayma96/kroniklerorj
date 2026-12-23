@@ -27,6 +27,9 @@ import {
 } from "./hanedan.ts";
 import { karakterOlustur, NAMLAR } from "./karakter.ts";
 import { mirasPartileri } from "./esya.ts";
+import { esiCoz, oyuncuEvlilikEngeli } from "./evlilik.ts";
+import { engelliMi } from "./engel.ts";
+import { silinmisMi } from "../hesap/silme.ts";
 import { kronikEkle, type KronikSatiri } from "./kronik.ts";
 import { kisiCoz, npcAdi, npcKimlik, oyuncuRef, yas } from "./ortak.ts";
 import { dizinSec, karma, tohumlu } from "./rastgele.ts";
@@ -60,6 +63,10 @@ export type DevirKalemi =
   | { tur: "vergi"; akce: number }
   /** Vârisin NPC'yken emanette duran payı kendi kesesine geçer. */
   | { tur: "emanet"; akce: number }
+  /** Y5: emanetin başka hesaptan gelip vârise geçemeyen kısmı: kaynağın yaşayan karakterine ("o3") ya da hazineye. */
+  | { tur: "emanetIade"; kime: string; ad?: string; akce: number }
+  /** Vâris NPC'yken başka bir oyuncuyla evliydi ve evlilik kapılarından geçmiyor: evlilik beklemesiz çözülür. */
+  | { tur: "esAyrilir"; kim: string; ad: string }
   | { tur: "envanter"; mallar: Record<string, number> }
   /** Ölünün işletmeleri (tapu) bölünmeden vârise geçer; borç ve sözleşmeler işletmeyle gider (mulk/miras.ts). */
   | { tur: "mulk"; isletmeler: string[] }
@@ -123,6 +130,55 @@ export function uzakAkrabaUret(kasaba: Kasaba, olu: Karakter, ol: number): Varis
   const a = dizinSec((k ? havuz.f : havuz.m).length, r);
   const s = hanedanSoyadi(kasaba, olu);
   return { id: UZAK, ad: npcAdi({ a, s, k }, "tr"), k, d: ol - UZAK_AKRABA_YASI * 12 - dizinSec(12, r), e: olu.e, an: 0, ba: 0 };
+}
+
+export const HAZINE = "hazine";
+
+/**
+ * Y5: vâris NPC'nin emanetini kaynağına göre böler. Kendi hesabından gelen kısım sınırsız geçer; başka her hesaptan
+ * gelen kısım en çok `esPayiEnCok()` geçer, artanı o hesabın bu yerleşimde yaşayan karakterine, yoksa hazineye döner
+ * (ortak çocuk servet aktarma yolu olmasın). Kaynağı yazılmamış eski emanet kendi hanesinindir; çocuğun öteki
+ * ebeveyni oyuncuysa o ebeveynin hesabından gelmiş sayılır.
+ */
+function emanetBol(kasaba: Kasaba, olu: Karakter, npcI: number): { akce: number; iade: { kime: string; ad?: string; akce: number }[] } {
+  const toplam = kasaba.hd?.em[npcI] ?? 0;
+  if (toplam <= 0) return { akce: 0, iade: [] };
+  const kaynak = new Map<string, number>(Object.entries(kasaba.hd?.emk?.[npcI] ?? {}));
+  const bilinmeyen = toplam - [...kaynak.values()].reduce((t, x) => t + x, 0);
+  if (bilinmeyen > 0) {
+    const benim = new Set([olu.o, ...(olu.hd?.at ?? []).map((x) => x[0])]);
+    const oteki = kasaba.dizin.get(npcI)?.oe?.find((o) => !benim.has(o));
+    const sahip = oteki ? [...kasaba.kar.values()].find((k) => k.o === oteki || k.hd?.at?.some((x) => x[0] === oteki)) : undefined;
+    const h = oteki ? (sahip?.h ?? "") : olu.h;
+    kaynak.set(h, (kaynak.get(h) ?? 0) + bilinmeyen);
+  }
+  let akce = 0;
+  const iade = new Map<string, number>();
+  for (const [h, n] of [...kaynak].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    const gecen = h === olu.h ? n : Math.min(n, esPayiEnCok());
+    akce += gecen;
+    if (n <= gecen) continue;
+    const s = h && !silinmisMi(h) ? kasaba.sakin.find((x) => x.h === h) : undefined;
+    const k = s && kasaba.kar.get(s.o);
+    const kime = k && !olduMu(k) ? k.o : HAZINE;
+    iade.set(kime, (iade.get(kime) ?? 0) + n - gecen);
+  }
+  return { akce, iade: [...iade].map(([kime, a]) => ({ kime, ...(kime === HAZINE ? {} : { ad: kasaba.kar.get(kime)!.ad }), akce: a })) };
+}
+
+/** Vâris NPC oyuncu eşliyse ve bu evlilik oyuncu–oyuncu kapılarından geçmiyorsa eşin kimliği (yoksa undefined). */
+function gecersizEs(kasaba: Kasaba, olu: Karakter, npcI: number, ay: number): string | undefined {
+  const n = kasaba.dizin.get(npcI);
+  const es = n && n.es < 0 ? kasaba.kar.get(`o${-n.es}`) : undefined;
+  if (!n || !es || olduMu(es) || !es.hd) return undefined;
+  const at = [...(olu.hd?.at ?? []), [olu.o, olu.ad, olu.d, ay] as [string, string, number, number]];
+  const aday = {
+    ...olu, o: npcKimlik(n.i), k: n.k, d: n.d, an: n.an, ba: n.ba,
+    hd: { h: hanedanKimligi(olu), n: 1, s: n.s, at, ...(n.oe ? { oe: n.oe } : {}) },
+  };
+  const { es: _es, ba: _ba, ...hd } = es.hd;
+  const engel = engelliMi(kasaba.tp, olu.o, es.o) || oyuncuEvlilikEngeli(kasaba, aday, { ...es, hd }, ay) !== undefined;
+  return engel ? es.o : undefined;
 }
 
 /** Canlı pay alıcısı mı (NPC ya da yüklenmiş, canlı oyuncu)? */
@@ -190,8 +246,13 @@ export function devirHesapla(kasaba: Kasaba, oluO: string, varisHam: unknown, ay
   const kalemler: DevirKalemi[] = [];
   for (const [kime, p] of paylar) if (p.akce > 0 || kime === varis.id) kalemler.push({ tur: "pay", kime, oran: p.oran, akce: p.akce });
   if (vergi > 0) kalemler.push({ tur: "vergi", akce: vergi });
-  const em = varis.id === UZAK ? 0 : (kasaba.hd?.em[varis.id.slice(1)] ?? 0);
-  if (em > 0) kalemler.push({ tur: "emanet", akce: em });
+  if (varis.id !== UZAK) {
+    const em = emanetBol(kasaba, olu, Number(varis.id.slice(1)));
+    if (em.akce > 0) kalemler.push({ tur: "emanet", akce: em.akce });
+    for (const x of em.iade) kalemler.push({ tur: "emanetIade", ...x });
+    const es = gecersizEs(kasaba, olu, Number(varis.id.slice(1)), ol);
+    if (es) kalemler.push({ tur: "esAyrilir", kim: es, ad: kasaba.kar.get(es)!.ad });
+  }
   // H12: oda sandığı ve han emaneti de vârise geçer (GDD §18 "sandık ölümde mirasçıya geçer").
   const mallar: Record<string, number> = { ...(olu.ev ?? {}) };
   for (const [m, n] of Object.entries(olu.br?.sd?.ev ?? {})) if (n > 0) mallar[m] = (mallar[m] ?? 0) + n;
@@ -272,6 +333,7 @@ function npcyiKaraktereCevir(kasaba: Kasaba, npcI: number, kar: Karakter): void 
     if (ok?.hd && !olduMu(ok)) {
       ok.hd.es = kar.o;
       hd.es = ok.o;
+      if (ok.hd.ea !== undefined) hd.ea = ok.hd.ea;
     }
   }
   const co: number[] = [];
@@ -303,7 +365,7 @@ function npcyiKaraktereCevir(kasaba: Kasaba, npcI: number, kar: Karakter): void 
  * Planı aynen uygular (tek kez: tereke kapanır, ikinci çağrı `devir_yok`). Vâris yeni yerel kimlik alır; sakin
  * dizini vârise döner (hesap aynı). Dönen olay Dönüş Kartı'na ve herkese düşer; kronik satırı kuyruğa girer.
  */
-export function devirUygula(kasaba: Kasaba, plan: DevirPlani, ay: number): Sonuc<{ kar: Karakter; olay: OlayTaslagi }> {
+export function devirUygula(kasaba: Kasaba, plan: DevirPlani, ay: number): Sonuc<{ kar: Karakter; olay: OlayTaslagi; ekOlaylar: OlayTaslagi[] }> {
   const hk = hanedanKasabasi(kasaba);
   const t = hk.tr.findIndex((x) => x.o === plan.olu);
   const olu = kasaba.kar.get(plan.olu);
@@ -348,6 +410,15 @@ export function devirUygula(kasaba: Kasaba, plan: DevirPlani, ay: number): Sonuc
   const ili = {};
   kasaba.kar.set(o, kar);
   kasaba.ili.set(o, ili);
+  const ekOlaylar: OlayTaslagi[] = [];
+  for (const k of plan.kalemler) {
+    if (k.tur !== "esAyrilir") continue;
+    // Çeviriden önce: bekleme yazılmaz (ayrılığı iki taraf da istemedi), öteki tarafa haber gider.
+    const es = kasaba.kar.get(k.kim);
+    if (es) esiCoz(es, v.id);
+    kasaba.dizin.get(npcI)!.es = 0;
+    ekOlaylar.push({ t: "hanedan", w: o, h: k.kim, g: k.kim, n: 9, k: "olay.evlilikDustu", p: { kisi: oyuncuRef(kar) } });
+  }
   if (npcI) npcyiKaraktereCevir(kasaba, npcI, kar);
 
   for (const k of plan.kalemler) {
@@ -359,15 +430,28 @@ export function devirUygula(kasaba: Kasaba, plan: DevirPlani, ay: number): Sonuc
           const alan = kasaba.kar.get(k.kime);
           if (alan) alan.pa += k.akce;
           else hk.hz += k.akce; // yüklenemeyen alıcı: para kaybolmaz, hazineye
-        } else hk.em[k.kime.slice(1)] = (hk.em[k.kime.slice(1)] ?? 0) + k.akce;
+        } else {
+          const i = k.kime.slice(1);
+          hk.em[i] = (hk.em[i] ?? 0) + k.akce;
+          const kaynak = ((hk.emk ??= {})[i] ??= {});
+          kaynak[plan.hesap] = (kaynak[plan.hesap] ?? 0) + k.akce;
+        }
         break;
       case "vergi":
         hk.hz += k.akce;
         break;
       case "emanet":
         kar.pa += k.akce;
-        delete hk.em[String(npcI)];
         break;
+      case "emanetIade": {
+        const alan = k.kime === HAZINE ? undefined : kasaba.kar.get(k.kime);
+        if (alan) alan.pa += k.akce;
+        else hk.hz += k.akce;
+        if (alan) ekOlaylar.push({ t: "hanedan", w: o, h: k.kime, g: k.kime, n: 6, k: "olay.emanetDondu", p: { kisi: oyuncuRef(kar), akce: k.akce } });
+        break;
+      }
+      case "esAyrilir":
+        break; // yukarıda, çeviriden önce uygulandı
       case "envanter": {
         kar.ev = { ...k.mallar };
         // Dilim 4: izli partiler (kalite, yapan, adlı eşya) da geçer; adlı eşya "miras" satırıyla yadigâr olur.
@@ -409,6 +493,10 @@ export function devirUygula(kasaba: Kasaba, plan: DevirPlani, ay: number): Sonuc
         break;
     }
   }
+  if (npcI) {
+    delete hk.em[npcI];
+    delete hk.emk?.[npcI];
+  }
   olu.pa -= plan.tereke;
   olu.hd!.dv = o;
   // B10: başkalarının teveccüh kaydındaki bu ayki veren başı (yerel kimlikli) sayaç vârise geçer.
@@ -441,7 +529,7 @@ export function devirUygula(kasaba: Kasaba, plan: DevirPlani, ay: number): Sonuc
     k: "olay.devir",
     p: { olu: oyuncuRef(olu), varis: varisRef, nesil: plan.nesil },
   };
-  return basarili({ kar, olay });
+  return basarili({ kar, olay, ekOlaylar });
 }
 
 /** Süresi dolan tereke: varsayılan vâris (vasiyet → en büyük uygun aday → uzak akraba) ile devir. */
@@ -449,5 +537,5 @@ export function varsayilanDevir(kasaba: Kasaba, oluO: string, ay: number): OlayT
   const plan = devirHesapla(kasaba, oluO, undefined, ay);
   if (!plan.ok) return [];
   const r = devirUygula(kasaba, plan.deger, ay);
-  return r.ok ? [r.deger.olay] : [];
+  return r.ok ? [r.deger.olay, ...r.deger.ekOlaylar] : [];
 }

@@ -202,8 +202,9 @@ function Alan({ baslik, children }: { baslik: string; children: ReactNode }) {
 // ---------------------------------------------------------------- teklif formu
 
 /** Eylem kapısı metni (yaş/engel) — profil eylemlerinden. */
-export function kapiMetni(t: Ceviri, tur: string, engel: string | undefined): string | null {
+export function kapiMetni(t: Ceviri, tur: string, engel: string | undefined, kalanAy?: number): string | null {
   if (!engel) return null;
+  if (engel === "gorucu_bekleme" && kalanAy) return applyParams(t("onl.t5.gorucuKalan"), [kalanAy]);
   if (engel === "yas_kapisi") return applyParams(t("onl.tp.yasKapisi"), [tur === "teklif.gorucu" ? TOPLUM_SINIR.gorucuYasi : TOPLUM_SINIR.teklifYasi]);
   return t(hataAnahtari(engel as OnlineHata));
 }
@@ -215,7 +216,10 @@ export function TeklifFormu({ p, baslangic, onBitti }: { p: OyuncuProfili; basla
   const toplum = useToplum();
   const ben = o.yerlesim?.ben;
   const para = ben?.para ?? 0;
-  const kapi = (tur: OyuncuTeklifTuru) => kapiMetni(t, `teklif.${tur}`, p.eylemler.find((e) => e.tur === `teklif.${tur}`)?.engel);
+  const kapi = (tur: OyuncuTeklifTuru) => {
+    const e = p.eylemler.find((x) => x.tur === `teklif.${tur}`);
+    return kapiMetni(t, `teklif.${tur}`, e?.engel, e?.kalanAy);
+  };
   const ilkAcik = OYUNCU_TEKLIF_TURLERI.find((x) => !kapi(x)) ?? "hediye";
   const [tur, setTur] = useState<OyuncuTeklifTuru>(baslangic && !kapi(baslangic) ? baslangic : ilkAcik);
   // Çıraklık: usta olacak tarafın en az kalfa olduğu meslekler.

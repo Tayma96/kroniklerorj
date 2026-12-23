@@ -67,6 +67,8 @@ export interface HanedanKasabasi {
   vk: number;
   /** NPC'de emanette duran miras payları: NPC kimliği → akçe (vâris olunca karaktere geçer, ölünce hazineye). */
   em: Record<string, number>;
+  /** Emanetin kaynağı (Y5): NPC kimliği → (payı bırakan hesap → akçe). `em` toplamdır; eski kayıtta kaynak yoktur. */
+  emk?: Record<string, Record<string, number>>;
   tr: Tereke[];
 }
 

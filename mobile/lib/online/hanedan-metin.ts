@@ -7,6 +7,8 @@ export const HANEDAN_PARAM: Readonly<Record<string, string[]>> = {
   "olay.oyuncuEvlendi": ["a", "b"],
   "olay.evlendin": ["kisi"],
   "olay.esAyrildi": ["kisi"],
+  "olay.evlilikDustu": ["kisi"],
+  "olay.emanetDondu": ["kisi", "akce"],
   "olay.oyuncuDogum": ["anne", "baba", "cocuk"],
   "olay.sonGunler": ["kisi", "ay", "aday"],
   "olay.yaslilik.basladi": ["takat"],

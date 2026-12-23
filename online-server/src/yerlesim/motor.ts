@@ -75,6 +75,7 @@ import {
   ortaklar,
   taraflarArasiIptal,
   teklifBul,
+  gorucuBekleme,
   teklifCevap,
   teklifGorunumu,
   teklifOlustur,
@@ -1489,13 +1490,16 @@ export class YerlesimMotoru {
     const yasO = karakterYasi(o, ay);
     const kapi = (enAz: number) => (engel ? "engelli" : yasBen < enAz || yasO < enAz ? "yas_kapisi" : undefined);
     const bag = bagGorunumu(t, kar.o, o.o);
-    const liste: { tur: string; islem?: string; acik: boolean; engel?: string }[] = [];
+    const liste: { tur: string; islem?: string; acik: boolean; engel?: string; kalanAy?: number }[] = [];
     const ekle = (tur: string, islem: string | undefined, e: string | undefined) =>
       liste.push({ tur, ...(islem ? { islem } : {}), acik: e === undefined, ...(e ? { engel: e } : {}) });
     ekle("dostluk", bag === "dost" ? "bitir" : bag === "istekGeldi" ? "kabul" : bag === "istekGonderildi" ? "bekliyor" : "iste", bag === "dost" ? undefined : kapi(TEKLIF_YASI));
     for (const tur of OYUNCU_TEKLIF_TURLERI) {
       const ortak = tur === "ortak" ? ortakDenetle(this.kasaba, kar, o) : undefined;
       ekle(`teklif.${tur}`, undefined, (tur === "gorucu" ? oyuncuEvlilikEngeli(this.kasaba, kar, o, ay) : kapi(TEKLIF_YASI)) ?? (ortak && !ortak.ok ? ortak.hata : undefined));
+      const son = liste[liste.length - 1]!;
+      const bekle = tur === "gorucu" && son.acik ? gorucuBekleme(kar, o.o, ay) : 0;
+      if (bekle > 0) Object.assign(son, { acik: false, engel: "gorucu_bekleme", kalanAy: bekle });
     }
     ekle("husumet", acikHusumet(t, kar.o, o.o) ? "kaldir" : "ilan", undefined);
     ekle("engelle", (t?.eg[kar.o] ?? []).includes(o.o) ? "kaldir" : "engelle", undefined);
@@ -2194,6 +2198,7 @@ export class YerlesimMotoru {
     if (!u.ok) return u;
     const dil = dilCoz(govde.dil);
     const olay = olayYaz(await this.#olayEkle(u.deger.olay, k.ay), dil);
+    for (const x of u.deger.ekOlaylar) await this.#olayEkle(x, k.ay);
     const varis = u.deger.kar;
     const yanit = structuredClone({ id: varis.o, pk: govde.pk, plan: plan.deger, olay, para: varis.pa, hanedan: hanedanOzeti(varis, k.ay) });
     // Aynı istekNo, hesap artık vârise baksa da aynı yanıtı döndürür.
@@ -2416,6 +2421,7 @@ export class YerlesimMotoru {
       }
     }
     if (k.tp?.ga && Object.hasOwn(k.tp.ga, hesapId)) delete k.tp.ga[hesapId];
+    if (k.hd) k.hd = kimlikDegistir(k.hd, hesapId, anon); // tereke ve emanet kaynağı (meta ile yazılır)
     // Han panosu: silinen kişinin ilanları kalkar (serbest metin; kişisel içerik sayılır).
     if (k.tp?.pn) {
       const once = k.tp.pn.l.length;
