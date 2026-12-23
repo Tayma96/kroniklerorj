@@ -139,7 +139,12 @@ test("hancı korunan hesabı (kurucu/moderatör) hedefleyemez; hız sınırı do
   assert.equal(h.son("hata")?.hata, "korunan_hesap");
 });
 
-test("NPC müdavimler: boş masada görünür, deterministik, oyuncu oturunca yer açar ve şikâyet/çıkarma hedefi olamaz", async () => {
+test("NPC müdavimler: boş masada görünür, deterministik, oyuncu oturunca yer açar ve şikâyet/çıkarma hedefi olamaz", async (t) => {
+  // Saat sabit: bazı oyun aylarında handa yetişkin NPC yoktur; gerçek saatle test güne göre kırılıyordu.
+  const gercek = Date.now;
+  const kayma = Date.UTC(2026, 11, 22, 12) - gercek();
+  Date.now = () => gercek() + kayma;
+  t.after(() => void (Date.now = gercek));
   const k = await kur();
   const ali = await k.oyuncu("110000000000000000721", "Ali");
   const veli = await k.oyuncu("110000000000000000722", "Veli");

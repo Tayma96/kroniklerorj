@@ -11,6 +11,7 @@
 // Rusça/Yunanca sözcüğe dokunulmaz); (3) "@"→a, "$"→s (yalnız harf de içeren sözcükte). Masum metin aynen kalır.
 
 import { trKucuk } from "../metin.ts";
+import { iletisimMaskele } from "./iletisim.ts";
 
 /** Maskelenen sözcüğün yerine konan metin. */
 export const MASKE = "•••";
@@ -113,11 +114,55 @@ export function yasakSozcukMu(sozcuk: string): boolean {
   return normalYasakMi(n) || homoglifBicimleri(n).some(normalYasakMi);
 }
 
-/** Metindeki yasak sözcükleri MASKE ile değiştirir (saf). Yalnız eşleşen sözcükler değişir, geri kalan aynen kalır. */
+/**
+ * Küfür kalıpları: tamamı tek maske olur, yarısı açıkta kalmaz ("orospu çocuğu", "hijo de puta"). `*` sözcüğün
+ * bu kökle başlaması yeter demektir. Yalnız kalıbın bütünü eşleşirse uygulanır; sözcükler tek başına serbesttir.
+ */
+const KALIPLAR: readonly string[] = [
+  "orospu çocu*", "orospu evla*", "kahpe evla*", "kahpe çocu*", "piç kurusu", "it oğlu it",
+  "amına ko*", "amına so*", "amını sik*", "ananı sik*", "ananın am*", "ananı avradını", "ananı avradını sik*", "anasını sik*",
+  "son of a bitch", "sons of bitches", "piece of shit", "motherfucking *",
+  "hijo de puta", "hijos de puta", "hija de puta", "hijo de la chingada", "chinga tu madre", "vete a la mierda",
+  "filho da puta", "filhos da puta", "filha da puta", "vai se foder", "vai tomar no cu", "tomar no cu", "puta que pariu", "vai à merda",
+  "ابن شرموطة", "ابن الشرموطة", "ابن قحبة", "ابن القحبة", "ابن الكلب", "ابن المتناكة", "كس امك", "كس اختك",
+  "сукин сын", "сукины дети", "иди на хуй", "иди нахуй", "пошел на хуй", "пошёл нахуй", "ёб твою мать", "еб* твою мать",
+];
+type KalipSozu = { s: string; kok: boolean };
+const KALIP_SOZLERI: readonly (readonly KalipSozu[])[] = KALIPLAR
+  .map((k) => k.split(" ").map((x) => ({ s: sozcukNormal(x.replace("*", "")), kok: x.endsWith("*") })))
+  .sort((a, b) => b.length - a.length);
+
+/** Sözcük arası en çok bu kadar ayraç kalıbı bölmez (virgül/nokta cümleyi ayırır, kalıp sayılmaz). */
+const KALIP_ARASI = /^[\s\-_*'’]{1,3}$/u;
+
+function kalipMaskele(metin: string): string {
+  const soz = [...metin.matchAll(SOZCUK)].map((m) => ({ n: sozcukNormal(m[0]), b: m.index, e: m.index + m[0].length }));
+  let sonuc = "";
+  let son = 0;
+  for (let i = 0; i < soz.length; ) {
+    const kalip = KALIP_SOZLERI.find((k) => i + k.length <= soz.length && k.every((x, j) => {
+      const w = soz[i + j]!;
+      if (j > 0 && !KALIP_ARASI.test(metin.slice(soz[i + j - 1]!.e, w.b))) return false;
+      return x.kok ? w.n.startsWith(x.s) : w.n === x.s;
+    }));
+    if (!kalip) { i++; continue; }
+    sonuc += metin.slice(son, soz[i]!.b) + MASKE;
+    i += kalip.length;
+    son = soz[i - 1]!.e;
+  }
+  return sonuc + metin.slice(son);
+}
+
+/** Yasak sözcük ve kalıpları MASKE ile değiştirir (saf); kesme işaretiyle gelen ek de gider ("piç'in" → "•••"). */
+export function kufurMaskele(metin: string): string {
+  return kalipMaskele(metin.replace(AYRIK, (dizi) => (yasakSozcukMu(dizi.replace(/[^\p{L}@$]/gu, "")) ? MASKE : dizi)))
+    .replace(SOZCUK, (s) => (yasakSozcukMu(s) ? MASKE : s))
+    .replace(/•••['’]\p{L}+/gu, MASKE);
+}
+
+/** Herkese açık metin: telefon/bağlantı/e-posta, sonra küfür maskelenir. Geri kalan aynen kalır. */
 export function sohbetMaskele(metin: string): string {
-  return metin
-    .replace(AYRIK, (dizi) => (yasakSozcukMu(dizi.replace(/[^\p{L}@$]/gu, "")) ? MASKE : dizi))
-    .replace(SOZCUK, (s) => (yasakSozcukMu(s) ? MASKE : s));
+  return kufurMaskele(iletisimMaskele(metin, MASKE));
 }
 
 /** [PARAMETRE] Ad süzgecinde birleştirilip denetlenen en çok ardışık sözcük ("Si Kik" → "sikik"). */
@@ -128,7 +173,7 @@ export const AD_BIRLESIK_SOZCUK = 3;
  * AD_BIRLESIK_SOZCUK ardışık sözcüğün bitişik yazımı yasaksa uygunsuz.
  */
 export function metinUygunsuzMu(metin: string): boolean {
-  if (sohbetMaskele(metin) !== metin) return true;
+  if (kufurMaskele(metin) !== metin) return true;
   const sozcukler = metin.split(/[\s'’.\-_]+/u).filter(Boolean);
   for (let i = 0; i < sozcukler.length; i++) {
     for (let j = i + 2; j <= Math.min(sozcukler.length, i + AD_BIRLESIK_SOZCUK); j++) {
