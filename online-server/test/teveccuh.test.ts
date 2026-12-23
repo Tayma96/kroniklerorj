@@ -116,3 +116,15 @@ test("lonca siparişi: açılış ayında aynı meslekte daha yüksek teveccühl
   const r = await m.siparisTeslim("h-2", { siparis: `s${k.ay}_1`, istekNo: "teslim-0002" });
   assert.ok(r.ok, JSON.stringify(r));
 });
+
+test("görünen teveccüh etkisi uygulananla aynıdır: tavanlı, Debdebe ekonomik etkiye sayılmaz, ozan satırı yalnız ozana", () => {
+  const { k, alan } = kur();
+  alan.tv = { p: 1500, a: k.ay, v: [], d: 1500 } as unknown as NonNullable<typeof alan.tv>;
+  assert.deepEqual(teveccuhGorunumu(alan, k.ay).etkiler, [], "yalnız Debdebe'den gelen kademe ekonomik etki göstermez");
+  alan.tv = { p: 1500, a: k.ay, v: [] } as unknown as NonNullable<typeof alan.tv>;
+  const deger = (a: string) => teveccuhGorunumu(alan, k.ay).etkiler.find((e) => e.k === `teveccuh.etki.${a}`)?.p.deger;
+  assert.equal(deger("secim"), 6);
+  assert.equal(deger("sahne"), undefined);
+  alan.ms = { ...(alan.ms ?? {}), a: "ozan" } as unknown as NonNullable<typeof alan.ms>;
+  assert.equal(deger("sahne"), 3);
+});

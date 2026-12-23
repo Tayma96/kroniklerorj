@@ -64,6 +64,8 @@ export interface Tutucu {
   /** Son görülme (ms); yokluk kademesi buradan hesaplanır. */
   sg?: number;
   liyakat: number;
+  /** Son görüldüğündeki ekonomik teveccüh kademesi (Debdebe sayılmaz; NPC'de ve eski kayıtta yok). */
+  tv?: number;
 }
 
 export interface Aday extends Tutucu {

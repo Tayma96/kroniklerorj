@@ -5,7 +5,7 @@
 // Teveccüh (§6.2): ozan meslekli oyuncunun eşikleri teveccüh "sahne" etkisi kadar düşer (müdavim hızı; tavanlı,
 // görünümde yazılı). Saf fonksiyonlar.
 
-import { teveccuhEtkisi, teveccuhKademesi } from "./teveccuh.ts";
+import { TEVECCUH_ETKI, teveccuhEtkisi, teveccuhKademesi } from "./teveccuh.ts";
 import type { Karakter, OlayTaslagi } from "./tipler.ts";
 
 export const GUN_MS = 24 * 60 * 60 * 1000;
@@ -14,7 +14,7 @@ export const MUDAVIM_PENCERE_GUN = 90;
 export const MUDAVIM_ESIKLERI: readonly number[] = [6, 15, 30];
 export const MUDAVIM_ROZETLERI = ["tanidik", "mudavim", "demirbas"] as const;
 /** [PARAMETRE] Ozan + teveccüh: eşik indirimi tavanı; eşik en az 1. */
-export const MUDAVIM_OZAN_INDIRIM_TAVAN = 3;
+export const MUDAVIM_OZAN_INDIRIM_TAVAN = TEVECCUH_ETKI.sahneTavan;
 /** [PARAMETRE] H4: han plakasında müdavim rozeti için en az rozet kademesi (2 = "mudavim"). */
 export const MUDAVIM_PLAKA_KADEME = 2;
 

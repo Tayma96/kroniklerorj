@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { BEYLIKLER } from "../src/dunya-veri.ts";
 import { akceGir, bolgeAyi, bolgeEylem, bolgeGorunumu, bolgeKur, defterTutarli, haracOnayla } from "../src/siyaset/bolge.ts";
 import { darbeBarisTeklifEt, darbeBarisYanit, darbeGorunumu } from "../src/siyaset/darbe.ts";
-import { etkinKisi, koltukBul, kumeCakisir, kumeAnahtarlari, oyuncuTutucu, yetkiAcik, yeterOran } from "../src/siyaset/makam.ts";
+import { etkinKisi, kimlikGor, koltukBul, kumeCakisir, kumeAnahtarlari, oyuncuTutucu, yetkiAcik, yeterOran } from "../src/siyaset/makam.ts";
 import { hedefTutum, mogolAyi, mogolBaslangic, mogolEtkisi } from "../src/siyaset/mogol.ts";
 import { ozerklikAyi } from "../src/siyaset/ozerklik.ts";
 import { BASLANGIC, GUN_MS, MOGOL } from "../src/siyaset/sabitler.ts";
@@ -759,4 +759,16 @@ test("darbe ateşkesi: emir vermemiş üçüncü kişi taraf olamaz ve çözüm 
   assert.equal(darbeBarisTeklifEt(d, saldiran, "kisa", 2), "deger_sinir_disi");
   assert.equal(darbeBarisTeklifEt(d, saldiran, "ateskes-istek-0007", 2), null);
   assert.equal(darbeBarisYanit(d, savunan, "yanlis-istek-0000", "kabul", 2), "hedef_uygun_degil");
+});
+
+test("valinin teveccühü bölge meşruiyetine yansır (tavanlı) ve düşünce kalkar", () => {
+  const d = bolgeKur("demirhan", 0);
+  const a = kimlik("o1");
+  valiYap(d, a);
+  const kalem = () => d.mesruiyet.nedenler.find((x) => x.k === "mesruiyet.teveccuh")?.d;
+  for (const [kademe, beklenen] of [[2, 2], [5, 4], [0, undefined]] as const) {
+    kimlikGor(d, { ...a, teveccuh: kademe }, SIMDI);
+    bolgeAyi(d, d.ay + 1, SIMDI, sultanlikOzeti(sultanlikKur(0)));
+    assert.equal(kalem(), beklenen, `kademe ${kademe}`);
+  }
 });

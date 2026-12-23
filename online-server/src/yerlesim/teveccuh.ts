@@ -21,15 +21,17 @@ export const TEVECCUH_ETKI = {
   ilkIzlenimTavan: 5,
   /** Lonca siparişinde açılış ayı önceliği için en az kademe. */
   siparisKademe: 1,
-  /** Kancalar (sonraki fazlar): seçim meşruiyeti puanı, ozan sahne önceliği, NPC müşteri önceliği (%). */
+  /** Makam adaylığında liyakat puanı (kademe × bu, tavanlı). */
   secim: 2,
+  secimTavan: 6,
+  /** Ozanın müdavim eşiği indirimi (kademe × bu, tavanlı; yalnız ozan meşrebi). */
   sahne: 1,
-  musteri: 5,
+  sahneTavan: 3,
   /** Ahi başı adaylık şartı: en az bu kademe. */
   ahiKademe: 3,
 } as const;
 
-export type TeveccuhAlani = "ilkIzlenim" | "siparis" | "secim" | "sahne" | "musteri" | "ahi";
+export type TeveccuhAlani = "ilkIzlenim" | "siparis" | "secim" | "sahne" | "ahi";
 
 /** [PARAMETRE] Akçeyle ikram/armağandan aynı verenin aynı alana bir ayda yazabileceği en çok teveccüh puanı. */
 export const TEVECCUH_CIFT_AYLIK = 20;
@@ -156,7 +158,7 @@ export function teveccuhKademesi(k: Karakter, ay: number): number {
   return kd;
 }
 
-/** Kademenin bir alandaki etkisi (tek kaynak; seçim, sahne, ahi ve müşteri kancaları sonraki fazlarda okur). */
+/** Kademenin bir alandaki etkisi (tek kaynak; görünen değer uygulananla aynıdır). */
 export function teveccuhEtkisi(kademe: number, alan: TeveccuhAlani): number {
   switch (alan) {
     case "ilkIzlenim":
@@ -164,26 +166,27 @@ export function teveccuhEtkisi(kademe: number, alan: TeveccuhAlani): number {
     case "siparis":
       return kademe >= TEVECCUH_ETKI.siparisKademe ? kademe : 0;
     case "secim":
-      return kademe * TEVECCUH_ETKI.secim;
+      return Math.min(TEVECCUH_ETKI.secimTavan, kademe * TEVECCUH_ETKI.secim);
     case "sahne":
-      return kademe * TEVECCUH_ETKI.sahne;
-    case "musteri":
-      return kademe * TEVECCUH_ETKI.musteri;
+      return Math.min(TEVECCUH_ETKI.sahneTavan, kademe * TEVECCUH_ETKI.sahne);
     case "ahi":
       return kademe >= TEVECCUH_ETKI.ahiKademe ? 1 : 0;
   }
 }
 
-const ALANLAR: readonly TeveccuhAlani[] = ["ilkIzlenim", "siparis", "secim", "sahne", "musteri", "ahi"];
+const ALANLAR: readonly TeveccuhAlani[] = ["ilkIzlenim", "siparis", "secim", "sahne", "ahi"];
 
 /** Profil görünümü: kademe, puan, sonraki eşik, veren sayısı ve sıfır olmayan etkiler (i18n anahtarı + değer). */
 export function teveccuhGorunumu(k: Karakter, ay: number) {
   const kademe = teveccuhKademesi(k, ay);
+  // Debdebe armağanı kademeyi yükseltir ama yalnız ozanın müdavim eşiğine sayılır; diğer etkiler ekonomik kademeden okunur.
+  const eko = teveccuhEkonomiKademesi(k, ay);
+  const deger = (a: TeveccuhAlani): number => (a === "sahne" ? (k.ms?.a === "ozan" ? teveccuhEtkisi(kademe, a) : 0) : teveccuhEtkisi(eko, a));
   return {
     kademe,
     puan: Math.floor(teveccuhPuani(k, ay)),
     sonrakiEsik: TEVECCUH_KADEMELERI[kademe + 1] ?? null,
     verenSayisi: k.tv?.v.length ?? 0,
-    etkiler: ALANLAR.map((a) => ({ k: `teveccuh.etki.${a}`, p: { deger: teveccuhEtkisi(kademe, a) } })).filter((e) => e.p.deger !== 0),
+    etkiler: ALANLAR.map((a) => ({ k: `teveccuh.etki.${a}`, p: { deger: deger(a) } })).filter((e) => e.p.deger !== 0),
   };
 }

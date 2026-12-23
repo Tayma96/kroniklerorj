@@ -37,7 +37,6 @@ export const TOPLUM_PARAM: Record<string, string[]> = {
   "teveccuh.etki.siparis": ["deger"],
   "teveccuh.etki.secim": ["deger"],
   "teveccuh.etki.sahne": ["deger"],
-  "teveccuh.etki.musteri": ["deger"],
   "teveccuh.etki.ahi": ["deger"],
 };
 

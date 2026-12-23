@@ -203,7 +203,7 @@ function mesruiyetHesapla(d: BolgeDurumu): void {
     onayliVali: !v.s.npc && !v.gecici,
     mogolTutum: d.sultanlik?.mogol.kademe ?? 0,
     ozerklik: ozerklikEtkin(d),
-    valiTeveccuh: 0,
+    valiTeveccuh: v.s.npc ? 0 : (v.s.tv ?? 0),
   });
 }
 

@@ -20,8 +20,8 @@ function teveccuh(p: number, veren: number): TeveccuhGorunumu {
   const kd = kademeOf(p);
   return {
     kademe: kd, puan: p, sonrakiEsik: ESIK[kd + 1] ?? null, verenSayisi: veren,
-    etkiler: [etki("teveccuh.etki.ilkIzlenim", Math.min(5, kd)), etki("teveccuh.etki.siparis", kd), etki("teveccuh.etki.secim", kd * 2),
-      etki("teveccuh.etki.sahne", kd), etki("teveccuh.etki.musteri", kd * 5), etki("teveccuh.etki.ahi", kd >= 3 ? 1 : 0)].filter((e) => e.p.deger !== 0),
+    etkiler: [etki("teveccuh.etki.ilkIzlenim", Math.min(5, kd)), etki("teveccuh.etki.siparis", kd), etki("teveccuh.etki.secim", Math.min(6, kd * 2)),
+      etki("teveccuh.etki.ahi", kd >= 3 ? 1 : 0)].filter((e) => e.p.deger !== 0),
   };
 }
 

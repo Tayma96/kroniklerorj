@@ -529,7 +529,11 @@ export function kimlikGor(d: BolgeDurumu, kimlik: SiyasiKimlik, simdi: number): 
   for (const k of d.koltuklar) {
     if (k.s.hesap === kimlik.hesap) {
       if (kimlik.olu || k.s.kisi !== kimlik.kisi) bosalt(d, k, d.ay, "olum");
-      else k.s.sg = simdi;
+      else {
+        k.s.sg = simdi;
+        if (kimlik.teveccuh > 0) k.s.tv = kimlik.teveccuh;
+        else delete k.s.tv;
+      }
     }
     if (k.v?.hesap === kimlik.hesap) {
       if (kimlik.olu || k.v.kisi !== kimlik.kisi) delete k.v;
