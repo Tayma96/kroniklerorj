@@ -6,7 +6,7 @@ import { MonthScene, pendingMonthScene, repairMonthScene, mektepSahneGecerli, us
 import { ArmyWar, FrontMove, armyForecast, makeArmy, clashArmies, frontContact, nextEnemy, repairArmyWar } from "./army";
 import { WarWorld, WarRegion, CivilAid, peacefulRegion, emptyWarWorld, warRegion, warEffects, recordWar, tickWarWorld, repairWarWorld, aidNeeded, applyCivilAid, truceLeft } from "./war-world";
 import { YER_KOSUL, MEVSIM_KOSUL, NOBET_KOSUL, HEDEF_KOSUL, ORTAK_USTALIK, SENLIK_AYLARI, ZINDAN_YER, kosulTopla, KosulEtkisi } from "./suc-kural";
-import { DugumId, SucAgac } from "./suc-agac";
+import { DugumId, DonumId, SucAgac, TarzId, Tarz, TARZLAR, SABIR_TAVAN, GERI_AL_AY, agacTemizle, dugumKilidi, tarzBilgi } from "./suc-agac";
 import { currentCalendar, playerAge, CalendarInfo } from "./calendar";
 import { ITEMS, marketGoods, locSeed, generateNPCs, NPC, generateDynasties, cityInfo, RivalHouse, RivalCrisisKind, houseNameIdx, localFirstName, SPECIALTIES, Item, WClass, npcAgeProfession, TRAITS, QUIRKS, GOALS, NPC_PROFS } from "./world";
 import { Nufus, Kisi, Cins, NufusCtx, EskiDunya, OYUNCU, nufusKur, nufusYil, nufusRevision, kadro, kisiAdi, hayalOf, huyOf, yeniGelen, nufusDegisti, olumOlasiligi, kisiNpc, kisiBaglari, yasOf, kardesler, bagEvrimi, kisiSil, kisiIlkAd, kisiSoyad } from "./nufus";
@@ -130,7 +130,7 @@ export interface Player {
   crime_wins?: number; // başarıyla tamamlanan suç sayısı — yeraltı namı; ağır işler bununla açılır (merdiven)
   crime_heat?: number; // 0-100: zaptiyenin üstündeki izi; yeni işlerin yakalanma riskini büyütür, zamanla söner
   crime_intel?: { kind: CrimeKind; loc: string; expires: number; quality: 1 | 2; victim_id?: string }; // bir suç için önceden gözlenen gerçek hedef ve süreli hazırlık
-  crime_case?: { kind: CrimeKind; investigator_id: string; victim_id?: string; witnesses: string[]; evidence: number; left: number; ortak?: string }; // kaçılan ağır işin yaşayan NPC'lere bağlı soruşturması
+  crime_case?: { kind: CrimeKind; investigator_id: string; victim_id?: string; witnesses: string[]; evidence: number; left: number; ortak?: string; ed?: 1 }; // kaçılan ağır işin yaşayan NPC'lere bağlı soruşturması
   governorships?: string[]; // valisi olunan şehirler
   legacy?: Record<string, boolean>; // kalıcı görkem eserleri (vakıf/anıt/imaret) — bir kez kurulur
   govLeg?: Record<string, number>; // valilik meşruiyeti (şehir → 0-100); düşerse isyan/azil
@@ -179,7 +179,7 @@ export interface Player {
   crownPolicy?: "denge" | "refah" | "sefer";
   crownTreaties?: Record<string, { kind: "ticaret" | "ateskes"; until: number }>;
   crown_action_turn?: number; // bu ay taht eylemi (iddiacıyı bastır/uzlaş) yapıldı mı — tur başına tek
-  jail?: { left: number; kind: string; kt?: number; iyi?: 1; bag?: string } | null; // zindan: kalan ay + sebep (ağır suç bedeli — zaman kaybı gerçek risk)
+  jail?: { left: number; kind: string; kt?: number; iyi?: 1; bag?: string; hr?: 1; gd?: number } | null; // zindan: kalan ay + sebep (ağır suç bedeli — zaman kaybı gerçek risk)
   jail_freed?: number; races_won?: number; divan_resolved?: number; // başarım sayaçları (history budanır; sayaç kalıcı — opsiyonel, eski kayıt dokunmadan)
   estate?: number; // aile konağı kademesi (0-6) — nesillere kalan görkem merdiveni (avlu→saray yavrusu)
   vakif_fon?: number; // vakıf fonuna ömür boyu akıtılan toplam (SINIRSIZ) — servetin anlama dönüşen tek sayacı
@@ -271,7 +271,7 @@ export interface Player {
   sabika?: { n: number; t: number; k?: number; v?: string; kt?: number }; // k: emekle silinen kademe · v: son mağdur · kt: son kefaret turu
   // Suç ortaklığı (vârise geçmez): gerçek kişi, sadakat 0–100, birlikte iş, son payı ve son kapı kartı · son teklif turu ·
   // ele verilen ortak sayısı (adın çıkar) · ortakla bekleyen hesap (sus payı ya da minnet).
-  suc_ortak?: { id: string; t: number; sad: number; is: number; son?: number; kart?: number };
+  suc_ortak?: { id: string; t: number; sad: number; is: number; son?: number; kart?: number; soz?: OrtakSoz }; // soz: iş öncesi anlaşma (Ağız Birliği)
   // Son büyük vurgunun ve son el etek çekmenin turu · son işin sonuç kartı.
   suc_agac?: SucAgac; buyuk_t?: number; tovbe?: number; suc_son?: SucSon;
   ortak_t?: number; ortak_ihanet?: number; suc_borc?: { id: string; tur: "sus" | "minnet"; t: number };
@@ -2471,7 +2471,7 @@ export function insanEtiketleri(s: GameState, id: string): string[] {
 function insanAyTiki(s: GameState) {
   const p = s.player; if (p.dead || s.mpRealm) return;
   if (mobilizedRegion(s, regionOf(p.location_name))) p.savas_ay = (p.savas_ay || 0) + 1;
-  npcGirisimTiki(s); mahpusTiki(s); ortakTiki(s);
+  npcGirisimTiki(s); mahpusTiki(s); ortakTiki(s); agacTiki(s);
 }
 // ── Kapıdaki insan (TASARIM_PUSULASI Faz 2): boş geçecek bir ayda kasabadan gerçek biri bir kararla kapına gelir.
 // Mahallenin yaşam döngüsü (düğün, cenaze), kefalet ve hakemlik — Mauss (vermek/almak/karşılık), Osmanlı kefaleti ve
@@ -9667,12 +9667,12 @@ function closeInvestigation(s: GameState, escaped: boolean) {
   const investigator = nufusOf(s).k[c.investigator_id];
   s.player.crime_case = undefined;
   if (escaped) {
-    s.player.crime_heat = Math.max(0, crimeHeat(s.player) - 10);
+    sucDonum(s.player, "dosya"); s.player.crime_heat = Math.max(0, crimeHeat(s.player) - 10);
     push(s, "suç", `${investigator ? kisiAdi(investigator, "tr") : "Subaşı vekili"} izleri birleştiremedi; dosya kapandı.`, "kişisel", true, { k: "crime.investigation.closed", p: [investigator ? knParam(investigator) : ""] });
   }
 }
 // Kesintiden sonra dosya açılma ihtimali: nasıl sıyrıldığın iz bırakıp bırakmadığını belirler (ekrandaki sayı ile aynı).
-const IZ_CARPANI: Record<KesintiSecim, number> = { saklan: 0.6, rusvet: 0.4, kac: 1, hazir: 0.35, yar: 1.35 };
+const IZ_CARPANI: Record<KesintiSecim, number> = { saklan: 0.6, rusvet: 0.4, kac: 1, hazir: 0.35, yar: 1.35, cekil: 0.5 };
 export function crimeCaseOdds(s: GameState, kind: CrimeKind, approach: CrimeApproach, intelQuality: number, secim: KesintiSecim = "kac"): number {
   if (s.player.crime_case) return 1; // açık dosya her yeni işte kabarır
   const opening = Math.max(0.08, Math.min(0.82, 0.10 + CRIME_TYPES[kind].sev * 0.08 + crimeHeat(s.player) / 250 + (approach === "zor" ? 0.10 : approach === "sessiz" ? -0.05 : 0) - intelQuality * 0.06));
@@ -9747,13 +9747,13 @@ function zindanTiki(s: GameState) {
     jp.hunger = Math.max(jp.hunger, 35); jp.health = Math.max(1, jp.health - 1);
     jp.jail!.left -= 1;
     if (jp.jail!.iyi) { delete jp.jail!.iyi; jp.jail!.left--; }
-    if (jp.jail!.left <= 0) { jp.jail = null; jp.jail_freed = (jp.jail_freed || 0) + 1; jp.reputation = Math.max(-100, jp.reputation - 1); push(s, "suç", `Cezan doldu; zindan kapısı gün ışığına açıldı. Diyar seni unutmamış ama gözler bir süre üstünde.`, "kişisel", true, { k: "jail.released" }); }
+    if (jp.jail!.left <= 0) { jp.jail = null; if (jp.crime_wins || jp.suc_agac) sucDonum(jp, "zindan"); jp.jail_freed = (jp.jail_freed || 0) + 1; jp.reputation = Math.max(-100, jp.reputation - 1); push(s, "suç", `Cezan doldu; zindan kapısı gün ışığına açıldı. Diyar seni unutmamış ama gözler bir süre üstünde.`, "kişisel", true, { k: "jail.released" }); }
     else { const JAIL_M_TR = ["Zindanda bir ay daha geçti; duvara bir çentik daha.", "Mazgaldan bir güvercin süzüldü; kırıntını paylaştın, gün biraz kısaldı.", "Yan hücrenin ihtiyarı duvara vura vura eski bir türkü tıklattı; sen de tempo tuttun."]; const jmi = Math.floor(gameRandom(s) * JAIL_M_TR.length); push(s, "suç", JAIL_M_TR[jmi], "kişisel", false, { k: jmi === 0 ? "jail.month" : "jail.month" + jmi, p: [jp.jail!.left] }); }
   }
 }
 // Ayın suç payı tek başına (denge denetimi binlerce ayı bütün dünyayı yürütmeden ölçer): advance aynı parçaları kendi sırasında çağırır.
 export function sucAyTiki(prev: GameState): GameState {
-  const s = clone(prev); s.turn += 1; izTiki(s); zindanTiki(s); mahpusTiki(s); ortakTiki(s); return s;
+  const s = clone(prev); s.turn += 1; izTiki(s); zindanTiki(s); mahpusTiki(s); ortakTiki(s); agacTiki(s); return s;
 }
 export function misdirectInvestigation(prev: GameState): GameState {
   const s = clone(prev); const p = s.player; const c = p.crime_case;
@@ -9780,15 +9780,23 @@ export function yankeSayaci(s: GameState, p: Player): number { return p.yanke_y 
 export interface SucKosul { id: string; tur: "yer" | "mevsim" | "nobet" | "hedef"; icon: string; k: string; p?: EvtParam[]; et: KosulEtkisi }
 const sucKarma = (x: string) => { let h = 2166136261; for (let i = 0; i < x.length; i++) h = Math.imul(h ^ x.charCodeAt(i), 16777619); h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); return (h ^ h >>> 15) >>> 0; };
 // O ay kolluğu tutan gerçek kişi: önce yerin askerleri; dört kişiden azsa sıradan yetişkinlerle tamamlanır (ay değişince nöbet de değişir).
-export function crimeWatch(s: GameState): Kisi | undefined {
+function nobetHavuzu(s: GameState): Kisi[] {
   const p = s.player, wy = worldYears(s);
   const yer = Object.values(nufusOf(s).k).filter((k) => k.ol == null && k.loc === p.location_name && wy - k.dy >= 20 && wy - k.dy <= 62 && !oyuncuAkrabasi(p, k.id) && k.id !== p.spouse_id && k.es !== OYUNCU && k.id !== p.suc_ortak?.id);
   const asker = yer.filter((k) => k.prof === "asker");
-  const havuz = asker.length >= 4 ? asker : [...asker, ...yer.filter((k) => k.prof !== "asker").sort((a, b) => sucKarma(a.id) - sucKarma(b.id)).slice(0, 5 - asker.length)];
-  let sec: Kisi | undefined, en = -1;
-  for (const k of havuz) { const h = sucKarma(`${s.seed}:${s.turn}:${k.id}`); if (h > en) { en = h; sec = k; } }
+  return asker.length >= 4 ? asker : [...asker, ...yer.filter((k) => k.prof !== "asker").sort((a, b) => sucKarma(a.id) - sucKarma(b.id)).slice(0, 5 - asker.length)];
+}
+export function crimeWatch(s: GameState, tur = s.turn): Kisi | undefined {
+  let sec: Kisi | undefined, en = -1; const nb = s.player.suc_agac?.nb;
+  for (const k of nobetHavuzu(s)) { if (nb && nb.t === tur && nb.id === k.id) return k; const h = sucKarma(`${s.seed}:${tur}:${k.id}`); if (h > en) { en = h; sec = k; } } // Sabırlı El: beklediğin nöbetçi
   return sec;
 }
+// Göz Kulak: gelecek ayın nöbetçisi ve dönecekse mevsimi (aynı hesap bir tur ileriden okunur).
+export function gelecekKosul(s: GameState): { nobet?: Kisi; grup?: HuyGrubu; mevsim?: string } | null {
+  if (!sucDugum(s.player, "goz_kulak")) return null; const n = crimeWatch(s, s.turn + 1); const a = currentCalendar(s.turn).season, b = currentCalendar(s.turn + 1).season;
+  return { ...(n ? { nobet: n, grup: huyGrubu(huyOf(n)) } : {}), ...(a !== b ? { mevsim: MEVSIM_ID[b] } : {}) };
+}
+const MEVSIM_ID: Record<string, string> = { "Kış": "kis", "İlkbahar": "bahar", "Yaz": "yaz", "Sonbahar": "guz" };
 function sucYerHali(s: GameState): string | null {
   const olay = new Set(locEventsAt(s, s.player.location_name));
   for (const id of ["isyan", "veba", "yangin", "panayir", "dugun"]) if (olay.has(id)) return id;
@@ -9812,7 +9820,7 @@ export function crimeConditions(s: GameState, kind: CrimeKind): SucKosul[] {
   const out: SucKosul[] = []; const yol = kind === "soygun";
   const yer = sucYerHali(s); const ye = yer ? YER_KOSUL[yer]?.is[kind] : undefined;
   if (yer && ye) out.push({ id: yer, tur: "yer", icon: YER_KOSUL[yer].icon, k: "suc.kos." + yer, p: [{ pl: s.player.location_name }], et: ye });
-  const mv = ({ "Kış": "kis", "İlkbahar": "bahar", "Yaz": "yaz", "Sonbahar": "guz" } as Record<string, string>)[currentCalendar(s.turn).season]; const me = mv ? MEVSIM_KOSUL[mv].is[kind] : undefined;
+  const mv = MEVSIM_ID[currentCalendar(s.turn).season]; const me = mv ? MEVSIM_KOSUL[mv].is[kind] : undefined;
   if (me) out.push({ id: mv, tur: "mevsim", icon: MEVSIM_KOSUL[mv].icon, k: `suc.kos.${mv}${yol ? ".yol" : ""}`, et: me });
   const n = crimeWatch(s);
   if (n) { const g = huyGrubu(huyOf(n)); out.push({ id: "nobet." + g, tur: "nobet", icon: NOBET_KOSUL[g].icon, k: "suc.kos.nobet." + g, p: [knParam(n)], et: NOBET_KOSUL[g].is[kind] || {} }); }
@@ -9832,16 +9840,16 @@ export function crimePlanPreview(s: GameState, kind: CrimeKind, approach: CrimeA
   const { success, attention, loot, heatGain } = crimePlanDetay(s, kind, approach, birlikte, buyuk);
   return { success, attention, loot, heatGain };
 }
-export function crimePlanDetay(s: GameState, kind: CrimeKind, approach: CrimeApproach = "hile", birlikte = true, buyuk = false): CrimePlanDetay {
+export function crimePlanDetay(s: GameState, kind: CrimeKind, approach: CrimeApproach = "hile", birlikte = true, buyuk = false, tarz?: TarzId): CrimePlanDetay {
   const p = s.player; const ct = CRIME_TYPES[kind] || CRIME_TYPES.yankesicilik;
   const kosullar = crimeConditions(s, kind); const kosul = kosulTopla(kosullar, approach);
-  const ortak = birlikte ? ortakKatilir(s, kind) : undefined;
+  const ortak = birlikte ? ortakKatilir(s, kind) : undefined; const tz = tarzBilgi(tarz); const vekil = tarz === "perde" && ortak ? ortak : undefined;
   const golgeBonus = p.faction === "golge" ? 0.04 : 0; // ağır işin eli hafif affetmez: ustalık farkı işin ağırlığıyla büyür (7 = eşik)
   const ustalik = (approach === "sessiz" ? effEtki(p, "intelligence") * 0.7 + effEtki(p, "stamina") * 0.3 : approach === "zor" ? effEtki(p, "strength") * 0.65 + effEtki(p, "stamina") * 0.35 : effEtki(p, "charisma") * 0.75 + effEtki(p, "intelligence") * 0.25) - 7;
   const agir = [0, 0, 0.008, 0.028, 0.052][ct.sev] * (ustalik < 0 ? ustalik * 1.5 : Math.min(1.2, ustalik));
   const hasariBonus = p.childhood === "hasari" ? 0.07 : 0; const nam = crimeSuccessMod(s);
   const kal: SucKalem[] = []; let execution = 0;
-  const ekle = (k: string, v: number, pr?: EvtParam[]) => { execution += v; if (Math.abs(v) >= 0.0005) kal.push({ k, v: v * 100, ...(pr ? { p: pr } : {}) }); };
+  const ekle = (k: string, v: number, pr?: EvtParam[]) => { if (vekil && k === "suc.kal.yetenek") { k = "suc.kal.vekil"; v = 0.17 + (ortakUstaligi(vekil) === approach ? 0.05 : 0) - ct.sev * 0.01; pr = [knParam(vekil)]; } execution += v; if (Math.abs(v) >= 0.0005) kal.push({ k, v: v * 100, ...(pr ? { p: pr } : {}) }); };
   let attentionMult: number; let loot: number; let heatMult: number;
   ekle("suc.kal.is", ct.base);
   if (approach === "sessiz") {
@@ -9859,7 +9867,8 @@ export function crimePlanDetay(s: GameState, kind: CrimeKind, approach: CrimeApp
   ekle("suc.kal.huner", hunerOranEki(p, "suc")); // K3: Nişancı/Gazi kalemi (kalem başına %8)
   { let ko = 0; for (const c of kosullar) { const v = (c.et.hep?.o || 0) + (c.et[approach]?.o || 0); ko += v; ekle("suc.kos.ad." + c.id, v); } if (Math.abs(kosul.o - ko) > 1e-9) ekle("suc.kal.sinir", kosul.o - ko); }
   loot *= kosul.l;
-  if (ortak) { ekle("suc.kal.ortak", ortakKatki(s, approach), [knParam(ortak)]); loot *= ORTAK_GANIMET; }
+  if (ortak) { ekle("suc.kal.ortak", ortakKatki(s, approach), [knParam(ortak)]); loot *= ORTAK_GANIMET * (p.suc_ortak?.soz === "kac" ? 0.9 : 1); }
+  if (tz) { ekle("suc.tarz." + tz.id, tz.o); loot *= tz.l; heatMult *= tz.h; }
   if (buyuk) { ekle("suc.kal.buyuk", -BUYUK_IS.zor); loot *= BUYUK_IS.ganimet; heatMult *= 1.6; }
   if (golgeBonus && ct.sev >= 2) loot *= 1 - [0, 0, 0.1, 0.12, 0.2][ct.sev]; // kardeşliğin payı: açtığı kapının hakkını ganimetten alır
   if (kind === "yankesicilik") { // F5: küçük iş namlıya küçük gelir; el yaşla ağırlaşır, tekrarlanan yüz tanınır
@@ -9869,14 +9878,82 @@ export function crimePlanDetay(s: GameState, kind: CrimeKind, approach: CrimeApp
   const baseAttention = ct.sev * 0.05 + dread(s) / 100 * 0.15 + crimeHeat(p) / 220;
   const golgeGizli = p.faction === "golge" ? 0.85 : 1;
   const intelCover = intel ? (intel.quality === 2 ? 0.65 : 0.80) : 1;
-  const pursuit = Math.max(0.02, Math.min(0.85, baseAttention * attentionMult * golgeGizli * intelCover * kosul.a));
+  const pursuit = Math.max(0.02, Math.min(0.85, baseAttention * attentionMult * golgeGizli * intelCover * kosul.a * (tz?.a ?? 1)));
   const icra = Math.max(0.08, Math.min(0.92, execution)); if (Math.abs(icra - execution) > 0.0005) kal.push({ k: "suc.kal.sinir", v: (icra - execution) * 100 });
   const success = Math.max(0.08, Math.min(0.92, icra * (1 - pursuit)));
   kal.push({ k: "suc.kal.takip", v: (success - icra) * 100 });
-  return { success, attention: 1 - success, loot, heatGain: Math.max(1, Math.round((2 + ct.sev * 2) * heatMult)), icra, takip: pursuit, kalemler: kal };
+  return { success, attention: 1 - success, loot, heatGain: Math.max(tz && !tz.h ? 0 : 1, Math.round((2 + ct.sev * 2) * heatMult)), icra, takip: pursuit, kalemler: kal };
 }
 // Yeraltı ağacı (lib/suc-agac.ts): açılan düğümler yeni seçenek ya da kural getirir; suç dışındaki hiçbir hesaba girmez.
 export function sucDugum(p: Player, id: DugumId): boolean { return !!p.suc_agac?.d.includes(id); }
+// Dönüm noktası: ömürde bir kez, bir puan. Sessizce işlenir; yalnız suç ekranındaki ağaç satırında görünür.
+function sucDonum(p: Player, ...ids: DonumId[]) { for (const id of ids) { const a = p.suc_agac || (p.suc_agac = { d: [], m: [] }); if (!a.m.includes(id)) a.m.push(id); } }
+const MERTEBE_IS = [1, 3, 6, 10]; // korkulan ama suç işlememiş ad mertebe puanı almaz: gerçekten çevrilmiş iş de aranır
+function mertebeDonumu(p: Player) { const t = underworldTier(p), w = p.crime_wins || 0; for (let i = 1; i <= 4; i++) if (t >= i && w >= MERTEBE_IS[i - 1]) sucDonum(p, `mertebe${i}` as DonumId); }
+export function dugumAc(prev: GameState, id: DugumId): GameState {
+  const s = clone(prev); const p = s.player; if (p.dead || tovbeKalan(s) > 0 || !p.suc_agac || dugumKilidi(p.suc_agac, id)) return s;
+  p.suc_agac.d.push(id); push(s, "suç", "Yeraltında yeni bir huy edindin.", "kişisel", false, { k: "suc.agac.acildi", p: [{ tq: "suc.dg." + id }] }); return s;
+}
+// Bir iş biçiminin kapalı olma nedeni; null = kullanılabilir, "yok" = bu işte hiç gösterilmez.
+export function tarzBlok(s: GameState, kind: CrimeKind, id: TarzId, birlikte = true, approach?: CrimeApproach): string | null {
+  const p = s.player, a = p.suc_agac, t = tarzBilgi(id); if (!a || !t || !a.d.includes(t.dugum) || (t.is && !t.is.includes(kind))) return "yok";
+  if (id === "don" && !(a.ga && a.ga.is === kind && s.turn - a.ga.t <= GERI_AL_AY)) return "yok";
+  if (approach && t.yol && !t.yol.includes(approach)) return "tarzYol"; if (tarzKalan(s, id) > 0) return "tarzAra";
+  if (id === "sahte" && a.sh) return "sahte"; if (t.ortak && !(birlikte && ortakKatilir(s, kind))) return "ortakGerek"; if (t.kesif && !crimeIntelFor(s, kind)) return "kesifGerek";
+  return id === "cifte" && !tuzakKisi(s) ? "tuzakYok" : null;
+}
+export function tarzKalan(s: GameState, id: TarzId): number { const t = tarzBilgi(id), son = s.player.suc_agac?.c?.[id]; return t?.ara && son != null ? Math.max(0, son + t.ara - s.turn) : 0; }
+export function tarzlar(s: GameState, kind: CrimeKind, birlikte = true): { id: TarzId; blok: string | null }[] { return TARZLAR.map((t) => ({ id: t.id, blok: tarzBlok(s, kind, t.id, birlikte) })).filter((x) => x.blok !== "yok"); }
+// Çifte Oyun'un üstüne kalacağı kişi: aranın en kötü olduğu, kasabadaki gerçek bir yetişkin.
+export function tuzakKisi(s: GameState): Kisi | undefined {
+  const p = s.player, pop = nufusOf(s).k, wy = worldYears(s);
+  return Object.keys(s.relationships || {}).map((id) => pop[id]).filter((k): k is Kisi => !!k && k.ol == null && k.loc === p.location_name && wy - k.dy >= 20 && !oyuncuAkrabasi(p, k.id) && k.id !== p.spouse_id && k.es !== OYUNCU && k.id !== p.suc_ortak?.id && k.id !== p.crime_case?.investigator_id && relWith(s, k.id) <= -10)
+    .sort((a, b) => relWith(s, a.id) - relWith(s, b.id) || (a.id < b.id ? -1 : 1))[0];
+}
+// Sabırlı El: biriken bir ayı verip bu ayın nöbetçisini sen seçersin.
+export function nobetAdaylari(s: GameState, lang: Lang = "tr"): { id: string; ad: string; grup: HuyGrubu }[] {
+  const p = s.player; if (!sucDugum(p, "sabirli_el") || !(p.suc_agac!.sb || 0) || p.suc_agac!.nb?.t === s.turn || p.last_crime_turn === s.turn || inJail(p) || s.pendingScene || p.dead || tovbeKalan(s) > 0) return [];
+  const su = crimeWatch(s); const gor = new Set<string>(su ? [huyGrubu(huyOf(su))] : []);
+  return nobetHavuzu(s).filter((k) => { const g = huyGrubu(huyOf(k)); if (gor.has(g)) return false; gor.add(g); return true; }).map((k) => ({ id: k.id, ad: kisiAdi(k, lang), grup: huyGrubu(huyOf(k)) }));
+}
+export function nobetBekle(prev: GameState, id: string): GameState {
+  const s = clone(prev); if (!nobetAdaylari(s).some((x) => x.id === id)) return s; const a = s.player.suc_agac!; a.sb!--; if (!a.sb) delete a.sb; a.nb = { t: s.turn, id };
+  push(s, "suç", "Acele etmedin; nöbeti istediğin kişinin tuttuğu haftayı kolladın.", "kişisel", false, { k: "suc.agac.nobet", p: [knParam(nufusOf(s).k[id])] }); return s;
+}
+// Ağız Birliği: ortakla iş öncesi anlaşma. Dosya açıkken değişmez: söz sorgudan önce verilir.
+export type OrtakSoz = "pay" | "sus" | "kac";
+export function ortakSozBlok(s: GameState): string | null { const p = s.player; return p.dead ? "olu" : inJail(p) ? "zindan" : s.pendingScene ? "sahne" : p.crime_case ? "dosyaSoz" : null; }
+export function ortakAnlas(prev: GameState, soz: OrtakSoz): GameState {
+  const s = clone(prev); const o = s.player.suc_ortak; if (!o || !sucDugum(s.player, "agiz_birligi") || ortakSozBlok(s) || o.soz === soz) return s; o.soz = soz;
+  const k = nufusOf(s).k[o.id]; push(s, "suç", "Ortağınla yeni bir söz kestiniz.", "kişisel", false, { k: "suc.agac.soz." + soz, p: [k ? knParam(k) : ""] }); return s;
+}
+// Eski Defter: dosya daha hafif, kapanmış bir işin üstüne yazılır; suçlama hafifler ama delil kabarır.
+export function eskiDefterBlok(s: GameState): string | null { const p = s.player, c = p.crime_case; if (!c || !sucDugum(p, "eski_defter") || CRIME_TYPES[c.kind].sev < 3 || c.ed) return "yok"; return p.dead ? "olu" : inJail(p) ? "zindan" : s.pendingScene ? "sahne" : p.last_crime_turn === s.turn ? "ay" : null; }
+export const ESKI_DEFTER_DELIL = 18;
+export function eskiDefter(prev: GameState): GameState {
+  const s = clone(prev); const p = s.player; if (eskiDefterBlok(s)) return s; const c = p.crime_case!; p.last_crime_turn = s.turn; const eski = c.kind;
+  c.kind = eski === "konak_soygunu" ? "soygun" : "dukkan_soyma"; c.ed = 1; c.evidence = Math.min(95, c.evidence + ESKI_DEFTER_DELIL);
+  push(s, "suç", "Dosyayı kapanmış daha hafif bir işin arkasına diktin.", "kişisel", true, { k: "suc.agac.defter", p: [{ cr: eski }, { cr: c.kind }] }); return s;
+}
+// Koz: keşfettiğin hedefin sırrı. Açık dosyayı bir kez kapattırır; sırrın sahibi bunu ömür boyu taşır.
+export function kozKisi(s: GameState): Kisi | undefined { const id = s.player.suc_agac?.kz; const k = id ? nufusOf(s).k[id] : undefined; return k && k.ol == null ? k : undefined; }
+export function kozBlok(s: GameState): string | null { const p = s.player; return p.dead ? "olu" : inJail(p) ? "zindan" : s.pendingScene ? "sahne" : !p.crime_case ? "dosyaYok" : null; }
+export function kozKullan(prev: GameState): GameState {
+  const s = clone(prev); const p = s.player; const k = kozKisi(s); if (!k || kozBlok(s)) return s; delete p.suc_agac!.kz; p.crime_case = undefined; p.honor = Math.max(0, p.honor - 3);
+  remember(s, { id: k.id, name: kisiAdi(k, "tr") }, "ihanet"); s.relationships[k.id] = Math.max(-100, Math.min(-35, (s.relationships[k.id] || 0) - 45)); sucDonum(p, "dosya");
+  push(s, "suç", `${kisiAdi(k, "tr")} sırrı duyulmasın diye araya girdi; dosya kapandı.`, "kişisel", true, { k: "suc.agac.kozOldu", p: [knParam(k)] }); return s;
+}
+// Ağacın ayı: sabır birikir, sahte mal ortaya çıkar, yarım kalan ganimetin süresi geçer. Zar atmaz.
+function agacTiki(s: GameState) {
+  const p = s.player, a = p.suc_agac; if (!a || p.dead) return;
+  if (a.d.includes("sabirli_el") && !inJail(p) && p.suc_son?.t !== s.turn - 1 && tovbeKalan(s) <= 0) a.sb = Math.min(SABIR_TAVAN, (a.sb || 0) + 1);
+  if (a.nb && a.nb.t < s.turn) delete a.nb; if (a.ga && s.turn - a.ga.t > GERI_AL_AY) delete a.ga;
+  if (a.sh && s.turn >= a.sh.t) {
+    const k = nufusOf(s).k[a.sh.id]; const is = a.sh.is; delete a.sh; if (!k || k.ol != null) return;
+    kurbanOgrenir(s, k, false); p.crime_heat = Math.min(100, crimeHeat(p) + 4 + CRIME_TYPES[is].sev * 2);
+    push(s, "suç", `${kisiAdi(k, "tr")} elindekinin sahte olduğunu anladı.`, "kişisel", false, { k: "suc.agac.sahteCikti", p: [knParam(k)] });
+  }
+}
 // ── Büyük vurgun: son mertebede, seyrek ve hazırlık isteyen tek hedef. ──
 export const BUYUK_IS = { ganimet: 3.4, zor: 0.08, ara: 36, iz: 40 } as const;
 export function buyukIsSartlari(s: GameState): { k: string; ok: boolean; p?: EvtParam[] }[] {
@@ -9893,8 +9970,8 @@ export function buyukIsGorunur(p: Player): boolean { return underworldTier(p) >=
 export function crimeBlock(s: GameState, kind: CrimeKind, approach?: CrimeApproach): string | null {
   const p = s.player;
   if (p.dead) return "olu"; if (p.age < 13) return "yas"; if (inJail(p)) return "zindan"; if (s.pendingScene) return "sahne";
-  if (tovbeKalan(s) > 0) return "tovbe"; if (!crimeUnlocked(p, kind)) return "kilit"; if (p.last_crime_turn === s.turn) return "ay";
-  return null;
+  if (tovbeKalan(s) > 0) return "tovbe"; if (!crimeUnlocked(p, kind)) return "kilit"; if (p.last_crime_turn === s.turn) return "ay"; if ((p.suc_agac?.cz ?? -1) >= s.turn) return "cekildi";
+  return approach === "sessiz" && sucDugum(p, "nami_yurur") ? "adBelli" : null;
 }
 // ── Sonuç kartı: ne oldu, hangi etken belirledi, kim ne biliyor. Sırada ne olduğu ekranda güncel durumdan okunur. ──
 export interface SucSon { t: number; is: CrimeKind; yol: CrimeApproach; g?: number; son: "basari" | "kesinti" | "atlatti" | "yakalandi" | "dava" | "beraat" | "hukum"; oran: number; et: SucKalem; kal: SucKalem[]; kaz?: number; bilen?: { k: string; p?: EvtParam[] }[] }
@@ -9908,7 +9985,7 @@ function belirleyici(d: CrimePlanDetay, basari: boolean, zar: number): SucKalem 
   return en ? { ...en, v: en.k === "suc.kal.yetenek" ? 0 : Math.round(en.v) } : d.success >= 0.6 ? { k: "suc.et.talihsiz", v: 0 } : { k: "suc.et.agir", v: 0 };
 }
 function sucSonYaz(s: GameState, son: SucSon["son"], bilen?: SucSon["bilen"], kaz?: number) {
-  const p = s.player; if (!p.suc_son) return; p.suc_son = { ...p.suc_son, son, g: s.turn, ...(kaz ? { kaz } : {}), bilen: [...(p.suc_son.bilen || []), ...(bilen || [])].slice(-4) };
+  const p = s.player; if (!p.suc_son) return; if (son === "beraat") sucDonum(p, "dosya"); p.suc_son = { ...p.suc_son, son, g: s.turn, ...(kaz ? { kaz } : {}), bilen: [...(p.suc_son.bilen || []), ...(bilen || [])].slice(-4) };
 }
 export function sucSiradaki(s: GameState): { k: string; p?: EvtParam[] } {
   const p = s.player; const c = p.crime_case;
@@ -9927,7 +10004,7 @@ export function sucFirsati(s: GameState): SucFirsat | null {
   let en: SucFirsat | null = null, puan = -9;
   for (const is of acik) {
     const ks = crimeConditions(s, is); const kesif = !!crimeIntelFor(s, is);
-    const yollar = CRIME_APPROACHES.map((yol) => ({ yol, d: crimePlanDetay(s, is, yol) })).sort((a, b) => b.d.success * b.d.loot - a.d.success * a.d.loot);
+    const yollar = CRIME_APPROACHES.filter((y) => !crimeBlock(s, is, y)).map((yol) => ({ yol, d: crimePlanDetay(s, is, yol) })).sort((a, b) => b.d.success * b.d.loot - a.d.success * a.d.loot);
     const { yol, d } = yollar[0]; const e = kosulTopla(ks, yol);
     const x = e.o + (e.l - 1) * 0.35 + (1 - e.a) * 0.2 + (kesif ? 0.08 : 0) + Math.min(0, d.success - 0.5) * 0.4;
     const iyi = ks.map((c) => { const t = kosulTopla([c], yol); return { c, v: t.o + (t.l - 1) * 0.35 + (1 - t.a) * 0.2 }; }).sort((a, b) => b.v - a.v)[0];
@@ -9936,7 +10013,7 @@ export function sucFirsati(s: GameState): SucFirsat | null {
   if (!en) return null; const c = p.crime_case;
   if (c && c.evidence >= 35 && c.left <= 3) return { ...en, tur: "dosya" };
   if (crimeHeat(p) >= 50) return { ...en, tur: "iz" };
-  if (buyukIsGorunur(p) && buyukIsSartlari(s).every((x) => x.ok)) return { tur: "buyuk", is: "konak_soygunu", yol: "sessiz", kosul: crimeConditions(s, "konak_soygunu")[0] };
+  if (buyukIsGorunur(p) && buyukIsSartlari(s).every((x) => x.ok)) return { tur: "buyuk", is: "konak_soygunu", yol: sucDugum(p, "nami_yurur") ? "hile" : "sessiz", kosul: crimeConditions(s, "konak_soygunu")[0] };
   const enAgir = acik[acik.length - 1]; // sakin ay: en ağır iş için keşif önerilir; keşif zaten hazırsa eldeki en uygun iş gösterilir
   return puan < 0.045 && !crimeIntelFor(s, enAgir) ? { ...en, tur: "sakin", is: enAgir } : en;
 }
@@ -9992,14 +10069,16 @@ function kurbanOgrenir(s: GameState, k: Kisi, tam: boolean) {
   remember(s, { id: k.id, name: kisiAdi(k, "tr") }, "soyulma", tam ? undefined : { yuk: -15 });
   if (s.relationships[k.id] === undefined) s.relationships[k.id] = 0;
 }
-export function doCrime(prev: GameState, kind: CrimeKind, approach: CrimeApproach = "hile", birlikte = true, buyuk = false): GameState {
+export function doCrime(prev: GameState, kind: CrimeKind, approach: CrimeApproach = "hile", birlikte = true, buyuk = false, tarz?: TarzId): GameState {
   const s = clone(prev); const p = s.player;
   if (crimeBlock(s, kind, approach)) return s;        // merdiven, ay hakkı, zindan, bekleyen sahne, söz: hepsi ekranda nedeniyle görünür
   if (buyuk && (kind !== "konak_soygunu" || !birlikte || !buyukIsGorunur(p) || buyukIsSartlari(s).some((x) => !x.ok))) return s;
+  if (tarz && (buyuk || tarzBlok(s, kind, tarz, birlikte, approach))) return s;
   p.last_crime_turn = s.turn;
   const ct = CRIME_TYPES[kind] || CRIME_TYPES.yankesicilik;
   const intel = crimeIntelFor(s, kind); const ortak = birlikte ? ortakKatilir(s, kind) : undefined; const kosullar = crimeConditions(s, kind);
-  const plan = crimePlanDetay(s, kind, approach, birlikte, buyuk);
+  const plan = crimePlanDetay(s, kind, approach, birlikte, buyuk, tarz);
+  if (tarz) { const a = p.suc_agac!; if (tarzBilgi(tarz)!.ara) a.c = { ...(a.c || {}), [tarz]: s.turn }; if (tarz === "don") delete a.ga; }
   if (kind === "yankesicilik") { const y = Math.floor(s.turn / 12); p.yanke_n = yankeSayaci(s, p) + 1; p.yanke_y = y; } // F5: tekrar sayacı yıllık (önizleme denemeden önce okunur)
   if (buyuk) p.buyuk_t = s.turn;
   p.crime_heat = Math.min(100, crimeHeat(p) + plan.heatGain);
@@ -10009,24 +10088,35 @@ export function doCrime(prev: GameState, kind: CrimeKind, approach: CrimeApproac
   const zar = gameRandom(s); const success = zar < plan.success;
   p.suc_son = { t: s.turn, is: kind, yol: approach, son: success ? "basari" : "kesinti", oran: Math.round(plan.success * 100), et: belirleyici(plan, success, zar), kal: kalemKisa(plan.kalemler) };
   gainSkill(s, approach === "zor" ? "combat" : "social", 4);
-  if (success) { sucBasari(s, kind, approach, plan.loot, kosullar, ortak, kurban, buyuk); return s; }
+  if (success) { sucBasari(s, kind, approach, plan.loot, kosullar, ortak, kurban, buyuk, tarz, !!intel); return s; }
+  if ((tarz === "perde" || tarz === "plan") && ortak) { ortakliBozuldu(s, kind, ortak, tarz); return s; }
+  if (tarz === "gozdagi" && kurban) { kurbanOgrenir(s, kurban, true); p.son_kurban = undefined; } // yüzünü gördü ama şikâyete yanaşmaz: dosyada mağdur olmaz, uzlaşma kapısı da olmaz
   // ── Kesinti anı: yakalanmak üzeresin — oyuncu seçer (crimeSceneOptions).
-  s.pendingScene = { kind: "crime", ctx: { crime: kind, approach, intel: String(intel?.quality || 0), loot: plan.loot.toFixed(3), ...(ortak ? { ortak: ortak.id } : {}), ...(buyuk ? { buyuk: "1" } : {}) } };
+  s.pendingScene = { kind: "crime", ctx: { crime: kind, approach, intel: String(intel?.quality || 0), loot: plan.loot.toFixed(3), ...(ortak ? { ortak: ortak.id } : {}), ...(buyuk ? { buyuk: "1" } : {}), ...(tarz ? { tarz } : {}) } };
   return s;
 }
+// Perde Arkası ve Baskın Planı'nda kesinti sahnesi yoktur; bedeli ortağın öder.
+function ortakliBozuldu(s: GameState, kind: CrimeKind, k: Kisi, tarz: TarzId) {
+  const p = s.player, o = p.suc_ortak!, ct = CRIME_TYPES[kind]; const kp = knParam(k), nm = kisiAdi(k, "tr"); p.son_kurban = undefined;
+  if (tarz === "plan") {
+    o.sad = Math.max(0, o.sad - 15); p.suc_agac!.cz = s.turn + 1; push(s, "suç", `İş bozuldu; ${nm} ile önceden seçtiğiniz kapıdan dağıldınız.`, "kişisel", true, { k: "suc.agac.planBozuldu", p: [kp] });
+    sucSonYaz(s, "atlatti", [{ k: "suc.bil.kimse" }]); return;
+  }
+  const ay = ct.sev; const satar = o.sad < 35; mahpusEt(s, k.id, ay); o.sad = Math.max(0, o.sad - 10); p.suc_borc = { id: k.id, tur: "sus", t: s.turn + ay + 1 }; if (satar) p.crime_heat = Math.min(100, crimeHeat(p) + 20);
+  push(s, "suç_yakalandı", `${nm} yakalandı; ${ay} ay yatacak.`, "kişisel", true, { k: satar ? "suc.agac.perdeSatti" : "suc.agac.perdeBozuldu", p: [kp, ay] }); sucSonYaz(s, "atlatti", [{ k: "suc.bil.ortakYatti", p: [kp] }]);
+}
 // Tamamlanan iş: ganimet, ortağın payı, nam, tanıklar, kurban ve anlatı (iş × yaklaşım + ayın koşulu).
-function sucBasari(s: GameState, kind: CrimeKind, approach: CrimeApproach, lootMult: number, kosullar: SucKosul[], ortak: Kisi | undefined, kurban: Kisi | undefined, buyuk: boolean) {
+function sucBasari(s: GameState, kind: CrimeKind, approach: CrimeApproach, lootMult: number, kosullar: SucKosul[], ortak: Kisi | undefined, kurban: Kisi | undefined, buyuk: boolean, tarz?: TarzId, kesifli = false) {
   const p = s.player; const ct = CRIME_TYPES[kind];
   const loot = Math.round((ct.lootMin + Math.floor(gameRandom(s) * (ct.lootMax - ct.lootMin + 1))) * inflationFactor(s) * lootMult); // ganimet çağın parasıyla — geç oyunda 12 nam grindiyle açılan soygun anlamsız kalmasın
   // Büyük soygunlarda ganimetin bir kısmı SICAK MAL: nakde çevrilmesi (eritme) riskli.
   const hot = ct.sev >= 3 ? Math.round(loot * 0.45) : 0;
-  const pay = ortak ? Math.min(loot - hot, Math.round(loot * ortakPayi(ortak))) : 0;
+  const pay = ortak ? Math.min(loot - hot, Math.round(loot * ortakPayi(ortak, p))) : 0; const tz = tarzBilgi(tarz), adsiz = tarz === "adsiz";
   const cash = loot - hot - pay;
   p.money += cash; if (hot > 0) p.hotGoods = (p.hotGoods || 0) + hot;
-  p.crime_wins = (p.crime_wins || 0) + (buyuk ? 3 : 1); // yeraltı namı: tamamlanan iş merdiveni tırmandırır
-  unEkle(p, "fear", ct.fear);
-  bumpNam(p, "zalim", ct.nam);
-  const witnessChance = approach === "sessiz" ? 0.10 : approach === "zor" ? 0.42 : 0.22;
+  if (!adsiz) { p.crime_wins = (p.crime_wins || 0) + (buyuk ? 3 : 1); unEkle(p, "fear", ct.fear); bumpNam(p, "zalim", ct.nam); } // yeraltı namı: tamamlanan iş merdiveni tırmandırır; adsız iş kimseye yazılmaz
+  mertebeDonumu(p); if (kind !== "yankesicilik") sucDonum(p, kind === "dukkan_soyma" ? "ilk_dukkan" : kind === "soygun" ? "ilk_yol" : "ilk_konak"); if (ortak) sucDonum(p, "ortakla"); if (buyuk) sucDonum(p, "buyuk");
+  const witnessChance = (approach === "sessiz" ? 0.10 : approach === "zor" ? 0.42 : 0.22) * (tz?.t ?? 1);
   const seen = witnessScandal(s, kind === "yankesicilik" || kind === "dukkan_soyma" ? "hirsizlik_tanigi" : "suc_tanigi", witnessChance, kurban?.id, undefined, () => gameRandom(s));
   if (p.crime_case && seen.length) { p.crime_case.evidence = Math.min(95, p.crime_case.evidence + 4 + ct.sev * 2); p.crime_case.left = Math.min(p.crime_case.left, 2); }
   const bilen: NonNullable<SucSon["bilen"]> = seen.slice(0, 2).map((id) => nufusOf(s).k[id]).filter((k): k is Kisi => !!k).map((k) => ({ k: "suc.bil.tanik", p: [knParam(k)] }));
@@ -10035,7 +10125,12 @@ function sucBasari(s: GameState, kind: CrimeKind, approach: CrimeApproach, lootM
   push(s, "suç", `${ct.label} işini başardın (+${cash} akçe).${why}`, "kişisel", buyuk, { k: "evj.crimeWin", p: [{ cr: kind }, cash, dread(s) > 30 ? { sfx: "sfx.crimeDread" } : "", { sfx: buyuk ? "suc.an.buyuk" : `suc.an.${kind}.${approach}.${s.turn % 2}` }, renk ? { sfx: "suc.ren." + renk.id } : ""] });
   if (hot > 0) push(s, "suç", `Ganimetin ${hot} akçelik kısmı sıcak mal; eritmek için kara borsa lazım.`, "kişisel", false, { k: "crime.hotGot", p: [hot] });
   if (ortak) { const o = p.suc_ortak!; o.is++; o.son = pay; o.sad = Math.min(100, o.sad + 4); remember(s, { id: ortak.id, name: kisiAdi(ortak, "tr") }, "ortak_kazanc"); push(s, "suç", `Ortağın ${kisiAdi(ortak, "tr")} payını aldı: ${pay} akçe.`, "kişisel", false, { k: "suc.ortak.pay", p: [knParam(ortak), pay] }); }
-  if (kurban) { // başarılı işte kurban çoğu zaman kimin yaptığını bilmez; beşte bir öğrenir
+  if (tarz === "cifte") { const m = tuzakKisi(s); if (m) { p.crime_heat = Math.max(0, crimeHeat(p) - 10); p.honor = Math.max(0, p.honor - 3); mahpusEt(s, m.id, 2); remember(s, { id: m.id, name: kisiAdi(m, "tr") }, "iftira"); s.relationships[m.id] = Math.max(-100, (s.relationships[m.id] || 0) - 25); push(s, "suç", `İşin izi ${kisiAdi(m, "tr")} kapısında bitti; iki ay o yatacak.`, "kişisel", true, { k: "suc.agac.cifteOldu", p: [knParam(m)] }); } }
+  if (kurban && kesifli && sucDugum(p, "koz") && !kozKisi(s)) { p.suc_agac!.kz = kurban.id; push(s, "suç", `${kisiAdi(kurban, "tr")} hakkında saklanan bir şey öğrendin.`, "kişisel", false, { k: "suc.agac.sir." + huyGrubu(huyOf(kurban)), p: [knParam(kurban)] }); }
+  if (kurban && tarz === "sahte") p.suc_agac!.sh = { is: kind, id: kurban.id, t: s.turn + 4 + s.turn % 4 };
+  if (kurban && tarz === "gozdagi") { kurbanOgrenir(s, kurban, true); bilen.push({ k: "suc.bil.sindi", p: [knParam(kurban)] }); push(s, "suç", `${kisiAdi(kurban, "tr")} seni tanıdı ama kapısını kapatıp sustu.`, "kişisel", false, { k: "suc.agac.sindi", p: [knParam(kurban)] }); p.son_kurban = undefined; }
+  else if (kurban && (adsiz || tarz === "sahte")) p.son_kurban = undefined; // kimse bilmez: adsız işte hiç, sahte bırakılanda anlaşılana dek
+  else if (kurban) { // başarılı işte kurban çoğu zaman kimin yaptığını bilmez; beşte bir öğrenir
     if (gameRandom(s) < 0.2) { kurbanOgrenir(s, kurban, false); bilen.push({ k: "suc.bil.kurban", p: [knParam(kurban)] }); push(s, "suç", `${kisiAdi(kurban, "tr")} kimin işi olduğunu öğrendi.`, "kişisel", false, { k: "crime.kurbanBildi", p: [knParam(kurban)] }); }
     else push(s, "suç", `Kurbanın ${kisiAdi(kurban, "tr")} neyin başına geldiğini hâlâ bilmiyor.`, "kişisel", false, { k: "crime.kurban", p: [knParam(kurban)] });
     p.son_kurban = undefined;
@@ -10067,24 +10162,25 @@ export function fenceHotGoods(prev: GameState): GameState {
   return s;
 }
 // ── Kesinti seçenekleri: oran, bedel, elde kalan ganimet ve ardında kalan iz. Çözüm de aynı listeyi kullanır. ──
-export type KesintiSecim = "saklan" | "rusvet" | "kac" | "hazir" | "yar";
+export type KesintiSecim = "saklan" | "rusvet" | "kac" | "hazir" | "yar" | "cekil";
 export interface KesintiSecenek { id: KesintiSecim; oran: number; iz: number; bedel?: number; sizma?: number; ganimet?: number; yara?: [number, number]; kapali?: "ilkeli" | "akce" | "kesif" }
 export function crimeSceneOptions(s: GameState): KesintiSecenek[] {
   if (s.pendingScene?.kind !== "crime") return [];
   const p = s.player; const c = s.pendingScene.ctx || {}; const kind = (CRIME_TYPES[c.crime as CrimeKind] ? c.crime : "yankesicilik") as CrimeKind; const ct = CRIME_TYPES[kind];
   const approach = (["sessiz", "hile", "zor"].includes(c.approach) ? c.approach : "hile") as CrimeApproach;
   const intel = Math.max(0, Math.min(2, Number(c.intel || 0))) as 0 | 1 | 2; const inf = inflationFactor(s);
-  const golgeBonus = p.faction === "golge" ? 0.08 : 0; const ortak = c.ortak ? 0.05 : 0; const n = crimeWatch(s); const nb = NOBET_KOSUL[n ? huyGrubu(huyOf(n)) : "sicak"];
+  const golgeBonus = p.faction === "golge" ? 0.08 : 0; const soz = c.ortak && p.suc_ortak?.id === c.ortak ? p.suc_ortak.soz : undefined; const ortak = c.ortak ? (soz === "kac" ? 0.15 : 0.05) : 0; const n = crimeWatch(s); const nb = NOBET_KOSUL[n ? huyGrubu(huyOf(n)) : "sicak"];
   const loot = Number(c.loot) > 0 ? Number(c.loot) : 1; const orta = Math.round((ct.lootMin + ct.lootMax) / 2 * loot * inf);
   const sinir = (x: number, a: number) => Math.max(a, Math.min(0.92, x)); const iz = (id: KesintiSecim) => crimeCaseOdds(s, kind, approach, intel, id);
   const bedel = Math.round(ct.fine * RUSVET_CARPAN * (nb.rv || 1) * inf * (approach === "hile" ? 0.85 : 1));
   const out: KesintiSecenek[] = [
     { id: "saklan", oran: sinir(0.44 + statEtki(p.stats.stamina) * 0.02 + effEtki(p, "intelligence") * 0.01 + golgeBonus + ortak - ct.sev * 0.04 + (approach === "sessiz" ? 0.12 : approach === "zor" ? -0.05 : 0), 0.08), iz: iz("saklan") },
     { id: "rusvet", oran: 1, iz: iz("rusvet"), bedel, sizma: Math.max(0.05, (approach === "hile" ? 0.18 : approach === "zor" ? 0.40 : 0.26) + nb.sz), ...(!nb.rv ? { kapali: "ilkeli" as const } : p.money < bedel ? { kapali: "akce" as const } : {}) },
-    { id: "kac", oran: sinir(0.34 + (statEtki(p.stats.strength) + statEtki(p.stats.stamina)) * 0.025 + golgeBonus + nb.kac - ct.sev * 0.03 + (approach === "zor" ? 0.12 : approach === "sessiz" ? -0.03 : 0), 0.06), iz: iz("kac"), ganimet: Math.round(orta * KACIS_PAYI), yara: [2, 1 + ct.sev * 2] },
+    { id: "kac", oran: sinir(0.34 + (statEtki(p.stats.strength) + statEtki(p.stats.stamina)) * 0.025 + golgeBonus + nb.kac + (soz === "kac" ? 0.1 : 0) - ct.sev * 0.03 + (approach === "zor" ? 0.12 : approach === "sessiz" ? -0.03 : 0), 0.06), iz: iz("kac"), ganimet: Math.round(orta * KACIS_PAYI), yara: [2, 1 + ct.sev * 2] },
   ];
+  if (sucDugum(p, "hafif_adim")) out.push({ id: "cekil", oran: 1, iz: iz("cekil") });
   if (sucDugum(p, "arka_kapi")) out.push({ id: "hazir", oran: 1, iz: iz("hazir"), ...(intel ? {} : { kapali: "kesif" as const }) });
-  if (sucDugum(p, "dis_dis")) out.push({ id: "yar", oran: sinir(0.26 + effEtki(p, "strength") * 0.03 + ortak - ct.sev * 0.03 + (approach === "zor" ? 0.10 : 0), 0.06), iz: iz("yar"), ganimet: orta, yara: [4, 3 + ct.sev * 3] });
+  if (sucDugum(p, "dis_dis")) out.push({ id: "yar", oran: sinir(0.26 + effEtki(p, "strength") * 0.03 + ortak - ct.sev * 0.03 + (approach === "zor" ? 0.10 : 0), 0.06), iz: iz("yar"), ganimet: Math.round(orta * 0.7), yara: [4, 3 + ct.sev * 3] });
   return out;
 }
 const RUSVET_CARPAN = 0.5, KACIS_PAYI = 0.22;
@@ -10103,6 +10199,7 @@ export function resolveCrimeScene(prev: GameState, choice: KesintiSecim): GameSt
     if (gameRandom(s) < sec.sizma!) { bumpNam(p, "zalim", 3); p.reputation = Math.max(-100, p.reputation - 3); note = { k: "crimesc.bribeLeak", p: [sec.bedel!] }; }
     else note = { k: "crimesc.bribeWin", p: [sec.bedel!] };
   } else if (choice === "hazir") note = { k: "suc.kes.hazirOldu" };
+  else if (choice === "cekil") { note = { k: "suc.kes.cekilOldu" }; p.suc_agac!.cz = s.turn + 1; } // Hafif Adım: kesin çıkış, ama gelecek ay iş yok
   else {
     escaped = gameRandom(s) < sec.oran; gainSkill(s, choice === "saklan" ? "social" : "combat", choice === "saklan" ? 3 : 4);
     let yara = 0;
@@ -10112,7 +10209,8 @@ export function resolveCrimeScene(prev: GameState, choice: KesintiSecim): GameSt
     else note = { k: escaped ? "suc.kes.yarOldu" : "suc.kes.yarOlmadi", p: [yara] };
   }
   if (escaped) {
-    if (sec.ganimet) { const o = ctx.ortak ? nufusOf(s).k[ctx.ortak] : undefined; kaz = Math.round(sec.ganimet * (o ? 1 - ortakPayi(o) : 1)); p.money += kaz; }
+    if (sec.ganimet) { const o = ctx.ortak ? nufusOf(s).k[ctx.ortak] : undefined; kaz = Math.round(sec.ganimet * (o ? 1 - ortakPayi(o, p) : 1)); p.money += kaz; }
+    else if (sucDugum(p, "donup_al") && ctx.tarz !== "don" && !buyuk) p.suc_agac!.ga = { is: kind, t: s.turn }; // Dönüp Al: elinden kaçan ganimet üç ay bekler
     if (choice === "yar") { p.crime_wins = (p.crime_wins || 0) + 1; unEkle(p, "fear", ct.fear); bumpNam(p, "zalim", ct.nam); }
     unEkle(p, "fear", 1);
     push(s, "suç", `Kesintiyi atlattın.`, "kişisel", true, note);
@@ -10229,13 +10327,17 @@ export function trialSettlementCost(s: GameState): number | null {
   const ct = CRIME_TYPES[trialCrime(s)];
   return Math.max(1, Math.round((ct.fine * 1.4 + ct.lootMin * 0.15) * (trialCtx(s).buyuk === "1" ? 2 : 1) * inflationFactor(s)));
 }
+export function trialSahit(s: GameState): { bedel: number; oran: number } | null {
+  if (s.pendingScene?.kind !== "trial" || !sucDugum(s.player, "kiralik_sahit")) return null; const ct = CRIME_TYPES[trialCrime(s)];
+  return { bedel: Math.round(ct.fine * 0.5 * (trialCtx(s).buyuk === "1" ? 2 : 1) * inflationFactor(s)), oran: Math.max(0.2, Math.min(0.8, 0.86 + effEtki(s.player, "charisma") * 0.006 - trialEvidence(s).score * 0.003)) };
+}
 export function trialVerdict(s: GameState, yumusak = false): Hukum { return crimeVerdict(s, trialCrime(s), yumusak, trialCtx(s).buyuk === "1"); }
 export function hasTrialWitness(s: GameState): boolean { return trialWitnessInfo(s) !== null; }
 function closeTrialVictim(s: GameState, victim: Kisi | undefined, tam: boolean) {
   s.player.son_kurban = undefined;
   if (victim) kurbanOgrenir(s, victim, tam);
 }
-export function resolveTrial(prev: GameState, choice: "savun" | "tanik" | "uzlas" | "boyun" | "ortak"): GameState {
+export function resolveTrial(prev: GameState, choice: "savun" | "tanik" | "uzlas" | "boyun" | "ortak" | "sahit"): GameState {
   const s = clone(prev); const p = s.player;
   if (s.pendingScene?.kind !== "trial") return s;
   const kind = trialCrime(s);
@@ -10247,7 +10349,13 @@ export function resolveTrial(prev: GameState, choice: "savun" | "tanik" | "uzlas
   if (choice === "uzlas" && (settlement == null || p.money < settlement)) return s;
   const ort = trialOrtak(s); const buyuk = trialCtx(s).buyuk === "1"; if (choice === "ortak" && !ort) return s;
   const hukum = (yumusak = false) => crimeCaught(s, kind, { direct: true, yumusak, buyuk });
+  const sahit = trialSahit(s); if (choice === "sahit" && (!sahit || p.money < sahit.bedel)) return s;
   s.pendingScene = null;
+  if (choice === "sahit" && sahit) { // Kiralık Şahit: tutarsa ceza da hüküm de yok; sökülürse sicile iki kademe yazılır
+    p.money -= sahit.bedel; p.honor = Math.max(0, p.honor - 1);
+    if (gameRandom(s) < sahit.oran) { closeTrialVictim(s, victim, false); push(s, "suç", "Kiraladığın şahit gözünü kırpmadan anlattı; kadı seni bıraktı.", "kişisel", true, { k: "trial.sahitWin", p: [sahit.bedel] }); sucSonYaz(s, "beraat"); ortakKorundu(s, ort, false); return s; }
+    push(s, "suç_yakalandı", "Şahidin dili dolaştı; kadı yalanı söktü.", "kişisel", true, { k: "trial.sahitLose" }); hukum(); sabikaIsle(s, undefined, 1); ortakKorundu(s, ort, true); return s;
+  }
   if (choice === "ortak" && ort) { ortakDurusmasi(s, kind, ort, victim, buyuk); return s; }
   if (choice === "uzlas" && settlement != null) {
     p.money -= settlement; p.reputation = Math.max(-100, p.reputation - 3); p.honor = Math.max(0, p.honor - 1); p.crime_heat = Math.max(0, crimeHeat(p) - 18);
@@ -10294,7 +10402,7 @@ export function resolveTrial(prev: GameState, choice: "savun" | "tanik" | "uzlas
 // ── SUÇ ORTAĞI: tanıdığın gerçek bir kişi. Huyu, ilişkiniz ve çıkarı kabulünü; mesleği becerisini; sadakati duruşmadaki sözünü belirler. ──
 const ORTAK_GANIMET = 1.35; // iki kişi daha çok yük taşır; payı düşünce kasan aynı kalır, iş ise daha sağlam yürür
 export function ortakUstaligi(k: Kisi): CrimeApproach { return ORTAK_USTALIK[k.prof] || ({ ilkeli: "zor", cikarci: "hile", cekingen: "sessiz", sicak: "hile" } as Record<HuyGrubu, CrimeApproach>)[huyGrubu(huyOf(k))]; }
-export function ortakPayi(k: Kisi): number { return huyGrubu(huyOf(k)) === "cikarci" ? 0.36 : 0.3; }
+export function ortakPayi(k: Kisi, p?: Player): number { const soz = p?.suc_ortak?.id === k.id ? p.suc_ortak.soz : undefined; return (huyGrubu(huyOf(k)) === "cikarci" ? 0.36 : 0.3) + (soz === "pay" ? -0.1 : soz === "sus" ? 0.08 : 0); }
 export function ortakKatki(s: GameState, approach: CrimeApproach): number {
   const o = s.player.suc_ortak, k = o ? nufusOf(s).k[o.id] : undefined; if (!o || !k) return 0;
   return 0.04 + (ortakUstaligi(k) === approach ? 0.04 : 0) + Math.min(0.03, o.is * 0.005);
@@ -10352,17 +10460,17 @@ export function ortakAyril(prev: GameState): GameState {
 export interface OrtakBilgi { id: string; ad: string; yol: CrimeApproach; pay: number; sad: number; is: number; durum: "hazir" | "uzak" | "zindan"; ay: number; ele: number; ustlen: number }
 export function ortakBilgisi(s: GameState, lang: Lang = "tr"): OrtakBilgi | null {
   const o = s.player.suc_ortak; const k = o ? nufusOf(s).k[o.id] : undefined; if (!o || !k || k.ol != null) return null;
-  const m = s.mahpus?.[k.id]; const t = ortakTavirOrani(o.sad, k);
-  return { id: k.id, ad: kisiAdi(k, lang), yol: ortakUstaligi(k), pay: Math.round(ortakPayi(k) * 100), sad: o.sad, is: o.is, durum: m ? "zindan" : k.loc === s.player.location_name ? "hazir" : "uzak", ay: m?.a || 0, ele: t.ele, ustlen: t.ustlen };
+  const m = s.mahpus?.[k.id]; const t = ortakTavirOrani(o.sad, k, o.soz);
+  return { id: k.id, ad: kisiAdi(k, lang), yol: ortakUstaligi(k), pay: Math.round(ortakPayi(k, s.player) * 100), sad: o.sad, is: o.is, durum: m ? "zindan" : k.loc === s.player.location_name ? "hazir" : "uzak", ay: m?.a || 0, ele: t.ele, ustlen: t.ustlen };
 }
-export function ortakTavirOrani(sad: number, k: Kisi): { ele: number; ustlen: number } {
+export function ortakTavirOrani(sad: number, k: Kisi, soz?: OrtakSoz): { ele: number; ustlen: number } {
   const g = huyGrubu(huyOf(k));
-  return { ele: Math.max(0.03, Math.min(0.6, 0.42 - sad * 0.006 + { cikarci: 0.15, cekingen: 0.10, sicak: 0, ilkeli: -0.10 }[g])), ustlen: Math.max(0, Math.min(0.4, (sad - 60) * 0.008 + { cikarci: -0.05, cekingen: -0.02, sicak: 0.05, ilkeli: 0.1 }[g])) };
+  return { ele: Math.max(0.03, Math.min(0.6, (soz === "sus" ? -0.2 : soz === "pay" ? 0.12 : 0) + 0.42 - sad * 0.006 + { cikarci: 0.15, cekingen: 0.10, sicak: 0, ilkeli: -0.10 }[g])), ustlen: Math.max(0, Math.min(0.4, (sad - 60) * 0.008 + { cikarci: -0.05, cekingen: -0.02, sicak: 0.05, ilkeli: 0.1 }[g])) };
 }
 // Dava açılınca ortağın tavrı belli olur: susar, seni ele verir ya da suçu üstlenir. Tavır delile işler ve ekranda yazar.
 function ortakTavriAt(s: GameState, id?: string) {
   const sc = s.pendingScene; const k = id ? nufusOf(s).k[id] : undefined; if (!sc || sc.kind !== "trial" || !k || k.ol != null) return;
-  const o = s.player.suc_ortak; if (o?.id !== k.id) return; const t = ortakTavirOrani(o.sad, k); const r = gameRandom(s);
+  const o = s.player.suc_ortak; if (o?.id !== k.id) return; const t = ortakTavirOrani(o.sad, k, o.soz); const r = gameRandom(s);
   const tavir = r < t.ele ? "ele" : r < t.ele + t.ustlen ? "ustlen" : "sustu"; const ev = Number(sc.ctx.evidence) || 40;
   sc.ctx.ortak = k.id; sc.ctx.tavir = tavir; sc.ctx.evidence = String(Math.max(20, Math.min(95, ev + (tavir === "ele" ? 10 : tavir === "ustlen" ? -12 : 0))));
   push(s, "suç_yakalandı", `Ortağın ${kisiAdi(k, "tr")} de sorguya çekildi.`, "kişisel", false, { k: "suc.tavir." + tavir, p: [knParam(k)] });
@@ -10485,7 +10593,7 @@ function sucsuzAy(s: GameState): number { const p = s.player; return s.turn - Ma
 // Kapalı nedenindeki sayı (kalan ay): metin ile kapı aynı hesabı okur.
 export function sucKapaliSayi(s: GameState, id: string): number {
   if (id === "tovbe") return tovbeKalan(s); if (id === "kefaretYil") return Math.max(1, 12 - (s.turn - (s.player.sabika?.kt ?? s.turn)));
-  return id === "temizAy" ? Math.max(1, 6 - sucsuzAy(s)) : 0;
+  if (id === "tarzAra") return 0; return id === "temizAy" ? Math.max(1, 6 - sucsuzAy(s)) : 0;
 }
 export function kefaretBlok(s: GameState): string | null {
   const p = s.player; if (p.dead) return "olu"; if (inJail(p)) return "zindan"; if (s.pendingScene) return "sahne"; if (p.crime_case) return "dosya";
@@ -10526,6 +10634,7 @@ export function elEtekCek(prev: GameState): GameState {
   const o = p.suc_ortak, k = o ? nufusOf(s).k[o.id] : undefined;
   p.money -= bedel; p.hotGoods = 0; p.crime_heat = 0; p.crime_wins = 0;
   for (const a of ["crime_case", "crime_intel", "sabika", "suc_borc", "suc_kart", "ortak_ihanet", "suc_son", "suc_ortak"] as const) delete p[a];
+  if (p.suc_agac) p.suc_agac = { d: [], m: p.suc_agac.m, y: p.suc_agac.m.length }; // ağaç kapanır: yaşanmış dönüm noktaları ikinci kez puan vermez
   if (o && k && k.ol == null && o.sad < 40) s.relationships[k.id] = Math.max(-100, (s.relationships[k.id] || 0) - 10); // gönülsüz ortak bırakılmaktan hoşlanmaz; sadık olan anlar
   p.fear = Math.round((p.fear || 0) / 2); if (p.nam) p.nam.zalim = Math.max(0, p.nam.zalim - 15); unEkle(p, "honor", 6); unEkle(p, "reputation", 6); p.tovbe = s.turn;
   push(s, "suç", `Gölgeden elini eteğini çektin; ${bedel} akçe zarar ziyan ödedin, defter kapandı.`, "kişisel", true, { k: "suc.eletek.oldu", p: [bedel] });
@@ -10533,7 +10642,7 @@ export function elEtekCek(prev: GameState): GameState {
 }
 
 // ── ZİNDAN AYI: içerideki her ay bir karar. Seçmemek cezasızdır; oran, bedel ve kazanç önceden görünür. ──
-export type ZindanYol = "iyihal" | "zanaat" | "bag" | "firar";
+export type ZindanYol = "iyihal" | "zanaat" | "bag" | "firar" | "harac" | "gedik";
 export interface ZindanSecenek { id: ZindanYol; oran: number; kazanc?: number; kisi?: string; kapali?: string }
 function mahkumKisi(s: GameState): Kisi | undefined {
   const p = s.player; const pop = nufusOf(s).k; const v = p.jail?.bag ? pop[p.jail.bag] : undefined; if (v && v.ol == null) return v; const wy = worldYears(s);
@@ -10547,10 +10656,13 @@ function mahkumKisi(s: GameState): Kisi | undefined {
 export function zindanSecenekleri(s: GameState): ZindanSecenek[] {
   const p = s.player; if (!inJail(p)) return []; const j = p.jail!; const ay = j.kt === s.turn ? "zindanAy" : undefined; const m = mahkumKisi(s); const l = sabikaLeke(p, s.turn);
   return [
-    { id: "iyihal", oran: Math.max(0.15, Math.min(0.85, 0.42 + p.honor * 0.003 + effEtki(p, "charisma") * 0.02 - l * 0.06)), kapali: ay || (j.left <= 1 ? "sonAy" : undefined) },
+    { id: "iyihal", oran: Math.max(0.15, Math.min(0.85, 0.42 + p.honor * 0.003 + effEtki(p, "charisma") * 0.02 - l * 0.06)), kapali: ay || (j.hr ? "defterli" : j.left <= 1 ? "sonAy" : undefined) },
     { id: "zanaat", oran: 1, kazanc: Math.round((5 + effEtki(p, PROF_STAT[p.profession] || "stamina") * 0.6) * inflationFactor(s)), kapali: ay },
     { id: "bag", oran: 1, kisi: m?.id, kapali: ay || (m ? undefined : "mahkumYok") },
-    { id: "firar", oran: Math.max(0.06, Math.min(0.6, 0.1 + (effEtki(p, "strength") + effEtki(p, "stamina")) * 0.01 + effEtki(p, "intelligence") * 0.01 + (p.faction === "golge" ? 0.08 : 0) + (j.bag ? 0.08 : 0))), kapali: ay || (p.health < 25 ? "bitkin" : undefined) },
+    { id: "firar", oran: Math.max(0.06, Math.min(0.6, 0.1 + (effEtki(p, "strength") + effEtki(p, "stamina")) * 0.01 + effEtki(p, "intelligence") * 0.01 + (p.faction === "golge" ? 0.08 : 0) + (j.bag ? 0.08 : 0) + (j.gd || 0) * 0.14)), kapali: ay || (p.health < 25 ? "bitkin" : undefined) },
+    ...(sucDugum(p, "demir_bilek") ? [ // Demir Bilek: haraç çok kazandırır ama iyi hâl kapanır; gedik firarı hazırlar, zaman yer
+      { id: "harac" as const, oran: 1, kazanc: Math.round((12 + effEtki(p, "strength") * 1.2) * inflationFactor(s)), kapali: ay },
+      { id: "gedik" as const, oran: 1, kapali: ay || ((j.gd || 0) >= 2 ? "gedikHazir" : j.left <= 1 ? "sonAy" : undefined) } ] : []),
   ];
 }
 export function zindanKarar(prev: GameState, yol: ZindanYol): GameState {
@@ -10562,6 +10674,9 @@ export function zindanKarar(prev: GameState, yol: ZindanYol): GameState {
   } else if (yol === "zanaat") {
     p.money += o.kazanc!; if (professionById(p.profession)) addStatXp(s, PROF_STAT[p.profession] || "stamina", 3); gainSkill(s, "crafting", 6);
     yaz("zanaatOldu", `Koğuşta hasır ördün, tahta yonttun; ${o.kazanc} akçe biriktirdin.`, [o.kazanc!]);
+  } else if (yol === "harac") {
+    p.money += o.kazanc!; j.hr = 1; unEkle(p, "fear", 2); p.honor = Math.max(0, p.honor - 1); yaz("haracOldu", `Koğuş payını sana ayırdı: ${o.kazanc} akçe. Zindancı da adını deftere yazdı.`, [o.kazanc!]);
+  } else if (yol === "gedik") { j.gd = (j.gd || 0) + 1; yaz("gedikOldu", "Duvarın gevşek taşını buldun; geceleri biraz daha oynatıyorsun.");
   } else if (yol === "bag" && o.kisi) {
     const k = nufusOf(s).k[o.kisi]; const nm = kisiAdi(k, "tr"); const ilk = j.bag !== k.id;
     if (ilk) { j.bag = k.id; mahpusEt(s, k.id, j.left + 1); }
@@ -10569,10 +10684,10 @@ export function zindanKarar(prev: GameState, yol: ZindanYol): GameState {
     yaz(ilk ? "bagIlk" : "bagSurdu", `Yan ranzadaki ${nm} ile ekmeğini bölüştün.`, [knParam(k)]);
   } else if (yol === "firar") {
     if (gameRandom(s) < o.oran) {
-      const kind = CRIME_TYPES[j.kind as CrimeKind] ? (j.kind as CrimeKind) : null; p.jail = null; p.crime_heat = Math.max(80, crimeHeat(p));
+      const kind = CRIME_TYPES[j.kind as CrimeKind] ? (j.kind as CrimeKind) : null; p.jail = null; if (p.crime_wins || p.suc_agac) sucDonum(p, "zindan"); p.crime_heat = Math.max(80, crimeHeat(p));
       yaz("firarOldu", "Duvarı aştın; gece seni yuttu, ama artık aranan birisin.", undefined, true);
       if (kind) sorusturmaAc(s, kind, "hile", 0, undefined, 10);
-    } else { j.left += 2; p.health = Math.max(1, p.health - 8); yaz("firarOlmadi", "Avluda yakalandın; hüküm iki ay uzadı.", [2], true); }
+    } else { j.left += 2; delete j.gd; p.health = Math.max(1, p.health - 8); yaz("firarOlmadi", "Avluda yakalandın; hüküm iki ay uzadı.", [2], true); }
   }
   return s;
 }
@@ -15750,10 +15865,14 @@ export function migrate(s: GameState): GameState {
   { // Suç: sicil ayrıntısı, ortaklık, bekleyen ortak sözü, zindan ayı, sonuç kartı ve el etek çekme (hepsi opsiyonel; bozuk alan silinir)
     const say = (x: any, lo = 0, hi = 1e7) => Number.isFinite(x) && x >= lo && x <= hi; const kinds = ["yankesicilik", "dukkan_soyma", "soygun", "konak_soygunu"];
     if (p.sabika) { if (p.sabika.k !== undefined && !say(p.sabika.k, 1)) delete p.sabika.k; if (p.sabika.v !== undefined && typeof p.sabika.v !== "string") delete p.sabika.v; if (p.sabika.kt !== undefined && !say(p.sabika.kt)) delete p.sabika.kt; }
-    const o = p.suc_ortak; if (o !== undefined) { if (o && typeof o.id === "string" && say(o.t) && Number.isFinite(o.sad) && say(o.is)) o.sad = Math.max(0, Math.min(100, Math.round(o.sad))); else delete p.suc_ortak; }
+    const o = p.suc_ortak; if (o !== undefined) { if (o && typeof o.id === "string" && say(o.t) && Number.isFinite(o.sad) && say(o.is)) { o.sad = Math.max(0, Math.min(100, Math.round(o.sad))); if (o.soz !== undefined && !["pay", "sus", "kac"].includes(o.soz)) delete o.soz; } else delete p.suc_ortak; }
     const b = p.suc_borc; if (b !== undefined && !(b && typeof b.id === "string" && ["sus", "minnet"].includes(b.tur) && say(b.t))) delete p.suc_borc;
     const c = p.suc_kart; if (c !== undefined && !(c && typeof c.id === "string" && ["pay", "sus", "minnet"].includes(c.tur) && say(c.tutar) && say(c.t))) delete p.suc_kart;
     const r = p.suc_son; if (r !== undefined && !(r && say(r.t) && kinds.includes(r.is) && ["sessiz", "hile", "zor"].includes(r.yol) && typeof r.son === "string" && r.et && typeof r.et.k === "string" && Array.isArray(r.kal))) delete p.suc_son;
+    if (p.suc_agac !== undefined) { p.suc_agac = agacTemizle(p.suc_agac, s.turn || 0); if (!p.suc_agac) delete p.suc_agac; }
+    if (p.suc_agac === undefined && (p.crime_wins || 0) > 0 && p.tovbe === undefined) { // eski kayıt: çevrilmiş işler ve çekilmiş ceza hak ettiği puanı getirir
+      mertebeDonumu(p); const w = p.crime_wins || 0; for (const [n, d] of [[3, "ilk_dukkan"], [8, "ilk_yol"], [14, "ilk_konak"]] as [number, DonumId][]) if (w >= n) sucDonum(p, d); if (p.jail_freed) sucDonum(p, "zindan");
+    }
     for (const k of ["ortak_t", "ortak_ihanet", "buyuk_t", "tovbe"]) if (p[k] !== undefined && !say(p[k])) delete p[k];
     if (p.suc_son && p.suc_son.g !== undefined && !say(p.suc_son.g)) delete p.suc_son.g;
     if (p.crime_case?.ortak !== undefined && typeof p.crime_case.ortak !== "string") delete p.crime_case.ortak;

@@ -1,7 +1,7 @@
 // Suç: ilk bakışta tek ana kart (zindan / son iş / ortağın sözü / ayın fırsatı) ve tek ana düğme; gerisi kapalı başlıklarda.
 import { DesignPressable as Pressable } from "../../lib/design-pressable";
-import { useState } from "react";
-import { View, Text, ScrollView } from "react-native";
+import { useEffect, useState } from "react";
+import { BackHandler, View, Text, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useGame } from "../../lib/store";
@@ -11,6 +11,8 @@ import { applyParams } from "../../lib/i18n";
 import { hap } from "../../lib/haptics";
 import { BackLabel, PageHeader, ScreenFresk } from "../../lib/ui";
 import { DurusmaSahnesi, FirsatKarti, IsListesi, Kart, KararSatiri, Katlan, KesintiSahnesi, Metin, OrtakBolumu, OrtakSozu, SicilBolumu, SonucIcerik, ZindanKarti, useSuc } from "../../lib/suc-ui";
+import { AgacGorunumu } from "../../lib/suc-agac-ui";
+import { agacPuan } from "../../lib/suc-agac";
 
 type Bolum = "son" | "isler" | "ortak" | "sicil" | "zar";
 
@@ -20,7 +22,8 @@ export default function Suc() {
 }
 function SucEkrani() {
   const insets = useSafeAreaInsets(); const router = useRouter(); const { state, apply, t, P, yz, lang } = useSuc();
-  const [acik, setAcik] = useState<Bolum | null>(null); const ac = (b: Bolum) => setAcik((x) => (x === b ? null : b));
+  const [acik, setAcik] = useState<Bolum | null>(null); const ac = (b: Bolum) => setAcik((x) => (x === b ? null : b)); const [agac, setAgac] = useState(false);
+  useEffect(() => { if (!agac) return; const h = BackHandler.addEventListener("hardwareBackPress", () => { setAgac(false); return true; }); return () => h.remove(); }, [agac]);
   const p = state.player; const heat = crimeHeat(p), leke = sabikaLeke(p, state.turn), son = p.suc_son, tier = underworldTier(p); const jailed = inJail(p);
   const sonra = tier < UNDERWORLD_TIERS.length - 1 ? P("uw.next", [UNDERWORLD_TIERS[tier + 1] - underworldStanding(p), t("uw.tier" + (tier + 1))]) : "";
   const taze = !!son && (son.g ?? son.t) === state.turn; const o = ortakBilgisi(state, lang); const blok = crimeBlock(state, "yankesicilik");
@@ -29,10 +32,11 @@ function SucEkrani() {
   const ana = p.dead ? null : jailed ? "zindan" : taze ? "son" : p.suc_kart ? "soz" : blok ? "bos" : "firsat";
   return (
     <ScreenFresk style={{ paddingTop: insets.top }}>
-      <View style={{ paddingHorizontal: 14, paddingVertical: 12 }}><Pressable onPress={() => router.back()}><BackLabel /></Pressable></View>
+      <View style={{ paddingHorizontal: 14, paddingVertical: 12 }}><Pressable onPress={() => (agac ? setAgac(false) : router.back())}><BackLabel /></Pressable></View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: insets.bottom + 90 }}>
-        <PageHeader kicker={t("scr.suc")} title={t("scr.suc")} sub={p.age < 13 ? t("suc.tooYoung") : durum} />
-        {p.age >= 13 && <>
+        <PageHeader kicker={t("scr.suc")} title={t(agac ? "suc.bas.agac" : "scr.suc")} sub={p.age < 13 ? t("suc.tooYoung") : agac ? undefined : durum} />
+        {agac && <AgacGorunumu />}
+        {p.age >= 13 && !agac && <>
           {ilk && <Kart><Metin tone={C.parchment}>{t("suc.ilk")}</Metin><Metin>{t("suc.ilk.2")}</Metin><KararSatiri ad={t("suc.ilk.tamam")} onPress={() => apply((s) => ({ ...s, ipucu: (s.ipucu || 0) | IPUCU_BIT.suc }))} /></Kart>}
           {ana === "zindan" && <ZindanKarti />}
           {ana === "son" && <Kart ton={C.goldDim}><SonucIcerik /></Kart>}
@@ -44,6 +48,7 @@ function SucEkrani() {
           {son && ana !== "son" && <Katlan icon="scroll" baslik={t("suc.bas.son")} ozet={P("suc.son." + son.son)} acik={acik === "son"} onPress={() => ac("son")}><SonucIcerik /></Katlan>}
           {!jailed && <Katlan icon="hood" baslik={t("suc.bas.isler")} acik={acik === "isler"} onPress={() => ac("isler")}><IsListesi /></Katlan>}
           {p.age >= 18 && <Katlan icon="family" baslik={t("suc.bas.ortak")} ozet={o ? o.ad : t("suc.oz.ortakYok")} acik={acik === "ortak"} onPress={() => ac("ortak")}>{p.suc_kart && ana !== "soz" ? <OrtakSozu /> : null}<OrtakBolumu /></Katlan>}
+          {(p.suc_agac?.m.length || 0) > 0 && !p.dead && <Katlan icon="compass" baslik={t("suc.bas.agac")} ozet={agacPuan(p.suc_agac) ? P("suc.oz.puan", [agacPuan(p.suc_agac)]) : P("suc.oz.acik", [p.suc_agac!.d.length])} acik={false} onPress={() => setAgac(true)}>{null}</Katlan>}
           <Katlan icon="scales" baslik={t("suc.bas.sicil")} ozet={heat < 20 && !leke && !p.crime_case ? t("suc.oz.temiz") : undefined} acik={acik === "sicil"} onPress={() => ac("sicil")}>{!!sonra && <Metin size={14}>{sonra}</Metin>}<SicilBolumu /></Katlan>
           {p.age >= 16 && !jailed && <Katlan icon="coins" baslik={t("suc.bas.zar")} acik={acik === "zar"} onPress={() => ac("zar")}><ZarMasasi /></Katlan>}
         </>}

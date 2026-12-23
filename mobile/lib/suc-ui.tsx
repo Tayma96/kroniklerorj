@@ -19,8 +19,10 @@ import {
   crimePlanDetay, crimeReq, crimeSceneOptions, crimeUnlocked, crimeVerdict, doCrime, elEtekBedeli, elEtekBlok, elEtekCek, elEtekGorunur, inJail, inflationFactor, kefaretOde, kefaretSecenekleri, layLow,
   misdirectInvestigation, nufusOf, ortakAdaylari, ortakAyril, ortakBilgisi, ortakBlok, ortakKatilir, ortakPayi, ortakTeklif, resolveCrimeScene, resolveTrial, sabikaLeke, scoutCrime, sicilEtkileri, sicilSonmeAyi,
   sucFirsati, sucKapaliSayi, sucKartYanit, sucSiradaki, trialDefenseOdds, trialEvidence, trialOrtak, trialSettlementCost, trialVerdict, trialWitnessInfo, underworldStanding, zindanKarar, zindanSecenekleri,
-  type CrimeKind, type GameState, type SucKalem,
+  crimeWatch, eskiDefter, eskiDefterBlok, ESKI_DEFTER_DELIL, gelecekKosul, kozBlok, kozKisi, kozKullan, nobetAdaylari, nobetBekle, ortakAnlas, ortakSozBlok, sucDugum, tarzBlok, tarzKalan, tarzlar, trialSahit, tuzakKisi,
+  type CrimeApproach, type CrimeKind, type GameState, type OrtakSoz, type SucKalem,
 } from "./game";
+import { type TarzId } from "./suc-agac";
 
 const isaretli = (v: number) => (v > 0 ? "+" + v : v < 0 ? "−" + -v : "0");
 // Ekranın ortak dili: çeviri + yön + cinsiyet + yüzde.
@@ -87,20 +89,33 @@ export function Dokum({ kal }: { kal: SucKalem[] }) {
 
 // ── Yaklaşım seçimi: üç satır, ortak anahtarı ve isteyene üç sütunlu döküm ──
 export function YaklasimSecimi({ kind, buyuk = false, bitti }: { kind: CrimeKind; buyuk?: boolean; bitti?: () => void }) {
-  const { state, apply, t, P, R, yz, row, ta } = useSuc(); const [ortakli, setOrtakli] = useState(true); const [dokum, setDokum] = useState(false);
-  const ortak = ortakKatilir(state, kind); const birlikte = buyuk || ortakli; const ct = CRIME_TYPES[kind]; const inf = inflationFactor(state); const pay = ortak && birlikte ? ortakPayi(ortak) : 0; const { lang } = useI18n();
-  const planlar = CRIME_APPROACHES.map((yol) => ({ yol, d: crimePlanDetay(state, kind, yol, birlikte, buyuk) }));
+  const { state, apply, t, P, R, yz, row, ta } = useSuc(); const [ortakli, setOrtakli] = useState(true); const [dokum, setDokum] = useState(false); const [usul, setUsul] = useState<TarzId | undefined>();
+  const ortak = ortakKatilir(state, kind); const birlikte = buyuk || ortakli; const ct = CRIME_TYPES[kind]; const inf = inflationFactor(state); const pay = ortak && birlikte ? ortakPayi(ortak, state.player) : 0; const { lang } = useI18n();
+  const planlar = CRIME_APPROACHES.map((yol) => ({ yol, d: crimePlanDetay(state, kind, yol, birlikte, buyuk, usul) }));
+  const usuller = buyuk ? [] : tarzlar(state, kind, birlikte); const genelBlok = usul ? tarzBlok(state, kind, usul, birlikte) : null; const tuzak = usul === "cifte" ? tuzakKisi(state) : undefined;
+  const yolNeden = (yol: CrimeApproach) => { const b = crimeBlock(state, kind, yol) || (usul ? tarzBlok(state, kind, usul, birlikte, yol) : null); return !b ? undefined : b === "tarzAra" ? P("suc.kapali.tarzAra", [tarzKalan(state, usul!)]) : P("suc.kapali." + b, [sucKapaliSayi(state, b)]); };
   const aralik = (l: number) => [ct.lootMin, ct.lootMax].map((x) => Math.round(x * inf * l * (1 - pay)));
   const adlar = [...new Map(planlar.flatMap((x) => x.d.kalemler).filter((x) => Math.abs(x.v) >= 0.5).map((x) => [x.k, x])).values()];
   return (
     <View style={{ marginTop: 4 }}>
       {ortak && !buyuk && (
-        <Pressable accessibilityRole="switch" accessibilityState={{ checked: ortakli }} accessibilityLabel={P("suc.yol.ortakli", [kisiAdi(ortak, lang), yz(ortakPayi(ortak))])} onPress={() => { hap("tap"); setOrtakli((x) => !x); }} style={{ flexDirection: row, alignItems: "center", gap: 10 }}>
+        <Pressable accessibilityRole="switch" accessibilityState={{ checked: ortakli }} accessibilityLabel={P("suc.yol.ortakli", [kisiAdi(ortak, lang), yz(ortakPayi(ortak, state.player))])} onPress={() => { hap("tap"); setOrtakli((x) => !x); }} style={{ flexDirection: row, alignItems: "center", gap: 10 }}>
           <View style={{ width: 20, height: 20, borderRadius: 4, borderWidth: 1.5, borderColor: C.goldDim, backgroundColor: ortakli ? C.goldDim : "transparent", alignItems: "center", justifyContent: "center" }}>{ortakli && <GameIcon name="check" size={13} color={C.inkOnGold} />}</View>
-          <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 14, color: C.parchmentDim, textAlign: ta }}>{P("suc.yol.ortakli", [kisiAdi(ortak, lang), yz(ortakPayi(ortak))])}</Text>
+          <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 14, color: C.parchmentDim, textAlign: ta }}>{P("suc.yol.ortakli", [kisiAdi(ortak, lang), yz(ortakPayi(ortak, state.player))])}</Text>
         </Pressable>
       )}
-      {planlar.map(({ yol, d }) => { const [a, b] = aralik(d.loot); return <KararSatiri key={yol} ad={t("crime.plan." + yol)} sag={yz(d.success)} alt={P("suc.yol.satir", [a, b, d.heatGain])} onPress={() => { bitti?.(); apply((s) => doCrime(s, kind, yol, birlikte, buyuk)); }} />; })}
+      {usuller.length > 0 && (
+        <View style={{ marginTop: 6 }}>
+          <View accessibilityRole="radiogroup" accessibilityLabel={t("suc.tarz.bas")} style={{ flexDirection: row, flexWrap: "wrap", gap: 6 }}>
+            {[{ id: undefined as TarzId | undefined, blok: null as string | null }, ...usuller].map((u) => { const on = usul === u.id; const ad = t("suc.tarz." + (u.id || "olagan")); return (
+              <Pressable key={ad} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={ad} onPress={() => { hap("tap"); setUsul(u.id); }} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, borderColor: on ? C.goldDim : C.border, backgroundColor: on ? "rgba(201,168,76,0.12)" : "transparent" }}>
+                <Text style={{ fontFamily: F.display, fontSize: 13, color: on ? C.gold : u.blok ? C.parchmentMuted : C.parchmentDim }}>{ad}</Text>
+              </Pressable>); })}
+          </View>
+          {usul && <Metin size={14} mt={4} tone={genelBlok ? C.roseDim : C.parchmentMuted}>{genelBlok ? (genelBlok === "tarzAra" ? P("suc.kapali.tarzAra", [tarzKalan(state, usul)]) : t("suc.kapali." + genelBlok)) : P(`suc.tarz.${usul}.d`, [tuzak ? kisiAdi(tuzak, lang) : ""])}</Metin>}
+        </View>
+      )}
+      {planlar.map(({ yol, d }) => { const [a, b] = aralik(d.loot); return <KararSatiri key={yol} ad={t("crime.plan." + yol)} sag={yz(d.success)} alt={P("suc.yol.satir", [a, b, d.heatGain])} neden={yolNeden(yol)} onPress={() => { bitti?.(); apply((s) => doCrime(s, kind, yol, birlikte, buyuk, usul)); }} />; })}
       <MetinDugme onPress={() => setDokum((x) => !x)}>{t(dokum ? "suc.son.gizle" : "suc.son.dokum")}</MetinDugme>
       {dokum && (
         <View>
@@ -144,13 +159,30 @@ export function FirsatKarti() {
       {f.kosul && <Metin mt={6} tone={C.parchment}>{R(f.kosul.k, f.kosul.p)}</Metin>}
       <Metin mt={6}>{P("suc.ay.ozet", [Math.round(ct.lootMin * inf * d.loot), Math.round(ct.lootMax * inf * d.loot), yz(d.success)])}</Metin>
       <Metin>{h.ay > 0 ? P(h.oran >= 1 ? "suc.ay.riskKesin" : "suc.ay.riskAy", [h.ceza, h.ay, yz(h.oran)]) : P("suc.ay.risk", [h.ceza])}</Metin>
+      <GelecekSatiri />
       {sec ? <YaklasimSecimi kind={f.is} buyuk={buyuk} /> : <AnaDugme onPress={() => setSec(true)}>{t("suc.btn.hazirlan")}</AnaDugme>}
     </Kart>
   );
 }
 
+// Göz Kulak: gelecek ayın nöbeti tek satır.
+function GelecekSatiri() {
+  const { state, t, P, lang } = useSuc(); const g = gelecekKosul(state); if (!g || !g.nobet) return null;
+  return <Metin tone={C.goldDim}>{P("suc.ag.gelecek", [[`${kisiAdi(g.nobet, lang)} (${kucukHarf(t("suc.kos.ad.nobet." + g.grup), lang)})`, g.mevsim ? t("suc.ag.mevsim." + g.mevsim) : ""].filter(Boolean).join(" · ")])}</Metin>;
+}
+// Sabırlı El: birikmiş ayı verip nöbeti seç.
+function SabirSatiri() {
+  const { state, apply, t, P, lang } = useSuc(); const [acik, setAcik] = useState(false); const ad = nobetAdaylari(state, lang); if (!ad.length) return null; const su = crimeWatch(state);
+  return (
+    <View>
+      <KararSatiri ad={P("suc.ag.sabir", [state.player.suc_agac!.sb || 0])} alt={t("suc.ag.sabir.d")} onPress={() => setAcik((x) => !x)} />
+      {acik && ad.filter((x) => x.id !== su?.id).map((x) => <KararSatiri key={x.id} ad={x.ad} alt={t("suc.kos.ad.nobet." + x.grup)} onPress={() => { setAcik(false); apply((s) => nobetBekle(s, x.id)); }} />)}
+    </View>
+  );
+}
+
 // ── ANA KART: son işin sonucu ──
-const ANLATI = /^(evj\.crimeWin|crimesc\.(hide|run|bribe)|suc\.kes\.(hazir|yar)|suc\.durusma|trial\.(def|wit|settle|bow)|jail\.sentenced)/;
+const ANLATI = /^(evj\.crimeWin|crimesc\.(hide|run|bribe)|suc\.kes\.(hazir|yar|cekil)|suc\.agac\.(plan|perde)|suc\.durusma|trial\.(def|wit|settle|bow|sahit)|jail\.sentenced)/;
 export function SonucIcerik() {
   const { state, t, P, R, yz } = useSuc(); const [dokum, setDokum] = useState(false); const r = state.player.suc_son; if (!r) return null;
   const iyi = r.son === "basari" || r.son === "atlatti" || r.son === "beraat"; const ev = [...state.history].reverse().find((e) => e.k && ANLATI.test(e.k));
@@ -192,7 +224,7 @@ export function ZindanKarti() {
       <Metin bold tone={C.gold} size={16}>{t("jail.title")}</Metin>
       <Metin mt={4} tone={C.parchment}>{P("jail.left", [state.player.jail!.left])}</Metin>
       {os.map((o) => { const k = o.kisi ? pop[o.kisi] : undefined; if (o.id === "bag" && !k) return null; return (
-        <KararSatiri key={o.id} ad={o.id === "bag" ? P("zin.bag", [kisiAdi(k!, lang)]) : t("zin." + o.id)} alt={P(`zin.${o.id}.d`, [o.id === "zanaat" ? o.kazanc! : yz(o.oran)])} neden={o.kapali ? kapali(state, o.kapali) : undefined} onPress={() => apply((s) => zindanKarar(s, o.id))} />); })}
+        <KararSatiri key={o.id} ad={o.id === "bag" ? P("zin.bag", [kisiAdi(k!, lang)]) : t("zin." + o.id)} alt={P(`zin.${o.id}.d`, [o.kazanc ?? yz(o.oran)])} neden={o.kapali ? kapali(state, o.kapali) : undefined} onPress={() => apply((s) => zindanKarar(s, o.id))} />); })}
     </Kart>
   );
 }
@@ -203,9 +235,10 @@ export function IsListesi() {
   const ac = (k: CrimeKind | "buyuk") => { hap("selection"); setAcik((x) => (x === k ? null : k)); };
   return (
     <View>
+      <SabirSatiri />
       {CRIME_KINDS.map((k) => {
         const kilit = !crimeUnlocked(p, k); const dis = kilit || !!genel; const intel = crimeIntelFor(state, k); const hedef = crimeIntelTargetName(state, k, lang);
-        const en = dis ? 0 : Math.max(...CRIME_APPROACHES.map((y) => crimePlanDetay(state, k, y).success));
+        const en = dis ? 0 : Math.max(...CRIME_APPROACHES.filter((y) => !crimeBlock(state, k, y)).map((y) => crimePlanDetay(state, k, y).success));
         return (
           <View key={k}>
             <KararSatiri ad={t("suc.is." + k)} sag={dis ? undefined : yz(en)} alt={t(`crime.${k}.d`)} neden={kilit ? P("suc.lockReq", [crimeReq(p, k), underworldStanding(p)]) : genel ? P("suc.kapali." + genel, [sucKapaliSayi(state, genel)]) : undefined} onPress={() => ac(k)} />
@@ -240,6 +273,10 @@ export function OrtakBolumu() {
       <Metin mt={2} tone={C.parchment}>{P("suc.or.durum", [yolAd(o.yol), yz(o.pay / 100), o.is])}</Metin>
       <Metin>{P("suc.or.sadakat", [o.sad, yz(o.ele)])}</Metin>
       <Metin>{o.durum === "zindan" ? P("suc.or.zindan", [o.ay]) : o.durum === "uzak" ? t("suc.or.uzak") : t("suc.or.hafif")}</Metin>
+      {sucDugum(state.player, "agiz_birligi") && <View style={{ marginTop: 10 }}>
+        <Metin bold size={14} tone={C.goldDim}>{t("suc.ag.soz")}</Metin>
+        {(["pay", "sus", "kac"] as OrtakSoz[]).map((x) => { const on = state.player.suc_ortak?.soz === x, b = ortakSozBlok(state); return <KararSatiri key={x} ad={t("suc.ag.soz." + x)} sag={on ? t("suc.ag.k.acik") : undefined} ton={on ? C.gold : C.parchment} alt={t(`suc.ag.soz.${x}.d`)} neden={b && !on ? kapali(state, b) : undefined} onPress={() => apply((s) => ortakAnlas(s, x))} />; })}
+      </View>}
       {bitir ? <KararSatiri ad={t("suc.or.ayril")} ton={C.ember} neden={state.pendingScene ? kapali(state, "sahne") : undefined} onPress={() => { setBitir(false); apply(ortakAyril); }} /> : <MetinDugme onPress={() => setBitir(true)}>{t("suc.or.ayril")}</MetinDugme>}
     </View>
   );
@@ -265,7 +302,7 @@ export function OrtakBolumu() {
 // ── İZ, DOSYA, SİCİL ve çıkış ──
 export function SicilBolumu() {
   const { state, apply, t, P, yz, kapali, lang, row, ta } = useSuc(); const [etki, setEtki] = useState(false); const [onay, setOnay] = useState(false); const p = state.player; const heat = crimeHeat(p); const inv = crimeInvestigationInfo(state, lang); const leke = sabikaLeke(p, state.turn);
-  const blok = p.dead ? "olu" : inJail(p) ? "zindan" : state.pendingScene ? "sahne" : p.last_crime_turn === state.turn ? "ay" : null; const eb = elEtekBlok(state); const pop = nufusOf(state).k;
+  const blok = p.dead ? "olu" : inJail(p) ? "zindan" : state.pendingScene ? "sahne" : p.last_crime_turn === state.turn ? "ay" : null; const eb = elEtekBlok(state); const db = eskiDefterBlok(state), koz = kozKisi(state), kb = kozBlok(state); const pop = nufusOf(state).k;
   return (
     <View>
       <Metin tone={C.parchment}>{t(heat >= 75 ? "crime.heat.severe" : heat >= 45 ? "crime.heat.high" : heat >= 20 ? "crime.heat.medium" : "crime.heat.low")}</Metin>
@@ -275,7 +312,9 @@ export function SicilBolumu() {
         <Metin mt={2} tone={C.parchment}>{P("crime.investigation.investigator", [inv.investigatorName])}</Metin>
         <Metin>{P("crime.investigation.case", [t("suc.is." + inv.kind), inv.witnessCount])}</Metin>
         <KararSatiri ad={P("crime.investigation.misdirect", [yz(crimeInvestigationMisdirectOdds(state))])} alt={t("crime.investigation.misdirect.d")} neden={blok ? kapali(state, blok) : undefined} onPress={() => apply(misdirectInvestigation)} />
+        {db !== "yok" && <KararSatiri ad={t("suc.ag.defter")} alt={P("suc.ag.defter.d", [t("suc.is." + (inv.kind === "konak_soygunu" ? "soygun" : "dukkan_soyma")), ESKI_DEFTER_DELIL])} neden={db ? kapali(state, db) : undefined} onPress={() => apply(eskiDefter)} />}
       </View>}
+      {koz && <KararSatiri ad={P("suc.ag.koz", [kisiAdi(koz, lang)])} alt={t("suc.ag.koz.d")} neden={kb ? kapali(state, kb) : undefined} onPress={() => apply(kozKullan)} />}
       <View style={{ marginTop: 14 }}>
         <Metin tone={leke ? C.ember : C.parchmentMuted}>{leke ? P("suc.si.kademe", [leke, sicilSonmeAyi(state)]) : t("suc.si.temiz")}</Metin>
         {leke > 0 && <>
@@ -286,6 +325,7 @@ export function SicilBolumu() {
       </View>
       {elEtekGorunur(state) && <View style={{ marginTop: 14 }}>
         <KararSatiri ad={P("suc.si.eletek", [elEtekBedeli(state)])} alt={t("suc.si.eletek.d")} neden={eb ? kapali(state, eb) : undefined} onPress={() => setOnay((x) => !x)} />
+        {onay && !eb && !!p.suc_agac?.d.length && <Metin mt={6} size={14} tone={C.ember}>{t("suc.ag.eletek")}</Metin>}
         {onay && !eb && <KararSatiri ad={t("suc.si.eletek.onay")} ton={C.ember} onPress={() => { setOnay(false); apply(elEtekCek); }} />}
       </View>}
     </View>
@@ -306,7 +346,7 @@ function Sahne({ baslik, children }: { baslik: string; children: ReactNode }) {
     </View>
   );
 }
-const KES_AD: Record<string, string> = { saklan: "crimesc.hide", rusvet: "crimesc.bribe", kac: "crimesc.run", hazir: "crimesc.hazir", yar: "crimesc.yar" };
+const KES_AD: Record<string, string> = { saklan: "crimesc.hide", rusvet: "crimesc.bribe", kac: "crimesc.run", hazir: "crimesc.hazir", yar: "crimesc.yar", cekil: "crimesc.cekil" };
 export function KesintiSahnesi() {
   const { state, apply, t, P, R, yz, kapali } = useSuc(); if (state.pendingScene?.kind !== "crime") return null; const r = state.player.suc_son;
   return (
@@ -314,7 +354,7 @@ export function KesintiSahnesi() {
       <Metin tone={C.parchment}>{t("crimesc.text")}</Metin>
       {r && <Metin mt={6} tone={C.ember}>{P("suc.kes.neden", [R(r.et.k, r.et.p) + (r.et.v ? ` (${isaretli(r.et.v)})` : "")])}</Metin>}
       {crimeSceneOptions(state).map((o) => (
-        <KararSatiri key={o.id} ad={t(KES_AD[o.id])} alt={[o.id === "rusvet" ? P("suc.kes.rusvet", [o.bedel || 0, yz(o.iz), yz(o.sizma || 0)]) : P("suc.kes.oran", [yz(o.oran), yz(o.iz)]), o.ganimet ? P("suc.kes.kaz", [o.ganimet]) : "", o.yara ? P("suc.kes.yara", o.yara) : ""].filter(Boolean).join(". ")}
+        <KararSatiri key={o.id} ad={t(KES_AD[o.id])} alt={[o.id === "rusvet" ? P("suc.kes.rusvet", [o.bedel || 0, yz(o.iz), yz(o.sizma || 0)]) : o.id === "cekil" ? P("suc.kes.cekil", [yz(o.iz)]) : P("suc.kes.oran", [yz(o.oran), yz(o.iz)]), o.ganimet ? P("suc.kes.kaz", [o.ganimet]) : "", o.yara ? P("suc.kes.yara", o.yara) : ""].filter(Boolean).join(". ")}
           neden={o.kapali ? kapali(state, o.kapali) : undefined} onPress={() => apply((s) => resolveCrimeScene(s, o.id))} />
       ))}
     </Sahne>
@@ -322,7 +362,7 @@ export function KesintiSahnesi() {
 }
 export function DurusmaSahnesi() {
   const { state, apply, t, P, yz, kapali, lang } = useSuc(); if (state.pendingScene?.kind !== "trial") return null;
-  const e = trialEvidence(state, lang), w = trialWitnessInfo(state, lang), u = trialSettlementCost(state), h = trialVerdict(state), y = trialVerdict(state, true), o = trialOrtak(state); const k = o ? nufusOf(state).k[o.id] : undefined;
+  const e = trialEvidence(state, lang), w = trialWitnessInfo(state, lang), u = trialSettlementCost(state), h = trialVerdict(state), y = trialVerdict(state, true), o = trialOrtak(state), sh = trialSahit(state); const k = o ? nufusOf(state).k[o.id] : undefined;
   return (
     <Sahne baslik={t("trial.title")}>
       <Metin tone={C.parchment}>{P("trial.case", [t(`trial.level.${e.level}`), e.witnessCount])}</Metin>
@@ -331,6 +371,7 @@ export function DurusmaSahnesi() {
       <KararSatiri ad={P("trial.defBtn.odds", [yz(trialDefenseOdds(state))])} alt={P(h.oran >= 1 ? "suc.dur.kayipKesin" : "suc.dur.kayip", [h.ceza, yz(h.oran), h.ay])} onPress={() => apply((s) => resolveTrial(s, "savun"))} />
       <KararSatiri ad={w ? P("trial.witBtn.named", [w.name, yz(w.chance)]) : t("trial.witBtn")} alt={t("suc.dur.tanik")} neden={w ? undefined : t("trial.witBtn.none")} onPress={() => apply((s) => resolveTrial(s, "tanik"))} />
       {o && k && <KararSatiri ad={P("suc.dur.ortak." + o.tavir, [kisiAdi(k, lang), yz(o.oran)])} alt={P(`suc.dur.ortak.${o.tavir}.d`)} onPress={() => apply((s) => resolveTrial(s, "ortak"))} />}
+      {sh && <KararSatiri ad={P("suc.dur.sahit", [sh.bedel, yz(sh.oran)])} alt={t("suc.dur.sahit.d")} neden={state.player.money < sh.bedel ? kapali(state, "akce") : undefined} onPress={() => apply((s) => resolveTrial(s, "sahit"))} />}
       {u != null && <KararSatiri ad={P("trial.settleBtn", [u])} alt={t("suc.dur.uzlas")} neden={state.player.money < u ? kapali(state, "akce") : undefined} onPress={() => apply((s) => resolveTrial(s, "uzlas"))} />}
       <KararSatiri ad={t("trial.bowBtn")} alt={P(y.oran >= 1 ? "suc.dur.boyunKesin" : "suc.dur.boyun", [y.ceza, yz(y.oran), y.ay])} onPress={() => apply((s) => resolveTrial(s, "boyun"))} />
     </Sahne>
