@@ -13,7 +13,8 @@ import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi, useOnline } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { AltinDugme, Bant, Cerceve, CizgiDugme, GeriDugme, Madalyon, geriGit, giris, hiza, yon } from "../../lib/online/ui";
-import { Baslik2, BosKart, Hap, OnlineSayfa, Rozet, SayfaBasi, YerlesimBekle, Yukleniyor, sahneGorseli } from "../../lib/online/yasam-ui";
+import { Baslik2, BosKart, Hap, OnlineSayfa, Rozet, SayfaBasi, YerlesimBekle, Yukleniyor } from "../../lib/online/yasam-ui";
+import { SAYFA_GORSEL } from "../../lib/online/sayfa-gorsel";
 import { ekHataAnahtari, type EkHata } from "../../lib/online/ek-istemci";
 import { istekNoUret } from "../../lib/online/depo";
 import { MULK_IKON, MULK_TURLERI, isletmeYolu, useMulkIstemci, type EdinimSarti, type MulkListesi, type Yuva } from "../../lib/online/mulk-veri";
@@ -112,7 +113,7 @@ function MulkEkran() {
   };
   const ac = (id: string, devir?: boolean, teklif?: boolean) => router.push(teklif ? `${isletmeYolu(id)}?teklif=1` : isletmeYolu(id, devir));
 
-  return <OnlineSayfa gorsel={sahneGorseli(y.yerlesim.tur, y.saat.mevsim)} oran={0.3} rtl={rtl} t={t}>
+  return <OnlineSayfa gorsel={SAYFA_GORSEL.mulk} oran={0.3} rtl={rtl} t={t}>
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 6 }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/isim")} />
       <View style={{ flex: 1 }} />

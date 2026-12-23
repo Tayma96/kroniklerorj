@@ -19,13 +19,13 @@ import {
   Baslik2, BosKart, GorusOlcegi, IsaretRozeti, KisiYuzu, Muhur, OnlineSayfa, SatirOku, SayfaBasi, TakatHapi, YerlesimBekle, gorusRengi,
   useYerlesimEkrani, yuzBilgisi,
 } from "../../lib/online/yasam-ui";
+import { SAYFA_GORSEL } from "../../lib/online/sayfa-gorsel";
 import { ISARET_IKON, isaretli, ruhAnahtari } from "../../lib/online/metin";
 import type { Tanidik } from "../../lib/online/protokol";
 import { GelenKutusuKarti } from "../../lib/online/toplum-ui";
 import { HanedanGirisi } from "../../lib/online/yasam-han-giris";
 import { NumaraKarti, OyuncuArama } from "../../lib/online/kunye-ui";
 
-const CEVREM_GORSELI = require("../../assets/tasarim/v4/venue-hanedan.webp");
 
 type Suzgec = "hepsi" | "dost" | "dusman" | "tanidik" | "oyuncu";
 const SUZGECLER: readonly Suzgec[] = ["hepsi", "dost", "dusman", "tanidik", "oyuncu"];
@@ -47,7 +47,7 @@ function TanidiklarEkran() {
   const gorunen = hepsi ? liste : liste.slice(0, ONE_CIKAN);
   const git = (id: string) => { hap("tap"); router.push(kisiYolu(id)); };
 
-  return <OnlineSayfa gorsel={CEVREM_GORSELI} oran={0.34} sekme="cevrem" rtl={rtl} t={t} rozet={{ ben: ben.ozellikPuani > 0 }}>
+  return <OnlineSayfa gorsel={SAYFA_GORSEL.cevrem} oran={0.34} sekme="cevrem" rtl={rtl} t={t} rozet={{ ben: ben.ozellikPuani > 0 }}>
     <SayfaBasi ust={y.yerlesim.ad} baslik={t("onl.cv.baslik")} alt={t("onl.cv.alt")} rtl={rtl}
       sag={<TakatHapi kalan={ben.takat.kalan} tavan={ben.takat.tavan} t={t} />} />
     <View style={{ minHeight: 70 }} />

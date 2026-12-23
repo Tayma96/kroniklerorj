@@ -20,7 +20,8 @@ import { KervanEkleri, asinmaMetni } from "../../lib/online/k4-ui";
 import { ondalik } from "../../lib/online/tezgah-ui";
 import { AltinDugme, Bant, Cerceve, CizgiDugme, GeriDugme, ONL, geriGit, hiza, yon } from "../../lib/online/ui";
 import { ayTarihi } from "../../lib/online/metin";
-import { Baslik2, BosKart, OnlineSayfa, Rozet, SayfaBasi, YerlesimBekle, sahneGorseli } from "../../lib/online/yasam-ui";
+import { Baslik2, BosKart, OnlineSayfa, Rozet, SayfaBasi, YerlesimBekle } from "../../lib/online/yasam-ui";
+import { SAYFA_GORSEL } from "../../lib/online/sayfa-gorsel";
 
 function KervanEkran() {
   const router = useRouter();
@@ -92,7 +93,7 @@ function KervanEkran() {
   </View>;
   const mallar = (m: Record<string, number>) => Object.entries(m).map(([k, n]) => `${malAdi(t, k)} ×${n}`).join(", ");
 
-  return <OnlineSayfa gorsel={sahneGorseli(y.yerlesim.tur, y.saat.mevsim)} oran={0.3} rtl={rtl} t={t}>
+  return <OnlineSayfa gorsel={SAYFA_GORSEL.kervan} oran={0.3} rtl={rtl} t={t}>
     <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/sokak")} />
     <SayfaBasi ust={t("onl.goc.ust")} baslik={t("onl.kv.baslik")} alt={t("onl.kv.alt")} rtl={rtl} />
 

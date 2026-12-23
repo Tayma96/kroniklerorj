@@ -10,7 +10,8 @@ import { OnlineKapisi, useOnline } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { Bant, Cerceve, CizgiDugme, GeriDugme, Madalyon, ONL, SonucSeridi, geriGit, hiza, yon } from "../../lib/online/ui";
 import { ayTarihi } from "../../lib/online/metin";
-import { Baslik2, BosKart, Hap, OnlineSayfa, SayfaBasi, Yukleniyor, YerlesimBekle, sahneGorseli } from "../../lib/online/yasam-ui";
+import { Baslik2, BosKart, Hap, OnlineSayfa, SayfaBasi, Yukleniyor, YerlesimBekle } from "../../lib/online/yasam-ui";
+import { SAYFA_GORSEL } from "../../lib/online/sayfa-gorsel";
 import { Secenekler } from "../../lib/online/toplum-ui";
 import { istekNoUret } from "../../lib/online/depo";
 import { ekHataAnahtari, type EkHata } from "../../lib/online/ek-istemci";
@@ -119,7 +120,7 @@ function IsmarlamaEkran() {
   };
 
   if (!y) return <YerlesimBekle rtl={rtl} t={t} onGiris={() => router.replace("/online")} />;
-  return <OnlineSayfa gorsel={sahneGorseli(y.yerlesim.tur, y.saat.mevsim)} oran={0.3} rtl={rtl} t={t} alt={<SonucSeridi hata={hata} bilgi={bilgi} onBilgiSil={() => setBilgi(null)} rtl={rtl} />}>
+  return <OnlineSayfa gorsel={SAYFA_GORSEL.ismarlama} oran={0.3} rtl={rtl} t={t} alt={<SonucSeridi hata={hata} bilgi={bilgi} onBilgiSil={() => setBilgi(null)} rtl={rtl} />}>
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/isim")} />
       <View style={{ flex: 1 }} />

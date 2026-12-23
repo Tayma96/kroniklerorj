@@ -16,7 +16,8 @@ import { OnlineKapisi } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { AltinDugme, Bant, Cerceve, CizgiDugme, GLOW, GeriDugme, Madalyon, geriGit, giris, hiza, yon } from "../../lib/online/ui";
 import { kisiYolu } from "../../lib/online/toplum-veri";
-import { AltPanel, Baslik2, BosKart, Degisim, Hap, OnlineSayfa, Rozet, SayfaBasi, YerlesimBekle, Yukleniyor, sahneGorseli, useBirKez, useYerlesimEkrani } from "../../lib/online/yasam-ui";
+import { AltPanel, Baslik2, BosKart, Degisim, Hap, OnlineSayfa, Rozet, SayfaBasi, YerlesimBekle, Yukleniyor, useBirKez, useYerlesimEkrani } from "../../lib/online/yasam-ui";
+import { SAYFA_GORSEL } from "../../lib/online/sayfa-gorsel";
 import { hataAnahtari } from "../../lib/online/hata";
 import { isaretli, ozetYaz } from "../../lib/online/metin";
 import { HAL_IKON, MAL_IKON } from "../../lib/online/meslek-veri";
@@ -148,7 +149,7 @@ function SiparislerEkran() {
     </> : null}
   </AltPanel>;
 
-  return <OnlineSayfa gorsel={sahneGorseli(y.yerlesim.tur, y.saat.mevsim)} oran={0.3} rtl={rtl} t={t} alt={panel}>
+  return <OnlineSayfa gorsel={SAYFA_GORSEL.siparisler} oran={0.3} rtl={rtl} t={t} alt={panel}>
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 6 }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/lonca")} />
       <View style={{ flex: 1 }} />

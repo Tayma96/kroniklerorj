@@ -10,7 +10,8 @@ import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { Bant, Cerceve, CizgiDugme, GeriDugme, geriGit, giris, hiza, yon } from "../../lib/online/ui";
-import { Baslik2, OnlineSayfa, Rozet, SayfaBasi, YerlesimBekle, Yukleniyor, sahneGorseli, useBirKez, useYerlesimEkrani } from "../../lib/online/yasam-ui";
+import { Baslik2, OnlineSayfa, Rozet, SayfaBasi, YerlesimBekle, Yukleniyor, useBirKez, useYerlesimEkrani } from "../../lib/online/yasam-ui";
+import { SAYFA_GORSEL } from "../../lib/online/sayfa-gorsel";
 import { hataAnahtari } from "../../lib/online/hata";
 import { AILE_IKON, MESLEKLER, MESLEK_IKON } from "../../lib/online/meslek-veri";
 import type { LoncaDurumu } from "../../lib/online/protokol";
@@ -31,7 +32,7 @@ function LoncaEkran() {
   const benim = o.meslekDurumu?.kayit.a || "";
   const hata = o.hataIslem === "lonca" ? o.hata : null;
 
-  return <OnlineSayfa gorsel={sahneGorseli(y.yerlesim.tur, y.saat.mevsim)} oran={0.3} rtl={rtl} t={t}>
+  return <OnlineSayfa gorsel={SAYFA_GORSEL.lonca} oran={0.3} rtl={rtl} t={t}>
     <View style={{ flexDirection: yon(rtl), alignItems: "center" }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/sokak")} />
     </View>

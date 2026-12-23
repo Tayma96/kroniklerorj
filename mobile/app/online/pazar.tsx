@@ -16,7 +16,8 @@ import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi, useOnline } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { AltinDugme, Bant, Cerceve, CizgiDugme, GeriDugme, Madalyon, geriGit, giris, hiza, yon } from "../../lib/online/ui";
-import { AltPanel, Baslik2, BosKart, Degisim, Hap, OnlineSayfa, Rozet, SayfaBasi, YerlesimBekle, Yukleniyor, sahneGorseli } from "../../lib/online/yasam-ui";
+import { AltPanel, Baslik2, BosKart, Degisim, Hap, OnlineSayfa, Rozet, SayfaBasi, YerlesimBekle, Yukleniyor } from "../../lib/online/yasam-ui";
+import { SAYFA_GORSEL } from "../../lib/online/sayfa-gorsel";
 import { Sayac, Secenekler } from "../../lib/online/toplum-ui";
 import { ekHataAnahtari, type EkHata } from "../../lib/online/ek-istemci";
 import { istekTekrarMi } from "../../lib/online/hata";
@@ -186,7 +187,7 @@ function PazarEkran() {
     </> : null}
   </AltPanel>;
 
-  return <OnlineSayfa gorsel={sahneGorseli(y.yerlesim.tur, y.saat.mevsim)} oran={0.3} rtl={rtl} t={t} alt={islemPaneli}>
+  return <OnlineSayfa gorsel={SAYFA_GORSEL.pazar} oran={0.3} rtl={rtl} t={t} alt={islemPaneli}>
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 6 }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/sokak")} />
       <View style={{ flex: 1 }} />
