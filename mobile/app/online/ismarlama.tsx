@@ -97,7 +97,13 @@ function IsmarlamaEkran() {
     hap("success");
     // Kanca partisi 2: ölçüye göre zırh teslimi fazladan tecrübe verir (sunucu `teslim.zirhEk`).
     const zirhEk = (r.deger.teslim as { zirhEk?: unknown } | null)?.zirhEk;
-    setBilgi(typeof zirhEk === "number" && zirhEk > 0 ? `${t("onl.im.islemTamam")} ${applyParams(t("onl.k4.im.zirhEk"), [zirhEk])}` : t("onl.im.islemTamam"));
+    // İstenenden iyi mal: fark aranızdaki aylık paya sığmadıysa müşteriye daha düşük kalite geçer; usta bunu okur.
+    const tes = r.deger.teslim as { kalite?: unknown; verilen?: unknown } | null | undefined;
+    setBilgi([
+      t("onl.im.islemTamam"),
+      typeof tes?.verilen === "number" && typeof tes.kalite === "number" ? applyParams(t("onl.t5.kaliteSinir"), [kaliteAdi(t, tes.kalite), kaliteAdi(t, tes.verilen)]) : null,
+      typeof zirhEk === "number" && zirhEk > 0 ? applyParams(t("onl.k4.im.zirhEk"), [zirhEk]) : null,
+    ].filter(Boolean).join(" "));
     await Promise.all([yukle(), o.yerlesimYukle(true)]);
   };
   const gonder = async () => {

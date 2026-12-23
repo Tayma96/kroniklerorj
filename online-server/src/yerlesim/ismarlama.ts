@@ -16,7 +16,7 @@ import { basariSay, hizmetAcik } from "./beceri-etki.ts";
 import { defterYaz } from "./defter.ts";
 import { engelliMi } from "./engel.ts";
 import { hanedanKasabasi } from "./hanedan.ts";
-import { aktarimYaz } from "./aktarim-sayac.ts";
+import { AKTARIM_SERBEST, aktarimSapmasi, aktarimYaz, toplamSerbestKalan } from "./aktarim-sayac.ts";
 import { AZALAN_PENCERE, getiriCarpani } from "./eylem.ts";
 import { elDegistir } from "./esya.ts";
 import { KALITE_ADLARI, KALITE_NADIDE, kaliteliCikar, kaliteliEkle, kaliteMi, secilebilirAdet, type Kalite } from "./kalite.ts";
@@ -133,7 +133,10 @@ export function ismarla(k: Kasaba, musteri: Karakter, usta: Karakter, g: Record<
 }
 
 export interface TeslimDokumu {
+  /** Müşteriye geçen kalite. */
   kalite: Kalite;
+  /** Ustanın verdiği kalite (yalnız aylık paya sığmayıp düştüyse). */
+  verilen?: Kalite;
   ucret: number;
   hizmet: number;
   /** Aynı müşteriden pencere içindeki önceki teslim sayısı ve tecrübe çarpanı. */
@@ -220,7 +223,23 @@ export function ismarlamaCevap(
         if (!pompa.ok) return pompa;
         pompaYaz(ben, diger, pompa.deger, ay);
       }
-      kaliteliEkle(diger, ism.ml, elDegistir(kaliteliCikar(ben, ism.ml, ism.n, q, esya)!, ay, "ismarlama", diger.ad));
+      const partiler = kaliteliCikar(ben, ism.ml, ism.n, q, esya)!;
+      // Adsız mal: istenenden iyisi, farkı bu ay ikisi arasındaki serbest paya sığdığı kadar geçer; sığmayan kademe
+      // istenene doğru düşer. Teslim hiç engellenmez, ucuz ısmarlama da sınırsız değer aktarma yolu olmaz.
+      const verilen = q;
+      if (esya === undefined && q > ism.q) {
+        const pay = ayniKume(ben, diger) ? 0 : Math.max(0, Math.min(AKTARIM_SERBEST - aktarimSapmasi(ben, diger, ay), toplamSerbestKalan(diger, ay)));
+        const taban = Math.max(adilBirim(ism.ml, ism.q) * ism.n, ism.e);
+        const fark = (x: Kalite): number => Math.max(0, Math.ceil(adilBirim(ism.ml, x) * ism.n - taban));
+        while (q > ism.q && fark(q) > pay) q = (q - 1) as Kalite;
+        const d = q > ism.q ? fark(q) : 0;
+        if (d > 0) {
+          aktarimYaz(ben, diger, d, ism.ml, ay);
+          diger.ss = [ay, (diger.ss?.[0] === ay ? diger.ss[1] : 0) + d];
+        }
+        if (q !== verilen) for (const p of partiler) p[0] = q;
+      }
+      kaliteliEkle(diger, ism.ml, elDegistir(partiler, ay, "ismarlama", diger.ad));
       const ucret = ism.e;
       ben.pa += ucret;
       ism.e = 0;
@@ -230,14 +249,14 @@ export function ismarlamaCevap(
       const tekrar = (k.ek?.is ?? []).filter((x) => x !== ism && x.d === "teslim" && x.u === ben.o && x.m === diger.o && ay - (x.kp ?? 0) < AZALAN_PENCERE).length;
       const carpan = getiriCarpani(tekrar);
       const zirhEk = ZIRH_MALLARI.has(ism.ml) && hizmetAcik(ben, ISMARLAMA_ZIRH_KANCASI) ? ISMARLAMA_ZIRH_HIZMET : 0;
-      const hizmet = hizmetEkle(ben, MALLAR[ism.ml].meslek, Math.floor((ISMARLAMA_HIZMET + q * ISMARLAMA_KALITE_HIZMET + zirhEk) * carpan));
+      const hizmet = hizmetEkle(ben, MALLAR[ism.ml].meslek, Math.floor((ISMARLAMA_HIZMET + verilen * ISMARLAMA_KALITE_HIZMET + zirhEk) * carpan));
       ism.hz = hizmet;
       if (tekrar === 0) basariSay(ben, `teslim:${ism.ml}`, ism.n);
       const ig = (ben.ig ??= [0, 0]);
       ig[0] += 1;
       return basarili({
         ismarlama: ism,
-        teslim: { kalite: q, ucret, hizmet, tekrar, carpan, pompa: pz, zirhEk },
+        teslim: { kalite: q, ...(q !== verilen ? { verilen } : {}), ucret, hizmet, tekrar, carpan, pompa: pz, zirhEk },
         // Teşekkür izi (§5.5): herkese görünür, ustanın adıyla.
         olaylar: [olay("olay.ismarlama.teslim", 5, { ...p, musteri: oyuncuRef(diger), kalite: KALITE_ADLARI[q] }, ben.o, karsi, "")],
       });

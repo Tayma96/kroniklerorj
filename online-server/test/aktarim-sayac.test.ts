@@ -152,7 +152,7 @@ test("O2: kabul edilen ısmarlamanın farkı hemen sayaca yazılır; müşterini
   assert.deepEqual(ismarlamaSicili(u!), { teslim: 1, gecikme: 0, guven: 100 });
 });
 
-test("O2: istenenden iyi kalite teslimi reddedilmez; adlı olmayan malda fark istenen kaliteyle ölçülür", () => {
+test("O2: istenenden iyi kalite teslimi reddedilmez; müşteriye yalnız aylık paya sığan kalite geçer", () => {
   const { k, o: [m, u] } = kur();
   assert.ok(meslekSec(u!, "demirci", k.ay).ok);
   mal(u!, "nal", 3, 20);
@@ -161,7 +161,17 @@ test("O2: istenenden iyi kalite teslimi reddedilmez; adlı olmayan malda fark is
   assert.ok(c.ok);
   const t = ismarlamaCevap(k, u!, m!, id, "teslim", undefined, k.ay);
   assert.ok(t.ok, JSON.stringify(t));
-  assert.equal(t.deger.teslim?.kalite, 3);
+  const gecen = t.deger.teslim!.kalite;
+  assert.ok(gecen < 3 && t.deger.teslim!.verilen === 3);
+  assert.ok(adilBirim("nal", gecen as 0) * 20 - ucret <= AKTARIM_SERBEST, "20 nalda fark aylık payı aşmaz");
+  assert.ok(aktarimSapmasi(u!, m!, k.ay) <= AKTARIM_SERBEST);
+  assert.equal(m!.ev!.nal, 20, "adet eksilmez");
+  // Küçük iş: tek nalın farkı paya sığar, iyi mal olduğu gibi geçer.
+  mal(u!, "nal", 3, 1);
+  const y = kabulEt(k, u!, m!, { mal: "nal", adet: 1, sure: 2, ucret: Math.round(adilBirim("nal", 0)) });
+  const t2 = ismarlamaCevap(k, u!, m!, y.id, "teslim", undefined, k.ay);
+  assert.ok(t2.ok, JSON.stringify(t2));
+  if (adilBirim("nal", 3) - adilBirim("nal", 0) <= AKTARIM_SERBEST - aktarimSapmasi(u!, m!, k.ay)) assert.equal(t2.deger.teslim!.kalite, 3);
 });
 
 test("O2: pay doluysa kabul `ismarlama_sinir` döner ve sicile yazılmaz; eski kayıtta da sınırdan kalan gecikme sayılmaz", () => {
