@@ -15,3 +15,13 @@ dogum: dogum, evlat, besik
 cami_avlu: cami, cuma, mahalle, sadaka, dilenci
 mahzen: suc, yeralti, gizli is, mum
 zindan: zindan, hapis, ay isigi
+pazar_yeri: pazar, carsi, ticaret, kumas, sabah
+mahalle_sokak: mahalle, komsu, sohbet, sokak, aksam
+konak_avlu: konak, hanedan, aile, varlikli, avlu
+tellal_meydan: tellal, haber, meydan, ferman
+komsu_sofra: komsu, sofra, ocak, dostluk, sohbet
+yazi_masasi: mektup, defter, muhur, katip, mum
+lonca_avlu: lonca, bedesten, usta, siparis, bakirci
+is_ambar: is, ambar, cuval, odun, su
+hayrat_cesme: hayrat, cesme, su, topluluk
+arazi_tapu: arazi, mulk, bag, degirmen, tapu

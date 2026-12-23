@@ -47,6 +47,11 @@ yukarıdaki eski üretim atıflarına dahil değildir. Dosya özeti, referans ki
 `assets/npc/YAS_KAYNAK.json` içinde tutulur. Müze ve kazı yayınları dönem yönünü kontrol etmek için okunmuştur;
 bu yayınların görselleri oyun varlığı olarak kopyalanmamıştır.
 
+23 Aralık 2026'da eklenen on sahne (`assets/arka/`: pazar_yeri, mahalle_sokak, konak_avlu, tellal_meydan, komsu_sofra,
+yazi_masasi, lonca_avlu, is_ambar, hayrat_cesme, arazi_tapu) ve `assets/mulk/bag.webp` ElevenLabs hesabı üzerinden
+**GPT Image 2.5** ile Kronikler için üretildi. Kullanım hakkı ücretli ElevenLabs planının ticari kullanım koşullarına bağlıdır.
+Üretim kimlikleri, istem özetleri ve uygulanan işlemler: `assets/arka/KAYNAK.json`.
+
 ## Sesler ve müzik
 `assets/ses/` — yedekten kurtarılan 63 gerçek kayıt: 21 müzik, 15 ortam ve 27 efekt.
 21 ezgi, 15 ortam ve 27 efekt bağlamsal katalogdadır; yaş, mevsim, ekran ve olay geçişlerine bağlanmıştır.
