@@ -153,8 +153,16 @@ function kalipMaskele(metin: string): string {
   return sonuc + metin.slice(son);
 }
 
+/** Çağın sıradan sözleri: el buçuk kılıç, eşek satışı, yavrulu dişi köpek. */
+const MASUM = /(?<!\p{L})(bastard swords?|ass(?= for sale)|сука (?:и|с) щен\p{L}+)(?!\p{L})/giu;
+
 /** Yasak sözcük ve kalıpları MASKE ile değiştirir (saf); kesme işaretiyle gelen ek de gider ("piç'in" → "•••"). */
 export function kufurMaskele(metin: string): string {
+  // Tek numaralı parçalar masum sözlerdir, aynen kalır.
+  return metin.split(MASUM).map((p, i) => (i % 2 ? p : kufurParcasi(p))).join("");
+}
+
+function kufurParcasi(metin: string): string {
   return kalipMaskele(metin.replace(AYRIK, (dizi) => (yasakSozcukMu(dizi.replace(/[^\p{L}@$]/gu, "")) ? MASKE : dizi)))
     .replace(SOZCUK, (s) => (yasakSozcukMu(s) ? MASKE : s))
     .replace(/•••['’]\p{L}+/gu, MASKE);

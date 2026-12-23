@@ -48,3 +48,14 @@ test("bitişik yazılmış Türkçe söz bağlantı sanılmaz; yoluyla yazılmı
   for (const x of ["geldim.su getir", "yok.dev gibi adam"]) assert.equal(sohbetMaskele(x), x);
   assert.equal(sohbetMaskele("site.dev/ali"), "•••");
 });
+
+test("pazar konuşması gizlenmez: fiyat dizisi, boşluğu unutulmuş cümle, çağın sözleri", () => {
+  for (const t of [
+    "120 45 38 24 16 akçe", "precio 120 115 110 105 98", "цена 120 115 110 105 98", "السعر ١٢٠ ١١٥ ١١٠ ١٠٥ ٩٨", "120 115 45 38 akçe", "1250 340 225 90",
+    "Gel.Biz buradayız", "Mal hazır.Net fiyat 40 akçe", "Dükkân kapandı.Online ol gel", "ok.Online now",
+    "bastard sword 60 akce", "two bastard swords", "ass for sale", "сука и щенки 20",
+  ]) assert.equal(sohbetMaskele(t), t, t);
+  for (const t of ["532 123 45 67", "8 916 123 45 67", "555 123 4567", "532 1234567", "5 3 2 1 2 3 4 5 6 7", "magaza.online", "gel.biz", "you bastard", "сука"]) {
+    assert.ok(sohbetMaskele(t).includes(M), t);
+  }
+});
