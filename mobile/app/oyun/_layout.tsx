@@ -11,6 +11,7 @@ import { GameIcon } from "../../lib/icons";
 import { useI18n } from "../../lib/i18n";
 import { useGame } from "../../lib/store";
 import { pendingMonthScene, advanceWithMonthScene } from "../../lib/month-scene";
+import { geriYolu } from "../../lib/geri-yolu";
 import { oturumEkran } from "../../lib/oturum";
 import { canWork } from "../../lib/game";
 
@@ -18,7 +19,7 @@ import { StatDeltaOverlay } from "../../lib/feel";
 import { AnlarKatmani } from "../../lib/anlar";
 import { Ambiance } from "../../lib/fx";
 import { hap } from "../../lib/haptics";
-import { useSadeMod } from "../../lib/use-sade-mod";
+import { useCanli } from "../../lib/use-canli";
 import { playAdvance } from "../../lib/sound";
 
 // Sekme simgesi (mockup): çerçevesiz siluet; seçili sekme parlak altın ve ışıltılı.
@@ -67,7 +68,7 @@ function SekmeCubugu({ state, navigation, width, bottom, workDue, t }: SekmeProp
         const label = t(s.label);
         const onPress = () => {
           const ev = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-          if (!focused && !ev.defaultPrevented) navigation.navigate({ name: route.name, params: route.params } as never);
+          if (!focused && !ev.defaultPrevented) navigation.dispatch({ type: "JUMP_TO", payload: { name: route.name, params: route.params }, target: state.key }); // sekme = yeni başlangıç (lib/geri-yolu.ts)
         };
         return <Pressable key={s.name} onPress={onPress} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: focused }}
           style={({ pressed }) => ({ width: tab, marginRight: gap, height: 56, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
@@ -103,7 +104,7 @@ function AdvanceFab({ bottom }: { bottom: number }) {
   const { state, doAdvance, apply } = useGame();
   const router = useRouter();
   const { t } = useI18n();
-  const reduced = useSadeMod();
+  const reduced = !useCanli();
   const narrow = useWindowDimensions().width < 360;
   const pulse = useSharedValue(1);
   useEffect(() => {
@@ -210,6 +211,7 @@ export default function OyunLayout() {
   return (
     <View style={{ flex: 1 }}>
       <Tabs
+        backBehavior="fullHistory" UNSTABLE_router={geriYolu}
         tabBar={(p) => tamEkran ? null : <SekmeCubugu {...p} width={width} bottom={insets.bottom} workDue={workDue} t={t} />}
         screenOptions={{ headerShown: false, tabBarStyle: { height: tamEkran ? 0 : 70 + insets.bottom } }}>
         <Tabs.Screen name="index" options={{ title: t("tab.home") }} />

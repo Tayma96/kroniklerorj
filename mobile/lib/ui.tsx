@@ -7,7 +7,7 @@ import { GameIcon } from "./icons";
 import { useI18n } from "./i18n";
 import { hap, Hap } from "./haptics";
 import { DUR, EASE } from "./motion";
-import { useSadeMod } from "./use-sade-mod";
+import { useCanli } from "./use-canli";
 import type { Dilemma, Choice } from "./events";
 import type { Opportunity } from "./game";
 import { ParticleBurst } from "./fx";
@@ -105,8 +105,7 @@ export function GameButton({ children, onPress, style, disabled, haptic, accessi
 }
 
 export function Portre({ age, gender, size = 44, ring = true, seed }: { age: number; gender: "erkek" | "kadın"; size?: number; ring?: boolean; seed?: string | number }) {
-  const reduced = useSadeMod();
-  const breathe = size >= 56 && !reduced;
+  const breathe = useCanli() && size >= 56;
   const sc = useSharedValue(1);
   useEffect(() => {
     sc.value = 1;
