@@ -658,6 +658,8 @@ export default function Savas() {
             </View>
           );
         })()}
+        {/* Şöhret tavanı bütün sıradan rakipler için aynıdır: listenin başında bir kez yazar, kartlarda yinelenmez. */}
+        {p.fame >= SIRADAN_SOHRET_TAVAN && <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.parchmentDim, marginBottom: 10, lineHeight: 20, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 6, borderWidth: 1, borderColor: C.border, backgroundColor: C.card, textAlign: rtl ? "right" : "left" }}>{applyParams(t("cb.sohretTavan"), [SIRADAN_SOHRET_TAVAN])}</Text>}
         {ENCOUNTERS.filter((e) => efsaneAcik(p, e)).map((e) => {
           const oran = odds[e.id] !== undefined ? yzOran(odds[e.id]) : null;
           const genc = p.age < encounterMinAge(e.id);
@@ -684,7 +686,6 @@ export default function Savas() {
               {genc && <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.ember, marginTop: 4 }}>{t(encounterMinAge(e.id) < 16 ? "cb.tooYoungReis" : "cb.tooYoungWar")}</Text>}
               {seriAzaldi && <Text style={{ fontFamily: F.serifItalic, fontSize: 14, color: C.ember, marginTop: 4, lineHeight: 20 }}>{applyParams(t("cb.seri"), [yuzdeL(Math.round(od.oran * 100), lang)])}</Text>}
               {tani > 0 && <Text style={{ fontFamily: F.serifItalic, fontSize: 14, color: C.parchmentMuted, marginTop: 4, lineHeight: 20, textAlign: rtl ? "right" : "left" }}>{applyParams(t("cb.tani"), [yuzdeL(Math.round(tani * TANI_PAY * 100), lang)])}</Text>}
-              {od.tavan && <Text style={{ fontFamily: F.serifItalic, fontSize: 14, color: C.parchmentMuted, marginTop: 4, lineHeight: 20, textAlign: rtl ? "right" : "left" }}>{applyParams(t("cb.sohretTavan"), [SIRADAN_SOHRET_TAVAN])}</Text>}
               {od.bitti && <Text style={{ fontFamily: F.serifItalic, fontSize: 14, color: C.parchmentMuted, marginTop: 4, lineHeight: 20 }}>{t("cb.efsaneBitti")}</Text>}
               <View style={{ flexDirection: yon, justifyContent: "space-between", alignItems: "center", marginTop: 10, gap: 8 }}>
                 <View style={{ flex: 1, flexDirection: yon, flexWrap: "wrap", alignItems: "center", gap: 4 }}>

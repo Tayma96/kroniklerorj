@@ -240,7 +240,7 @@ export function SatDugmesi({ state, pr, i, act, kapat }: { state: GameState; pr:
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel={`${applyParams(t("mulk.satEvet"), [bedel], lang)}: ${ad}, ${yer}`} onPress={() => { setAcik(false); kapat(); act((s) => mulkSat(s, i), true); }}
               style={({ pressed }) => ({ flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: 7, borderWidth: 1, borderColor: C.goldBright, backgroundColor: pressed ? C.goldDim : C.gold })}>
-              <Text style={{ fontFamily: F.display, fontSize: 14, color: C.inkOnGold }}>{applyParams(t("mulk.satEvet"), [bedel], lang)}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 14, textAlign: "center", paddingHorizontal: 6, color: C.inkOnGold }}>{applyParams(t("mulk.satEvet"), [bedel], lang)}</Text>
             </Pressable>
           </View>
         </View>
