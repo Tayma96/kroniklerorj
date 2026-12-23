@@ -5388,7 +5388,7 @@ export function advance(prev: GameState, n = 1): GameState {
       } else if ((s.story.lull || 0) >= 4 && chance(s, 0.35)) { sparkCard(s); } // durgunlukta kıvılcım kartı (Vercel _draw_spark)
     }
     // İlk aylarda yeni oyuncuya garantili olumlu an (tempo: önce kazandır)
-    if (s.turn <= 3 && !s.player.dead && i === n - 1) {
+    if (s.turn <= 3 && s.player.generation === 1 && !s.player.dead && i === n - 1) { // yalnız ilk nesil: devralan vâris yeni oyuncu değildir
       const g = 6 + Math.floor(gameRandom(s) * 8); s.player.money += g;
       const NBR = ["Komşun sıcak bir çorba ikram etti.", "Pazarda biri eline birkaç akçe sıkıştırdı.", "Anlatılan bir masal yüreğini ısıttı.", "Fırıncı, günün son sıcak somununu eline tutuşturdu.", "İhtiyar bir komşu, kapının önünü süpürürken sana da dua etti.", "Bir kervancı yükünü indirirken yardımına karşılık avucuna bir şey bıraktı.", "Mahalle çocukları topladıkları cevizden bir avuç payına düşürdü.", "Hamamcı seni sırasız aldı: 'Bugün yorgunsun, belli.'", "Bostancı küfesinin dibindeki en olgun kavunu ayırmış: 'Bu senin, pazara değmez.'"];
       const verilen = new Set(s.history.filter((e) => e.k === "evj.nbrGift").map((e) => (e.p?.[0] as { sfx?: string } | undefined)?.sfx)); // ilk ayların iyilikleri birbirinin aynı olmaz
@@ -11771,7 +11771,7 @@ export function continueAsHeir(prev: GameState, willId = "esit", heirName?: stri
       kirilmalar: kirilmaMirasi(prev), // bu dilimde hiçbir kırılma vârise geçmez (iki ekran aynı kaynaktan)
       vali_ilk: p.vali_ilk, // F5: ilk valilik ödülü soy düzeyinde (vâris ikinci kez tam ödül almaz)
       yetistirilen_cirak: p.yetistirilen_cirak, // F4: ocağın yetiştirdiği çıraklar kuşaktan kuşağa sayılır (Ocak için)
-      will_pref: "esit", fates: [], claimed: [], governorships: [], // taht irsîdir; kader/başarım/valilik yeni baştan
+      will_pref: "esit", fates: [40, 60, 70, 80].filter((y) => heirFamilyData.age > y).map(String), claimed: [], governorships: [], // devralmadan önce geçilen yaş dönümü yeniden yaşanmaz; taht irsîdir; kader/başarım/valilik yeni baştan
     },
     history: [{ day: 0, type: "nesil_devri", text: `${gen}. nesil: ${heir}, ${will.label.toLowerCase()} vasiyetiyle mirası devraldı (${inheritMoney} akçe, ${props.length} mülk).${noteStr}`, scope: "kişisel", landmark: true, k: "evj.genHandover", p: [gen, heir, inheritMoney, props.length] }],
   };
@@ -11813,6 +11813,11 @@ export function continueAsHeir(prev: GameState, willId = "esit", heirName?: stri
   if (p.dog) {
     ns.player.dog = { n: p.dog.n, born: p.dog.born - prev.turn, bond: Math.max(5, Math.round(p.dog.bond / 2)), span: p.dog.span, old: p.dog.old };
     ns.history.push({ day: 0, type: "nesil_devri", text: `${p.dog.n} tabutun ardından mezara kadar yürüdü; üç gün eşikten ayrılmadı. Dördüncü gün başını yeni sahibinin dizine koydu: nöbet devam ediyor.`, scope: "kişisel", landmark: false, k: "evj.dogHeir", p: [p.dog.n] });
+  }
+  // At da avluda kalır (rehindeki at sarraftadır, geçmez)
+  if (p.horse && p.horse_name) {
+    ns.player.horse = true; ns.player.horse_name = p.horse_name;
+    ns.history.push({ day: 0, type: "nesil_devri", text: `${p.horse_name} günlerce eski sahibinin ayak sesini bekledi; sonunda yuları senin eline bıraktı. Avluda nal sesi susmadı.`, scope: "kişisel", landmark: false, k: "evj.horseHeir", p: [p.horse_name] });
   }
   for (const id of [...heirFamilyData.ids, inheritedSpouse?.id, ...heirFamilyData.kin].filter((x): x is string => !!x)) if (ns.relationships[id] === undefined) ns.relationships[id] = 0;
   oyuncuAilesiKur(ns); // vârisin yaşayan anne/babası (atanın eşi ya da adından ibaret ebeveyn) gerçek kişi olur
