@@ -10923,7 +10923,8 @@ export function resolveOpportunity(prev: GameState, opp: Opportunity, forced?: b
   return s;
 }
 
-// Tura göre deterministik fırsat listesi.
+// Tura göre deterministik fırsat listesi. Çocuğun gündeliği yarımdır: ilk çırak ücreti çocukluk kesesinin yanında anlamlı kalsın.
+export const COCUK_GUNDELIK = 0.5;
 export function opportunitiesFor(s: GameState): Opportunity[] {
   const pool: Omit<Opportunity, "id">[] = [
     { key: "pazar_duzen", minAge: 14, title: "Pazarda Düzen", desc: "Voyvoda kavgayı yatıştırmanı istiyor.", reward: 30, risk: 0.4, stat: "charisma" },
@@ -10958,7 +10959,7 @@ export function opportunitiesFor(s: GameState): Opportunity[] {
   const seed = (s.turn * 2654435761) >>> 0;
   const eligible = pool.filter((o) => !o.minAge || s.player.age >= o.minAge); // çocuğa çocuk işi: yaşına uymayan fırsat hiç gösterilmez
   return eligible.filter((_, i) => ((seed >> i) & 1) === 1 || i === seed % eligible.length) // garanti indeksi filtrelenmiş uzunluğa göre — boş liste imkânsız
-    .map((o, i) => ({ ...o, id: `opp_${s.turn}_${i}` }));
+    .map((o, i) => ({ ...o, reward: s.player.age < 13 ? Math.round(o.reward * COCUK_GUNDELIK) : o.reward, id: `opp_${s.turn}_${i}` }));
 }
 
 // Mülk satın al
