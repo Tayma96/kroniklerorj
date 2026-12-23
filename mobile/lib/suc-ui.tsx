@@ -1,13 +1,17 @@
 // Suç ekranının parçaları: tek ana kart (fırsat / sonuç / zindan / ortağın sözü), kapalı başlıklar ve iki karar sahnesi.
 // Hesap yapmaz: bütün oran, bedel ve nedenler motorun aynı fonksiyonlarından okunur.
-import { useState, type ReactNode } from "react";
-import { View, Text, ScrollView } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import { View, Text, ScrollView, useWindowDimensions } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DesignPressable as Pressable } from "./design-pressable";
 import { GameIcon } from "./icons";
 import { hap } from "./haptics";
 import { GameButton } from "./ui";
+import { playSneak } from "./sound";
+import { YasayanSahne } from "./yasayan-sahne";
+import { SAHNE_GORSEL, type SahneTema } from "./sahne-tema";
 import { useI18n, applyParams, renderEvt, kucukHarf, yuzdeL, type EvtParam } from "./i18n";
 import { professionNameL } from "./locale-data";
 import { kisiAdi } from "./nufus";
@@ -90,6 +94,7 @@ export function Dokum({ kal }: { kal: SucKalem[] }) {
 // ── Yaklaşım seçimi: üç satır, ortak anahtarı ve isteyene üç sütunlu döküm ──
 export function YaklasimSecimi({ kind, buyuk = false, bitti }: { kind: CrimeKind; buyuk?: boolean; bitti?: () => void }) {
   const { state, apply, t, P, R, yz, row, ta } = useSuc(); const [ortakli, setOrtakli] = useState(true); const [dokum, setDokum] = useState(false); const [usul, setUsul] = useState<TarzId | undefined>();
+  useEffect(() => { playSneak(); }, []); // hazırlık açıldı
   const ortak = ortakKatilir(state, kind); const birlikte = buyuk || ortakli; const ct = CRIME_TYPES[kind]; const inf = inflationFactor(state); const pay = ortak && birlikte ? ortakPayi(ortak, state.player) : 0; const { lang } = useI18n();
   const planlar = CRIME_APPROACHES.map((yol) => ({ yol, d: crimePlanDetay(state, kind, yol, birlikte, buyuk, usul) }));
   const usuller = buyuk ? [] : tarzlar(state, kind, birlikte); const genelBlok = usul ? tarzBlok(state, kind, usul, birlikte) : null; const tuzak = usul === "cifte" ? tuzakKisi(state) : undefined;
@@ -333,11 +338,12 @@ export function SicilBolumu() {
 }
 
 // ── KARAR SAHNELERİ ──
-function Sahne({ baslik, children }: { baslik: string; children: ReactNode }) {
-  const insets = useSafeAreaInsets();
+function Sahne({ baslik, resim, children }: { baslik: string; resim?: SahneTema; children: ReactNode }) {
+  const insets = useSafeAreaInsets(); const en = Math.min(440, useWindowDimensions().width - 32) - 3;
   return (
     <View accessibilityViewIsModal style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.78)", justifyContent: "center", paddingHorizontal: 16, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }}>
       <Animated.View entering={FadeInDown.duration(220)} style={{ width: "100%", maxWidth: 440, maxHeight: "100%", alignSelf: "center", backgroundColor: C.card, borderWidth: 1.5, borderColor: C.goldDim, borderRadius: 8, overflow: "hidden" }}>
+        {resim ? <View style={{ height: 118 }}><YasayanSahne source={SAHNE_GORSEL[resim]} width={en} height={118} /><LinearGradient colors={["rgba(16,11,6,0)", C.card]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 52 }} /></View> : null}
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16 }}>
           <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 18, lineHeight: 25, color: C.gold, textAlign: "center", marginBottom: 8 }}>{baslik}</Text>
           {children}
@@ -364,7 +370,7 @@ export function DurusmaSahnesi() {
   const { state, apply, t, P, yz, kapali, lang } = useSuc(); if (state.pendingScene?.kind !== "trial") return null;
   const e = trialEvidence(state, lang), w = trialWitnessInfo(state, lang), u = trialSettlementCost(state), h = trialVerdict(state), y = trialVerdict(state, true), o = trialOrtak(state), sh = trialSahit(state); const k = o ? nufusOf(state).k[o.id] : undefined;
   return (
-    <Sahne baslik={t("trial.title")}>
+    <Sahne baslik={t("trial.title")} resim="kadi_divan">
       <Metin tone={C.parchment}>{P("trial.case", [t(`trial.level.${e.level}`), e.witnessCount])}</Metin>
       {e.victimName && <Metin>{P("trial.case.victim", [e.victimName])}</Metin>}
       {!!e.witnessNames.length && <Metin>{P("trial.case.people", [e.witnessNames.join(lang === "ar" ? "، " : ", ")])}</Metin>}

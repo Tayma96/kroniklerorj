@@ -4,11 +4,13 @@ import { View, Text } from "react-native";
 import { DesignPressable as Pressable } from "./design-pressable";
 import { GameIcon } from "./icons";
 import { hap } from "./haptics";
+import { playSkill } from "./sound";
 import { C, F } from "./theme";
 import { dugumAc, tovbeKalan } from "./game";
 import { DALLAR, DUGUMLER, agacPuan, dugumKilidi, type DalId, type Dugum, type DugumId, type DugumYeri } from "./suc-agac";
 import { Kart, KararSatiri, Metin, useSuc } from "./suc-ui";
 
+const ONAY: Partial<Record<DugumYeri, string>> = { catal: "suc.ag.onay.catal", doruk: "suc.ag.onay.doruk", kopru: "suc.ag.onay.kopru" };
 const SIRA: DugumYeri[] = ["kok", "govde", "catal", "usta", "doruk"];
 export function AgacGorunumu() {
   const { state, apply, t, P, kapali, row } = useSuc(); const a = state.player.suc_agac; const d = a?.d || []; const puan = agacPuan(a);
@@ -18,7 +20,7 @@ export function AgacGorunumu() {
   const kopruler = DUGUMLER.filter((x) => x.yer === "kopru" && x.iki!.includes(dal) && (d.includes(x.id) || (!d.some((q) => DUGUMLER.find((y) => y.id === q)!.yer === "kopru") && x.iki!.every((q) => var_(q, "kok")) && x.iki!.some((q) => var_(q, "govde")))));
   const neden = (x: Dugum) => { const k = dugumKilidi(a, x.id); return k === null ? "" : k === "govdeler" ? P("suc.ag.k.govdeler", [x.iki!.map((q) => t("suc.dal." + q)).join(" · ")]) : t("suc.ag.k." + k); };
   const dokun = (id: DugumId) => { hap("selection"); setOnay(false); setSec((x) => (x === id ? null : id)); };
-  const ac = (x: Dugum) => { setOnay(false); apply((s) => dugumAc(s, x.id)); };
+  const ac = (x: Dugum) => { setOnay(false); playSkill(); apply((s) => dugumAc(s, x.id)); };
   const Dugme = ({ x }: { x: Dugum }) => {
     const acik = d.includes(x.id), k = dugumKilidi(a, x.id), hazir = k === null, secili = sec === x.id; const renk = acik ? C.gold : hazir ? C.parchment : C.parchmentMuted;
     return (
@@ -30,13 +32,13 @@ export function AgacGorunumu() {
     );
   };
   const Ayrinti = ({ x }: { x: Dugum }) => {
-    const k = dugumKilidi(a, x.id); const agir = x.yer === "catal" || x.yer === "doruk" || x.yer === "kopru"; const tovbe = tovbeKalan(state) > 0;
+    const k = dugumKilidi(a, x.id); const agir = !!ONAY[x.yer]; const tovbe = tovbeKalan(state) > 0;
     return (
       <View style={{ paddingHorizontal: 4, paddingTop: 8 }}>
         <Metin tone={C.parchment}>{t(`suc.dg.${x.id}.d`)}</Metin>
         {k === "acik" ? <Metin mt={4} tone={C.gold}>{t("suc.ag.k.acik")}</Metin> : k !== null ? <Metin mt={4} tone={C.roseDim}>{neden(x)}</Metin>
           : tovbe ? <Metin mt={4} tone={C.roseDim}>{kapali(state, "tovbe")}</Metin>
-          : onay ? <><Metin mt={6} tone={C.ember}>{t("suc.ag.onay." + x.yer)}</Metin><KararSatiri ad={t("suc.ag.onayla")} ton={C.gold} onPress={() => ac(x)} /><KararSatiri ad={t("suc.ag.vaz")} onPress={() => setOnay(false)} /></>
+          : onay ? <><Metin mt={6} tone={C.ember}>{t(ONAY[x.yer]!)}</Metin><KararSatiri ad={t("suc.ag.onayla")} ton={C.gold} onPress={() => ac(x)} /><KararSatiri ad={t("suc.ag.vaz")} onPress={() => setOnay(false)} /></>
           : <KararSatiri ad={t("suc.ag.ac")} ton={C.gold} onPress={() => (agir ? setOnay(true) : ac(x))} />}
       </View>
     );
