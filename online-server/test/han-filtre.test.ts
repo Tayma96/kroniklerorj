@@ -43,3 +43,8 @@ test("ad süzgeci yalnız küfre bakar; ada nokta ya da sayı koymak ret sebebi 
   assert.equal(metinUygunsuzMu("Orospu Çocuğu"), true);
   for (const ad of ["Ayşe Hatun", "Demir Usta", "Hacı Bektaş", "Anna Sitedot", "Işık Han"]) assert.equal(metinUygunsuzMu(ad), false, ad);
 });
+
+test("bitişik yazılmış Türkçe söz bağlantı sanılmaz; yoluyla yazılmış adres yine maskelenir", () => {
+  for (const x of ["geldim.su getir", "yok.dev gibi adam"]) assert.equal(sohbetMaskele(x), x);
+  assert.equal(sohbetMaskele("site.dev/ali"), "•••");
+});

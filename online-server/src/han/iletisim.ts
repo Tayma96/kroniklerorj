@@ -34,9 +34,9 @@ export function telefonMu(ham: string): boolean {
 }
 
 const HARF = "[\\p{L}\\p{N}]";
-const UZANTI = "(?:com|net|org|io|gg|app|xyz|info|biz|link|online|site|shop|club|store|ru|su|рф|tv|dev)";
-/** Kısa ülke uzantıları ("ben.de" gibi yazım hatasıyla çakışır): yalnız yolla ("t.me/ali") bağlantı sayılır. */
-const KISA_UZANTI = "(?:me|ly|co|be|es|de|br|pt|tr|ar|us|uk|fr|eu|ai|cc|to|ae|sa|eg)";
+const UZANTI = "(?:com|net|org|io|gg|app|xyz|info|biz|link|online|site|shop|club|store|ru|рф|tv)";
+/** Kısa ülke uzantıları ("ben.de", "geldim.su getir" gibi bitişik yazımla çakışır): yalnız yolla ("t.me/ali") bağlantı sayılır. */
+const KISA_UZANTI = "(?:me|ly|co|be|es|de|br|pt|tr|ar|us|uk|fr|eu|ai|cc|to|ae|sa|eg|su|dev)";
 const NOKTA_SOZU = "(?:nokta|dot|punto|ponto|точка|نقطة)";
 const ET = "(?:\\s*@\\s*|\\s*[(\\[{]\\s*(?:at|et|arroba|собака|آت)\\s*[)\\]}]\\s*)";
 const NOKTA = `(?:\\s*\\.\\s*|\\s*[(\\[{]\\s*${NOKTA_SOZU}\\s*[)\\]}]\\s*|\\s+${NOKTA_SOZU}\\s+)`;
