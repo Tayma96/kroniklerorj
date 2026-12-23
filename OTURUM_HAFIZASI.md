@@ -2,16 +2,17 @@
 
 ## Kurallar (Berkay, bağlayıcı)
 - Ana dal `apk`. Commit Türkçe tek satır, ek satır yok. Her push'tan önce fetch; öbür hesabın commit'leri korunur. `git stash` yasak.
-- Her şey ücretsiz. Sır okunmaz/yazdırılmaz; Cloudflare'e kart eklenmez. "Onay bekleme, en iyisini yap"; istisna: üretim dağıtımı, silme, gerçek para.
+- Hedef 1 milyon indirme, her alanda en üst kalite. ElevenLabs görsel/video/ses üretimi onaylı, sorulmaz (yalnız paket içi kredi; aşım, abonelik, kredi alımı yok); kalan her şey ücretsiz. Sır okunmaz/yazdırılmaz; Cloudflare'e kart eklenmez. "Onay bekleme, en iyisini yap"; istisna: üretim dağıtımı, silme, gerçek para.
 - Büyük iş yeni oturumda; aynı anda tek Opus ajanı (+bir Sonnet); ajan ara kaydı oturum dalına iter.
 - Debdebe ile süre satın alma ve uzun yoklukta kayıp BİLİNÇLİ gelir tasarımıdır; TASARIM_PUSULASI ilke 6 ile itiraz etme.
 - Yaş/doğum yılı beyanı yok; sesli sohbet herkese serbest; metinlerde "13 yaş ve üstü içindir".
 - Kurucuya hiçbir sınır uygulanmaz. Yeni hikâye yayı yok. Sesler kısa ve yumuşak.
 - Hata/saçmalık yok: her kod turundan sonra BAĞIMSIZ "oyuncu gözüyle" oyun testi, bulgular düzeltilir.
+- Ana sayfalar kompakt kalır: yeni kart, rozet, düğme eklenmez; ekran göz yormaz. Görsel amatör olmaz.
 - Hareket yalnız `lib/online/ui.tsx` sabitleriyle. Hiçbir meslek/beceri kancası boşta kalmaz.
 
 ## Durum
-- Yayın hazırlığının kod kısmı bitti; oturum dalı (`claude/upbeat-ptolemy-quj32r`) 23 Aralık'ta tam doğrulanıp `apk`ye alındı: 300 hayat (motor o koşudan beri değişmedi), sunucu 1104 test, tsc, metin ve bütün `_smoke` denetimleri temiz.
+- Yayın hazırlığının kod kısmı bitti. 23 Aralık ikinci tur: yeni simge ve açılış (`lib/acilis.tsx`, közden yanan taş mühür; `scripts/gorsel/muhur.py`), 12 hareketli çekimlik sinematik (`assets/sinematik/KAYNAK.md`), yaşayan sahneler (`lib/yasayan-sahne.tsx`), tek oyunculu yeraltı ağacı ve çevrimiçi Arka Sokak (suç, iz sürme, kadı).
 - Bağımsız oyun testleri: tek oyunculu 3 tur, çevrimiçi 3 tur; bulunan yüksek/orta/düşük maddeler kapatıldı.
 - Son kurallar: oyuncu evliliği; kişi çifti ayda 60, kişi başı toplam 300 akçe serbest aktarma; eş payı ve ortak çocuk emaneti aynı sınırda; mülk yarı değerine satılır; darbeci vali 12 ay dönemez; teveccüh yalnız uygulanan etkiyi gösterir.
 - Raporlar `docs/yayin/`. Çevrimiçi: `docs/online/ONLINE_DURUM.md`, `ETKINLIKLER.md`; tek oyunculu: `docs/tek-oyunculu/TASARIM.md`.
