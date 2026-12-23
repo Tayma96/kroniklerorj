@@ -13,3 +13,5 @@ hasat: tarla, hasat, ciftci, yaz
 nehir: nehir, balikci, sabah
 dogum: dogum, evlat, besik
 cami_avlu: cami, cuma, mahalle, sadaka, dilenci
+mahzen: suc, yeralti, gizli is, mum
+zindan: zindan, hapis, ay isigi

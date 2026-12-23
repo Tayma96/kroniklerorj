@@ -18,7 +18,7 @@ type Tane = { tur: "kor" | "toz" | "kar"; n: number; alan: readonly [number, num
 /** `odak`: yandan kırpmada resmin hangi kesri ortalanır (0 sol, 1 sağ; varsayılan orta). */
 type Tarif = { oran: number; odak?: number; isik?: readonly Isik[]; tane?: readonly Tane[]; sis?: number };
 const GENIS = 16 / 9;
-const ATES = "#FF9A3C", KANDIL = "#FFC870", GUN = "#FFE9C0";
+const ATES = "#FF9A3C", KANDIL = "#FFC870", GUN = "#FFE9C0", AY = "#C9DAF5";
 
 const TARIF = new Map<unknown, Tarif>([
   [SAHNE_GORSEL.ahi_tekke, { oran: GENIS, odak: 0.1, isik: [{ x: 0.09, y: 0.86, r: 0.2, guc: 0.5 }, { x: 0.215, y: 0.14, r: 0.09, guc: 0.42, renk: KANDIL }, { x: 0.565, y: 0.12, r: 0.1, guc: 0.5, renk: KANDIL }], tane: [{ tur: "kor", n: 4, alan: [0.06, 0.45, 0.14, 0.85] }] }],
@@ -36,6 +36,8 @@ const TARIF = new Map<unknown, Tarif>([
   [SAHNE_GORSEL.nehir, { oran: GENIS, sis: 0.24 }],
   [SAHNE_GORSEL.cenaze, { oran: GENIS, sis: 0.2 }],
   [SAHNE_GORSEL.cami_avlu, { oran: GENIS }],
+  [SAHNE_GORSEL.mahzen, { oran: GENIS, isik: [{ x: 0.521, y: 0.413, r: 0.12, guc: 0.6, renk: KANDIL }], tane: [{ tur: "toz", n: 7, alan: [0.3, 0.12, 0.72, 0.6] }] }],
+  [SAHNE_GORSEL.zindan, { oran: GENIS, isik: [{ x: 0.87, y: 0.13, r: 0.14, guc: 0.34, renk: AY, sakin: true }, { x: 0.68, y: 0.42, r: 0.2, guc: 0.16, renk: AY, sakin: true }], tane: [{ tur: "toz", n: 10, alan: [0.48, 0.18, 0.84, 0.75] }] }],
   [require("../assets/mulk/dukkan.webp"), { oran: 1, tane: [{ tur: "toz", n: 6, alan: [0.2, 0.3, 0.8, 0.7] }] }],
   [require("../assets/tasarim/v4/town-kis.webp"), { oran: 1.5, tane: [{ tur: "kar", n: 14, alan: [0.05, 0, 0.95, 1] }] }],
 ]);
@@ -43,17 +45,17 @@ const TARIF = new Map<unknown, Tarif>([
 /** Kararlı sahte rastgele: aynı tanecik her çizimde aynı yerde doğar. */
 const sac = (i: number, k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
 
-function Parilti({ c, i, isik, w, h }: { c: SharedValue<number>; i: number; isik: Isik; w: number; h: number }) {
+function Parilti({ c, i, isik, w, h, g }: { c: SharedValue<number>; i: number; isik: Isik; w: number; h: number; g: number }) {
   const id = "ps" + useId().replace(/[^a-zA-Z0-9]/g, "");
   const R = isik.r * w, renk = isik.renk ?? ATES, { guc, sakin } = isik;
   const st = useAnimatedStyle(() => {
     const a = c.value * PI2;
     // Tam sayılı dalgalar 24 saniyede başa döner: titreme düzensiz görünür ama dikişi yoktur.
-    const k = sakin ? 0.8 + 0.2 * Math.sin(a * 3 + i) : 0.7 + 0.13 * Math.sin(a * 31 + i * 2) + 0.1 * Math.sin(a * 53 + i) + 0.07 * Math.sin(a * 89 + i * 3);
+    const k = sakin ? 0.8 + 0.2 * Math.sin(a * 3 + i) : 0.7 - 0.28 * g + (1 + 0.7 * g) * (0.13 * Math.sin(a * 31 + i * 2) + 0.1 * Math.sin(a * 53 + i) + 0.07 * Math.sin(a * 89 + i * 3));
     return { opacity: guc * k, transform: [{ scale: sakin ? 1 : 0.94 + 0.1 * k }] };
   });
   // Ateş yalnız kendi yerinde parlamaz: aynı titremeyle odaya, yüzlere ve duvara geniş, zayıf bir ışık da vurur.
-  const oda = useAnimatedStyle(() => { const a = c.value * PI2; return { opacity: guc * (0.34 + 0.13 * Math.sin(a * 23 + i) + 0.08 * Math.sin(a * 41 + i * 2)) }; });
+  const oda = useAnimatedStyle(() => { const a = c.value * PI2; return { opacity: guc * (0.34 - 0.08 * g + (1 + 0.2 * g) * (0.13 * Math.sin(a * 23 + i) + 0.08 * Math.sin(a * 41 + i * 2))) }; });
   const G = R * 3.2;
   return <>{sakin ? null : <Isilti id={id + "g"} x={isik.x * w} y={isik.y * h} R={G} renk={renk} st={oda} />}<Isilti id={id} x={isik.x * w} y={isik.y * h} R={R} renk={renk} st={st} /></>;
 }
@@ -91,7 +93,8 @@ function Sis({ c, i, w, h, guc }: { c: SharedValue<number>; i: number; w: number
 }
 
 /** Resmi verilen kutuya (genişlik × yükseklik) kırparak doldurur; tarifi olan resimlerde ışık, tanecik ve sis canlanır. */
-export function YasayanSahne({ source, width, height }: { source: ImageSourcePropType; width: number; height: number }) {
+export function YasayanSahne({ source, width, height, gerilim = 0 }: { source: ImageSourcePropType; width: number; height: number; gerilim?: number }) {
+  const g = Math.max(0, Math.min(1, gerilim));
   const tarif = TARIF.get(source), sade = useSadeMod(), odak = useIsFocused();
   const canli = !!tarif && !sade && odak;
   const c = useSharedValue(0);
@@ -107,9 +110,10 @@ export function YasayanSahne({ source, width, height }: { source: ImageSourcePro
   return <View pointerEvents="none" style={{ width, height, overflow: "hidden" }}>
     <Animated.View style={[{ position: "absolute", left: (width - w) * (tarif.odak ?? 0.5), top: (height - h) / 2, width: w, height: h }, canli ? kay : null]}>
       <Image accessible={false} source={source} resizeMode="cover" style={{ width: w, height: h }} />
+      {g > 0 ? <View style={{ position: "absolute", left: 0, top: 0, width: w, height: h, backgroundColor: "#050302", opacity: 0.55 * g }} /> : null}
       {canli ? <>
         {tarif.sis ? [0, 1].map((i) => <Sis key={"s" + i} c={c} i={i} w={w} h={h} guc={tarif.sis!} />) : null}
-        {tarif.isik?.map((isik, i) => <Parilti key={"i" + i} c={c} i={i} isik={isik} w={w} h={h} />)}
+        {tarif.isik?.map((isik, i) => <Parilti key={"i" + i} c={c} i={i} isik={isik} w={w} h={h} g={g} />)}
         {tarif.tane?.map((tane, k) => Array.from({ length: tane.n }, (_, i) => <Tanecik key={`t${k}.${i}`} c={c} i={i + k * 17} tane={tane} w={w} h={h} />))}
       </> : null}
     </Animated.View>

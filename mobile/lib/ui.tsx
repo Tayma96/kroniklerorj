@@ -19,6 +19,7 @@ import { usePathname } from "expo-router";
 import { screenArt, screenDesign } from "./screen-design";
 import { OrnatePanel } from "./ornament-ui";
 import { YasayanSahne } from "./yasayan-sahne";
+import { SAHNE_GORSEL, type SahneTema } from "./sahne-tema";
 
 // Değişince yumuşakça sayan (count-up/down) sayı — UI thread'de, re-render yok.
 const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
@@ -434,14 +435,15 @@ export function Panel({ title, icon, tone = C.gold, right, children, noPad, dela
 // Ekran sahnesi: sayfanın resmi üstte yatay bant olarak durur; oranı korunduğu için konu kırpılmaz ve büyütülüp
 // bulanıklaşmaz. Alt kenarı düz zemine erir: kartların arkasında resim kalmaz. Resmi olmayan sayfa (ayar, yardım) sade zemindir.
 export const FRESK_ORAN = 0.68; // bant yüksekliği / genişlik (16:9 resimde yanlardan en çok ~%17 kırpılır)
-export function ScreenFresk({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
-  const path = usePathname(), art = screenArt(path);
+/** `sahne` sayfanın resmini duruma göre değiştirir (zindan gibi); `gerilim` 0–1, ateşi huzursuzlaştırıp kısar. */
+export function ScreenFresk({ children, style, sahne, gerilim }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; sahne?: SahneTema; gerilim?: number }) {
+  const path = usePathname(), art = sahne ? SAHNE_GORSEL[sahne] : screenArt(path);
   const { width, height } = useWindowDimensions();
   const bant = Math.round(Math.min(width * FRESK_ORAN, height * 0.42));
   return (
     <View style={[{ flex: 1, backgroundColor: C.bg }, style]}>
       {art ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: bant }}>
-        <YasayanSahne source={art} width={width} height={bant} />
+        <YasayanSahne key={sahne ?? "sayfa"} source={art} width={width} height={bant} gerilim={gerilim} />
         <LinearGradient colors={["rgba(12,9,5,0.55)", "rgba(12,9,5,0.22)", "rgba(12,9,5,0.40)", "rgba(12,9,5,0.78)", C.bg]} locations={[0, 0.25, 0.5, 0.78, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
       </View> : null}
       {children}

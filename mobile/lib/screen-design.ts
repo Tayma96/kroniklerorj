@@ -30,7 +30,7 @@ export const SCREEN_DESIGNS: readonly ScreenDesign[] = [
   page("/oyun/diplomasi", "dp.title", "realm", "kadi_divan", "scroll-open"),
   page("/oyun/orgutler", "scr.orgutler", "realm", "ahi_tekke", "banner"),
   page("/oyun/savas", "scr.savas", "realm", "mogol_baskin", "crossed-swords"),
-  page("/oyun/suc", "scr.suc", "realm", "kadi_divan", "scales"),
+  page("/oyun/suc", "scr.suc", "realm", "mahzen", "scales"),
   page("/oyun/harita", "scr.harita", "journey", "gurbet_yol", "map"),
   page("/oyun/diyar/[name]", "city.localInfo", "journey", "cami_avlu", "castle"),
   page("/oyun/haberler", "scr.haberler", "book", "cami_avlu", "speaker"),
