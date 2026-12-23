@@ -33,7 +33,7 @@ export function DostHaneler({ defter }: { defter: Defter }) {
         </View>
       ) : null}
       <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
-        <TextInput value={giris} onChangeText={setGiris} placeholder={t("dost.yer")} placeholderTextColor={C.parchmentMuted} autoCapitalize="none" autoCorrect={false} maxLength={160}
+        <TextInput accessibilityLabel={t("dost.yer")} value={giris} onChangeText={setGiris} placeholder={t("dost.yer")} placeholderTextColor={C.parchmentMuted} autoCapitalize="none" autoCorrect={false} maxLength={160}
           style={{ flex: 1, borderWidth: 1, borderColor: C.border, borderRadius: 5, color: C.parchment, fontFamily: F.serif, fontSize: 15, paddingHorizontal: 9, paddingVertical: 6 }} />
         <Pressable onPress={ekle} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 5, backgroundColor: "rgba(201,168,76,0.12)", borderWidth: 1, borderColor: "rgba(201,168,76,0.5)", justifyContent: "center" }}>
           <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{t("dost.ekle")}</Text>

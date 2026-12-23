@@ -193,7 +193,7 @@ export function MilestoneModal({ visible, type, text, onClose, kok, etkiler }: {
   const celebratory = !AGIR_TUR.has(type); // kötü ve ağır haber kutlanmaz (zindan, hasım, kan davası, hastalık…)
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(6,4,2,0.9)", alignItems: "center", justifyContent: "center", padding: 28 }}>
+      <Pressable accessibilityRole="button" onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(6,4,2,0.9)", alignItems: "center", justifyContent: "center", padding: 28 }}>
         <Animated.View entering={ZoomIn.springify().damping(15).stiffness(180)} style={{ width: "100%", maxWidth: 360, backgroundColor: C.card, borderWidth: 1, borderColor: accent + "88", borderRadius: 14, padding: 24, alignItems: "center", overflow: "hidden" }}>
           <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, backgroundColor: accent }} />
           {celebratory && <ParticleBurst count={18} top={40} />}
@@ -234,7 +234,7 @@ export function AchievementToast({ name, icon, onClose }: { name: string | null;
   const { t } = useI18n();
   return (
     <Modal visible={!!name} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable onPress={onClose} style={{ flex: 1, justifyContent: "flex-start", paddingTop: 90, alignItems: "center" }}>
+      <Pressable accessibilityRole="button" onPress={onClose} style={{ flex: 1, justifyContent: "flex-start", paddingTop: 90, alignItems: "center" }}>
         <Animated.View entering={FadeInDown.springify().damping(16)} style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: C.card, borderWidth: 1, borderColor: "rgba(201,168,76,0.6)", borderRadius: 12, paddingVertical: 12, paddingHorizontal: 18, maxWidth: 340 }}>
           <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(201,168,76,0.14)", borderWidth: 1, borderColor: "rgba(201,168,76,0.5)" }}>
             <GameIcon name={icon} size={20} color={C.gold} />
@@ -296,22 +296,22 @@ export function EulogyModal({ visible, name, epithet, bornYear, diedYear, age, p
           <Animated.Text entering={FadeIn.duration(900).delay(1500)} style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.gold, textAlign: "center", lineHeight: 23, marginTop: 14 }}>{close}</Animated.Text>
 
           <Animated.View entering={FadeIn.duration(700).delay(1800)} style={{ marginTop: 18 }}>
-            <Pressable onPress={shareCard} style={{ paddingVertical: 8, paddingHorizontal: 18, borderRadius: 8, borderWidth: 1, borderColor: "rgba(201,168,76,0.45)", alignItems: "center" }}>
+            <Pressable accessibilityRole="button" onPress={shareCard} style={{ minHeight: 44, justifyContent: "center", paddingVertical: 8, paddingHorizontal: 18, borderRadius: 8, borderWidth: 1, borderColor: "rgba(201,168,76,0.45)", alignItems: "center" }}>
               <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.gold }}>↗ {t("eul.share")}</Text>
             </Pressable>
           </Animated.View>
           {onReel && (
             <Animated.View entering={FadeIn.duration(700).delay(1850)} style={{ marginTop: 10 }}>
-              <Pressable onPress={onReel} style={{ minHeight: 44, justifyContent: "center", paddingVertical: 8, paddingHorizontal: 18, borderRadius: 8, borderWidth: 1, borderColor: "rgba(201,168,76,0.45)", alignItems: "center" }}>
+              <Pressable accessibilityRole="button" onPress={onReel} style={{ minHeight: 44, justifyContent: "center", paddingVertical: 8, paddingHorizontal: 18, borderRadius: 8, borderWidth: 1, borderColor: "rgba(201,168,76,0.45)", alignItems: "center" }}>
                 <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.gold }}>❧ {t("eul.reel")}</Text>
               </Pressable>
             </Animated.View>
           )}
           <Animated.View entering={FadeInUp.duration(700).delay(1900)} style={{ flexDirection: "row", gap: 10, marginTop: 14, alignSelf: "stretch" }}>
-            <Pressable onPress={onChronicle} style={{ flex: 1, paddingVertical: 13, borderRadius: 9, borderWidth: 1, borderColor: C.borderHi, alignItems: "center" }}>
+            <Pressable accessibilityRole="button" onPress={onChronicle} style={{ flex: 1, paddingVertical: 13, borderRadius: 9, borderWidth: 1, borderColor: C.borderHi, alignItems: "center" }}>
               <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.parchment, textAlign: "center" }}>{t("eul.chronicle")}</Text>
             </Pressable>
-            <Pressable onPress={onContinue} style={{ flex: 1.3, paddingVertical: 13, borderRadius: 9, borderWidth: 1.5, borderColor: "rgba(201,168,76,0.6)", backgroundColor: C.gold, alignItems: "center" }}>
+            <Pressable accessibilityRole="button" onPress={onContinue} style={{ flex: 1.3, paddingVertical: 13, borderRadius: 9, borderWidth: 1.5, borderColor: "rgba(201,168,76,0.6)", backgroundColor: C.gold, alignItems: "center" }}>
               <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.inkOnGold, textAlign: "center" }}>{hasHeir ? t("eul.continue") : t("eul.newLife")}</Text>
             </Pressable>
           </Animated.View>
