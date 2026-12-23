@@ -84,6 +84,11 @@ async function kur() {
   return { env, cagir, oyuncu, baglan, yolla, yetkili, giden, yonetimVeri, yonetimYaz, yonetim };
 }
 
+// Saat sabit: bazı oyun aylarında handa yetişkin NPC yoktur; gerçek saatle müdavim testi güne göre kırılıyordu.
+const gercekSaat = Date.now;
+const kayma = Date.UTC(2026, 11, 22, 12) - gercekSaat();
+Date.now = () => gercekSaat() + kayma;
+
 test("hancı (yerleşimin onayladığı) masa başı olmadan çıkarır; kayıt panele düşer; yetkisi alınınca rozet yetmez", async () => {
   const k = await kur();
   const hanci = await k.oyuncu("110000000000000000701", "Hancı");
@@ -139,12 +144,7 @@ test("hancı korunan hesabı (kurucu/moderatör) hedefleyemez; hız sınırı do
   assert.equal(h.son("hata")?.hata, "korunan_hesap");
 });
 
-test("NPC müdavimler: boş masada görünür, deterministik, oyuncu oturunca yer açar ve şikâyet/çıkarma hedefi olamaz", async (t) => {
-  // Saat sabit: bazı oyun aylarında handa yetişkin NPC yoktur; gerçek saatle test güne göre kırılıyordu.
-  const gercek = Date.now;
-  const kayma = Date.UTC(2026, 11, 22, 12) - gercek();
-  Date.now = () => gercek() + kayma;
-  t.after(() => void (Date.now = gercek));
+test("NPC müdavimler: boş masada görünür, deterministik, oyuncu oturunca yer açar ve şikâyet/çıkarma hedefi olamaz", async () => {
   const k = await kur();
   const ali = await k.oyuncu("110000000000000000721", "Ali");
   const veli = await k.oyuncu("110000000000000000722", "Veli");
