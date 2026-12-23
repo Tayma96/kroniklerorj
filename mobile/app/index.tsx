@@ -15,7 +15,8 @@ import { LANGS } from "../lib/locale-data";
 import { isSoundEnabled, setSoundEnabled, playTap } from "../lib/sound";
 import { isHapticsEnabled, setHapticsEnabled, hap } from "../lib/haptics";
 import { GameIcon } from "../lib/icons";
-import { LoadingScreen, Ambiance } from "../lib/fx";
+import { Ambiance } from "../lib/fx";
+import { acilisHazir, useAcildi } from "../lib/acilis";
 import { DilSecimi } from "../lib/dil-secimi";
 import { townSeasonImage } from "../lib/assets";
 import { currentCalendar } from "../lib/calendar";
@@ -141,9 +142,10 @@ export default function MainMenu() {
   const toggleSound = async (v: boolean) => { setSound(v); await setSoundEnabled(v); if (v) playTap(); };
   const toggleHaptics = async (v: boolean) => { setHaptics(v); await setHapticsEnabled(v); if (v) hap("selection"); };
 
-  if (loading || langChosen === null) {
-    return <LoadingScreen />;
-  }
+  // Açılış perdesi üstteyken menü kurulmaz; perde aralanırken girişi başlar.
+  const yuklendi = !loading && langChosen !== null, acildi = useAcildi();
+  useEffect(() => { if (yuklendi) acilisHazir(); }, [yuklendi]);
+  if (!yuklendi || !acildi) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   // İlk açılış: dil hiç seçilmediyse önce dil ekranı (anlatıcı ve tüm metinler bu seçime göre).
   if (!langChosen) return <DilSecimi />;
 

@@ -73,18 +73,7 @@ export function SkeletonBlock({ w = "100%", h = 14, r = 7, mb = 8 }: { w?: numbe
   return <Pulse min={0.25} max={0.5} dur={750}><View style={{ width: w as any, height: h, borderRadius: r, backgroundColor: "rgba(201,168,76,0.18)", marginBottom: mb }} /></Pulse>;
 }
 
-// Temalı yükleme ekranı — nabız atan arma.
-export function LoadingScreen() {
-  // Fontlar bu ekran görünürken HENÜZ yüklü değil — bilerek sistem fontu (fontFamily yok) ve emoji yerine düz metin.
-  return (
-    <View style={{ flex: 1, backgroundColor: C.bg, alignItems: "center", justifyContent: "center" }}>
-      <Text style={{ fontSize: 15, letterSpacing: 6, color: C.gold, textAlign: "center", fontWeight: "600" }}>KRONİKLER</Text>
-      <Pulse min={0.35} max={1} dur={900}>
-        <Text style={{ fontSize: 12, letterSpacing: 2, color: C.goldDim, marginTop: 16, textAlign: "center" }}>Yükleniyor…  ·  Loading…</Text>
-      </Pulse>
-    </View>
-  );
-}
+export { MuhurBekleme as LoadingScreen } from "./acilis";
 
 // Havaya uçup sönen hasar/değer sayısı (savaş, kazanç vb.).
 export function FloatingNumber({ value, color, left, top }: { value: string; color: string; left: number; top: number }) {

@@ -9,7 +9,7 @@ import { GameProvider } from "../lib/store";
 import { LanguageProvider, tFor } from "../lib/i18n";
 import type { Lang } from "../lib/locale-data";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { LoadingScreen } from "../lib/fx";
+import { Acilis, sistemPerdesiniKaldir } from "../lib/acilis";
 import { initializeAudio } from "../lib/sound";
 import { SesYonetmen } from "../lib/ses-yonetmen";
 import { KayitDurum, KayitGecisi } from "../lib/kayit-durum";
@@ -45,11 +45,10 @@ export default function RootLayout() {
     void loadReduceMotion().then(() => { if (!gone) stop = initializeAudio(); });
     return () => { gone = true; stop?.(); };
   }, []);
-  if (!loaded && !fontError && !fontTimeout) {
-    return <LoadingScreen />;
-  }
+  const yazi = loaded || !!fontError || fontTimeout;
   return (
-    <SafeAreaProvider>
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    {yazi ? <SafeAreaProvider>
       <LanguageProvider>
         <GameProvider>
           <StatusBar style="light" />
@@ -62,12 +61,15 @@ export default function RootLayout() {
           </View>
         </GameProvider>
       </LanguageProvider>
-    </SafeAreaProvider>
+    </SafeAreaProvider> : null}
+    <Acilis yaziHazir={yazi} />
+    </View>
   );
 }
 
 // Beklenmedik bir JS hatasında oyuncu siyah ekranda mahsur kalmasın: hata + yeniden dene.
 export function ErrorBoundary({ error, retry }: { error: Error; retry: () => void }) {
+  useEffect(sistemPerdesiniKaldir, []);
   const [lang, setLang] = useState<Lang | null>(null); // dil sağlayıcısının dışında: kayıtlı dil doğrudan okunur
   useEffect(() => { AsyncStorage.getItem("kronikler_lang_v1").then((v) => setLang((["tr", "en", "es", "pt", "ar", "ru"].includes(v || "") ? v : "tr") as Lang)).catch(() => setLang("tr")); }, []);
   const l = lang || "tr";

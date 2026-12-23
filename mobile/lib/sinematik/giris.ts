@@ -29,7 +29,7 @@ const SAHNE: Sahne[] = [
   { gorsel: G.b2, oran: DIKEY, odak: 0.5, kamera: { s: [1.18, 1.04], x: [0, 0], y: [-18, 0] }, katman: ["ates", "koz"] },
   { gorsel: G.b3, oran: DIKEY, odak: 0.5, kamera: { s: [1.04, 1.16], x: [0, 0], y: [0, -12] }, katman: ["kar"], ton: "rgba(6,8,26,0.12)" },
   { gorsel: G.b4, oran: DIKEY, odak: 0.5, kamera: { s: [1.12, 1.02], x: [0, 0], y: [10, 0] }, katman: ["toz"] },
-  // Son bölümde mühürlü el ekranın altında: altyazı üste (başlık da orta-üstte belirir).
+  // Son bölümde küldeki mühür ekranın altında: altyazı üste (başlık da orta-üstte belirir).
   { gorsel: G.b5, oran: DIKEY, odak: 0.5, kamera: { s: [1.04, 1.2], x: [0, 0], y: [0, -30] }, katman: ["ates", "koz"], ton: "rgba(6,4,2,0.2)", altyaziUst: true },
 ];
 
