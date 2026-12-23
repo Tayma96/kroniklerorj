@@ -167,6 +167,8 @@ export interface GelenYaniti {
   engellenenler: KisiAdi[];
   /** Kanca partisi 2 `husumetListesi` (ihtiyar heyeti): kasabadaki açık husumetler (yalnız hakkı olana). */
   husumetListesi?: HusumetSatiri[];
+  /** Arka Sokak: cevabını bekleyen ortaklık davetleri (yoksa sunucu göndermez). */
+  ortaklik?: { id: string; kisi: KisiAdi; ay: number }[];
 }
 export interface HusumetSatiri { ilanEden: KisiAdi; hedef: KisiAdi; ay: number; arabulucu: KisiAdi | null }
 export interface DuzenGorunumu {
@@ -253,7 +255,8 @@ export function gelenMi(v: unknown): v is GelenYaniti {
   return teklifListesi(v.gelen) && teklifListesi(v.giden) && teklifListesi(v.suren) && teklifListesi(v.kapanan) && (v.arabuluculuk === undefined || arabuluculuk)
     && nesne(d) && ayliListe(d.gelen) && ayliListe(d.giden) && ayliListe(d.dostlar) && ayliListe(v.husumetler)
     && dizi(v.soylentiler) && v.soylentiler.every((s) => nesne(s) && metin(s.id) && metin(s.tur) && sayi(s.bilen) && mantik(s.yalanlandi))
-    && dizi(v.engellenenler) && v.engellenenler.every(kisiMi);
+    && dizi(v.engellenenler) && v.engellenenler.every(kisiMi)
+    && (v.ortaklik === undefined || (dizi(v.ortaklik) && v.ortaklik.every((x) => nesne(x) && kisiMi(x.kisi) && sayi(x.ay))));
 }
 export const dostlukYanitiMi = (v: unknown): v is { hedef: string; bag: BagDurumu } => nesne(v) && metin(v.hedef) && bagMi(v.bag);
 export const husumetYanitiMi = (v: unknown): v is { hedef: string; husumet: boolean } => nesne(v) && metin(v.hedef) && mantik(v.husumet);

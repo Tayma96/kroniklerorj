@@ -12,7 +12,23 @@ const DUGUM = { kos: async (S) => (await S("icerik/agaclar/index.ts")).TUM_DUGUM
 const HUNER_KANAL = "mulk/tezgah-kurallar.ts:KANCA_TAVAN";
 const EVET_HAYIR = ["evet", "hayir"];
 const HIZMET = async (S) => (await S("yerlesim/hizmet-tarif.ts")).HIZMET_TARIFLERI;
+// Arka Sokak (suc-ui.tsx `ad(t, küme, değer)`): iki değişkenli anahtarlar sunucu sabitlerinden tam açılır.
+const SUC = async (S) => {
+  const d = await S("yerlesim/suc-dosya.ts"), a = await S("yerlesim/suc-agac.ts"), k = await S("yerlesim/suc-karar.ts");
+  const dugum = Object.values(a.SUC_DALLARI).flatMap((x) => [x.kok, ...x.catal, x.doruk]);
+  const kume = {
+    is: d.SUC_ISLERI, isNe: d.SUC_ISLERI, d: d.SUC_ISLERI, plan: d.SUC_PLANLARI, usul: ["yok", ...d.USULLER], iz: d.TAHTA, soru: d.TAHTA,
+    c: Object.values(d.IZ_CEVAPLARI).flat(), k: k.KARARLAR, kd: ["soguk", "ilik", "sicak", "kor"], gd: ["isiniyor", "soguyor", "ayni"],
+    derece: ["0", "1", "2", "3"], son: ["mechul", "iade"], dal: Object.keys(a.SUC_DALLARI), dg: dugum, da: dugum, "ag.hal": ["alindi", "puan", "once", "kapali"],
+  };
+  return Object.entries(kume).flatMap(([on, l]) => l.map((x) => `onl.sc.${on}.${x}`));
+};
+const SUC_SONUC = ["oldu", "bosa", "cekildi", "izSil", "yerineKoy", "gozdagi", "siyrildi", "tutuldu", "teslim", "cozuldu", "uydurma", "elendi", "delil", "kurguTam", "davet"]; // sonucMetni m(...)
 module.exports = {
+  "onl.sc.*.*": { kos: SUC, tam: true },
+  "onl.sc.kn.*": { kos: async (S) => (await S("yerlesim/suc-karar.ts")).KARARLAR },
+  "onl.sc.r.*": [...SUC_SONUC, "sus", "itiraf"], "onl.sc.r.*.n": SUC_SONUC,
+  "onl.sc.neden.*": ["is", "tesebbus", "hukum", "iade"], // Suc.as nedenleri
   "onl.ug.teklif.*": "yerlesim/bilgi.ts:KISKIRT_TEKLIFLERI",
   "onl.ug.bedel.*": "yerlesim/bilgi.ts:ARACI_BEDELLERI",
   "onl.ug.hamle.*": "yerlesim/ucgen.ts:KATIL_HAMLE",

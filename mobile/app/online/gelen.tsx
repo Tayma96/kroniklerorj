@@ -71,7 +71,7 @@ function GelenEkran() {
   const benId = y.ben.id;
   const git = (id: string) => { hap("tap"); router.push(kisiYolu(id)); };
   const sayi: Record<Sekme, number> = {
-    gelen: (g?.gelen.length ?? 0) + (g?.dostluk.gelen.length ?? 0),
+    gelen: (g?.gelen.length ?? 0) + (g?.dostluk.gelen.length ?? 0) + (g?.ortaklik?.length ?? 0),
     giden: (g?.giden.length ?? 0) + (g?.dostluk.giden.length ?? 0),
     suren: g?.suren.length ?? 0,
     arabuluculuk: g?.arabuluculuk?.length ?? 0,
@@ -95,6 +95,12 @@ function GelenEkran() {
                   <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.tp.c.ret")} rtl={rtl} kucuk kapali={toplum.bekliyor(`dostluk:${k.id}:ret`)} onPress={() => { void toplum.dostluk(k.id, "ret"); }} /></View>
                 </View>} />
             </View>)}
+          </Cerceve>
+        </> : null}
+        {g.ortaklik?.length ? <>
+          <Baslik2 metin={t("onl.sc.gelen.baslik")} rtl={rtl} ust={14} />
+          <Cerceve ic={{ paddingVertical: 2 }}>
+            {g.ortaklik.map((x) => <KisiSatiri key={x.id} k={x.kisi} alt={applyParams(t("onl.sc.gelen.alt"), [ayFarki(t, x.ay, ay)])} rtl={rtl} onPress={() => router.push("/online/yeralti")} />)}
           </Cerceve>
         </> : null}
         <Baslik2 metin={t("onl.tp.gk.teklifler")} rtl={rtl} ust={14} />

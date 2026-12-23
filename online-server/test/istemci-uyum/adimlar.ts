@@ -153,6 +153,8 @@ export async function yetiskinAdimlari(x: Baglam) {
   const kayit = env.YERLESIM.ornekler.get(yId.toString());
   const ay = oyunAyi(Date.now());
   for (const o of ["o:o1", "o:o2"]) { const k = kayit.depolama.veri.get(o); Object.assign(k, { pa: 5000, nm: [30, 30, 30, 30], d: ay - 12 * 20, an: 0, ba: 0, e: o === "o:o1" ? 9001 : 9002, k: o === "o:o1" ? 0 : 1 }); kayit.depolama.veri.set(o, k); }
+  // İki oyuncu iki yıl önce yerleşmiş sayılır (Arka Sokak ilk haftada kapalıdır).
+  kayit.depolama.veri.set("s", kayit.depolama.veri.get("s").map((s: any) => ({ ...s, gi: ay - 24 })));
   env.YERLESIM.ornekler.set(yId.toString(), { ornek: new YerlesimDO({ id: yId, storage: kayit.depolama }, env, () => Date.now()), depolama: kayit.depolama });
   setEvre("yetiskin");
   const P = I.protokol;
@@ -334,9 +336,30 @@ export async function yetiskinAdimlari(x: Baglam) {
   await dene("debdebe.oku", deb.oku());
   await dene("goc.onizle(karapinar)", goc.onizle("karapinar"));
   await turSet();
+  // Arka Sokak: her hamle türü istemci doğrulayıcısından geçer.
+  const suc = I.useSucIstemci();
+  const suctur = async (e: string) => {
+    const g = await dene(`suc.oku(${e})`, suc.oku("tr"));
+    if (!g) return;
+    await dene("suc.isle(kese)", suc.yap({ islem: "isle", is: "kese", plan: "temkinli" }, no()));
+    await dene("suc.isle(ambar)", suc.yap({ islem: "isle", is: "ambar", plan: "hileli" }, no()));
+    await dene("suc.isle(kervansaray)", suc.yap({ islem: "isle", is: "kervansaray", plan: "zor", ortak: "npc" }, no()));
+    await dene("suc.davet", suc.yap({ islem: "davet", hedef: "o2", plan: "temkinli" }, no()));
+    const s = await dene("suc.oku(hamleden sonra)", suc.oku("tr"));
+    for (const o of s?.gece.ortaklik ?? []) await dene("suc.vazgec", suc.yap({ islem: "vazgec", ortaklik: o.id }, no()));
+    for (const d of s?.gece.dosyalar ?? []) for (const k of ["izSil", "yerineKoy", "sus"]) await dene(`suc.${k}`, suc.yap({ islem: k, dosya: d.id, ...(k === "izSil" ? { iz: "saat" } : {}) }, no()));
+    for (const d of s?.asayis.dosyalar ?? []) {
+      for (const z of d.izler) await dene(`suc.izSur(${z.id})`, suc.yap({ islem: "izSur", dosya: d.id, iz: z.id }, no()));
+      await dene("suc.kurgu", suc.yap({ islem: "kurgu", dosya: d.id, kurgu: { saat: "aksam", tanik: "kapi", alet: "ip", mal: "han" } }, no()));
+    }
+    for (const x of s?.gece.agac.dallar ?? []) await dene("suc.dugum", suc.yap({ islem: "dugum", dugum: x.dugumler[0].id }, no()));
+    await dene("suc.oku(son)", suc.oku("ar"));
+  };
+  await suctur("yeni gelen");
   for (const [ad, ms] of [["yetiskin+1ay", 13 * 3600e3], ["yetiskin+4ay", 36 * 3600e3]] as const) {
     fark.ms += ms; setEvre(ad);
     await turSet();
+    await suctur(ad);
     await dene("eko.pazar", eko.pazar()); await dene("eko.defter", eko.defter()); await dene("han.han", han.han("tr")); await dene("barinma.barinma", bar.barinma("tr", 1));
     await dene("barinma.donus", bar.donus("tr")); await dene("hanedan.hanedan", hnd.hanedan("tr")); await dene("hanedan.kronik", hnd.kronik(0, "tr"));
     await dene("mulk.liste", mul.liste()); await dene("tezgah.dukkanlar", tez.dukkanlar()); await dene("atolye.atolyeler", at.atolyeler());
