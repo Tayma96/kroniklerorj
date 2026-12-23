@@ -120,7 +120,7 @@ const uclar = (a: string, b: string) => [
 ];
 
 /** A'nın ve B'nin işinin aynı kaderi (başarı, ganimet, delil) gördüğü iki kurulum: biri başarılı, biri boşa çıkan. */
-const DUZENLER: Duzen[] = [{ yer: "akyazi", is: "kese", plan: "zor", gun: 25.5 }, { yer: "konuralp", is: "ambar", plan: "hileli", gun: 26.5 }];
+const DUZENLER: Duzen[] = [{ yer: "sogutlu", is: "kese", plan: "zor", gun: 26.5 }, { yer: "isikli", is: "ambar", plan: "hileli", gun: 25.5 }];
 type Duzen = { yer: string; is: string; plan: string; gun: number };
 /** İşi `kim`in yaptığı dünya; `imza` faile bağlı alanları ayıklanmış iç dosyadır (iki dünya ancak aynı imzada kıyaslanır). */
 async function sucluDunya(d: Awaited<ReturnType<typeof kur>>, kim: "a" | "b", x: Duzen) {

@@ -5,12 +5,13 @@ import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { useI18n, applyParams } from "../../lib/i18n";
 import { C } from "../../lib/theme";
+import { SAHNE_GORSEL } from "../../lib/sahne-tema";
 import { hap } from "../../lib/haptics";
 import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { Bant, GeriDugme, SonucSeridi, geriGit, yon } from "../../lib/online/ui";
-import { BosKart, OnlineSayfa, SayfaBasi, TakatHapi, YerlesimBekle, Yukleniyor, sahneGorseli, useYerlesimEkrani } from "../../lib/online/yasam-ui";
+import { BosKart, OnlineSayfa, SayfaBasi, TakatHapi, YerlesimBekle, Yukleniyor, useYerlesimEkrani } from "../../lib/online/yasam-ui";
 import { isaretli } from "../../lib/online/metin";
 import { istekNoUret, sucIlkGoruldu, sucIlkIsaretle } from "../../lib/online/depo";
 import { ekHataAnahtari, type EkHata } from "../../lib/online/ek-istemci";
@@ -138,7 +139,7 @@ function YeraltiEkran() {
     </>;
   };
 
-  return <OnlineSayfa gorsel={sahneGorseli(y.yerlesim.tur, y.saat.mevsim)} oran={0.26} rtl={rtl} t={t} alt={<SonucSeridi hata={hata} bilgi={null} onBilgiSil={() => undefined} rtl={rtl} />}>
+  return <OnlineSayfa gorsel={SAHNE_GORSEL.mahzen} oran={0.26} rtl={rtl} t={t} alt={<SonucSeridi hata={hata} bilgi={null} onBilgiSil={() => undefined} rtl={rtl} />}>
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/sokak")} />
       <View style={{ flex: 1 }} />
