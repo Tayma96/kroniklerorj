@@ -220,9 +220,12 @@ export function hukumVer(k: Kasaba, d: SucDosyasi, ay: number, m: ReadonlyMap<st
 /** Subaşının adamlarının bir dosyanın peşine düşme olasılığı (yüzde). */
 export const subasiOlasiligi = (k: Kasaba, ay: number): number => Math.round(SUBASI.taban + gostergeOku(k, "asayis") / SUBASI.bolen) + (kasabaTetikte(k, ay) ? SUBASI.tetikte : 0);
 
+/** Bir dosyanın aylık aranma olasılığı: hiçbir oyuncunun bakmadığı dosyaya subaşı daha sık bakar. */
+const dosyaAramasi = (d: SucDosyasi, kasabaYuzde: number): number => kasabaYuzde + (Object.keys(d.kt ?? {}).length ? 0 : SUBASI.sahipsiz);
+
 /** Göz Kulak: bugünkü gidişle subaşının adamları gelecek ay bu dosyanın peşine düşecek mi. */
 export function aramaSezisi(k: Kasaba, d: SucDosyasi, ay: number): boolean {
-  return d.d === "acik" && zarHazir() && sirliZar("sucSubasi", k.y, d.i, ay + 1)() * 100 < subasiOlasiligi(k, ay);
+  return d.d === "acik" && zarHazir() && sirliZar("sucSubasi", k.y, d.i, ay + 1)() * 100 < dosyaAramasi(d, subasiOlasiligi(k, ay));
 }
 
 /** Failin ay içindeki gizli hamleleri kasabaya şimdi görünür: bulanan izler, susan tanık. */
@@ -313,7 +316,7 @@ function dosyaAyi(k: Kasaba, d: SucDosyasi, ay: number, aramaYuzde: number): Ola
       kapat(k, d, "iade", ay);
       return olaylar;
     }
-    if (zar && zar() * 100 < aramaYuzde + (Object.keys(d.kt ?? {}).length ? 0 : SUBASI.sahipsiz)) delilEkle(d, SUBASI.delil, ay);
+    if (zar && zar() * 100 < dosyaAramasi(d, aramaYuzde)) delilEkle(d, SUBASI.delil, ay);
     else if (d.sd !== ay - 1) d.dl = Math.max(d.tb ?? 0, d.dl - DELIL_SOGUMA);
     if (zar && d.us === "vekil" && zar() * 100 < VEKIL_KONUSMA.olasilik) delilEkle(d, VEKIL_KONUSMA.delil, ay);
     if (zar && d.np && zar() * 100 < GEZGIN.izSil) {
