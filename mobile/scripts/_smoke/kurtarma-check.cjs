@@ -133,7 +133,7 @@ function gorselBilgi(b) {
     }
   }
   const tags = fs.readFileSync(path.join(root, 'assets/arka/TAGS.txt'), 'utf8').trim().split('\n');
-  assert.equal(tags.length, 17);
+  assert.equal(tags.length, 27);
   for (const line of tags) assert(fs.existsSync(path.join(root, 'assets/arka', line.split(':')[0] + '.webp')));
-  console.log(`KURTARMA: TEMİZ — 14 oyuncu, 48 yetişkin NPC + 32 çocuk/ergen karesi, ${sources.length} ses kaynağı, 17 arka plan; kayıtlı yüz kimlikleri aynı.`);
+  console.log(`KURTARMA: TEMİZ — 14 oyuncu, 48 yetişkin NPC + 32 çocuk/ergen karesi, ${sources.length} ses kaynağı, 27 arka plan; kayıtlı yüz kimlikleri aynı.`);
 })().catch(error => { console.error(error); process.exitCode = 1; });

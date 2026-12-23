@@ -1,0 +1,83 @@
+{
+ "tarih": "2026-12-23",
+ "servis": "ElevenLabs (ücretli plan, ticari kullanım)",
+ "model": "gpt-image-2.5-sunburst",
+ "ayar": {
+  "cozunurluk": "1K",
+  "kalite": "high",
+  "oran": "16:9 (bag 1:1)"
+ },
+ "tohum": "Model tohum bildirmiyor; yerine üretim kimliği yazıldı.",
+ "akis": "gXifHDkWcva5uosym3RL",
+ "tam_istem": "Aşağıdaki istemler özettir; tam metin akıştaki düğümde durur.",
+ "ortak_istem": "A photoreal still from a historical drama film, Seljuk Anatolia about 1260; 35mm film; earthy ochre, umber and faded red, muted saturation; subject in the upper middle, quiet shadowed lower 40 percent; flat packed-earth roofs; no tiled roofs, chimneys, glass, fez, coffee, tobacco, New World crops, writing, logos or watermark.",
+ "islem": "1024 piksellik önizleme çıktısından Lanczos ile 1280x720'ye büyütülüp hafif keskinleştirildi (bag 1024'ten 512'ye küçültüldü), webp. is_ambar: ufuktaki dönem dışı ince minare silindi (OpenCV inpaint).",
+ "gorseller": [
+  {
+   "dosya": "assets/arka/pazar_yeri.webp",
+   "uretim": "3NFY5uxxm5BTeLB8ThvU",
+   "dugum": "JCtvvGqAyxyBifvGpV0R",
+   "istem_ozeti": "Open-air market lane, early morning; grey-bearded cloth merchant shows madder-red cloth to a woman in a cream headscarf; pomegranates, quinces, grapes, wheat sacks, clay jars; low sun above flat rooftops."
+  },
+  {
+   "dosya": "assets/arka/mahalle_sokak.webp",
+   "uretim": "mXHFB3VgcIaMj8r3oQ3Z",
+   "dugum": "ChiCbAVX8k8xVQWRTd2h",
+   "istem_ozeti": "Narrow neighbourhood lane at dusk; elderly woman with drop spindle, man in brown kaftan, younger woman in the doorway with a clay jug; one open clay oil lamp in a wall niche."
+  },
+  {
+   "dosya": "assets/arka/konak_avlu.webp",
+   "uretim": "yOEUevfX0KsMq0Yi1oMz",
+   "dugum": "MkXTu8V1vcuoh3RY5CAp",
+   "istem_ozeti": "Inner courtyard of a wealthy mansion in the evening; grandfather, daughter and boy before a carved stone portal; two hanging open bronze oil lamps, wooden gallery, stone basin."
+  },
+  {
+   "dosya": "assets/arka/tellal_meydan.webp",
+   "uretim": "BY0Y2kXlTY5NciyRKAgj",
+   "dugum": "6avyZigoa5ly0Qvn9NAU",
+   "istem_ozeti": "Town crier on a stone block in the square, late afternoon; about ten listeners seen from behind; plane tree; low sun above flat rooftops."
+  },
+  {
+   "dosya": "assets/arka/komsu_sofra.webp",
+   "uretim": "L3DiuKcf3EUOzfDwFNoN",
+   "dugum": "u8b3zT31cZaOYhCI9xVM",
+   "istem_ozeti": "Four neighbours around a low round tray-table by an open hearth; lentil soup, flatbread, grapes; wood fire as main light."
+  },
+  {
+   "dosya": "assets/arka/yazi_masasi.webp",
+   "uretim": "JQf2xCKw7rPdFkN2Ffom",
+   "dugum": "rl9gFogwjjR1AYh8wHBu",
+   "istem_ozeti": "Scribe's desk at night, no people; beeswax candle, closed sealed letters and scrolls, ledger, inkwell, reed pens, hand seal."
+  },
+  {
+   "dosya": "assets/arka/lonca_avlu.webp",
+   "uretim": "SeMMAVRxlkaO3myuwC7h",
+   "dugum": "T24BKUNdDQBaSnepWRbM",
+   "istem_ozeti": "Craftsmen's guild courtyard; master coppersmith holds up a beaten bowl for a customer, apprentice with hammer; brick forge under an arch, saddler and weaver behind."
+  },
+  {
+   "dosya": "assets/arka/is_ambar.webp",
+   "uretim": "VBzVxmm6slZqBEKbXSo5",
+   "dugum": "JLXjshY20aRkdvZ9VTew",
+   "istem_ozeti": "Village granary at sunrise; man shouldering a grain sack, older woman pouring water from a wooden bucket; firewood, axe, sickle; sun above the flat roof."
+  },
+  {
+   "dosya": "assets/arka/hayrat_cesme.webp",
+   "uretim": "o3r9bPwB3gE3ufpRBAPg",
+   "dugum": "pfVV3PzsV6p7Jkcjn9qq",
+   "istem_ozeti": "Charitable stone fountain in early evening; young woman filling a jug, old man drinking from a wooden cup, girl cupping water; one open clay oil lamp on the ledge."
+  },
+  {
+   "dosya": "assets/arka/arazi_tapu.webp",
+   "uretim": "lfi2mMVM9Ks93HYvsn0p",
+   "dugum": "C5ZYAL8o3ufsmwdnPGOI",
+   "istem_ozeti": "Landowner and daughter survey the estate at golden hour; wheat strips, bush-vine vineyard, stone watermill, flat-roofed farmhouses; sun above the ridge."
+  },
+  {
+   "dosya": "assets/mulk/bag.webp",
+   "uretim": "AxbaCSiHvn1QnY4vL79P",
+   "dugum": "XQjdFPz4cGxuXo50ASUt",
+   "istem_ozeti": "Hillside vineyard, late afternoon, no people; old bush vine with dark grapes, wicker basket, dry-stone wall, small flat-roofed hut."
+  }
+ ]
+}
