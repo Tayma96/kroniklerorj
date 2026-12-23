@@ -11538,13 +11538,19 @@ function heirStartingAttributes(prev: GameState, childName?: string, soyYetenek?
 }
 // Vâris seçim ekranı önizlemesi: continueAsHeir'ın başlangıç hesabının saf (state'i değiştirmeyen) aynası.
 // Formüller continueAsHeir ile birebir aynı kalmalı; sapma önizlemeyi yalancı yapar.
+// Yolda kalan anapara: kervanın yağmadan kurtulmuş sermayesi ve sonucu belli olmamış ortaklık payı. Kâr ve sigorta primi sayılmaz; kervanın ya da ortaklığın kendisi vârise geçmez.
+export function yoldakiSermaye(s: GameState): number {
+  const ort = (s.player.kirilmalar || []).filter((k) => k.id === "ortaklik" && (k.faz === "yolda" || k.faz === "haber") && (k.yol === "buyuk" || k.yol === "kucuk"));
+  return [s.caravan?.invested, ...ort.map((k) => k.pay)].reduce<number>((a, v) => a + (Number.isFinite(v) ? Math.max(0, Math.round(v!)) : 0), 0);
+}
+// Terekenin net nakdi: kese, emanet ve yoldaki anapara; ödenmemiş borç düşülür (borç ölümle silinmez). İki ekran aynı kaynaktan okur.
+function terekeNakdi(s: GameState): number { const p = s.player; return Math.max(0, p.money + (p.deposit || 0) + yoldakiSermaye(s) - (p.debt || 0)); }
 export function heirPreview(prev: GameState, heirRef: string, willId = "esit", soyYetenek?: string, lastWordsId?: string): { points: number; money: number; rep: number; age: number; children: number; available: boolean; ageKnown: boolean; stats: Stats; skills: Skills; sabika: number; honor: number } {
   const p = prev.player;
   const family = heirFamily(prev, heirRef), childName = family.tur === "evlat" ? family.ad : undefined;
   const { stats, skills } = heirStartingAttributes(prev, childName, soyYetenek, lastWordsId);
   const will = WILL_STYLES.find((w) => w.id === willId) || WILL_STYLES[0];
-  const netWealth = Math.max(0, (p.money + (p.deposit || 0)) - (p.debt || 0));
-  const inheritMoney = Math.floor(netWealth * will.frac) + 20;
+  const inheritMoney = Math.floor(terekeNakdi(prev) * will.frac) + 20;
   const gen = p.generation + 1;
   const heirLegacy: Record<string, boolean> = { ...(p.legacy || {}) }; delete heirLegacy.hekim; delete heirLegacy.hac;
   const legacyRep = (heirLegacy.imaret ? 5 : 0) + (heirLegacy.vakif ? 8 : 0) + Math.min(12, Math.floor((p.vakif_fon || 0) / 5000)) + 2 * vakifTier(p.vakif_fon || 0) + vakifMulkVarisItibari(p); // F5: vakfedilmiş mülkler
@@ -11614,8 +11620,8 @@ export function continueAsHeir(prev: GameState, willId = "esit", heirName?: stri
   const heir = heirCandidate.ad, heirFamilyData = heirFamily(s, heirCandidate.key), childName = heirCandidate.tur === "evlat" ? heir : undefined;
   const knownHeir = heirCandidate.id ? nufusOf(s).k[heirCandidate.id] : undefined, lang = (s.dil || "tr") as Lang;
   const will = WILL_STYLES.find((w) => w.id === willId) || WILL_STYLES[0];
-  const netWealth = Math.max(0, (p.money + (p.deposit || 0)) - (p.debt || 0)); // ödenmemiş borç mirastan düşülür (borç ölümle silinmez)
-  const inheritMoney = Math.floor(netWealth * will.frac) + 20; // emanet de mirasa dahil
+  const inheritMoney = Math.floor(terekeNakdi(s) * will.frac) + 20;
+  const yolda = yoldakiSermaye(s);
   const props = mirasMulkleri(p, will.id, prev.turn); // vasiyet oranı mülke değerce işler; kalan hisseler kardeşlere dağılır. F5: vakıf bölünmez
   // Tur-bazlı mülk damgaları vârisin sıfırdan başlayan takvimine yeniden tabanlanır (devir rebase):
   // nadas/bereket süresi kaldığı yerden sürer; süresi geçmiş damga temizlenir. (Kiracı ve bekçi tur bağımsız — olduğu gibi kalır.)
@@ -11775,6 +11781,7 @@ export function continueAsHeir(prev: GameState, willId = "esit", heirName?: stri
     },
     history: [{ day: 0, type: "nesil_devri", text: `${gen}. nesil: ${heir}, ${will.label.toLowerCase()} vasiyetiyle mirası devraldı (${inheritMoney} akçe, ${props.length} mülk).${noteStr}`, scope: "kişisel", landmark: true, k: "evj.genHandover", p: [gen, heir, inheritMoney, props.length] }],
   };
+  if (yolda > 0) ns.history.push({ day: 0, type: "nesil_devri", text: `Yolda kalan ${yolda} akçelik sermaye terekeye katıldı; vasiyete göre paylaşıldı.`, scope: "kişisel", landmark: false, k: "evj.yolSermaye", p: [yolda] });
   // Vârisin yetişme notu: çevrilebilir anahtarlarla ayrı satır (ana devir satırının TR yedeğinde de durur).
   if (childName && investKeys.length) ns.history.push({ day: 0, type: "nesil_devri", text: `${heir}, ${investNotes.filter((x) => !x.includes("kademe")).join(", ")} olarak yetişti.`, scope: "kişisel", landmark: false, k: "vr.yetisti", p: [heir, { tkl: investKeys }] });
   if (childName && eduNot) ns.history.push({ day: 0, type: "nesil_devri", text: `${heir}, ${investNotes.find((x) => x.includes("kademe")) || ""}.`, scope: "kişisel", landmark: false, k: "vr.yetistiYol", p: [heir, { edul: eduNot.track }, eduNot.lvl] });

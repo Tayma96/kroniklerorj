@@ -78,6 +78,21 @@ const assert=require("node:assert/strict"),path=require("node:path"),esbuild=req
     }
     const kirk=donum(40);assert(g.advance(kirk,1).history.some(x=>x.k==="evj.fate40"));const ilkNesil=start();ilkNesil.turn=0;assert(g.advance(ilkNesil,1).history.some(x=>x.k==="evj.nbrGift"));cases++;
 
+    // Yoldaki anapara terekeye nakit gibi girer (kervan: yağmadan kalan; ortaklık: konan pay). Yatırmak hiçbir vasiyette çoğaltmaz; kervan ve ortaklık geçmez.
+    const miras=(s,w)=>{const k=g.varisAdayDetaylari(s)[0].key,p=g.heirPreview(s,k,w).money,h=g.continueAsHeir(s,w,k);assert.equal(h.player.money,p);return h;};
+    const zengin=(money,ek={},kervan=null)=>{const s=start();person(s,"Mirasçı","erkek",30,{direct:true});Object.assign(s.player,{dead:true,money,...ek});s.caravan=kervan;return s;};
+    const kervan=(invested,ek={})=>({invested,dest:"Konya",route:["Akkale","Konya"],step:0,lost:0,...ek}),pay=(pay,faz="yolda",yol="buyuk")=>({kirilmalar:[{id:"ortaklik",t:1,kaynak:"kir:teklif:0",faz,yol,pay,zar:0,sans:80}]});
+    for(const {id:w} of g.WILL_STYLES){
+      const nakit=miras(zengin(6000),w).player.money,esit=(s,n)=>{const h=miras(s,w);assert.equal(h.player.money,n);assert.equal(h.caravan,null);assert.equal(h.player.kirilmalar,undefined);return h;};
+      const not=esit(zengin(3000,{},kervan(3000)),nakit).history.find(x=>x.k==="evj.yolSermaye");assert.deepEqual(not.p,[3000]);
+      esit(zengin(3600,pay(2400)),nakit);esit(zengin(3600,pay(2400,"haber","kucuk")),nakit);esit(zengin(1000,pay(2000),kervan(3000)),nakit);esit(zengin(2000,{deposit:1000,...pay(3000)}),nakit);
+      esit(zengin(3000,{},kervan(2000,{lost:1000})),miras(zengin(5000),w).player.money); // yağmalanan geri gelmez
+      const primli=g.launchCaravan({...zengin(6000),player:{...zengin(6000).player,dead:false}},3000,true);primli.player.dead=true;assert(miras(primli,w).player.money<nakit); // prim geri gelmez
+      for(const kapali of [pay(2400,"bitti"),pay(2400,"bitti","satti"),pay(2400,"alacakli"),pay(0,"yolda","ret")]){const h=esit(zengin(3600,kapali),miras(zengin(3600),w).player.money);assert(!h.history.some(x=>x.k==="evj.yolSermaye"));}
+      esit(zengin(0,{debt:3000},kervan(3000)),20); // borç anaparadan da düşer
+    }
+    cases++;
+
     // Yaşayan evlat/torun kalmadığında güncel aile kartları hayalet kişileri kullanmaz.
     const ghost=copy(mortality);ghost.pop.k[adult.id].ol=g.worldYears(ghost);ghost.pop.k[minor.id].ol=g.worldYears(ghost);ghost.player.age=60;
     assert.equal(e.DILEMMAS.find(x=>x.id==="evlat_dert").when(ghost.player,ghost),false);assert.equal(e.SON_YAS.find(x=>x.id==="son_olmeden").when(ghost.player,ghost),false);assert.equal(e.DILEMMAS.find(x=>x.id==="yasli_torun").when(ghost.player,ghost),false);cases++;
