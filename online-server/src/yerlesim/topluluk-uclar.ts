@@ -15,6 +15,7 @@ import { dertGorunumu, ortakDertKatki, ORTAK_DERT_KURALLARI, uygunKatkilar } fro
 import { senlikGorunumu, senlikKatki } from "./senlik.ts";
 import { gostergeGorunumu } from "./topluluk-kayit.ts";
 import { hazineDefteriGorunumu } from "./topluluk.ts";
+import { sicilEmegi } from "./suc-sicil.ts";
 import { koruDik, koruGorunumu, koruOnDenetim } from "./koru.ts";
 import { istekBul } from "./istek-defteri.ts";
 import { istekNoCoz } from "../mantik.ts";
@@ -97,7 +98,8 @@ export function ortakDertUc(m: YerlesimMotoru, hesapId: string, govde: unknown):
     const r = ortakDertKatki(m.kasaba, kar, govde, ay);
     if (!r.ok) return r;
     ek.olaylar.push(...r.deger.olaylar);
-    return basarili(r.deger.yanit);
+    const sicilKisaldi = sicilEmegi(kar, ay);
+    return basarili({ ...r.deger.yanit, ...(sicilKisaldi ? { sicilKisaldi } : {}) });
   });
 }
 
@@ -119,7 +121,8 @@ export function hayratUc(m: YerlesimMotoru, hesapId: string, govde: unknown): Pr
     const r = hayratIslem(m.kasaba, kar, govde, ay);
     if (!r.ok) return r;
     ek.olaylar.push(...r.deger.olaylar);
-    return basarili(r.deger.yanit);
+    const sicilKisaldi = sicilEmegi(kar, ay);
+    return basarili({ ...r.deger.yanit, ...(sicilKisaldi ? { sicilKisaldi } : {}) });
   });
 }
 

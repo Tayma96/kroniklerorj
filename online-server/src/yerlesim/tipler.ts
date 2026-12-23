@@ -239,6 +239,10 @@ export interface Karakter {
   gc?: import("./goc.ts").GocIzi;
   gg?: number;
   gk?: string;
+  /** Suç: bu ayki gece işi sayacı [ay, sayı] (vârise ve göçe taşınır), süreli sicil, yetenek ağacı (yalnız sahibine döner). */
+  sc?: [ay: number, n: number];
+  sl?: import("./suc-sicil.ts").SicilKaydi;
+  sg?: import("./suc-agac.ts").SucAgaci;
 }
 
 /** Süren öğrenme ya da yeniden düzenleme beklemesi (gerçek zaman, ms; bitince tembel tamamlanır). */
@@ -386,4 +390,6 @@ export interface Kasaba {
   tl?: ToplulukKaydi;
   /** Kervan defteri: yoldaki kervanlar, aylık sayaçlar, varış giriş defteri ve kotası, fiyat haberi (D2; depo anahtarı "kv"). */
   kv?: KervanDefteri;
+  /** Suç ve asayiş: iz dosyaları ve bekleyen ortaklıklar (suc-dosya.ts; depo anahtarı "su"; hiçbir topluluk yanıtına girmez). */
+  su?: import("./suc-dosya.ts").SucDefteri;
 }

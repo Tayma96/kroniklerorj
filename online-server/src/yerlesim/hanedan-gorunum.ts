@@ -9,6 +9,7 @@ import { engelAyrilikHakki } from "./engel.ts";
 import { BOSANMA_SOGUMA_AY, DUGUN_BEDELI, EVLILIK_GORUS_ESIGI, EVLILIK_YASI, EVLILIK_YAS_FARKI, bosanmaKalan } from "./evlilik.ts";
 import { kisiAdi, npcAdi, npcKimlik, yas } from "./ortak.ts";
 import type { Karakter, Kasaba, Npc } from "./tipler.ts";
+import { gorunenHazine } from "./suc-dosya.ts";
 import { vasiyetAlicilari } from "./vasiyet.ts";
 import { SON_GUNLER_AY, YASLILIK_YASI, yaslilikTakatTavani } from "./yaslilik.ts";
 
@@ -48,7 +49,7 @@ export function hanedanGorunumu(kasaba: Kasaba, kar: Karakter, ay: number, dil: 
     atalar: (hd?.at ?? []).map(([o, ad, d, ol]) => ({ id: o, ad, dogumAyi: d, olumAyi: ol, yas: yas(d, ol) })),
     yaslilik: { basladi: y >= YASLILIK_YASI, takatTavani: Number.isFinite(tavan) ? tavan : null },
     tereke: tereke ? { olumAyi: tereke.ol, son: tereke.son, kalanAy: Math.max(0, tereke.son - ay) } : null,
-    kasaba: { hazine: kasaba.hd?.hz ?? 0, vakif: kasaba.hd?.vk ?? 0 },
+    kasaba: { hazine: gorunenHazine(kasaba), vakif: kasaba.hd?.vk ?? 0 },
     kurallar: {
       vergiOrani: VERGI_ORANI,
       namDevirOrani: NAM_DEVIR_ORANI,

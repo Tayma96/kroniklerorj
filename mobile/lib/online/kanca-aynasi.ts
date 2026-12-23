@@ -244,4 +244,11 @@ export const KANCA_DUGUM: Readonly<Record<string, string>> = {
   "hak:karantina": "divan.asayisBuyrugu.s2",
   "hak:kasabaMakami": "divan.makamAdayligi.s1",
   "hak:bolgeMakami": "divan.makamAdayligi.s2",
+  "hak:kapiDefteri": "asker.kapiMuhafizligi.s1",
+  "hak:bilinenGercek": "arabulucu.sahitDinleme.s3",
+  "hak:kasabaSicili": "katip.sicilHakki.s1",
+  "hak:sahteBelge": "katip.sicilHakki.s2",
+  "hak:soylentiTasima": "hanci.soylentiAgi.s1",
+  "hak:soylentiDurdurma": "hanci.soylentiAgi.s2",
+  "hak:asayisAmirligi": "divan.subasilik.s2",
 };

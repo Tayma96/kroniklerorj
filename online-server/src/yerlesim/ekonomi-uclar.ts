@@ -23,6 +23,8 @@ import {
 } from "./ismarlama.ts";
 import { KALITE_ADLARI, KALITE_DEGER_CARPANI } from "./kalite.ts";
 import { levhaGorunumu } from "./levha.ts";
+import { gorevDelili } from "./suc-dosya.ts";
+import { sicilEmegi } from "./suc-sicil.ts";
 import type { YerlesimMotoru } from "./motor.ts";
 import { npcFiyat } from "./npc-taban.ts";
 import {
@@ -164,6 +166,10 @@ export function hizmetGorevTeslimUc(m: YerlesimMotoru, hesapId: string, govde: u
     const r = hizmetGorevTeslim(m.kasaba, kar, govde.gorev, ay);
     if (!r.ok) return r;
     ek.topluluk = true;
+    ek.suc = true;
+    // Devriye, iz sürme, şahit dinleme... kasabanın en sıcak açık dosyasına delil olur; sicili süren için de emektir.
+    const iz = gorevDelili(m.kasaba, kar.o, r.deger.gorev.tur, r.deger.katki.kaliteEk > 0, ay);
+    const sicilKisaldi = sicilEmegi(kar, ay);
     ek.olaylar.push(r.deger.olay);
     (ek.defter ??= []).push([kar.o, "hizmetGorev", r.deger.odul]);
     return basarili({
@@ -173,6 +179,8 @@ export function hizmetGorevTeslimUc(m: YerlesimMotoru, hesapId: string, govde: u
       arac: r.deger.arac ?? null,
       ekArac: r.deger.ekArac ?? null,
       katki: r.deger.katki,
+      ...(iz ? { iz } : {}),
+      ...(sicilKisaldi ? { sicilKisaldi } : {}),
     });
   });
 }

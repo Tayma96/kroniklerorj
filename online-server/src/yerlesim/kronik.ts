@@ -17,7 +17,7 @@ import type { Karakter, Kasaba, Olay, OlayParam } from "./tipler.ts";
 export const KRONIK_SAYFA = 64;
 export const KRONIK_YANIT_EN_COK = 50;
 
-export type KronikTuru = "olum" | "devir" | "evlilik" | "dogum" | "goc" | "esya" | "kalem";
+export type KronikTuru = "olum" | "devir" | "evlilik" | "dogum" | "goc" | "esya" | "kalem" | "suc";
 
 export interface KronikSatiri {
   /** Sıra (motor verir; 1'den artar). */

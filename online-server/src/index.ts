@@ -104,6 +104,8 @@
 //   POST /v1/ortak-dert {dert, katki, mal?, adet?, istekNo} → {dert, katki (döküm), odul, basardi}
 //   POST /v1/senlik {katki: yemek|sus|hayir, mal?, adet?, tutar?, istekNo} → {senlik, katki, odul}
 //   POST /v1/hayrat {islem: yaptir, tur: cesme|imaret|fener} | {islem: sofra} + istekNo → {islem, bedel, nam, kademe?|moral?}
+//   GET  /v1/yeralti?dil=                → gece işleri (kendi işleri, kararları, ortaklığı, ağacı) ve asayiş dosyaları (fail kimliği taşımaz)
+//   POST /v1/yeralti {islem: isle|davet|kabul|ret|vazgec|izSil|yerineKoy|gozdagi|siyril|sus|itiraf|teslim|dugum|izSur|kurgu, ..., istekNo} → {sonuc} ya da {ortaklik}
 //   POST /v1/koru {istekNo}              → {koru: {sonDikim, sonraki, yenilenen, pay?, kurallar}} (oduncu koru dikimi)
 //   POST /v1/etkinlik {id, istekNo}      → {etkinlik, tur, odul, etkinlikler}  (canlı etkinliğe bir kez katılım; src/etkinlik/)
 //   POST /v1/zaviye {islem: kur|davet|katil|reddet|ayril|cikar|yatir|ver|arma|oy, ..., istekNo} → {zaviye, zaviyeler}
@@ -667,6 +669,10 @@ async function yonlendir(istek: Request, env: Env): Promise<Response> {
     // Topluluk (E5–E7): src/yerlesim/topluluk-uclar.ts
     case "/v1/topluluk":
       return yontem === "GET" ? hesaba(istek, env, (hesapId) => basarili({ islem: "topluluk", hesapId, dil })) : hataYaniti("yontem_yok");
+    // Suç ve asayiş (src/yerlesim/suc-uclar.ts)
+    case "/v1/yeralti":
+      if (yontem === "GET") return hesaba(istek, env, (hesapId) => basarili({ islem: "yeraltiOku", hesapId, dil }));
+      return yontem === "POST" ? toplulukGovdeli(istek, env, "yeralti") : hataYaniti("yontem_yok");
     case "/v1/mesrep":
       return yontem === "POST" ? toplulukGovdeli(istek, env, "mesrep") : hataYaniti("yontem_yok");
     case "/v1/hami":

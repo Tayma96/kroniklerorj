@@ -40,9 +40,17 @@ export function kartaDevirKoy(kart: readonly Olay[], kar: Karakter, enCok = DONU
   return [...ust, ...kalan].slice(0, enCok);
 }
 
+/**
+ * Suç ve asayişten karta yalnız sonuç doğuran satır girer (hüküm, kadının çağrısı, ortak daveti, satılma, aydınlatılan
+ * dosya); keşif, iz, soğuma gibi ara gelişmeler kendi ekranında kalır. Tanımadığın birinin hükmü de karta girmez.
+ */
+const SUC_KARTI: ReadonlySet<string> = new Set(["olay.suc.celp", "olay.suc.davet", "olay.suc.satti", "olay.suc.aydinlattin"]);
+const kartlikMi = (o: Olay, kar: Karakter): boolean =>
+  !o.k.startsWith("olay.suc.") || SUC_KARTI.has(o.k) || (o.k.startsWith("olay.suc.hukum.") && yakinlik(o, kar) > 0);
+
 export function donusKartiSec(olaylar: readonly Olay[], kar: Karakter, enCok = DONUS_KARTI_EN_COK): Olay[] {
   return olaylar
-    .filter((o) => gorebilir(o, kar) && (o.w !== kar.o || o.h === kar.o))
+    .filter((o) => gorebilir(o, kar) && kartlikMi(o, kar) && (o.w !== kar.o || o.h === kar.o))
     .map((o) => ({ o, y: yakinlik(o, kar) }))
     .sort((a, b) => b.y - a.y || b.o.n - a.o.n || b.o.s - a.o.s)
     .slice(0, enCok)

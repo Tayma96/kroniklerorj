@@ -2,6 +2,7 @@
 // geliş sırasıyla işler (§13.8). Ay dönümü DO alarmıyla UTC 09:00 ve 21:00'de (TR 12:00 / 00:00); kaçan dönümler
 // sırayla, çağrı başına sınırlı yetiştirilir. İnce sarmalayıcıdır; kurallar src/yerlesim/*.ts'dedir.
 
+import { yeraltiOku, yeraltiUc } from "./yerlesim/suc-uclar.ts";
 import { doDepo, type Depo } from "./depo.ts";
 import { etkinlikUc, hamiUc, hayratUc, koruUc, mesrepUc, mudavimUc, ortakDertUc, senlikUc, toplulukOku, zaviyeUc } from "./yerlesim/topluluk-uclar.ts";
 import { defterOku, hizmetGeriUc, hizmetHazirlaUc, hizmetIlanUc, hizmetIslemUc, hizmetOku, hizmetTalepTeslimUc, hizmetGorevTeslimUc, ismarlaUc, ismarlamaCevapUc, ismarlamaOku, levhaOku, pazarGeri, pazarIlan, pazarIslem, pazarOku } from "./yerlesim/ekonomi-uclar.ts";
@@ -418,6 +419,11 @@ export class YerlesimDO {
         return zaviyeUc(motor, ileti.hesapId, ileti.govde);
       case "etkinlik":
         return etkinlikUc(motor, ileti.hesapId, ileti.govde);
+      // Suç ve asayiş: src/yerlesim/suc-uclar.ts
+      case "yeraltiOku":
+        return yeraltiOku(motor, ileti.hesapId, ileti.dil);
+      case "yeralti":
+        return yeraltiUc(motor, ileti.hesapId, ileti.govde);
       case "hayrat":
         return hayratUc(motor, ileti.hesapId, ileti.govde);
       case "koru":

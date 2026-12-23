@@ -171,6 +171,7 @@ export function adayUygunMu(d: BolgeDurumu, k: Koltuk, kimlik: SiyasiKimlik): Ha
   if (kimlik.olu) return "olu";
   if (!yerUygun(d, k, kimlik)) return "yerlesim_gecersiz";
   if (kimlik.yas < t.enAzYas) return "yas_kapisi";
+  if (kimlik.sicil) return "suc_sicil";
   const gecmis = d.gecmis[kimlik.hesap] ?? [];
   if (t.sart === "bolge" && !kimlik.haklar.includes("bolgeMakami") && gecmis.length === 0) return "aday_uygun_degil";
   if (t.sart === "kasaba" && !kimlik.haklar.includes("kasabaMakami") && !kimlik.haklar.includes("bolgeMakami") && kimlik.nam < SART.kasabaNam) {

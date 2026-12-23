@@ -362,4 +362,12 @@ export const KANCA_BAGLARI: Readonly<Record<string, KancaBagi>> = {
   "hak:kronikNami": m("src/yerlesim/kronik.ts"),
   "hak:koruDikimi": m("src/yerlesim/koru.ts"),
   "hak:koruBakimi": m("src/yerlesim/koru.ts"),
+  // Suç ve asayiş (iz dosyası): dört izin ehli, sahte iz, kurgu ve han sözü.
+  "hak:kapiDefteri": m("src/yerlesim/suc-iz.ts"),
+  "hak:bilinenGercek": m("src/yerlesim/suc-iz.ts"),
+  "hak:kasabaSicili": m("src/yerlesim/suc-iz.ts"),
+  "hak:soylentiTasima": m("src/yerlesim/suc-iz.ts"),
+  "hak:sahteBelge": m("src/yerlesim/suc-iz.ts"),
+  "hak:asayisAmirligi": m("src/yerlesim/suc-iz.ts"),
+  "hak:soylentiDurdurma": m("src/yerlesim/suc-karar.ts"),
 };

@@ -25,6 +25,9 @@ export const EK_HATALAR = [
   "etkinlik_yok", "etkinlik_katildin",
   "olu", "evli", "akraba_evlilik", "gorus_yetersiz", "vasiyet_gecersiz", "varis_gecersiz", "devir_yok", "devir_degisti",
   "karsi_yas", "karsi_evli", "bosanma_soguma", "gorucu_bekleme", "dugun_bedeli_yok", "evli_degil", "etki_yok", "ayak_isi_yapildi", "alici_beceri_yok", "ayak_isi_buyudun", "ismarlama_sinir",
+  // Suç ve asayiş (suc-veri.ts)
+  "suc_sure", "suc_kota", "suc_tetikte", "suc_bos", "suc_ortak_gerek", "suc_ortaklik_yok", "suc_ortaklik_var", "suc_ortak_erken", "suc_ortak_hazir_degil", "suc_usul_uygun_degil", "suc_usul_erken",
+  "suc_dosya_yok", "suc_dosya_kapali", "suc_dosya_kadida", "suc_iz_silindi", "suc_karar_yok", "suc_hamle_bitti", "suc_iz_bitti", "suc_kurgu_tamam", "suc_kurgu_denendi", "suc_sicil",
   ...UCGEN_BARINMA_HATALARI, ...EKO_MULK_HATALARI,
 ] as const;
 const EK: ReadonlySet<string> = new Set(EK_HATALAR);

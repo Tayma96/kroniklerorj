@@ -402,6 +402,8 @@ export function devirUygula(kasaba: Kasaba, plan: DevirPlani, ay: number): Sonuc
   if (olu.ef && olu.ef[0] === ay) kar.ef = [ay, olu.ef[1]];
   if (olu.hk && olu.hk[0] === ay) kar.hk = [ay, olu.hk[1]];
   if (olu.hsg && olu.hsg[0] === ay) kar.hsg = [ay, olu.hsg[1]];
+  // Gece işi sayacı geçer (vârisle ay tavanı aşılmaz); sicil ve suç ağacı geçmez.
+  if (olu.sc && olu.sc[0] === ay) kar.sc = [ay, olu.sc[1]];
   if (olu.kk?.length) kar.kk = [...olu.kk];
   const ak = new Set([...(olu.hd!.co ?? []), ...(olu.hd!.ak ?? [])].filter((i) => i !== npcI && kasaba.dizin.has(i)));
   const atalar = [...(olu.hd!.at ?? []), [olu.o, olu.ad, olu.d, plan.ol] as [string, string, number, number]];
