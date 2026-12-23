@@ -76,7 +76,7 @@ function Igne({ pin, active, hint, reduced, onPress }: { pin: HaritaIgnesi; acti
         <GameIcon name="hourglass" size={12} color={C.parchmentDim} />
       </View> : null}
     </View>
-    <View pointerEvents="none" style={{ marginTop: 4, maxWidth: PIN_W, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4, backgroundColor: active ? C.gold : "rgba(16,11,6,0.88)", borderWidth: 1, borderColor: active ? C.goldBright : "rgba(221,180,90,0.5)" }}>
+    <View pointerEvents="none" style={{ marginTop: 4, marginHorizontal: -10, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 4, backgroundColor: active ? C.gold : "rgba(16,11,6,0.88)", borderWidth: 1, borderColor: active ? C.goldBright : "rgba(221,180,90,0.5)" }}>
       <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, textAlign: "center", color: active ? C.inkOnGold : pin.kilitli ? C.parchmentDim : C.parchment }}>{pin.ad}</Text>
     </View>
   </Pressable>;

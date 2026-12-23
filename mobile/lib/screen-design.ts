@@ -2,8 +2,8 @@ import { SAHNE_GORSEL, type SahneTema } from "./sahne-tema";
 
 // Her gerçek rota tasarım envanterinde yer alır. Mekanik/MP protokolü burada yoktur.
 export type DesignFamily = "life" | "craft" | "people" | "realm" | "journey" | "book" | "system";
-export type ScreenDesign = { route: string; titleKey: string; family: DesignFamily; scene: SahneTema; icon: string };
-const page = (route: string, titleKey: string, family: DesignFamily, scene: SahneTema, icon: string): ScreenDesign => ({ route, titleKey, family, scene, icon });
+export type ScreenDesign = { route: string; titleKey: string; family: DesignFamily; scene: SahneTema | null; icon: string };
+const page = (route: string, titleKey: string, family: DesignFamily, scene: SahneTema | null, icon: string): ScreenDesign => ({ route, titleKey, family, scene, icon });
 export const SCREEN_DESIGNS: readonly ScreenDesign[] = [
   page("/", "menu.title", "life", "gurbet_yol", "book"),
   page("/yeni-oyun", "new.title", "life", "dogum", "leaf"),
@@ -15,7 +15,7 @@ export const SCREEN_DESIGNS: readonly ScreenDesign[] = [
   page("/oyun/atolye", "scr.atolye", "craft", "atolye_demirci", "anvil"),
   page("/oyun/pazar", "scr.pazar", "craft", "cami_avlu", "scales"),
   page("/oyun/meslek", "scr.meslek", "craft", "ahi_tekke", "anvil"),
-  page("/oyun/emek", "scr.emek", "system", "medrese", "book"),
+  page("/oyun/emek", "scr.emek", "system", null, "book"),
   page("/oyun/mulkler", "scr.mulkler", "craft", "hasat", "house"),
   page("/oyun/beceriler", "scr.beceriler", "craft", "medrese", "medal"),
   page("/oyun/mektep", "scr.mektep", "craft", "medrese", "mektep"),
@@ -41,8 +41,8 @@ export const SCREEN_DESIGNS: readonly ScreenDesign[] = [
   page("/oyun/divan", "divan.title", "book", "kadi_divan", "scroll-open"),
   page("/oyun/basarimlar", "scr.basarimlar", "book", "medrese", "medal"),
   page("/oyun/menu", "menu.title", "system", "ev_varlikli", "compass"),
-  page("/oyun/ayarlar", "settings.title", "system", "medrese", "ayarlar"),
-  page("/oyun/sss", "scr.sss", "system", "medrese", "book"),
+  page("/oyun/ayarlar", "settings.title", "system", null, "ayarlar"),
+  page("/oyun/sss", "scr.sss", "system", null, "book"),
   page("/online", "onl.g.baslik", "system", "gurbet_yol", "compass"),
   page("/online/profil", "onl.adim.kimlik", "life", "dogum", "karakter"),
   page("/online/yerlesim", "onl.adim.yerlesim", "journey", "gurbet_yol", "map"),
@@ -71,4 +71,5 @@ export function screenDesign(path: string): ScreenDesign {
   const key = route.startsWith("/oyun/npc/") ? "/oyun/npc/[id]" : route.startsWith("/oyun/diyar/") ? "/oyun/diyar/[name]" : route.startsWith("/online/kisi/") ? "/online/kisi/[id]" : route.startsWith("/online/oyuncu/") ? "/online/oyuncu/[id]" : route.startsWith("/online/han/") ? "/online/han/[masa]" : route;
   return SCREEN_DESIGNS.find(d => d.route === key) || SCREEN_DESIGNS[2];
 }
-export function screenArt(path: string) { return SAHNE_GORSEL[screenDesign(path).scene]; }
+/** Sayfanın üst bant resmi; ayar ve yardım sayfalarında yoktur. */
+export function screenArt(path: string) { const s = screenDesign(path).scene; return s ? SAHNE_GORSEL[s] : null; }
