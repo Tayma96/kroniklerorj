@@ -1,4 +1,4 @@
-# Yayın için Berkay'ın yapacakları (22 Aralık 2026)
+# Yayın için Berkay'ın yapacakları (23 Aralık 2026)
 
 Kodla yapılabilen her şey ajanlarca yapıldı. Aşağıdakiler hesap, ödeme, imza, konsol ya da canlı sunucu gerektirdiği için sende. Ayrıntılar: `play-hazirlik.md`, `play-konsol-cevaplari.md`, `denetim-online.md`.
 
@@ -26,7 +26,7 @@ Kodla yapılabilen her şey ajanlarca yapıldı. Aşağıdakiler hesap, ödeme, 
 3. **wrangler vars (üretim):** `TEST_GIRIS_ACIK="0"`, `ILETISIM_EPOSTA` (herkese açık adres), yeni APK yayına girince `ISTEMCI_EN_AZ` = o versionCode ve `ONAY_ZORUNLU="1"`; yayın öncesi `DUNYA_SURUMU`nu bir artır (veri sıfırlama).
 4. **Prod APK/AAB kanalına** `EXPO_PUBLIC_ONLINE_SUNUCU_URL` ve çevrimiçi kapısı (iş akışı şu an yalnız test kanalında veriyor).
 5. **Dağıtım:** GitHub Actions `deploy-online-server.yml` (önce test, sonra üretim).
-6. **Cihaz denemesi (yeni APK ile):** uygulama açılıyor mu, davet bağlantısı çalışıyor mu, Google girişi, iki gerçek telefonla handa sesli sohbet, hesap silme (uygulama içi + web). Yeni eklenen yerel paketler (`expo-crypto`, Google girişi) henüz gerçek cihazda denenmedi.
+6. **Cihaz denemesi (yeni APK ile):** ekranların hiçbiri gerçek telefonda görülmedi, yalnız tarayıcı önizlemesinde bakıldı. Özellikle: savaş ekranı, mülk satma, çarşı/dükkân rafı, evlilik ve ayrılma, üst/alt çentik payı, Arapça görünüm. uygulama açılıyor mu, davet bağlantısı çalışıyor mu, Google girişi, iki gerçek telefonla handa sesli sohbet, hesap silme (uygulama içi + web). Yeni eklenen yerel paketler (`expo-crypto`, Google girişi) henüz gerçek cihazda denenmedi.
 7. Play Console'a **hesap silme URL'si**: `https://<worker>/hesap-sil`; koşullar `https://<worker>/kosullar`.
 
 ## C. Mağaza (Debdebe) açılacaksa
