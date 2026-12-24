@@ -18,7 +18,7 @@ const stubs={
   '@react-native-async-storage/async-storage':`export default{getItem:async(k)=>k==='kronikler_lang_v1'?(new URLSearchParams(location.search).get('lang')==='yok'?null:(new URLSearchParams(location.search).get('lang')||'tr')):'1',setItem:async()=>{},removeItem:async()=>{}};`,
   'expo-file-system':`export const Paths={cache:{uri:'file:///preview/'}},File=class{write(){}},Directory=class{};`,
   'expo-sharing':`export const isAvailableAsync=async()=>false,shareAsync=async()=>{};`,
-  '@shopify/react-native-skia':`export const Skia={},ImageFormat={},TileMode={},FontStyle={},BlendMode={},FilterMode={},MipmapMode={},PaintStyle={},StrokeCap={},useImage=()=>null,Canvas=()=>null,Picture=()=>null;`,
+  '@shopify/react-native-skia':`export const Skia={},ImageFormat={},TileMode={},FontStyle={},BlendMode={},FilterMode={},MipmapMode={},PaintStyle={},StrokeCap={},useImage=()=>null,Canvas=()=>null,Picture=()=>null,Fill=()=>null,Shader=()=>null,ImageShader=()=>null,ClipOp={};`,
   'expo-constants':`export default {expoConfig:{version:'preview'}};`,
   'react-native-webrtc':`throw new Error('web-yok')`,'expo-crypto':`export const getRandomValues=(a)=>crypto.getRandomValues(a),getRandomBytes=(n)=>crypto.getRandomValues(new Uint8Array(n)),randomUUID=()=>crypto.randomUUID(),CryptoDigestAlgorithm={SHA256:'SHA-256'},digestStringAsync=async()=>'';`,'expo-secure-store':`throw new Error('web-yok')`,'expo-notifications':`throw new Error('web-yok')`,'@react-native-google-signin/google-signin':`throw new Error('web-yok')`,'expo-haptics':`export const impactAsync=()=>{},notificationAsync=()=>{},selectionAsync=()=>{},ImpactFeedbackStyle={},NotificationFeedbackType={};`
 };
