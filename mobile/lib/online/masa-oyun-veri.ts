@@ -14,7 +14,9 @@ export type OyunAsamasi = "bekleme" | "oyun" | "bitti";
 export type OyunSonucTuru = "kazandi" | "berabere" | "dagildi";
 export type OyunAdimi = [number, Record<string, unknown> | "pas" | "cekil"];
 
-export interface OyunOyuncusu { hesap: string; ad: string; yok?: number; cekildi?: true }
+export interface OyunOyuncusu { hesap: string; ad: string; yok?: number; cekildi?: true;
+  /** NPC müdavim (tek oyunculu zar): dile göre adı; `hesap` "n12" biçimindedir. */
+  npc?: Record<string, string> }
 
 /** Sunucu OyunGorunumu (kişiye özel; `ben` yalnız izleyen oyuncuysa). */
 export interface OyunGorunumu {
@@ -133,6 +135,7 @@ export function dokuzDurumu(o: OyunGorunumu): DokuzDurumu | null {
 /** İstemci → sunucu masa oyunu iletileri (masa soketi). */
 export type OyunIletisi =
   | { t: "oyunAc"; oyun: OyunTuru }
+  | { t: "oyunNpc" }
   | { t: "oyunKatil" }
   | { t: "oyunAyril" }
   | { t: "oyunBaslat" }
@@ -140,7 +143,7 @@ export type OyunIletisi =
   | { t: "oyunPas"; n: number }
   | { t: "oyunDagit" }
   | { t: "oyunKapat" };
-export const OYUN_KOMUTLARI: ReadonlySet<string> = new Set(["oyunAc", "oyunKatil", "oyunAyril", "oyunBaslat", "hamle", "oyunPas", "oyunDagit", "oyunKapat"]);
+export const OYUN_KOMUTLARI: ReadonlySet<string> = new Set(["oyunAc", "oyunNpc", "oyunKatil", "oyunAyril", "oyunBaslat", "hamle", "oyunPas", "oyunDagit", "oyunKapat"]);
 
 /** Brief §2 hata kodları: her birinin oyuncuya sıcak metni `onl.mo.hata.<kod>`. */
 export const OYUN_HATALARI = [

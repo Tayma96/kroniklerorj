@@ -14,9 +14,11 @@
 // SHA-256(tohum:oyun:adım)'dan türetilir. Oyun bitince tohum ve hamle kaydı açıklanır: herkes `oyunuYenidenOyna` ile
 // aynı sonucu bulabilir.
 
+import { DILLER } from "../../icerik/adlar.ts";
 import { basarili, hata, type Sonuc } from "../../tipler.ts";
 import { mulberry32, type Zar } from "../../yerlesim/rastgele.ts";
-import { CANAK } from "./canak.ts";
+import type { NpcMudavim } from "../npc-mudavim.ts";
+import { CANAK, canakNpcHamlesi, type CanakDurumu } from "./canak.ts";
 import { DOKUZ_TAS_OYUNU } from "./dokuztas.ts";
 import type { OyunModulu, OyunSonucu } from "./tur.ts";
 
@@ -60,6 +62,8 @@ export interface MasaOyunu {
   cekilen: string[];
   dagit: string[];
   sonuc?: { tur: OyunSonucTuru; kazanan: string[] };
+  /** Masada başka oyuncu yokken karşıya oturan NPC müdavim (oyuncular[1]). Ödül yok; masayı kimseye kapatmaz. */
+  npc?: Pick<NpcMudavim, "id" | "adlar">;
   z: number;
 }
 
@@ -71,7 +75,7 @@ export interface OyunGorunumu {
   kurucu: string;
   enAz: number;
   enCok: number;
-  oyuncular: { hesap: string; ad: string; yok?: number; cekildi?: true }[];
+  oyuncular: { hesap: string; ad: string; yok?: number; cekildi?: true; npc?: NpcMudavim["adlar"] }[];
   n: number;
   sira: string | null;
   taahhut?: string;
@@ -115,10 +119,11 @@ export function oyunSuruyor(o: MasaOyunu | undefined): boolean {
 /**
  * Masa meşgul mü (sahne/atışma açılamaz): oyun sürüyor ve terk edilmemiş, ya da bekleme sabırdan kısa. Bütün
  * oyuncuları sabırdan uzun süredir masada olmayan oyun ve sabırdan uzun süredir başlatılmayan bekleme masayı
- * kilitlemez (sahne açılabilir; açılınca bayat oyun masadan kalkar).
+ * kilitlemez (sahne açılabilir; açılınca bayat oyun masadan kalkar). NPC ile oynanan oyun hiç kilitlemez: masaya gelen
+ * gerçek oyuncu kendi oyununu ya da sahneyi açabilir (ortada kaybedilecek bir şey yoktur).
  */
 export function oyunMesgul(o: MasaOyunu | undefined, simdi: number): boolean {
-  return oyunSuruyor(o) && !terkEdilmis(o!, simdi) && !beklemeBayat(o!, simdi);
+  return oyunSuruyor(o) && !o!.npc && !terkEdilmis(o!, simdi) && !beklemeBayat(o!, simdi);
 }
 
 /**
@@ -161,6 +166,25 @@ export function oyunAc(eski: MasaOyunu | undefined, ham: unknown, kim: string, a
   return basarili({ id: Math.max(simdi, (eski?.id ?? 0) + 1), tur, asama: "bekleme", kurucu: kim, oyuncular: [kim], adlar: [ad], n: 0, yok: {}, cekilen: [], dagit: [], z: simdi });
 }
 
+/** NPC'ye karşı oyun: Çanak Zarı hemen başlar (bekleme yok); ilk sıra oyuncudadır. */
+export function npcOyunuAc(eski: MasaOyunu | undefined, npc: Pick<NpcMudavim, "id" | "adlar">, kim: string, ad: string, tohum: string, taahhut: string, zar: Zar, id: number, simdi: number): Sonuc<MasaOyunu> {
+  if (eski && (oyunMesgul(eski, simdi) || (eski.npc && eski.asama === "oyun" && eski.yok[eski.kurucu] === undefined))) return hata("oyun_var");
+  return basarili({
+    id, tur: "canak", asama: "oyun", kurucu: kim, oyuncular: [kim, npc.id], adlar: [ad, npc.adlar.tr], n: 0, tohum, taahhut,
+    d: modul("canak").kur(2, zar), kayit: [], yok: {}, cekilen: [], dagit: [], npc: { id: npc.id, adlar: { ...npc.adlar } }, z: simdi,
+  });
+}
+
+/** Sıra NPC'deyse hamlelerini oynar (yalnız kendi zarına bakar; oyuncunun gizli zarını kullanmaz). */
+export async function npcOynasin(o: MasaOyunu): Promise<MasaOyunu> {
+  for (let y = o; ; ) {
+    if (!y.npc || !y.tohum || siradaki(y) !== y.npc.id) return y;
+    const r = oyunHamle(y, y.npc.id, y.n, canakNpcHamlesi(y.d as CanakDurumu, 1), await adimZari(y.tohum, y.id, y.n + 1));
+    if (!r.ok) return y;
+    y = r.deger.oyun;
+  }
+}
+
 /** Oyun sürüyor ama hiçbir oyuncu sabır süresi içinde masada değil (masa kilitlenmez). */
 export function terkEdilmis(o: MasaOyunu, simdi: number): boolean {
   if (o.asama !== "oyun") return false;
@@ -198,8 +222,9 @@ export function oyunBaslat(o: MasaOyunu | undefined, kim: string, tohum: string,
 
 // ---------------------------------------------------------------- oyun
 
+/** Oyunu süren gerçek oyuncular (NPC sayılmaz: oyu aranmaz, kopmaz). */
 function etkinOyuncular(o: MasaOyunu): string[] {
-  return o.oyuncular.filter((h) => !o.cekilen.includes(h));
+  return o.oyuncular.filter((h) => !o.cekilen.includes(h) && h !== o.npc?.id);
 }
 
 function siradaki(o: MasaOyunu): string | null {
@@ -364,6 +389,7 @@ export function oyunGorunumu(o: MasaOyunu, izleyen: string | null, simdi: number
       ad: o.adlar[i] ?? "",
       ...(o.yok[h] !== undefined ? { yok: o.yok[h] } : {}),
       ...(o.cekilen.includes(h) ? { cekildi: true as const } : {}),
+      ...(o.npc?.id === h ? { npc: { ...o.npc.adlar } } : {}),
     })),
     n: o.n,
     sira: siradaki(o),
@@ -391,7 +417,8 @@ export function oyunGorunumu(o: MasaOyunu, izleyen: string | null, simdi: number
 }
 
 export function vitrinOzeti(o: MasaOyunu | undefined, bagliHesaplar: readonly string[]): OyunVitrinOzeti | undefined {
-  if (!o || o.asama === "bitti") return undefined;
+  // NPC ile oynanan oyun vitrine çıkmaz: vitrin gerçek oyuncuların masalarını gösterir.
+  if (!o || o.asama === "bitti" || o.npc) return undefined;
   const oyuncu = new Set(etkinOyuncular(o));
   return {
     tur: o.tur,
@@ -462,6 +489,11 @@ export function masaOyunuCoz(ham: unknown): MasaOyunu | undefined {
     dagit: [...(o.dagit as string[])],
     z: o.z,
   };
+  if (o.npc !== undefined) {
+    const v = o.npc as { id?: unknown; adlar?: unknown } | null;
+    if (!v || v.id !== r.oyuncular[1] || typeof v.adlar !== "object" || v.adlar === null || !DILLER.every((d) => typeof (v.adlar as Record<string, unknown>)[d] === "string")) return undefined;
+    r.npc = { id: v.id as string, adlar: { ...(v.adlar as NpcMudavim["adlar"]) } };
+  }
   if (o.asama !== "bekleme") {
     if (typeof o.tohum !== "string" || typeof o.taahhut !== "string" || !Array.isArray(o.kayit)) return undefined;
     const d = m.coz(o.d, r.oyuncular.length);
