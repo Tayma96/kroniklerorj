@@ -155,7 +155,7 @@ function tezgahModeli(s: GameState, id: string, apply: Uygula, d: Dil): SahneMod
 
 function hesapModeli(s: GameState, id: string, apply: Uygula, d: Dil): SahneModel | null {
   const { t, lang } = d, b = hesapBilgi(s), pr = b && kisiProfil(s, b.id, lang); if (!b || !pr) return null;
-  const siklar: SahneSik[] = [{ etiket: t("hesap.bagisla"), ikon: "leaf" }, { etiket: t("hesap.oldur"), ikon: "skull", uyari: t("hesap.uyari") }];
+  const siklar: SahneSik[] = [{ etiket: t("hesap.bagisla"), ikon: "leaf", vaat: t("ana.hesap.bagis") }, { etiket: t("hesap.oldur"), ikon: "skull", uyari: t("ana.hesap.can") }];
   const sec = (i: number) => uygulaVeOku(apply, (x) => (x.hesap ? hesapKarari(x, i === 1) : x), siklar[i]?.etiket ?? "", d);
   return { id, tur: "hesap", ay: s.turn, gorsel: "gurbet_yol", kisi: { ad: pr.npc.name, yas: pr.npc.age, cins: pr.npc.gender, seed: pr.npc.id, alt: `${traitL(pr.npc.trait, lang)} · ${b.yakin ? applyParams(t("hesap.yakin"), [b.yakin]) : t("hesap.yakinYok")}` },
     metin: applyParams(t("hesap.metin"), [pr.npc.name.split(" ")[0]]), siklar, sec, geri: () => { sec(0); } };

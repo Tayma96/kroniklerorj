@@ -23,7 +23,7 @@ import { kisiYolu } from "../../lib/online/toplum-veri";
 import { GelenKutusuKarti } from "../../lib/online/toplum-ui";
 import { BekleyenlerKarti } from "../../lib/online/bekleyen-ui";
 import {
-  AltMenu, AltPanel, GorusOlcegi, KisiYuzu, MENU_YUKSEKLIK, OgrenmeSeridi, Rozet, SatirOku, TakatGostergesi, YerlesimBekle,
+  AltMenu, SonucPaneli, GorusOlcegi, KisiYuzu, MENU_YUKSEKLIK, OgrenmeSeridi, Rozet, SatirOku, TakatGostergesi, YerlesimBekle,
   acilisGunu, gorusRengi, gunDurumu, siradakiHedef, ISARET_RENK, odulYaz, sahneGorseli, useYerlesimEkrani, yuzBilgisi,
 } from "../../lib/online/yasam-ui";
 import { EylemSonucu } from "../../lib/online/eylem-ui";
@@ -331,9 +331,9 @@ function YasamEkran() {
         <MkBookRow title={t("onl.kr.baslik")} sub={t("onl.ana.kronikAlt")} rtl={rtl} onPress={() => router.push("/online/kronik")} />
       </View>
     </ScrollView>
-    <AltPanel acik={!!sonuc} onKapat={() => setSonuc(null)} etiket={t("onl.ey.sonuc")} rtl={rtl} t={t}>
+    <SonucPaneli icerik={sonuc} onKapat={() => setSonuc(null)} etiket={t("onl.ey.sonuc")} rtl={rtl} t={t} menu>
       {sonuc ? <EylemSonucu y={sonuc} rtl={rtl} t={t} lang={lang} onTamam={() => setSonuc(null)} /> : null}
-    </AltPanel>
+    </SonucPaneli>
     <AltMenu aktif="yasam" rtl={rtl} t={t} rozet={{ ben: ben.ozellikPuani > 0 }} />
   </View>;
 }

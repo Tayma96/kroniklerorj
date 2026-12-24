@@ -37,6 +37,7 @@ type Icerik = { model: SahneModel; sonuc: null | { s: SahneSonuc; i: number; y0:
 export function useEkranOkuyucu(): boolean {
   const [acik, setAcik] = useState(false);
   useEffect(() => {
+    if (Platform.OS === "web") return; // web her zaman "açık" der
     let on = true; AccessibilityInfo.isScreenReaderEnabled().then((v) => { if (on) setAcik(v); }).catch(() => {});
     const sub = AccessibilityInfo.addEventListener("screenReaderChanged", setAcik);
     return () => { on = false; sub?.remove?.(); };
