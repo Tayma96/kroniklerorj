@@ -519,7 +519,8 @@ export function ArabuluculukKarti({ x, toplum }: { x: OyuncuArabuluculukGorunumu
       <Sayac etiket={t("onl.tp.arb.sOder")} deger={sTutari} en={0} cok={100000} onDegis={setSTutari} birim={t("onl.tp.akceBirim")} />
       <Sayac etiket={t("onl.tp.arb.kOder")} deger={kTutari} en={0} cok={100000} onDegis={setKTutari} birim={t("onl.tp.akceBirim")} />
       <TextInput value={not} onChangeText={setNot} maxLength={240} placeholder={t("onl.tp.arb.not")} placeholderTextColor={C.parchmentMuted} style={{ minHeight: 44, borderWidth: 1, borderColor: ONL.cizgi, borderRadius: 8, padding: 10, color: C.parchment, fontFamily: F.serif, textAlign: hiza(rtl) }} />
-      <CizgiDugme etiket={t("onl.tp.arb.taslakKaydet")} icon="scroll" rtl={rtl} kucuk onPress={() => { void gonder("taslak", { sTutari, kTutari, not }); }} />
+      {Math.abs(sTutari - kTutari) > TOPLUM_SINIR.uzlasmaFarki ? <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 18, color: C.emberSoft, textAlign: hiza(rtl) }}>{applyParams(t("onl.tp.arb.farkSiniri"), [TOPLUM_SINIR.uzlasmaFarki])}</Text> : null}
+      <CizgiDugme etiket={t("onl.tp.arb.taslakKaydet")} icon="scroll" rtl={rtl} kucuk kapali={(!sTutari && !kTutari) || Math.abs(sTutari - kTutari) > TOPLUM_SINIR.uzlasmaFarki} onPress={() => { void gonder("taslak", { sTutari, kTutari, not }); }} />
     </View> : null}
     {x.durum === "imzaBekliyor" && taraf && !imzali ? <AltinDugme etiket={t("onl.tp.arb.imzala") + " · v" + x.surum} icon="check-circle" rtl={rtl} bekliyor={toplum.bekliyor("arabuluculuk:" + x.id + ":imza")} onPress={() => { void gonder("imza", { surum: x.surum }); }} /> : null}
     {x.durum === "emanette" && taraf ? <AltinDugme etiket={t("onl.tp.arb.emanetiUygula")} icon="check-circle" rtl={rtl} bekliyor={toplum.bekliyor("arabuluculuk:" + x.id + ":uygula")} onPress={() => { void gonder("uygula"); }} /> : null}

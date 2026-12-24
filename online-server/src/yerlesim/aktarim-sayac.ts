@@ -55,7 +55,7 @@ export function aktarimYaz(satici: Karakter, alici: Karakter, sapma: number, mal
 }
 
 /**
- * Karşılıksız geçiş (işletme deposu, aynı küme ücreti ve kasa çekimi, zaviye kasası): pazarlık payı olmadığı için
+ * Karşılıksız geçiş (işletme deposu, aynı küme ücreti ve kasa çekimi, zaviye kasası, uzlaşma farkı): pazarlık payı olmadığı için
  * armağan tavanına taşmaz; aynı sayaçlara yazılır ve sınırda durur. `alan` bilinen tek taraftaysa yalnız kişi başı
  * toplam aranır (`veren` yok: ortak kasa).
  */

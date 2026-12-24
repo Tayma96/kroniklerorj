@@ -34,6 +34,8 @@ export const GELEN_CEVAPLARI: readonly GelenCevap[] = ["bekle", "kabul", "ret"];
 
 /** [PARAMETRE] sunucu teklif.ts / iliski.ts / duzen.ts sınırları (form ön izlemesi için; karar sunucudadır). */
 export const TOPLUM_SINIR = {
+  /** Uzlaşmada iki ödemenin farkı en çok (sunucu AKTARIM_SERBEST: kişi çifti başına aylık karşılıksız akçe). */
+  uzlasmaFarki: 60,
   teklifYasi: 13, gorucuYasi: 18, teklifSureAy: 2, npcTeklifSureAy: 3,
   ortakPay: 25, ortakSure: 12, borcEnCok: 50, borcFaiz: 20, borcVade: 12, borcToplam: 60,
   hediyeEnCok: 40, hediyeAylik: 60, hediyeTakat: 1, yalanlamaTakat: 1, vitrinEnCok: 6, duzenBorcEnCok: 20,
