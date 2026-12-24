@@ -44,7 +44,7 @@ def kur(yer, mev):
     me.materials.append(m); col.objects.link(bpy.data.objects.new("z", me))
     def duz(h, puruz=.9): k = bpy.data.materials.new("d"); k.use_nodes = True; q = k.node_tree.nodes["Principled BSDF"]; q.inputs["Base Color"].default_value = lin(h); q.inputs["Roughness"].default_value = puruz; return k
     if yer == "dere":
-        su = bpy.data.meshes.new("s"); su.from_pydata([(-GX, -6, -.5), (GX, -6, -.5), (GX, 6, -.5), (-GX, 6, -.5)], [], [(0, 1, 2, 3)]); sm = duz("#1E3338" if mev != "kis" else "#6F8790", .12 if mev != "kis" else .4); t = sm.node_tree
+        su = bpy.data.meshes.new("s"); su.from_pydata([(-GX, -6, -.5), (GX, -6, -.5), (GX, 6, -.5), (-GX, 6, -.5)], [], [(0, 1, 2, 3)]); sm = duz("#2E3A34" if mev != "kis" else "#8D9AA0", .3 if mev != "kis" else .5); t = sm.node_tree
         nn = t.nodes.new("ShaderNodeTexNoise"); nn.inputs["Scale"].default_value = 60; bb = t.nodes.new("ShaderNodeBump"); bb.inputs["Strength"].default_value = .25; t.links.new(nn.outputs[0], bb.inputs["Height"]); t.links.new(bb.outputs[0], t.nodes["Principled BSDF"].inputs["Normal"]); su.materials.append(sm); col.objects.link(bpy.data.objects.new("s", su))
     # ot tutamları, taşlar
     def orn(ad, V, F, mm): q = bpy.data.meshes.new(ad); q.from_pydata(V, [], F); q.materials.append(mm); return q
@@ -83,7 +83,7 @@ def kur(yer, mev):
                 for j in range(M):
                     for i in range(N): FF.append((a0 + j * N + i, a0 + (j + 1) * N + i, a0 + (j + 1) * N + (i + 1) % N, a0 + j * N + (i + 1) % N)); MI.append(1)
         q = bpy.data.meshes.new("a"); q.from_pydata(VV, [], FF); q.materials.append(duz("#3B2A1C")); y = duz(R[3], .95); t = y.node_tree; g = t.nodes.new("ShaderNodeNewGeometry"); sx = t.nodes.new("ShaderNodeSeparateXYZ"); t.links.new(g.outputs["Normal"], sx.inputs[0]); mr = t.nodes.new("ShaderNodeMapRange"); mr.inputs[1].default_value = -.1; mr.inputs[2].default_value = .9; t.links.new(sx.outputs[2], mr.inputs[0]); mx = t.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs[6].default_value = lin(R[3]); mx.inputs[7].default_value = lin("#DDE2E6" if mev == "kis" else R[1]); t.links.new(mr.outputs[0], mx.inputs[0]); t.links.new(mx.outputs[2], t.nodes["Principled BSDF"].inputs["Base Color"]); q.materials.append(y)
-        for p, i in zip(q.polygons, MI): p.material_index = i
+        for p, i in zip(q.polygons, MI): p.material_index = i; p.use_smooth = not cam_
         return q
     ag = [agac(k) for k in range(6)]; adet = dict(ova=7, tepe=12, dere=16, orman=120)[yer]; konan = 0
     while konan < adet:
@@ -96,7 +96,7 @@ def kur(yer, mev):
     gunes((58, 0, -52), 4.2 if mev != "kis" else 3.0, (1, .84, .62), 3); gunes((62, 0, 140), .8, (.62, .75, 1), 20)
     w = bpy.data.worlds.new("w"); w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.46, .47, .54, 1); w.node_tree.nodes["Background"].inputs[1].default_value = .6; sc.world = w
     sc.render.engine = "CYCLES"; sc.cycles.samples = SPP; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 3; sc.render.resolution_x = sc.render.resolution_y = 800; sc.render.threads_mode = "FIXED"; sc.render.threads = 2
-    sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = -.1
+    sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = .25
     sc.render.filepath = os.path.join(OUT, f"{yer}_{mev}.png"); bpy.ops.render.render(write_still=True); print("ZEMIN", yer, mev, flush=True)
 def hash_(s): return sum(ord(c) * 31 ** i for i, c in enumerate(s))
 for y in YERLER:

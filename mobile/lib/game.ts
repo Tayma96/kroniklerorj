@@ -4248,7 +4248,7 @@ export function donumAni(e: GameEvent): boolean {
 }
 // Pencere açan an: oyuncunun kendi hayatına değen büyük an. Dünya haberi, çağ, uzak tanıdığın ölümü, hane teklifi ve aile
 // görevi akışta "bu ay" şeridine düşer; ekranı durdurmaz (açılır pencere yorgunluğu, Hissiyat 1). donumAni yönetmen için aynı kalır.
-const PENCERE_DISI = new Set(["dunya_olayi", "hanedan_haber", "cag", "aile_gorevi"]);
+const PENCERE_DISI = new Set(["dunya_olayi", "hanedan_haber", "cag", "aile_gorevi", "meydan"]); // meydan: oyuncu günü sahnede yaşadı, pencere yinelemez
 export function pencereAni(e: GameEvent): boolean { return donumAni(e) && !PENCERE_DISI.has(e.type); }
 // Kartı bu yıla düşmeyen şenlik ayı: ekran durmaz, kronikte tek satırlık ortam (şenlik yılda bir kart olur, sırayla).
 export function senlikAni(prev: GameState, ay: number): GameState { const s = clone(prev); push(s, "gunluk", "Şenlik günü geldi; meydan doldu.", "kişisel", false, { k: "evj.senlikSessiz." + ay }); return s; }
