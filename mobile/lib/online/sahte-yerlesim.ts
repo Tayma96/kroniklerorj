@@ -423,10 +423,10 @@ export function sahteKasabaKur(profil: Profil, yerlesim: YerlesimOzeti, beylik: 
       const saat = saatAl();
       const harita: HaritaMekani[] = yerler.map((id) => ({ id, kisiler: [] }));
       const yer = new Map(harita.map((m) => [m.id, m]));
-      for (const n of npc) if (n.mk) yer.get(n.mk)?.kisiler.push({ id: nid(n), ad: npcAdi(n, dil) });
+      for (const n of npc) if (n.mk) yer.get(n.mk)?.kisiler.push({ id: nid(n), ad: npcAdi(n, dil), yuz: [n.yas, n.k] });
       for (const o of oyuncular) {
         const mk = o.o === benId ? kar.mk : o.mk;
-        if (mk) yer.get(mk)?.kisiler.push({ id: o.o, ad: o.ad, oyuncu: true });
+        if (mk) yer.get(mk)?.kisiler.push({ id: o.o, ad: o.ad, oyuncu: true, yuz: [o.yas, o.k === "kadın" ? 1 : 0] });
       }
       const usta = kar.us ? dizin.get(kar.us) : undefined;
       const ben: Ben = {

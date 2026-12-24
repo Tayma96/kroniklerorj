@@ -30,6 +30,7 @@ import {
   type DavetBilgisi, type Dil, type DunyaOzeti, type EylemTuru, type EylemYaniti, type GirisYaniti, type Isaret, type Kisi, type Olay,
   type OlaylarYaniti, type OnlineHata, type Profil, type Sonuc, type TanidikYaniti, type YerlesimDurumu,
 } from "./protokol";
+import { yuzDefteriYaz } from "./yuz-defteri";
 
 export type OturumTuru = "sunucu" | "gelistirici";
 export interface OnlineOturum {
@@ -318,6 +319,7 @@ export function OnlineDurumSaglayici({ children, tohum }: { children: ReactNode;
   const yerlesimAl = async (): Promise<Sonuc<YerlesimDurumu>> => {
     const y = await istemci().yerlesim(dil);
     if (y.ok) {
+      yuzDefteriYaz(y.deger);
       setYerlesim(y.deger);
       setYerlesimAlindi(Date.now());
       const b = y.deger.ben;

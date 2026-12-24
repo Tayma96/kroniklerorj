@@ -64,6 +64,10 @@ test("yerleşim uçları: durum, kişi, eylem (istekNo), tanıdık, olaylar, ala
     const kisi = await cagir("GET", `/v1/kisi/${hedef.id}`, { oturum });
     assert.equal(kisi.durum, 200);
     assert.equal(kisi.govde.ad, hedef.ad);
+    // Listelerdeki yüz bilgisi kişi sayfasındaki yaş ve cinsiyetle aynıdır; hesap kimliği sızmaz.
+    assert.deepEqual(hedef.yuz, [kisi.govde.yas, kisi.govde.cinsiyet === "kadın" ? 1 : 0]);
+    assert.deepEqual(Object.keys(hedef).sort(), ["ad", "id", "yuz"]);
+    assert.ok(d.govde.ben.hane.every((h: Nesne) => h.yuz.length === 2));
     assert.equal(kisi.govde.sanaBakis.kalemler.reduce((a: number, k: Nesne) => a + k.d, 0), kisi.govde.sanaBakis.toplam);
     assert.deepEqual(kisi.govde.bakislari, { gorunur: false, liste: [] });
     assert.deepEqual((await cagir("GET", "/v1/kisi/xyz", { oturum })).govde, { hata: "kisi_yok" });
