@@ -18,8 +18,8 @@ const ART = 1.5, FRAME = 1.25, MAX_W = 560;
 // Madalyon merkezleri resmin kesirleriyle: çarşı tezgâhları, kasaba içindeki meydan, çardaklı kahve, minare, köprünün ardındaki kervansaray.
 // Zikzak dizilim 320 pt'de bile ayrık kalır: komşu iğneler ya ≥ 84 pt yatay ya ≥ 70 pt dikey uzaktadır.
 export const PIN_YERI: Record<Mekan, { x: number; y: number }> = {
-  carsi: { x: 0.19, y: 0.77 },
-  meydan: { x: 0.28, y: 0.49 },
+  carsi: { x: 0.18, y: 0.79 },
+  meydan: { x: 0.29, y: 0.46 },
   kahve: { x: 0.5, y: 0.72 },
   cami: { x: 0.575, y: 0.27 },
   han: { x: 0.85, y: 0.46 },

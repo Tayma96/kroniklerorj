@@ -168,7 +168,7 @@ export default function MainMenu() {
       <TitleScene season={season} width={W} height={H} top={artTop} paused={!focused} />
       {/* Okunurluk: üst koyu bant resmin kenarını örter, alt geçiş menüyü taşır. */}
       <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: artTop + 2, backgroundColor: C.bg }} />
-      <LinearGradient pointerEvents="none" colors={[C.bg, `rgba(${SHADE},0.78)`, `rgba(${SHADE},0.5)`, `rgba(${SHADE},0.2)`, `rgba(${SHADE},0)`]} style={{ position: "absolute", top: artTop, left: 0, right: 0, height: Math.round(H * 0.3) }} />
+      <LinearGradient pointerEvents="none" colors={[C.bg, `rgba(${SHADE},0.86)`, `rgba(${SHADE},0.62)`, `rgba(${SHADE},0.28)`, `rgba(${SHADE},0)`]} style={{ position: "absolute", top: artTop, left: 0, right: 0, height: Math.round(H * 0.4) }} />
       <LinearGradient pointerEvents="none" colors={[`rgba(${SHADE},0)`, `rgba(${SHADE},0.3)`, `rgba(${SHADE},0.72)`, `rgba(${SHADE},0.92)`, C.bg]} style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: Math.round(H * 0.52) }} />
       {focused && <Ambiance season={season} width={W} height={H} count={10} />}
 
