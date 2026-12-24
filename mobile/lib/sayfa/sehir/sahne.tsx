@@ -6,14 +6,14 @@ import { LinearGradient } from "expo-linear-gradient";
 import { DesignPressable as Pressable } from "../../design-pressable";
 import { GameIcon } from "../../icons";
 import { hap } from "../../haptics";
-import { F } from "../../theme";
+import { C, F } from "../../theme";
 
-const INK = "#1C130A", HALO = "rgba(0,0,0,0.9)";
+const INK = C.goldBright, HALO = "rgba(0,0,0,0.9)";
 const CROP = 0.24; // kasaba resimlerinin sol çeyreğindeki çardak
 
 function RoundButton({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) {
   return <Pressable accessibilityLabel={label} onPress={() => { hap("tap"); onPress(); }} style={({ pressed }) => ({ width: 44, height: 44, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.75 : 1 })}>
-    <View style={{ width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: "rgba(28,19,10,0.45)", backgroundColor: "rgba(255,246,228,0.55)", alignItems: "center", justifyContent: "center" }}>{children}</View>
+    <View style={{ width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: "rgba(201,162,78,0.6)", backgroundColor: "rgba(18,12,6,0.72)", alignItems: "center", justifyContent: "center" }}>{children}</View>
   </Pressable>;
 }
 
