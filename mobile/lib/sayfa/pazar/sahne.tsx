@@ -18,8 +18,8 @@ export const KENAR = 14; // sayfanın yatay iç boşluğu; sahne ve çubuk ekran
 
 export function PazarSahnesi({ title, econ, econTone, spec, onBack, rtl }: { title: string; econ: string; econTone: string; spec: string; onBack: () => void; rtl: boolean }) {
   const { t, lang } = useI18n();
-  const buyuk = Math.max(0, Math.min(useWindowDimensions().fontScale, 1.25) - 1); // büyük yazıda başlık "Geri"nin altına girmesin
-  return <View style={{ height: 184 + Math.round(buyuk * 130), marginHorizontal: -KENAR, overflow: "hidden", borderBottomWidth: 1, borderColor: C.goldDim + "88" }}>
+  const ekYazi = Math.max(0, Math.min(useWindowDimensions().fontScale, 1.25) - 1); // büyük yazıda başlık "Geri"nin altına girmesin
+  return <View style={{ height: 184 + Math.round(ekYazi * 130), marginHorizontal: -KENAR, overflow: "hidden", borderBottomWidth: 1, borderColor: C.goldDim + "88" }}>
     <Image accessible={false} source={CARSI} resizeMode="cover" style={{ position: "absolute", width: "100%", height: "100%" }} />
     <LinearGradient pointerEvents="none" colors={["rgba(8,5,2,0.62)", "rgba(8,5,2,0.05)", "rgba(8,5,2,0.25)", C.bg + "F0"]} locations={[0, 0.3, 0.6, 1]} style={StyleSheet.absoluteFill} />
     <Pressable onPress={onBack} accessibilityLabel={t("common.back")} style={{ position: "absolute", top: 8, left: rtl ? undefined : KENAR - 4, right: rtl ? KENAR - 4 : undefined, minHeight: 44, justifyContent: "center", paddingHorizontal: 10 }}>
