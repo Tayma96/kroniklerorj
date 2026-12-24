@@ -18,7 +18,7 @@ import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { AltinDugme, Bant, Cerceve, CizgiDugme, GeriDugme, Madalyon, ONL, geriGit, giris, hiza, yon } from "../../lib/online/ui";
-import { AltPanel, Baslik2, BosKart, Degisim, Hap, OnlineSayfa, Rozet, SayfaBasi, TakatHapi, YerlesimBekle, useBirKez, useYerlesimEkrani } from "../../lib/online/yasam-ui";
+import { AltPanel, SonucPaneli, Baslik2, BosKart, Degisim, Hap, OnlineSayfa, Rozet, SayfaBasi, TakatHapi, YerlesimBekle, useBirKez, useYerlesimEkrani } from "../../lib/online/yasam-ui";
 import { SAYFA_GORSEL } from "../../lib/online/sayfa-gorsel";
 import { hataAnahtari } from "../../lib/online/hata";
 import { isaretli, kalemYaz } from "../../lib/online/metin";
@@ -123,7 +123,7 @@ function IslerEkran() {
   const satimEnCok = satim ? Math.max(0, Math.min(ev?.[satim.mal] ?? 0, satisKalan(satim.mal))) : 0;
 
   const paneller = <>
-    <AltPanel acik={!!sonuc} onKapat={() => setSonuc(null)} etiket={t("onl.is.sonuc")} rtl={rtl} t={t}>
+    <SonucPaneli icerik={sonuc} onKapat={() => setSonuc(null)} etiket={t("onl.is.sonuc")} rtl={rtl} t={t}>
       {sonuc?.tur === "is" ? <>
         <View style={{ alignItems: "center", gap: 8, paddingTop: 6 }}>
           <Madalyon icon={sonuc.y.mal ? MAL_IKON[sonuc.y.mal] ?? IS_IKON[sonuc.y.is] : IS_IKON[sonuc.y.is] ?? "anvil"} size={64} aktif />
@@ -173,7 +173,7 @@ function IslerEkran() {
         <Text style={{ fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.sat.not")}</Text>
         <AltinDugme etiket={t("onl.is.tamam")} rtl={rtl} onPress={() => setSonuc(null)} />
       </> : null}
-    </AltPanel>
+    </SonucPaneli>
     <AltPanel acik={!!satim} onKapat={() => { setSatim(null); setSatimHata(null); }} etiket={t("onl.sat.baslik")} rtl={rtl} t={t}>
       {satim ? <>
         <View style={{ alignItems: "center", gap: 8, paddingTop: 6 }}>

@@ -17,7 +17,7 @@ import { onlineEkranAcik } from "../../lib/online/kapi";
 import { Bant, Cerceve, CizgiDugme, GLOW, Madalyon, YatayCipler, hiza, yon } from "../../lib/online/ui";
 import { kisiYolu } from "../../lib/online/toplum-veri";
 import {
-  AltPanel, BosKart, KisiYuzu, Muhur, OnlineSayfa, Rozet, SayfaBasi, TakatHapi, YerlesimBekle, haritaGorseli, sahneGorseli, useYerlesimEkrani, yuzBilgisi,
+  SonucPaneli, BosKart, KisiYuzu, Muhur, OnlineSayfa, Rozet, SayfaBasi, TakatHapi, YerlesimBekle, haritaGorseli, sahneGorseli, useYerlesimEkrani, yuzBilgisi,
 } from "../../lib/online/yasam-ui";
 import { EylemSonucu } from "../../lib/online/eylem-ui";
 import { MEKAN_IKON } from "../../lib/online/metin";
@@ -84,9 +84,9 @@ function MahalleEkran() {
   };
 
   return <OnlineSayfa gorsel={sahneGorseli(y.yerlesim.tur, y.saat.mevsim)} oran={0.3} sekme="sokak" rtl={rtl} t={t} rozet={{ ben: ben.ozellikPuani > 0 }}
-    alt={<AltPanel acik={!!sonuc} onKapat={() => setSonuc(null)} etiket={t("onl.ey.sonuc")} rtl={rtl} t={t}>
+    alt={<SonucPaneli icerik={sonuc} onKapat={() => setSonuc(null)} etiket={t("onl.ey.sonuc")} rtl={rtl} t={t} menu>
       {sonuc ? <EylemSonucu y={sonuc} rtl={rtl} t={t} lang={lang} onTamam={() => setSonuc(null)} /> : null}
-    </AltPanel>}>
+    </SonucPaneli>}>
     <SayfaBasi ust={t("onl.nav.mahalle")} baslik={y.yerlesim.ad} alt={applyParams(t("onl.mh.alt"), [t("onl.mevsim." + y.saat.mevsim), y.saat.yil])} rtl={rtl}
       sag={<TakatHapi kalan={ben.takat.kalan} tavan={ben.takat.tavan} t={t} />} />
 

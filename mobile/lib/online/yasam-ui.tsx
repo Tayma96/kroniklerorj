@@ -2,7 +2,8 @@
 // monogram sikke), oyuncu mührü, takat göstergesi, öğrenme şeridi, görüş ölçeği, şans halkası, rozet, alt panel.
 // Görsel dil Faz 1 (lib/online/ui.tsx) ve oyunun alt menüsüyle aynıdır; tek oyunculu motor ya da kayıt içe aktarılmaz.
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
-import { View, Text, Image, Modal, ScrollView, ActivityIndicator, StyleSheet, useWindowDimensions, type ImageSourcePropType } from "react-native";
+import { AccessibilityInfo, BackHandler, Platform, View, Text, Image, Modal, ScrollView, ActivityIndicator, StyleSheet, useWindowDimensions, type ImageSourcePropType } from "react-native";
+import Animated, { SlideInDown, SlideOutDown } from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { useKokeGit, useSekmeGerisi, type KokEkran } from "./gezinme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -343,6 +344,32 @@ export function AltPanel({ acik, onKapat, etiket, children, rtl, t }: { acik: bo
       </View>
     </View>
   </Modal>;
+}
+
+/**
+ * Eylemin sonucu: pencere değil. Alttan süzülür, sayfayı karartmaz ve kilitlemez; okununca kendiliğinden çekilir.
+ * Dokunan okuyor demektir, süre durur; ekran okuyucuda yalnız elle kapanır. `icerik` değişince süre yeniden başlar. `menu`: altta sekme çubuğu varsa ona yer bırakır.
+ */
+export function SonucPaneli({ icerik, onKapat, etiket, children, rtl, t, menu = false }: { icerik: unknown; onKapat: () => void; etiket: string; children: ReactNode; rtl: boolean; t: Ceviri; menu?: boolean }) {
+  const ins = useSafeAreaInsets(), { height } = useWindowDimensions(), acik = !!icerik;
+  const kapat = useRef(onKapat), sure = useRef<ReturnType<typeof setTimeout> | undefined>(undefined); kapat.current = onKapat;
+  useEffect(() => {
+    if (!acik) return; let on = true;
+    const kur = () => { if (on) sure.current = setTimeout(() => kapat.current(), 8500); };
+    if (Platform.OS === "web") kur(); else AccessibilityInfo.isScreenReaderEnabled().then((v) => { if (!v) kur(); }, kur);
+    const geri = Platform.OS === "web" ? null : BackHandler.addEventListener("hardwareBackPress", () => { kapat.current(); return true; });
+    return () => { on = false; clearTimeout(sure.current); geri?.remove(); };
+  }, [icerik]);
+  if (!acik) return null;
+  const sade = isReduceMotion();
+  return <Animated.View entering={sade ? undefined : SlideInDown.duration(300)} exiting={sade ? undefined : SlideOutDown.duration(240)} accessibilityLabel={etiket} onTouchStart={() => clearTimeout(sure.current)}
+    style={{ position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: height * 0.66, borderTopLeftRadius: 18, borderTopRightRadius: 18, borderWidth: 1.5, borderBottomWidth: 0, borderColor: ONL.frameHi, overflow: "hidden", elevation: 14 }}>
+    <LinearGradient colors={["#2A1F13", "#17110A"]} style={StyleSheet.absoluteFill} />
+    <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: ins.bottom + 20 + (menu ? MENU_YUKSEKLIK : 0), gap: 12 }}>{children}</ScrollView>
+    <Pressable accessibilityLabel={t("onl.kapat")} onPress={onKapat} hitSlop={6} style={[{ position: "absolute", top: 0, width: 44, height: 44, alignItems: "center", justifyContent: "center" }, rtl ? { left: 2 } : { right: 2 }]}>
+      <Text style={{ fontFamily: F.display, fontSize: 18, lineHeight: 22, color: C.goldBright }}>×</Text>
+    </Pressable>
+  </Animated.View>;
 }
 
 export function BosKart({ icon, metin, rtl }: { icon: string; metin: string; rtl: boolean }) {

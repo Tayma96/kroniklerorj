@@ -1,7 +1,13 @@
 // Ayın hesabı: biten ayda kese, sağlık, şöhret, itibar ve niteliklerin ne kadar değiştiği; yanında
 // yeni gelişme sayısı (nedenleri Son Gelişmeler'de işaretli) ve sıradaki ayın notu (ayNotu). Yalnız arayüz.
 import { useEffect, useRef, useState } from "react";
-import { View, Text } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
+import { LinearGradient } from "expo-linear-gradient";
+import { DesignPressable as Pressable } from "../../design-pressable";
+import { useSadeMod } from "../../use-sade-mod";
+import { hap } from "../../haptics";
+import type { Duyuru } from "./duyuru";
 import { GameIcon } from "../../icons";
 import { effStat, type GameState } from "../../game";
 import { MK, MkPanel } from "../../home-mockup-ui";
@@ -44,9 +50,43 @@ export function sayi(n: number, lang: string) {
   return new Intl.NumberFormat(lang, { notation: "compact", maximumFractionDigits: 1 }).format(n).replace(/[\s ]/g, "");
 }
 
-export function AyOzeti({ fark, not, yeni, rtl, lang, t }: { fark: AyFarki; not?: string; yeni: number; rtl: boolean; lang: string; t: (k: string) => string }) {
+// Duyuru satırı: tek satır; dokununca devamı yerinde açılır. İlk göründüğünde üzerinden bir kez ışık geçer.
+const isiyan = new Set<string>();
+function DuyuruSatiri({ d, sira, parlasin, rtl, lang }: { d: Duyuru; sira: number; parlasin: boolean; rtl: boolean; lang: string }) {
+  const [acik, setAcik] = useState(false), [en, setEn] = useState(0), sade = useSadeMod(), x = useSharedValue(0);
+  const row = rtl ? "row-reverse" as const : "row" as const, ta = rtl ? "right" as const : "left" as const;
+  useEffect(() => {
+    if (!parlasin || isiyan.has(d.key)) return;
+    isiyan.add(d.key); if (isiyan.size > 200) isiyan.clear();
+    if (sira === 0) hap(d.iyi ? "success" : "tap");
+    if (!sade) x.value = withDelay(320 + sira * 170, withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) }));
+  }, [parlasin, d.key]);
+  const isik = useAnimatedStyle(() => ({ opacity: Math.sin(x.value * Math.PI), transform: [{ translateX: ((rtl ? 1 - x.value : x.value) * 1.4 - 0.45) * en }] }));
+  const renk = d.iyi ? MK.gold : EKSI, dokunulur = !!d.alt || d.metin.length > 34;
+  const etki = d.etki?.length ? <View style={{ flexDirection: row, flexWrap: "wrap", columnGap: 10, rowGap: 2 }}>{d.etki.map((e, i) => <View key={i} style={{ flexDirection: row, alignItems: "center", gap: 4 }}>
+    <GameIcon name={e.icon} size={13} color={MK.gold} />
+    <Text style={{ fontFamily: F.display, fontSize: 13, lineHeight: 17, color: e.v > 0 ? ARTI : EKSI }}>{e.v > 0 ? "+" : "−"}{sayi(Math.abs(e.v), lang)}</Text>
+    {acik ? <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: MK.muted }}>{e.ad}</Text> : null}
+  </View>)}</View> : null;
+  const a11y = [d.metin, ...(d.etki || []).map((e) => `${e.ad} ${e.v > 0 ? "+" : "−"}${Math.abs(e.v)}`), acik ? d.alt : ""].filter(Boolean).join(". ");
+  return <Pressable accessibilityRole={dokunulur ? "button" : "text"} accessibilityLabel={a11y} accessibilityState={dokunulur ? { expanded: acik } : undefined} disabled={!dokunulur} onLayout={(e) => setEn(e.nativeEvent.layout.width)}
+    onPress={() => { hap("tap"); setAcik(!acik); }} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 12, paddingVertical: 6, overflow: "hidden" }}>
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, isik]}><LinearGradient start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} colors={["rgba(255,226,150,0)", "rgba(255,226,150,0.30)", "rgba(255,226,150,0)"]} style={{ width: "45%", height: "100%" }} /></Animated.View>
+    <View style={{ flexDirection: row, alignItems: acik ? "flex-start" : "center", gap: 8 }}>
+      <GameIcon name={d.icon} size={16} color={renk} />
+      <Text numberOfLines={acik ? undefined : 1} style={{ flex: 1, minWidth: 0, fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: MK.ink, textAlign: ta }}>{d.metin}</Text>
+      {!acik ? etki : null}
+    </View>
+    {acik ? <Animated.View style={{ paddingTop: 4, paddingLeft: rtl ? 0 : 24, paddingRight: rtl ? 24 : 0, gap: 5 }}>
+      {etki}
+      {d.alt ? <Text style={{ fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: MK.muted, textAlign: ta }}>{d.alt}</Text> : null}
+    </Animated.View> : null}
+  </Pressable>;
+}
+
+export function AyOzeti({ fark, not, yeni, duyurular, parlasin, rtl, lang, t }: { fark: AyFarki; not?: string; yeni: number; duyurular: Duyuru[]; parlasin: boolean; rtl: boolean; lang: string; t: (k: string) => string }) {
   const kalem = SIRA.filter((k) => fark[k]);
-  if (!kalem.length && !not) return null;
+  if (!kalem.length && !not && !duyurular.length) return null;
   const row = rtl ? "row-reverse" as const : "row" as const;
   return <MkPanel style={{ marginBottom: 10 }}>
     {kalem.length > 0 && <View style={{ paddingHorizontal: 12, paddingTop: 9, gap: 7 }}>
@@ -66,10 +106,11 @@ export function AyOzeti({ fark, not, yeni, rtl, lang, t }: { fark: AyFarki; not?
         })}
       </View>
     </View>}
-    {!!not && <View style={{ flexDirection: row, alignItems: "center", gap: 8, paddingHorizontal: 12, paddingTop: kalem.length ? 7 : 10, paddingBottom: 10 }}>
+    {duyurular.length > 0 && <View style={{ paddingTop: kalem.length ? 3 : 2 }}>{duyurular.map((d, i) => <DuyuruSatiri key={d.key} d={d} sira={i} parlasin={parlasin} rtl={rtl} lang={lang} />)}</View>}
+    {!!not && <View style={{ flexDirection: row, alignItems: "center", gap: 8, paddingHorizontal: 12, paddingTop: duyurular.length ? 2 : kalem.length ? 7 : 10, paddingBottom: 10 }}>
       <GameIcon name={kalem.length ? "scroll" : "hourglass"} size={15} color={MK.gold} />
       <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: MK.ink, textAlign: rtl ? "right" : "left" }}>{not}</Text>
     </View>}
-    {!not && <View style={{ height: 10 }} />}
+    {!not && <View style={{ height: duyurular.length ? 3 : 10 }} />}
   </MkPanel>;
 }

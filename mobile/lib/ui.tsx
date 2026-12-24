@@ -1,6 +1,6 @@
-import { useWindowDimensions, View, Image, ImageBackground, Modal, Text, Pressable, TextInput, ViewStyle, StyleProp, TextStyle, Share, ScrollView } from "react-native";
-import { useEffect, useState, useRef } from "react";
-import Animated, { useSharedValue, useAnimatedStyle, useAnimatedProps, useDerivedValue, withTiming, withSpring, withRepeat, withSequence, cancelAnimation, ZoomIn, FadeIn, FadeInUp, FadeInDown } from "react-native-reanimated";
+import { useWindowDimensions, View, Image, Text, Pressable, TextInput, ViewStyle, StyleProp, TextStyle } from "react-native";
+import { useEffect } from "react";
+import Animated, { useSharedValue, useAnimatedStyle, useAnimatedProps, useDerivedValue, withTiming, withSpring, withRepeat, withSequence, cancelAnimation, FadeInDown } from "react-native-reanimated";
 import { portreImage } from "./assets";
 import { npcPortreFrame } from "./npc-portre";
 import { GameIcon } from "./icons";
@@ -8,19 +8,13 @@ import { useI18n } from "./i18n";
 import { hap, Hap } from "./haptics";
 import { DUR, EASE } from "./motion";
 import { useCanli } from "./use-canli";
-import type { Dilemma, Choice } from "./events";
-import type { Opportunity } from "./game";
-import { ParticleBurst } from "./fx";
-import { GlowPulse } from "./skia";
 import { C, F, L } from "./theme";
-import { KaderKartiModal, FirsatKartiModal } from "./kart3d";
 import { LinearGradient } from "expo-linear-gradient";
 import { usePathname } from "expo-router";
 import { screenArt, screenDesign } from "./screen-design";
 import { OrnatePanel } from "./ornament-ui";
 import { YasayanSahne } from "./yasayan-sahne";
 import { SAHNE_GORSEL, type SahneTema } from "./sahne-tema";
-import { buyuk } from "./ad-bicim";
 
 // Değişince yumuşakça sayan (count-up/down) sayı — UI thread'de, re-render yok.
 const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
@@ -134,162 +128,9 @@ export function Portre({ age, gender, size = 44, ring = true, seed }: { age: num
   );
 }
 
-// Dönüm noktası anı — sahne perdesi (kül & köz dokusu).
-const MILESTONE_LABEL: Record<string, { tag: string; icon: string }> = {
-  meslek_edinme: { tag: "Reşit Oldun", icon: "anvil" },
-  evlilik: { tag: "Yeni Bir Ocak", icon: "ring" },
-  doğum: { tag: "Soyun Sürüyor", icon: "baby" },
-  mülk_alım: { tag: "Adına Bir Tapu", icon: "castle" },
-  örgüt_katılım: { tag: "Saflara Katıldın", icon: "crown" },
-  savaş_zafer: { tag: "Zafer", icon: "crossed-swords" },
-  görev_tamamlandı: { tag: "Görev Tamam", icon: "medal" },
-  meslek_değişimi: { tag: "Yeni Bir Yol", icon: "compass" },
-  ölüm: { tag: "Hayatın Sonu", icon: "tombstone" },
-  nesil_devri: { tag: "Yeni Nesil", icon: "banner" },
-  lakap: { tag: "Yeni Bir Lakap", icon: "crown" },
-  sinav: { tag: "Lonca Çağırıyor", icon: "scroll-open" },
-  pestamal: { tag: "Peştamal Kuşandın", icon: "medal" },
-  terfi: { tag: "Mesleğin Zirvesi", icon: "crown" },
-  rakip: { tag: "Çarşıda Rakip", icon: "banner" },
-  cirak: { tag: "Peştamal Töreni", icon: "graduate-cap" },
-  pabuc: { tag: "Pabucun Dama Atıldı", icon: "boot" },
-  suç: { tag: "Zindan", icon: "prisoner" }, suç_yakalandı: { tag: "Yakalandın", icon: "prisoner" }, taht_basarisiz: { tag: "Taht Elden Kaçtı", icon: "crown" },
-  ortaklik: { tag: "Büyük Ortaklık", icon: "scales" }, iflas: { tag: "Kervan Battı", icon: "coins" }, alacakli: { tag: "Alacaklı Kapıda", icon: "scroll" }, katip_bitti: { tag: "Borç Kapandı", icon: "scroll-open" },
-  nemesis: { tag: "Hasım", icon: "skull" }, kan_davası: { tag: "Kan Davası", icon: "skull" }, kan_defteri: { tag: "Kan Defteri", icon: "book" },
-  entrika: { tag: "Entrika", icon: "hood" }, ocak_savasi: { tag: "Ocak Savaşı", icon: "crossed-swords" }, saglik: { tag: "Hastalık", icon: "healing" },
-};
 // Kötü ve ağır haber (plan aşama 0, Task 1): kutlama efekti yok; kötü olanda kan kırmızısı, ağır olanda köz rengi vurgu.
 export const KOTU_TUR = new Set(["ölüm", "pabuc", "suç", "suç_yakalandı", "taht_basarisiz", "iflas"]);
 export const AGIR_TUR = new Set([...KOTU_TUR, "nemesis", "kan_davası", "kan_defteri", "entrika", "ocak_savasi", "saglik", "alacakli"]);
-
-const MS_ACCENT: Record<string, string> = {
-  doğum: C.ink, dogum: C.ink, evlilik: C.rose, kariyer_terfi: C.gold, başarım: C.gold,
-  tahta_çıkış: C.gold, şehir_kuruluşu: C.gold, savaş_zaferi: C.ember, komutan_savaşı: C.ember,
-  ölüm: C.parchmentMuted, nesil_devri: C.ink, lakap: C.goldBright, sinav: C.gold, pestamal: C.goldBright, terfi: C.goldBright, rakip: C.ember, cirak: C.goldBright, pabuc: C.blood,
-};
-// Yayılan parlama halkası (kutlama hissi).
-function Burst({ color }: { color: string }) {
-  const s = useSharedValue(0.4); const o = useSharedValue(0);
-  useEffect(() => {
-    s.value = withRepeat(withTiming(2.0, { duration: 1500, easing: EASE.decel }), 2, false);
-    o.value = withRepeat(withSequence(withTiming(0.55, { duration: 140 }), withTiming(0, { duration: 1360 })), 2, false);
-  }, []);
-  const st = useAnimatedStyle(() => ({ transform: [{ scale: s.value }], opacity: o.value }));
-  return <Animated.View pointerEvents="none" style={[{ position: "absolute", width: 80, height: 80, borderRadius: 40, borderWidth: 2, borderColor: color }, st]} />;
-}
-
-// İkonun nazikçe nabız atması.
-function IconPulse({ icon, color }: { icon: string; color: string }) {
-  const s = useSharedValue(0.4);
-  useEffect(() => { s.value = withSequence(withSpring(1.15, { damping: 6, stiffness: 140 }), withSpring(1, { damping: 10 })); }, []);
-  const st = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
-  return <Animated.View style={st}><GameIcon name={icon} size={42} color={color} /></Animated.View>;
-}
-
-export function MilestoneModal({ visible, type, text, onClose, kok, etkiler }: { visible: boolean; type: string; text: string; onClose: () => void; kok?: string; etkiler?: { icon: string; text: string; color: string }[] }) {
-  const meta = MILESTONE_LABEL[type] || { tag: "Dönüm Noktası", icon: "star" };
-  const { t, lang, rtl } = useI18n();
-  const msTag = (() => { const k = "ms." + type; const v = t(k); return v !== k ? v : t("ms.genel"); })(); // her tip 6 dilde; bilinmeyen tip genel "dönüm noktası"na düşer (Türkçe etiket sızmaz)
-  const accent = MS_ACCENT[type] || (KOTU_TUR.has(type) ? C.blood : AGIR_TUR.has(type) ? C.ember : C.gold);
-  const celebratory = !AGIR_TUR.has(type); // kötü ve ağır haber kutlanmaz (zindan, hasım, kan davası, hastalık…)
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable accessibilityRole="button" onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(6,4,2,0.9)", alignItems: "center", justifyContent: "center", padding: 28 }}>
-        <Animated.View entering={ZoomIn.springify().damping(15).stiffness(180)} style={{ width: "100%", maxWidth: 360, backgroundColor: C.card, borderWidth: 1, borderColor: accent + "88", borderRadius: 14, padding: 24, alignItems: "center", overflow: "hidden" }}>
-          <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, backgroundColor: accent }} />
-          {celebratory && <ParticleBurst count={18} top={40} />}
-          <View style={{ width: 80, height: 80, alignItems: "center", justifyContent: "center", marginTop: 6 }}>
-            {celebratory && <GlowPulse size={80} color={accent} />}
-            {celebratory && <Burst color={accent} />}
-            <IconPulse icon={meta.icon} color={accent} />
-          </View>
-          <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "center", alignSelf: "stretch", gap: 8, marginTop: 10 }}>
-            {msTag.length <= 10 && <View style={{ height: 1, width: 24, backgroundColor: accent + "88" }} />}
-            <Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, letterSpacing: msTag.length > 10 ? 1.5 : 3, color: accent, textAlign: "center" }}>{buyuk(msTag, lang)}</Text>
-            {msTag.length <= 10 && <View style={{ height: 1, width: 24, backgroundColor: accent + "88" }} />}
-          </View>
-          <Text style={{ fontFamily: F.serif, fontSize: 16, color: C.parchment, textAlign: "center", lineHeight: 24, marginTop: 14 }}>{text}</Text>
-          {/* Hissiyat 3: geri dönen sonucun kökü (hangi karar) ve getirdiği — "rastgele" değil, senin seçiminin karşılığı */}
-          {!!kok && <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: accent, textAlign: "center", lineHeight: 22, marginTop: 10 }}>{kok}</Text>}
-          {!!etkiler?.length && (
-            <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", justifyContent: "center", gap: 8, marginTop: 10 }}>
-              {etkiler.map((x, i) => (
-                <View key={i} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 5, paddingVertical: 4, paddingHorizontal: 9, borderRadius: 4, borderWidth: 1, borderColor: C.border }}>
-                  <GameIcon name={x.icon} size={11} color={x.color} />
-                  <Text style={{ fontFamily: F.display, fontSize: 13, color: x.color }}>{x.text}</Text>
-                </View>
-              ))}
-            </View>
-          )}
-          <Pressable accessibilityRole="button" onPress={onClose} style={{ marginTop: 22, minHeight: 44, justifyContent: "center", paddingVertical: 11, paddingHorizontal: 28, borderRadius: 9, borderWidth: 1.5, borderColor: accent + "99", backgroundColor: accent }}>
-            <Text style={{ fontFamily: F.display, fontSize: 13, color: C.inkOnGold, letterSpacing: 1.5 }}>{t("common.continue")}</Text>
-          </Pressable>
-        </Animated.View>
-      </Pressable>
-    </Modal>
-  );
-}
-
-// Başarım açılış bildirimi (küçük, üstten).
-export function AchievementToast({ name, icon, onClose }: { name: string | null; icon: string; onClose: () => void }) {
-  const { t, rtl } = useI18n();
-  return (
-    <Modal visible={!!name} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable accessibilityRole="button" onPress={onClose} style={{ flex: 1, justifyContent: "flex-start", paddingTop: 90, alignItems: "center" }}>
-        <Animated.View entering={FadeInDown.springify().damping(16)} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 12, backgroundColor: C.card, borderWidth: 1, borderColor: "rgba(201,168,76,0.6)", borderRadius: 12, paddingVertical: 12, paddingHorizontal: 18, maxWidth: 340 }}>
-          <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(201,168,76,0.14)", borderWidth: 1, borderColor: "rgba(201,168,76,0.5)" }}>
-            <GameIcon name={icon} size={20} color={C.gold} />
-          </View>
-          <View>
-            <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1.5, color: C.goldDim }}>{t("ach.unlocked")}</Text>
-            <Text style={{ fontFamily: F.display, fontSize: 14, color: C.gold, marginTop: 2 }}>{name}</Text>
-          </View>
-        </Animated.View>
-      </Pressable>
-    </Modal>
-  );
-}
-
-// İkilem perdesi — anlatısal seçim. onChoose(choice) çağrılır.
-// İkilem: 3D Kader Kartı (lib/kart3d) — kaydırarak ya da dokunarak seçilir, kart dönüp sonucu gösterir.
-export function DilemmaModal({ dilemma, onChoose, female }: { dilemma: Dilemma | null; onChoose: (c: Choice, i: number) => void; female?: boolean }) {
-  return <KaderKartiModal dilemma={dilemma} onChoose={onChoose} female={female} />;
-}
-
-// Anlık fırsat pop-up'ı + hüner sınavı mini-oyunu + sonuç ekranı.
-// onResolve(success): mini-oyunun sonucunu üst bileşene verir (resolveOpportunity'ye iletilir).
-// statVal: ilgili özelliğin değeri (1–10) — başarı bölgesini büyütür (hüner işe yarar).
-// Fırsat: aynı 3D kart; beceri sınavı (durdur) korunur — şans değil hüner (lib/kart3d).
-export function OpportunityModal({ opp, statVal = 5, onResolve, onPass, progress, onProgress }: { opp: Opportunity | null; statVal?: number; onResolve: (success: boolean) => void; onPass: () => void; progress?: { stage?: "intro" | "play" | "result"; success?: boolean }; onProgress?: (stage: "play" | "result", success?: boolean) => void }) {
-  return <FirsatKartiModal opp={opp} statVal={statVal} onResolve={onResolve} onPass={onPass} progress={progress} onProgress={onProgress} />;
-}
-
-// Bilgilendirici tutorial — ilk oyunda bir kez (madde madde temel oynanış). Genel; SP ve başka yerde de kullanılabilir.
-export function TutorialModal({ visible, title, bullets, gotLabel, onClose, skipLabel, onSkip }: { visible: boolean; title: string; bullets: string[]; gotLabel: string; onClose: () => void; skipLabel?: string; onSkip?: () => void }) {
-  const { rtl } = useI18n();
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: "rgba(6,4,2,0.92)", alignItems: "center", justifyContent: "center", padding: 24 }}>
-        <Animated.View entering={FadeInUp.springify().damping(16)} style={{ width: "100%", maxWidth: 400, backgroundColor: C.card, borderWidth: 1, borderColor: "rgba(201,168,76,0.5)", borderRadius: 16, padding: 22 }}>
-          <View style={{ alignItems: "center", marginBottom: 6 }}><GameIcon name="scroll" size={28} color={C.gold} /></View>
-          <Text style={{ fontFamily: F.display, fontSize: 16, letterSpacing: 0.5, color: C.gold, textAlign: "center", marginBottom: 14 }}>{title}</Text>
-          {bullets.map((b, i) => (
-            <View key={i} style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 9, marginBottom: 10, alignItems: "flex-start" }}>
-              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.gold, marginTop: 6 }} />
-              <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 13.5, color: C.parchment, lineHeight: 19, textAlign: rtl ? "right" : "left", writingDirection: rtl ? "rtl" : "ltr" }}>{b}</Text>
-            </View>
-          ))}
-          <Pressable accessibilityRole="button" accessibilityLabel={gotLabel} onPress={onClose} style={{ marginTop: 8, minHeight: 44, justifyContent: "center", paddingVertical: 12, paddingHorizontal: 14, borderRadius: 9, borderWidth: 1.5, borderColor: "rgba(201,168,76,0.6)", backgroundColor: C.gold, alignItems: "center" }}>
-            <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, lineHeight: 18, color: C.inkOnGold, textAlign: "center" }}>{gotLabel}</Text>
-          </Pressable>
-          {!!skipLabel && !!onSkip && <Pressable accessibilityRole="button" accessibilityLabel={skipLabel} onPress={onSkip} style={{ marginTop: 6, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentMuted, textDecorationLine: "underline" }}>{skipLabel}</Text>
-          </Pressable>}
-        </Animated.View>
-      </View>
-    </Modal>
-  );
-}
 
 // ── Ortak tasarım bileşenleri (Vercel hizası) ──
 // Altın çizgi + elmas ayraç.

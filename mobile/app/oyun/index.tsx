@@ -2,48 +2,43 @@ import { DesignPressable as Pressable } from "../../lib/design-pressable";
 import { RealmNotices, realmNoticeCount, noticeRows } from "../../lib/realm-notices-ui";
 import { GameSheet, useHomeSheet, type HomeSheetId } from "../../lib/home-hud";
 import { SAHNE_GORSEL } from "../../lib/sahne-tema";
-import { View, Text, ScrollView, Modal, Alert } from "react-native";
+import { View, Text, ScrollView, Alert } from "react-native";
 import { LoadingScreen } from "../../lib/fx";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated, { FadeInDown, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { useState, useEffect, useRef, useMemo, useSyncExternalStore } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useIsFocused, useRouter } from "expo-router";
 import { useGame } from "../../lib/store";
-import { rakipYarisi, tezgahKart, tezgahHuner, tezgahHunerStat, tezgahSans, tezgahBasari, resolveTezgah, TEZGAH_HUNER, achievementsOf, GameEvent, resolveMicro, resolveSaga, resolveBloodline, BL_CHOICES, BL_COST, SAGA_CHOICES, SAHNE_CAN, SAGA_COST, resolveDivan, inJail, jailBribeCost, bribeJailer, eulogy, playerWar, beylikName, kariyerXp, kisiProfil, gorus, gorusSebebi, echoWorkBlock, npcTeklifYanit, donumAni, pencereAni, acikHesaplar, ayNotu, onemliMi, kapiMetni, hakemIpucu, araciSansi, hayatOzeti, kisiOf, knParam } from "../../lib/game";
-import { pendingMonthScene, progressMonthOpportunity, resolveMonthOpportunity } from "../../lib/month-scene";
-import { Dilemma, Choice } from "../../lib/events";
-import { SinavKartiModal, SinavKartiVeri } from "../../lib/kart3d";
-import { rakipKartVerisi } from "../../lib/rakip-ui";
-import { HesapModal } from "../../lib/hesap-ui";
+import { achievementsOf, resolveMicro, resolveSaga, resolveBloodline, BL_CHOICES, BL_COST, SAGA_CHOICES, SAHNE_CAN, SAGA_COST, resolveDivan, inJail, jailBribeCost, bribeJailer, playerWar, kariyerXp, kisiProfil, pencereAni, acikHesaplar, ayNotu, onemliMi } from "../../lib/game";
+import { pendingMonthScene } from "../../lib/month-scene";
 import { careerTitleL, placeName } from "../../lib/locale-data";
 import { currentCalendar } from "../../lib/calendar";
-import { MK, MkHero, MkIdentity, MkDecision, MkAlert, MkAlertChips, MkRecent, MkBookRow } from "../../lib/home-mockup-ui";
-import { MkKirilma, MkHal } from "../../lib/kirilma-ui";
-import { MkMektep } from "../../lib/mektep-kart-ui";
-import { MkUstaKapisi } from "../../lib/usta-kapisi-ui";
-import { MkHusumet } from "../../lib/husumet-kart-ui";
-import { MkKanca } from "../../lib/tehlike-ui";
+import { MK, MkHero, MkIdentity, MkAlert, MkAlertChips, MkRecent, MkBookRow } from "../../lib/home-mockup-ui";
+import { MkHal } from "../../lib/kirilma-ui";
+import { TekSahne, type Tutulan } from "../../lib/sayfa/ana/tek-sahne";
+import { sahneModeli } from "../../lib/sayfa/ana/sahne-model";
+import { ertelendiMi, geriAl, sahneBildir, siradakiKarar, useKararSurumu } from "../../lib/sayfa/ana/karar-sirasi";
+import { ayDuyurulari, useDuyuruSurumu, yeniBasarimlar } from "../../lib/sayfa/ana/duyuru";
 import { AnaZemin } from "../../lib/sayfa/ana/zemin";
 import { AyOzeti, useAyFarki, sayi } from "../../lib/sayfa/ana/ay-ozeti";
 import { useSadeMod } from "../../lib/use-sade-mod";
 import { heroImage } from "../../lib/assets";
-import { MilestoneModal, DilemmaModal, OpportunityModal, AchievementToast, GameButton, Portre, TutorialModal } from "../../lib/ui";
-import { loadOgreticiSetting, ogreticiGoruldu, ogreticiIsaretle, setOgreticiEnabled, isOgreticiEnabled, subscribeOgretici } from "../../lib/ogretici";
+import { GameButton } from "../../lib/ui";
+import { loadOgreticiSetting, isOgreticiEnabled, subscribeOgretici } from "../../lib/ogretici";
 import { GameIcon } from "../../lib/icons";
-import { useI18n, yuzdeL, applyParams, renderEvt, lakapliAd } from "../../lib/i18n";
+import { useI18n, applyParams, renderEvt, lakapliAd } from "../../lib/i18n";
 import { playTap, playChime, playSaz } from "../../lib/sound";
 import { hap } from "../../lib/haptics";
 import { C, F, T } from "../../lib/theme";
 import { SoylentiIzi, soylentiLead } from "../../lib/rumor-ui";
 import { AileHaberi } from "../../lib/evlat-ui";
-import { aileHaberiniOku, varisAdaylari, aileHaberi, effStat, effEtki, NIYET_YAS } from "../../lib/game";
+import { aileHaberiniOku, varisAdaylari, aileHaberi, effStat } from "../../lib/game";
 import { ITEMS } from "../../lib/world";
-import { ipucuSec, IpucuSerit, siradakiAdimlar, SiradakiAdim } from "../../lib/sayfa/ana/rehber";
-import { kokSatiri } from "../../lib/kok-ui";
+import { ilkIpucunuKapat, ipucuSec, IpucuSerit, siradakiAdimlar, SiradakiAdim } from "../../lib/sayfa/ana/rehber";
 import { panelSecimEfekti } from "../../lib/ses-plan";
 import { playEffect } from "../../lib/sound";
 import { MENU_DESTS } from "../../lib/sayfa/menu/menu-data";
-import { IPUCU_BIT, ustaKapisiAcik, niyetBekliyor } from "../../lib/game";
+import { IPUCU_BIT } from "../../lib/game";
 import { buyuk } from "../../lib/ad-bicim";
 
 const SEASON_KEY: Record<string, string> = { "Kış": "kis", "İlkbahar": "ilkbahar", "Yaz": "yaz", "Sonbahar": "sonbahar" };
@@ -93,38 +88,30 @@ const DEFAULT_EVT = { c: "olay", col: C.gold, gi: "star" };
 // Panoda gösterilecek en yeni olay sayısı (tam geçmiş Tarih ekranında). Geç-oyun render kasması önlenir.
 const DASH_EVENTS = 3;
 
-const USTA_KART = "#usta-kapisi"; // reşit anı hedefi: başka ekran değil, ana ekrandaki usta kapısı kartı
 export default function Dashboard() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { state, doEat, resetGame, apply } = useGame();
-  const { t, lang } = useI18n();
+  const { t, tg, lang } = useI18n();
   const sade = useSadeMod();
-  const [milestone, setMilestone] = useState<GameEvent | null>(null);
   const [sheet, setSheet] = useHomeSheet();
   const [viewH, setViewH] = useState(0); // kaydırma alanı yüksekliği: madalyonlar ekranın altına otursun
+  const [ilkKapandi, setIlkKapandi] = useState(false);
   const [freshMark, setFreshMark] = useState<null | { from: number; n: number }>(null); // "bu ay" özeti: son ilerlemede düşen olay sayısı + olay sırası eşiği (q > from)
-  const [yearReport, setYearReport] = useState<GameEvent | null>(null); // yıl dönümü karnesi (yaş günü ritüeli)
   // Ana ekran türevleri: her çizimde değil, yalnız kayıt/dil/öğretici ayarı değişince hesaplanır.
   const ogreticiAcik = useSyncExternalStore(subscribeOgretici, isOgreticiEnabled);
   const ana = useMemo(() => {
     if (!state) return null;
     const not = state.player.dead ? null : ayNotu(state);
-    return { savedMonth: pendingMonthScene(state), not, ipucu: ipucuSec(state), adimlar: siradakiAdimlar(state, t, not?.k), niyet: niyetBekliyor(state) };
-  }, [state, lang, ogreticiAcik]); // t dile bağlı
+    return { savedMonth: pendingMonthScene(state), not, ipucu: ipucuSec(state), adimlar: siradakiAdimlar(state, t, not?.k) };
+  }, [state, lang, ogreticiAcik, ilkKapandi]); // t dile bağlı
   const savedMonth = ana?.savedMonth;
-  const opp = savedMonth?.opp || null;
   const scrollRef = useRef<ScrollView>(null);
-  const ustaY = useRef({ blok: 0, kart: 0 }); // usta kapısı kartının kaydırma içindeki yeri (reşit anı "Usta kapısına bak")
-  // Lonca bayrağı yarışı vakti gelince kart bir kez kendiliğinden açılır ("şimdi değil" denebilir; meslek ekranından da girilir).
-  const [yarisK, setYarisK] = useState<SinavKartiVeri | null>(null);
-  const yarisAcilan = useRef<number | null>(null);
-  const [achQ, setAchQ] = useState<{ id: string; icon: string }[]>([]); // aynı turda açılan başarımlar sırayla gösterilir
-  const [showTut, setShowTut] = useState<0 | 1 | 2>(0);
   const seenSeq = useRef<number | null>(state ? state.hseq ?? 0 : null); // görülen son olay sırası (null: kayıt henüz yüklenmedi)
-  const [echoParked, setEchoParked] = useState<string | null>(null);
-  const echoDialogKey = state?.npcTeklif?.sebep === "sahit_sadaka" ? `${state.player.generation}:${state.npcTeklif.id}:${state.npcTeklif.turn}` : null;
-  const echoDeferred = !!echoDialogKey && echoParked === echoDialogKey;
+  // Şahit işi "sonra" denince kararı gündemde bekler (karar-sirasi).
+  const kararSurumu = useKararSurumu();
+  const echoKey = state?.npcTeklif?.sebep === "sahit_sadaka" ? `teklif:${state.player.generation || 1}:${state.npcTeklif.id}:${state.npcTeklif.turn}` : null;
+  const echoDeferred = !!echoKey && ertelendiMi(echoKey);
   const wasDead = useRef<boolean>(state?.player.dead ?? false);
 
   // Yeni ölüm → devir töreninin ilk sahnesi (mersiye); ölüm başka ekranda olduysa ana sayfaya dönülünce.
@@ -157,56 +144,31 @@ export default function Dashboard() {
     const out: { key: string; icon: string; text: string; when: string; fresh: boolean; landmark: boolean }[] = [];
     for (let i = state.history.length - 1; i >= 0 && out.length < DASH_EVENTS * 3; i--) {
       const e = state.history[i];
-      if (!onemliMi(e)) continue;
+      if (!onemliMi(e) || e.day === turn && pencereAni(e)) continue; // bu ayın büyük anı Ayın Hesabı'nda durur, iki kez yazılmaz
       const cfg = EVT[e.type] || DEFAULT_EVT;
       out.push({ key: String(e.q ?? e.day + e.text), icon: cfg.gi, when: ago(e.day), text: renderEvt(e.k, e.text, e.p, lang, t, kad), fresh: !!freshMark && (e.q ?? 0) > freshMark.from, landmark: !!e.landmark });
     }
     return out;
   }, [state?.history, state?.turn, state?.player.gender, freshMark, lang, t]);
 
-  // Başarım bildirimi: görülenler kayıtta (ach_gor) kalıcı; aynı başarım bir daha bildirilmez. Eski kayıtta ilk açılışta sessizce işaretlenir.
+  // Başarım: görülenler kayıtta (ach_gor) kalıcı; aynı başarım bir daha duyurulmaz. Eski kayıtta ilk açılışta sessizce işaretlenir.
   useEffect(() => {
     if (!state) return;
-    const done = achievementsOf(state).filter((x) => x.done), gor = state.ach_gor;
-    if (!gor) { const ids = done.map((x) => x.a.id); apply((s) => s.ach_gor ? s : { ...s, ach_gor: ids }); return; }
-    const yeni = done.filter((x) => !gor.includes(x.a.id));
-    if (!yeni.length) return;
-    setAchQ((q) => { const ek = yeni.filter((x) => !q.some((y) => y.id === x.a.id)).map((x) => ({ id: x.a.id, icon: x.a.icon })); return ek.length ? [...q, ...ek] : q; });
+    if (!state.ach_gor) { const ids = achievementsOf(state).filter((x) => x.done).map((x) => x.a.id); apply((s) => s.ach_gor ? s : { ...s, ach_gor: ids }); return; }
+    const yeni = yeniBasarimlar(state);
+    if (yeni.length) apply((s) => ({ ...s, ach_gor: [...new Set([...(s.ach_gor || []), ...yeni])] }));
   }, [state]);
-  const ach = achQ[0] || null;
-  useEffect(() => { if (ach) hap("success"); }, [ach?.id]);
-  const achKapat = () => {
-    const id = ach?.id; if (!id) return;
-    setAchQ((q) => q.filter((x) => x.id !== id)); // kayda yalnız gösterilen başarım yazılır; kuyruktaki sıradaki gelir
-    apply((s) => (s.ach_gor || []).includes(id) ? s : { ...s, ach_gor: [...(s.ach_gor || []), id] });
-  };
 
-  // Öğretici: ilk oyunun ilk ayında b1–b3, 13 yaşında (meslek/niyet açılınca) b4–b6; her biri bir kez (cihaz + kayıt işareti), ayarlardan kapatılabilir.
-  const tutYas = state && !state.player.dead ? (state.player.age >= NIYET_YAS ? 2 : 1) : 0;
-  const tutKayit = state?.ogretici || 0;
-  // 13 yaş "Reşit oldun" anı: bir kez (kayıtta IPUCU_BIT.resit); 13 yaş öğreticisi ondan sonra gelir.
+  // On üç yaş: açılan menü kartları bir kez "yeni" diye işaretlenir; yol önerisi ipucu şeridindedir (rehber.tsx).
   const resitBekliyor = !!state && !state.player.dead && state.player.age === 13 && !((state.ipucu || 0) & IPUCU_BIT.resit);
+  const resitNesil = useRef(0);
   useEffect(() => {
-    let on = true;
-    if (!tutYas || (tutKayit & tutYas) || (tutYas === 2 && resitBekliyor)) { setShowTut(0); return; }
-    (async () => {
-      const acik = await loadOgreticiSetting(); if (!acik || !on) return;
-      if (await ogreticiGoruldu(tutYas as 1 | 2)) return;
-      if (on && (tutYas === 2 || (state?.player.generation || 1) === 1)) setShowTut(tutYas as 1 | 2);
-    })().catch(() => {});
-    return () => { on = false; };
-  }, [tutYas, tutKayit, resitBekliyor]);
-  const closeTut = (kapat = false) => {
-    const bit = showTut; if (!bit) return;
-    setShowTut(0); ogreticiIsaretle(bit); if (kapat) setOgreticiEnabled(false).catch(() => {});
-    apply((s) => ({ ...s, ogretici: (s.ogretici || 0) | bit }));
-  };
-
-  useEffect(() => {
-    const r = state?.player.rakip; const y = r && !r.bitti && r.prof === state?.player.profession ? r.yaris : undefined;
-    // Meydan okumayla başlayan yarışın kartını meslek ekranı açar; burada yalnız yıllık yarış vakti kendiliğinden açılır (çift kart olmasın).
-    if (state && y != null && yarisAcilan.current !== y && r?.meydan !== y) { yarisAcilan.current = y; setYarisK(rakipKartVerisi(state, t, lang, true)); }
-  }, [state?.player.rakip?.yaris]);
+    if (!resitBekliyor || !state || resitNesil.current === state.player.generation) return;
+    resitNesil.current = state.player.generation;
+    const keys = MENU_DESTS.filter((d) => d.acik && d.acik(state) && !d.acik({ ...state, player: { ...state.player, age: 12 } })).map((d) => d.key);
+    if (keys.length && !state.yeni_kart) apply((s) => ({ ...s, yeni_kart: keys }));
+  }, [resitBekliyor]);
+  useEffect(() => { loadOgreticiSetting().catch(() => {}); }, []);
   const playedMonth = useRef(savedMonth?.id);
   useEffect(() => {
     if (savedMonth && playedMonth.current !== savedMonth.id) {
@@ -214,7 +176,6 @@ export default function Dashboard() {
       if (savedMonth.dilemma) { if (savedMonth.kind === "senlik") playChime(); else playSaz(); }
     }
   }, [savedMonth?.id]);
-  const onResolveOpp = (success: boolean) => { if (savedMonth) apply(s => resolveMonthOpportunity(s, savedMonth.id)); };
 
   useEffect(() => {
     if (!state) return;
@@ -222,38 +183,33 @@ export default function Dashboard() {
     if (seen === null || q < seen) { seenSeq.current = q; return; } // kayıt yeni yüklendi ya da yeni oyun: eski olaylar yeniden açılmaz
     if (q > seen) {
       const fresh = h.filter((e) => (e.q ?? 0) > seen);
-      const land = [...fresh].reverse().find(pencereAni); // yalnız oyuncuya değen büyük an pencere açar (dünya haberi, çağ, hane teklifi ve aile görevi ay özetinde)
-      const yr = [...fresh].reverse().find((e) => e.type === "yıl_dönümü");
-      if (land) setMilestone(land);
-      if (yr) setYearReport(yr); // bağımsız: aynı ayda büyük an varsa karne onun kapanışını bekler (render guard'ı !milestone)
       // 2+ gelişme varsa "bu ay" şeridi: çok olaylı aylarda hiçbir şey sessizce kaybolmasın.
       setFreshMark(fresh.length >= 2 ? { from: seen, n: fresh.length } : null);
     }
     seenSeq.current = q;
   }, [state?.hseq]);
 
+  const duyuruSurumu = useDuyuruSurumu();
+  const duyurular = useMemo(() => (state ? ayDuyurulari(state, lang, t) : []), [state, lang, duyuruSurumu]);
+  // Tek Sahne: bekleyen karar üst görselin yerinde oynanır (lib/sayfa/ana/tek-sahne.tsx); sıra ve aylık sınır karar-sirasi'nda.
+  const karar = useMemo(() => siradakiKarar(state), [state, kararSurumu]);
+  const model = useMemo(() => (state && karar ? sahneModeli(state, karar, apply, { t, tg, lang }) : null), [state, karar?.key, lang]);
+  const sahneP = useSharedValue(0), [sahneAcik, setSahneAcik] = useState(false), [tutulan, setTutulan] = useState<Tutulan>(null);
+  const portreYer = useRef<View>(null), canYer = useRef<View>(null), akceYer = useRef<View>(null);
+  const hedefler = { portre: portreYer, health: canYer, money: akceYer };
+  const sayfaSt = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - sahneP.value * 1.9) }));
+  const sahneAc = (acik: boolean) => { setSahneAcik(acik); sahneBildir(acik); if (acik) scrollRef.current?.scrollTo({ y: 0, animated: false }); };
+
+  useEffect(() => () => sahneBildir(false), []);
+
   if (!state) return <LoadingScreen />;
   const p = state.player;
-  // Tezgâh: work() mesleğe özgü bir karar bıraktıysa 3D kartta sorulur. Hüner yolu kilitliyse gizlenir, gereği kartın altında yazar;
-  // riskli yolun şansı görünür ve sonucu (kartta önceden atılmış zarla) arka yüzde motorla aynı çıkar.
-  const tzK = !p.dead ? tezgahKart(p) : undefined;
-  const tzHuner = tzK ? tezgahHuner(p, tzK) : false;
-  const tzDilemma: Dilemma | null = tzK ? {
-    id: tzK.id, title: "", text: "", icon: tzK.icon,
-    not: tzHuner ? undefined : applyParams(t("tz.lock"), [t("st." + tezgahHunerStat(p, tzK)), TEZGAH_HUNER]),
-    choices: tzK.s.filter((_, i) => i < 2 || tzHuner).map((sc, i) => ({
-      label: "", result: "", delta: sc.d,
-      sans: sc.risk ? tezgahSans(p, tzK) : undefined,
-      rk: sc.risk && !tezgahBasari(p, tzK, i) ? "dil." + tzK.id + ".r" + i + "x" : undefined,
-    })),
-  } : null;
-  const onTezgah = (_c: Choice, i: number) => { hap("selection"); apply((s) => resolveTezgah(s, i)); };
   const cal = currentCalendar(state.turn);
   const turn = state.turn;
-  const fame = Math.round(p.fame || 0);
   const kad = p.gender === "kadın";
   const rtl = lang === "ar";
   const heroSrc = heroImage(p.age, cal.season);
+  const tarih = `${t("cal.month." + cal.month_no)} ${cal.year}  •  ${t("cal.season." + SEASON_KEY[cal.season])}`;
   // Hafif giriş: bölümler sırayla süzülür; sade modda hareket yok.
   const gir = (i: number) => (sade ? undefined : FadeInDown.delay(60 + i * 70).duration(420));
 
@@ -275,171 +231,34 @@ export default function Dashboard() {
   const not = ana?.not ?? null;
   const notMetni = not ? renderEvt(not.k, "", not.p, lang, t, kad) : undefined;
   const ipucu = ana?.ipucu ?? null;
-  const adimlar = ipucu ? [] : ana?.adimlar ?? []; // ipucu şeridi açıkken "Sıradaki adım" beklesin (ana ekranda tek rehber bloğu)
-  // Pencereler sırayla gelir, üst üste binmez: yarış > büyük an > ay fırsatı > tezgâh > yıl karnesi > hesap > NPC teklifi > başarım > reşit anı > öğretici.
-  const npcAcik = !!state.npcTeklif && !p.dead && !echoDeferred;
-  const hesapAcik = !!state.hesap && !p.dead;
-  const modalBos = !yearReport && !milestone && !yarisK && !opp && !tzDilemma && !hesapAcik && !npcAcik && !ach;
-  // Reşit anı: 13 yaşında açılan menü kartları (12 yaşında kapalı, şimdi açık) ve tek önerilen adım.
-  const resitAcik = resitBekliyor && modalBos;
-  const resitKartlar = resitAcik ? MENU_DESTS.filter((d) => d.acik && d.acik(state) && !d.acik({ ...state, player: { ...p, age: 12 } })) : [];
-  // Usta kapısı ana ekrandaki kendi kartındadır: düğme oraya kaydırır.
-  const resitGit = resitAcik ? (ustaKapisiAcik(state) ? { k: "resit.git.usta", to: USTA_KART } : ana?.niyet ? { k: "resit.git.niyet", to: "/oyun/karakter" } : { k: "resit.git.meslek", to: "/oyun/meslek" }) : null;
-  const resitKapat = (to?: string) => {
-    hap("tap"); const keys = resitKartlar.map((d) => d.key);
-    apply((s) => ({ ...s, ipucu: (s.ipucu || 0) | IPUCU_BIT.resit, ...(keys.length ? { yeni_kart: keys } : {}) }));
-    if (to === USTA_KART) { const y = ustaY.current.blok + ustaY.current.kart; setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: !sade }), 250); }
-    else if (to) router.push(to as never);
+  const ipucuKapat = () => {
+    if (!ipucu) return; hap("tap"); const { bit, git } = ipucu;
+    if (bit) apply((s) => ({ ...s, ipucu: (s.ipucu || 0) | bit })); else { ilkIpucunuKapat(); setIlkKapandi(true); }
+    if (git) { playEffect("bolum_davul"); router.push(git.to as never); }
   };
-
+  const adimlar = ipucu ? [] : ana?.adimlar ?? []; // ipucu şeridi açıkken "Sıradaki adım" beklesin (ana ekranda tek rehber bloğu)
   return (
     <View style={{ flex: 1, backgroundColor: "#15100A", paddingBottom: 20 }}>
       <AnaZemin source={heroSrc} />
-      {yarisK ? (
-        <SinavKartiModal v={yarisK} onSec={(yol) => { const r = rakipYarisi(state, yol); if (r.basari != null) apply(() => r.state); return r.basari; }} onKapat={() => setYarisK(null)} />
-      ) : milestone ? (
-        <MilestoneModal visible={true} type={milestone.type} text={renderEvt(milestone.k, milestone.text, milestone.p, lang, t, p.gender === "kadın")} onClose={() => setMilestone(null)}
-          kok={kokSatiri(state, milestone, t)} // Hissiyat 3: geri dönen sonucun kökü — kaçıncı yaşta, hangi kart
-          etkiler={milestone.etki ? [
-            ...(milestone.etki.money ? [{ icon: "akce", text: `${milestone.etki.money > 0 ? "+" : "−"}${Math.abs(milestone.etki.money)}`, color: C.gold }] : []),
-            ...(milestone.etki.reputation ? [{ icon: "karakter", text: `${milestone.etki.reputation > 0 ? "+" : "−"}${Math.abs(milestone.etki.reputation)} ${t("soc.reputation.l")}`, color: C.sage }] : []),
-            ...(milestone.etki.health ? [{ icon: "saglik", text: `${milestone.etki.health > 0 ? "+" : "−"}${Math.abs(milestone.etki.health)} ${t("char.health")}`, color: C.blood }] : []),
-          ] : undefined} />
-      ) : opp ? (
-        <OpportunityModal opp={opp} statVal={opp ? effEtki(state.player, opp.stat) : 5} onResolve={onResolveOpp} progress={savedMonth} onProgress={!savedMonth ? undefined : (stage, success) => apply(s => progressMonthOpportunity(s, savedMonth.id, stage, success))} onPass={() => { hap("tap"); if (savedMonth) apply(s => resolveMonthOpportunity(s, savedMonth.id, true)); }} />
-      ) : tzDilemma ? (
-        <DilemmaModal dilemma={tzDilemma} onChoose={onTezgah} female={p.gender === "kadın"} />
-      ) : hesapAcik && !yearReport ? ( // yıl karnesi kapanınca hesap anı gelir (iki pencere üst üste açılmaz)
-        <HesapModal />
-      ) : npcAcik && !yearReport ? (() => {
-        // NPC'nin kendi kararıyla gelen teklifi: kim, ne istiyor, sana bakışı ve en büyük sebebi (döküm motorla aynı)
-        const tk = state.npcTeklif!; const pr = kisiProfil(state, tk.id, lang);
-        if (!pr) return null;
-        const g = gorus(state, tk.id).toplam;
-        const echo = tk.sebep === "sahit_sadaka"; const echoBlock = echo ? echoWorkBlock(state) : null;
-        const kardesTur = tk.tur === "kardes" || tk.tur === "miras"; // kardeşin isteği: anahtar kardeşin cinsine göre, adı ilk adıyla
-        const km = kapiMetni(state); // kapıdaki insan kartı (düğün, cenaze, kefalet, hakemlik)
-        const metin = km ? renderEvt(km.k, "", km.p, lang, t, p.gender === "kadın") : kardesTur ? renderEvt("npct." + tk.tur + (pr.npc.gender === "kadın" ? ".k" : ""), "", [pr.npc.name.split(" ")[0], tk.tutar || 0], lang, t, p.gender === "kadın")
-          : renderEvt(tk.tur === "dunur" ? "npct.dunur" : "npct.borc" + (tk.sebep ? "." + tk.sebep : ""), "", tk.tur === "dunur" ? [pr.npc.name] : [pr.npc.name, tk.tutar || 0, tk.ay || 12], lang, t, p.gender === "kadın");
-        const yetmez = !!echoBlock || tk.tur !== "dunur" && tk.tur !== "kefil" && tk.tur !== "hakem" && tk.tur !== "imece" && tk.tur !== "canborcu" && tk.tur !== "tanidik" && tk.tur !== "mahkeme" && p.money < (tk.tutar || 0); // kesede yoksa verilemez (ret her zaman açık)
-        const ipucu = hakemIpucu(state); const bAdi = tk.tur === "hakem" && tk.ek ? kisiProfil(state, tk.ek, lang)?.npc.name || "" : "";
-        const redEt = echo ? t("echo.decline") : tk.tur === "tanidik" && tk.alt === "haber" ? t("npct.bosver") : tk.tur === "dugun" || tk.tur === "cenaze" || tk.tur === "imece" || (tk.tur === "helal" && tk.alt === "olum") ? t("npct.gitme") : tk.tur === "hakem" ? t("npct.karisma") : tk.tur === "canborcu" ? t("npct.canborcuHelalBtn") : tk.tur === "araci" ? t("npct.araciRedBtn") : tk.tur === "mahkeme" ? t("npct.mahkemeRedBtn") : tk.tur === "kirgin" ? t("f6.npct.kirginRedBtn") : t("npct.red");
-        const kabulEt = echo ? t("echo.accept") : tk.tur === "dugun" ? applyParams(t("npct.dugunBtn"), [tk.tutar || 0]) : tk.tur === "cenaze" ? applyParams(t("npct.cenazeBtn"), [tk.tutar || 0]) : tk.tur === "kefil" ? t("npct.kefilBtn") : tk.tur === "imece" ? t("npct.imeceBtn") : tk.tur === "tanidik" ? t(tk.alt === "haber" ? "npct.tanidikHaberBtn" : tk.alt === "tanistir" ? "npct.tanistirBtn" : "npct.tanidikBtn") : tk.tur === "canborcu" ? t("npct.canborcuAlBtn") : tk.tur === "helal" ? t("npct.helalBtn") : tk.tur === "araci" ? applyParams(t("cb.diyet"), [tk.tutar || 0]) : tk.tur === "mahkeme" ? t("npct.mahkemeBtn") : tk.tur === "kirgin" ? applyParams(t("f6.npct.kirginBtn"), [tk.tutar || 0]) : tk.tur === "yardim" ? applyParams(t("f6.npct.yardimBtn"), [tk.tutar || 0]) : t("npct.kabul");
-        const araciYuzde = tk.tur === "araci" ? araciSansi(state) : null; // aracının hatırıyla diyet şansı (savaş ekranındaki dökümün üstüne +20)
-        const neden = renderEvt("npct.why", "", [(g > 0 ? "+" : "") + g, gorusSebebi(state, tk.id, g >= 0 ? 1 : -1)], lang, t, p.gender === "kadın");
-        const yanit = (kabul: boolean, secim?: 0 | 1) => { hap("selection"); playTap(); apply((s) => npcTeklifYanit(s, kabul, secim)); };
-        return (
-          <Modal visible transparent animationType="fade" onRequestClose={() => echo ? setEchoParked(echoDialogKey) : yanit(false)}>
-            <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.72)", alignItems: "center", justifyContent: "center", padding: 22 }}>
-              <ScrollView style={{ width: "100%", maxWidth: 380, maxHeight: "92%", flexGrow: 0 }} contentContainerStyle={{ padding: 1 }}>
-              <View style={{ width: "100%", maxWidth: 380, backgroundColor: C.card, borderWidth: 1, borderColor: "rgba(201,168,76,0.45)", borderRadius: 5, padding: 18, alignItems: "center" }}>
-                <GameIcon name={tk.tur === "dunur" || tk.tur === "dugun" ? "ring" : tk.tur === "cenaze" ? "tombstone" : tk.tur === "helal" || tk.tur === "kirgin" ? "sosyal" : tk.tur === "yardim" ? "iliskiler" : tk.tur === "araci" || tk.tur === "mahkeme" ? "scales" : tk.tur === "imece" ? "iliskiler" : tk.tur === "tanidik" ? "meslek" : tk.tur === "kardes" ? "iliskiler" : tk.tur === "miras" || tk.tur === "kefil" || tk.tur === "hakem" ? "scales" : "coins"} size={18} color={C.gold} />
-                {echo && <Pressable accessibilityRole="button" accessibilityLabel={t("echo.later")} onPress={() => setEchoParked(echoDialogKey)} style={{ minHeight: 44, alignSelf: "flex-end", justifyContent: "center", paddingHorizontal: 10 }}><Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchmentMuted }}>{t("echo.later")}</Text></Pressable>}
-                <View style={{ marginTop: 10 }}><Portre age={pr.npc.age} gender={pr.npc.gender} size={64} ring={false} seed={pr.npc.id} /></View>
-                <Text style={{ fontFamily: F.display, fontSize: 16, color: C.parchment, marginTop: 8, textAlign: "center" }}>{pr.npc.name}</Text>
-                <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentDim, lineHeight: 22, marginTop: 10, textAlign: "center" }}>{metin}</Text>
-                {echo && <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, lineHeight: 22, marginTop: 8, textAlign: "center" }}>{t("echo.cost")}</Text>}
-                {echoBlock && <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.ember, lineHeight: 22, marginTop: 6, textAlign: "center" }}>{t("echo.block." + echoBlock)}</Text>}
-                {tk.tur !== "hakem" && !echo ? <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.goldDim, lineHeight: 22, marginTop: 8, textAlign: "center" }}>{neden}</Text> : null}
-                {araciYuzde != null ? <Text style={{ fontFamily: F.display, fontSize: 13, color: araciYuzde >= 60 ? C.sage : araciYuzde <= 25 ? C.blood : C.gold, marginTop: 8, textAlign: "center" }}>{t("npct.araciSans")}: {yuzdeL(araciYuzde, lang)}</Text> : null}
-                {ipucu ? <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.sage, lineHeight: 22, marginTop: 8, textAlign: "center" }}>{renderEvt("npct.hakemIpucu", "", [ipucu], lang, t, p.gender === "kadın")}</Text> : null}
-                {tk.tur === "hakem" ? (
-                  <View style={{ gap: 8, marginTop: 16, alignSelf: "stretch" }}>
-                    <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 10 }}>
-                      {([[0, pr.npc.name], [1, bAdi]] as const).map(([i, ad]) => (
-                        <Pressable key={i} onPress={() => yanit(true, i)} style={{ flex: 1, paddingVertical: 11, paddingHorizontal: 6, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.55)", backgroundColor: "rgba(201,168,76,0.12)", alignItems: "center" }}>
-                          <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold, letterSpacing: 0.3, textAlign: "center" }}>{applyParams(t("npct.hakemYan"), [ad.split(" ")[0]])}</Text>
-                        </Pressable>
-                      ))}
-                    </View>
-                    <Pressable onPress={() => yanit(false)} style={{ paddingVertical: 10, borderRadius: 5, borderWidth: 1, borderColor: C.border, alignItems: "center" }}>
-                      <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchmentMuted, letterSpacing: 0.5 }}>{redEt}</Text>
-                    </Pressable>
-                  </View>
-                ) : (
-                <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 10, marginTop: 16, alignSelf: "stretch" }}>
-                  <Pressable accessibilityRole="button" accessibilityLabel={redEt} onPress={() => yanit(false)} style={{ flex: 1, minHeight: 44, justifyContent: "center", paddingVertical: 11, borderRadius: 5, borderWidth: 1, borderColor: C.border, alignItems: "center" }}>
-                    <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchmentMuted, letterSpacing: 0.5 }}>{redEt}</Text>
-                  </Pressable>
-                  <Pressable accessibilityRole="button" accessibilityLabel={kabulEt} accessibilityState={{ disabled: yetmez }} disabled={yetmez} onPress={() => yanit(true)} style={{ flex: 1, minHeight: 44, justifyContent: "center", paddingVertical: 11, paddingHorizontal: 6, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.55)", backgroundColor: "rgba(201,168,76,0.12)", alignItems: "center", opacity: yetmez ? 0.4 : 1 }}>
-                    <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold, letterSpacing: 0.5, textAlign: "center" }}>{kabulEt}</Text>
-                  </Pressable>
-                </View>
-                )}
-              </View>
-              </ScrollView>
-            </View>
-          </Modal>
-        );
-      })() : ach && !yearReport ? (
-        <AchievementToast key={ach.id} name={t("ach." + ach.id + ".l")} icon={ach.icon} onClose={achKapat} />
-      ) : null}
-      {/* Yıl karnesi: yaş günü ritüeli — yılın izleri + mevcut durum */}
-      {yearReport && !milestone && !yarisK && !opp && !tzDilemma && (() => {
-        const yrEvents = state.history.filter((ev) => ev.day > turn - 12 && ev.day <= turn && ev.landmark && ev.type !== "yıl_dönümü").slice(-3);
-        return (
-          <Modal visible transparent animationType="fade" onRequestClose={() => setYearReport(null)}>
-            <View style={{ flex: 1, backgroundColor: "rgba(4,3,2,0.94)", alignItems: "center", justifyContent: "center", padding: 26 }}>
-              <Animated.View entering={FadeInDown.duration(400)} style={{ width: "100%", maxWidth: 400, backgroundColor: C.card, borderWidth: 1.5, borderColor: "rgba(201,168,76,0.5)", borderRadius: 5, padding: 20 }}>
-                <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, textAlign: "center" }}>{buyuk(t("yr.title"), lang)}</Text>
-                <Text style={{ fontFamily: F.display, fontSize: 22, color: C.gold, textAlign: "center", marginTop: 6 }}>{applyParams(t("yr.age"), [p.age])}</Text>
-                <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, textAlign: "center", lineHeight: 22, marginTop: 10 }}>{renderEvt(yearReport.k, yearReport.text, yearReport.p, lang, t, p.gender === "kadın")}</Text>
-                <View style={{ flexDirection: rtl ? "row-reverse" : "row", justifyContent: "center", gap: 14, marginTop: 12 }}>
-                  <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 4 }}><GameIcon name="akce" size={12} color={C.gold} /><Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{sayi(Math.round(p.money), lang)}</Text></View>
-                  <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 4 }}><GameIcon name="karakter" size={12} color={C.sage} /><Text style={{ fontFamily: F.display, fontSize: 13, color: C.sage }}>{Math.round(p.reputation)}</Text></View>
-                  <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 4 }}><GameIcon name="crown" size={12} color={C.goldDim} /><Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchment }}>{fame}</Text></View>
-                </View>
-                {(() => { // Geçen yıla göre fark (yıl başı anlık görüntüsü) ve önümüzdeki yılın notu
-                  const yk = state.yil_karne; if (!yk?.once || yk.t !== yearReport.day) return null;
-                  const f = (k: "m" | "r" | "f" | "st" | "sk") => yk.simdi[k] - yk.once![k];
-                  const kalem = ([["m", "akce", "char.money"], ["r", "karakter", "soc.reputation.l"], ["f", "crown", "soc.fame.l"], ["st", "fist", "yr.st"], ["sk", "medal", "yr.sk"]] as const).filter(([k]) => f(k));
-                  if (!kalem.length) return null;
-                  return <View style={{ marginTop: 12 }}>
-                    <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginBottom: 6, textAlign: rtl ? "right" : "left" }}>{buyuk(t("yr.fark"), lang)}</Text>
-                    <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", gap: 6 }}>
-                      {kalem.map(([k, icon, lab]) => { const v = f(k); return <View key={k} accessible accessibilityLabel={`${t(lab)} ${v > 0 ? "+" : "-"}${Math.abs(v)}`} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 4, paddingVertical: 3, paddingHorizontal: 7, borderRadius: 4, borderWidth: 1, borderColor: C.border }}>
-                        <GameIcon name={icon} size={12} color={C.gold} />
-                        <Text style={{ fontFamily: F.display, fontSize: 12.5, color: v > 0 ? C.sage : C.blood }}>{v > 0 ? "+" : "−"}{Math.abs(v)}</Text>
-                        <Text style={{ fontFamily: F.serif, fontSize: 12.5, color: C.parchmentMuted }}>{t(lab)}</Text>
-                      </View>; })}
-                    </View>
-                  </View>;
-                })()}
-                {state.yil_karne?.gider && state.yil_karne.t === yearReport.day ? <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.parchmentDim, lineHeight: 20, marginTop: 10, textAlign: rtl ? "right" : "left" }}>{applyParams(t("evj.yearGider"), [state.yil_karne.gider], lang)}</Text> : null}
-                {state.yil_karne?.kalfa && state.yil_karne.t === yearReport.day ? <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.parchmentDim, lineHeight: 20, marginTop: 6, textAlign: rtl ? "right" : "left" }}>{applyParams(t(state.yil_karne.kalfa.para < 0 ? "isl.kalfaOzetEksi" : "isl.kalfaOzet"), [state.yil_karne.kalfa.n, Math.abs(state.yil_karne.kalfa.para)], lang)}</Text> : null}
-                {notMetni ? <Text style={{ fontFamily: F.serifItalic, fontSize: 14, color: C.parchmentDim, lineHeight: 20, marginTop: 10, textAlign: rtl ? "right" : "left" }}><Text style={{ fontFamily: F.display, color: C.goldDim }}>{t("yr.gelecek")}: </Text>{notMetni}</Text> : null}
-                {/* "Yılın izleri" başlığı doğrudan olay listesinin üstünde (fark/not blokları başlığın altına girmesin) */}
-                <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginTop: 14, marginBottom: 6, textAlign: rtl ? "right" : "left" }}>{buyuk(t("yr.highlights"), lang)}</Text>
-                {yrEvents.length === 0 ? (
-                  <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, textAlign: rtl ? "right" : "left" }}>{t("yr.none")}</Text>
-                ) : yrEvents.map((ev, i) => (
-                  <Text key={i} style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentDim, lineHeight: 22, marginBottom: 4, textAlign: rtl ? "right" : "left" }}>{rtl ? "" : "· "}{renderEvt(ev.k, ev.text, ev.p, lang, t, p.gender === "kadın")}{rtl ? " ·" : ""}</Text>
-                ))}
-                <Pressable accessibilityRole="button" onPress={() => { hap("tap"); setYearReport(null); }} style={{ marginTop: 16, minHeight: 44, justifyContent: "center", paddingVertical: 12, borderRadius: 5, backgroundColor: C.gold, alignItems: "center" }}>
-                  <Text style={{ fontFamily: F.display, fontSize: 13, color: C.inkOnGold, letterSpacing: 1 }}>{t("yr.close")}</Text>
-                </Pressable>
-              </Animated.View>
-            </View>
-          </Modal>
-        );
-      })()}
 
       <ScrollView ref={scrollRef} style={{ flex: 1, backgroundColor: "transparent" }} onLayout={(e) => setViewH(e.nativeEvent.layout.height)} contentContainerStyle={{ flexGrow: 1, minHeight: viewH || undefined, paddingBottom: 8 }}>
-        <MkHero source={heroSrc} topInset={insets.top} seasonIcon={SEASON_ICON[cal.season] || "sun"} title={t("flow.anotherMonth")} sub={`${t("cal.month." + cal.month_no)} ${cal.year}  •  ${t("cal.season." + SEASON_KEY[cal.season])}`} rtl={rtl}
+        <MkHero source={heroSrc} topInset={insets.top} seasonIcon={SEASON_ICON[cal.season] || "sun"} title={t("flow.anotherMonth")} sub={tarih} rtl={rtl}
           onBook={() => router.push("/oyun/tarih")} onSettings={() => router.push("/oyun/ayarlar")} bookLabel={t("flow.lifeBook")} settingsLabel={t("scr.ayarlar")} />
+        {/* Sahne açılınca sayfanın geri kalanı yerini ona bırakır; hero kalır, çünkü sahne ondan büyür. */}
+        <Animated.View style={[{ flexGrow: 1, marginTop: -40, paddingTop: 40 }, sayfaSt]} accessibilityElementsHidden={sahneAcik} importantForAccessibility={sahneAcik ? "no-hide-descendants" : "auto"}>
         <Animated.View entering={gir(0)}>
-          <MkIdentity age={p.age} gender={p.gender} rtl={rtl} portraitLabel={t("tab.character")} onPortrait={() => router.push("/oyun/karakter")}
+          <MkIdentity yer={hedefler.portre} age={p.age} gender={p.gender} rtl={rtl} portraitLabel={t("tab.character")} onPortrait={() => router.push("/oyun/karakter")}
             name={lakapliAd(p.name, p.lakap, kad, t)}
             role={p.profession === "işsiz" ? t("misc.jobless") : careerTitleL(p.profession, kariyerXp(p), lang, kad)}
             stats={[
-              { icon: "saglik", label: t("char.health"), value: String(Math.round(p.health)), tone: p.health < 30 ? C.blood : undefined },
+              { icon: "saglik", label: t("char.health"), value: String(tutulan?.health ?? Math.round(p.health)), tone: p.health < 30 ? C.blood : undefined, yer: hedefler.health },
               { icon: "fist", label: t("st.strength"), value: String(Math.round(effStat(p, "strength"))) },
               { icon: "graduate-cap", label: t("st.intelligence"), value: String(Math.round(effStat(p, "intelligence"))) },
-              { icon: "akce", label: t("char.money"), value: sayi(Math.round(p.money), lang) },
+              { icon: "akce", label: t("char.money"), value: sayi(tutulan?.money ?? Math.round(p.money), lang), yer: hedefler.money },
             ]} />
         </Animated.View>
-        {!p.dead && <Animated.View entering={gir(1)}><AyOzeti fark={fark} not={notMetni} yeni={freshMark?.n ?? 0} rtl={rtl} lang={lang} t={t} /></Animated.View>}
-        {ipucu && <IpucuSerit ipucu={ipucu} rtl={rtl} t={t} onClose={() => { hap("tap"); const bit = ipucu.bit; apply((s) => ({ ...s, ipucu: (s.ipucu || 0) | bit })); }} />}
+        {!p.dead && <Animated.View entering={gir(1)}><AyOzeti fark={fark} not={notMetni} yeni={freshMark?.n ?? 0} duyurular={duyurular} parlasin={!sahneAcik} rtl={rtl} lang={lang} t={t} /></Animated.View>}
+        {ipucu && <IpucuSerit ipucu={ipucu} rtl={rtl} t={t} onClose={ipucuKapat} />}
         {!p.dead && <SiradakiAdim items={adimlar} rtl={rtl} t={t} onGo={(to) => { hap("tap"); playTap(); router.push(to as never); }} />}
         <View style={{ paddingHorizontal: MK.side }}>
       {p.dead && (() => {
@@ -470,13 +289,8 @@ export default function Dashboard() {
         </View>
         );
       })()}
-      {resitGit && <TutorialModal visible title={t("resit.title")} bullets={[t("resit.x"), ...(resitKartlar.length ? [`${t("resit.yeni")}: ${resitKartlar.map((d) => t("scr." + d.key)).join(lang === "ar" ? "، " : ", ")}`] : [])]}
-        gotLabel={t(resitGit.k)} onClose={() => { playEffect("bolum_davul"); resitKapat(resitGit.to); }} skipLabel={t("resit.sonra")} onSkip={() => resitKapat()} />}
-      <TutorialModal visible={!!showTut && !p.dead && modalBos && !resitAcik} title={t(showTut === 2 ? "tut.yas.title" : "sp.tut.title")} bullets={(showTut === 2 ? ["sp.tut.b4", "sp.tut.b5", "sp.tut.b6"] : ["sp.tut.b1", "sp.tut.b2", "sp.tut.b3"]).map((k) => t(k))}
-        gotLabel={t(showTut === 2 ? "tut.yas.got" : "sp.tut.got")} onClose={() => { hap("tap"); playTap(); closeTut(); }} skipLabel={t("tut.dahaGosterme")} onSkip={() => { hap("tap"); closeTut(true); }} />
-
         </View>
-        <Animated.View entering={gir(2)} onLayout={(e) => { ustaY.current.blok = e.nativeEvent.layout.y; }}><MkHal /><MkKirilma /><MkMektep /><View onLayout={(e) => { ustaY.current.kart = e.nativeEvent.layout.y; }}><MkUstaKapisi /></View><MkHusumet /><MkKanca /><MkDecision /></Animated.View>
+        <Animated.View entering={gir(2)}><MkHal /></Animated.View>
         {!p.dead && alert && <Animated.View entering={gir(3)}>
           <MkAlert icon={alert.icon} title={alert.title} sub={alert.sub} red={alert.tone !== C.gold} rtl={rtl} onPress={() => setSheet(alert.id)} />
           <MkAlertChips rtl={rtl} items={alerts.slice(1).map((a) => ({ key: a.id, icon: a.icon, title: a.title, red: a.tone !== C.gold, onPress: () => setSheet(a.id) }))} />
@@ -487,7 +301,10 @@ export default function Dashboard() {
         <Animated.View entering={gir(5)}>
           <MkBookRow title={t("flow.lifeBook")} sub={t("flow.lifeBookSub")} rtl={rtl} onPress={() => router.push("/oyun/tarih")} />
         </Animated.View>
+        </Animated.View>
       </ScrollView>
+      <TekSahne model={model} ay={turn} p={sahneP} yukseklik={viewH + 20} heroH={MK.heroH + insets.top} ust={insets.top} tarih={tarih} rtl={rtl} lang={lang} t={t}
+        hedefler={hedefler} degerler={{ health: Math.round(p.health), money: Math.round(p.money) }} setTutulan={setTutulan} onAcik={sahneAc} />
 
       <GameSheet visible={sheet === "uyari"} onClose={() => setSheet(null)} title={t("home.uyari")} icon="crossed-swords" scene={SAHNE_GORSEL.mogol_baskin}>
       <RealmNotices />
@@ -573,7 +390,7 @@ export default function Dashboard() {
         const name = kisiProfil(state, state.npcTeklif.id, lang)?.npc.name;
         if (!name) return null;
         const label = applyParams(t("echo.pending"), [name]);
-        return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => setEchoParked(null)} style={{ marginBottom: 10, minHeight: 44, padding: 10, borderRadius: 5, borderWidth: 1, borderColor: C.border, flexDirection: lang === "ar" ? "row-reverse" : "row", alignItems: "center", gap: 8 }}>
+        return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { setSheet(null); if (echoKey) geriAl(echoKey); }} style={{ marginBottom: 10, minHeight: 44, padding: 10, borderRadius: 5, borderWidth: 1, borderColor: C.border, flexDirection: lang === "ar" ? "row-reverse" : "row", alignItems: "center", gap: 8 }}>
           <GameIcon name="meslek" size={16} color={C.gold} /><Text style={{ flex: 1, fontFamily: F.serif, fontSize: 15, color: C.parchment }}>{label}</Text>
         </Pressable>;
       })()}
