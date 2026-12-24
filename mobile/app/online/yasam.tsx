@@ -5,6 +5,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
+import { useKokeGit } from "../../lib/online/gezinme";
+import { useSimdi } from "../../lib/use-simdi";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated from "react-native-reanimated";
 import { useI18n, applyParams } from "../../lib/i18n";
@@ -118,7 +120,8 @@ function YasamEkran() {
   const ins = useSafeAreaInsets();
   const o = useYerlesimEkrani();
   const y = o.yerlesim;
-  const [simdi, setSimdi] = useState(() => Date.now());
+  const simdi = useSimdi(30_000);
+  const kokeGit = useKokeGit();
   const [secGun, setSecGun] = useState<number | null>(null);
   const [sonuc, setSonuc] = useState<EylemYaniti | null>(null);
   const [eylemHata, setEylemHata] = useState<string | null>(null);
@@ -126,7 +129,6 @@ function YasamEkran() {
   const kaydir = useRef<ScrollView | null>(null);
   const barinmaY = useRef(0);
 
-  useEffect(() => { const id = setInterval(() => setSimdi(Date.now()), 30_000); return () => clearInterval(id); }, []);
   useEffect(() => { if (y && !o.defter.length) void o.olaylarYukle(); }, [!!y]); // eslint-disable-line react-hooks/exhaustive-deps
   // "Şimdi" rehberi teslim edilebilir siparişi gösterir (sessiz yükleme; hata ekranı kilitlemez).
   useEffect(() => { if (y && !o.siparisler) void o.siparisleriYukle(true); }, [!!y]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -160,7 +162,7 @@ function YasamEkran() {
   };
   const hedefeGit = (g: OgrenmeGunu) => {
     if (g.sistem === "mektep") return void mektep();
-    router.replace(g.sistem === "dostluk" ? "/online/cevrem" : g.sistem === "karar" ? "/online/karakter" : "/online/mahalle");
+    if (g.sistem === "dostluk") kokeGit("cevrem"); else if (g.sistem === "karar") kokeGit("karakter"); else router.push("/online/mahalle");
   };
 
   const sahne = sahneGorseli(y.yerlesim.tur, saat.mevsim);
@@ -184,7 +186,7 @@ function YasamEkran() {
         title={y.yerlesim.ad} sub={`${t("onl.tur." + y.yerlesim.tur)}  •  ${t("onl.mevsim." + saat.mevsim)} ${saat.yil}`}
         onBook={() => router.push("/online/kronik")} bookLabel={t("onl.kr.baslik")} bookIcon="book" />
       <MkIdentity age={ben.yas} gender={ben.cinsiyet} name={ben.ad} role={rol} stats={gostergeler} rtl={rtl}
-        portraitLabel={applyParams(t("onl.ya.benErisim"), [ben.ad, ben.yas])} onPortrait={() => router.replace("/online/karakter")} />
+        portraitLabel={applyParams(t("onl.ya.benErisim"), [ben.ad, ben.yas])} onPortrait={() => kokeGit("karakter")} />
 
       <View style={{ paddingHorizontal: MK.side }}>
         {/* Canlı etkinlikler: yönetici başlatınca belirir, durdurunca kaybolur */}

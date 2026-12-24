@@ -6,6 +6,7 @@ import Animated, { FadeIn, FadeInDown, useSharedValue, useAnimatedStyle, withRep
 import { LinearGradient } from "expo-linear-gradient";
 import { DesignPressable as Pressable } from "../../design-pressable";
 import { GameIcon } from "../../icons";
+import { useCanli } from "../../use-canli";
 import { Ornament } from "../../mk-sus";
 import { C, F } from "../../theme";
 import type { Mekan } from "../../game";
@@ -64,7 +65,7 @@ function Igne({ pin, active, hint, reduced, onPress }: { pin: HaritaIgnesi; acti
   return <Pressable accessibilityLabel={pin.etiket} accessibilityHint={hint} accessibilityState={{ selected: active }} hitSlop={2} onPress={onPress}
     style={({ pressed }) => ({ width: PIN_W, alignItems: "center", transform: [{ scale: pressed ? 0.93 : active ? 1.04 : 1 }] })}>
     <View style={{ width: MED, height: MED }}>
-      {active ? <Hale reduced={reduced} /> : null}
+      {active ? <Hale /> : null}
       <View style={{ width: MED, height: MED, borderRadius: MED / 2, alignItems: "center", justifyContent: "center", backgroundColor: active ? "#2C1F0F" : "rgba(18,12,6,0.92)", borderWidth: 2, borderColor: ring, shadowColor: "#000", shadowOpacity: 0.6, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 5 }}>
         <View pointerEvents="none" style={{ position: "absolute", top: 3, left: 3, right: 3, bottom: 3, borderRadius: MED / 2 - 3, borderWidth: 1, borderColor: ring + "55" }} />
         <GameIcon name={MEKAN_ICON[pin.m]} size={22} color={pin.kilitli ? C.parchmentMuted : active ? C.goldBright : C.gold} />
@@ -83,7 +84,8 @@ function Igne({ pin, active, hint, reduced, onPress }: { pin: HaritaIgnesi; acti
 }
 
 // Seçili madalyonun çevresinde yayılıp sönen ışık halkası; sade modda durağan halka.
-function Hale({ reduced }: { reduced: boolean }) {
+function Hale() {
+  const reduced = !useCanli();
   const v = useSharedValue(0);
   useEffect(() => {
     v.value = 0;

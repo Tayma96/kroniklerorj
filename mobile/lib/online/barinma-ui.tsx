@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { View, Text } from "react-native";
 import { useRouter } from "expo-router";
+import { useSimdi } from "../use-simdi";
 import Animated from "react-native-reanimated";
 import { useI18n, applyParams } from "../i18n";
 import { C, F } from "../theme";
@@ -234,7 +235,7 @@ export function BarinmaKarti() {
   const fark = useSunucuFarki();
   const [g, setG] = useState<BarinmaGorunumu | null>(() => yerlesimBarinma(o.yerlesim));
   const [alindi, setAlindi] = useState(() => Date.now());
-  const [simdiYerel, setSimdiYerel] = useState(() => Date.now());
+  const simdiYerel = useSimdi(30_000);
   const [panel, setPanel] = useState(false);
   const [not, setNot] = useState<string | null>(null);
   const [hata, setHata] = useState<EkHata | null>(null);
@@ -281,7 +282,6 @@ export function BarinmaKarti() {
     void ist.barinma(lang, koy ? 1 : ilk).then((r) => { if (!iptal && r.ok) { setG(r.deger.barinma); setAlindi(Date.now()); } });
     return () => { iptal = true; };
   }, [ist, lang]);
-  useEffect(() => { const id = setInterval(() => setSimdiYerel(Date.now()), 30_000); return () => clearInterval(id); }, []);
   const [hatirlat, setHatirlat] = useState(false);
   useEffect(() => { void hatirlatmaOku().then(setHatirlat); }, []);
   useEffect(() => {

@@ -1,18 +1,12 @@
-# Mağaza Tanıtım Paketi (Play Store / doğrudan paylaşım)
+# Tanıtım Paketi (doğrudan paylaşım, basın, çekim planı)
 
-Paket adı: `com.kronikler.app` · Kategori: Simülasyon / Rol Yapma · Yaş: PEGI 16 / Teen (yasak ilişki, suç, kan davası ve kumar benzetimi metinde var; kullanıcı kararı)
-(savaş/ölüm teması metinsel; kumar gerçek para içermez, kan/şiddet görseli yok, satın alım yok, reklam yok, internet izni yalnız isteğe bağlı MP)
+**Play Store metinlerinin tek kaynağı `mobile/store/listing/`dir** (6 dil, karakter sayılı): çevrimdışı ilk yükleme için
+`store/listing/cevrimdisi/`, çevrimiçi açık sürüm için `store/listing/`. Buradaki metin itch.io, basın ve paylaşım içindir.
 
-## Kısa açıklama (80 karakter sınırı)
+Paket adı: `com.kronikler.app` · Kategori: Rol Yapma / Simülasyon · Yaş: PEGI 16 / Teen civarı (savaş, ölüm, suç, yasak ilişki,
+kumar benzetimi metinde var; gerçek para yok, kan görseli yok). Reklam yok. Form cevapları: `docs/yayin/play-konsol-cevaplari.md`.
 
-- **TR:** 1247 Anadolu'sunda bir hayat kur, bir hanedan yaşat. Tamamen çevrimdışı.
-- **EN:** Live a life, raise a dynasty in 1247 Anatolia. Fully offline.
-- **ES:** Vive una vida y alza una dinastía en la Anatolia de 1247. Sin conexión.
-- **PT:** Vive uma vida e ergue uma dinastia na Anatólia de 1247. Totalmente offline.
-- **AR:** عِش حياة وأقِم سلالة في أناضول ١٢٤٧. بلا إنترنت.
-- **RU:** Проживи жизнь и создай династию в Анатолии 1247 года. Полностью офлайн.
-
-## Uzun açıklama — TR (diğer diller aynı iskeletten çevrilir)
+## Uzun tanıtım — TR (tek oyunculu hayat)
 
 **Kronikler: Küllerin Mirası** — 1247 Anadolu'sunda doğar, yaşar, ölür ve vârisinle devam edersin.
 
@@ -24,20 +18,20 @@ Ve bir yemin taşı: ölüm döşeğindeki bir ihtiyarın avucundan kül rengi b
 
 Öldüğünde hikâye bitmez: yadigâr silahın, vakfın, ittifakların ve düşmanlıkların vârisine geçer. Her nesil, atalarının gölgesinde kendi kroniğini yazar.
 
-- Tamamen çevrimdışı, reklamsız, satın alımsız
+- Tek oyunculu hayat tamamen çevrimdışı ve hesapsız; reklam yok
 - 6 dil: Türkçe, English, Español, Português, العربية, Русский
 - 100+ ikilem, 24 arzuhal, 30 hikâye yayı, 39 mikro an, 17 efsane karşılaşması, 100 başarım, 15 meslek (her biri 5 iş günlü), 5 lonca
 - Kül Yemini: nesiller aşan üç perdelik ana destan — seçimlerin vârise geçer
 - Nesilden nesile kalıcı dünya: NPC'ler yaşlanır, evlenir, ölür
-- İsteğe bağlı çok oyunculu diyar (BETA — kendi sunucunla): rehin, pusu, kumpas, veraset — vefa da ihanet de gerçek insanlarla
+- İsteğe bağlı çevrimiçi dünya (bu derlemede açıksa; 13 yaş ve üstü için): han masaları, sesli sohbet, çarşı, lonca ve siyaset gerçek oyuncularla
 
 ## Öne çıkan özellikler (grafik/rozet metinleri)
 1. TR: "Bir ömür değil, bir soy" / EN: "Not one life — a lineage"
 2. TR: "Divanda ferman senin" / EN: "The divan awaits your decree"
-3. TR: "Tamamen çevrimdışı" / EN: "Fully offline"
-4. TR: "Gerçek oyuncularla entrika" / EN: "Intrigue with real players"
+3. TR: "İnternetsiz oynanır" / EN: "Playable offline"
+4. TR: "Handa gerçek oyuncularla" / EN: "Real players at the inn" (yalnız çevrimiçi açık sürümde)
 
-## Ekran görüntüsü çekim planı (8 kare, telefonda TR + EN)
+## Ekran görüntüsü çekim planı (telefonda TR + EN; çevrimdışı yüklemede 1-9)
 1. Ana pano — genç karakter, İlk Adımlar kartı açık (onboarding hissi)
 2. Bir ikilem modalı (ör. Beyzadenin Atı) — seçim anı
 3. Karakter ekranı — eş+mizaç+bağ, evlatlar, teçhizat
@@ -47,10 +41,10 @@ Ve bir yemin taşı: ölüm döşeğindeki bir ihtiyarın avucundan kül rengi b
 7. Hanedan ekranı — ittifaklar, kan davası
 8. Başarımlar — ilerleme çubukları
 9. Hayat Şeridi perdesi — bir dönüm noktası karesi (sinema hissi)
-10. MP diplomasi — rehin/pusu/gözcü kartları (insani etkileşim vaadi)
+10. Han masası — yalnız çevrimiçi açık sürümde
 
 Çekim notu: koyu tema doğal; durum çubuğunu gizle; TR ve EN ayrı set (mağaza yerelleştirmesi başına yüklenir).
 
 ## Sürüm notu şablonu (ilk yayın)
-TR: "İlk sürüm: 1247 Anadolu'sunda hayat, hanedan ve taht. Tamamen çevrimdışı."
-EN: "First release: life, dynasty and throne in 1247 Anatolia. Fully offline."
+TR: "İlk sürüm: 1247 Anadolu'sunda hayat, hanedan ve taht. İnternetsiz oynanır."
+EN: "First release: life, dynasty and throne in 1247 Anatolia. Playable offline."

@@ -2,16 +2,15 @@
 import { useEffect, useMemo } from "react";
 import { Image, View } from "react-native";
 import { cancelAnimation, Easing, useDerivedValue, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
-import { useIsFocused } from "expo-router";
 import { figurBul, figurSeti } from "./dovus-figur";
 import { GARD } from "./dovus-koreografi";
 import { Tasvir, type ElSilah, type FigurHali } from "./dovus-tasvir";
 import type { Kiyafet, Mekan } from "./dovus-mekan";
-import { useSadeMod } from "./use-sade-mod";
+import { useCanli } from "./use-canli";
 
 /** `x` ayak ucunun yatay yeri, `boy` figürün yüksekliği; kökü ayak hizasında sıfır boylu bir kutuya konur. */
 export function DuranFigur({ x, boy, silah, k, isik, hayvan, ters, agir, canli = true }: { x: number; boy: number; silah: ElSilah; k: Kiyafet; isik: string; hayvan?: Mekan["hayvan"]; ters?: boolean; agir?: boolean; canli?: boolean }) {
-  const sade = useSadeMod(), odak = useIsFocused(), nefes = useSharedValue(0.4), hareket = canli && !sade && odak;
+  const nefes = useSharedValue(0.4), hareket = useCanli() && canli;
   useEffect(() => {
     if (!hareket) return;
     nefes.value = withRepeat(withTiming(1, { duration: 1300, easing: Easing.inOut(Easing.sin) }), -1, true);

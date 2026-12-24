@@ -15,6 +15,7 @@ import { OYUNCU_KIYAFET, type Kiyafet, type Mekan } from "./dovus-mekan";
 import { hap } from "./haptics";
 import { playBeast, playClash, playSneak, playThud } from "./sound";
 import { useSadeMod } from "./use-sade-mod";
+import { useCanli } from "./use-canli";
 import { C, F } from "./theme";
 
 export type { ElSilah } from "./dovus-tasvir";
@@ -159,7 +160,7 @@ function canAni(kor: Koreografi | null, anlar: number[], saat: number, son: numb
 }
 
 export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, mekan, sol, sag, no, vurus, bitti, niyet = null, atla = 0, onTemas, onBitti }: ArenaProps) {
-  const sade = useSadeMod();
+  const sade = useSadeMod(), canli = useCanli();
   const hayvan = mekan.hayvan;
   const kiyS = sol.kiyafet ?? { ...OYUNCU_KIYAFET, zirhli: !!sol.zirhli, baslik: sol.zirhli ? "migfer" as const : OYUNCU_KIYAFET.baslik }, kiyR = sag.kiyafet ?? mekan.rakip;
   const kiySol = useMemo(() => kiyS, [kiyS.zirhli, kiyS.baslik, kiyS.kumas]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -183,10 +184,10 @@ export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, me
   useEffect(() => { yS.value = withTiming(yorgunS, { duration: 500 }); yR.value = withTiming(yorgunR, { duration: 500 }); }, [yorgunS, yorgunR]); // eslint-disable-line react-hooks/exhaustive-deps
   const solukMs = 1150 - Math.round(Math.max(yorgunS, yorgunR) * 4) * 95;
   useEffect(() => {
-    if (sade || bitti) { cancelAnimation(soluk); return; }
+    if (!canli || bitti) { cancelAnimation(soluk); return; }
     soluk.value = withRepeat(withTiming(1, { duration: solukMs, easing: Easing.inOut(Easing.sin) }), -1, true);
     return () => cancelAnimation(soluk);
-  }, [sade, solukMs, !!bitti]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [canli, solukMs, !!bitti]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const niyetGoster = useCallback(() => {
     const n = geri.current.niyet;

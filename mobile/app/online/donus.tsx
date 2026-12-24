@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { View, Text } from "react-native";
 import { useRouter } from "expo-router";
+import { useKokeGit } from "../../lib/online/gezinme";
 import Animated from "react-native-reanimated";
 import { useI18n, applyParams } from "../../lib/i18n";
 import { C, F } from "../../lib/theme";
@@ -78,7 +79,8 @@ function DonusEkran() {
   };
   useEffect(() => { void yukle(); }, [ist, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const devam = () => router.replace("/online/yasam");
+  const kokeGit = useKokeGit();
+  const devam = () => kokeGit("yasam");
   const sec = async (s: TekDokunus, i: number) => {
     setBekleyen(i); setNot(null); setHata(null);
     const r = await ist.tekDokunus(s, istekNoUret());

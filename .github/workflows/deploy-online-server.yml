@@ -35,6 +35,9 @@ jobs:
           cache-dependency-path: |
             mobile/package-lock.json
             online-server/package-lock.json
+      - name: Yayın denetimi (herkese açık iletişim adresi boşken üretim dağıtılamaz)
+        if: inputs.hedef == 'production'
+        run: node online-server/scripts/yayin-kontrol.mjs
       - name: Check Cloudflare deployment credential
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
