@@ -57,7 +57,7 @@ export default function Basarimlar() {
           <View style={{ backgroundColor: "rgba(201,168,76,0.07)", borderWidth: 1, borderColor: "rgba(201,168,76,0.4)", borderRadius: 5, padding: 12, marginBottom: 12 }}>
             <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginBottom: 8 }}>{buyuk(t("ach.nearest"), lang)}</Text>
             {nearest.map(({ a, prog }) => (
-              <View key={a.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 6 }}>
+              <View key={a.id} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 10, marginBottom: 6 }}>
                 <GameIcon name={a.icon} size={15} color={C.gold} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchment }}>{t("ach." + a.id + ".l")}</Text>
@@ -71,7 +71,7 @@ export default function Basarimlar() {
           </View>
         )}
         {list.map(({ a, done, prog }) => (
-          <View key={a.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: C.card, borderWidth: 1, borderColor: done ? "rgba(201,168,76,0.45)" : C.border, borderRadius: 5, padding: 13, marginBottom: 8, opacity: done ? 1 : 0.55 }}>
+          <View key={a.id} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 12, backgroundColor: C.card, borderWidth: 1, borderColor: done ? "rgba(201,168,76,0.45)" : C.border, borderRadius: 5, padding: 13, marginBottom: 8, opacity: done ? 1 : 0.55 }}>
             <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: done ? "rgba(201,168,76,0.12)" : "rgba(255,255,255,0.04)", borderWidth: 1, borderColor: done ? "rgba(201,168,76,0.4)" : C.border }}>
               <GameIcon name={a.icon} size={19} color={done ? C.gold : C.parchmentMuted} />
             </View>

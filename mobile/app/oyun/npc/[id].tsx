@@ -230,7 +230,7 @@ export default function NpcDetail() {
 
       <View>
         <NpcSceneArt state={state} npc={npc} mood={ns.mood} dead={prof.olu} relation={v} relationLabel={relationLabel} />
-        <Pressable onPress={() => router.back()} style={{ position: "absolute", top: 6, left: rtl ? undefined : -4, right: rtl ? -4 : undefined, minHeight: L.touch, justifyContent: "center", paddingHorizontal: 10, borderRadius: 6, backgroundColor: "rgba(14,10,6,0.55)" }}><BackLabel /></Pressable>
+        <Pressable onPress={() => router.back()} style={{ position: "absolute", top: 6, left: rtl ? undefined : -4, right: rtl ? -4 : undefined, minHeight: L.touch, justifyContent: "center", paddingHorizontal: 10 }}><BackLabel /></Pressable>
       </View>
 
       {prof.burada && !state.player.dead && (<>
@@ -346,12 +346,12 @@ export default function NpcDetail() {
             <View style={{ marginTop: 10, paddingTop: 9, borderTopWidth: 1, borderTopColor: C.border }}>
               <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim, marginBottom: 6 }}>{t("gorus.title")}</Text>
               {g.kalemler.map((it, i) => (
-                <View key={i} style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, paddingVertical: 3 }}>
+                <View key={i} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "flex-start", gap: 8, paddingVertical: 3 }}>
                   <Text style={{ flex: 1, fontFamily: it.k === "gorus.ani" ? F.serifItalic : F.serif, fontSize: 15, color: C.parchmentDim, lineHeight: T.line }}>{it.k === "gorus.ani" ? "«" + memoryQuote(representativeMemory(ns.anilar, it.tur || "") || { tur: it.tur || "" }, lang, state.player.gender === "kadın") + "»" : t(it.k)}</Text>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: it.v > 0 ? C.sage : C.blood, minWidth: 34, textAlign: "right" }}>{it.v > 0 ? "+" + it.v : it.v}</Text>
                 </View>
               ))}
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 6, marginTop: 4, borderTopWidth: 1, borderTopColor: C.border }}>
+              <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 8, paddingTop: 6, marginTop: 4, borderTopWidth: 1, borderTopColor: C.border }}>
                 <Text style={{ flex: 1, fontFamily: F.display, fontSize: 13, color: C.parchment }}>{t("gorus.toplam")}</Text>
                 <Text style={{ fontFamily: F.display, fontSize: 13, color: g.toplam >= 20 ? C.sage : g.toplam <= -20 ? C.blood : C.parchment, minWidth: 34, textAlign: "right" }}>{g.toplam > 0 ? "+" + g.toplam : g.toplam}</Text>
               </View>
@@ -372,7 +372,7 @@ export default function NpcDetail() {
           </View>) : null; })()}
         {/* Gizli ilişki: bu kişi aktif yasak sevgilinse ateş çubuğuyla göster */}
         {state.player.affair?.id === npc.id ? (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8, paddingVertical: 5, paddingHorizontal: 8, borderRadius: 5, borderWidth: 1, borderColor: C.ember + "55", backgroundColor: C.ember + "14" }}>
+          <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 6, marginTop: 8, paddingVertical: 5, paddingHorizontal: 8, borderRadius: 5, borderWidth: 1, borderColor: C.ember + "55", backgroundColor: C.ember + "14" }}>
             <GameIcon name="lyre" size={11} color={C.ember} />
             <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: C.ember }}>{buyuk(t("affair.badge"), lang)}</Text>
             <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: C.ember + "22", overflow: "hidden" }}>
@@ -398,7 +398,7 @@ export default function NpcDetail() {
                 <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: T.body, color: C.goldBright }}>{adBicim(state.player.name, lang)}</Text>
                 <Text numberOfLines={1} style={{ fontFamily: F.serifItalic, fontSize: T.body, color: C.parchmentMuted }}>{t("cb.you")} · {state.player.age}</Text>
               </View>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 3, paddingHorizontal: 7, borderRadius: 8, borderWidth: 1, borderColor: meta.tone + "55", backgroundColor: meta.tone + "14" }}>
+              <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 4, paddingVertical: 3, paddingHorizontal: 7, borderRadius: 8, borderWidth: 1, borderColor: meta.tone + "55", backgroundColor: meta.tone + "14" }}>
                 <GameIcon name={meta.icon} size={11} color={meta.tone} />
                 <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: meta.tone }}>{buyuk(t("tie." + senTur), lang)}</Text>
               </View>
@@ -413,7 +413,7 @@ export default function NpcDetail() {
                   <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: T.body, color: tt.olu ? C.parchmentMuted : C.parchment }}>{tt.who!.name}</Text>
                   <Text numberOfLines={1} style={{ fontFamily: F.serifItalic, fontSize: T.body, color: C.parchmentMuted }}>{tt.olu ? t("npc.late") : professionNameL(tt.who!.profession, lang, tt.who!.gender === "kadın")} · {tt.who!.age}{!tt.olu && tt.uzak ? " · " + placeName(tt.who!.loc || "", lang) : ""}</Text>
                 </View>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 3, paddingHorizontal: 7, borderRadius: 8, borderWidth: 1, borderColor: meta.tone + "55", backgroundColor: meta.tone + "14" }}>
+                <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 4, paddingVertical: 3, paddingHorizontal: 7, borderRadius: 8, borderWidth: 1, borderColor: meta.tone + "55", backgroundColor: meta.tone + "14" }}>
                   <GameIcon name={meta.icon} size={11} color={meta.tone} />
                   <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: meta.tone }}>{buyuk(t("tie." + tt.kind), lang)}</Text>
                 </View>
@@ -429,12 +429,12 @@ export default function NpcDetail() {
         if (!tops.length) return null;
         return (
           <View style={{ backgroundColor: C.card, borderWidth: 1, borderColor: "rgba(201,168,76,0.3)", borderRadius: 5, padding: 14, marginBottom: 10 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 }}>
+            <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 6, marginBottom: 8 }}>
               <GameIcon name="scroll" size={13} color={C.goldDim} />
               <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim }}>{buyuk(t("npc.remembers"), lang)}</Text>
             </View>
             {tops.map((m, i) => (
-              <View key={i} style={{ flexDirection: "row", gap: 7, marginBottom: 5, alignItems: "flex-start" }}>
+              <View key={i} style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 7, marginBottom: 5, alignItems: "flex-start" }}>
                 <GameIcon name={m.travma ? "skull" : m.yon > 0 ? "prayer-beads" : "crossed-swords"} size={11} color={m.travma ? C.blood : m.yon > 0 ? C.sage : C.blood} />
                 <Text style={{ flex: 1, fontFamily: F.serifItalic, fontSize: T.body, color: m.travma ? C.blood : C.parchmentDim, lineHeight: T.line }}>{memoryQuote(representativeMemory(ns.anilar, m.tur) || { tur: m.tur }, lang, state.player.gender === "kadın")}{m.travma ? ` — ${t("npc.trauma")}` : ""}</Text>
               </View>
@@ -446,12 +446,12 @@ export default function NpcDetail() {
       {/* ── Onun Zihninde (anılar) ── */}
       {ns.memories.length > 0 && (
         <View style={{ backgroundColor: C.card, borderWidth: 1, borderColor: "rgba(201,168,76,0.22)", borderRadius: 5, padding: 14 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 }}>
+          <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 6, marginBottom: 8 }}>
             <GameIcon name="book" size={13} color={C.goldDim} />
             <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim }}>{buyuk(t("npc.mind"), lang)}</Text>
           </View>
           {[...ns.memories].reverse().map((m, i) => (
-            <View key={i} style={{ flexDirection: "row", gap: 7, marginBottom: 5 }}>
+            <View key={i} style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 7, marginBottom: 5 }}>
               <GameIcon name="prayer-beads" size={11} color={C.gold} />
               <Text style={{ flex: 1, fontFamily: F.serifItalic, fontSize: T.body, color: C.parchmentDim, lineHeight: T.line }}>{m}</Text>
             </View>

@@ -44,7 +44,7 @@ export default function Copcatan() {
     <ScreenFresk style={{ paddingTop: insets.top }}>
       <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()}><BackLabel /></Pressable>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+        <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 5 }}>
           <GameIcon name="akce" size={12} color={C.gold} /><Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{sayi(p.money, lang)}</Text>
         </View>
       </View>
@@ -73,12 +73,12 @@ export default function Copcatan() {
               const tier = npcWealthTier(n);
               const tcol = tier === 2 ? C.sage : tier === 0 ? C.parchmentMuted : C.gold;
               return (
-                <View key={n.id} style={{ backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 12, marginBottom: 9, flexDirection: "row", alignItems: "center", gap: 11 }}>
+                <View key={n.id} style={{ backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 12, marginBottom: 9, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 11 }}>
                   <Portre age={n.age} gender={n.gender} size={40} ring={false} seed={n.id} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 19, color: C.parchment }}>{n.name}</Text>
                     <Text numberOfLines={2} style={{ fontFamily: F.serifItalic, fontSize: 15, lineHeight: 19, color: C.parchmentMuted }}>{professionNameL(n.profession, lang, n.gender === "kadın")} · {n.age}</Text>
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 }}>
+                    <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 4, marginTop: 3 }}>
                       <GameIcon name="akce" size={9} color={tcol} /><Text style={{ fontFamily: F.display, fontSize: 13, color: tcol }}>{wealthLabel(tier)}</Text>
                       <Text style={{ fontFamily: F.display, fontSize: 13, color: C.goldDim, marginLeft: 6 }}>{t("sans.toplam")} {yuzdeL(teklifSansi(state, n, "gorucu").yuzde, lang)}</Text>
                     </View>

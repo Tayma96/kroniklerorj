@@ -45,7 +45,7 @@ export function NpcSceneArt({ state, npc, mood = 0, dead = false, relation = 0, 
     <View style={{ height: own ? 300 : 230, overflow: "hidden", backgroundColor: C.surface }}>
       <Image accessible={false} source={own || SAHNE_GORSEL[PLACES[visual.role]]} resizeMode="cover" style={[StyleSheet.absoluteFill, own ? { width: "100%", height: "112%", top: "-2%" } : null, dead ? { opacity: 0.6 } : null]} />
       <LinearGradient pointerEvents="none" colors={["rgba(8,5,2,0.45)", "rgba(8,5,2,0)", "rgba(14,10,6,0.25)", C.bg]} locations={[0, 0.25, 0.62, 1]} style={StyleSheet.absoluteFill} />
-      <View style={{ position: "absolute", top: 10, [rtl ? "left" : "right"]: 12, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 6, borderWidth: 1, borderColor: relationTone + "B8", backgroundColor: "rgba(14,10,6,0.82)" }}>
+      <View style={{ position: "absolute", top: 10, [rtl ? "left" : "right"]: 12, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 6, borderWidth: 1, borderColor: relationTone + "B8", backgroundColor: "rgba(14,10,6,0.82)" }}>
         <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: relationTone }} />
         <Text numberOfLines={1} style={{ maxWidth: 150, fontFamily: F.display, fontSize: T.caption, letterSpacing: 0.5, color: relationTone }}>{buyuk(relationLabel, lang)}</Text>
       </View>
@@ -59,15 +59,15 @@ export function NpcSceneArt({ state, npc, mood = 0, dead = false, relation = 0, 
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 26, lineHeight: 32, color: "#F7EBD2", textShadowColor: "rgba(0,0,0,0.9)", textShadowRadius: 8 }}>{npc.name} <Text style={{ fontFamily: F.serif, fontSize: 17, color: C.parchmentDim }}>{npc.age} {t("misc.age")}</Text></Text>
           <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", gap: 7, marginTop: 6 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: C.borderHi, backgroundColor: "rgba(23,17,10,0.88)" }}>
+            <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: C.borderHi, backgroundColor: "rgba(23,17,10,0.88)" }}>
               <GameIcon name={dead ? "tombstone" : ROLE_ICON[visual.role] || "walk"} size={14} color={C.gold} />
               <Text numberOfLines={1} style={{ maxWidth: 160, fontFamily: F.serif, fontSize: 14, color: C.parchment }}>{role}</Text>
             </View>
-            {!dead && <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: moodTone + "88", backgroundColor: "rgba(23,17,10,0.88)" }}>
+            {!dead && <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: moodTone + "88", backgroundColor: "rgba(23,17,10,0.88)" }}>
               <GameIcon name="prayer-beads" size={14} color={moodTone} />
               <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 14, color: C.parchment }}>{t("dlg.mood." + moodId)}</Text>
             </View>}
-            {!dead && <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: C.borderHi, backgroundColor: "rgba(23,17,10,0.88)" }}>
+            {!dead && <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: C.borderHi, backgroundColor: "rgba(23,17,10,0.88)" }}>
               <GameIcon name="star" size={13} color={C.gold} />
               <Text numberOfLines={1} style={{ maxWidth: 160, fontFamily: F.serif, fontSize: 14, color: C.parchment }}>{traitL(npc.trait, lang)}</Text>
             </View>}

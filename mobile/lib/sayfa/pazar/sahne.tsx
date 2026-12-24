@@ -21,7 +21,7 @@ export function PazarSahnesi({ title, econ, econTone, spec, onBack, rtl }: { tit
   return <View style={{ height: 184, marginHorizontal: -KENAR, overflow: "hidden", borderBottomWidth: 1, borderColor: C.goldDim + "88" }}>
     <Image accessible={false} source={CARSI} resizeMode="cover" style={{ position: "absolute", width: "100%", height: "100%" }} />
     <LinearGradient pointerEvents="none" colors={["rgba(8,5,2,0.62)", "rgba(8,5,2,0.05)", "rgba(8,5,2,0.25)", C.bg + "F0"]} locations={[0, 0.3, 0.6, 1]} style={StyleSheet.absoluteFill} />
-    <Pressable onPress={onBack} accessibilityLabel={t("common.back")} style={{ position: "absolute", top: 8, left: rtl ? undefined : KENAR - 4, right: rtl ? KENAR - 4 : undefined, minHeight: 44, justifyContent: "center", paddingHorizontal: 10, borderRadius: 8, backgroundColor: "rgba(14,10,6,0.6)" }}>
+    <Pressable onPress={onBack} accessibilityLabel={t("common.back")} style={{ position: "absolute", top: 8, left: rtl ? undefined : KENAR - 4, right: rtl ? KENAR - 4 : undefined, minHeight: 44, justifyContent: "center", paddingHorizontal: 10 }}>
       <BackLabel />
     </Pressable>
     <View style={{ position: "absolute", left: KENAR + 2, right: KENAR + 2, bottom: 12 }}>

@@ -53,8 +53,8 @@ export function soylentiLead(state: GameState) {
 }
 
 export function SoylentiIzi({ state, onOpen }: { state: GameState; onOpen: (id: string) => void }) {
-  const { t } = useI18n();
+  const { t, rtl } = useI18n();
   const lead = soylentiLead(state);
   if (!lead) return null;
-  return <Pressable accessibilityRole="button" accessibilityLabel={t("rum.reply.lead")} onPress={() => onOpen(lead.id)} style={{ marginHorizontal: 12, marginTop: 8, padding: 10, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: C.border, borderRadius: 5 }}><GameIcon name="speaker" size={16} color={C.gold} /><Text style={{ flex: 1, fontFamily: F.serif, fontSize: 15, color: C.parchment, lineHeight: 22 }}>{t("rum.reply.lead")}</Text></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={t("rum.reply.lead")} onPress={() => onOpen(lead.id)} style={{ marginHorizontal: 12, marginTop: 8, padding: 10, minHeight: 44, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: C.border, borderRadius: 5 }}><GameIcon name="speaker" size={16} color={C.gold} /><Text style={{ flex: 1, fontFamily: F.serif, fontSize: 15, color: C.parchment, lineHeight: 22 }}>{t("rum.reply.lead")}</Text></Pressable>;
 }

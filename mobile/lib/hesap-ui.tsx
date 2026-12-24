@@ -13,7 +13,7 @@ import { buyuk } from "./ad-bicim";
 
 export function HesapModal() {
   const { state, apply } = useGame();
-  const { t, lang } = useI18n();
+  const { t, lang, rtl } = useI18n();
   const b = !state || state.player.dead ? null : hesapBilgi(state);
   const pr = b && state ? kisiProfil(state, b.id, lang) : null;
   if (!b || !pr) return null;
@@ -27,12 +27,12 @@ export function HesapModal() {
           <View style={{ marginTop: 10 }}><Portre age={pr.npc.age} gender={pr.npc.gender} size={64} ring={false} seed={pr.npc.id} /></View>
           <Text style={{ fontFamily: F.display, fontSize: 16, color: C.parchment, marginTop: 8, textAlign: "center" }}>{pr.npc.name}</Text>
           <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentDim, lineHeight: 22, marginTop: 10, textAlign: "center" }}>{applyParams(t("hesap.metin"), [pr.npc.name.split(" ")[0]])}</Text>
-          <View style={{ flexDirection: "row", gap: 14, marginTop: 10, flexWrap: "wrap", justifyContent: "center" }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><GameIcon name="star" size={11} color={C.parchmentDim} /><Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentDim }}>{traitL(pr.npc.trait, lang)}</Text></View>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><GameIcon name="iliskiler" size={11} color={C.parchmentDim} /><Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentDim }}>{b.yakin ? applyParams(t("hesap.yakin"), [b.yakin]) : t("hesap.yakinYok")}</Text></View>
+          <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 14, marginTop: 10, flexWrap: "wrap", justifyContent: "center" }}>
+            <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 5 }}><GameIcon name="star" size={11} color={C.parchmentDim} /><Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentDim }}>{traitL(pr.npc.trait, lang)}</Text></View>
+            <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 5 }}><GameIcon name="iliskiler" size={11} color={C.parchmentDim} /><Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentDim }}>{b.yakin ? applyParams(t("hesap.yakin"), [b.yakin]) : t("hesap.yakinYok")}</Text></View>
           </View>
           <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.goldDim, lineHeight: 22, marginTop: 10, textAlign: "center" }}>{t("hesap.uyari")}</Text>
-          <View style={{ flexDirection: "row", gap: 10, marginTop: 16, alignSelf: "stretch" }}>
+          <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 10, marginTop: 16, alignSelf: "stretch" }}>
             <Pressable onPress={() => sec(false)} style={{ flex: 1, paddingVertical: 11, borderRadius: 5, borderWidth: 1, borderColor: "rgba(127,166,106,0.6)", backgroundColor: "rgba(127,166,106,0.12)", alignItems: "center" }}>
               <Text style={{ fontFamily: F.display, fontSize: 13, color: C.sage, letterSpacing: 0.5 }}>{t("hesap.bagisla")}</Text>
             </Pressable>

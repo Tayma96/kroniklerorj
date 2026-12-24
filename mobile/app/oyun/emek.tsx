@@ -18,7 +18,7 @@ type Bolum = { icon: string; baslik: string; not?: string; satirlar: string[] };
 
 export default function Emek() {
   const insets = useSafeAreaInsets(); const router = useRouter();
-  const { t, lang } = useI18n();
+  const { t, lang, rtl } = useI18n();
   const bolumler: Bolum[] = [
     { icon: "scroll", baslik: t("emek.yapim"), satirlar: ["Berkay (Tayma96)"] },
     { icon: "book", baslik: t("emek.font"), satirlar: [
@@ -51,7 +51,7 @@ export default function Emek() {
         <PageHeader kicker={t("settings.title")} title={t("scr.emek")} sub={t("emek.intro")} />
         {bolumler.map((b) => (
           <View key={b.icon} style={{ backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 10 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 }}>
+            <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 8, marginBottom: 8 }}>
               <GameIcon name={b.icon} size={15} color={C.gold} />
               <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.gold }}>{buyuk(b.baslik, lang)}</Text>
             </View>

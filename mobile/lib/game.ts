@@ -14678,7 +14678,7 @@ export function manipulateMarket(prev: GameState, dir: "pump" | "dump"): GameSta
 }
 
 // ── Şehir Yönetimi (Vercel city_governance.py portu) ──
-export const GOV_TITLE: Record<string, string> = { "köy": "Muhtar", "kale": "Kale Beyi", "şehir": "Büyük Lord" };
+export const GOV_TITLE: Record<string, string> = { "köy": "Muhtar", "kale": "Kale Beyi", "şehir": "Şehir Beyi" };
 export function govReqRep(kind: string): number { return kind === "şehir" ? 50 : kind === "kale" ? 40 : 20; }
 export function isGovernor(p: Player, name: string): boolean { return (p.governorships || []).includes(name); }
 export function canRunForGovernor(s: GameState, name: string): boolean {

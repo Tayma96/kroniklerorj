@@ -21,7 +21,7 @@ const YOL_RENK = ["#7fae8a", "#c9a84c", "#b07a5a"];
 export default function Divan() {
   const insets = useSafeAreaInsets(); const router = useRouter();
   const { state } = useGame();
-  const { t, lang } = useI18n();
+  const { t, lang, rtl } = useI18n();
   const kadin = state?.player.gender === "kadın";
   const bugun = useMemo(() => divanNo(new Date()), []);
   const [no, setNo] = useState(bugun);
@@ -102,8 +102,8 @@ export default function Divan() {
             {[bugun, ...arsiv].map((n) => {
               const h = kayit.k[String(n)];
               return (
-                <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n}. ${t("divan." + divanDavasi(n) + ".t")}`} accessibilityState={{ selected: n === no }} onPress={() => setNo(n)} style={{ flexDirection: "row", paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border, opacity: n === no ? 1 : 0.85 }}>
-                  <Text style={{ fontFamily: F.display, fontSize: 13, color: n === no ? C.gold : C.goldDim, width: 52 }}>No. {n}</Text>
+                <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n}. ${t("divan." + divanDavasi(n) + ".t")}`} accessibilityState={{ selected: n === no }} onPress={() => setNo(n)} style={{ flexDirection: rtl ? "row-reverse" : "row", paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border, opacity: n === no ? 1 : 0.85 }}>
+                  <Text style={{ fontFamily: F.display, fontSize: 13, color: n === no ? C.gold : C.goldDim, minWidth: 58 }}>No. {n}</Text>
                   <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 15, color: C.parchment }}>{t("divan." + divanDavasi(n) + ".t")}</Text>
                   <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: h != null ? YOL_RENK[h] : C.parchmentMuted }}>{h != null ? yolAdi(h) : t("divan.bekliyor")}</Text>
                 </Pressable>

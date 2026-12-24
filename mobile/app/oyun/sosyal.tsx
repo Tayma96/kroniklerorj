@@ -27,11 +27,12 @@ function Section({ title, sub }: { title: string; sub: string }) {
 }
 
 function Axis({ icon, label, value, tier, desc, etki, sonraki }: { icon: string; label: string; value: number; tier: string; desc: string; etki?: string; sonraki?: string }) {
+  const { rtl } = useI18n();
   const pct = Math.max(0, Math.min(100, value));
   return (
     <View style={{ backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 8 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><GameIcon name={icon} size={13} color={C.gold} /><Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchment, letterSpacing: 1 }}>{label}</Text></View>
+      <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between" }}>
+        <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 6 }}><GameIcon name={icon} size={13} color={C.gold} /><Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchment, letterSpacing: 1 }}>{label}</Text></View>
         <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.gold }}>{tier}</Text>
       </View>
       <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, marginTop: 3 }}>{desc}</Text>
@@ -112,7 +113,7 @@ export default function Sosyal() {
           {NAM_META.map((nm) => {
             const val = (p.nam?.[nm.key]) || 0;
             return (
-              <View key={nm.key} style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 }}>
+              <View key={nm.key} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 8, marginBottom: 8 }}>
                 <GameIcon name={nm.icon} size={14} color={C.goldDim} />
                 <Text style={{ width: 72, fontFamily: F.display, fontSize: 13, color: C.parchmentMuted }}>{t("nam." + nm.key)}</Text>
                 <View style={{ flex: 1, height: 4, backgroundColor: "rgba(255,255,255,0.09)", borderRadius: 2 }}>
@@ -145,7 +146,7 @@ export default function Sosyal() {
 
         <Section title={t("soc.act.h")} sub="" />
         {actions.map((act) => (
-          <Pressable key={act.key} disabled={!act.enabled} onPress={() => { hap("tap"); playTap(); apply(act.fn); }} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: act.enabled ? "#2A2112" : C.card, borderWidth: 1, borderColor: act.enabled ? "rgba(201,168,76,0.4)" : C.border, borderRadius: 5, padding: 13, marginBottom: 8 }}>
+          <Pressable key={act.key} disabled={!act.enabled} onPress={() => { hap("tap"); playTap(); apply(act.fn); }} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", backgroundColor: act.enabled ? "#2A2112" : C.card, borderWidth: 1, borderColor: act.enabled ? "rgba(201,168,76,0.4)" : C.border, borderRadius: 5, padding: 13, marginBottom: 8 }}>
             <View style={{ flex: 1, marginRight: 10 }}>
               <Text style={{ fontFamily: F.display, fontSize: 13, color: act.enabled ? C.parchment : C.parchmentMuted, letterSpacing: 0.5 }}>{t("soc." + act.key + ".l")}</Text>
               <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentDim, marginTop: 2 }}>{t("soc." + act.key + ".n")}</Text>

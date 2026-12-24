@@ -111,7 +111,7 @@ export default function Sehir() {
             <View style={{ paddingHorizontal: 14, paddingBottom: 6 }}>
               <InfoRow rtl={rtl} icon="crown" label={t("diyar.governor")} value={info.governor} />
               <InfoRow rtl={rtl} icon="scales" label={t("diyar.livelihood")} value={t("spec." + citySpecialtyIdx(state, here))} />
-              <InfoRow rtl={rtl} icon="banner" label={t("realm.holder")} value={`${beylikName(regionOf(here))} · ${holder ? t("fac." + holder.id + ".n") : "—"}`} last />
+              <InfoRow rtl={rtl} icon="banner" label={t("realm.holder")} value={`${t("beylik." + regionOf(here))} · ${holder ? t("fac." + holder.id + ".n") : "—"}`} last />
             </View>
           </SPanel>
         </Enter>

@@ -21,7 +21,7 @@ const BIG_ICON: Record<string, string> = { taht: "crown", kan_davası: "crossed-
 export default function Tarih() {
   const insets = useSafeAreaInsets(); const router = useRouter();
   const { state } = useGame();
-  const { t, lang } = useI18n();
+  const { t, lang, rtl } = useI18n();
   // Hayat Şeridi: dönüm noktalarını kare kare oynatan sinema perdesi (-1 kapalı).
   const [cine, setCine] = useState(-1);
   // Süzgeç: önemli (sana değen) · günlük (kişisel) · dünya (makro). Ana sayfadan kaldırılan sekmeler burada.
@@ -53,18 +53,18 @@ export default function Tarih() {
         keyExtractor={(_, i) => String(events.length - i)}
         contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: insets.bottom + 90 }}
         ListHeaderComponent={<View>
-          <PageHeader kicker={t("scr.tarih")} title={t("scr.tarih")} />
-          <View style={{ flexDirection: "row", gap: 6, marginBottom: 12 }}>
+          <PageHeader title={t("flow.lifeBook")} />
+          <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 6, marginBottom: 12 }}>
             {([["onemli", "star", t("dash.tabImportant")], ["gunluk", "roman", t("dash.tabJournal")], ["dunya", "haberler", t("dash.tabWorld")]] as const).map(([k, ic, lbl]) => {
               const on = filtre === k;
-              return <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={lbl} onPress={() => { hap("tap"); setFiltre(k); }} style={{ flex: 1, minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: 6, borderWidth: 1, borderColor: on ? C.gold : C.border, backgroundColor: on ? "rgba(60,44,24,0.9)" : "rgba(20,14,8,0.7)" }}>
+              return <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={lbl} onPress={() => { hap("tap"); setFiltre(k); }} style={{ flex: 1, minHeight: 44, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: 6, borderWidth: 1, borderColor: on ? C.gold : C.border, backgroundColor: on ? "rgba(60,44,24,0.9)" : "rgba(20,14,8,0.7)" }}>
                 <GameIcon name={ic} size={14} color={on ? C.goldBright : C.parchmentMuted} />
                 <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 12, color: on ? C.goldBright : C.parchmentMuted }}>{lbl}</Text>
               </Pressable>;
             })}
           </View>
           {marks.length >= 3 && (
-            <Pressable onPress={() => { hap("selection"); setCine(0); }} style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", paddingVertical: 9, paddingHorizontal: 14, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.55)", backgroundColor: "rgba(201,168,76,0.08)", marginBottom: 12 }}>
+            <Pressable onPress={() => { hap("selection"); setCine(0); }} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 8, alignSelf: "flex-start", paddingVertical: 9, paddingHorizontal: 14, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.55)", backgroundColor: "rgba(201,168,76,0.08)", marginBottom: 12 }}>
               <GameIcon name="hourglass" size={14} color={C.gold} />
               <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.gold }}>{t("cine.btn")}</Text>
             </Pressable>
@@ -82,7 +82,7 @@ export default function Tarih() {
           if (e.type === "nesil_devri" && (!e.k || e.k === "evj.genHandover")) {
             return (
               <View style={{ marginTop: 14, marginBottom: 10 }}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 8, marginBottom: 6 }}>
                   <View style={{ flex: 1, height: 1, backgroundColor: "rgba(201,168,76,0.35)" }} />
                   <GameIcon name="banner" size={14} color={C.gold} />
                   <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.gold }}>{buyuk(applyParams(t("hist.genHeader"), [String((e.p && e.p[0]) || "")]), lang)}</Text>
@@ -96,7 +96,7 @@ export default function Tarih() {
           }
           return (
             <View style={{ backgroundColor: e.landmark ? "rgba(201,168,76,0.05)" : C.card, borderWidth: 1, borderColor: e.landmark ? "rgba(201,168,76,0.35)" : C.border, borderLeftColor: e.landmark ? C.gold : C.border, borderLeftWidth: e.landmark ? 2.5 : 1, borderRadius: 5, padding: e.landmark ? 13 : 11, marginBottom: 7 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 6 }}>
                 {bigIcon ? <GameIcon name={bigIcon} size={12} color={C.gold} /> : null}
                 <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: e.landmark ? C.goldDim : C.parchmentMuted }}>{buyuk(t("cal.month." + cal.month_no), lang)} {cal.year}{e.landmark ? "  ⚜" : ""}</Text>
               </View>
