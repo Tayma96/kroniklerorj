@@ -14,6 +14,7 @@ import { GameIcon } from "../../icons";
 import { C, F } from "../../theme";
 import { Bolum, Not, Madalyon, dugmeStil } from "./parcalar";
 import { malIkonu } from "./tezgahlar";
+import { akce, akceSoz } from "../../para";
 
 const CARAVAN_AMOUNTS = [100, 300, 1000, 3000]; // doygunluk çekirdekte: büyük yük güvenle açıldı — yüzde düşer, mutlak kazanç ölçeklenir (gerçek karar)
 
@@ -117,10 +118,10 @@ export function KervanSekmesi({ state, apply, rtl }: { state: GameState; apply: 
         {CARAVAN_AMOUNTS.map((amt) => {
           const prem = sigorta ? caravanPremium(amt) : 0;
           const dis = p.money < amt + prem || young;
-          return <Pressable key={amt} disabled={dis} accessibilityState={{ disabled: dis }} accessibilityLabel={`${amt} ⚜${prem ? ` + ${prem} ${t("pazar.bond")}` : ""}`}
+          return <Pressable key={amt} disabled={dis} accessibilityState={{ disabled: dis }} accessibilityLabel={`${akceSoz(amt, lang)}${prem ? ` + ${prem} ${t("pazar.bond")}` : ""}`}
             onPress={() => { hap("advance"); apply((s) => launchCaravan(s, amt, sigorta, selected)); }}
             style={({ pressed }) => [dugmeStil(pressed, C.ember, dis, true), { flexBasis: "46%", flexGrow: 1, minHeight: 58, flexDirection: "column", gap: 0 }]}>
-            <Text style={{ fontFamily: F.display, fontSize: 18, lineHeight: 23, color: dis ? C.parchmentMuted : C.ember }}>{amt} ⚜</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 18, lineHeight: 23, color: dis ? C.parchmentMuted : C.ember }}>{akce(amt, lang)}</Text>
             {prem ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13.5, lineHeight: 17, color: dis ? C.parchmentMuted : C.sage }}>+{prem} {t("pazar.bond")}</Text> : null}
           </Pressable>;
         })}

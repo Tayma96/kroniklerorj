@@ -118,6 +118,12 @@ export function kimlikTasiyiciEkle(f: KimlikTasiyici): void {
   if (!TASIYICILAR.includes(f)) TASIYICILAR.push(f);
 }
 
+/** İstemciye giden plan: hesap kimliği çıkarılır. */
+export function planYaniti(plan: DevirPlani): Omit<DevirPlani, "hesap"> {
+  const { hesap: _hesap, ...acik } = plan;
+  return acik;
+}
+
 export function planKarmasi(plan: DevirPlani): string {
   return karma(JSON.stringify(plan)).toString(36);
 }

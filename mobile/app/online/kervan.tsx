@@ -20,7 +20,7 @@ import { KervanEkleri, asinmaMetni } from "../../lib/online/k4-ui";
 import { ondalik } from "../../lib/online/tezgah-ui";
 import { AltinDugme, Bant, Cerceve, CizgiDugme, GeriDugme, ONL, geriGit, hiza, yon } from "../../lib/online/ui";
 import { ayTarihi } from "../../lib/online/metin";
-import { Baslik2, BosKart, OnlineSayfa, Rozet, SayfaBasi, YerlesimBekle } from "../../lib/online/yasam-ui";
+import { Baslik2, BosKart, OnlineSayfa, Rozet, SayfaBasi, Yukleniyor, YerlesimBekle } from "../../lib/online/yasam-ui";
 import { SAYFA_GORSEL } from "../../lib/online/sayfa-gorsel";
 
 function KervanEkran() {
@@ -35,13 +35,14 @@ function KervanEkran() {
   const [onizleme, setOnizleme] = useState<KervanOnizleme | null>(null);
   const [haber, setHaber] = useState<KervanHaberi | null>(null);
   const [hata, setHata] = useState<EkHata | null>(null);
+  const [yukHata, setYukHata] = useState<EkHata | null>(null);
   const [bilgi, setBilgi] = useState<string | null>(null);
   const [bekliyor, setBekliyor] = useState(false);
   const istekNo = useRef(istekNoUret());
 
   const genelYukle = useCallback(async () => {
     const r = await ist.onizle();
-    if (r.ok) { setGenel(r.deger); if (r.deger.haber) setHaber(r.deger.haber); }
+    if (r.ok) { setGenel(r.deger); setYukHata(null); if (r.deger.haber) setHaber(r.deger.haber); } else setYukHata(r.hata);
   }, [ist]);
   useEffect(() => { void genelYukle(); if (!o.dunya) void o.dunyaYukle(); }, [genelYukle]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -79,7 +80,7 @@ function KervanEkran() {
     } else { hap("error"); setHata(r.hata); }
   };
   const haberAl = async () => {
-    setBekliyor(true);
+    setBekliyor(true); setHata(null);
     const r = await ist.haber({ istekNo: istekNoUret() });
     setBekliyor(false);
     if (r.ok) {
@@ -101,7 +102,8 @@ function KervanEkran() {
     {genel?.yolda.length ? <View style={{ gap: 8 }}>{genel.yolda.map((k) => <Cerceve key={k.id} ic={{ padding: 12, gap: 4 }}>
       {satir("camel", applyParams(t("onl.kv.yoldaSatir"), [yerAdi(k.hedef), ayTarihi(t, k.varisAyi)]))}
       <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{mallar(k.mallar)}</Text>
-    </Cerceve>)}</View> : <BosKart icon="camel" metin={t("onl.kv.yoldaBos")} rtl={rtl} />}
+    </Cerceve>)}</View> : yukHata ? <Bant metin={t(ekHataAnahtari(yukHata))} rtl={rtl} eylem={t("onl.yenidenDene")} onEylem={() => { void genelYukle(); }} />
+      : genel ? <BosKart icon="camel" metin={t("onl.kv.yoldaBos")} rtl={rtl} /> : <Yukleniyor metin={t("onl.yukleniyor")} />}
 
     <Baslik2 metin={t("onl.kv.haberBaslik")} rtl={rtl} />
     <Cerceve ic={{ padding: 12, gap: 8 }}>

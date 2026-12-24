@@ -26,6 +26,7 @@ import { EDINIM_FIYATI, ITIBAR_BASLANGIC, KISI_MULK_EN_COK, MULK_YUVA, isletmeCo
 import { fiyatBandi, fiyatGecerli, rafAdedi, rafBos, rafEsyaAlanlari, rafSatilabilir, rafSatirSiniri, rafaKoy, raftanAl, raftanSat, satirBul, satirGorunumu } from "./raf.ts";
 import { secilebilirToplam, esyaKimligiCoz, secimEksigi } from "./depo.ts";
 import { hakAcik } from "../yerlesim/beceri-etki.ts";
+import { engelliMi } from "../yerlesim/engel.ts";
 import { ayniKume } from "../yerlesim/teveccuh.ts";
 import { kaliteliCikar } from "../yerlesim/kalite.ts";
 import { bosYuva, edinimSarti, iadeBedeli, kasayaCikis, mulkDefteri, sahipMulkleri, vergiAyir, type MulkDefteri } from "./tapu.ts";
@@ -33,7 +34,7 @@ import { depoKancasi, dukkanHKancasi, meslekOyuncuSayaci, npcDokumu, saticilar }
 import { bilgiKancasi, kancaDokumu, kancaHesapla, kancaKisileri } from "./kanca.ts";
 import type { MalzemeIndirimi } from "./atolye.ts";
 import type { MeslekId } from "../icerik/meslekler.ts";
-import { aktarimGorunumu } from "../yerlesim/aktarim-sayac.ts";
+import { aktarimGorunumu, karsiliksizSigar, karsiliksizYaz } from "../yerlesim/aktarim-sayac.ts";
 import { pompaDenetle, pompaYaz } from "../yerlesim/pazar-tahta.ts";
 import { trGunu } from "../yonetim/sikayet.ts";
 import { CIKIS_EN_COK, cikisAc } from "./transfer.ts";
@@ -185,7 +186,7 @@ function izinler(md: MulkDefteri, isletme: string, o: string) {
   const { sahip, y } = yetkiler(md, isletme, o);
   return {
     sahip,
-    /** Sahip ya da vekil: devralma sayacını sıfırlar, depodan alışta tavansızdır. */
+    /** Sahip ya da vekil: devralma sayacını sıfırlar (depodan alışta yalnız sahip tavansızdır). */
     yonetici: sahip || y.includes("vekalet"),
     depoKoy: sahip || y.includes(TEZGAH_YETKI.depoKoy),
     depoAl: sahip || y.includes(TEZGAH_YETKI.depoAl),
@@ -431,7 +432,12 @@ export function fiyatOnizle(k: Kasaba, kar: Karakter, isletme: string, govde: un
 
 // ── Yazma ──
 
-/** POST .../depo {yon: koy|al, mal, kalite?, adet}: sahip ya da yetkili çalışan; envanter ↔ depo (tek yazım). */
+/**
+ * POST .../depo {yon: koy|al, mal, kalite?, adet}: sahip ya da yetkili çalışan; envanter ↔ depo (tek yazım).
+ * Çalışanın kendi envanterinden koyduğu mal o anda sahibine karşılıksız geçmiştir: adil değeri aylık aktarım
+ * sayacına yazılır (sınırda `aktarim_siniri`). Depodan alıp geri koyduğu mahsup edilir; atölye üretimi (`uret`,
+ * `mesai`, `toplu`) envantere uğramadığı için hiç sayılmaz. Aynı kümedeki çalışanın aldığı da sayaca yazılır.
+ */
 export function depoTasi(k: Kasaba, kar: Karakter, isletme: string, govde: unknown, an = 0): Sonuc<Record<string, unknown>> {
   const h = hedef(k, isletme);
   if (!h.ok) return h;
@@ -441,24 +447,35 @@ export function depoTasi(k: Kasaba, kar: Karakter, isletme: string, govde: unkno
   const iz = izinler(md, isletme, kar.o);
   const g = tasimaCoz(govde, malBul, tur === "atolye");
   if (!g.ok) return g;
+  const deger = Math.ceil(adil(g.deger.mal, g.deger.q) * g.deger.adet);
+  const sahip = iz.sahip ? undefined : k.kar.get(md.t[isletme]!.s);
   let r;
   if (govde.yon === "koy") {
     if (!iz.depoKoy) return hata("yetki_yok");
+    const mahsup = Math.min(deger, t.cb?.[kar.o] ?? 0);
+    if (sahip && !karsiliksizSigar(kar, sahip, deger - mahsup, k.ay)) return hata("aktarim_siniri");
     r = depoyaKoy(kar, t, g.deger, depoKap(k, md, isletme, tur, seviye));
+    if (r.ok && !iz.sahip) {
+      if (mahsup > 0 && (t.cb![kar.o]! -= mahsup) <= 0) delete t.cb![kar.o];
+      if (sahip) karsiliksizYaz(kar, sahip, deger - mahsup, k.ay);
+    }
   } else if (govde.yon === "al") {
     if (!iz.depoAl) return hata("yetki_yok");
-    // Çalışan (sahip/vekil değil): günlük adil değer tavanı ve depo defterine satır (mal kaçırma önlemi).
-    const deger = Math.ceil(adil(g.deger.mal, g.deger.q) * g.deger.adet);
+    // Çalışan (vekil dahil): günlük adil değer tavanı ve depo defterine satır (mal kaçırma önlemi).
+    const kume = sahip && ayniKume(sahip, kar) ? sahip : undefined;
     let bugun = 0;
-    if (!iz.yonetici) {
+    if (!iz.sahip) {
       const gun = trGunu(an);
       if (!t.cg || t.cg[0] !== gun) t.cg = [gun, {}];
       bugun = t.cg[1][kar.o] ?? 0;
       if (bugun + deger > CALISAN_DEPO_GUNLUK_ADIL) return hata("depo_cekim_tavani");
+      if (kume && !karsiliksizSigar(kume, kar, deger, k.ay)) return hata("aktarim_siniri");
     }
     r = depodanAl(kar, t, g.deger);
-    if (r.ok && !iz.yonetici) {
+    if (r.ok && !iz.sahip) {
       t.cg![1][kar.o] = bugun + deger;
+      (t.cb ??= {})[kar.o] = (t.cb[kar.o] ?? 0) + deger;
+      if (kume) karsiliksizYaz(kume, kar, deger, k.ay);
       (t.dd ??= []).push([k.ay, kar.o, g.deger.mal, g.deger.q, g.deger.adet]);
       if (t.dd.length > DEPO_DEFTER_EN_COK) t.dd.splice(0, t.dd.length - DEPO_DEFTER_EN_COK);
     }
@@ -563,6 +580,7 @@ export function rafIslem(k: Kasaba, kar: Karakter, isletme: string, govde: unkno
   if (islem === "namYay") {
     const tapu = md.t[isletme]!;
     if (!ozanOvebilir(kar)) return hata("dugum_kapali");
+    if (engelliMi(k.tp, kar.o, tapu.s)) return hata("engelli");
     if (tapu.s === kar.o || tapu.y?.py?.some(([o]) => o === kar.o) || tapu.y?.pb?.some(([o]) => o === kar.o)) return hata("kendine");
     if (tapu.y?.durum === "iflas") return hata("isletme_kapali");
     const sahip = k.kar.get(tapu.s);
@@ -576,6 +594,7 @@ export function rafIslem(k: Kasaba, kar: Karakter, isletme: string, govde: unkno
   }
   if (islem === "konsinye") {
     const tapu = md.t[isletme]!;
+    if (engelliMi(k.tp, kar.o, tapu.s)) return hata("engelli");
     // Emanetçi dükkânın sahibi ya da çalışanı olamaz; aynı hesap/hane kümesi konsinye yapamaz (gelir pompası yok).
     if (tapu.s === kar.o || tapu.y?.py?.some(([o]) => o === kar.o)) return hata("kendine");
     // Denetim eki: iflas etmiş dükkâna konsinye konmaz.

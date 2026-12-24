@@ -13,7 +13,7 @@ import { BackLabel, PageHeader, Panel, SectionHead, ScreenFresk } from "../../li
 export default function Hikayeler() {
   const insets = useSafeAreaInsets(); const router = useRouter();
   const { state, apply } = useGame();
-  const { t, tg, lang } = useI18n();
+  const { t, tg, lang, rtl } = useI18n();
   // i18n anahtarı varsa onu, yoksa arc'ın kendi (TR) verisini kullan; kadın oyuncuya .f varyantı.
   const gt = (key: string, fb: string) => {
     const v = tg(key, state?.player.gender === "kadın"); return v === key ? fb : v;
@@ -78,7 +78,7 @@ export default function Hikayeler() {
             {st.completed.map((id, i) => {
               const a = arcById(id); if (!a) return null;
               return (
-                <View key={id} style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 12, paddingVertical: 11, borderBottomWidth: i === st.completed.length - 1 ? 0 : 1, borderBottomColor: C.border }}>
+                <View key={id} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 9, paddingHorizontal: 12, paddingVertical: 11, borderBottomWidth: i === st.completed.length - 1 ? 0 : 1, borderBottomColor: C.border }}>
                   <GameIcon name={a.icon} size={15} color={C.goldDim} />
                   <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>{gt("arc." + a.id + ".t", a.title)}</Text>
                   <Text style={{ color: C.sage }}>✓</Text>

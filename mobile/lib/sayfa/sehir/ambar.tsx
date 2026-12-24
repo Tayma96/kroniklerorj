@@ -86,7 +86,7 @@ export function BolgeAmbari() {
     <Pressable accessibilityLabel={t("sehir.how")} accessibilityState={{ expanded: open }} onPress={() => { hap("selection"); setOpen(o => !o); }}
       style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44, marginTop: 2 }}>
       <Text style={{ fontFamily: F.serif, fontSize: 13.5, color: SK.gold }}>{t("sehir.how")}</Text>
-      <Text style={{ fontFamily: F.serif, fontSize: 15, color: SK.gold, transform: [{ rotate: open ? "-90deg" : "90deg" }] }}>›</Text>
+      <Text style={{ fontFamily: F.serif, fontSize: 15, color: SK.gold, transform: [{ rotate: open ? "-90deg" : "90deg" }] }}>{rtl ? "‹" : "›"}</Text>
     </Pressable>
     {open && <View style={{ marginHorizontal: 12, marginBottom: 12, padding: 10, gap: 8, borderRadius: 4, borderWidth: 1, borderColor: SK.hair, backgroundColor: SK.well }}>
       <Text style={{ fontFamily: F.serif, fontSize: 13.5, lineHeight: 19, color: SK.ink, textAlign: align }}>{t("ww.reserve.rule")}</Text>

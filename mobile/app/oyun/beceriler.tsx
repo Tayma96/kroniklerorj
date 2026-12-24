@@ -10,6 +10,7 @@ import { useI18n, applyParams } from "../../lib/i18n";
 import { hap } from "../../lib/haptics";
 import { BackLabel, PageHeader, ScreenFresk } from "../../lib/ui";
 import { Giris, yon } from "../../lib/sayfa/karakter/parca";
+import { buyuk } from "../../lib/ad-bicim";
 
 // K3: 4 dal × 4 kademe (beceri 4/8/12/16; aktif niyetin dalında bir seviye erken). Bir ömre iki ustalık.
 const TIERS = [1, 2, 3, 4];
@@ -41,7 +42,7 @@ function Overview({ niyet }: { niyet?: NiyetId }) {
   return (
     <View style={{ backgroundColor: C.cardHi, borderWidth: 1, borderColor: C.borderHi, borderRadius: 5, padding: 14, marginBottom: 14 }}>
       <View style={{ flexDirection: row, alignItems: "center", justifyContent: "space-between", marginBottom: 11, gap: 8 }}>
-        <Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.gold, textTransform: "uppercase", textAlign: ta }}>{t("bec.overview")}</Text>
+        <Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.gold, textAlign: ta }}>{buyuk(t("bec.overview"), lang)}</Text>
         <View accessible accessibilityLabel={applyParams(t("huner.ozet"), [chosen, unvan.length, USTALIK_SINIRI])} style={{ flexShrink: 1, flexDirection: row, alignItems: "center", gap: 5 }}>
           <GameIcon name="medal" size={12} color={C.gold} />
           <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 13, color: C.gold, textAlign: ta }}>{applyParams(t("huner.ozet"), [chosen, unvan.length, USTALIK_SINIRI])}</Text>
@@ -140,7 +141,7 @@ function Tree({ tree, icon, niyet, i }: { tree: SkillKey; icon: string; niyet?: 
 
       {/* Seviye çubuğu */}
       <View style={{ marginTop: 11 }}>
-        <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: C.parchmentMuted, marginBottom: 4, textAlign: ta }}>{t("bec.grows").toUpperCase()}: {t("bec.how." + tree)}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: C.parchmentMuted, marginBottom: 4, textAlign: ta }}>{buyuk(t("bec.grows"), lang)}: {t("bec.how." + tree)}</Text>
         <View style={{ height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.07)", overflow: "hidden", flexDirection: row }}>
           <View style={{ width: `${inLevel}%`, height: 6, borderRadius: 3, backgroundColor: link.tone }} />
         </View>

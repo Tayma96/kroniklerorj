@@ -4,6 +4,9 @@ import { View, Text, type ViewStyle } from "react-native";
 import { DesignPressable as Pressable } from "../../design-pressable";
 import { GameIcon } from "../../icons";
 import { C, F } from "../../theme";
+import { buyuk } from "../../ad-bicim";
+import { useI18n } from "../../i18n";
+import { akce } from "../../para";
 
 // Madalyon: koyu zemin, tonlu halka, içte ince ikinci halka.
 export function Madalyon({ icon, tone = C.gold, size = 44, dim = false }: { icon: string; tone?: string; size?: number; dim?: boolean }) {
@@ -46,6 +49,7 @@ export function EylemDugmesi({ label, sub, icon, tone = C.gold, disabled = false
 export function TicaretDugmesi({ verb, price, tone, disabled, haggleDisabled, onPress, onHaggle, a11y, haggleA11y, rtl }: {
   verb: string; price?: number; tone: string; disabled: boolean; haggleDisabled: boolean; onPress: () => void; onHaggle: () => void; a11y: string; haggleA11y: string; rtl: boolean;
 }) {
+  const { lang } = useI18n();
   const uzun = verb.length > 5; // "Продать": fiil ve fiyat iki satıra iner
   const start = rtl ? { borderTopLeftRadius: 0, borderBottomLeftRadius: 0 } : { borderTopRightRadius: 0, borderBottomRightRadius: 0 };
   const end = rtl ? { borderTopRightRadius: 0, borderBottomRightRadius: 0 } : { borderTopLeftRadius: 0, borderBottomLeftRadius: 0 };
@@ -53,7 +57,7 @@ export function TicaretDugmesi({ verb, price, tone, disabled, haggleDisabled, on
     <Pressable accessibilityLabel={a11y} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [dugmeStil(pressed, tone, disabled, true), start, { flex: 1, minWidth: 0 }]}>
       <Text numberOfLines={uzun ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.86} style={{ flexShrink: 1, textAlign: "center", fontFamily: uzun ? F.serif : F.display, fontSize: 14, letterSpacing: price != null || uzun ? 0 : 0.6, color: disabled ? C.parchmentMuted : tone === C.gold ? C.goldBright : tone }}>
-        {verb}{price != null ? <Text style={{ fontSize: 13, color: disabled ? C.parchmentMuted : C.parchment }}>{(uzun ? "\n" : " ") + price + "⚜"}</Text> : null}
+        {verb}{price != null ? <Text style={{ fontSize: 13, color: disabled ? C.blood : C.parchment }}>{(uzun ? "\n" : " ") + akce(price, lang)}</Text> : null}
       </Text>
     </Pressable>
     <Pressable accessibilityLabel={haggleA11y} accessibilityState={{ disabled: haggleDisabled }} disabled={haggleDisabled} onPress={onHaggle}
@@ -83,23 +87,10 @@ export function Cip({ text, tone = C.parchmentDim, icon, filled = false }: { tex
   </View>;
 }
 
-// Tente: çizgili pazar örtüsü + fistolu alt kenar; tezgâhın başlığı altında.
-export function Tente({ tone }: { tone: string }) {
-  const n = 14;
-  return <View accessible={false} pointerEvents="none">
-    <View style={{ flexDirection: "row", height: 11 }}>
-      {Array.from({ length: n }, (_, i) => <View key={i} style={{ flex: 1, backgroundColor: i % 2 ? C.parchment + "D9" : tone }} />)}
-    </View>
-    <View style={{ flexDirection: "row", height: 7 }}>
-      {Array.from({ length: n }, (_, i) => <View key={i} style={{ flex: 1, borderBottomLeftRadius: 7, borderBottomRightRadius: 7, backgroundColor: i % 2 ? C.parchment + "C0" : tone + "E0" }} />)}
-    </View>
-  </View>;
-}
-
-// Tezgâh kartı: tente, madalyon başlık, içerik.
+// Tezgâh kartı: üstte ince renkli kenar, madalyon başlık, içerik.
 export function Tezgah({ title, icon, tone, count, rtl, children }: { title: string; icon: string; tone: string; count?: number; rtl: boolean; children: ReactNode }) {
   return <View style={{ marginBottom: 14, borderRadius: 10, borderWidth: 1, borderColor: tone + "77", overflow: "hidden", backgroundColor: "rgba(22,16,9,0.9)" }}>
-    <Tente tone={tone} />
+    <View pointerEvents="none" style={{ height: 2, backgroundColor: tone + "88" }} />
     <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4 }}>
       <Madalyon icon={icon} tone={tone} size={36} />
       <Text accessibilityRole="header" style={{ flex: 1, fontFamily: F.display, fontSize: 16, lineHeight: 22, color: C.parchment, textAlign: rtl ? "right" : "left" }}>{title}</Text>
@@ -129,8 +120,9 @@ export function Not({ children, tone = C.parchmentMuted, rtl, mt = 0, mb = 8 }: 
 
 // Alt başlık (bölüm içi küçük başlık).
 export function AltBaslik({ text, right, rtl }: { text: string; right?: ReactNode; rtl: boolean }) {
+  const { lang } = useI18n();
   return <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 6 }}>
-    <Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12.5, letterSpacing: 1, color: C.parchmentDim, textTransform: "uppercase", textAlign: rtl ? "right" : "left" }}>{text}</Text>
+    <Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12.5, letterSpacing: 1, color: C.parchmentDim, textAlign: rtl ? "right" : "left" }}>{buyuk(text, lang)}</Text>
     {right}
   </View>;
 }

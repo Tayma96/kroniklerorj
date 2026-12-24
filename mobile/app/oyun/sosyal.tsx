@@ -13,22 +13,26 @@ import { useI18n, renderEvt, applyParams } from "../../lib/i18n";
 import { hap } from "../../lib/haptics";
 import { playTap } from "../../lib/sound";
 import { BackLabel, PageHeader, ScreenFresk } from "../../lib/ui";
+import { buyuk } from "../../lib/ad-bicim";
+import { akce } from "../../lib/para";
 
 function Section({ title, sub }: { title: string; sub: string }) {
+  const { lang } = useI18n();
   return (
     <>
-      <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, textTransform: "uppercase", marginTop: 16, marginBottom: 2 }}>{title}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginTop: 16, marginBottom: 2 }}>{buyuk(title, lang)}</Text>
       <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginBottom: 9 }}>{sub}</Text>
     </>
   );
 }
 
 function Axis({ icon, label, value, tier, desc, etki, sonraki }: { icon: string; label: string; value: number; tier: string; desc: string; etki?: string; sonraki?: string }) {
+  const { rtl } = useI18n();
   const pct = Math.max(0, Math.min(100, value));
   return (
     <View style={{ backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 8 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><GameIcon name={icon} size={13} color={C.gold} /><Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchment, letterSpacing: 1 }}>{label}</Text></View>
+      <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between" }}>
+        <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 6 }}><GameIcon name={icon} size={13} color={C.gold} /><Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchment, letterSpacing: 1 }}>{label}</Text></View>
         <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.gold }}>{tier}</Text>
       </View>
       <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, marginTop: 3 }}>{desc}</Text>
@@ -69,9 +73,9 @@ export default function Sosyal() {
   const canAct = p.age >= 13 && !p.dead;
 
   const actions = [
-    { key: "feast", fn: hostFeast, cost: "40⚜", need: 40, used: p.feast_turn === state.turn, enabled: canAct && p.money >= 40 && p.feast_turn !== state.turn },
-    { key: "alms", fn: giveAlms, cost: "15⚜", need: 15, used: p.alms_turn === state.turn, enabled: canAct && p.money >= 15 && p.alms_turn !== state.turn },
-    { key: "tas", fn: sadakaTasi, cost: "10⚜", need: 10, used: p.tas_turn === state.turn, enabled: canAct && p.money >= 10 && p.tas_turn !== state.turn },
+    { key: "feast", fn: hostFeast, cost: akce(40, lang), need: 40, used: p.feast_turn === state.turn, enabled: canAct && p.money >= 40 && p.feast_turn !== state.turn },
+    { key: "alms", fn: giveAlms, cost: akce(15, lang), need: 15, used: p.alms_turn === state.turn, enabled: canAct && p.money >= 15 && p.alms_turn !== state.turn },
+    { key: "tas", fn: sadakaTasi, cost: akce(10, lang), need: 10, used: p.tas_turn === state.turn, enabled: canAct && p.money >= 10 && p.tas_turn !== state.turn },
     { key: "intim", fn: intimidate, cost: "—", need: 0, used: p.intimidate_turn === state.turn, enabled: canAct && p.intimidate_turn !== state.turn },
   ];
 
@@ -80,7 +84,7 @@ export default function Sosyal() {
       <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 }}>
         <Pressable onPress={() => router.back()}><BackLabel /></Pressable>
         <View style={{ width: 40 }} />
-        <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{p.money} ⚜</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{akce(p.money, lang)}</Text>
       </View>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 80 }}>
@@ -109,7 +113,7 @@ export default function Sosyal() {
           {NAM_META.map((nm) => {
             const val = (p.nam?.[nm.key]) || 0;
             return (
-              <View key={nm.key} style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 }}>
+              <View key={nm.key} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 8, marginBottom: 8 }}>
                 <GameIcon name={nm.icon} size={14} color={C.goldDim} />
                 <Text style={{ width: 72, fontFamily: F.display, fontSize: 13, color: C.parchmentMuted }}>{t("nam." + nm.key)}</Text>
                 <View style={{ flex: 1, height: 4, backgroundColor: "rgba(255,255,255,0.09)", borderRadius: 2 }}>
@@ -124,7 +128,7 @@ export default function Sosyal() {
           const dom = playerDominantNam(p);
           return (
             <View style={{ backgroundColor: dom ? "rgba(201,168,76,0.1)" : C.card, borderWidth: 1, borderColor: dom ? "rgba(201,168,76,0.4)" : C.border, borderLeftWidth: 3, borderLeftColor: dom ? C.gold : C.border, borderRadius: 5, padding: 12, marginBottom: 6 }}>
-              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim, textTransform: "uppercase" }}>{t("nam.dominant")}{dom ? `: ${t("nam." + dom)}` : ""}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim }}>{buyuk(t("nam.dominant"), lang)}{dom ? `: ${buyuk(t("nam." + dom), lang)}` : ""}</Text>
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentDim, lineHeight: 22, marginTop: 4 }}>{t(dom ? "nam.dom." + dom : "nam.dom.none")}</Text>
             </View>
           );
@@ -142,7 +146,7 @@ export default function Sosyal() {
 
         <Section title={t("soc.act.h")} sub="" />
         {actions.map((act) => (
-          <Pressable key={act.key} disabled={!act.enabled} onPress={() => { hap("tap"); playTap(); apply(act.fn); }} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: act.enabled ? "#2A2112" : C.card, borderWidth: 1, borderColor: act.enabled ? "rgba(201,168,76,0.4)" : C.border, borderRadius: 5, padding: 13, marginBottom: 8 }}>
+          <Pressable key={act.key} disabled={!act.enabled} onPress={() => { hap("tap"); playTap(); apply(act.fn); }} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", backgroundColor: act.enabled ? "#2A2112" : C.card, borderWidth: 1, borderColor: act.enabled ? "rgba(201,168,76,0.4)" : C.border, borderRadius: 5, padding: 13, marginBottom: 8 }}>
             <View style={{ flex: 1, marginRight: 10 }}>
               <Text style={{ fontFamily: F.display, fontSize: 13, color: act.enabled ? C.parchment : C.parchmentMuted, letterSpacing: 0.5 }}>{t("soc." + act.key + ".l")}</Text>
               <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentDim, marginTop: 2 }}>{t("soc." + act.key + ".n")}</Text>

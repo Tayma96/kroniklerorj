@@ -7,7 +7,8 @@ import { OLAY_KUYRUK } from "../src/han/hesap-kopru.ts";
 import { YENI_HESAP_ILETI } from "../src/han/kurallar.ts";
 import type { Env } from "../src/tipler.ts";
 import { hibernasyonlu, sahteAraclar, type SahteWebSoket } from "./han-yardimci.ts";
-import { googleYuku, ISTEMCI, jwtImzala, rsaAnahtari, sahteAdAlani, sahteJwks } from "./yardimci.ts";
+import { takmaKimlik } from "../src/takma.ts";
+import { gercekKimlikli, googleYuku, ISTEMCI, jwtImzala, rsaAnahtari, sahteAdAlani, sahteJwks } from "./yardimci.ts";
 
 type Yanit = { durum: number; govde: Record<string, any> };
 let sayac = 0;
@@ -40,7 +41,7 @@ test("H1–H5 uçtan uca: tanıdık sayısı, yeni hesap sınırı, olay tanıkl
     const oturum = (await cagir("POST", "/v1/giris", { govde: { idToken: t } })).govde.oturum as string;
     const p = await cagir("POST", "/v1/profil", { oturum, govde: { ad, cinsiyet: "kadın", yerlesim: "kizilca", istekNo: no() } });
     assert.equal(p.durum, 200, `profil ${ad}`);
-    return { oturum, hesap: p.govde.hesapId as string };
+    return { oturum, hesap: p.govde.hesapId as string, takma: takmaKimlik(p.govde.hesapId as string) };
   };
   const baglan = async (oturum: string) => {
     await cagir("GET", "/v1/han/masa/1/baglan", { oturum, baslik: { upgrade: "websocket" } });
@@ -71,7 +72,7 @@ test("H1–H5 uçtan uca: tanıdık sayısı, yeni hesap sınırı, olay tanıkl
   assert.equal(b.son("ileti")?.metin, "merhaba •••");
 
   // H5: ihbar → oturanlara tanıklık olayı; yeniden teslim ikinci etki üretmez.
-  const e = await cagir("POST", "/v1/han/eylem", { oturum: ayse.oturum, govde: { masa: 1, tur: "ihbar", hedef: bora.hesap, istekNo: no() } });
+  const e = await cagir("POST", "/v1/han/eylem", { oturum: ayse.oturum, govde: { masa: 1, tur: "ihbar", hedef: bora.takma, istekNo: no() } });
   assert.equal(e.durum, 200, JSON.stringify(e.govde));
   const hanOlaylari = async (oturum: string) =>
     ((await cagir("GET", "/v1/olaylar", { oturum })).govde.olaylar as any[]).filter((o) => o.ozet.k.startsWith("olay.han."));
@@ -81,16 +82,16 @@ test("H1–H5 uçtan uca: tanıdık sayısı, yeni hesap sınırı, olay tanıkl
   assert.equal((await hanOlaylari(bora.oturum)).length, 1, "oturan hedef de tanık");
   assert.equal((await hanOlaylari(cem.oturum)).length, 0, "masada olmayan görmez");
   const olay = e.govde.olay;
-  const tekrar = await yerlesimCagir<{ tekrar: boolean }>(env, { islem: "hanOlayi", yerlesim: "kizilca", hesapId: ayse.hesap, govde: { anahtar: `${olay.masa}#${olay.no}`, olay } });
+  const tekrar = await yerlesimCagir<{ tekrar: boolean }>(env, { islem: "hanOlayi", yerlesim: "kizilca", hesapId: ayse.hesap, govde: { anahtar: `${olay.masa}#${olay.no}`, olay: gercekKimlikli(olay, [ayse, bora, cem]) } });
   assert.deepEqual(tekrar, { ok: true, deger: { tekrar: true } });
   assert.equal((await hanOlaylari(ayse.oturum)).length, 1);
-  const sahte = await yerlesimCagir(env, { islem: "hanOlayi", yerlesim: "kizilca", hesapId: bora.hesap, govde: { anahtar: `${olay.masa}#${olay.no}`, olay } });
+  const sahte = await yerlesimCagir(env, { islem: "hanOlayi", yerlesim: "kizilca", hesapId: bora.hesap, govde: { anahtar: `${olay.masa}#${olay.no}`, olay: gercekKimlikli(olay, [ayse, bora, cem]) } });
   assert.equal(sahte.ok, false, "başkasının olayı kabul edilmez");
   const hesapDepo = [...hesap.ornekler.values()].map((o) => o.depolama.veri);
   assert.ok(hesapDepo.every((v) => !v.has(OLAY_KUYRUK)), "giden kutusu boşaldı");
 
   // H4: masadan şikâyet kaydında masa kimliği.
-  await yolla(b, { t: "rapor", hedef: ayse.hesap, neden: "kufur", istekNo: no() });
+  await yolla(b, { t: "rapor", hedef: ayse.takma, neden: "kufur", istekNo: no() });
   assert.ok(b.son("rapor"), JSON.stringify(b.son("hata")));
   const yonetimJson = [...yonetim.ornekler.values()].map((o) => JSON.stringify([...o.depolama.veri.values()])).join();
   assert.ok(yonetimJson.includes('"masa":{"ad":"masa:kizilca:menzil:1","no":1}'), "şikâyette masa adı ve numarası");
@@ -109,5 +110,5 @@ test("H1–H5 uçtan uca: tanıdık sayısı, yeni hesap sınırı, olay tanıkl
   await yolla(b, { t: "kalk" });
   assert.equal(masaKaydi().depolama.veri.has("ayar"), false, "boş masa varsayılana döner");
   await yolla(c, { t: "otur" });
-  assert.equal(c.son("durum")?.masa.koltuklar[0]?.hesap, cem.hesap);
+  assert.equal(c.son("durum")?.masa.koltuklar[0]?.hesap, cem.takma);
 });

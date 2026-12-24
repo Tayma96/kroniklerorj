@@ -4741,7 +4741,7 @@ function rollLifeEvents(s: GameState, cal: CalendarInfo) {
         { text: "Avluda bir bebek ilk adımını senin dizine tutunarak attı; iki adım o yürüdü, üç adım senin yüreğin.", k: "mem.firstStep" },
         { text: "Tesbihin ipini yenilerken taşları saydın: kırk taş, kırk yılın duası. İpi bağlarken elin hiç titremedi.", k: "mem.beadString" },
         { text: "Anadan kalma yorganın söküğünü kendi elinle diktin; iğne yavaştı ama ilmek sağlam. Yorgan bir ömür daha ısıtır.", k: "mem.quiltStitch", fn: () => { p.health = Math.min(100, p.health + 1); } },
-        { text: "Kahvede her gün oturduğun sekide bu sabah bir genç vardı; kalkıp yer verdi. Seki senden çok alışkanlığınındı.", k: "mem.emptyChair" },
+        { text: "Bozahanede her gün oturduğun sekide bu sabah bir genç vardı; kalkıp yer verdi. Seki senden çok alışkanlığınındı.", k: "mem.emptyChair" },
       );
       // yoldaşıyla yaşlananın anısı da yoldaşlıdır
       if (p.pet) mem.push({ text: `İkindi uykusuna yattın; ${p.pet.n} göğsüne kuruldu. İkiniz de yaşlandınız — mırıltısı eskisinden yavaş, sana eskisinden yakın.`, k: "mem.oldCat", p: [p.pet.n] });
@@ -5423,7 +5423,7 @@ export function advance(prev: GameState, n = 1): GameState {
         "Yolcular tuhaf haberler getiriyor; ay dönmeden öğrenirsin.",
         "İçine bir his düştü — bu ay bitmeden kapın çalınabilir.",
         "Ufukta toz bulutu; haberi yakında gelir.",
-        "Kahvede yanındaki masada bir cümle yarım kaldı: adın geçti, gerisini duyamadın.",
+        "Bozahanede yanındaki masada bir cümle yarım kaldı: adın geçti, gerisini duyamadın.",
         "Rüzgâr uzaktan bir davul sesi getirdi; kimse nereden geldiğini kestiremedi.",
         "Gece bekçisi feneriyle iki kez kapının önünden geçti; sanki bir şey söyleyecekti, vazgeçti.",
         "Pazarda bir falcı avucuna bakmadan yüzüne baktı: 'Senin ayın dolu' deyip yürüdü.",
@@ -5914,7 +5914,7 @@ export function demandTribute(prev: GameState, beylikId: string): { state: GameS
   }
   if (!s.mpRealm) changeBond(s.diplomacy!, royalSeat(s), beylikId, -6, 6);
   p.crownAuthority = clamp100(crownAuthorityOf(p) - 5); p.reputation = Math.max(-100, p.reputation - 2);
-  push(s, "taht", `Haraç talebin geri çevrildi; sınır kahvelerinde gülüşmeler dolaşıyor.`, "kişisel", false, { k: "crown.tributeLose", p: [{ bl: beylikId }] });
+  push(s, "taht", `Haraç talebin geri çevrildi; sınır bozahanelerinde gülüşmeler dolaşıyor.`, "kişisel", false, { k: "crown.tributeLose", p: [{ bl: beylikId }] });
   return { state: s, success: false };
 }
 // Oyuncudan haneye teklif: hanedan ekranını pasiften aktife çevirir. Tur başına tek girişim (diplomasi farm'ı yok).
@@ -6035,7 +6035,7 @@ const WORLD_NEWS: string[] = [
   "%b'nde genç bir kadı rüşvet çarkını dağıttı; adı dilden dile dolaşıyor.",
   "Gezgin bir hekim %b'nde salgını erken bastırdı; ahali şükran duasında.",
   "Taş ustaları %b'nde yeni bir kervansaraya temel attı; yollar şenlenecek.",
-  "%b ile %b2 dünürlükle barıştı; sınır kahveleri bayram yerinde.",
+  "%b ile %b2 dünürlükle barıştı; sınır bozahaneleri bayram yerinde.",
   "%b pazarında bir cambaz ip gerdi; üç gün üç gece kalabalık dağılmadı.",
   "%b'nde eski hamam yeniden açıldı; kubbe yine buhar tutuyor, çarşı keselenmiş geziyor.",
   "%b ile %b2 ortak kervan çıkarıyor; yol vergisi ikiye bölündü, tüccarların yüzü güldü.",
@@ -13386,7 +13386,7 @@ export function reconcileNemesis(prev: GameState): GameState {
     unEkle(p, "honor", 6); unEkle(p, "reputation", 4);
     bumpNam(p, "mert", 4);
     if (n.id && kisiOf(s, n.id)) { s.relationships[n.id] = Math.max(-20, s.relationships[n.id] || 0); remember(s, { id: n.id, name: n.name }, "barisma"); } // barışılan hasım hemen yeniden hasım olmaz
-    push(s, "nemesis", `${n.name} ile kahve içildi, hediye kabul edildi; eski defter helalleşmeyle kapandı. Çarşı buna kılıçtan çok şaştı.`, "kişisel", true, { k: "evj.nemPeace", p: [nemAd(s, n)] });
+    push(s, "nemesis", `${n.name} ile boza içildi, hediye kabul edildi; eski defter helalleşmeyle kapandı. Çarşı buna kılıçtan çok şaştı.`, "kişisel", true, { k: "evj.nemPeace", p: [nemAd(s, n)] });
   } else {
     s.story.tension = Math.min(100, (s.story.tension || 0) + 2);
     push(s, "nemesis", `${n.name} hediyeyi aldı, elini sıkmadı: "Kese başka, hesap başka." Barış bir başka bahara kaldı.`, "kişisel", false, { k: "evj.nemPeaceFail", p: [nemAd(s, n)] });
@@ -14360,7 +14360,7 @@ export function mekanaGit(prev: GameState, mekan: Mekan): GameState {
   const ad = yeni[0] ? yeni[0].name : "";
   if (mekan === "carsi") { const m = enKitMal(s, p.location_name); gainSkill(s, "trade", 2); push(s, "gunluk", `Çarşıyı dolaştın${ad ? "; " + ad + " ile tanıştın" : ""}. Tezgâhlarda ${m} kıt.`, "kişisel", false, ilk ? { k: "mh.ev.carsi", p: [ilk, { il: m }] } : { k: "mh.ev.carsi0", p: [{ il: m }] }); }
   else if (mekan === "cami") { bumpNam(p, "dindar", 1); p.health = Math.min(100, p.health + 1); push(s, "gunluk", `Camide saf tuttun; gönlün hafifledi.`, "kişisel", false, ilk ? { k: "mh.ev.cami", p: [ilk] } : { k: "mh.ev.cami0" }); }
-  else if (mekan === "kahve") { gainSkill(s, "social", 2); push(s, "gunluk", `Kahvehanede lafladın.`, "kişisel", false, ilk ? { k: "mh.ev.kahve", p: [ilk] } : { k: "mh.ev.kahve0" }); }
+  else if (mekan === "kahve") { gainSkill(s, "social", 2); push(s, "gunluk", `Bozahanede lafladın.`, "kişisel", false, ilk ? { k: "mh.ev.kahve", p: [ilk] } : { k: "mh.ev.kahve0" }); }
   else if (mekan === "meydan") { if (p.age < 14) addStatXp(s, "strength", 2); else unEkle(p, "reputation", 1); push(s, "gunluk", `Meydanda vakit geçirdin.`, "kişisel", false, ilk ? { k: "mh.ev.meydan", p: [ilk] } : { k: "mh.ev.meydan0" }); }
   else { const uzak = LOCATIONS.filter((l) => l !== p.location_name && regionOf(l) === regionOf(p.location_name)); const yer = uzak.length ? rnd(s, uzak) : rnd(s, LOCATIONS.filter((l) => l !== p.location_name)); const m = enKitMal(s, yer); gainSkill(s, "trade", 1);
     push(s, "gunluk", `Handa yolcularla oturdun. Bir kervancı anlattı: ${yer} çarşısında ${m} kıt.`, "kişisel", false, ilk ? { k: "mh.ev.han", p: [ilk, { pl: yer }, { il: m }] } : { k: "mh.ev.han0", p: [{ pl: yer }, { il: m }] }); }
@@ -14768,7 +14768,7 @@ export function manipulateMarket(prev: GameState, dir: "pump" | "dump"): GameSta
 }
 
 // ── Şehir Yönetimi (Vercel city_governance.py portu) ──
-export const GOV_TITLE: Record<string, string> = { "köy": "Muhtar", "kale": "Kale Beyi", "şehir": "Büyük Lord" };
+export const GOV_TITLE: Record<string, string> = { "köy": "Muhtar", "kale": "Kale Beyi", "şehir": "Şehir Beyi" };
 export function govReqRep(kind: string): number { return kind === "şehir" ? 50 : kind === "kale" ? 40 : 20; }
 export function isGovernor(p: Player, name: string): boolean { return (p.governorships || []).includes(name); }
 export function canRunForGovernor(s: GameState, name: string): boolean {

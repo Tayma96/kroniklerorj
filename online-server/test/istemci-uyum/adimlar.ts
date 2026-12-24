@@ -290,7 +290,10 @@ export async function yetiskinAdimlari(x: Baglam) {
     assert.ok(await dene("B.mulk.personel(kabul)", mul.komut(id, "personel", { islem: "kabul", istekNo: no() })));
     const pb = await dene("B.mulk.panel", mul.panel(id));
     assert.ok(pb?.yetkiler.includes("personel") && pb.konum !== "sahip", "yönetici çalışan öneri düğmesini görür");
-    assert.ok(await dene("B.mulk.personel(oner)", mul.komut(id, "personel", { islem: "oner", hedef: npcler[1], rol: "garson", maas: 5, istekNo: no() })));
+    // Dünya saati gerçek takvimden: listedeki ilk NPC'ler o gün yetişkin olmayabilir (kisi_yok).
+    let oneri: unknown;
+    for (const n of npcler.slice(1, 20)) if ((oneri = await dene("B.mulk.personel(oner)", mul.komut(id, "personel", { islem: "oner", hedef: n, rol: "garson", maas: 5, istekNo: no() })))) break;
+    assert.ok(oneri);
     assert.equal((await dene("B.mulk.panel2", mul.panel(id)))?.isletme.oneriler, undefined, "öneri listesi yalnız yöneticiye");
     ben(A);
     const on = (await dene("mulk.panel(oneri)", mul.panel(id)))?.isletme.oneriler?.[0];

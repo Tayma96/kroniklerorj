@@ -5,7 +5,7 @@
 import type { YerlesimTuru } from "../dunya-veri.ts";
 import { HUYLAR, MESLEKLER } from "../icerik/kisilik.ts";
 import { takvim } from "../saat.ts";
-import { npcAdi, npcKimlik, yas } from "./ortak.ts";
+import { npcAdi, npcKimlik, yas, yuz, type Yuz } from "./ortak.ts";
 import type { Dil } from "../icerik/adlar.ts";
 import { agirlikliSec, tohumlu } from "./rastgele.ts";
 import { GUNDEM, type Kasaba, type Npc } from "./tipler.ts";
@@ -82,23 +82,24 @@ export interface HaritaKisisi {
   id: string;
   ad: string;
   oyuncu?: true;
+  yuz?: Yuz;
 }
 export interface HaritaMekani {
   id: string;
   kisiler: HaritaKisisi[];
 }
 
-/** Mahalle haritası: her mekânda bu ay kim var (NPC'ler ve bu ay eylemle oraya gitmiş oyuncular). */
-export function harita(kasaba: Kasaba, ay: number, dil: Dil): HaritaMekani[] {
+/** Mahalle haritası: her mekânda bu ay kim var (NPC'ler ve bu ay eylemle oraya gitmiş oyuncular). `gizli`: yüzü verilmeyecek oyuncu (engel). */
+export function harita(kasaba: Kasaba, ay: number, dil: Dil, gizli?: (o: string) => boolean): HaritaMekani[] {
   const yerler = mekanlar(kasaba.tur).map((id) => ({ id, kisiler: [] as HaritaKisisi[] }));
   const dizin = new Map(yerler.map((y) => [y.id, y]));
   const agirlik: number[] = [];
   for (const n of kasaba.npc) {
     const m = npcMekani(kasaba, n, ay, agirlik);
-    if (m) dizin.get(m)?.kisiler.push({ id: npcKimlik(n.i), ad: npcAdi(n, dil) });
+    if (m) dizin.get(m)?.kisiler.push({ id: npcKimlik(n.i), ad: npcAdi(n, dil), yuz: yuz(n, ay) });
   }
   for (const s of kasaba.sakin) {
-    if (s.ma === ay && s.mk) dizin.get(s.mk)?.kisiler.push({ id: s.o, ad: s.ad, oyuncu: true });
+    if (s.ma === ay && s.mk) dizin.get(s.mk)?.kisiler.push({ id: s.o, ad: s.ad, oyuncu: true, ...(gizli?.(s.o) ? {} : { yuz: yuz(s, ay) }) });
   }
   return yerler;
 }

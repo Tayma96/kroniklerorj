@@ -477,8 +477,8 @@ function MasaEkran() {
           {d.ses.soz.map((p) => <View key={p.hesap} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 10, borderRadius: 8, backgroundColor: "rgba(14,10,6,0.7)", borderWidth: 1, borderColor: "rgba(201,162,78,0.25)" }}>
             <GameIcon name="star" size={14} color={C.goldBright} />
             <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.serif, fontSize: 15, color: C.parchment, textAlign: hiza(rtl) }}>{p.ad}</Text>
-            <CizgiDugme etiket={t("onl.ses.sozVer")} icon="house" rtl={rtl} kucuk kapali={!acik || !bosVar} onPress={() => m.sozVer(p.hesap)} />
-            <CizgiDugme etiket={t("onl.ses.reddet")} rtl={rtl} kucuk kapali={!acik} onPress={() => m.sozVer(p.hesap, false)} />
+            <CizgiDugme esit etiket={t("onl.ses.sozVer")} icon="house" rtl={rtl} kucuk kapali={!acik || !bosVar} onPress={() => m.sozVer(p.hesap)} />
+            <CizgiDugme esit etiket={t("onl.ses.reddet")} rtl={rtl} kucuk kapali={!acik} onPress={() => m.sozVer(p.hesap, false)} />
           </View>)}
           {!bosVar ? <Text style={notStil}>{t("onl.ses.sozDolu")}</Text> : null}
         </View>
@@ -594,8 +594,8 @@ function MasaEkran() {
           <CizgiDugme etiket={t("onl.han.kalk")} icon="walk" rtl={rtl} kapali={!acik} onPress={() => { m.kalk(); kartKapat(); }} />
         </> : <>
           <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-            <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.han.profileGit")} icon="hood" rtl={rtl} kapali={!kisiProfil} onPress={() => { if (!kisiProfil) return; kartKapat(); router.push(`/online/oyuncu/${kisiProfil}`); }} /></View>
-            <View style={{ flex: 1 }}><AltinDugme etiket={t("onl.han.armaganGonder")} icon="gems" rtl={rtl} kapali={!acik || !oturuyor} onPress={() => panelAc("armagan", kisi.hesap)} /></View>
+            <View style={{ flex: 1 }}><CizgiDugme esit etiket={t("onl.han.profileGit")} icon="hood" rtl={rtl} kapali={!kisiProfil} onPress={() => { if (!kisiProfil) return; kartKapat(); router.push(`/online/oyuncu/${kisiProfil}`); }} /></View>
+            <View style={{ flex: 1 }}><AltinDugme esit etiket={t("onl.han.armaganGonder")} icon="gems" rtl={rtl} kapali={!acik || !oturuyor} onPress={() => panelAc("armagan", kisi.hesap)} /></View>
           </View>
           {!kisiProfil ? <Text style={notStil}>{t("onl.han.profilYok")}</Text> : null}
           {!oturuyor ? <Text style={notStil}>{t("onl.han.oturunca")}</Text> : null}
@@ -605,8 +605,8 @@ function MasaEkran() {
             {sahne.soz.includes(kisi.hesap)
               ? <CizgiDugme etiket={t("onl.han.sahne.sozGeriAl")} icon="star" rtl={rtl} kapali={!acik} onPress={() => { m.sozVer(kisi.hesap, false); kartKapat(); }} />
               : sahne.istek.includes(kisi.hesap) ? <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-                <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.ses.sozVer")} icon="star" rtl={rtl} kapali={!acik} onPress={() => { m.sozVer(kisi.hesap); kartKapat(); }} /></View>
-                <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.ses.reddet")} rtl={rtl} kapali={!acik} onPress={() => { m.sozVer(kisi.hesap, false); kartKapat(); }} /></View>
+                <View style={{ flex: 1 }}><CizgiDugme esit etiket={t("onl.ses.sozVer")} icon="star" rtl={rtl} kapali={!acik} onPress={() => { m.sozVer(kisi.hesap); kartKapat(); }} /></View>
+                <View style={{ flex: 1 }}><CizgiDugme esit etiket={t("onl.ses.reddet")} rtl={rtl} kapali={!acik} onPress={() => { m.sozVer(kisi.hesap, false); kartKapat(); }} /></View>
               </View>
               : <Text style={notStil}>{t("onl.han.sahne.sozIstemedi")}</Text>}
           </> : null}

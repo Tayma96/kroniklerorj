@@ -64,6 +64,10 @@ test("yerleşim uçları: durum, kişi, eylem (istekNo), tanıdık, olaylar, ala
     const kisi = await cagir("GET", `/v1/kisi/${hedef.id}`, { oturum });
     assert.equal(kisi.durum, 200);
     assert.equal(kisi.govde.ad, hedef.ad);
+    // Listelerdeki yüz bilgisi kişi sayfasındaki yaş ve cinsiyetle aynıdır; hesap kimliği sızmaz.
+    assert.deepEqual(hedef.yuz, [kisi.govde.yas, kisi.govde.cinsiyet === "kadın" ? 1 : 0]);
+    assert.deepEqual(Object.keys(hedef).sort(), ["ad", "id", "yuz"]);
+    assert.ok(d.govde.ben.hane.every((h: Nesne) => h.yuz.length === 2));
     assert.equal(kisi.govde.sanaBakis.kalemler.reduce((a: number, k: Nesne) => a + k.d, 0), kisi.govde.sanaBakis.toplam);
     assert.deepEqual(kisi.govde.bakislari, { gorunur: false, liste: [] });
     assert.deepEqual((await cagir("GET", "/v1/kisi/xyz", { oturum })).govde, { hata: "kisi_yok" });
@@ -76,8 +80,9 @@ test("yerleşim uçları: durum, kişi, eylem (istekNo), tanıdık, olaylar, ala
     assert.deepEqual(e2.govde, e1.govde);
     assert.equal(e1.govde.takat.kalan, 9);
     assert.equal(e1.govde.hedefAd, hedef.ad);
-    const cirak = await cagir("POST", "/v1/eylem", { oturum, govde: { tur: "cirak", hedef: hedef.id, istekNo: "eylem-uc-0002" } });
-    assert.deepEqual([cirak.durum, cirak.govde], [403, { hata: "ogrenme_kapali" }]);
+    // Çıraklık ilk gün açıldı; zarlı ayak işi öğrenmenin 4. gününe dek kapalı.
+    const ayak = await cagir("POST", "/v1/eylem", { oturum, govde: { tur: "ayakIsi", hedef: hedef.id, istekNo: "eylem-uc-0002" } });
+    assert.deepEqual([ayak.durum, ayak.govde], [403, { hata: "ogrenme_kapali" }]);
     assert.deepEqual((await cagir("POST", "/v1/eylem", { oturum, govde: { tur: "uc", istekNo: "eylem-uc-0003" } })).govde, { hata: "eylem_gecersiz" });
     assert.equal((await cagir("GET", "/v1/eylem", { oturum })).durum, 405);
 
