@@ -3,7 +3,7 @@ import { kartEtiketi } from "./iz-et";
 import type { EvtParam } from "./i18n";
 import { AccordKind, RealmOffer, RealmRuler, DiplomacyState, ACCORDS, emptyDiplomacy, realmPair, realmBond, changeBond, findAccord, quoteAccord, signAccord, breakAccords, repairDiplomacy } from "./diplomacy";
 import { nextRandom } from "./random";
-import { MonthScene, pendingMonthScene, repairMonthScene, mektepSahneGecerli, ustaKapisiGecerliKaydet } from "./month-scene-state";
+import { MonthScene, ayKilitli, repairMonthScene, mektepSahneGecerli, ustaKapisiGecerliKaydet } from "./month-scene-state";
 import { ArmyWar, FrontMove, armyForecast, makeArmy, clashArmies, frontContact, nextEnemy, repairArmyWar } from "./army";
 import { WarWorld, WarRegion, CivilAid, peacefulRegion, emptyWarWorld, warRegion, warEffects, recordWar, tickWarWorld, repairWarWorld, aidNeeded, applyCivilAid, truceLeft } from "./war-world";
 import { YER_KOSUL, MEVSIM_KOSUL, NOBET_KOSUL, HEDEF_KOSUL, ORTAK_USTALIK, SENLIK_AYLARI, ZINDAN_YER, kosulTopla, KosulEtkisi } from "./suc-kural";
@@ -105,7 +105,7 @@ export interface Player {
   icazet?: { tur: IcazetTur; derece: 1 | 2 | 3 };
   // F4 (K5) meslek — hepsi opsiyonel: usta kapısı (13'te, medresede 17'de seçilen usta; "henüz değil" en çok iki kez, bir yıl ırgatlık),
   // pirin ömür boyu yetiştirdiği çırak sayacı (Ocak için; vârise geçer) ve pir çırağının yıllık itibar damgası.
-  usta_kapisi?: { ert: number; sonra?: number; adaylar?: UstaAday[]; eksik?: boolean };
+  usta_kapisi?: { ert: number; ac?: number; irgat?: number; sonra?: number; adaylar?: UstaAday[]; eksik?: boolean };
   yetistirilen_cirak?: number; pir_cirak_yil?: number; yarim_turn?: number; // yarim_turn: son yarım gün (uğraş hakkı bir ay taşınır)
   mektep_odak?: string; mektep_odak_yil?: number;
   mektep_yil?: { y: number; n: number; ek?: number }; // bu oyun yılının çalışma sayısı (odak değişince yarıya) + kopya kalemi
@@ -5145,7 +5145,7 @@ function olumSonrasiSus(s: GameState) {
   s.micro = null;
 }
 export function advance(prev: GameState, n = 1): GameState {
-  if (pendingMonthScene(prev)) return prev;
+  if (ayKilitli(prev)) return prev;
   // Bekleyen yakalanma sahnesinden (donanım-geri vb.) ay ilerleterek kaçılamaz:
   // sahne çözülmeden zaman akmaz — kaçmayı denemiş sayılırsın ("kaç" zorlanır).
   if (prev.pendingScene?.kind === "crime") prev = resolveCrimeScene(prev, "kac");
@@ -7014,7 +7014,7 @@ export function workForecast(s: GameState, style: WorkStyle = "normal"): WorkFor
   return { ...f, min, max, lossMin: 0, lossMax: 0, sicil }; // F4: hırslıda iş patlarsa ücret 0
 }
 // Irgatlık (usta kapısında "henüz değil" yılı): düşük ücretli genel iş — meslek tecrübesi yok, bedeni pişirir.
-export function irgatMi(s: GameState): boolean { const p = s.player; return !p.dead && p.age >= 13 && p.profession === "işsiz" && (p.usta_kapisi?.sonra ?? -1) > s.turn; }
+export function irgatMi(s: GameState): boolean { const p = s.player; return !p.dead && p.age >= 13 && p.profession === "işsiz" && ((p.usta_kapisi?.sonra ?? -1) > s.turn || p.usta_kapisi?.irgat != null); }
 export function irgatUcreti(s: GameState): number { const u = Math.round((2 + effEtki(s.player, "stamina")) * inflationFactor(s)); return hafifIs(s.player) ? Math.min(Math.max(1, u), Math.max(HAFIF_TABAN, Math.round(u * HAFIF_ORAN))) : Math.max(1, u); }
 
 // Düzen (Hissiyat 4): ay geçerken o ay çalışılmadıysa seçili tarzla çalışılır, açsa yenir. Elle çalışma/yemek her zaman
@@ -8857,7 +8857,7 @@ export function changeProfession(prev: GameState, prof: string): GameState {
   if (p.profession !== "işsiz" && !p.professions_tried.includes(p.profession)) p.professions_tried.push(p.profession);
   const bedel = meslekDegisimBedeli(s, prof);
   p.profession = prof; p.career_xp = bedel.xpSonra; p.kademe = 0; p.sinav_cagri = undefined; p.sinav_bekle = undefined; p.tezgah = undefined; // F4: yeni lonca, çıraklık; kariyer tecrübesinin %30'u taşınır, beceri korunur
-  if (p.usta_kapisi) { delete p.usta_kapisi.eksik; delete p.usta_kapisi.adaylar; delete p.usta_kapisi.sonra; } // kapı kapanır (ırgatlık da biter)
+  if (p.usta_kapisi) { delete p.usta_kapisi.eksik; delete p.usta_kapisi.adaylar; delete p.usta_kapisi.sonra; delete p.usta_kapisi.ac; delete p.usta_kapisi.irgat; } // kapı kapanır (ırgatlık da biter)
   if (!p.professions_tried.includes(prof)) p.professions_tried.push(prof);
   { const u = ustaBul(s, prof, new Set()); p.usta_id = u.id; if (s.relationships[u.id] === undefined) s.relationships[u.id] = 5; } // yeni tezgâhta yeni usta (çevreden, yoksa çarşıya gelen)
   { const pv2 = chance(s, 0.5); push(s, "meslek_değişimi", pv2 ? `Eski önlük çiviye asıldı; ${(professionById(prof)?.name || cap(prof)).toLowerCase()} tezgâhında ilk gün. Herkes bir zamanlar çıraktı.` : `${professionById(prof)?.name || cap(prof)} mesleğine geçtin — yeniden en alttan.`, "kişisel", true, { k: pv2 ? "evj.profSwitch2" : "evj.profSwitch", p: [{ pr: prof }] }); }
@@ -9230,7 +9230,7 @@ export const mektepKartAyi = (yas: number, turn: number): boolean => turn % MEVS
 export const mevsimKat = (p: Player, turn: number): number => (p.age < 13 ? Math.max(MEVSIM_AY, Math.min(2 * MEVSIM_AY, turn - (p.calis_turn ?? turn))) : 1);
 export function mektepSahnesi(s: GameState, random: () => number = Math.random): string | null {
   const p = s.player; if (p.dead || inJail(p)) return null;
-  if (ustaKapisiAcik(s)) return "usta"; // F4: usta kapısı (13'te, medresede 17'de)
+  if (ustaKapisiAcik(s)) { const ir = p.usta_kapisi!.irgat; if (ir == null || (s.turn - ir) % 6 === 0) return "usta"; } // F4: usta kapısı (13'te, medresede 17'de); cevapsız kalıp ırgatlık başladıysa yarım yılda bir sorar
   if (p.age === 12 && !p.egitim_yolu) return "yol";
   if (p.age === 17 && egitimYolu(p) === "cirak" && !p.icazet && !(p.fates || []).includes("kilic17")) return "kilic";
   if (p.age < 7 || p.age > 12) return null;
@@ -11270,6 +11270,7 @@ export function meslegeUygun(s: GameState, id: string): boolean { const e = mesl
 // Kart cevapsız kalırsa (yalnız otomatik akış) kapı yaşından üç yıl sonra eski atama işler — kimse mesleksiz kalmaz.
 export interface UstaAday { id: string; prof: string; kaynak: "hayal" | "aile" | "cevre" }
 export const USTA_KAPISI_ERTELEME = 2;
+export const USTA_KAPISI_SABIR = 2; // ay: cevapsız kapıda ırgatlık bundan sonra başlar
 export function ustaKapisiYasi(p: Player): number { return p.egitim_yolu === "medrese" ? 17 : 13; }
 export function ustaKapisiAcik(s: GameState): boolean {
   const p = s.player, uk = p.usta_kapisi;
@@ -11351,9 +11352,11 @@ function ustaKapisiTick(s: GameState) {
   if (p.dead || p.profession !== "işsiz" || p.age < ustaKapisiYasi(p) || mektepEvresi(p) === "medrese") return;
   const uk = p.usta_kapisi || (p.usta_kapisi = { ert: 0 });
   if ((uk.sonra ?? 0) > s.turn) return; // ırgatlık yılı sürüyor
-  if ((uk.ert || 0) >= USTA_KAPISI_ERTELEME || p.age >= ustaKapisiYasi(p) + 3) { delete uk.adaylar; delete uk.sonra; meslekOtomatikAta(s); return; }
+  if ((uk.ert || 0) >= USTA_KAPISI_ERTELEME || p.age >= ustaKapisiYasi(p) + 3) { delete uk.adaylar; delete uk.sonra; delete uk.ac; delete uk.irgat; meslekOtomatikAta(s); return; }
   if (uk.sonra != null) { delete uk.sonra; push(s, "meslek_edinme", "Irgatlık yılın doldu; ustalar yine kapında.", "kişisel", true, { k: "ms.kapi.yeniden" }); }
   if (!uk.adaylar?.length || uk.adaylar.some((a) => !kisiYasiyor(s, a.id) || !PROFS.includes(a.prof))) uk.adaylar = ustaAdaylariKur(s);
+  // Cevapsız kapı aç bırakmaz: iki ay cevap gelmezse çocuk ırgatlığa başlar; kapı açık kalır (Meslek'ten her ay, sahnede yarım yılda bir).
+  if (uk.irgat == null) { if (uk.ac == null) uk.ac = s.turn; else if (s.turn - uk.ac >= USTA_KAPISI_SABIR) { uk.irgat = s.turn; push(s, "meslek_edinme", "Ustalara cevap vermedin; ekmek için ırgatlığa başladın.", "kişisel", false, { k: "ms.kapi.irgat" }); } }
 }
 // Ekran için aday özeti: kişi, meslek, şartın durumu (eksikse "kabul eder ama ilk sınav zor").
 export function ustaAdayOzeti(s: GameState, lang: Lang = "tr"): { aday: UstaAday; npc: NPC | null; eksik: { stat: boolean; xp: boolean; sermaye: boolean }; tamam: boolean }[] {
@@ -11365,7 +11368,7 @@ export function ustaKapisiSec(prev: GameState, index: number): GameState {
   if (!Number.isInteger(index) || index < 0 || index > 3 || !ustaKapisiAcik(prev)) return prev;
   const s = clone(prev), p = s.player, uk = p.usta_kapisi!;
   if (index === 3) {
-    uk.ert = (uk.ert || 0) + 1; uk.sonra = s.turn + 12; delete uk.adaylar;
+    uk.ert = (uk.ert || 0) + 1; uk.sonra = s.turn + 12; delete uk.adaylar; delete uk.ac; delete uk.irgat;
     push(s, "meslek_edinme", "Ustaların önünde 'henüz değil' dedin; bir yıl ırgatlık edeceksin.", "kişisel", true, { k: "ms.kapi.ertele", p: [USTA_KAPISI_ERTELEME - uk.ert] });
     return s;
   }
@@ -11374,7 +11377,7 @@ export function ustaKapisiSec(prev: GameState, index: number): GameState {
   const eksik = !meslegeUygun(s, a.prof);
   meslegeBasla(s, a.prof, a.id);
   if (k.prof !== a.prof) k.prof = a.prof; // usta tezgâhını bu meslekte tutar
-  delete uk.adaylar; delete uk.sonra; if (eksik) uk.eksik = true;
+  delete uk.adaylar; delete uk.sonra; delete uk.ac; delete uk.irgat; if (eksik) uk.eksik = true;
   push(s, "meslek_edinme", `${kisiAdi(k, "tr")} seni çırağı olarak yanına aldı.`, "kişisel", true, { k: eksik ? "ms.kapi.sectiEksik" : "ms.kapi.secti", p: [{ prl: a.prof }, knParam(k)] });
   shapeChildhood(s);
   return s;
@@ -16029,6 +16032,8 @@ export function migrate(s: GameState): GameState {
       if (uk.sonra !== undefined && !Number.isFinite(uk.sonra)) delete uk.sonra;
       if (uk.eksik !== undefined && uk.eksik !== true) delete uk.eksik;
       if (uk.adaylar !== undefined && (p.profession !== "işsiz" || !Array.isArray(uk.adaylar) || uk.adaylar.length !== 3 || !uk.adaylar.every((a: any) => a && typeof a.id === "string" && PROFS.includes(a.prof) && ["hayal", "aile", "cevre"].includes(a.kaynak)))) delete uk.adaylar;
+      if (p.profession !== "işsiz" || !Number.isFinite(uk.irgat)) delete uk.irgat;
+      if (p.profession !== "işsiz" || !Number.isFinite(uk.ac)) { delete uk.ac; if (uk.adaylar && Number.isFinite(s.turn)) uk.ac = s.turn - USTA_KAPISI_SABIR; } // eski kayıtta cevapsız kapı: ırgatlık ilk ay başlar
     }
   }
   for (const key of ["yetistirilen_cirak", "pir_cirak_yil", "yarim_turn"]) if (p[key] !== undefined && !Number.isFinite(p[key])) delete p[key];

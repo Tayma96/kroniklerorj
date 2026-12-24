@@ -10,7 +10,7 @@ import { C, F } from "../../lib/theme";
 import { GameIcon } from "../../lib/icons";
 import { useI18n } from "../../lib/i18n";
 import { useGame } from "../../lib/store";
-import { pendingMonthScene, advanceWithMonthScene } from "../../lib/month-scene";
+import { ayKilitli, advanceWithMonthScene } from "../../lib/month-scene";
 import { geriYolu } from "../../lib/geri-yolu";
 import { oturumEkran } from "../../lib/oturum";
 import { canWork } from "../../lib/game";
@@ -118,7 +118,7 @@ function AdvanceFab({ bottom }: { bottom: number }) {
   }, [reduced]);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
   if (!state || state.player.dead) return null;
-  const waiting = !!pendingMonthScene(state);
+  const waiting = !!state && ayKilitli(state); // usta kapısı cevapsız da geçilir
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: bottom + 14, alignItems: "center" }}>
       <View style={{ width: 100, minHeight: 84, alignItems: "center", justifyContent: "flex-end" }}>

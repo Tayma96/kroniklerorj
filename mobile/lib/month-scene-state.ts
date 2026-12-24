@@ -83,3 +83,5 @@ export function mektepSahneGecerli(s: GameState, id: string): boolean {
   if (id === "kilic") return p.age === 17 && (p.egitim_yolu ?? "cirak") === "cirak" && !p.icazet && !(p.fates || []).includes("kilic17");
   return MEKTEP_KART_IDLERI.includes(id) && p.age >= 7 && p.age <= 12 && !(p.mektep_gorulen || []).includes(id);
 }
+/** Usta kapısı ayı kilitlemez: cevapsız geçilebilir (iki ay sonra ırgatlık başlar). Öbür sahneler cevap bekler. */
+export function ayKilitli(s: GameState): boolean { const m = pendingMonthScene(s); return !!m && m.mek?.id !== "usta"; }
