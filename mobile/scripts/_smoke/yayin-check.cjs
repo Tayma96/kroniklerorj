@@ -159,6 +159,25 @@ adim('Android bildirimi', () => {
   assert.equal((servis.match(/if \(!WebRTCModuleOptions\.getInstance\(\)\.enableMediaProjectionService\)/g) || []).length, 2, 'kütüphane servisi artık koşulsuz başlatıyor olabilir');
 });
 
+adim('oyun içi SSS', () => {
+  const ts = require('typescript'), m = { exports: {} };
+  new Function('module', 'exports', ts.transpileModule(oku('lib/faq.ts'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText)(m, m.exports);
+  // Kaldırılan eski çok oyunculunun adları (Kasım 2026): yeniden yazılırsa oyunda olmayan şeyi anlatır.
+  const eski = /Dönüş Parşömeni|Meclis Reisi|Meclis şeridi|ortak kumpas|gözcü nöbeti|Yılın Beyi|omuz ver|Çok Oyunculu/i;
+  let soru = 0;
+  for (const dil of ['tr', 'en', 'es', 'pt', 'ar', 'ru']) {
+    const b = m.exports.faqFor(dil), sorular = b.flatMap(x => x.items.map(i => i.q)); soru = sorular.length;
+    assert.equal(new Set(b.map(x => x.title)).size, b.length, `${dil}: bölüm adı yineleniyor`);
+    assert.equal(new Set(sorular).size, soru, `${dil}: aynı soru iki kez`);
+    for (const { q, a } of b.flatMap(x => x.items)) {
+      const cumle = a.replace(/(\d+)\. (?=seviye)/g, '$1 ').split(/[.!?؟…]+(?:\s|$)/).filter(x => x.trim()).length;
+      assert(cumle <= 2 && a.length <= 200, `${dil} "${q}": cevap uzun (${cumle} cümle, ${a.length} karakter)`);
+      assert(!eski.test(q + a), `${dil} "${q}": kaldırılmış özelliği anlatıyor`);
+    }
+  }
+  return `${soru} soru × 6 dil`;
+});
+
 adim('AAB denetleyicisi', () => {
   const { elfHizasi } = require(path.join(kok, 'scripts/aab-kontrol.cjs'));
   const elf = hiza => { const b = Buffer.alloc(64 + 56 * 2); b.writeUInt32BE(0x7f454c46, 0); b[4] = 2; b.writeBigUInt64LE(64n, 32); b.writeUInt16LE(56, 54); b.writeUInt16LE(2, 56);
