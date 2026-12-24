@@ -81,7 +81,7 @@ export function koreografi({ v, no, solAzami, sagAzami, bitti = null, sagHayvan,
       saldir("sol", "hamle", ms(40), t, t + ms(430)); degdi(t, "sag", 0, v.verilen, agirSag); bitis = Math.max(t + ms(430), darbe("sag", t, agirSag, gSag)); break;
     }
     case "savusturma": { // çelik çeliğe değer, boşluğa karşı vuruş
-      const c = ms(290), t = c + ms(300) + yor; saldir("sag", sagVur, 0, c, c + ms(200)); karsila("sol", ms(90), c, c + ms(90));
+      const c = ms(290), t = c + ms(300) + yor; saldir("sag", sagVur, 0, c, c + ms(200), 0.6); karsila("sol", ms(90), c, c + ms(90));
       degdi(c, "sol", 0, 0, false, sagHayvan ? "bosluk" : "celik"); saldir("sol", "hamle", c + ms(90), t, t + ms(420)); degdi(t, "sag", 0, v.verilen, agirSag);
       bitis = Math.max(t + ms(420), darbe("sag", t, agirSag, gSag)); break;
     }
@@ -92,14 +92,14 @@ export function koreografi({ v, no, solAzami, sagAzami, bitti = null, sagHayvan,
       degdi(t, "sag", 0, v.verilen, true, v.em === "savustur" && !sagHayvan ? "celik" : undefined); bitis = Math.max(t + ms(500), darbe("sag", t, true, Math.max(1, gSag))); break;
     }
     case "karsilikli": { // ikisi birden atılır, ikisi birden irkilir
-      const t = ms(v.mv === "ozel" ? 430 : 300) + yor; saldir("sol", solVur, 0, t, t, 0.62); saldir("sag", sagVur, yor, t, t, 0.62);
+      const t = ms(v.mv === "ozel" ? 430 : 300) + yor; saldir("sol", solVur, 0, t, t, 0.36); saldir("sag", sagVur, yor, t, t, 0.36);
       degdi(t, "iki", v.alinan, v.verilen, agirSag || agirSol, v.blok ? "kalkan" : sagHayvan ? "pence" : "celik");
       bitis = Math.max(darbe("sol", t, agirSol && !v.blok, gSol), darbe("sag", t, agirSag, gSag)); break;
     }
     case "siyirma": { // ikisi de kollar: omuz omuza sürtünüp ayrılırlar
       const t = ms(340); for (const y of ["sol", "sag"] as const) {
         k[y].a.push({ klip: "savustur", bas: ms(40), temas: t, bit: t + ms(420), guc: 0.8 });
-        kare(y, ms(40), 0, 0, 0); kare(y, t, 0.5, 5, 0.12, 2); kare(y, t + ms(110), 0.28, -6, 0.1, 2); kare(y, t + ms(420), 0, 0, 0);
+        kare(y, ms(40), 0, 0, 0); kare(y, t, 0.34, 5, 0.12, 2); kare(y, t + ms(110), 0.16, -6, 0.1, 2); kare(y, t + ms(420), 0, 0, 0);
       }
       degdi(t, "iki", v.alinan, v.verilen, false, v.blok ? "kalkan" : sagHayvan ? "pence" : "celik"); bitis = t + ms(420); break;
     }
@@ -110,11 +110,11 @@ export function koreografi({ v, no, solAzami, sagAzami, bitti = null, sagHayvan,
       bitis = Math.max(t + ms(420), solYer(t)); break;
     }
     case "savusturuldu": { // hamle karşılanır, açığa karşılık gelir
-      const c = ms(290) + yor, t = c + ms(300); saldir("sol", "hamle", 0, c, t); karsila("sag", ms(90) + yor, c, c + ms(90));
-      degdi(c, "sag", 0, 0, false, sagHayvan ? "bosluk" : "celik"); saldir("sag", "hamle", c + ms(90), t, t + ms(420)); bitis = Math.max(t + ms(420), solYer(t)); break;
+      const c = ms(290) + yor, t = c + ms(300); saldir("sol", "hamle", 0, c, t, 0.6); karsila("sag", ms(90) + yor, c, c + ms(90));
+      degdi(c, "sag", 0, 0, false, sagHayvan ? "bosluk" : "celik"); saldir("sag", "hamle", c + ms(90), t, t + ms(420), v.blok ? 0.7 : 1); bitis = Math.max(t + ms(420), solYer(t)); break;
     }
     case "kirildi": { // ağır vuruş kollayan kolu açar
-      const t = ms(430); saldir("sag", "ozel", 0, t, t + ms(480));
+      const t = ms(430); saldir("sag", "ozel", 0, t, t + ms(480), v.blok ? 0.75 : 1);
       if (v.blok) bitis = Math.max(t + ms(480), solYer(t));
       else { karsila("sol", ms(150), t, t); degdi(t, "sol", v.alinan, 0, true, sagHayvan ? "pence" : "celik"); bitis = Math.max(t + ms(480), darbe("sol", t, true, Math.max(0.85, gSol))); }
       break;
@@ -210,8 +210,12 @@ const KLIP: Record<Exclude<FigurKlibi, "gard">, readonly (readonly PozKare[])[]>
     [P(0.62, -148, -58, -58, -60, 6, -20, 24), P(0.8, -152, -60, -62, -62, 6, -22, 26), P(1, -72, -14, -2, -18, -4, -40, 34), P(1.35, -34, -16, 18, -12, -2, -38, 32)],
     [P(0.62, 34, -92, -28, -78, 4, -8, 26), P(0.8, 38, -94, -26, -80, 4, -8, 28), P(1, -84, -6, 0, -10, -6, -42, 36), P(1.35, -78, -10, 2, -14, -4, -40, 34)],
   ],
-  ozel: [[P(0.55, -168, -48, -50, -84, 10, -6, 30), P(0.82, -176, -54, -56, -92, 12, -4, 34), P(1, -58, -8, 4, 6, -10, -46, 40), P(1.3, -14, -14, 24, 14, -8, -44, 40), P(1.55, -14, -16, 22, 8, -4, -36, 34)]],
-  savustur: [[P(0.6, -74, -62, -36, -96, -4, -16, 24), P(1, -78, -66, -34, -102, -8, -20, 30), P(1.3, -62, -76, -30, -90, -10, -18, 28)]],
+  ozel: [[P(0.55, -168, -48, -50, -84, 10, -6, 30), P(0.82, -176, -54, -56, -92, 12, -4, 34), P(1, -84, -6, 2, 0, -10, -46, 40), P(1.3, -14, -14, 24, 14, -8, -44, 40), P(1.55, -14, -16, 22, 8, -4, -36, 34)]],
+  // tepeden gelene kalkan yukarıda, saplamaya göğüs hizasında (çeşitler saldırıyla aynı sırada)
+  savustur: [
+    [P(0.6, -74, -62, -36, -96, -4, -16, 24), P(1, -78, -66, -34, -102, -8, -20, 30), P(1.3, -62, -76, -30, -90, -10, -18, 28)],
+    [P(0.6, -46, -84, -22, -58, 2, -16, 24), P(1, -58, -72, -14, -64, -4, -20, 30), P(1.3, -44, -82, -30, -52, -8, -18, 28)],
+  ],
   darbe_hafif: [[P(0.45, 4, -58, -30, -20, -16, -4, 10), P(1.1, -10, -66, -40, -36, -8, -8, 14)]],
   darbe_agir: [[P(0.35, 44, -36, 6, 40, -26, 6, -4), P(0.9, 18, -50, -16, 12, -18, -18, 26), P(1.4, -8, -64, -34, -28, -8, -14, 20)]],
   toparlan: [[P(0.4, 2, -18, 66, 6, 18, -18, 22), P(1.5, 6, -20, 64, 10, 22, -18, 22)]],

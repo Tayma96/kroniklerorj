@@ -106,6 +106,8 @@ export function bacakHesap(p: Poz, coker: number): { a1: number; d1: number; a2:
 }
 
 const SILAH_BOY: Record<ElSilah, number> = { kesici: 47, hizli: 24, ezici: 41, delici: 61, menzilli: 12, asa: 47, sancak: 66, yumruk: 3, pence: 10 };
+/** Vuruş mesafesi (birim): bu uzaklıkta silahın ucu rakibin gövdesine değer, arkasından çıkmaz. */
+export const VURUS_MESAFE: Record<ElSilah, number> = { kesici: 78, hizli: 58, ezici: 74, delici: 90, menzilli: 90, asa: 78, sancak: 92, yumruk: 44, pence: 46 };
 /** Verilen pozda silahın değdiği nokta (birim; ayak ucundan öne +x, aşağı +y). `hedef`: rakibin gövdesine olan yatay uzaklık. */
 export function silahNoktasi(p: Poz, egim: number, coker: number, silah: ElSilah, hedef: number): { x: number; y: number; ucX: number; ucY: number; aci: number } {
   const don = (a: number, x: number, y: number): [number, number] => [x * Math.cos(a * KAY) - y * Math.sin(a * KAY), x * Math.sin(a * KAY) + y * Math.cos(a * KAY)];

@@ -95,7 +95,7 @@ export function DovusEkrani({ bs, encId, state, stance, setStance, ad, satir, ki
       <View style={{ flex: 1 }} onLayout={(e) => setBolge(e.nativeEvent.layout.height)}>
         <ScrollView contentContainerStyle={{ paddingBottom: 4 }} bounces={false}>
           <Pressable accessible={false} hitSlop={0} onPress={() => { if (oynuyor) setAtla((x) => x + 1); }}>
-            <DuelArena genislik={arenaW} yukseklik={arenaH} mekan={mekan} no={no} vurus={vurus} bitti={bs.over ? (bs.won ? "sol" : "sag") : null} niyet={niyet} atla={atla}
+            <DuelArena genislik={arenaW} yukseklik={arenaH} mekan={mekan} no={no} vurus={vurus} bitti={bs.over ? (bs.won ? "sag" : "sol") : null} niyet={niyet} atla={atla}
               sol={{ ad: t("cb.you"), can: bs.playerHp, azami: bs.playerMax, silah, kadin: p.gender === "kadın", kalkan: hasShield(p), zirhli: armorDefense(p) >= 8, ikiElli: isTwoHanded(p.equipped?.silah), ustunluk: g.momentum || 0, nefes: bs.breath ?? 100, nefesAzami: bs.breathMax ?? 100 }}
               sag={{ ad: kim, can: okIndi ? bs.enemyHp : bs.enemyHp + ok, azami: bs.enemyMax, silah: encounterWeapon(encId), agir: bs.arch === "kaba" && mekan.rakip.zirhli, kalkan: bs.arch === "asker" && encounterWeapon(encId) === "kesici" }}
               onTemas={() => setTemas(no)} onBitti={() => { setTemas(no); setBiten(no); }} />
