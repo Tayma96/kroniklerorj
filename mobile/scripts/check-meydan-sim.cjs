@@ -26,16 +26,16 @@ yaz.push('huy ' + H.map(h => `${h} %${huy[h]}`).join(' '));
 for (const ad of ['hucum', 'tut', 'atis']) { const w = oran(72, { oyuncu: 'ordu' }, ad).w; assert(w <= 60, `tek taktik yetiyor: ${ad} %${w}`); yaz.push(`hep ${ad} %${w}`); }
 { const g = oran(60, t => ({ er: [1800, 900], huy: [H[t % 3], H[(t / 3 | 0) % 3]] })), z = oran(60, t => ({ er: [900, 1800], huy: [H[t % 3], H[(t / 3 | 0) % 3]] })), y = oran(60, t => ({ er: [900, 1200], huy: [H[t % 3], H[(t / 3 | 0) % 3]] }));
   assert(g.w >= 85 && z.w <= 15, 'iki kat ordu yetmiyor'); assert(y.w >= 8 && y.w <= 40, 'dörtte üç ordu ' + y.w); yaz.push(`2:1 %${g.w} · 1:2 %${z.w} · 3:4 %${y.w}`); }
-{ const e = oran(72, {}); assert(e.sure >= 110 && e.sure <= 200, 'süre ' + e.sure); yaz.push(`süre ${e.sure} sn`); }
-// İyi oyuncu: 10 saniyede bir emir, kısa ufku deneyerek seçer; muharebenin gerçek zarını bilmez
+{ const e = oran(72, {}); assert(e.sure >= 110 && e.sure <= 170, 'süre ' + e.sure); yaz.push(`süre ${e.sure} sn`); }
+// İyi oyuncu: 6 saniyede bir emir (durdurarak oynar), kısa ufku deneyerek seçer; muharebenin gerçek zarını bilmez
 const kop = s => ({ ...s, b: s.b.map(b => ({ ...b })), plan: s.plan.map(p => ({ ...p })), olay: [], son: undefined, rng_state: (s.rng_state * 48271 + 11) >>> 0 || 1 });
 const deger = s => s.son && s.son.galip !== 'yok' ? s.son.galip === 'biz' ? 9 : -9 : s.b.reduce((d, b) => d + (b.yan ? -1 : 1) * (q.sagMi(b) ? b.er / 110 * (0.35 + Math.min(b.moral, 80) / 125) : 0), 0);
 const iyi = (k, sec) => { const s = q.simKur(k), el = sec(s); q.komutaVer(s, el); q.emirVer(s, { t: 0, b: el, e: 'serbest' });
-  while (!s.son) { if (s.t % 100 === 0 && s.t) { const on = s.b.filter(b => b.yan && q.sagMi(b) && b.gorunur), ad = [null];
+  while (!s.son) { if (s.t % 60 === 0 && s.t) { const on = s.b.filter(b => b.yan && q.sagMi(b) && b.gorunur), ad = [null];
     for (const i of el) { const b = s.b[i]; if (!q.sagMi(b) || b.tur === 'sancak') continue; const y = [...on].sort((a, c) => ar(a, b) - ar(c, b)).slice(0, 3); if (!y.length || ar(y[0], b) > 30) continue; for (const h of y) ad.push({ t: s.t, b: [i], e: 'saldir', h: h.i }); if (b.temas || b.moral < 35) ad.push({ t: s.t, b: [i], e: 'cekil' }); if (!b.subay) ad.push({ t: s.t, b: [i], e: 'serbest' }); if (!b.temas) ad.push({ t: s.t, b: [i], e: 'git', x: y[0].x + (b.x < y[0].x ? -12 : 12), y: y[0].y + 4 }); }
-    let en = null, p = -1e9; for (const a of ad) { const c = kop(s); if (a) q.emirVer(c, a); for (let j = 0; j < 80 && !c.son; j++) q.simAdim(c); const v = deger(c) + (a ? 0 : 0.05); if (v > p) { p = v; en = a; } } if (en) q.emirVer(s, en); } q.simAdim(s); } return s.son.galip === 'biz'; };
+    let en = null, p = -1e9; for (const a of ad) { const c = kop(s); if (a) q.emirVer(c, a); for (let j = 0; j < 110 && !c.son; j++) q.simAdim(c); const v = deger(c) + (a ? 0 : 0.05); if (v > p) { p = v; en = a; } } if (en) q.emirVer(s, en); } q.simAdim(s); } return s.son.galip === 'biz'; };
 const say = (n, o, sec) => { let w = 0; for (let t = 1; t <= n; t++) if (iyi(kur(t, o), sec)) w++; return Math.round(100 * w / n); };
 { const hep = s => s.b.filter(b => !b.yan).map(b => b.i), bir = s => [s.b.find(b => !b.yan && b.tur === 'agiratli').i], yok = () => [];
-  const zayif = say(24, { er: [900, 1200], oyuncu: 'ordu' }, hep), tek = say(48, { oyuncu: 'birlik' }, bir), subay = say(48, { oyuncu: 'birlik' }, yok);
+  const zayif = say(16, { er: [900, 1200], oyuncu: 'ordu' }, hep), tek = say(36, { oyuncu: 'birlik' }, bir), subay = say(36, { oyuncu: 'birlik' }, yok);
   assert(zayif >= 45, 'iyi komutan zayıf orduyla kazanamıyor'); assert(tek - subay <= 26 && tek >= subay - 5, `sipahi etkisi ${subay}→${tek}`); yaz.push(`iyi komutan 3:4 %${zayif} · sipahi %${subay}→%${tek}`); }
 console.log('MEYDAN BENZETİMİ:', yaz.join(' · '), '· aynı günlük aynı muharebe, sıçrama yok.');

@@ -41,18 +41,20 @@ export interface Kurulus {
 export interface Sim { k: Kurulus; t: number; rng_state: number; b: Birlik[]; plan: [Plan, Plan]; olay: Olay[]; olcek: [number, number]; son?: Sonuc }
 
 export const ADIM = 10; // saniyede benzetim adımı
+/** Hattın başlangıçtaki yeri: ilk çarpışma 15–20. saniyede olsun diye ordular ok menzilinin az dışında kurulur. */
+export const HAT_Y = 17;
 export const GECE = 240 * ADIM; // gün batımı: hava kararınca iki ordu da çekilir
-export const YARI_EN = 36, YARI_BOY = 46;
+export const YARI_EN = 36, YARI_BOY = 42;
 export const TURLER: Tur[] = ["mizrak", "azap", "okcu", "atliokcu", "agiratli", "sancak"];
 export const HUYLAR: Huy[] = ["temkinli", "atak", "kurnaz"];
 
 interface Nitelik { hiz: number; kos: number; vur: number; dur: number; moral: number; en: number; boy: number; menzil: number; at: boolean }
 export const NITELIK: Record<Tur, Nitelik> = {
-  mizrak:   { hiz: 1.7, kos: 2.5, vur: 0.95, dur: 1.4,  moral: 4,  en: 4.3, boy: 1.9, menzil: 0,  at: false },
-  azap:     { hiz: 2.0, kos: 3.1, vur: 1.12, dur: 0.95, moral: -2, en: 4.3, boy: 1.9, menzil: 0,  at: false },
-  okcu:     { hiz: 1.9, kos: 2.8, vur: 0.5,  dur: 0.62, moral: -4, en: 4.3, boy: 1.6, menzil: 21, at: false },
-  atliokcu: { hiz: 3.9, kos: 5.6, vur: 0.8,  dur: 0.8,  moral: 0,  en: 4.0, boy: 2.4, menzil: 14, at: true },
-  agiratli: { hiz: 3.4, kos: 6.2, vur: 1.5, dur: 1.2,  moral: 7,  en: 4.0, boy: 2.4, menzil: 0,  at: true },
+  mizrak:   { hiz: 1.9, kos: 2.5, vur: 0.95, dur: 1.4,  moral: 4,  en: 4.6, boy: 1.9, menzil: 0,  at: false },
+  azap:     { hiz: 2.0, kos: 3.1, vur: 1.12, dur: 0.95, moral: -2, en: 4.6, boy: 1.9, menzil: 0,  at: false },
+  okcu:     { hiz: 1.9, kos: 2.8, vur: 0.5,  dur: 0.62, moral: -4, en: 4.6, boy: 1.6, menzil: 21, at: false },
+  atliokcu: { hiz: 3.9, kos: 5.6, vur: 0.8,  dur: 0.8,  moral: 0,  en: 4.4, boy: 2.6, menzil: 14, at: true },
+  agiratli: { hiz: 3.4, kos: 6.2, vur: 1.5, dur: 1.2,  moral: 7,  en: 4.4, boy: 2.6, menzil: 0,  at: true },
   sancak:   { hiz: 3.0, kos: 4.8, vur: 1.5,  dur: 1.35, moral: 16, en: 3.0, boy: 2.0, menzil: 0,  at: true },
 };
 
@@ -86,17 +88,17 @@ export function simKur(k: Kurulus): Sim {
   for (const yan of [0, 1] as Yan[]) {
     const l = orduKur(k.er[yan], k.er[1 - yan]), top = l.reduce((t, x) => t + x.pay, 0), S = yan ? -1 : 1, taraf: 1 | -1 = nextRandom(s) < 0.5 ? 1 : -1;
     const hat = l.filter(x => x.rolu === "hat"), say: Partial<Record<Rolu, number>> = {};
-    s.plan[yan] = { huy: k.huy[yan], faz: "bekle", hatY: -24 * S, yedek: false, taraf, bozuk: 0 };
+    s.plan[yan] = { huy: k.huy[yan], faz: "bekle", hatY: -HAT_Y * S, yedek: false, taraf, bozuk: 0 };
     for (const x of l) {
       const j = say[x.rolu] = (say[x.rolu] ?? -1) + 1, n = NITELIK[x.tur];
       // hatta mızrak ortada, azap yanında; atlı kanatlarda, okçu hattın ardında
-      const sx = x.rolu === "hat" ? (j - (hat.length - 1) / 2) * 9.6 : x.rolu === "kanat" ? taraf * 21 : x.rolu === "akinci" ? -taraf * 21 : x.rolu === "ok" ? 0 : x.rolu === "yedek" ? (j ? -taraf : taraf) * 8 : 0;
-      const ger = x.rolu === "ok" ? 5.4 : x.rolu === "yedek" ? 11 : x.rolu === "sancak" ? 9.5 : x.rolu === "kanat" || x.rolu === "akinci" ? 1 : 0;
+      const sx = x.rolu === "hat" ? (j - (hat.length - 1) / 2) * 10.6 : x.rolu === "kanat" ? taraf * 23 : x.rolu === "akinci" ? -taraf * 23 : x.rolu === "ok" ? 0 : x.rolu === "yedek" ? (j ? -taraf : taraf) * 9 : 0;
+      const ger = x.rolu === "ok" ? 5.6 : x.rolu === "yedek" ? 11.5 : x.rolu === "sancak" ? 11 : x.rolu === "kanat" || x.rolu === "akinci" ? 1 : 0;
       // Sipahinin bölüğü ordunun küçük bir parçasıdır: iyi yönetmek işe yarar, tek başına günü kazandırmaz (iki tarafta aynı küçülme)
-      const kucuk = k.oyuncu === "birlik" && x.rolu === "kanat" ? 0.48 : 1;
+      const kucuk = k.oyuncu === "birlik" && x.rolu === "kanat" ? 0.6 : 1;
       const er = Math.max(6, Math.round(icEr[yan] * kucuk * x.pay / top * (0.96 + nextRandom(s) * 0.08)));
       s.b.push({ i: s.b.length, yan, tur: x.tur, rolu: x.rolu, er, er0: er, moral: kis(34 + k.moral[yan] * 0.5 + n.moral + (k.huy[yan] === "atak" ? 6 : 0), 15, 96), yorgun: k.ikmal[yan] < 25 ? 22 : 0, duzen: 100, ok: n.menzil ? Math.round(8 + k.ikmal[yan] * 0.14) : 0,
-        x: sx, y: S * (-24 - ger), fx: 0, fy: S, hal: "bekle", emir: "serbest", hx: sx, hy: S * (-24 - ger), hedef: -1, oyuncu: false, subay: false, sx, temas: 0, carp: 0, carpT: -99, durdu: 30, hiz: 0, kac: 0, topla: 2, nitel: 0.86 + nextRandom(s) * 0.28, vurdu: 0, gorunur: false });
+        x: sx, y: S * (-HAT_Y - ger), fx: 0, fy: S, hal: "bekle", emir: "serbest", hx: sx, hy: S * (-HAT_Y - ger), hedef: -1, oyuncu: false, subay: false, sx, temas: 0, carp: 0, carpT: -99, durdu: 30, hiz: 0, kac: 0, topla: 2, nitel: 0.86 + nextRandom(s) * 0.28, vurdu: 0, gorunur: false });
     }
   }
   if (k.oyuncu === "ordu") for (const b of s.b) if (b.yan === 0) { b.oyuncu = true; b.emir = "tut"; }
@@ -141,9 +143,9 @@ function uygula(s: Sim, b: Birlik, e: EmirTur, x?: number, y?: number, h?: numbe
 
 // ── Subay aklı ── iki taraf için aynı; yalnız gördüğüne göre karar verir.
 const AYAR: Record<Huy, { bekle: number; atliCik: number; yedekMoral: number; yedekSure: number; kovala: number; durak: number }> = {
-  temkinli: { bekle: 62, atliCik: 1, yedekMoral: 44, yedekSure: 260, kovala: 5, durak: 1 },
-  atak:     { bekle: 4,  atliCik: 0, yedekMoral: 32, yedekSure: 90,  kovala: 22, durak: 0 },
-  kurnaz:   { bekle: 26, atliCik: 2, yedekMoral: 38, yedekSure: 170, kovala: 9, durak: 0 },
+  temkinli: { bekle: 16, atliCik: 1, yedekMoral: 44, yedekSure: 260, kovala: 5, durak: 1 },
+  atak:     { bekle: 1,  atliCik: 0, yedekMoral: 32, yedekSure: 90,  kovala: 22, durak: 0 },
+  kurnaz:   { bekle: 8, atliCik: 2, yedekMoral: 38, yedekSure: 170, kovala: 9, durak: 0 },
 };
 const yakin = (s: Sim, b: Birlik, f: (e: Birlik) => boolean): Birlik | null => { let en: Birlik | null = null, m = 1e9; for (const e of s.b) if (f(e)) { const d = (e.x - b.x) * (e.x - b.x) + (e.y - b.y) * (e.y - b.y); if (d < m) { m = d; en = e; } } return en; };
 const arasi = (a: Birlik, b: Birlik) => uz(a.x - b.x, a.y - b.y);
@@ -162,7 +164,7 @@ function subaylar(s: Sim, yan: Yan) {
     // Hat birlikte yürür: önden giden arkadakini bekler
     const boslar = hat.filter(b => !b.temas), geri = boslar.length ? Math.min(...boslar.map(b => b.y * S)) : p.hatY * S;
     const dur = s.k.yer === "tepe" && p.huy !== "atak" && p.hatY * S > -1.5 && p.hatY * S < 1.5 && enYakin < 26 && saniye < 110; // sırtı tutan inmez
-    if (!dur && !(temasta && p.hatY * S > geri + 3)) p.hatY = S * Math.min(p.hatY * S + 1.75, geri + 4.2, 30);
+    if (!dur && !(temasta && p.hatY * S > geri + 3)) p.hatY = S * Math.min(p.hatY * S + 2, geri + 4.4, 30);
   }
   const yedekler = ben.filter(b => b.rolu === "yedek");
   if (!p.yedek && yedekler.length) {
@@ -243,6 +245,7 @@ function okHedefi(s: Sim, b: Birlik, menzil: number): Birlik | null {
 }
 
 // ── Adım ──
+const ARA = 0.7; // dost birlikler arasında kalan boşluk: her birlik tek başına seçilir
 const D = 1 / ADIM;
 export function simAdim(s: Sim) {
   if (s.son) return;
@@ -255,8 +258,8 @@ export function simAdim(s: Sim) {
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
     const a = s.b[i], b = s.b[j]; if (a.hal === "kirik" || b.hal === "kirik") continue;
     const dost = a.yan === b.yan; if (dost && (kaciyor(a) || kaciyor(b)) || !dost && (kaciyor(a) && kaciyor(b))) continue;
-    const g = aralik(a, b); if (g >= (dost ? -0.6 : 0)) continue;
-    const dx = b.x - a.x, dy = b.y - a.y, d = uz(dx, dy) || 0.01, it = dost ? Math.min(0.16, (-g - 0.6) * 0.12) : Math.min(0.5, -g * 0.5), agA = a.hiz > 0.3 || !dost ? 0.5 : 0.15, agB = b.hiz > 0.3 || !dost ? 0.5 : 0.15, t = agA + agB;
+    const g = aralik(a, b) - (dost ? ARA : 0); if (g >= 0) continue;
+    const dx = b.x - a.x, dy = b.y - a.y, d = uz(dx, dy) || 0.01, it = dost ? Math.min(0.2, -g * 0.14) : Math.min(0.5, -g * 0.5), agA = a.hiz > 0.3 || !dost ? 0.5 : 0.15, agB = b.hiz > 0.3 || !dost ? 0.5 : 0.15, t = agA + agB;
     a.x -= dx / d * it * agA / t * 2; a.y -= dy / d * it * agA / t * 2; b.x += dx / d * it * agB / t * 2; b.y += dy / d * it * agB / t * 2;
     if (dost) { a.duzen = Math.max(35, a.duzen - 0.25); b.duzen = Math.max(35, b.duzen - 0.25); }
   }
@@ -264,6 +267,15 @@ export function simAdim(s: Sim) {
   dovus(s); oklar(s); ruh(s); bitis(s);
 }
 
+/** Hedefin bu yüzünde zaten bir dost dövüşüyorsa sırtına binmez, boş yanına açılır: kaç metre (sağ +). */
+function doluYan(s: Sim, b: Birlik, e: Birlik): number {
+  const d = arasi(b, e) || 0.01, ux = (e.x - b.x) / d, uy = (e.y - b.y) / d; if (d > 20) return 0;
+  for (const f of s.b) if (f !== b && f.yan === b.yan && f.temas > 0 && !kaciyor(f)) {
+    const fx = f.x - b.x, fy = f.y - b.y, on = fx * ux + fy * uy, sag = fx * b.fy - fy * b.fx;
+    if (on > 0 && on < d && Math.abs(sag) < NITELIK[f.tur].en + NITELIK[b.tur].en) return (sag > 0 || sag === 0 && b.sx < 0 ? -1 : 1) * (NITELIK[f.tur].en + NITELIK[b.tur].en + 1 - Math.abs(sag));
+  }
+  return 0;
+}
 function hareket(s: Sim, b: Birlik) {
   if (b.hal === "kirik") return;
   const n = NITELIK[b.tur], S = b.yan ? -1 : 1, su = sudaMi(s.k, b.x, b.y), or = ormanMi(s.k, b.x);
@@ -272,7 +284,7 @@ function hareket(s: Sim, b: Birlik) {
   else if (b.emir === "saldir") {
     const e = s.b[b.hedef];
     if (!e || e.hal === "kirik" || e.er <= 0 || Math.abs(e.y) > YARI_BOY) { b.emir = "tut"; b.hedef = -1; b.hx = b.x; b.hy = b.y; dur = true; }
-    else { hx = e.x; hy = e.y; const d = arasi(e, b); kos = d < (n.at ? 17 : 9) || kaciyor(e); if (aralik(b, e) < 0.35) { dur = true; } }
+    else { hx = e.x; hy = e.y; const d = arasi(e, b); const y = b.temas ? 0 : doluYan(s, b, e); if (y) { hx += b.fy * y; hy -= b.fx * y; } kos = d < (n.at ? 17 : 9) || kaciyor(e); if (aralik(b, e) < 0.35) { dur = true; } }
   } else if (b.emir === "tut" || b.emir === "atis" || b.emir === "serbest") dur = true;
   else if (b.emir === "cekil") kos = n.at || (() => { const e = yakin(s, b, x => x.yan !== b.yan && sagMi(x)); return !!e && arasi(e, b) < 12; })();
   let dx = hx - b.x, dy = hy - b.y, d = uz(dx, dy);
@@ -295,7 +307,7 @@ function hareket(s: Sim, b: Birlik) {
   let v = (kos ? n.kos : n.hiz) * yon * (1 - 0.3 * b.yorgun / 100) * (su ? 0.45 : 1) * (or ? n.at ? 0.45 : 0.8 : 1);
   if (b.temas > 0 && b.hal !== "kac") v *= 0.45; // düşmandan sıyrılmak ağırdır
   const yk = yukselti(s.k, b.y); if (yk > 0 && dy * -Math.sign(b.y || 1) > 0) v *= 0.82; // yokuş yukarı
-  if (b.emir === "git" && b.oyuncu === false && b.rolu === "hat") v = Math.min(v, 1.85);
+  if (b.emir === "git" && b.oyuncu === false && b.rolu === "hat") v = Math.min(v, 2);
   b.hiz += kis(v - b.hiz, -1.2, n.at ? 0.45 : 0.4); v = Math.min(b.hiz, d / D);
   b.x += dx * v * D; b.y += dy * v * D;
   if (b.hal !== "kac") b.hal = kos ? "kos" : "yuru";
