@@ -39,6 +39,7 @@ import { DukkanKancaPaneli, GunSonuEkleri } from "../../../lib/online/k4-ui";
 import { atolyeHataMetni, useAtolyeIstemci, useTezgahOlayi } from "../../../lib/online/atolye-veri";
 import { hatirlananMulkListesi } from "../../../lib/online/simdi-rehber";
 import { kisiYolu, oyuncuKimligiMi } from "../../../lib/online/toplum-veri";
+import { sayi } from "../../../lib/para";
 
 type Ceviri = (k: string) => string;
 type Bolum = "kasa" | "ayar" | "personel" | "devir";
@@ -404,7 +405,7 @@ function IsletmeEkran() {
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 6 }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, tezgahli && !konum ? "/online/carsi" : "/online/mulk")} />
       <View style={{ flex: 1 }} />
-      <Hap icon="coins" metin={String(y.ben.para)} erisim={applyParams(t("onl.ya.paraErisim"), [y.ben.para])} />
+      <Hap icon="coins" metin={sayi(y.ben.para, lang)} erisim={applyParams(t("onl.ya.paraErisim"), [y.ben.para])} />
     </View>
     <View style={{ marginTop: 8, marginBottom: 12 }}>
       <SayfaBasi ust={y.yerlesim.ad} baslik={t(tezgahli ? (konum ? (isletmeParca(id)?.tur === "atolye" ? "onl.tz.baslikAtolye" : "onl.tz.baslikSahip") : "onl.tz.baslikMusteri") : "onl.isl.baslik")}
@@ -422,8 +423,8 @@ function IsletmeEkran() {
             {p.teklifim ? <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t("onl.isl.teklifim"), [t("onl.isl.rol." + p.teklifim.rol), p.teklifim.maas, p.teklifim.kalanAy])}</Text> : null}
             {p.teklifim && !p.teklifim.emanetVar ? <Not metin={t("onl.hh.isveren_emaneti_bos")} rtl={rtl} /> : null}
             <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-              <View style={{ flex: 1 }}><AltinDugme etiket={t("onl.isl.kabul")} icon="medal" rtl={rtl} bekliyor={bekliyor} kapali={p.teklifim?.emanetVar === false} onPress={() => { void komut("personel", { islem: "kabul" }); }} /></View>
-              <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.isl.red")} rtl={rtl} kapali={bekliyor} onPress={() => { void komut("personel", { islem: "red" }); }} /></View>
+              <View style={{ flex: 1 }}><AltinDugme esit etiket={t("onl.isl.kabul")} icon="medal" rtl={rtl} bekliyor={bekliyor} kapali={p.teklifim?.emanetVar === false} onPress={() => { void komut("personel", { islem: "kabul" }); }} /></View>
+              <View style={{ flex: 1 }}><CizgiDugme esit etiket={t("onl.isl.red")} rtl={rtl} kapali={bekliyor} onPress={() => { void komut("personel", { islem: "red" }); }} /></View>
             </View>
           </Cerceve> : null}
           {prm.devir && dv ? <>
@@ -438,7 +439,7 @@ function IsletmeEkran() {
           <View accessibilityRole="tablist" style={{ flexDirection: yon(rtl), gap: 6, marginTop: tezgahli ? 0 : 14, marginBottom: 12 }}>
             {bolumler.map((b) => <Pressable key={b} accessibilityRole="tab" accessibilityState={{ selected: bolum === b }} accessibilityLabel={t("onl.isl.b." + b)} onPress={() => { hap("selection"); setBolum(b); setHata(null); setBilgi(null); }}
               style={{ flexGrow: 1, flexShrink: 1, minHeight: 44, borderRadius: 8, borderWidth: bolum === b ? 1.5 : 1, borderColor: bolum === b ? C.goldBright : "rgba(201,162,78,0.35)", backgroundColor: bolum === b ? "rgba(201,162,78,0.2)" : "rgba(14,10,6,0.7)", alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}>
-              <Text numberOfLines={1} style={{ fontFamily: t("onl.isl.b." + b).length > 6 ? F.serif : F.display, fontSize: 12.5, color: bolum === b ? C.parchment : C.parchmentDim }}>{t("onl.isl.b." + b)}</Text>
+              <Text numberOfLines={1} style={{ fontFamily: bolumler.some((x) => t("onl.isl.b." + x).length > 6) ? F.serif : F.display, fontSize: 12.5, color: bolum === b ? C.parchment : C.parchmentDim }}>{t("onl.isl.b." + b)}</Text>
             </Pressable>)}
           </View>
           {bolum === "kasa" ? kasa : bolum === "ayar" ? ayar : bolum === "personel" ? personel : devir}

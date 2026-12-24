@@ -19,6 +19,7 @@ import { SehirSahne } from "../../lib/sayfa/sehir/sahne";
 import { SPanel, SPanelHeader, Chip, VenueCard, VenueTile, InfoRow, LinkRow, SK } from "../../lib/sayfa/sehir/parcalar";
 import { SehirDurumu, HalkPaneli, SehirEserleri, IltizamPaneli } from "../../lib/sayfa/sehir/durum";
 import { BolgeAmbari, SavasIzi } from "../../lib/sayfa/sehir/ambar";
+import { sayi } from "../../lib/para";
 
 const KIND_KEY: Record<string, string> = { "şehir": "sehir", "kale": "kale", "köy": "koy" };
 const KIND_ICON: Record<string, string> = { "şehir": "castle", "kale": "shield", "köy": "house" };
@@ -74,7 +75,7 @@ export default function Sehir() {
           onBack={() => router.back()} backLabel={t("common.back")} onMap={() => router.push("/oyun/harita")} mapLabel={t("city.allRealm")}
           chips={<>
             <Chip rtl={rtl} icon={KIND_ICON[kind] || "house"} text={t("kind." + KIND_KEY[kind])} />
-            <Chip rtl={rtl} icon="family" text={`${info.population.toLocaleString(lang)} ${t("diyar.pop")}`} />
+            <Chip rtl={rtl} icon="family" text={`${sayi(info.population, lang)} ${t("diyar.pop")}`} />
             <Chip rtl={rtl} icon={home ? "sehir" : "firsatlar"} text={home ? t("soc.home") : t("soc.away")} color={home ? "#8FD07A" : C.frost} />
           </>} />
         <View style={{ height: 10 }} />
@@ -110,7 +111,7 @@ export default function Sehir() {
             <View style={{ paddingHorizontal: 14, paddingBottom: 6 }}>
               <InfoRow rtl={rtl} icon="crown" label={t("diyar.governor")} value={info.governor} />
               <InfoRow rtl={rtl} icon="scales" label={t("diyar.livelihood")} value={t("spec." + citySpecialtyIdx(state, here))} />
-              <InfoRow rtl={rtl} icon="banner" label={t("realm.holder")} value={`${beylikName(regionOf(here))} · ${holder ? t("fac." + holder.id + ".n") : "—"}`} last />
+              <InfoRow rtl={rtl} icon="banner" label={t("realm.holder")} value={`${t("beylik." + regionOf(here))} · ${holder ? t("fac." + holder.id + ".n") : "—"}`} last />
             </View>
           </SPanel>
         </Enter>

@@ -228,7 +228,9 @@ export interface Olay {
 export interface Kalem { k: string; d: number; p?: Record<string, string | number> }
 /** Toplam = kalemlerin toplamı (kırpma "sinir" kalemiyle görünür). */
 export interface Dokum { toplam: number; kalemler: Kalem[] }
-export interface HaritaKisisi { id: string; ad: string; oyuncu?: true }
+/** Portre için [yaş, 1 kadın / 0 erkek]; eski sunucu ya da engelli kişi: alan yok. */
+export type Yuz = [number, 0 | 1];
+export interface HaritaKisisi { id: string; ad: string; oyuncu?: true; yuz?: Yuz }
 export interface HaritaMekani { id: string; kisiler: HaritaKisisi[] }
 export interface Odul { para?: number; beceri?: [string, number]; ozellikPuani?: number }
 export interface OgrenmeGunu {
@@ -245,8 +247,8 @@ export interface OgrenmeGunu {
   odul: Odul;
 }
 export interface OgrenmeDurumu { gun: number; suruyor: boolean; gunler: OgrenmeGunu[] }
-export interface Tanidik { id: string; ad: string; isaret: Isaret; oyuncu?: true; gorus?: number }
-export interface AileUyesi { id: string; ad: string; rol: string }
+export interface Tanidik { id: string; ad: string; isaret: Isaret; oyuncu?: true; gorus?: number; yuz?: Yuz }
+export interface AileUyesi { id: string; ad: string; rol: string; yuz?: Yuz }
 export interface Ben {
   id: string;
   ad: string;

@@ -19,6 +19,7 @@ import { applyParams } from "../i18n";
 import { Bant, GLOW, ONL, Ornament, Check, Ok, Sahne, hiza, yon } from "./ui";
 import { SISTEM_IKON, isaretli } from "./metin";
 import { hataAnahtari } from "./hata";
+import { yuzDefteri } from "./yuz-defteri";
 import { useOnline } from "./durum";
 import type { Cinsiyet, Isaret, Mevsim, OgrenmeDurumu, Odul, YerlesimTuru } from "./protokol";
 
@@ -149,10 +150,13 @@ export function yuzBilgisi(kisiler: Record<string, { yas: number; cinsiyet: Cins
 export const ISARET_RENK: Record<Isaret, string> = { tanidik: C.gold, dost: C.sage, dusman: C.blood };
 
 /**
- * Kişi yüzü: yaşı ve cinsiyeti biliniyorsa (profil önbelleği) kalıcı NPC portresi, yoksa ada göre monogram sikke.
+ * Kişi yüzü: yaşı ve cinsiyeti biliniyorsa (verilen değer ya da yerleşimin yüz defteri) kalıcı NPC portresi, yoksa ada göre monogram sikke.
  * Oyuncuya mühür, işaretliye renkli kenar.
  */
-export function KisiYuzu({ id, ad, boyut = 52, yas, cinsiyet, oyuncu, ben, isaret }: { id: string; ad: string; boyut?: number; yas?: number; cinsiyet?: Cinsiyet; oyuncu?: boolean; ben?: boolean; isaret?: Isaret | null }) {
+export function KisiYuzu({ id, ad, boyut = 52, yas: verilenYas, cinsiyet: verilenCins, oyuncu, ben, isaret }: { id: string; ad: string; boyut?: number; yas?: number; cinsiyet?: Cinsiyet; oyuncu?: boolean; ben?: boolean; isaret?: Isaret | null }) {
+  // Künye numarası da "n" ile başlar ama NPC kimliği değildir: oyuncu bayrağıyla gelen "n…" deftere bakmaz.
+  const kayit = verilenYas === undefined && !(oyuncu && id.startsWith("n")) ? yuzDefteri(id) : null;
+  const yas = verilenYas ?? kayit?.yas, cinsiyet = verilenCins ?? kayit?.cinsiyet;
   const bilinen = yas !== undefined && !!cinsiyet;
   const cerceve = bilinen && !ben ? npcPortreFrame(yas, cinsiyet, id) : null;
   const kaynak = bilinen ? cerceve?.source ?? portreImage(yas, cinsiyet) : null;

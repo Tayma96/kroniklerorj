@@ -10,8 +10,9 @@ import { hap } from "../../lib/haptics";
 import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi, useOnline } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
-import { Bant, Cerceve, CizgiDugme, GeriDugme, Madalyon, SonucSeridi, geriGit, hiza, yon } from "../../lib/online/ui";
+import { Bant, Cerceve, CizgiDugme, GeriDugme, Madalyon, Sahne, SonucSeridi, geriGit, hiza, yon } from "../../lib/online/ui";
 import { Baslik2, Rozet, SayfaBasi, Yukleniyor } from "../../lib/online/yasam-ui";
+import { SAYFA_GORSEL } from "../../lib/online/sayfa-gorsel";
 import { ekHataAnahtari } from "../../lib/online/ek-istemci";
 import { useHizmetIstemci, type HizmetDurumu, type HizmetIstemci, type HizmetIslemYaniti } from "../../lib/online/hizmet-veri";
 import { HizmetKaliteSatiri, asinmaMetni, etkiMetni, gorevKatkiMetni } from "../../lib/online/k4-ui";
@@ -75,7 +76,7 @@ function HizmetEkran() {
     <Bant tur="bilgi" metin={t("onl.v.profilYok")} rtl={rtl} eylem={t("onl.p.giriseDon")} onEylem={() => router.replace("/online")} />
   </View>;
 
-  return <View style={{ flex: 1, backgroundColor: C.bg }}><ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: ins.top + 12, paddingBottom: ins.bottom + 24, gap: 12 }}>
+  return <Sahne gorsel={SAYFA_GORSEL.hizmet} oran={0.3} koyu={0.22}><ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: ins.top + 12, paddingBottom: ins.bottom + 24, gap: 12 }}>
     <View style={{ flexDirection: yon(rtl), alignItems: "center" }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/sokak")} />
     </View>
@@ -147,7 +148,7 @@ function HizmetEkran() {
         <CizgiDugme etiket={t("onl.hizmet.yenile")} icon="refresh-cw" rtl={rtl} kucuk kapali={yukleniyor} onPress={() => void yukle()} />
   </ScrollView>
     <SonucSeridi hata={hata} bilgi={sonuc} onBilgiSil={() => setSonuc(null)} rtl={rtl} />
-  </View>;
+  </Sahne>;
 }
 
 export default function OnlineHizmet() {

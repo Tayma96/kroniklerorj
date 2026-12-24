@@ -18,6 +18,7 @@ import { SAYFA_GORSEL } from "../../lib/online/sayfa-gorsel";
 import { ekHataAnahtari, type EkHata } from "../../lib/online/ek-istemci";
 import { istekNoUret } from "../../lib/online/depo";
 import { MULK_IKON, MULK_TURLERI, isletmeYolu, useMulkIstemci, type EdinimSarti, type MulkListesi, type Yuva } from "../../lib/online/mulk-veri";
+import { sayi } from "../../lib/para";
 
 type Ceviri = (k: string) => string;
 const SEVIYE = ["mutevazi", "gelisen", "taninmis", "prestijli", "simge"];
@@ -80,7 +81,7 @@ function YuvaKarti({ x, m, benId, t, rtl, bekliyor, hata, onEdin, onAc }: { x: Y
 
 function MulkEkran() {
   const router = useRouter();
-  const { t, rtl } = useI18n();
+  const { t, rtl, lang } = useI18n();
   const o = useOnline();
   const ist = useMulkIstemci();
   const y = o.yerlesim;
@@ -117,7 +118,7 @@ function MulkEkran() {
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 6 }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/isim")} />
       <View style={{ flex: 1 }} />
-      <Hap icon="coins" metin={String(y.ben.para)} erisim={applyParams(t("onl.ya.paraErisim"), [y.ben.para])} />
+      <Hap icon="coins" metin={sayi(y.ben.para, lang)} erisim={applyParams(t("onl.ya.paraErisim"), [y.ben.para])} />
     </View>
     <View style={{ marginTop: 8 }}>
       <SayfaBasi ust={y.yerlesim.ad} baslik={t("onl.mk.baslik")} alt={t("onl.mk.alt")} rtl={rtl} />

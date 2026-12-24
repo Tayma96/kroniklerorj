@@ -43,7 +43,7 @@ export function GorevKarti({ icon, tone = C.gold, title, status, body, action, a
         </View>
         <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 20, color: C.parchmentDim, textAlign: ta }}>{body}</Text>
         {action && onPress ? <View style={{ flexDirection: rtl ? "row-reverse" : "row", marginTop: 6 }}>
-          <View style={{ minWidth: 170, maxWidth: "100%", flexDirection: "row" }}>
+          <View style={{ minWidth: 170, maxWidth: "100%", flexDirection: rtl ? "row-reverse" : "row" }}>
             <Plaka icon={actionIcon || icon} label={action} primary={primary} disabled={disabled} tone={tone} lang={lang} rtl={rtl} onPress={onPress} />
           </View>
         </View> : null}
@@ -59,7 +59,7 @@ export function BosMulk({ source, onMarket }: { source: any; onMarket: () => voi
       <Image accessible={false} source={source} resizeMode="cover" style={{ width: "100%", height: 132, borderRadius: 7, borderWidth: 1, borderColor: C.borderHi }} />
       <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 17, lineHeight: 23, color: C.parchment, marginTop: 12, textAlign: "center" }}>{t("mulk.noneTitle")}</Text>
       <Text style={{ fontFamily: F.serifItalic, fontSize: 15, lineHeight: 21, color: C.parchmentMuted, textAlign: "center", marginTop: 6, paddingHorizontal: 6 }}>{t("mulk.noneBody")}</Text>
-      <View style={{ flexDirection: "row", alignSelf: "stretch", marginTop: 14 }}>
+      <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignSelf: "stretch", marginTop: 14 }}>
         <Plaka primary icon="map" label={t("mulkler.toMarket")} lang={lang} rtl={rtl} onPress={onMarket} />
       </View>
     </View>

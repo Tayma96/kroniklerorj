@@ -40,6 +40,7 @@ import { hataAnahtari, istekTekrarMi } from "../../lib/online/hata";
 import { DuyuruBandi } from "../../lib/online/play-ui";
 import { SiyasetHaberBandi } from "../../lib/online/siyaset-ui";
 import type { EylemYaniti, Isaret, Olay, OgrenmeGunu, YerlesimDurumu } from "../../lib/online/protokol";
+import { sayi } from "../../lib/para";
 
 type Ceviri = (k: string) => string;
 const SAAT_MS = 3_600_000;
@@ -171,7 +172,7 @@ function YasamEkran() {
   const rol = meslek ? t("onl.mes." + meslek) : applyParams(t("onl.ana.sakin"), [y.yerlesim.ad]);
   // Tek oyunculu ana sayfanın kimlik paneli: dört gösterge (akçe, takat, öğrenme günü ya da yaş, yeni aya kalan).
   const gostergeler = [
-    { icon: "coins", label: t("onl.ana.akce"), value: String(ben.para) },
+    { icon: "coins", label: t("onl.ana.akce"), value: sayi(ben.para, lang) },
     { icon: "flame", label: t("onl.ana.takat"), value: `${ben.takat.kalan}/${ben.takat.tavan}`, tone: ben.takat.kalan > 0 ? undefined : C.ember },
     og.suruyor ? { icon: "graduate-cap", label: t("onl.ana.gun"), value: `${og.gun}/${og.gunler.length}` } : { icon: "hourglass", label: t("onl.ana.yas"), value: String(ben.yas) },
     { icon: "hourglass", label: t("onl.ana.yeniAy"), value: kalanMetin },

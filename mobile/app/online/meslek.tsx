@@ -25,6 +25,7 @@ import {
 import { KADEMELER, MESLEK_IDLERI, type BeceriPuani, type Kademe, type LoncaSatiri, type MeslekId, type MeslekIlerleme, type MeslekKaydi, type OnlineHata, type TarifYaniti } from "../../lib/online/protokol";
 import { TarifListesi, TarifSonucu } from "../../lib/online/tarif-ui";
 import type { Lang } from "../../lib/locale-data";
+import { sayi } from "../../lib/para";
 
 type Ceviri = (k: string) => string;
 type Panel = { tur: "sec"; meslek: MeslekId; mod: "ana" | "yan" } | null;
@@ -251,7 +252,7 @@ function MeslekEkran() {
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 6 }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={geri} />
       <View style={{ flex: 1 }} />
-      <Hap icon="coins" metin={String(ben.para)} erisim={applyParams(t("onl.ya.paraErisim"), [ben.para])} />
+      <Hap icon="coins" metin={sayi(ben.para, lang)} erisim={applyParams(t("onl.ya.paraErisim"), [ben.para])} />
       <TakatHapi kalan={ben.takat.kalan} tavan={ben.takat.tavan} t={t} />
     </View>
     <View style={{ marginTop: 8 }}>
