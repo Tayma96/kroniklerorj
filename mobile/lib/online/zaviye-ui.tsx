@@ -7,6 +7,7 @@ import { useI18n, applyParams } from "../i18n";
 import { C, F } from "../theme";
 import { Cerceve, CizgiDugme, Madalyon, hiza, yon } from "./ui";
 import { Baslik2, KisiYuzu, Rozet } from "./yasam-ui";
+import { SusluAd } from "./sus-ui";
 import { Secenekler } from "./toplum-ui";
 import { KisiSecici, type SecilirKisi } from "./kisi-secici";
 import { AdetSecici } from "./tezgah-ui";
@@ -123,7 +124,7 @@ function Benim({ b, z, kisiler, daha, saat, para, benId, mesgul, eylem }: {
     {b.uyeler.map((u, i) => <View key={u.id} style={{ minHeight: 44, flexDirection: yon(rtl), alignItems: "center", gap: 10, paddingVertical: 5, borderTopWidth: i ? 1 : 0, borderColor: C.border }}>
       <KisiYuzu id={u.id} ad={u.ad} boyut={34} oyuncu ben={u.id === benId} />
       <View style={{ flex: 1 }}>
-        <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{u.ad}</Text>
+        <SusluAd id={u.id} ad={u.ad} satir={2} stil={{ fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }} />
         <Text style={satir}>{[t("onl.topluluk.zaviye.rol." + u.rol), u.meslek ? meslekYaz(u.meslek, lang) : t("onl.tp.meslekYok")].join(" · ")}</Text>
       </View>
       {u.oy ? <Rozet icon="scroll" metin={applyParams(t("onl.zv.uyeOy"), [u.oy])} /> : null}

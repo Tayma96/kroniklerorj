@@ -25,6 +25,8 @@ interface LevhaSatiri {
   ad: string;
   p: number;
   sv: SeviyeAdi | null;
+  /** Bu sezon (ay) hilat giydirdi: puandan bağımsız "ayın cömertleri"nde anılır. */
+  hl?: number;
 }
 type Tablo = Record<string, LevhaSatiri>;
 
@@ -35,6 +37,8 @@ export interface LevhaYazimi {
   puan: number;
   seviye: SeviyeAdi | null;
   gorunur: boolean;
+  /** Hilat giydirdi (+1) ya da hilatı iade edildi (-1). */
+  hilat?: 1 | -1;
 }
 
 const haftaNo = (simdi: number): number => Math.floor((trGunu(simdi) + 3) / 7);
@@ -52,7 +56,7 @@ function alfabetik(adlar: string[]): string[] {
 }
 
 function comertMi(s: LevhaSatiri): boolean {
-  return s.p >= LEVHA_SEZON_ESIGI || (s.sv !== null && LEVHA_COMERT_SEVIYELER.includes(s.sv));
+  return s.p >= LEVHA_SEZON_ESIGI || (s.hl ?? 0) > 0 || (s.sv !== null && LEVHA_COMERT_SEVIYELER.includes(s.sv));
 }
 
 /** Sezon döndüyse eski sezonun cömertlerini kalıcı levhaya yazar (sıra numarası olmadan). */
@@ -70,7 +74,8 @@ async function sezonDevri(depo: Depo, beylik: string, simdi: number): Promise<Re
 
 function tabloYaz(t: Tablo, y: LevhaYazimi, eklenen: number): void {
   const s = t[y.hesap];
-  t[y.hesap] = { ad: y.ad, p: (s?.p ?? 0) + eklenen, sv: y.seviye };
+  const hl = Math.max(0, (s?.hl ?? 0) + (y.hilat ?? 0));
+  t[y.hesap] = { ad: y.ad, p: (s?.p ?? 0) + eklenen, sv: y.seviye, ...(hl ? { hl } : {}) };
   const anahtarlar = Object.keys(t);
   if (anahtarlar.length > LEVHA_KISI_EN_COK) {
     // En düşük puanlı satır düşer (yalnız depolama sınırı; levhada sıra görünmez).

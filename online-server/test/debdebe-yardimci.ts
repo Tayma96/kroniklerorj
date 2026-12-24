@@ -4,10 +4,12 @@
 import { basarili, hata } from "../src/tipler.ts";
 import type { MakbuzBilgisi, MakbuzDogrulayici, MakbuzDurumu } from "../src/debdebe/makbuz.ts";
 
-export function sahteDogrulayici(): MakbuzDogrulayici & { cagri: number; onaylanan: string[] } {
+export function sahteDogrulayici(): MakbuzDogrulayici & { cagri: number; onaylanan: string[]; onayHatasi: number } {
   const d = {
     cagri: 0,
     onaylanan: [] as string[],
+    /** Bu kadar onay çağrısı ağ hatasıyla düşer. */
+    onayHatasi: 0,
     async dogrula(magaza: "google" | "apple", makbuz: string, _beklenen: string) {
       d.cagri++;
       const p = makbuz.split("|");
@@ -16,6 +18,10 @@ export function sahteDogrulayici(): MakbuzDogrulayici & { cagri: number; onaylan
       return basarili(b);
     },
     async onayla(_m: "google" | "apple", makbuz: string) {
+      if (d.onayHatasi > 0) {
+        d.onayHatasi--;
+        throw new Error("mağaza yanıt vermedi");
+      }
       d.onaylanan.push(makbuz);
     },
   };
