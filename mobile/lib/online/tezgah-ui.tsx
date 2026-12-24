@@ -29,6 +29,7 @@ import {
   bantHesapla, bantIci, geciciHataMi, rafMali, seviyeAnahtari, tezgahHataMetni,
   type Carpanlar, type DepoSatiri, type FiyatBandi, type FiyatTablosuSatiri, type GunSonu, type Kademe, type Onizleme, type RafKomutu, type RafSatiri, type TezgahGorunumu, type TezgahIstemci, type YolcuKarti,
 } from "./tezgah-veri";
+import { sayi } from "../para";
 
 type Ceviri = (k: string) => string;
 export const DUKKAN_GORSEL = require("../../assets/mulk/dukkan.webp");
@@ -825,7 +826,7 @@ export function SatinAlCekmecesi({ acik, oturum, g, satirNo, ist, para, onKapat,
       <Sonuc hata={hata} bilgi={null} rtl={rtl} />
       {neden ? <Not metin={neden} rtl={rtl} /> : null}
       <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10 }}>
-        <Hap icon="coins" metin={String(para)} erisim={applyParams(t("onl.ya.paraErisim"), [para])} />
+        <Hap icon="coins" metin={sayi(para, lang)} erisim={applyParams(t("onl.ya.paraErisim"), [para])} />
         <View style={{ flex: 1 }}>
           <AltinDugme etiket={degisti && satir ? applyParams(t("onl.tz.yeniFiyatlaAl"), [toplam]) : applyParams(t("onl.tz.satinAl"), [toplam])} icon="coins" rtl={rtl}
             kapali={!!neden} bekliyor={yaz.bekliyor} erisim={[degisti && satir ? applyParams(t("onl.tz.yeniFiyatlaAl"), [toplam]) : applyParams(t("onl.tz.satinAl"), [toplam]), neden].filter(Boolean).join(". ")}

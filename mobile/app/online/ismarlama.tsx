@@ -20,6 +20,7 @@ import { benKalite, useEkonomiIstemci, type IsmarlamaGorunumu, type IsmarlamaYan
 import { malAdi, kaliteAdi, KaliteRozeti, KisiPayiNotu } from "../../lib/online/ekonomi-ui";
 import { kademeBul, type EsyaGorunumu } from "../../lib/online/esya-veri";
 import { AdliEsyaSecici, adliEsyalar } from "../../lib/online/kademe-ui";
+import { sayi } from "../../lib/para";
 
 type Ceviri = (k: string) => string;
 
@@ -60,7 +61,7 @@ function IsmarlamaKarti({ x, t, rtl, bekliyor, onCevap, esyalar = [] }: {
 
 function IsmarlamaEkran() {
   const router = useRouter();
-  const { t, rtl } = useI18n();
+  const { t, rtl, lang } = useI18n();
   const o = useOnline();
   const ist = useEkonomiIstemci();
   const y = o.yerlesim;
@@ -124,7 +125,7 @@ function IsmarlamaEkran() {
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/isim")} />
       <View style={{ flex: 1 }} />
-      <Hap icon="coins" metin={String(y.ben.para)} erisim={applyParams(t("onl.ya.paraErisim"), [y.ben.para])} />
+      <Hap icon="coins" metin={sayi(y.ben.para, lang)} erisim={applyParams(t("onl.ya.paraErisim"), [y.ben.para])} />
     </View>
     <SayfaBasi ust={y.yerlesim.ad} baslik={t("onl.im.isBaslik")} alt={t("onl.im.isAlt")} rtl={rtl} />
     <Baslik2 metin={t("onl.im.yeni")} rtl={rtl} />

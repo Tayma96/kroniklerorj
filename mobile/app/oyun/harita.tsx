@@ -14,6 +14,7 @@ import { C, F } from "../../lib/theme";
 import { GameIcon } from "../../lib/icons";
 import { BackLabel } from "../../lib/ui";
 import { buyuk } from "../../lib/ad-bicim";
+import { sayi } from "../../lib/para";
 
 const KIND_ICON: Record<string, string> = { "şehir": "castle", "kale": "shield", "köy": "house" };
 // Beyliğin beyi (atmosfer; özel ad — dile bağlı değil).
@@ -79,7 +80,7 @@ export default function Harita() {
         <Pressable onPress={() => router.back()}><BackLabel /></Pressable>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
           <GameIcon name="akce" size={12} color={C.gold} />
-          <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{state.player.money}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{sayi(state.player.money, lang)}</Text>
         </View>
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: insets.bottom + 100 }}>
@@ -143,7 +144,7 @@ export default function Harita() {
                   <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 12, lineHeight: 15, color: C.parchmentMuted, marginTop: 1 }}>{r.ci.governor}</Text>
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
-                  <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentDim }}>{r.ci.population.toLocaleString("tr")} {t("diyar.pop")}</Text>
+                  <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentDim }}>{sayi(r.ci.population, lang)} {t("diyar.pop")}</Text>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 5, marginTop: 3 }}>
                     <View style={{ width: 42, height: 4, borderRadius: 2, backgroundColor: "rgba(0,0,0,0.4)", overflow: "hidden", borderWidth: 1, borderColor: "rgba(212,180,90,0.18)" }}><View style={{ width: `${r.ci.prosperity}%`, height: "100%", backgroundColor: pc }} /></View>
                   </View>
@@ -167,11 +168,11 @@ export default function Harita() {
           </View>
           <View style={{ flexDirection: "row", flexWrap: "wrap", paddingVertical: 4 }}>
             {[
-              { i: "family", l: t("diyar.pop"), v: s.pop.toLocaleString("tr"), c: C.parchment },
+              { i: "family", l: t("diyar.pop"), v: sayi(s.pop, lang), c: C.parchment },
               { i: "wheat", l: t("diyar.prosperity"), v: yuzdeL(s.avgRef, lang), c: C.sage },
               { i: "shield", l: t("diyar.security"), v: yuzdeL(s.avgSec, lang), c: C.parchment },
-              { i: "crossed-swords", l: t("diyar.army"), v: s.ordu.toLocaleString("tr"), c: C.parchment },
-              { i: "coins", l: t("diyar.treasury"), v: s.hazine.toLocaleString("tr"), c: C.gold },
+              { i: "crossed-swords", l: t("diyar.army"), v: sayi(s.ordu, lang), c: C.parchment },
+              { i: "coins", l: t("diyar.treasury"), v: sayi(s.hazine, lang), c: C.gold },
               { i: "banner", l: t("diyar.units"), v: String(s.total), c: C.parchment },
             ].map((cell, i) => (
               <View key={i} style={{ width: "33.33%", alignItems: "center", paddingVertical: 9 }}>

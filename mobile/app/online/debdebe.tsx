@@ -13,6 +13,7 @@ import { useDebdebeIstemci, type DebdebeGorunumu, type DenePaketi, type DebdebeU
 import { ekHataAnahtari } from "../../lib/online/ek-istemci";
 import { hap } from "../../lib/haptics";
 import { istekNoUret } from "../../lib/online/depo";
+import { sayi } from "../../lib/para";
 
 const SAHNELER = ["hanMasasi", "sehirKapisi", "profilKarti"] as const;
 function urunAdi(t: (k: string) => string, id: string) {
@@ -25,7 +26,7 @@ function sahneAdi(t: (k: string) => string, id: string) {
 }
 function DebdebeEkran() {
   const router = useRouter();
-  const { t, rtl } = useI18n();
+  const { t, rtl, lang } = useI18n();
   const o = useOnline();
   const y = o.yerlesim;
   const ist = useDebdebeIstemci();
@@ -95,7 +96,7 @@ function DebdebeEkran() {
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/karakter")} />
       <View style={{ flex: 1 }} />
-      <Hap icon="coins" metin={String(y.ben.para)} erisim={applyParams(t("onl.ya.paraErisim"), [y.ben.para])} />
+      <Hap icon="coins" metin={sayi(y.ben.para, lang)} erisim={applyParams(t("onl.ya.paraErisim"), [y.ben.para])} />
     </View>
     <View style={{ marginTop: 8, marginBottom: 14 }}>
       <SayfaBasi ust={t("onl.db.ust")} baslik={t("onl.db.baslik")} alt={t("onl.db.alt")} rtl={rtl} />

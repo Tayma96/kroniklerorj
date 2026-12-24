@@ -30,6 +30,7 @@ import { NpcSceneArt } from "../../../lib/npc-scene-ui";
 import { OrnatePanel } from "../../../lib/ornament-ui";
 import { C, F, T, L } from "../../../lib/theme";
 import { buyuk } from "../../../lib/ad-bicim";
+import { akce } from "../../../lib/para";
 
 const BANDS = [
   { id: "dost", min: 50, tone: C.sage },
@@ -186,9 +187,9 @@ export default function NpcDetail() {
     eylemler.push({ id: "gift", icon: "gems", tile: t("npcx.t.gift"), title: t("npcx.t.gift"), desc: t("npcx.gift.d"),
       blocked: usedAct("gift") ? done : giftables.length === 0 ? t("npc.noGift") : undefined,
       custom: <View style={{ gap: 8 }}>{giftables.map((k) => <SheetChoice key={k} icon={giftIcon(ITEMS[k])} label={t("it." + k)} tag={"×" + state.player.inventory[k]} onPress={() => doAct((s) => giftTo(s, npc, k))} />)}</View> });
-    eylemler.push({ id: "money", icon: "akce", tile: t("npcx.t.money"), title: t("npca.moneyBtn"), tag: GIVE_MONEY_AMT + " ⚜", desc: applyParams(t("npcx.money.d"), [GIVE_MONEY_AMT], lang),
+    eylemler.push({ id: "money", icon: "akce", tile: t("npcx.t.money"), title: t("npca.moneyBtn"), tag: akce(GIVE_MONEY_AMT, lang), desc: applyParams(t("npcx.money.d"), [GIVE_MONEY_AMT], lang),
       blocked: usedAct("money") ? done : money < GIVE_MONEY_AMT ? t("sohbet.lowMoney") : undefined, run: () => doAct((s) => giveMoneyTo(s, npc)) });
-    if (canGoal) eylemler.push({ id: "help", icon: "leaf", tone: C.sage, tile: t("npcx.t.help"), title: t("npc.helpGoal"), tag: GOAL_HELP_COST + " ⚜", desc: applyParams(t("npcx.help.d"), [GOAL_HELP_COST], lang), note: goalL(npc.goal, lang),
+    if (canGoal) eylemler.push({ id: "help", icon: "leaf", tone: C.sage, tile: t("npcx.t.help"), title: t("npc.helpGoal"), tag: akce(GOAL_HELP_COST, lang), desc: applyParams(t("npcx.help.d"), [GOAL_HELP_COST], lang), note: goalL(npc.goal, lang),
       blocked: usedAct("help") ? done : money < GOAL_HELP_COST ? t("sohbet.lowMoney") : undefined, run: () => doAct((s) => helpNpcGoal(s, npc)) });
     if (canGoal && v > -25 && !(state.player.married && state.player.spouse_id === npc.id) && !oyuncuAkrabasi(state.player, npc.id)) eylemler.push({ id: "exploit", icon: "hood", tone: C.ember, tile: t("npcx.t.exploit"), title: t("npc.exploitGoal"), desc: t("npcx.exploit.d"), note: goalL(npc.goal, lang),
       blocked: state.player.exploit_turn === state.turn ? done : undefined, run: () => doAct((s) => exploitNpcGoal(s, npc)) });

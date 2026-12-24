@@ -13,6 +13,7 @@ import { useI18n, applyParams } from "../../lib/i18n";
 import { hap } from "../../lib/haptics";
 import { BackLabel, PageHeader, ScreenFresk } from "../../lib/ui";
 import { buyuk } from "../../lib/ad-bicim";
+import { akce, sayi } from "../../lib/para";
 
 
 function Bar({ value, max }: { value: number; max: number }) {
@@ -42,7 +43,7 @@ export default function Orgutler() {
         <View style={{ width: 40 }} />
         <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
           <GameIcon name="akce" size={12} color={C.gold} />
-          <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{p.money}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{sayi(p.money, lang)}</Text>
         </View>
       </View>
 
@@ -136,7 +137,7 @@ export default function Orgutler() {
                     </Pressable>
                     <Pressable accessibilityRole="button" accessibilityLabel={t("court.curryBtn")} accessibilityState={{ disabled: !!(!canCurryFavor(state)) }} disabled={!canCurryFavor(state)} onPress={() => { hap("tap"); apply(curryFavor); }} style={{ flex: 1, paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: canCurryFavor(state) ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: canCurryFavor(state) ? "rgba(201,168,76,0.12)" : C.bg, alignItems: "center", opacity: canCurryFavor(state) ? 1 : 0.55 }}>
                       <Text style={{ fontFamily: F.display, fontSize: 13, color: canCurryFavor(state) ? C.gold : C.parchmentMuted }}>{t("court.curryBtn")}</Text>
-                      <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>−{COURT_FAVOR_GIFT_COST} ⚜</Text>
+                      <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>−{akce(COURT_FAVOR_GIFT_COST, lang)}</Text>
                     </Pressable>
                   </View>
                   <Pressable accessibilityRole="button" accessibilityLabel={t("court.leaveBtn")} onPress={() => { hap("tap"); apply(leaveCourt); }} style={{ alignSelf: "flex-start", marginTop: 8 }}>
@@ -230,7 +231,7 @@ export default function Orgutler() {
               <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
                 <Pressable accessibilityRole="button" accessibilityLabel={taskDone ? t("fac.taskDone") : t("fac."+f.id+".tl")} accessibilityState={{ disabled: !canAct || !!taskDone }} disabled={!canAct || taskDone} onPress={() => { hap("tap"); apply((s) => doFactionTask(s, f.id)); }} style={{ flex: 1, paddingVertical: 10, borderRadius: 5, borderWidth: 1, borderColor: C.borderHi, backgroundColor: C.bg, alignItems: "center", opacity: taskDone ? 0.5 : 1 }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: (canAct && !taskDone) ? C.parchment : C.parchmentMuted }}>{taskDone ? t("fac.taskDone") : buyuk(t("fac."+f.id+".tl"), lang)}</Text>
-                  <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.goldDim, marginTop: 2 }}>+{f.task.reward}⚜ · +{f.task.standing} {t("fac.repute").toLowerCase()}</Text>
+                  <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.goldDim, marginTop: 2 }}>+{akce(f.task.reward, lang)} · +{f.task.standing} {t("fac.repute").toLowerCase()}</Text>
                 </Pressable>
                 {!isMember && banLeft > 0 ? (
                   <View style={{ paddingVertical: 10, paddingHorizontal: 16, borderRadius: 5, borderWidth: 1, borderColor: C.border, backgroundColor: C.bg, alignItems: "center", justifyContent: "center" }}>

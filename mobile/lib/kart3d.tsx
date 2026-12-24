@@ -24,6 +24,7 @@ import type { Dilemma, Choice } from "./events";
 import { ikilemCanBedeli, type GameState, type Opportunity } from "./game";
 import { useGame } from "./store";
 import { buyuk } from "./ad-bicim";
+import { akce } from "./para";
 
 const YAY = { damping: 15, stiffness: 170, mass: 0.8 };
 const KART_W = 360;
@@ -360,7 +361,7 @@ function FirsatKarti({ opp, statVal, onResolve, onPass, progress, onProgress }: 
                 <Text style={{ fontFamily: F.display, fontSize: 17, color: C.gold, textAlign: "center", letterSpacing: 0.5, marginTop: 4 }}>{gt("opp." + opp.key + ".t", opp.title)}</Text>
                 <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, textAlign: "center", lineHeight: 22, marginTop: 10, marginBottom: 14 }}>{gt("opp." + opp.key + ".d", opp.desc)}</Text>
                 <View style={{ flexDirection: "row", justifyContent: "center", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
-                  {pill(`${t("frs.reward")} ${opp.reward} ⚜`, C.gold)}
+                  {pill(`${t("frs.reward")} ${akce(opp.reward, lang)}`, C.gold)}
                   {pill(`${t("frs.risk." + rk.k)} ${t("frs.riskLabel")}`, rk.c, rk.c + "1A", rk.c + "66")}
                   {pill(`${t("frs.needStat")}: ${t("st." + opp.stat)}`, C.parchmentMuted)}
                   {pill(applyParams(t("ahi.odds"), [sans]), sans >= 55 ? C.sage : sans >= 35 ? C.gold : C.ember, C.bg, C.borderHi)}

@@ -12,6 +12,7 @@ import { Hap, OnlineSayfa, SayfaBasi, YerlesimBekle, sahneGorseli, useYerlesimEk
 import { MekanKarosu } from "../../lib/online/gezinti-ui";
 import { MESLEK_YASI } from "../../lib/online/meslek-veri";
 import { hatirlananDukkanlar } from "../../lib/online/tezgah-veri";
+import { sayi } from "../../lib/para";
 
 type MekanId = "han" | "pazar" | "carsi" | "lonca" | "divan" | "kervansaray" | "zaviye" | "hizmet" | "mahalle" | "arka";
 interface Mekan { id: MekanId; icon: string; yol: string; gorsel?: ImageSourcePropType }
@@ -32,7 +33,7 @@ const MEKANLAR: readonly Mekan[] = [
 
 function SokakEkran() {
   const router = useRouter();
-  const { t, rtl } = useI18n();
+  const { t, rtl, lang } = useI18n();
   const o = useYerlesimEkrani();
   const y = o.yerlesim;
   if (!y) return <YerlesimBekle sekme="sokak" rtl={rtl} t={t} onGiris={() => router.replace("/online")} />;
@@ -64,7 +65,7 @@ function SokakEkran() {
 
   return <OnlineSayfa gorsel={sahneGorseli(y.yerlesim.tur, y.saat.mevsim)} oran={0.34} sekme="sokak" rtl={rtl} t={t} rozet={{ ben: ben.ozellikPuani > 0 }}>
     <SayfaBasi ust={y.yerlesim.ad} baslik={t("onl.sk.baslik")} alt={t("onl.sk.alt")} rtl={rtl}
-      sag={<Hap icon="coins" metin={String(ben.para)} erisim={applyParams(t("onl.ya.paraErisim"), [ben.para])} />} />
+      sag={<Hap icon="coins" metin={sayi(ben.para, lang)} erisim={applyParams(t("onl.ya.paraErisim"), [ben.para])} />} />
     <View style={{ minHeight: 64 }} />
     <View style={{ gap: 10 }}>
       {MEKANLAR.map((m, i) => <Animated.View key={m.id} entering={giris(40 + i * 30)}>

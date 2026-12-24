@@ -25,6 +25,7 @@ function goodIcon(g: any): string {
 import { BackLabel, ScreenFresk } from "../../../lib/ui";
 import { playHooves } from "../../../lib/sound";
 import { buyuk } from "../../../lib/ad-bicim";
+import { akce, sayi } from "../../../lib/para";
 
 const KIND_KEY: Record<string, string> = { "şehir": "sehir", "kale": "kale", "köy": "koy" };
 
@@ -57,7 +58,7 @@ export default function DiyarDetay() {
     <ScreenFresk><ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 40 }}>
       <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()} style={{ marginBottom: 12 }}><BackLabel /></Pressable>
       <PageHeader title={placeName(name, lang)} />
-      <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.gold, marginBottom: 1 }}>{t("kind." + KIND_KEY[kind])} · {info.population.toLocaleString("tr")} {t("diyar.pop")}</Text>
+      <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.gold, marginBottom: 1 }}>{t("kind." + KIND_KEY[kind])} · {sayi(info.population, lang)} {t("diyar.pop")}</Text>
       <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: beylikOf(name).tone, marginBottom: 4 }}>{"\u2691\uFE0E "}{beylikOf(name).name}</Text>
       <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, lineHeight: 22, marginBottom: 14 }}>{info.blurb}</Text>
       <WarWorldCard loc={name} aid={here} />
@@ -104,7 +105,7 @@ export default function DiyarDetay() {
               </View>
               {here && (
                 <Pressable accessibilityRole="button" accessibilityLabel={t("gov.shoreUp")} accessibilityState={{ disabled: !!(state.player.money < GOV_SHORE_COST) }} disabled={state.player.money < GOV_SHORE_COST} onPress={() => apply((s) => shoreUpLegitimacy(s, name))} style={{ marginTop: 10, paddingVertical: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.5)", backgroundColor: state.player.money < GOV_SHORE_COST ? C.bg : "rgba(201,168,76,0.12)", alignItems: "center" }}>
-                  <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: state.player.money < GOV_SHORE_COST ? C.parchmentMuted : C.gold }}>{t("gov.shoreUp")} (−{GOV_SHORE_COST} ⚜)</Text>
+                  <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: state.player.money < GOV_SHORE_COST ? C.parchmentMuted : C.gold }}>{t("gov.shoreUp")} (−{akce(GOV_SHORE_COST, lang)})</Text>
                 </Pressable>
               )}
               {/* Vergi oranı (tradeoff: gelir/hazine ↔ memnuniyet) */}
@@ -141,7 +142,7 @@ export default function DiyarDetay() {
               {/* Şehir hazinesi + projeler */}
               <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 12 }}>
                 <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.parchmentMuted }}>{buyuk(t("gov.treasury"), lang)}</Text>
-                <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.gold }}>{govTreasuryOf(state.player, name)} ⚜</Text>
+                <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.gold }}>{akce(govTreasuryOf(state.player, name), lang)}</Text>
               </View>
               {here && (
                 <View style={{ flexDirection: "row", gap: 6, marginTop: 8 }}>
@@ -150,7 +151,7 @@ export default function DiyarDetay() {
                     return (
                       <Pressable accessibilityRole="button" accessibilityLabel={t(kind === "hizmet" ? "gov.invService" : "gov.invSecurity")} accessibilityState={{ disabled: !!(!can) }} key={kind} disabled={!can} onPress={() => apply((s) => investTreasury(s, name, kind))} style={{ flex: 1, paddingVertical: 9, borderRadius: 5, borderWidth: 1, alignItems: "center", borderColor: "rgba(201,168,76,0.5)", backgroundColor: can ? "rgba(201,168,76,0.12)" : C.bg, opacity: can ? 1 : 0.5 }}>
                         <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{t(kind === "hizmet" ? "gov.invService" : "gov.invSecurity")}</Text>
-                        <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>−{GOV_INVEST_COST} ⚜</Text>
+                        <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>−{akce(GOV_INVEST_COST, lang)}</Text>
                       </Pressable>
                     );
                   })}
@@ -165,7 +166,7 @@ export default function DiyarDetay() {
                     <View style={{ gap: 6 }}>
                       {GOV_EDICTS.map((e) => {
                         const can = canIssueEdict(state, name, e.id);
-                        const cost = e.costMoney ? `−${e.costMoney} ⚜` : e.costTreasury ? `−${e.costTreasury} ${t("gov.treasury")}` : e.treasury ? `+${e.treasury} ${t("gov.treasury")}` : "";
+                        const cost = e.costMoney ? `−${akce(e.costMoney, lang)}` : e.costTreasury ? `−${e.costTreasury} ${t("gov.treasury")}` : e.treasury ? `+${e.treasury} ${t("gov.treasury")}` : "";
                         return (
                           <Pressable accessibilityRole="button" accessibilityLabel={t("gov.edn." + e.id)} accessibilityState={{ disabled: !!(!can) }} key={e.id} disabled={!can} onPress={() => apply((s) => issueEdict(s, name, e.id))} style={{ paddingVertical: 8, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: can ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: can ? "rgba(201,168,76,0.10)" : C.bg, opacity: can ? 1 : 0.5 }}>
                             <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
@@ -192,7 +193,7 @@ export default function DiyarDetay() {
                         <Pressable accessibilityRole="button" accessibilityLabel={t("gov.wkn." + w.id)} accessibilityState={{ disabled: !!(!can || built) }} key={w.id} disabled={!can || built} onPress={() => apply((s) => fundWork(s, name, w.id))} style={{ paddingVertical: 8, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: built ? "rgba(127,166,106,0.5)" : can ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: built ? "rgba(127,166,106,0.10)" : can ? "rgba(201,168,76,0.10)" : C.bg, opacity: built || can ? 1 : 0.5 }}>
                           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                             <Text style={{ fontFamily: F.display, fontSize: 13, color: built ? C.sage : can ? C.gold : C.parchmentMuted }}>{t("gov.wkn." + w.id)}</Text>
-                            <Text style={{ fontFamily: F.serif, fontSize: 15, color: built ? C.sage : C.parchmentMuted }}>{built ? t("gov.wkBuilt") : `−${w.costMoney} ⚜ · −${w.costTreasury} ${t("gov.treasury")}`}</Text>
+                            <Text style={{ fontFamily: F.serif, fontSize: 15, color: built ? C.sage : C.parchmentMuted }}>{built ? t("gov.wkBuilt") : `−${akce(w.costMoney, lang)} · −${w.costTreasury} ${t("gov.treasury")}`}</Text>
                           </View>
                           <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, marginTop: 2 }}>{t("gov.wkd." + w.id)}</Text>
                         </Pressable>
@@ -254,7 +255,7 @@ export default function DiyarDetay() {
                 <Text style={{ fontFamily: F.display, fontSize: 13, color: state.player.money >= HORSE_COST ? C.parchment : C.parchmentMuted }}>{t("horse.buy")}</Text>
                 <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>{t("horse.buyHint")}</Text>
               </View>
-              <Text style={{ fontFamily: F.display, fontSize: 13, color: state.player.money >= HORSE_COST ? C.gold : C.parchmentMuted }}>{HORSE_COST} ⚜</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 13, color: state.player.money >= HORSE_COST ? C.gold : C.parchmentMuted }}>{akce(HORSE_COST, lang)}</Text>
             </Pressable>
           )}
         </>

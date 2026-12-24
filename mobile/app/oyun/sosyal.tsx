@@ -14,6 +14,7 @@ import { hap } from "../../lib/haptics";
 import { playTap } from "../../lib/sound";
 import { BackLabel, PageHeader, ScreenFresk } from "../../lib/ui";
 import { buyuk } from "../../lib/ad-bicim";
+import { akce } from "../../lib/para";
 
 function Section({ title, sub }: { title: string; sub: string }) {
   const { lang } = useI18n();
@@ -71,9 +72,9 @@ export default function Sosyal() {
   const canAct = p.age >= 13 && !p.dead;
 
   const actions = [
-    { key: "feast", fn: hostFeast, cost: "40⚜", need: 40, used: p.feast_turn === state.turn, enabled: canAct && p.money >= 40 && p.feast_turn !== state.turn },
-    { key: "alms", fn: giveAlms, cost: "15⚜", need: 15, used: p.alms_turn === state.turn, enabled: canAct && p.money >= 15 && p.alms_turn !== state.turn },
-    { key: "tas", fn: sadakaTasi, cost: "10⚜", need: 10, used: p.tas_turn === state.turn, enabled: canAct && p.money >= 10 && p.tas_turn !== state.turn },
+    { key: "feast", fn: hostFeast, cost: akce(40, lang), need: 40, used: p.feast_turn === state.turn, enabled: canAct && p.money >= 40 && p.feast_turn !== state.turn },
+    { key: "alms", fn: giveAlms, cost: akce(15, lang), need: 15, used: p.alms_turn === state.turn, enabled: canAct && p.money >= 15 && p.alms_turn !== state.turn },
+    { key: "tas", fn: sadakaTasi, cost: akce(10, lang), need: 10, used: p.tas_turn === state.turn, enabled: canAct && p.money >= 10 && p.tas_turn !== state.turn },
     { key: "intim", fn: intimidate, cost: "—", need: 0, used: p.intimidate_turn === state.turn, enabled: canAct && p.intimidate_turn !== state.turn },
   ];
 
@@ -82,7 +83,7 @@ export default function Sosyal() {
       <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 }}>
         <Pressable onPress={() => router.back()}><BackLabel /></Pressable>
         <View style={{ width: 40 }} />
-        <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{p.money} ⚜</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{akce(p.money, lang)}</Text>
       </View>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 80 }}>

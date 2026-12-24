@@ -37,6 +37,7 @@ import { useI18n, yuzdeL, applyParams, renderEvt } from "../../lib/i18n";
 import { hap } from "../../lib/haptics";
 import { BackLabel, PageHeader, ScreenFresk } from "../../lib/ui";
 import { buyuk } from "../../lib/ad-bicim";
+import { sayi } from "../../lib/para";
 
 function attKey(a: number) { return a >= 40 ? "dost" : a >= 10 ? "dostane" : a > -10 ? "tarafsiz" : a > -40 ? "soguk" : "hasim"; }
 function attTone(a: number) { return a >= 10 ? C.sage : a > -10 ? C.parchmentMuted : a > -40 ? C.ember : C.blood; }
@@ -572,13 +573,13 @@ export default function Hanedan() {
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <GameIcon name="prayer-beads" size={14} color={C.sage} />
                 <Text style={{ flex: 1, fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.sage }}>{buyuk(t("est.vakif.title"), lang)}</Text>
-                <Akceli style={{ fontFamily: F.display, fontSize: 13, color: C.sage }}>{(p.vakif_fon || 0).toLocaleString()}</Akceli>
+                <Akceli style={{ fontFamily: F.display, fontSize: 13, color: C.sage }}>{sayi(p.vakif_fon || 0, lang)}</Akceli>
               </View>
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 5, lineHeight: 22 }}>{t("est.vakif.hint")}</Text>
               <View style={{ flexDirection: "row", gap: 8, marginTop: 9 }}>
                 {VAKIF_DONATE_AMOUNTS.map((amt) => (
                   <Pressable key={amt} accessibilityRole="button" accessibilityLabel={`${t("est.vakif.title")}. ${applyParams(t("dice.btn"), [amt], lang)}`} accessibilityState={{ disabled: donated || p.money < amt }} disabled={donated || p.money < amt} onPress={() => { hap("success"); apply((x) => donateVakif(x, amt)); }} style={{ flex: 1, alignItems: "center", paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: (donated || p.money < amt) ? C.border : "rgba(127,166,106,0.55)", backgroundColor: (donated || p.money < amt) ? C.bg : "rgba(127,166,106,0.12)", opacity: (donated || p.money < amt) ? 0.5 : 1 }}>
-                    <Akceli style={{ fontFamily: F.display, fontSize: 13, color: (donated || p.money < amt) ? C.parchmentMuted : C.sage }}>{amt.toLocaleString()}</Akceli>
+                    <Akceli style={{ fontFamily: F.display, fontSize: 13, color: (donated || p.money < amt) ? C.parchmentMuted : C.sage }}>{sayi(amt, lang)}</Akceli>
                   </Pressable>
                 ))}
               </View>
@@ -588,7 +589,7 @@ export default function Hanedan() {
                 const next = VAKIF_TIERS.find((x) => fon < x);
                 return (
                   <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.goldDim, marginTop: 5, textAlign: "center" }}>
-                    {next ? applyParams(t("est.vakif.next"), [next.toLocaleString()], lang) : t("est.vakif.max")}
+                    {next ? applyParams(t("est.vakif.next"), [sayi(next, lang)], lang) : t("est.vakif.max")}
                   </Text>
                 );
               })()}

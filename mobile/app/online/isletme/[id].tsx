@@ -39,6 +39,7 @@ import { DukkanKancaPaneli, GunSonuEkleri } from "../../../lib/online/k4-ui";
 import { atolyeHataMetni, useAtolyeIstemci, useTezgahOlayi } from "../../../lib/online/atolye-veri";
 import { hatirlananMulkListesi } from "../../../lib/online/simdi-rehber";
 import { kisiYolu, oyuncuKimligiMi } from "../../../lib/online/toplum-veri";
+import { sayi } from "../../../lib/para";
 
 type Ceviri = (k: string) => string;
 type Bolum = "kasa" | "ayar" | "personel" | "devir";
@@ -404,7 +405,7 @@ function IsletmeEkran() {
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 6 }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, tezgahli && !konum ? "/online/carsi" : "/online/mulk")} />
       <View style={{ flex: 1 }} />
-      <Hap icon="coins" metin={String(y.ben.para)} erisim={applyParams(t("onl.ya.paraErisim"), [y.ben.para])} />
+      <Hap icon="coins" metin={sayi(y.ben.para, lang)} erisim={applyParams(t("onl.ya.paraErisim"), [y.ben.para])} />
     </View>
     <View style={{ marginTop: 8, marginBottom: 12 }}>
       <SayfaBasi ust={y.yerlesim.ad} baslik={t(tezgahli ? (konum ? (isletmeParca(id)?.tur === "atolye" ? "onl.tz.baslikAtolye" : "onl.tz.baslikSahip") : "onl.tz.baslikMusteri") : "onl.isl.baslik")}

@@ -12,6 +12,7 @@ import { BackLabel, PageHeader, Portre, ScreenFresk } from "../../lib/ui";
 import { GameIcon } from "../../lib/icons";
 import { C, F } from "../../lib/theme";
 import { buyuk } from "../../lib/ad-bicim";
+import { sayi } from "../../lib/para";
 
 // Görücü usulü / çöpçatan: yaş ve servet filtreli talip listesi (yakınlık şartı yok).
 export default function Copcatan() {
@@ -44,7 +45,7 @@ export default function Copcatan() {
       <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()}><BackLabel /></Pressable>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-          <GameIcon name="akce" size={12} color={C.gold} /><Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{p.money}</Text>
+          <GameIcon name="akce" size={12} color={C.gold} /><Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{sayi(p.money, lang)}</Text>
         </View>
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 80 }}>

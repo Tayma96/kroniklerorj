@@ -4,6 +4,7 @@ import { GameState, Rumor, rumorReplyOptions, kisiProfil, kisiOf, acikHesaplar, 
 import { useI18n, renderEvt, applyParams, yuzdeL } from "./i18n";
 import { C, F } from "./theme";
 import { GameIcon } from "./icons";
+import { akce } from "./para";
 
 type Action = "yuzles" | "yay" | "sustur" | "sahit";
 export function SoylentiKarti({ state, rumor: r, onAction, onSource }: { state: GameState; rumor: Rumor; onAction: (action: Action) => void; onSource: (id: string) => void }) {
@@ -31,7 +32,7 @@ export function SoylentiKarti({ state, rumor: r, onAction, onSource }: { state: 
     <View style={{ flexDirection: lang === "ar" ? "row-reverse" : "row", gap: 8, marginTop: 8 }}>
       {button("yuzles", t("rum.confront"), disabled || sourceBlocked)}
       {r.yon > 0 && button("yay", t("rum.spread"), disabled || !!r.yayildi)}
-      {button("sustur", t("rum.silence") + " " + o.cost + "⚜", disabled || sourceBlocked || p.money < o.cost)}
+      {button("sustur", t("rum.silence") + " " + akce(o.cost, lang), disabled || sourceBlocked || p.money < o.cost)}
     </View>
     {r.yon < 0 && r.duyanlar && <View style={{ marginTop: 10 }}>
       <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, lineHeight: 22 }}>{witness ? applyParams(t("rum.reply.offer"), [witness.name, o.listeners.length], lang) : t(o.listeners.length ? "rum.reply.none" : "rum.reply.clean")}</Text>

@@ -26,6 +26,7 @@ import type { Lang } from "../../lib/locale-data";
 import { BECERI_IKON, KARAR_IKON, NAM_IKON, OZELLIK_IKON, SISTEM_IKON, meslekYaz, ozetYaz } from "../../lib/online/metin";
 import { hataAnahtari, istekTekrarMi } from "../../lib/online/hata";
 import { ACILIS_GUNU, BECERILER, KARARLAR, NAMLAR, OZELLIK_EN_COK, OZELLIKLER, type EylemYaniti, type Karar, type Ozellik } from "../../lib/online/protokol";
+import { sayi } from "../../lib/para";
 
 type Secim = { tur: "puan"; ozellik: Ozellik } | { tur: "karar"; secim: Karar };
 
@@ -108,7 +109,7 @@ function KarakterEkran() {
     <SayfaBasi ust={t("onl.bn.baslik")} baslik={ben.ad} alt={applyParams(t("onl.ka.alt"), [ben.yas, y.yerlesim.ad])} rtl={rtl}
       sol={<KisiYuzu id={ben.id} ad={ben.ad} boyut={64} yas={ben.yas} cinsiyet={ben.cinsiyet} ben />} />
     <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 8, marginTop: 14 }}>
-      <Hap icon="coins" metin={String(ben.para)} erisim={applyParams(t("onl.ya.paraErisim"), [ben.para])} />
+      <Hap icon="coins" metin={sayi(ben.para, lang)} erisim={applyParams(t("onl.ya.paraErisim"), [ben.para])} />
       {ben.ozellikPuani > 0 ? <Hap icon="star" metin={applyParams(t("onl.ka.puanVar"), [ben.ozellikPuani])} erisim={applyParams(t("onl.ka.puanVar"), [ben.ozellikPuani])} vurgulu /> : null}
       {ben.usta ? <Hap icon="anvil" metin={`${ben.usta.ad} · ${meslekYaz(ben.usta.meslek, lang)}`} erisim={`${t("onl.ka.usta")}: ${ben.usta.ad}`} /> : null}
     </View>
