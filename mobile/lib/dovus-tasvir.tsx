@@ -146,8 +146,8 @@ export const Tasvir = memo(function Tasvir({ hal, u, silah, k, isik, kalkan, kad
         <Animated.View style={[kare(S, u, 0, 0), { zIndex: 1 }, govde]}>
           {/* arka kol (kalkan) gövdenin ardında */}
           <Animated.View style={[kare(92, u, S / 2 + 5, S / 2 - GOVDE + 8), arka]}><Yuz s={92} u={u}>
-            <Uzuv boy={17} en={kolEn - 1} renk={k.koyu} />
-            <G transform="translate(0 17) rotate(-46)"><Uzuv boy={15} en={kolEn - 2} renk={k.koyu} el={hayvan ? "pence" : "ten"} /></G>
+            <Uzuv boy={17} en={kolEn - 1} renk={k.koyu} isik={isik} />
+            <G transform="translate(0 17) rotate(-46)"><Uzuv boy={15} en={kolEn - 2} renk={k.koyu} isik={isik} el={hayvan ? "pence" : "ten"} /></G>
           </Yuz></Animated.View>
           <View style={orta(116)}><Yuz s={116} u={u}>{hayvan ? <HayvanGovde k={k} isik={isik} goz={hayvan === "canavar"} /> : <Govde k={k} isik={isik} kadin={kadin} />}</Yuz></View>
           <Animated.View style={[kare(80, u, S / 2 + 2, S / 2 - GOVDE - (hayvan ? 2 : 0)), bas]}><Yuz s={80} u={u}>{hayvan ? <HayvanBas k={k} isik={isik} goz={hayvan === "canavar"} /> : <Bas k={k} isik={isik} kadin={kadin} />}</Yuz></Animated.View>

@@ -52,17 +52,18 @@ export function DovusEkrani({ bs, encId, state, stance, setStance, ad, satir, ki
     const a = bs.intentShown ?? bs.enemyIntent;
     return bs.over || a === "toparlan" ? null : { gorunen: a, oteki: bs.intentAlt && bs.intentAlt !== "toparlan" ? bs.intentAlt : null };
   }, [bs]);
-  const arenaW = Math.min(W - 16, 560), arenaH = Math.max(196, Math.min(460, (bolge || 300) - 62));
+  const arenaW = Math.min(W - 16, 560), arenaH = Math.max(196, Math.min(460, (bolge || 300) - (bolge > 330 ? 82 : 62)));
 
   // Tur satırı: temas anında değişir. Açılışta günlüğün son satırı durur.
   const okunan = temas === no ? bs : eski.current;
-  const girdi: CbLogEntry | undefined = bitti || !okunan.son ? okunan.log[okunan.log.length - 1] : sonSatiri(okunan.son);
+  const girdi: CbLogEntry | undefined = bitti || !okunan.son ? okunan.log[okunan.log.length - 1] : sonSatiri({ ...okunan.son, fent: false }); // yalan niyet satırı uzatmaz, çipte durur
   const v = okunan.son, iyi = bitti ? bs.won : !v || v.sonuc === "nefes" ? null : v.verilen > v.alinan ? true : v.verilen < v.alinan ? false : null;
   const kenar = iyi === null ? C.borderHi : iyi ? C.gold : C.blood;
   const kimlik = silahKimligi(p), kimlikMetni = applyParams(t("cb.wp." + kimlik.tur), [yuzdeL(kimlik.yuzde, lang)]);
   const blok = hasShield(p) ? yuzdeL(Math.round(shieldBlockChance(p, stance === "savunmaci") * 100), lang) : null;
   const cipler: { icon: string; metin: string; renk: string }[] = [];
   if (!bs.over && v) {
+    if (v.fent && (okunan.repetition || 0) < 2) cipler.push({ icon: "eye", metin: t("cb.log.feint").replace(/^[\s·]+/, ""), renk: C.ember });
     if (v.nefessiz) cipler.push({ icon: "hourglass", metin: t("cb.cip.nefessiz"), renk: C.ember });
     if (v.ustun) cipler.push({ icon: "star", metin: t("cb.cip.ustun"), renk: C.goldBright });
     if (v.pay && wc) cipler.push({ icon: "crossed-swords", metin: `${t("wc." + wc)} +${yuzdeL(kimlik.yuzde, lang)}`, renk: C.gold });
@@ -102,7 +103,7 @@ export function DovusEkrani({ bs, encId, state, stance, setStance, ad, satir, ki
           </Pressable>
           <View accessible accessibilityLiveRegion="polite" style={{ width: arenaW, alignSelf: "center", marginTop: 6, minHeight: 52, paddingHorizontal: 11, paddingVertical: 5, gap: 4, justifyContent: "center", [rtl ? "borderRightWidth" : "borderLeftWidth"]: 3, borderColor: kenar }}>
             <Text style={{ fontFamily: F.serif, fontSize: 16, lineHeight: 20, color: C.parchment, textAlign: ta }}>{bitti && !bs.lethal ? t(`enc.${encId}.${bs.won ? "w" : "l"}`) : girdi ? satir(girdi) : ""}</Text>
-            {cipler.length > 0 && <View style={{ flexDirection: yon, flexWrap: "wrap", gap: 5 }}>{cipler.map((x) => <Cip key={x.metin} {...x} />)}</View>}
+            {cipler.length > 0 && <View style={{ flexDirection: yon, flexWrap: "wrap", gap: 5 }}>{cipler.slice(0, 3).map((x) => <Cip key={x.metin} {...x} />)}</View>}
           </View>
         </ScrollView>
         {panel && <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(10,7,4,0.96)" }]}>

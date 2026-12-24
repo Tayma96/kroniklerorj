@@ -11,10 +11,21 @@ export interface Adim { klip: FigurKlibi; bas: number; temas?: number; bit: numb
 /** Gövde ana karesi: `ileri` 1 = rakibe değecek kadar, `egim` derece (artı öne), `coker` 0–1. */
 export interface GovdeKare { t: number; ileri: number; egim: number; coker: number; ivme?: 0 | 1 | 2 } // ivme: bu kareye varış (0 yumuşak, 1 hızlanarak, 2 yavaşlayarak)
 export interface Temas { ms: number; kim: YonTaraf | "iki"; tur: TemasTuru; agir: boolean; sol: number; sag: number; dur: number } // sol/sag: bu temasta düşen can
+/** Turdan tura taşınan duruş: `dusuk` 0 dinç, 1 kolları düşmüş; `coker` diz çökmeye kadar iner. */
+export interface Durus { egim: number; coker: number; dusuk: number }
+export const DINC: Durus = { egim: 0, coker: 0, dusuk: 0 };
+/** Meydan (piksel; x meydanın sol ucundan). Yalnız görüntüdür: kimin yer kazandığını gösterir, kuralı değiştirmez. */
+export interface Meydan { W: number; dunya: number; sol: number; sag: number; mesSol: number; mesSag: number; dus: number; kam: number; dSol: Durus; dSag: Durus } // kam: ekranın sol ucunun meydandaki yeri
+export const DUNYA = 1.9; // meydanın eni (ekran eni katı)
+export const KENAR = 0.13; // figür meydanın ucuna en çok bu kadar (ekran payı) yanaşır
+export const ilkMeydan = (W: number, mesSol: number, mesSag: number, dus: number): Meydan => ({ W, dunya: W * DUNYA, sol: W * (DUNYA / 2 - 0.275), sag: W * (DUNYA / 2 + 0.275), mesSol, mesSag, dus, kam: (W * (DUNYA - 1)) / 2, dSol: DINC, dSag: DINC });
+/** Kamera ortalamaz: ikisi de karede kaldıkça bekler, biri kenara yaklaşınca o kadar kayar; itilen itildiği yerde görünür. */
+export const kameraYeri = (m: Meydan, sol: number, sag: number, pay = 0.15) => Math.max(0, Math.min(m.dunya - m.W, Math.max(sag - m.W * (1 - pay), Math.min(sol - m.W * pay, m.kam))));
 export interface Koreografi {
+  once: Meydan; sonra: Meydan; olc: { sol: number; sag: number }; kam: [number, number]; // turun başı ve sonu; `ileri` 1 = olc piksel; kamera
   sol: Adim[]; sag: Adim[]; solGovde: GovdeKare[]; sagGovde: GovdeKare[]; temaslar: Temas[];
   zaman: { r: number; o: number }[]; toplam: number; // gerçek → oyun kırık çizgisi, gerçek süre
-  odak: YonTaraf | null; yakin: number; sars: number; cesit: number; aci: number; // kamera ve küçük farklar
+  odak: YonTaraf | null; yakin: number; sars: number; itis: number; cesit: number; aci: number; // kamera ve küçük farklar
   olum: YonTaraf | null; bitiris: boolean; ok: YonTaraf | null; // yere düşen · bitiriş vuruşu · ok atan taraf
 }
 export interface KoreografiGirdi {
@@ -22,43 +33,51 @@ export interface KoreografiGirdi {
   solAzami: number; sagAzami: number;
   bitti?: "sol" | "sag" | null; // bu turda düşen
   sagHayvan?: boolean; sagZirhli?: boolean; solZirhli?: boolean; solYay?: boolean; sagYay?: boolean;
+  meydan?: Meydan; // önceki turun bıraktığı yer ve duruş
 }
 
 const sac = (i: number, k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
 const AGIR = 0.17; // azami canın bu payından büyük darbe ağırdır
-const D_HAFIF = 60, D_AGIR = 90;
+const D_HAFIF = 80, D_AGIR = 100;
 
-export function koreografi({ v, no, solAzami, sagAzami, bitti = null, sagHayvan, sagZirhli, solZirhli, solYay, sagYay }: KoreografiGirdi): Koreografi {
+export function koreografi({ v, no, solAzami, sagAzami, bitti = null, sagHayvan, sagZirhli, solZirhli, solYay, sagYay, meydan = ilkMeydan(1, 0.4, 0.4, 0.68) }: KoreografiGirdi): Koreografi {
   const hiz = 0.95 + sac(no, 1) * 0.12, aci = (sac(no, 2) - 0.5) * 10, cesit = Math.floor(sac(no, 3) * 2);
   const agirSag = v.verilen >= sagAzami * AGIR, agirSol = v.alinan >= solAzami * AGIR;
-  const k: Record<YonTaraf, { a: Adim[]; g: GovdeKare[] }> = { sol: { a: [], g: [{ t: 0, ileri: 0, egim: 0, coker: 0 }] }, sag: { a: [], g: [{ t: 0, ileri: 0, egim: 0, coker: 0 }] } };
+  const k: Record<YonTaraf, { a: Adim[]; g: GovdeKare[] }> = { sol: { a: [], g: [{ t: 0, ileri: 0, egim: meydan.dSol.egim, coker: meydan.dSol.coker }] }, sag: { a: [], g: [{ t: 0, ileri: 0, egim: meydan.dSag.egim, coker: meydan.dSag.coker }] } };
+  // Yer: vuran kazandığı yerde kalır, vurulan itildiği yerden sürdürür; kimse başlangıç çizgisine dönmez.
+  const sonra = yerlesim(meydan, v, bitti, agirSol, agirSag, solAzami, sagAzami, !!solYay, !!sagYay, sac(no, 4) - 0.5);
+  const ara = meydan.sag - meydan.sol, enAz = meydan.W * 0.04, olc = { sol: Math.max(enAz, ara - meydan.mesSol), sag: Math.max(enAz, ara - meydan.mesSag) };
+  const dip = { sol: (sonra.sol - meydan.sol) / olc.sol, sag: (meydan.sag - sonra.sag) / olc.sag }, din = { sol: sonra.dSol, sag: sonra.dSag };
+  const alt = { sol: (meydan.W * KENAR * 0.8 - meydan.sol) / olc.sol, sag: (meydan.sag - meydan.dunya + meydan.W * KENAR * 0.8) / olc.sag }; // meydanın ucu
+  const pay = { sol: (meydan.W * 0.13) / olc.sol, sag: (meydan.W * 0.13) / olc.sag }; // geri çekilme payı mesafeden bağımsız
   const temaslar: Temas[] = [];
   const ms = (x: number) => Math.round(x * hiz);
-  const kare = (t: YonTaraf, an: number, ileri: number, egim: number, coker: number, ivme?: 0 | 1 | 2) => { const g = k[t].g; while (g.length > 1 && g[g.length - 1].t > an) g.pop(); g.push({ t: an, ileri, egim, coker, ivme }); };
+  const kare = (t: YonTaraf, an: number, ileri: number, egim: number, coker: number, ivme?: 0 | 1 | 2) => { const g = k[t].g; while (g.length > 1 && g[g.length - 1].t > an) g.pop(); g.push({ t: an, ileri: Math.max(alt[t], ileri), egim, coker, ivme }); };
+  const kal = (t: YonTaraf, an: number, ara?: boolean) => (ara ? kare(t, an, 0, 0, 0) : kare(t, an, dip[t], din[t].egim, din[t].coker)); // turun bıraktığı yer ve duruş (`ara`: ardından ikinci hareket var)
   // Yeni harekete bulunduğu yerden girer (önceki dönüş yarıda kesilse de sıçramaz).
   const basla = (t: YonTaraf, an: number) => { const s = govdeAni(k[t].g, an); kare(t, an, s.ileri, s.egim, s.coker); };
   const yay = { sol: !!solYay, sag: !!sagYay };
   // Saldırı: gerilir, atılır, değer, döner. Yaylı yerinde kalır (ok gider).
-  const saldir = (t: YonTaraf, klip: "hamle" | "ozel", bas: number, temas: number, don: number, uzak = 1) => {
+  const saldir = (t: YonTaraf, klip: "hamle" | "ozel", bas: number, temas: number, don: number, uzak = 1, ara?: boolean) => {
     const agir = klip === "ozel", u = yay[t] ? 0.12 : uzak;
     k[t].a.push({ klip, bas, temas, bit: don, guc: 1 });
-    basla(t, bas); kare(t, temas - (agir ? 120 : 90), agir ? -0.2 : -0.12, agir ? -13 : -8, agir ? 0.34 : 0.14, 2);
-    kare(t, temas, u, agir ? 17 : 12, agir ? 0.2 : 0.06, 1); if (don <= temas) return; kare(t, temas + 110, u * 0.94, agir ? 20 : 11, agir ? 0.26 : 0.08, 2); kare(t, don, 0, 0, 0);
+    basla(t, bas); kare(t, temas - (agir ? 120 : 90), (agir ? -0.2 : -0.12) * pay[t], agir ? -13 : -8, agir ? 0.34 : 0.14, 2);
+    kare(t, temas, u, agir ? 17 : 12, agir ? 0.2 : 0.06, 1); if (don <= temas) return; kare(t, temas + 110, u * 0.94, agir ? 20 : 11, agir ? 0.26 : 0.08, 2); kal(t, don, ara);
   };
   // Darbe: vuruşun geldiği yönden geriye savrulur; ağırsa sendeler, hafifse yalnız irkilir.
   const darbe = (t: YonTaraf, an: number, agir: boolean, guc: number) => {
     const bit = an + (agir ? ms(620) : ms(400));
     k[t].a.push({ klip: agir ? "darbe_agir" : "darbe_hafif", bas: an, bit, guc });
-    basla(t, an); kare(t, an + (agir ? 110 : 70), son(t).ileri - (agir ? 0.5 : 0.22) * guc, (agir ? -21 : -10) * guc, agir ? 0.16 : 0.04, 2);
-    if (agir) kare(t, an + ms(300), -0.44 * guc, -9 * guc, 0.24 * guc);
-    kare(t, bit, 0, 0, 0);
+    basla(t, an); kare(t, an + (agir ? 110 : 70), Math.min(son(t).ileri - (agir ? 0.3 : 0.14) * guc * pay[t], dip[t] * 0.72), (agir ? -21 : -10) * guc, agir ? 0.16 : 0.04, 2);
+    if (agir) kare(t, an + ms(300), dip[t] * 0.97, -9 * guc, Math.max(0.24 * guc, din[t].coker));
+    kal(t, bit);
     return bit;
   };
   const son = (t: YonTaraf) => k[t].g[k[t].g.length - 1];
   // Karşılama: kısa çöküş, temasta geri tepme.
-  const karsila = (t: YonTaraf, bas: number, temas: number, bit: number, tepme = 0.12) => {
+  const karsila = (t: YonTaraf, bas: number, temas: number, bit: number, tepme = 0.12, ara?: boolean) => {
     k[t].a.push({ klip: "savustur", bas, temas, bit, guc: 1 });
-    basla(t, bas); kare(t, temas - 30, 0.06, -4, 0.2, 2); if (bit <= temas) { kare(t, temas, 0.04, -5, 0.2); return; } kare(t, temas + 60, -tepme, -7, 0.26, 2); kare(t, bit, 0, 0, 0);
+    basla(t, bas); kare(t, temas - 30, 0.06, -4, 0.2, 2); if (bit <= temas) { kare(t, temas, 0.04, -5, 0.2); return; } kare(t, temas + 60, Math.min(-tepme * pay[t], ara ? 0 : dip[t] * 0.6), -7, 0.26, 2); kal(t, bit, ara);
   };
   const degdi = (an: number, kim: YonTaraf | "iki", sol: number, sag: number, agir: boolean, tur?: TemasTuru) => {
     const nere: TemasTuru = tur ?? (kim === "sag" ? (sagZirhli ? "zirh" : "et") : sagHayvan ? "pence" : solZirhli ? "zirh" : "et");
@@ -77,11 +96,11 @@ export function koreografi({ v, no, solAzami, sagAzami, bitti = null, sagHayvan,
   switch (v.sonuc) {
     case "isabet": { // rakip ağır vuruşu kaldırırken hamle içeri girer
       const t = ms(300) + yor; k.sag.a.push({ klip: "ozel", bas: 0, temas: t + ms(200), bit: t, guc: 1 });
-      kare("sag", t, -0.16, -12, 0.3, 2);
+      kare("sag", t, -0.16 * pay.sag, -12, 0.3, 2);
       saldir("sol", "hamle", ms(40), t, t + ms(430)); degdi(t, "sag", 0, v.verilen, agirSag); bitis = Math.max(t + ms(430), darbe("sag", t, agirSag, gSag)); break;
     }
     case "savusturma": { // çelik çeliğe değer, boşluğa karşı vuruş
-      const c = ms(290), t = c + ms(300) + yor; saldir("sag", sagVur, 0, c, c + ms(200), 0.6); karsila("sol", ms(90), c, c + ms(90));
+      const c = ms(290), t = c + ms(300) + yor; saldir("sag", sagVur, 0, c, c + ms(200), 0.6, true); karsila("sol", ms(90), c, c + ms(90), 0.12, true);
       degdi(c, "sol", 0, 0, false, sagHayvan ? "bosluk" : "celik"); saldir("sol", "hamle", c + ms(90), t, t + ms(420)); degdi(t, "sag", 0, v.verilen, agirSag);
       bitis = Math.max(t + ms(420), darbe("sag", t, agirSag, gSag)); break;
     }
@@ -99,18 +118,18 @@ export function koreografi({ v, no, solAzami, sagAzami, bitti = null, sagHayvan,
     case "siyirma": { // ikisi de kollar: omuz omuza sürtünüp ayrılırlar
       const t = ms(340); for (const y of ["sol", "sag"] as const) {
         k[y].a.push({ klip: "savustur", bas: ms(40), temas: t, bit: t + ms(420), guc: 0.8 });
-        kare(y, ms(40), 0, 0, 0); kare(y, t, 0.34, 5, 0.12, 2); kare(y, t + ms(110), 0.16, -6, 0.1, 2); kare(y, t + ms(420), 0, 0, 0);
+        kare(y, ms(40), 0, 0, 0); kare(y, t, 0.34, 5, 0.12, 2); kare(y, t + ms(110), 0.16, -6, 0.1, 2); kal(y, t + ms(420));
       }
       degdi(t, "iki", v.alinan, v.verilen, false, v.blok ? "kalkan" : sagHayvan ? "pence" : "celik"); bitis = t + ms(420); break;
     }
     case "iska": { // ağır vuruş havayı biçer, rakip yana kayıp açığa vurur
-      const b = ms(400) + yor, t = b + ms(250); saldir("sol", "ozel", 0, b, t, 0.86);
-      kare("sag", b - ms(120), 0, 0, 0); kare("sag", b, -0.42, -15, 0.12, 2); degdi(b, "sag", 0, 0, false, "bosluk");
-      k.sag.a.push({ klip: "hamle", bas: b, temas: t, bit: t + ms(420), guc: 1 }); kare("sag", t, yay.sag ? -0.2 : 0.42, 12, 0.06, 1); kare("sag", t + 110, yay.sag ? -0.2 : 0.38, 10, 0.08, 2); kare("sag", t + ms(420), 0, 0, 0);
+      const b = ms(400) + yor, t = b + ms(250); saldir("sol", "ozel", 0, b, t, 0.86, true);
+      kare("sag", b - ms(120), 0, 0, 0); kare("sag", b, -0.42 * pay.sag, -15, 0.12, 2); degdi(b, "sag", 0, 0, false, "bosluk");
+      k.sag.a.push({ klip: "hamle", bas: b, temas: t, bit: t + ms(420), guc: 1 }); kare("sag", t, yay.sag ? -0.2 : 0.42, 12, 0.06, 1); kare("sag", t + 110, yay.sag ? -0.2 : 0.38, 10, 0.08, 2); kal("sag", t + ms(420));
       bitis = Math.max(t + ms(420), solYer(t)); break;
     }
     case "savusturuldu": { // hamle karşılanır, açığa karşılık gelir
-      const c = ms(290) + yor, t = c + ms(300); saldir("sol", "hamle", 0, c, t, 0.6); karsila("sag", ms(90) + yor, c, c + ms(90));
+      const c = ms(290) + yor, t = c + ms(300); saldir("sol", "hamle", 0, c, t, 0.6, true); karsila("sag", ms(90) + yor, c, c + ms(90), 0.12, true);
       degdi(c, "sag", 0, 0, false, sagHayvan ? "bosluk" : "celik"); saldir("sag", "hamle", c + ms(90), t, t + ms(420), v.blok ? 0.7 : 1); bitis = Math.max(t + ms(420), solYer(t)); break;
     }
     case "kirildi": { // ağır vuruş kollayan kolu açar
@@ -121,18 +140,18 @@ export function koreografi({ v, no, solAzami, sagAzami, bitti = null, sagHayvan,
     }
     case "nefes": { // geri çekilip soluklanır; rakip boş durmaz
       const t = ms(470), b = ms(1000); saldir("sag", "hamle", ms(140), t, t + ms(420), 0.8);
-      k.sol.a.push({ klip: "toparlan", bas: 0, bit: b, guc: 1 }); kare("sol", ms(200), -0.4, 10, 0.3, 2); kare("sol", t, -0.4, 12, 0.34); kare("sol", t + 80, -0.55, -4, 0.28, 2); kare("sol", ms(760), -0.4, 8, 0.24); kare("sol", b, 0, 0, 0);
+      k.sol.a.push({ klip: "toparlan", bas: 0, bit: b, guc: 1 }); const g = Math.min(dip.sol, -0.2 * pay.sol); kare("sol", ms(200), g * 0.6, 10, 0.3, 2); kare("sol", t, g * 0.6, 12, 0.34); kare("sol", t + 80, g, -4, 0.28, 2); kare("sol", ms(760), g, 8, 0.24); kal("sol", b);
       degdi(t, "sol", v.alinan, 0, false); bitis = b; break;
     }
   }
   // Nefessiz kalan, vuruştan sonra dizine yaslanıp soluklanır.
-  if (v.nefessiz && !bitti) { const b = son("sol").t; k.sol.a.push({ klip: "toparlan", bas: b, bit: b + ms(460), guc: 0.7 }); kare("sol", b + ms(170), -0.08, 13, 0.36); kare("sol", b + ms(460), 0, 0, 0); bitis = Math.max(bitis, b + ms(460)); }
+  if (v.nefessiz && !bitti) { const b = son("sol").t; k.sol.a.push({ klip: "toparlan", bas: b, bit: b + ms(460), guc: 0.7 }); kare("sol", b + ms(170), dip.sol, 13, 0.4); kal("sol", b + ms(460)); bitis = Math.max(bitis, b + ms(460)); }
   const sonTemas = temaslar[temaslar.length - 1];
   if (bitti && sonTemas) { // düşen yere serilir, kalan silahını kaldırır
     const oteki: YonTaraf = bitti === "sol" ? "sag" : "sol", an = sonTemas.ms, d = k[bitti];
     d.a = d.a.filter((x) => x.bas < an); for (const x of d.a) x.bit = Math.min(x.bit, an); d.g = d.g.filter((x) => x.t <= an);
     d.a.push({ klip: "darbe_agir", bas: an, bit: an + 260, guc: 1.2 }, { klip: "dusus", bas: an + 260, bit: an + 1000, guc: 1, kal: true });
-    kare(bitti, an + 200, son(bitti).ileri - 0.45, -20, 0.2, 2); kare(bitti, an + 1000, son(bitti).ileri - 0.2, 0, 0, 1);
+    kare(bitti, an + 200, son(bitti).ileri - 0.45 * pay[bitti], -20, 0.2, 2); kare(bitti, an + 1000, son(bitti).ileri - 0.2 * pay[bitti], 0, 0, 1);
     const z = Math.max(son(oteki).t, an + 700);
     for (const x of k[oteki].a) if (x.klip === "toparlan" && x.bas >= an) x.bit = x.bas;
     k[oteki].a.push({ klip: "zafer", bas: z, bit: z + 620, guc: 1, kal: true }); sonTemas.dur = D_AGIR; sonTemas.agir = true; bitis = z + 620;
@@ -141,20 +160,81 @@ export function koreografi({ v, no, solAzami, sagAzami, bitti = null, sagHayvan,
   const zaman = [{ r: 0, o: 0 }]; let r = 0, o = 0;
   const git = (hedef: number, oran = 1) => { if (hedef <= o) return; r += (hedef - o) / oran; o = hedef; zaman.push({ r, o }); };
   for (const x of temaslar) {
-    const dram = bitti && x === sonTemas;
-    if (dram) { git(x.ms - 70); git(x.ms, 0.5); } else git(x.ms);
+    const dram = bitti && x === sonTemas, sert = !dram && x === sonTemas && (v.sonuc === "bitiris" || Math.max(x.sag / Math.max(1, sagAzami), x.sol / Math.max(1, solAzami)) >= 0.25);
+    if (dram || sert) { git(x.ms - 70); git(x.ms, 0.5); } else git(x.ms);
     if (x.dur) { r += x.dur; zaman.push({ r, o }); }
-    if (dram) git(x.ms + 300, 0.38);
+    if (dram) git(x.ms + 300, 0.38); else if (sert) git(x.ms + 170, 0.45);
   }
   git(bitis);
   const zor = temaslar.some((x) => x.agir);
   const kisa = (a: Adim[]) => a.filter((x) => x.bit > x.bas);
   return {
+    once: meydan, sonra, olc, kam: [meydan.kam, sonra.kam],
     sol: kisa(k.sol.a), sag: kisa(k.sag.a), solGovde: k.sol.g, sagGovde: k.sag.g, temaslar, zaman, toplam: Math.round(r),
     odak: sonTemas ? (sonTemas.kim === "iki" ? null : sonTemas.kim) : null, yakin: bitti ? 0.2 : v.sonuc === "bitiris" ? 0.12 : zor ? 0.05 : 0,
-    sars: bitti || v.sonuc === "bitiris" ? 6 : zor ? 4.5 : temaslar.some((x) => x.dur) ? 2 : 0, cesit, aci, olum: bitti, bitiris: v.sonuc === "bitiris",
+    sars: bitti || v.sonuc === "bitiris" ? 6 : zor ? 4.5 : temaslar.some((x) => x.dur) ? 2 : 0, itis: bitti || v.sonuc === "bitiris" ? 1 : zor ? 0.7 : temaslar.some((x) => x.sol + x.sag > 0) ? 0.35 : 0, cesit, aci, olum: bitti, bitiris: v.sonuc === "bitiris",
     ok: solYay && (v.verilen > 0) && v.sonuc !== "nefes" ? "sol" : sagYay && v.alinan > 0 ? "sag" : null,
   };
+}
+
+/** Turun bıraktığı yer: vurulan itilir, vuran üstüne yürür; meydanın ucuna gelen sıkışır, ağır darbe yiyen dizinin üstünde kalır. */
+function yerlesim(m: Meydan, v: SonVurus, bitti: YonTaraf | null, agirSol: boolean, agirSag: boolean, solAz: number, sagAz: number, solYay: boolean, sagYay: boolean, sac0: number): Meydan {
+  const W = m.W, uc0 = W * KENAR, uc1 = m.dunya - uc0, enAz = Math.max(m.mesSol, m.mesSag) + W * 0.075, enCok = Math.max(enAz, W * 0.58);
+  const verdi = v.sonuc === "isabet" || v.sonuc === "savusturma" || v.sonuc === "kirma" || v.sonuc === "bitiris", ezdi = v.sonuc === "kirma" || v.sonuc === "bitiris" || (v.sonuc === "kirildi" && !v.blok);
+  const agir = verdi ? agirSag : agirSol && !v.blok, sars = (verdi ? v.verilen / Math.max(1, sagAz) : v.alinan / Math.max(1, solAz)) >= 0.25 || ezdi;
+  let sol = m.sol, sag = m.sag, dSol = DINC, dSag = DINC;
+  const yikik: Durus = sars && !v.blok ? { egim: 9, coker: 0.6, dusuk: 0.85 } : agir ? { egim: -5, coker: 0.24, dusuk: 0.45 } : { egim: -3, coker: 0.08, dusuk: 0.12 }, ustun: Durus = { egim: 4, coker: 0.03, dusuk: 0 };
+  if (v.sonuc === "karsilikli" || v.sonuc === "siyirma") {
+    const kay = v.sonuc === "siyirma" ? sac0 * 0.1 * W : Math.max(-0.12, Math.min(0.12, (v.verilen / Math.max(1, sagAz) - v.alinan / Math.max(1, solAz)) * 0.8 + sac0 * 0.05)) * W;
+    const ara = Math.max(enAz, Math.min(enCok, sag - sol + 0.03 * W)), orta = Math.max(uc0 + ara / 2, Math.min(uc1 - ara / 2, (sol + sag) / 2 + kay));
+    sol = orta - ara / 2; sag = orta + ara / 2;
+    const d = (a: boolean): Durus => (a ? { egim: -5, coker: 0.24, dusuk: 0.45 } : { egim: -1, coker: 0.05, dusuk: 0.05 }); dSol = d(agirSol && !v.blok); dSag = d(agirSag);
+  } else {
+    const it = W * (v.sonuc === "bitiris" ? 0.28 : v.sonuc === "kirma" ? 0.24 : v.sonuc === "kirildi" ? (v.blok ? 0.1 : 0.24) : v.blok ? 0.07 : agir ? 0.19 : 0.11);
+    const yer = (vuran: number, vurulan: number, yon: 1 | -1, mes: number, yay: boolean) => { // yon: itme yönü
+      const son = Math.max(uc0, Math.min(uc1, vurulan + yon * it)), ara = Math.max(enAz, Math.min(enCok, (son - (yay ? vuran : vurulan - yon * mes)) * yon));
+      return [Math.max(uc0, Math.min(uc1, son - yon * ara)), son];
+    };
+    if (verdi) { [sol, sag] = yer(sol, sag, 1, m.mesSol, solYay); dSol = ustun; dSag = yikik; } else { [sag, sol] = yer(sag, sol, -1, m.mesSag, sagYay); dSag = ustun; dSol = yikik; }
+  }
+  if (v.nefessiz && dSol.coker < 0.3) dSol = { egim: 12, coker: 0.3, dusuk: 0.7 };
+  if (sol <= uc0 + 1e-6 && dSol.coker < 0.5) dSol = { egim: dSol.egim - 5, coker: dSol.coker + 0.14, dusuk: dSol.dusuk }; // sırtı uçta
+  if (sag >= uc1 - 1e-6 && dSag.coker < 0.5) dSag = { egim: dSag.egim - 5, coker: dSag.coker + 0.14, dusuk: dSag.dusuk };
+  let kam = kameraYeri(m, sol, sag);
+  if (bitti) { // düşen gövde baştan ayağa görünsün: kamera ayakta kalanı kenara alır, o da yerini açar
+    dSol = DINC; dSag = DINC;
+    if (bitti === "sol") { kam = Math.max(0, Math.min(m.dunya - W, sag - W * 0.83)); sag = Math.max(sag, kam + W * 0.83); sol = kam + m.dus; }
+    else { kam = Math.max(0, Math.min(m.dunya - W, sol - W * 0.17)); sol = Math.min(sol, kam + W * 0.17); sag = kam + W - m.dus; }
+  }
+  return { ...m, sol, sag, dSol, dSag, kam };
+}
+/** Kolların düşüklüğü: önceki duruş ilk harekette toparlanır, yenisi tur biterken oturur. */
+export function dusukAni(k: Koreografi, taraf: YonTaraf, t: number): number {
+  "worklet";
+  const bit = k.zaman[k.zaman.length - 1].o, a = taraf === "sol" ? k.once.dSol : k.once.dSag, b = taraf === "sol" ? k.sonra.dSol : k.sonra.dSag;
+  const u = Math.max(0, Math.min(1, t / 180)), w = Math.max(0, Math.min(1, (t - bit + 260) / 260));
+  return a.dusuk * (1 - u * u * (3 - 2 * u)) + b.dusuk * w * w * (3 - 2 * w);
+}
+/** Yer değiştirirken adım: ilerlemenin hızı bacakları açıp kapar, durunca söner. */
+export function adimAni(k: Koreografi, taraf: YonTaraf, t: number, boy: number): number {
+  "worklet";
+  const son = k.temaslar.length ? k.temaslar[k.temaslar.length - 1].ms + 60 : 0; if (t < son || t > k.zaman[k.zaman.length - 1].o) return 0;
+  const g = taraf === "sol" ? k.solGovde : k.sagGovde, b = taraf === "sol" ? k.olc.sol : k.olc.sag, x = govdeAni(g, t).ileri * b, hiz = Math.abs(x - govdeAni(g, t - 24).ileri * b) / Math.max(1e-6, boy);
+  return Math.sin((x / Math.max(1e-6, boy)) * 22) * Math.min(1, hiz * 45) * Math.min(1, (t - son) / 80);
+}
+
+/** Klip kapısı: figürler bulundukları yerden klibin ilk karesindeki yere ve garda kısa adımla gelir (ekran payı). */
+export function kapiyaGit(m: Meydan, yer: { sol: number; sag: number }, ms = 200): Koreografi {
+  const kam = m.kam, sol = kam + yer.sol * m.W, sag = kam + yer.sag * m.W, olc = { sol: m.W * 0.1, sag: m.W * 0.1 };
+  const yol = (d: Durus, x: number): GovdeKare[] => [{ t: 0, ileri: 0, egim: d.egim, coker: d.coker }, { t: ms, ileri: x, egim: 0, coker: 0 }];
+  return { once: m, sonra: { ...m, sol, sag, dSol: DINC, dSag: DINC }, olc, kam: [kam, kam], sol: [], sag: [], solGovde: yol(m.dSol, (sol - m.sol) / olc.sol), sagGovde: yol(m.dSag, (m.sag - sag) / olc.sag), temaslar: [],
+    zaman: [{ r: 0, o: 0 }, { r: ms, o: ms }], toplam: ms, odak: null, yakin: 0, sars: 0, itis: 0, cesit: 0, aci: 0, olum: null, bitiris: false, ok: null };
+}
+/** Klip bitince figürler klibin son karesindeki yerde bekler: aynı turun sonucu, yeri klibinki. */
+export function kapidanCik(k: Koreografi, yer: { sol: number; sag: number }): Koreografi {
+  const sol = k.kam[1] + yer.sol * k.once.W, sag = k.kam[1] + yer.sag * k.once.W, sonra = { ...k.sonra, sol, sag };
+  const son = (g: GovdeKare[], x: number) => g.map((a, i) => (i === g.length - 1 ? { ...a, ileri: x } : a));
+  return { ...k, sonra, solGovde: son(k.solGovde, (sol - k.once.sol) / k.olc.sol), sagGovde: son(k.sagGovde, (k.once.sag - sag) / k.olc.sag) };
 }
 
 // ── Çalışma anı (UI iş parçacığında da çağrılır) ──
