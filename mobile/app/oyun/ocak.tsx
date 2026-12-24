@@ -80,7 +80,7 @@ export default function Ocak() {
 
 /** İki çocuk yan yana: yüzüne dokunulur. */
 function CocukSec({ cins, setCins, W }: { cins: "erkek" | "kadın"; setCins: (c: "erkek" | "kadın") => void; W: number }) {
-  const { t, rtl } = useI18n(), [boy, setBoy] = useState(0), en = Math.min(260, (W - 44) / 2), h = Math.min(boy - 20, en * 1.5);
+  const { t, rtl } = useI18n(), [boy, setBoy] = useState(0), en = Math.min(260, (W - 44) / 2), h = Math.min(boy - 20, en * 1.85);
   return <View onLayout={(e) => setBoy(e.nativeEvent.layout.height)} accessibilityRole="radiogroup" style={{ flex: 1, flexDirection: rtl ? "row-reverse" : "row", justifyContent: "center", alignItems: "center", gap: 12 }}>
     {h > 60 && (["kadın", "erkek"] as const).map((g) => { const on = cins === g, ad = t(g === "kadın" ? "toren.kadin" : "toren.erkek"); return (
       <Pressable key={g} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={ad} onPress={() => { if (!on) hap("selection"); setCins(g); }} style={{ width: en, height: h, borderRadius: 14, overflow: "hidden", borderWidth: on ? 2 : 1, borderColor: on ? C.gold : CIZGI, backgroundColor: KART }}>

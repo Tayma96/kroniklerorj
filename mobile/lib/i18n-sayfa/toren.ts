@@ -36,16 +36,20 @@ export const rows: Record<string, string[]> = {
   // Mersiye (törenin ilk sahnesi)
   "toren.kart": ["Hayat Kartı", "Life Card", "Carta de Vida", "Carta de Vida", "بطاقة الحياة", "Карта жизни"],
   "toren.anlar": ["Bu ömürden kalanlar", "What this life leaves", "Lo que deja esta vida", "O que esta vida deixa", "ما يبقى من هذا العمر", "Что осталось от этой жизни"],
+  "toren.ani": ["Anılar", "Memories", "Recuerdos", "Memórias", "الذكريات", "Память"],
   "toren.serit": ["Hayat şeridi", "Life reel", "La vida en imágenes", "A vida em imagens", "شريط الحياة", "Лента жизни"],
   // Küllerden yeni ocak
   "toren.s.ocak": ["Ocağı kim yeniden yaksın?", "Who relights the hearth?", "¿Quién reaviva el hogar?", "Quem reacende o lar?", "من يوقد الموقد من جديد؟", "Кто вновь зажжёт очаг?"],
   "toren.kadin": ["Bir kız", "A girl", "Una niña", "Uma menina", "فتاة", "Девочка"],
   "toren.erkek": ["Bir oğlan", "A boy", "Un niño", "Um menino", "فتى", "Мальчик"],
   // Hayat Kartı
-  "kart.anlar": ["Büyük kararlar", "Great choices", "Grandes decisiones", "Grandes decisões", "القرارات الكبرى", "Главные решения"],
+  "kart.secim": ["%1 · %2", "%1 · %2", "%1 · %2", "%1 · %2", "%1 · %2", "%1 · %2"],
+  "kart.tac": ["Taç giyildi", "Crowned", "Coronación", "Coroação", "تتويج", "Коронация"],
+  "kart.meslek": ["Meslek: %1", "Trade: %1", "Oficio: %1", "Ofício: %1", "المهنة: %1", "Ремесло: %1"],
+  "kart.evlat": ["İlk evlat: %1", "First child: %1", "Primer retoño: %1", "Descendência: %1", "المولود الأول: %1", "Первенец: %1"],
+  "kart.evlilik": ["Evlilik: %1", "Marriage: %1", "Matrimonio: %1", "Casamento: %1", "الزواج: %1", "Брак: %1"],
   "kart.suruyor": ["bugün", "today", "hoy", "hoje", "اليوم", "сегодня"],
   "kart.bos": ["Hikâyenin ilk sayfası yazılıyor", "The first page is being written", "Se escribe la primera página", "Escreve-se a primeira página", "تُكتب الصفحة الأولى", "Пишется первая страница"],
   "kart.nesil": ["%1. nesil", "Generation %1", "Generación %1", "Geração %1", "الجيل %1", "Поколение %1"],
-  "rom.bolum.ac": ["Bölümü aç", "Open chapter", "Abrir capítulo", "Abrir capítulo", "فتح الفصل", "Открыть главу"],
   "rom.gunluk": ["Günlükten %1 satır daha", "%1 more journal lines", "%1 líneas más del diario", "Mais %1 linhas do diário", "أسطر أخرى من اليوميات: %1", "Ещё строк из дневника: %1"],
 };

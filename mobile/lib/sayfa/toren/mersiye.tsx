@@ -49,14 +49,14 @@ export function Mersiye({ state, kisi, devam, ayrinti, setAyrinti, onDevam, onKa
       <Animated.View entering={gir(0)} accessible accessibilityRole="header" accessibilityLabel={`${kisi.ad}. ${m.sifat}. ${m.dogum} – ${m.olum}. ${m.cumle}`} style={{ alignItems: "center" }}>
         <Text style={{ fontFamily: F.display, fontSize: punto, lineHeight: Math.round(punto * 1.3), color: "#F7EBD2", textAlign: "center" }}>{kisi.ad}</Text>
         {!!m.sifat && <Text style={{ fontFamily: F.serifItalic, fontSize: 17, lineHeight: 22, color: C.gold, textAlign: "center" }}>{m.sifat}</Text>}
-        <Text style={{ fontFamily: F.serif, fontSize: 16, lineHeight: 21, color: C.parchmentDim, textAlign: "center" }}>{`\u2066${m.dogum} – ${m.olum}\u2069`}</Text>
+        <Text style={{ fontFamily: F.serif, fontSize: 16, lineHeight: 21, color: C.parchmentDim, textAlign: "center" }}>{`${rtl ? "\u2067" : "\u2066"}${m.dogum} – ${m.olum}\u2069`}</Text>
       </Animated.View>
       <Animated.View entering={gir(1)} style={{ minHeight: 52, justifyContent: "center", marginTop: 4, marginBottom: 12 }}>
         <Animated.Text key={anlatim ?? "s"} entering={sade ? undefined : FadeIn.duration(500)} accessibilityLiveRegion="polite" style={{ fontFamily: F.serifItalic, fontSize: 18, lineHeight: 25, color: C.parchment, textAlign: "center", writingDirection: rtl ? "rtl" : "ltr" }}>{anlatim ?? m.cumle}</Animated.Text>
       </Animated.View>
       <Animated.View entering={gir(2)} style={{ alignSelf: "stretch", gap: 10 }}>
         <GameButton icon="flame" rtl={rtl} haptic="advance" accessibilityLabel={devam} onPress={onDevam}><Text style={{ fontFamily: F.display, fontSize: 15, lineHeight: 20, color: C.inkOnGold, textAlign: "center" }}>{devam}</Text></GameButton>
-        <View style={{ flexDirection: row, gap: 8 }}>{kucuk("scroll", t("toren.kart"), onKart)}{kucuk("star", t("toren.anlar"), () => setAyrinti(true))}{kucuk("hourglass", t("toren.serit"), onSerit)}</View>
+        <View style={{ flexDirection: row, gap: 8 }}>{kucuk("scroll", t("toren.kart"), onKart)}{kucuk("star", t("toren.ani"), () => setAyrinti(true))}{kucuk("hourglass", t("toren.serit"), onSerit)}</View>
       </Animated.View>
     </View>
     {ayrinti && <Yaprak baslik={t("toren.anlar")} kapat={t("toren.kapat")} onKapat={() => setAyrinti(false)} alt={insets.bottom} enCok={H * 0.72}>

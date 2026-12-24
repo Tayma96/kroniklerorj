@@ -113,7 +113,7 @@ export function DevirToreni({ mersiye, onKapan }: { mersiye: boolean; onKapan: (
   const ileri = () => { if (kilit.current) return; playEffect("sayfa"); if (sira < adimlar.length - 1) setAdim(adimlar[sira + 1]); else devret(); };
   const perdeSt = useAnimatedStyle(() => ({ opacity: perde.value }));
 
-  if (gecis) return <MumGecisi {...gecis} onBitti={onKapan} />;
+  if (gecis) return <MumGecisi {...gecis} varis={{ ...gecis.varis, ad: state && !state.player.dead ? state.player.name : gecis.varis.ad }} onBitti={onKapan} />;
   if (adim === "mersiye") return <Mersiye state={s} kisi={olen} devam={t(uygun.length ? (adaylar.length > 1 ? "toren.basla" : "toren.ileri") : "dash.kulOcak")} ayrinti={ayrinti} setAyrinti={setAyrinti}
     onDevam={() => { playEffect("sayfa"); if (uygun.length) setAdim(adimlar[0]); else router.replace("/oyun/ocak"); }} onKart={() => router.push("/oyun/roman")} onSerit={() => router.push("/oyun/tarih?cine=1")} />;
   if (!varis || !pv || !varisKisi) return <View style={{ flex: 1, backgroundColor: ZEMIN, paddingTop: insets.top + 12, paddingHorizontal: 16 }}>
@@ -137,7 +137,7 @@ export function DevirToreni({ mersiye, onKapan }: { mersiye: boolean; onKapan: (
     <Animated.View key={adim} entering={sade ? undefined : FadeIn.duration(320)} style={{ flex: 1 }}>
       <Text accessibilityRole="header" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: F.display, fontSize: 21, lineHeight: 27, color: "#F7EBD2", textAlign: "center", paddingHorizontal: 18, marginTop: 4, marginBottom: 10 }}>{t("toren.s." + adim)}</Text>
       {adim === "varis" ? <AdaySecimi s={s} adaylar={adaylar} odak={odak} setOdak={setOdak} W={W} sade={sade} />
-        : <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }} accessibilityRole="radiogroup">
+        : <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: 16, paddingBottom: 12 }} accessibilityRole="radiogroup">
           {adim === "vasiyet" && WILL_STYLES.map((w) => <Secenek key={w.id} ikon={WILL_IKON[w.id] || "scales"} ad={t("will." + w.id + ".l")} alt={t("toren.w." + w.id)} secili={will === w.id} onPress={() => setWill(w.id)} />)}
           {adim === "soz" && LAST_WORDS.map((w) => <Secenek key={w.id} ikon={w.icon} ad={t("lw." + w.id + ".l")} alt={t("toren.lw." + w.id)} secili={lw === w.id} onPress={() => setLw(w.id)} />)}
           {adim === "soy" && <SoySecenekleri adaylar={soylar} secili={yet} onSec={setYet} />}
@@ -192,7 +192,7 @@ function AdaySecimi({ s, adaylar, odak, setOdak, W, sade }: { s: GameState; aday
   return <View style={{ flex: 1, marginBottom: 10 }} onLayout={(e) => setBoy(Math.min(440, Math.floor(e.nativeEvent.layout.height)))}>
     {boy > 0 && <>
       <Animated.ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} snapToInterval={adim} decelerationRate="fast" disableIntervalMomentum onScroll={kay} scrollEventThrottle={16} onMomentumScrollEnd={dur}
-        onLayout={() => { if (!hazir.current) { hazir.current = true; ref.current?.scrollTo({ x: i * adim, animated: false }); } }} contentOffset={{ x: i * adim, y: 0 }} contentContainerStyle={{ paddingHorizontal: yan }}>
+        onLayout={() => { if (!hazir.current) { hazir.current = true; x.value = i * adim; ref.current?.scrollTo({ x: i * adim, animated: false }); } }} contentOffset={{ x: i * adim, y: 0 }} contentContainerStyle={{ paddingHorizontal: yan }}>
         {liste.map((a, n) => <Pressable key={a.key} testID={"heir-" + a.key} accessibilityLabel={`${a.ad}. ${a.uygun ? ek(a) : t("npc.late")}`} accessibilityState={{ selected: a.key === odak, disabled: !a.uygun }} onPress={() => git(n)}><AdayKarti s={s} a={a} i={n} en={en} boy={boy} x={x} adim={adim} ek={ek(a)} /></Pressable>)}
       </Animated.ScrollView>
       {ok(i - 1, t(rtl ? "toren.sonraki" : "toren.onceki"), true)}{ok(i + 1, t(rtl ? "toren.onceki" : "toren.sonraki"), false)}

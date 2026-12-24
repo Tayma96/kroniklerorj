@@ -167,6 +167,7 @@ export function mumKaresi(c: SkCanvas, k: Kaynak, im: Resimler, d: Duzen, ms: nu
   const sonus = sahne === "kul" ? -2600 : Z.sonus;
   // Yavaş yaklaşma: sahne nefes alır, yazılar sabit kalır.
   const s = bekle ? 1 : 1 + 0.05 * (ms / Z.toplam), ox = d.W / 2, oy = (d.py + d.yy) / 2 + 20;
+  c.clear(Float32Array.of(0.0275, 0.0157, 0.0118, 1)); // ışık toplanarak çizilir, zemin opak olmalı
   c.save(); c.translate(ox, oy); c.scale(s, s); c.translate(-ox, -oy);
   const gece = 0.055 + 0.03 * yum(sonus, sonus + 500, ms) * (1 - y);
 
@@ -196,7 +197,7 @@ export function mumKaresi(c: SkCanvas, k: Kaynak, im: Resimler, d: Duzen, ms: nu
     hale(c, d.ex, d.ey, 15, [1, 0.30, 0.06], 0.75 * kf * nab);
     if (kf > 0.01) { const p = Skia.Paint(); p.setColor(Float32Array.of(1, 0.55, 0.2, kf * nab)); c.drawCircle(d.ex, d.ey, 1.6, p); }
     if (ms > Z.kozKalk && ms < Z.tutusma + 500) {
-      const p = Skia.Paint(); p.setBlendMode(BlendMode.Plus); p.setStrokeCap(StrokeCap.Round); p.setStyle(PaintStyle.Stroke);
+      const p = Skia.Paint(); p.setBlendMode(BlendMode.Plus); p.setStrokeCap(StrokeCap.Butt); p.setStyle(PaintStyle.Stroke);
       for (let i = 26; i >= 1; i--) { // kuyruk: kısalan çizgi parçaları
         const g = ms - i * 13; if (g < Z.kozKalk || g > Z.tutusma) continue;
         const q = kozYeri(d, g), n = kozYeri(d, Math.min(g + 13, Z.tutusma)), f = 1 - i / 27;
@@ -224,7 +225,7 @@ export function mumKaresi(c: SkCanvas, k: Kaynak, im: Resimler, d: Duzen, ms: nu
         const om = 620 + 800 * sac(i, 3), q = v / om; if (q >= 1) continue;
         const a = -Math.PI / 2 + (sac(i, 4) - 0.5) * 2.3, h = d.G * (0.30 + 0.42 * sac(i, 5)), w = 1 - (1 - q) * (1 - q);
         p.setColor(Float32Array.of(1, 0.74 - 0.34 * q, 0.34 - 0.28 * q, (1 - q) * (1 - q)));
-        c.drawCircle(d.yx + Math.cos(a) * h * w * 0.7, d.yy + Math.sin(a) * h * w * 0.72 + 95 * q * q, 1.7 * (1 - q * 0.6), p);
+        c.drawCircle(d.yx + Math.cos(a) * h * w * 0.7, d.yy + Math.sin(a) * h * w * 0.72 + 95 * q * q, 1.7 * (1 - q * 0.6) * Math.min(1, 0.35 + v / 200), p);
       }
     }
   }

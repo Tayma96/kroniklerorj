@@ -1,6 +1,7 @@
 // Devir töreninin ortak parçaları: mum saati, mum şeridi, sayaç, seçenek kartı, alttan açılan ayrıntı.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { useIsFocused } from "expo-router";
 import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown, useAnimatedStyle, useFrameCallback, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
 import { DesignPressable as Pressable } from "../../design-pressable";
@@ -30,7 +31,8 @@ export function useMumSaati(acik = true): SharedValue<number> {
 /** Seçim sahnelerinin tepesi: yanan eski mum ve bekleyen yeni mum. Sahne ilerledikçe alev alçalır. */
 export function MumSeridi({ W, h, guc }: { W: number; h: number; guc: number }) {
   const ms = useMumSaati(), im = useMumResimleri(), d = useMemo(() => seritDuzeni(W, h, guc), [W, h, guc]);
-  return <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={{ position: "absolute", top: 0, left: 0, width: W, height: h, overflow: "hidden" }}><MumSahnesi d={d} ms={ms} sahne="bekle" resimler={im} /></View>;
+  return <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={{ position: "absolute", top: 0, left: 0, width: W, height: h, overflow: "hidden" }}><MumSahnesi d={d} ms={ms} sahne="bekle" resimler={im} />
+    <LinearGradient colors={["rgba(7,4,3,0)", ZEMIN]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: h * 0.24 }} /></View>;
 }
 
 /** Yumuşakça sayarak değişen sayı; artış yeşil, azalış gül rengiyle bir an parlar. */
