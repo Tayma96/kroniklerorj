@@ -78,6 +78,11 @@ export class HesapDO {
     this.#dogrulayici = secenek.dogrulayici ?? yapilandirilmamisDogrulayici;
   }
 
+  /** Yalnız bekleyen mağaza onayları için kurulur (Google 3 günde onaylanmayan satın almayı iade eder). */
+  async alarm(): Promise<void> {
+    await this.#sirayla(() => debdebe.onaylariIsle(this.#debdebe("", Date.now())));
+  }
+
   async fetch(istek: Request): Promise<Response> {
     const ileti = await iletiOku<HesapIleti>(istek);
     if (!ileti) return jsonYanit(hata("gecersiz_istek"));
@@ -198,6 +203,10 @@ export class HesapDO {
       hesaba: (hedef, i) => hesapCagir(env, hedef, i),
       levhaya: (yazim) => dunyaCagir(env, { islem: "levhaYaz", yazim }),
       levhaGetir: (beylik) => dunyaCagir(env, { islem: "levhaOku", beylik }),
+      onayZamanla: async (an) => {
+        const mevcut = await this.#depolama.getAlarm();
+        if (mevcut === null || mevcut > an) await this.#depolama.setAlarm(an);
+      },
       ...(env.MASA ? { masaCagir: (ad: string, i: MasaIleti) => masaCagir(env, ad, i) } : {}),
     };
   }

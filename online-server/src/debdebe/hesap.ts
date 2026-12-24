@@ -41,7 +41,7 @@ import { denePaketi } from "./dene.ts";
 import { DEBDEBE_SEVIYELERI, FIYAT_KADEMELERI, KISALTMA_AYARI, katalogGorunumu, magazaUrunKimligi, seviyeAdi, urun, urunBul, urunPuani } from "./katalog.ts";
 import type { LevhaYazimi } from "./levha.ts";
 import { AKCE_LEVHA_ORANI } from "./levha.ts";
-import { magazaCoz, makbuzDenetle, MAKBUZ_EN_UZUN, type MakbuzDogrulayici } from "./makbuz.ts";
+import { magazaCoz, makbuzDenetle, MAKBUZ_EN_UZUN, type Magaza, type MakbuzDogrulayici } from "./makbuz.ts";
 import { sezonGorunumu, sezonIlerle, sezonKaydi } from "./sezon.ts";
 
 /** [PARAMETRE] Oyuncu başına günlük Debdebe armağanı sınırı (TR günü). */
@@ -75,6 +75,8 @@ export interface DebdebeBaglami {
   levhaya: (y: LevhaYazimi) => Promise<Sonuc<unknown>>;
   levhaGetir: (beylik: string) => Promise<Sonuc<unknown>>;
   masaCagir?: MasaCagir;
+  /** Bekleyen mağaza onayı kaldı: HesapDO alarmı bu anda yeniden dener. */
+  onayZamanla?: (an: number) => Promise<void>;
 }
 
 function nesneMi(v: unknown): v is Record<string, unknown> {
@@ -105,6 +107,63 @@ async function levhayaBildir(b: DebdebeBaglami, c: Cosmetic, puan: number): Prom
   }
 }
 
+// ---------------------------------------------------------------- mağaza onayı
+
+/** Depo anahtarı: varlığı verilmiş ama mağazada henüz onaylanmamış satın almalar. */
+export const DEBDEBE_ONAY = "debdebeOnay";
+/** [PARAMETRE] Onay denemeleri arası (ms, üstel; en çok 6 saat) ve vazgeçme süresi (mağaza 3 günde iade eder). */
+export const ONAY_ILK_ARA = 5 * 60 * 1000;
+export const ONAY_EN_UZUN_ARA = 6 * 60 * 60 * 1000;
+export const ONAY_SURE = 4 * 24 * 60 * 60 * 1000;
+
+interface BekleyenOnay {
+  /** Mağaza, makbuz, mağaza ürün kimliği, tüketilebilir mi, ilk an, deneme sayısı, sonraki deneme. */
+  m: Magaza;
+  b: string;
+  u: string;
+  t: boolean;
+  z: number;
+  n: number;
+  s: number;
+}
+
+/**
+ * Bekleyen onayları yeniden dener (satın alma, Debdebe ekranı ve HesapDO alarmı çağırır). Onay yinelenebilir; başarılı
+ * olan ve süresi geçen kayıt silinir. Varlık bundan önce yazılmıştır: hata oyuncuya yansımaz.
+ */
+export async function onaylariIsle(b: DebdebeBaglami): Promise<void> {
+  const onayla = b.dogrulayici.onayla;
+  const liste = await b.depo.al<BekleyenOnay[]>(DEBDEBE_ONAY);
+  if (!liste?.length || !onayla) return;
+  const biten = new Set<string>();
+  const denenen = new Set<string>();
+  for (const x of liste) {
+    if (b.simdi - x.z > ONAY_SURE) {
+      biten.add(x.b);
+      continue;
+    }
+    if (x.s > b.simdi) continue;
+    denenen.add(x.b);
+    try {
+      await onayla.call(b.dogrulayici, x.m, x.b, x.u, x.t);
+      biten.add(x.b);
+    } catch {
+      // sonraki denemeye kalır
+    }
+  }
+  // Ağ beklerken başka satın alma eklenmiş olabilir: yeniden oku.
+  const kalan = ((await b.depo.al<BekleyenOnay[]>(DEBDEBE_ONAY)) ?? []).filter((x) => !biten.has(x.b));
+  for (const x of kalan) if (denenen.has(x.b)) {
+    x.n++;
+    x.s = b.simdi + Math.min(ONAY_EN_UZUN_ARA, ONAY_ILK_ARA * 2 ** Math.min(10, x.n - 1));
+  }
+  if (kalan.length === 0) await b.depo.sil([DEBDEBE_ONAY]);
+  else {
+    await b.depo.koy({ [DEBDEBE_ONAY]: kalan });
+    await b.onayZamanla?.(Math.min(...kalan.map((x) => x.s)));
+  }
+}
+
 function gunlukKalan(ag: GunlukSayac | undefined, simdi: number): number {
   const s = gunlukSay(ag, simdi, ARMAGAN_GUNLUK);
   return s.izin ? ARMAGAN_GUNLUK - s.durum.n + 1 : 0;
@@ -113,6 +172,7 @@ function gunlukKalan(ag: GunlukSayac | undefined, simdi: number): number {
 // ---------------------------------------------------------------- okuma
 
 export async function debdebeOku(b: DebdebeBaglami): Promise<Sonuc<unknown>> {
+  await onaylariIsle(b);
   const c = await oku(b.depo);
   const sz = sezonKaydi(c.sz, b.simdi);
   return basarili({
@@ -121,7 +181,7 @@ export async function debdebeOku(b: DebdebeBaglami): Promise<Sonuc<unknown>> {
     fiyatKademeleri: FIYAT_KADEMELERI,
     seviyeler: DEBDEBE_SEVIYELERI.map((s) => s.ad),
     ben: benGorunumu(c, b.simdi),
-    sezon: sezonGorunumu(sz, b.simdi, (u) => sahipMi(c, u, b.simdi)),
+    sezon: sezonGorunumu(sz, b.simdi, (u) => sahipMi(c, u, b.simdi), !urun("sezon_ucretli").gizli),
     armagan: { gunlukTavan: ARMAGAN_GUNLUK, bugunKalan: gunlukKalan(c.ag, b.simdi) },
     paraliKutu: false,
   });
@@ -138,7 +198,7 @@ export async function deneOku(b: DebdebeBaglami, urunHam: unknown, dil: unknown)
 
 export async function sezonOku(b: DebdebeBaglami): Promise<Sonuc<unknown>> {
   const c = await oku(b.depo);
-  return basarili(sezonGorunumu(sezonKaydi(c.sz, b.simdi), b.simdi, (u) => sahipMi(c, u, b.simdi)));
+  return basarili(sezonGorunumu(sezonKaydi(c.sz, b.simdi), b.simdi, (u) => sahipMi(c, u, b.simdi), !urun("sezon_ucretli").gizli));
 }
 
 export async function levhaGoster(b: DebdebeBaglami): Promise<Sonuc<unknown>> {
@@ -172,6 +232,7 @@ export async function satinAl(b: DebdebeBaglami, govde: unknown): Promise<Sonuc<
   const magaza = magazaCoz(g.magaza);
   if (!magaza) return hata("magaza_gecersiz");
   if (typeof g.makbuz !== "string" || g.makbuz.length === 0 || g.makbuz.length > MAKBUZ_EN_UZUN) return hata("makbuz_gecersiz");
+  await onaylariIsle(b);
   let c = await oku(b.depo);
   const onceki = istekBul(c, no.deger);
   if (onceki) return basarili(onceki);
@@ -196,16 +257,16 @@ export async function satinAl(b: DebdebeBaglami, govde: unknown): Promise<Sonuc<
   if (!r.ok) return r;
   const yanit = { urun: id, islem, verilen: r.deger.verilen, tekrar: r.deger.tekrar, ben: benGorunumu(c, b.simdi) };
   istekYaz(c, no.deger, yanit);
-  await kaydet(b.depo, c);
+  if (r.deger.tekrar || !b.dogrulayici.onayla) await kaydet(b.depo, c);
+  else {
+    // Varlık ve onay borcu birlikte yazılır: süreç arada düşse bile onay unutulmaz (onaylanmayan satın alma iade olur).
+    const bekleyen = (await b.depo.al<BekleyenOnay[]>(DEBDEBE_ONAY)) ?? [];
+    bekleyen.push({ m: magaza, b: g.makbuz, u: beklenen, t: urun(id).tur === "armagan" || urun(id).tur === "kisaltma", z: b.simdi, n: 0, s: b.simdi });
+    await b.depo.koy({ [COSMETIC]: c, [DEBDEBE_ONAY]: bekleyen });
+  }
   if (!r.deger.tekrar) {
     await levhayaBildir(b, c, urunPuani(id));
-    if (b.dogrulayici.onayla) {
-      try {
-        await b.dogrulayici.onayla(magaza, g.makbuz, beklenen, urun(id).tur === "armagan" || urun(id).tur === "kisaltma");
-      } catch {
-        // en iyi çaba: onay bir sonraki doğrulamada yinelenir
-      }
-    }
+    await onaylariIsle(b);
   }
   return basarili(yanit);
 }

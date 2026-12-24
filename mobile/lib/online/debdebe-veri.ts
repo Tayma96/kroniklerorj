@@ -17,7 +17,7 @@ export interface DebdebeGorunumu {
   seviyeler: string[];
   ben: {
     sahip: string[]; kusanilan: Record<string, string[]>; stok: Record<string, number>;
-    seviye: string | null; ayan: { etkin: boolean; bitis: number | null; rahatlik: { muhurYuvasi: number; takim: number } };
+    seviye: string | null; ayan: { etkin: boolean; bitis: number | null; rahatlik: { muhurYuvasi: number } };
     levhaGorunur: boolean; rozetler: { u: string; v: string; z: number }[];
   };
   sezon: {

@@ -58,6 +58,8 @@ export interface Urun {
   ayanOzel?: true;
   /** Sezon Defteri ödülü (kazanılınca kalıcıdır). */
   sezonOdulu?: true;
+  /** Oyunda henüz çizilmiyor ya da vaadi hazır değil: listelenmez, satılmaz (test/debdebe.test.ts listeyi denetler). */
+  gizli?: true;
   /** Sezonluk sınırlı ürünün bitişi (ISO tarih; düz yazı gösterilir, sayaç yok). */
   bitis?: string;
 }
@@ -82,12 +84,12 @@ export const KATALOG = {
   cerceve_yaldizli: { tur: "kalici", kademe: "kademe_399", yuva: "cerceve" },
   cerceve_muhurlu: { tur: "kalici", kademe: "kademe_599", yuva: "cerceve" },
   // Giriş anonsu
-  anons_metin: { tur: "kalici", kademe: "kademe_199", yuva: "anons" },
-  anons_davul: { tur: "kalici", kademe: "kademe_399", yuva: "anons" },
+  anons_metin: { tur: "kalici", kademe: "kademe_199", yuva: "anons", gizli: true },
+  anons_davul: { tur: "kalici", kademe: "kademe_399", yuva: "anons", gizli: true },
   // Mühür ve arma (sözleşme geçerliliğini etkilemez)
-  muhur_kisisel: { tur: "kalici", kademe: "kademe_299", yuva: "muhur" },
-  muhur_lale: { tur: "kalici", kademe: "kademe_299", yuva: "muhur" },
-  arma_hane: { tur: "kalici", kademe: "kademe_499", yuva: "arma" },
+  muhur_kisisel: { tur: "kalici", kademe: "kademe_299", yuva: "muhur", gizli: true },
+  muhur_lale: { tur: "kalici", kademe: "kademe_299", yuva: "muhur", gizli: true },
+  arma_hane: { tur: "kalici", kademe: "kademe_499", yuva: "arma", gizli: true },
   // Sohbet balonu
   balon_parsomen: { tur: "kalici", kademe: "kademe_099", yuva: "balon" },
   balon_ipek: { tur: "kalici", kademe: "kademe_199", yuva: "balon" },
@@ -96,15 +98,15 @@ export const KATALOG = {
   masa_mum: { tur: "kalici", kademe: "kademe_199", yuva: "masaSusu" },
   masa_sini: { tur: "kalici", kademe: "kademe_299", yuva: "masaSusu" },
   // Ziyafet afişi (yalnız görüntü; nam vermez)
-  afis_ziyafet: { tur: "kalici", kademe: "kademe_299", yuva: "afis" },
-  afis_ozan: { tur: "kalici", kademe: "kademe_199", yuva: "afis" },
+  afis_ziyafet: { tur: "kalici", kademe: "kademe_299", yuva: "afis", gizli: true },
+  afis_ozan: { tur: "kalici", kademe: "kademe_199", yuva: "afis", gizli: true },
   // Giyim
-  kaftan_kadife: { tur: "kalici", kademe: "kademe_399", yuva: "kaftan" },
-  kaftan_hilat: { tur: "kalici", kademe: "kademe_799", yuva: "kaftan" },
-  baslik_sarik: { tur: "kalici", kademe: "kademe_199", yuva: "baslik" },
+  kaftan_kadife: { tur: "kalici", kademe: "kademe_399", yuva: "kaftan", gizli: true },
+  kaftan_hilat: { tur: "kalici", kademe: "kademe_799", yuva: "kaftan", gizli: true },
+  baslik_sarik: { tur: "kalici", kademe: "kademe_199", yuva: "baslik", gizli: true },
   // Sancak, binek, han süsü (hız, itibar, kapasite vermez)
   sancak_kervan: { tur: "kalici", kademe: "kademe_299", yuva: "sancak" },
-  binek_eyer: { tur: "kalici", kademe: "kademe_499", yuva: "binek" },
+  binek_eyer: { tur: "kalici", kademe: "kademe_499", yuva: "binek", gizli: true },
   han_tabela: { tur: "kalici", kademe: "kademe_499", yuva: "hanSusu" },
   han_fener: { tur: "kalici", kademe: "kademe_299", yuva: "hanSusu" },
   // Tezyin nişanı (metinsiz rozet; unvan değil)
@@ -119,21 +121,21 @@ export const KATALOG = {
   kisaltma_30dk: { tur: "kisaltma", kademe: "kademe_099", kisaltmaDk: 30 },
   kisaltma_yarim: { tur: "kisaltma", kademe: "kademe_299", kisaltmaOran: 0.5 },
   // Ayan (aylık) ve Sezon Defteri ücretli izi
-  ayan_aylik: { tur: "ayan", kademe: "kademe_399" },
-  sezon_ucretli: { tur: "sezon", kademe: "kademe_499" },
+  ayan_aylik: { tur: "ayan", kademe: "kademe_399", gizli: true },
+  sezon_ucretli: { tur: "sezon", kademe: "kademe_499", gizli: true },
   // Ayan'a özel (üyelik sürerken)
-  ayan_cerceve: { tur: "kalici", yuva: "cerceve", ayanOzel: true },
-  ayan_anons: { tur: "kalici", yuva: "anons", ayanOzel: true },
-  ayan_masa: { tur: "kalici", yuva: "masaSusu", ayanOzel: true },
+  ayan_cerceve: { tur: "kalici", yuva: "cerceve", ayanOzel: true, gizli: true },
+  ayan_anons: { tur: "kalici", yuva: "anons", ayanOzel: true, gizli: true },
+  ayan_masa: { tur: "kalici", yuva: "masaSusu", ayanOzel: true, gizli: true },
   // Sezon Defteri ödülleri (kazanılınca kalıcı)
   sezon_nisan: { tur: "kalici", yuva: "nisan", sezonOdulu: true },
   sezon_balon: { tur: "kalici", yuva: "balon", sezonOdulu: true },
   sezon_masa: { tur: "kalici", yuva: "masaSusu", sezonOdulu: true },
-  sezon_cerceve: { tur: "kalici", yuva: "cerceve", sezonOdulu: true },
+  sezon_cerceve: { tur: "kalici", yuva: "cerceve", sezonOdulu: true, gizli: true },
   sezon_sancak: { tur: "kalici", yuva: "sancak", sezonOdulu: true },
-  sezon_afis: { tur: "kalici", yuva: "afis", sezonOdulu: true },
-  sezon_kaftan: { tur: "kalici", yuva: "kaftan", sezonOdulu: true },
-  sezon_arma: { tur: "kalici", yuva: "arma", sezonOdulu: true },
+  sezon_afis: { tur: "kalici", yuva: "afis", sezonOdulu: true, gizli: true },
+  sezon_kaftan: { tur: "kalici", yuva: "kaftan", sezonOdulu: true, gizli: true },
+  sezon_arma: { tur: "kalici", yuva: "arma", sezonOdulu: true, gizli: true },
 } as const satisfies Record<string, Urun>;
 export type UrunId = keyof typeof KATALOG;
 
@@ -172,18 +174,16 @@ export function seviyeAdi(puan: number): SeviyeAdi | null {
   return s;
 }
 
-/** [PARAMETRE] Ayan: üyelik süresi (mağaza abonelik bitişi vermezse), ek mühür yuvası, kayıtlı takım sayısı. */
+/** [PARAMETRE] Ayan: üyelik süresi (mağaza abonelik bitişi vermezse) ve ek mühür yuvası. */
 export const AYAN_SURE_GUN = 30;
 export const AYAN_RAHATLIK = {
   /** Kuşanılabilen mühür sayısı (üye olmayanda 1). */
   muhurYuvasi: 2,
-  /** Kayıtlı görünüş takımı (üye olmayanda 1). */
-  takim: 3,
 } as const;
 
-/** Katalog görünümü (istemci metni `debdebe.urun.<id>`). Mağaza kapalıyken (`acik` false) kısaltma ürünleri listelenmez. */
+/** Katalog görünümü (istemci metni `debdebe.urun.<id>`). Gizli ürünler hiç, kısaltma ürünleri mağaza kapalıyken (`acik` false) listelenmez. */
 export function katalogGorunumu(acik = true) {
-  return (Object.keys(KATALOG) as UrunId[]).filter((id) => acik || urun(id).tur !== "kisaltma").map((id) => {
+  return (Object.keys(KATALOG) as UrunId[]).filter((id) => !urun(id).gizli && (acik || urun(id).tur !== "kisaltma")).map((id) => {
     const u = urun(id);
     return {
       id,

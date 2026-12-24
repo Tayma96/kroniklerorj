@@ -6,15 +6,15 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import isleyici, { DunyaDO, HesapDO, YerlesimDO, YonetimDO } from "../src/index.ts";
 import type { Env } from "../src/tipler.ts";
-import { bosCosmetic, iadeUygula, kisaltmaHarcamaEkle, kusan, satinAlimUygula, gorunenler } from "../src/debdebe/cosmetic.ts";
+import { bosCosmetic, iadeUygula, kisaltmaHarcamaEkle, kusan, satinAlimUygula, gorunenler, satinAlinabilir } from "../src/debdebe/cosmetic.ts";
 import { KATALOG, KISALTMA_AYARI, katalogGorunumu, urunPuani, seviyeAdi, type UrunId } from "../src/debdebe/katalog.ts";
 import { makbuzDenetle } from "../src/debdebe/makbuz.ts";
 import { denePaketi } from "../src/debdebe/dene.ts";
-import { sezonIlerle, sezonKaydi, SEZON_GUNLUK_TAVAN } from "../src/debdebe/sezon.ts";
+import { sezonIlerle, sezonGorunumu, sezonKaydi, SEZON_GUNLUK_TAVAN, SEZON_ODULLERI } from "../src/debdebe/sezon.ts";
 import { beceriHizlandir, beceriIptal, beceriKisaltmaGeri } from "../src/yerlesim/beceri.ts";
 import type { Karakter } from "../src/yerlesim/tipler.ts";
-import type { Depo } from "../src/depo.ts";
-import { iadeIsle, plakaCerçevesi } from "../src/debdebe/hesap.ts";
+import { bellekDepo, type Depo } from "../src/depo.ts";
+import { DEBDEBE_ONAY, iadeIsle, ONAY_ILK_ARA, ONAY_SURE, onaylariIsle, plakaCerçevesi, satinAl, type DebdebeBaglami } from "../src/debdebe/hesap.ts";
 import { takmaKimlik } from "../src/takma.ts";
 import { googleYuku, ISTEMCI, jwtImzala, rsaAnahtari, sahteAdAlani, sahteJwks } from "./yardimci.ts";
 import { makbuz, sahteDogrulayici } from "./debdebe-yardimci.ts";
@@ -340,4 +340,60 @@ test("Güvenlik Y2: mağaza doğrulayıcısı yapılandırılmamışken satın a
   // Aynı istekNo yeniden: başarı önbelleğe girmemiştir, yine kapalı.
   const tekrar = await cagir("POST", "/v1/debdebe/satin-al", { oturum, govde: { urun: "cerceve_oymali", magaza: "google", makbuz: "x".repeat(20), istekNo: "satin-y2-000" } });
   assert.equal(tekrar.govde.hata, "magaza_yapilandirilmamis");
+});
+
+// Oyunda gerçekten çizilen görünüşler (mobile/lib/online/debdebe-susleri.tsx). Yeni satılık görünüş önce orada çizilir.
+const CIZILEN = ["cerceve_oymali", "cerceve_yaldizli", "cerceve_muhurlu", "balon_parsomen", "balon_ipek", "masa_hali", "masa_mum", "masa_sini", "sancak_kervan", "han_tabela", "han_fener", "nisan_lale", "sezon_nisan", "sezon_balon", "sezon_masa", "sezon_sancak"];
+
+test("görünmeyen ürün satılmaz: listedeki her görünüş çizilir, gizli ürün listelenmez ve satın alınamaz", () => {
+  const liste = katalogGorunumu(true);
+  assert.deepEqual(liste.filter((u) => u.tur === "kalici").map((u) => u.id).sort(), [...CIZILEN].sort());
+  assert.deepEqual(liste.filter((u) => u.tur === "ayan" || u.tur === "sezon"), []);
+  for (const [id, u] of Object.entries(KATALOG)) if ("gizli" in u) assert.deepEqual(satinAlinabilir(bosCosmetic(), id as UrunId, T0), { ok: false, hata: "urun_satilmaz" }, id);
+});
+
+test("Sezon Defteri: ücretli iz satışta değilken yalnız bedava iz görünür; seti tamamlayana aynı set ikinci kez satılmaz", () => {
+  const sz = sezonKaydi(undefined, T0);
+  assert.ok(sezonGorunumu(sz, T0, () => false).oduller.every((o) => o.iz === "bedava"));
+  assert.ok(sezonGorunumu(sz, T0, () => false, true).oduller.some((o) => o.iz === "ucretli"));
+  assert.ok(sezonGorunumu({ ...sz, u: "google:1" }, T0, () => false).oduller.some((o) => o.iz === "ucretli"), "izi alan kendi ödüllerini görmeye devam eder");
+  const c = bosCosmetic();
+  const u = KATALOG.sezon_ucretli as { gizli?: true };
+  delete u.gizli;
+  try {
+    assert.ok(satinAlinabilir(c, "sezon_ucretli", T0).ok);
+    for (const o of SEZON_ODULLERI) if (o.iz === "ucretli") c.s[o.urun] = { k: "sezon", z: T0 };
+    assert.deepEqual(satinAlinabilir(c, "sezon_ucretli", T0 + 40 * 24 * 60 * 60 * 1000), { ok: false, hata: "zaten_sahip" });
+  } finally {
+    u.gizli = true;
+  }
+});
+
+test("mağaza onayı düşerse borç saklanır: varlık bir kez verilir, onay ekranda ve alarmda yeniden denenir", async () => {
+  const depo = bellekDepo();
+  await depo.koy({ hesap: { olusturma: T0 }, profil: { ad: "Ayşe", yerlesim: "kizilca", beylik: "germiyan", cinsiyet: "kadın" } });
+  const d = sahteDogrulayici();
+  const alarmlar: number[] = [];
+  const bag = (simdi: number) => ({ depo, hesapId: "g:1", simdi, acik: true, testMakbuz: false, dogrulayici: d, defter: async () => ({ ok: true, deger: {} }), levhaya: async () => ({ ok: true, deger: {} }), onayZamanla: async (an: number) => void alarmlar.push(an) }) as unknown as DebdebeBaglami;
+  const m = makbuz("GPA.9001", "armagan_hilat");
+  const govde = { urun: "armagan_hilat", magaza: "google", makbuz: m, istekNo: "onay-000001" };
+  d.onayHatasi = 2;
+  const r = await satinAl(bag(T0), govde);
+  assert.ok(r.ok, JSON.stringify(r));
+  assert.deepEqual(d.onaylanan, []);
+  assert.deepEqual(alarmlar, [T0 + ONAY_ILK_ARA]);
+  assert.deepEqual(await satinAl(bag(T0 + 1000), govde), r, "aynı istek aynı yanıtı alır");
+  assert.equal(d.onayHatasi, 1, "ara dolmadan mağazaya yeniden gidilmez");
+  await onaylariIsle(bag(T0 + ONAY_ILK_ARA));
+  assert.equal(alarmlar.at(-1), T0 + ONAY_ILK_ARA * 3, "ara uzar");
+  await onaylariIsle(bag(T0 + ONAY_ILK_ARA * 3));
+  assert.deepEqual(d.onaylanan, [m]);
+  assert.equal(await depo.al(DEBDEBE_ONAY), undefined);
+  assert.equal((await depo.al<{ st: Record<string, number> }>("cosmetic"))!.st.armagan_hilat, 1, "varlık bir kez verildi");
+  // Süresi geçen borç bırakılır (mağaza zaten iade etmiştir).
+  d.onayHatasi = 1;
+  assert.ok((await satinAl(bag(T0), { ...govde, makbuz: makbuz("GPA.9002", "armagan_hilat"), istekNo: "onay-000002" })).ok);
+  await onaylariIsle(bag(T0 + ONAY_SURE + 1));
+  assert.equal(await depo.al(DEBDEBE_ONAY), undefined);
+  assert.equal(d.onaylanan.length, 1);
 });
