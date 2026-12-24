@@ -20,7 +20,7 @@ import type { Dil } from "../../lib/online/protokol";
 import type { Lang } from "../../lib/locale-data";
 
 const GORSEL = require("../../assets/arka/medrese.webp");
-const TUR_IKON: Record<string, string> = { olum: "tombstone", devir: "banner", evlilik: "ring", dogum: "baby", esya: "crown", kalem: "lyre", suc: "scales" };
+const TUR_IKON: Record<string, string> = { olum: "tombstone", devir: "banner", evlilik: "ring", dogum: "baby", esya: "crown", kalem: "lyre", suc: "scales", armagan: "gems" };
 /** Kanca partisi 2: ozanın kroniğe yazdığı olay satırı (`p.kalem` yazan, `p.olayAyi` olayın ayı). */
 function kalemNotu(s: KronikSatiri, t: (k: string) => string, saat: { oyunAyi: number; yil: number; ay: number }): string | null {
   if (s.tur !== "kalem") return null;
@@ -71,14 +71,15 @@ function KronikEkran() {
             const tk = ayTakvimi(s.ay, y.saat);
             const metin = ozetYaz(s.ozet, t, lang as Lang);
             const kn = kalemNotu(s, t, y.saat);
+            const yaldiz = s.tur === "esya" || s.tur === "armagan";
             return <Animated.View key={s.sira} entering={giris(Math.min(i, 10) * 25)} accessible accessibilityLabel={`${applyParams(t("onl.kr.tarih"), [tk.yil, tk.ay])}. ${metin}${kn ? ". " + kn : ""}`}
-              style={{ flexDirection: yon(rtl), gap: 10, alignItems: "flex-start", paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderColor: "rgba(201,162,78,0.14)", backgroundColor: s.tur === "esya" ? "rgba(243,210,122,0.08)" : undefined }}>
-              <View style={{ width: 30, height: 30, borderRadius: 15, borderWidth: s.tur === "esya" ? 1.5 : 1, borderColor: s.tur === "esya" ? C.goldBright : "rgba(201,162,78,0.5)", alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.3)" }}>
+              style={{ flexDirection: yon(rtl), gap: 10, alignItems: "flex-start", paddingHorizontal: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderColor: "rgba(201,162,78,0.14)", backgroundColor: yaldiz ? "rgba(243,210,122,0.08)" : undefined }}>
+              <View style={{ width: 30, height: 30, borderRadius: 15, borderWidth: yaldiz ? 1.5 : 1, borderColor: yaldiz ? C.goldBright : "rgba(201,162,78,0.5)", alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.3)" }}>
                 <GameIcon name={TUR_IKON[s.tur] ?? "scroll"} size={15} color={s.tur === "olum" ? C.parchmentMuted : C.goldBright} />
               </View>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: C.gold, textAlign: hiza(rtl) }}>{applyParams(t("onl.kr.tarih"), [tk.yil, tk.ay])}</Text>
-                <Text style={{ fontFamily: s.tur === "esya" ? F.serifItalic : F.serif, fontSize: 15, lineHeight: 21, color: s.tur === "esya" ? C.goldBright : C.parchment, textAlign: hiza(rtl) }}>{metin}</Text>
+                <Text style={{ fontFamily: yaldiz ? F.serifItalic : F.serif, fontSize: 15, lineHeight: 21, color: yaldiz ? C.goldBright : C.parchment, textAlign: hiza(rtl) }}>{metin}</Text>
                 {kn ? <Text style={{ fontFamily: F.serifItalic, fontSize: 12.5, lineHeight: 17, color: C.gold, textAlign: hiza(rtl) }}>{kn}</Text> : null}
               </View>
             </Animated.View>;

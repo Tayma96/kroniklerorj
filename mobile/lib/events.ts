@@ -1692,7 +1692,7 @@ export const SON_YAS: Dilemma[] = [
 // Kapıyı çalan kararlar: atanın ağır iki kararı (vârisin ilk yılı) ve üç yıl ihmal edilen eş. Rastgele destede yer almaz.
 // Ata kartının metnine atanın adı ve kararın adı ay sahnesinde işlenir (month-scene.ts, "ata.x").
 export const KAPI_KART: Dilemma[] = [
-  { id: "ata_comert", icon: "people", title: "Atanın İyiliği", text: "Atanın el uzattığı aileden biri kapında, elinde bir kese var.", choices: [
+  { id: "ata_comert", icon: "family", title: "Atanın İyiliği", text: "Atanın el uzattığı aileden biri kapında, elinde bir kese var.", choices: [
     { label: "Keseyi kabul et", delta: { money: 30 }, result: "Kese kapandı; borç da hesap da bitti." },
     { label: "Sende kalsın", delta: { honor: 3, reputation: 3 }, result: "Keseyi geri çevirdin; adın atanınkinin yanına yazıldı." } ] },
   { id: "ata_hirs", icon: "coins", title: "Atanın Hesabı", text: "Atanın yüzünden zarar gören bir esnaf hakkını istiyor.", choices: [
@@ -1701,7 +1701,7 @@ export const KAPI_KART: Dilemma[] = [
   { id: "ata_durust", icon: "scroll", title: "Eski Emanet", text: "Bir ihtiyar, atanın sözüne güvenip bıraktığı emaneti soruyor.", choices: [
     { label: "Emaneti teslim et", delta: { honor: 3, reputation: 3 }, result: "Emanet sahibini buldu; söz bu hanede hâlâ geçiyor." },
     { label: "Bilmiyorum, de", delta: { money: 35, honor: -5 }, result: "Emanet sende kaldı; ihtiyarın bakışı da." } ] },
-  { id: "ata_hile", icon: "mask", title: "Atanın Gölgesi", text: "Atanın aldattığı bir adam eşikte; gözü sende.", choices: [
+  { id: "ata_hile", icon: "hood", title: "Atanın Gölgesi", text: "Atanın aldattığı bir adam eşikte; gözü sende.", choices: [
     { label: "Zararını karşıla", delta: { money: -30, honor: 4, reputation: 2 }, result: "Adam keseyi saydı ve başıyla selam verdi." },
     { label: "Kapıyı kapat", delta: { fear: 2, reputation: -4 }, result: "Kapı kapandı; gölge eşikte kaldı." } ] },
   { id: "ata_cesur", icon: "fist", title: "Yiğidin Soyu", text: "Meydandaki gençler atanın yürekliliğini anlatıp sana bakıyor.", choices: [

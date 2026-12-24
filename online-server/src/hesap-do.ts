@@ -78,6 +78,11 @@ export class HesapDO {
     this.#dogrulayici = secenek.dogrulayici ?? yapilandirilmamisDogrulayici;
   }
 
+  /** Yalnız bekleyen mağaza onayları için kurulur (Google 3 günde onaylanmayan satın almayı iade eder). */
+  async alarm(): Promise<void> {
+    await this.#sirayla(() => debdebe.onaylariIsle(this.#debdebe("", Date.now())));
+  }
+
   async fetch(istek: Request): Promise<Response> {
     const ileti = await iletiOku<HesapIleti>(istek);
     if (!ileti) return jsonYanit(hata("gecersiz_istek"));
@@ -95,6 +100,7 @@ export class HesapDO {
     // Debdebe iç iletileri (başka HesapDO ya da YonetimDO): hız sınırı ve yaptırım uygulanmaz.
     if (ileti.islem === "debdebeRozet") return jsonYanit(await debdebe.rozetAl(this.#depo, ileti.rozet));
     if (ileti.islem === "debdebeRozetSil") return jsonYanit(await debdebe.rozetKaldir(this.#depo, ileti.id));
+    if (ileti.islem === "debdebeArmaganGeri") return jsonYanit(await debdebe.armaganGeriYerel(this.#debdebe(ileti.hesapId, simdi), ileti.govde));
     if (ileti.islem === "debdebeGorunum") return jsonYanit(await debdebe.gorunumVer(this.#depo, simdi));
     if (ileti.islem === "debdebeIade") return jsonYanit(await debdebe.iadeIsle(this.#debdebe(ileti.hesapId, simdi), ileti.islemKimligi));
     // Hız sınırı, YonetimDO'ya gitmeden önce bellekteki son bilinen sınırla uygulanır (reddedilen istek
@@ -158,6 +164,7 @@ export class HesapDO {
     } catch {
       // en iyi çaba
     }
+    await debdebe.gorunusEsitle(this.#debdebe(hesapId, Date.now()));
   }
 
   async #numaraHazirla(hesapId: string, simdi: number, tazele = false): Promise<void> {
@@ -198,6 +205,10 @@ export class HesapDO {
       hesaba: (hedef, i) => hesapCagir(env, hedef, i),
       levhaya: (yazim) => dunyaCagir(env, { islem: "levhaYaz", yazim }),
       levhaGetir: (beylik) => dunyaCagir(env, { islem: "levhaOku", beylik }),
+      onayZamanla: async (an) => {
+        const mevcut = await this.#depolama.getAlarm();
+        if (mevcut === null || mevcut > an) await this.#depolama.setAlarm(an);
+      },
       ...(env.MASA ? { masaCagir: (ad: string, i: MasaIleti) => masaCagir(env, ad, i) } : {}),
     };
   }
@@ -628,7 +639,7 @@ export class HesapDO {
       case "debdebeKusan":
         return debdebe.kusanUc(this.#debdebe(ileti.hesapId, simdi), ileti.govde);
       case "debdebeArmagan":
-        return debdebe.armaganVer(this.#debdebe(ileti.hesapId, simdi), ileti.govde);
+        return debdebe.armaganVer({ ...this.#debdebe(ileti.hesapId, simdi), susturma: (await this.#yaptirimDurumu())?.susturma }, ileti.govde);
       case "debdebeLevhaGorunur":
         return debdebe.levhaGorunurUc(this.#debdebe(ileti.hesapId, simdi), ileti.govde);
       // Hanedan (Faz 7): ileti aynen yerleşime gider.

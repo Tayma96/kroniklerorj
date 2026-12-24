@@ -448,6 +448,14 @@ export function sahteToplumKur(kasabaAl: () => SahteKasaba | null, meslekAl: () 
     },
     async vitrin(i) {
       await bekle();
+      if ("tesekkur" in i) {
+        const a = benVitrin.find((x) => x.id === i.tesekkur);
+        if (!a?.urun || a.tesekkur) return basarisiz("teklif_yok");
+        const yeni = { ...a, tesekkur: true };
+        benArmaganlar = benArmaganlar.map((x) => (x.id === a.id ? yeni : x));
+        benVitrin = benVitrin.map((x) => (x.id === a.id ? yeni : x));
+        return basarili({ vitrin: benVitrin });
+      }
       if (i.goster.length > TOPLUM_SINIR.vitrinEnCok) return basarisiz("teklif_gecersiz");
       const sec = i.goster.map((id) => benArmaganlar.find((a) => a.id === id));
       if (sec.some((a) => !a)) return basarisiz("teklif_yok");

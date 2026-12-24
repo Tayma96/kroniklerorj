@@ -11,27 +11,31 @@ import { pendingMonthScene } from "../../month-scene-state";
 import { IPUCU_BIT, pendingPerkCount, aktifNiyet, niyetBekliyor, sinavDurumu, inJail, hedefAdimi, type GameState } from "../../game";
 import { isOgreticiEnabled } from "../../ogretici";
 
-export type Ipucu = { bit: number; key: string; icon: string };
-// Öncelik: ilk kararın ardından "hatırlanır" > ilk açlık > 3. ayda uzun basma. Ölüyken ya da öğretici kapalıyken yok.
+/** `git`: dokununca gidilecek yer (reşit anı); `bit` 0 ise yalnız bu oturumda kapanır. */
+export type Ipucu = { bit: number; key: string; icon: string; git?: { k: string; to: string } };
+let ilkKapandi = false;
+export const ilkIpucunuKapat = () => { ilkKapandi = true; };
+// Öncelik: ilk ayda pusula > on üç yaşın kapısı > ilk kararın ardından "hatırlanır" > ilk açlık > 3. ayda uzun basma. Ölüyken ya da öğretici kapalıyken yok.
 export function ipucuSec(s: GameState): Ipucu | null {
   const p = s.player, b = s.ipucu || 0;
   if (p.dead || !isOgreticiEnabled()) return null;
+  if (s.turn < 2 && (p.generation || 1) === 1 && !ilkKapandi && !pendingMonthScene(s)) return { bit: 0, key: "ana.ipucu.ilk", icon: "compass" };
+  if (p.age === 13 && !(b & IPUCU_BIT.resit) && !pendingMonthScene(s)) return { bit: IPUCU_BIT.resit, key: "ana.ipucu.resit", icon: "meslek", git: niyetBekliyor(s) ? { k: "resit.git.niyet", to: "/oyun/karakter" } : { k: "resit.git.meslek", to: "/oyun/meslek" } };
   if (!(b & IPUCU_BIT.karar) && s.monthScene?.turn === s.turn && s.monthScene.secim) return { bit: IPUCU_BIT.karar, key: "ipucu.karar", icon: "hourglass" };
   if (!(b & IPUCU_BIT.aclik) && p.age >= 13 && p.hunger < 40) return { bit: IPUCU_BIT.aclik, key: "ipucu.aclik", icon: "ye" };
   if (!(b & IPUCU_BIT.uzunBas) && s.turn >= 3 && !pendingMonthScene(s)) return { bit: IPUCU_BIT.uzunBas, key: "ipucu.uzunBas", icon: "hourglass" };
   return null;
 }
 
+// Tek satır; satırın tamamı dokunulur, dokununca biter.
 export function IpucuSerit({ ipucu, rtl, t, onClose }: { ipucu: Ipucu; rtl: boolean; t: (k: string) => string; onClose: () => void }) {
-  const row = rtl ? "row-reverse" as const : "row" as const;
+  const row = rtl ? "row-reverse" as const : "row" as const, eylem = t(ipucu.git?.k ?? "ipucu.tamam");
   return <MkPanel style={{ marginBottom: 10 }}>
-    <View style={{ flexDirection: row, alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 6 }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${t(ipucu.key)} ${eylem}`} onPress={onClose} style={{ minHeight: 44, flexDirection: row, alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 6 }}>
       <GameIcon name={ipucu.icon} size={16} color={MK.gold} />
       <Text style={{ flex: 1, fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: MK.ink, textAlign: rtl ? "right" : "left" }}>{t(ipucu.key)}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={t("ipucu.tamam")} onPress={onClose} style={{ minHeight: 44, minWidth: 44, paddingHorizontal: 8, alignItems: "center", justifyContent: "center" }}>
-        <Text style={{ fontFamily: F.display, fontSize: 12.5, letterSpacing: 0.5, color: MK.gold }}>{t("ipucu.tamam")}</Text>
-      </Pressable>
-    </View>
+      <Text style={{ maxWidth: "42%", fontFamily: F.display, fontSize: 12.5, letterSpacing: 0.5, color: MK.gold, textAlign: rtl ? "left" : "right" }}>{eylem}</Text>
+    </Pressable>
   </MkPanel>;
 }
 

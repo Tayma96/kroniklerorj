@@ -1,7 +1,7 @@
 import { Tabs, useRouter, usePathname } from "expo-router";
 import { View, Pressable, Text, StyleSheet, useWindowDimensions } from "react-native";
 import Svg, { Defs, RadialGradient, Stop, Rect, Polygon, Circle } from "react-native-svg";
-import { useEffect, type ComponentProps } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withSequence, withTiming, Easing, cancelAnimation } from "react-native-reanimated";
 import { useTamEkranMi } from "../../lib/tam-ekran";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -11,6 +11,7 @@ import { GameIcon } from "../../lib/icons";
 import { useI18n } from "../../lib/i18n";
 import { useGame } from "../../lib/store";
 import { ayKilitli, advanceWithMonthScene } from "../../lib/month-scene";
+import { durt, siradakiKarar, useKararSurumu, useSahnede } from "../../lib/sayfa/ana/karar-sirasi";
 import { geriYolu } from "../../lib/geri-yolu";
 import { oturumEkran } from "../../lib/oturum";
 import { canWork } from "../../lib/game";
@@ -102,8 +103,9 @@ function CompassStar({ size }: { size: number }) {
 // Nav ortasında yükseltilmiş yuvarlak "Ayı İlerle" düğmesi (Karakter ↔ İlişkiler arası).
 function AdvanceFab({ bottom }: { bottom: number }) {
   const { state, doAdvance, apply } = useGame();
+  const kapiUyari = useRef(-1), [, uyar] = useState(0);
   const router = useRouter();
-  const { t } = useI18n();
+  const { t } = useI18n(); useKararSurumu();
   const reduced = !useCanli();
   const narrow = useWindowDimensions().width < 360;
   const pulse = useSharedValue(1);
@@ -118,7 +120,9 @@ function AdvanceFab({ bottom }: { bottom: number }) {
   }, [reduced]);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
   if (!state || state.player.dead) return null;
-  const waiting = !!state && ayKilitli(state); // usta kapısı cevapsız da geçilir
+  const bekler = siradakiKarar(state), kapi = bekler?.tur === "ay" && !ayKilitli(state); // usta kapısı: ilk basış şıkları parlatır, ikincisi cevapsız geçer
+  const waiting = !!bekler && !(kapi && kapiUyari.current === state.turn);
+  const kararaDon = () => { hap("tap"); kapiUyari.current = state.turn; uyar((n) => n + 1); durt(); router.push("/oyun"); }; // sahne zaten açıksa şıklar parlar
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: bottom + 14, alignItems: "center" }}>
       <View style={{ width: 100, minHeight: 84, alignItems: "center", justifyContent: "flex-end" }}>
@@ -129,8 +133,8 @@ function AdvanceFab({ bottom }: { bottom: number }) {
         <Animated.View style={style}>
           <Pressable
             accessibilityRole="button" accessibilityLabel={t("a11y.advance")} accessibilityHint={t(waiting ? "flow.pendingHint" : "adv.ffHint")}
-            onPress={() => { if (waiting) { hap("tap"); router.push("/oyun"); return; } hap("advance"); playAdvance(); doAdvance(1); router.push("/oyun"); }}
-            onLongPress={() => { if (waiting) { hap("tap"); router.push("/oyun"); return; } hap("success"); playAdvance(); apply((s) => advanceWithMonthScene(s, 6, true)); router.push("/oyun"); }}
+            onPress={() => { if (waiting) { kararaDon(); return; } hap("advance"); playAdvance(); doAdvance(1); router.push("/oyun"); }}
+            onLongPress={() => { if (waiting) { kararaDon(); return; } hap("success"); playAdvance(); apply((s) => advanceWithMonthScene(s, 6, true)); router.push("/oyun"); }}
             delayLongPress={420}
             style={{
               width: 64, height: 64, borderRadius: 32, backgroundColor: "#0E0A06",
@@ -176,9 +180,13 @@ function NavOrnament({ bottom }: { bottom: number }) {
 
 // Tüm ekranların üstüne biner: tepede sıcak ışık huzmesi + kenarlarda vinyet.
 // Siyah zemine derinlik katar; dokunuşları geçirir (pointerEvents none).
-function GlobalBackdrop({ bottom }: { bottom: number }) {
+// Tek Sahne açıkken çekilir: sahnenin kendi ışığı ve perdesi vardır, yazısı ikinci kez kararmasın.
+function GlobalBackdrop({ bottom, gizli }: { bottom: number; gizli: boolean }) {
+  const o = useSharedValue(1);
+  useEffect(() => { o.value = withTiming(gizli ? 0 : 1, { duration: 320 }); }, [gizli]);
+  const st = useAnimatedStyle(() => ({ opacity: o.value }));
   return (
-    <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom }}>
+    <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom }, st]}>
       <Svg width="100%" height="100%">
         <Defs>
           <RadialGradient id="bgGlow" cx="50%" cy="13%" rx="78%" ry="55%">
@@ -194,7 +202,7 @@ function GlobalBackdrop({ bottom }: { bottom: number }) {
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#bgGlow)" />
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#bgVignette)" />
       </Svg>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -202,7 +210,7 @@ export default function OyunLayout() {
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const { state } = useGame();
-  const yol = usePathname();
+  const yol = usePathname(), sahnede = useSahnede();
   const tamEkran = useTamEkranMi() && yol.endsWith("/savas"); // süren dövüşte alt çubuk gizli; başka ekranda her koşulda görünür
   const { width } = useWindowDimensions();
   // Bu ay emek henüz verilmediyse Karakter sekmesinde rozet (çalışma ana sayfadan Karakter ekranına taşındı)
@@ -251,7 +259,7 @@ export default function OyunLayout() {
         <Tabs.Screen name="copcatan" options={{ href: null }} />
         <Tabs.Screen name="mahalle" options={{ href: null }} />
       </Tabs>
-      <GlobalBackdrop bottom={tamEkran ? 0 : 70 + insets.bottom} />
+      <GlobalBackdrop bottom={tamEkran ? 0 : 70 + insets.bottom} gizli={sahnede && yol === "/oyun"} />
       {(state && !state.player.dead && !tamEkran) && <NavOrnament bottom={80 + insets.bottom} />}
       {!tamEkran && <AdvanceFab bottom={insets.bottom} />}
       <StatDeltaOverlay />

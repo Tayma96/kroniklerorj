@@ -112,7 +112,7 @@ export function advanceWithMonthScene(prev: GameState, months = 1, stopAtEvent =
     const before = s, next = duzenYemek(advance(s, 1)); // yeni ayın sofrası da düzende
     if (next.turn === before.turn) break;
     s = prepareMonthScene(next, before.hseq ?? 0);
-    if (pendingMonthScene(s) || s.pendingScene || s.micro || s.saga?.scene || s.player.crowned && s.divan || s.player.tezgah) break; // tezgâh kararı bekliyorsa çok aylık ilerleme durur
+    if (pendingMonthScene(s) || s.pendingScene || s.micro || s.saga?.scene || s.player.crowned && s.divan || s.player.tezgah || s.hesap || s.npcTeklif?.turn === s.turn || s.player.rakip?.yaris === s.turn) break; // bekleyen karar varken çok aylık ilerleme durur (sahnede oynanır)
     if (mevsim && (s.player.age >= 13 || s.history.some((e) => (e.q ?? 0) > (before.hseq ?? 0) && pencereAni(e) && !/^(mek\.sinav|evj\.(cat|dog))/.test(e.k || "")))) break; // sınav ve sokak hayvanı durdurmaz: akışta satırdır
     if (stopAtEvent && (s.player.hunger <= 30 || s.player.health <= 40 || s.history.some(e => e.landmark && e.day >= s.turn))) break;
   }

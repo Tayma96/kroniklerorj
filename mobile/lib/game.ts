@@ -8550,12 +8550,12 @@ export const GIVE_MONEY_AMT = 10;
 export type HediyeAni = "dogum" | "dugun" | "yas" | "yara" | "baris";
 const HEDIYE_ANLARI: HediyeAni[] = ["dogum", "dugun", "yas", "yara", "baris"];
 export const HEDIYE_ARA = 24;
-export function hediyeAni(s: GameState, id: string): { tur: HediyeAni; bedel: number } | null {
+export function hediyeAni(s: GameState, id: string): { tur: Exclude<HediyeAni, "baris">; bedel: number } | null {
   const p = s.player, pop = nufusOf(s), k = pop.k[id], wy = worldYears(s);
   if (!k || k.ol != null || p.dead || p.age < 13 || k.loc !== p.location_name || k.es === OYUNCU || oyuncuAkrabasi(p, id)) return null;
   const h = s.npc_state?.[id]?.hed; if (h && s.turn - h.t < HEDIYE_ARA) return null;
   const kan = [k.es, k.anne, k.baba, ...(k.cocuk || [])].map((x) => (x ? pop.k[x] : undefined));
-  const tur: HediyeAni | null = kan.some((x) => x?.ol != null && wy - x.ol <= 1) ? "yas" : k.gz != null && wy - k.gz <= 1 ? "yara" : (k.cocuk || []).some((c) => pop.k[c]?.ol == null && pop.k[c]?.dy === wy) ? "dogum" : k.ey === wy && k.es ? "dugun" : null;
+  const tur: Exclude<HediyeAni, "baris"> | null = kan.some((x) => x?.ol != null && wy - x.ol <= 1) ? "yas" : k.gz != null && wy - k.gz <= 1 ? "yara" : (k.cocuk || []).some((c) => pop.k[c]?.ol == null && pop.k[c]?.dy === wy) ? "dogum" : k.ey === wy && k.es ? "dugun" : null;
   return tur ? { tur, bedel: Math.round(GIVE_MONEY_AMT * inflationFactor(s)) } : null;
 }
 function hediyeYaz(s: GameState, id: string, tur: HediyeAni) { npcStateOf(s, id).hed = { t: s.turn, k: tur }; }
