@@ -11,7 +11,8 @@ import { hap } from "../../haptics";
 import { useCanli } from "../../use-canli";
 import { geceMi, gokKaynagi, mevsimNo, RESIM } from "./gok-ciz";
 
-const TEK_AY = 1050, SONRAKI_AY = 250, KUYRUK = 900, EN_UZUN = 12;
+// Aylar akarken gece-gündüz saniyede ikiyi geçmez (ışığa duyarlı göz için sınır 3).
+const TEK_AY = 1050, SONRAKI_AY = 400, KUYRUK = 900, EN_UZUN = 12;
 export type AyGecisi = { faz: SharedValue<number>; hava: SharedValue<number>; t: SharedValue<number>; /** gecenin koyuluğu 0–1 */ gece: SharedValue<number>; /** açılan sahnenin örtüsü: gecenin içinde açılır, yalnız son ayın tanıyla ağarır (0–1) */ safak: SharedValue<number>; esik: SharedValue<number>; acik: boolean; once: number; yas: number; turn: number };
 
 /** Sayfada bir kez kurulur; `hane` değişince (yeni oyun, yeni kuşak) geçiş oynamadan yerine oturur. */
@@ -32,7 +33,7 @@ export function useAyGecisi(turn: number, yas: number, hane: string): AyGecisi {
     if (faz.value >= hedef.value) bas.value = faz.value;
     hedef.value = turn;
     const sure = TEK_AY + (n - 1) * SONRAKI_AY;
-    faz.value = withTiming(turn, { duration: sure, easing: n > 1 ? Easing.bezier(0.3, 0.1, 0.5, 1) : Easing.bezier(0.32, 0, 0.3, 1) });
+    faz.value = withTiming(turn, { duration: sure, easing: n > 1 ? Easing.bezier(0.25, 0.15, 0.65, 0.95) : Easing.bezier(0.32, 0, 0.3, 1) });
     if (t.value > 400) t.value = 0;
     t.value = withTiming(t.value + (sure + KUYRUK) / 1000 * (n > 1 ? 1.6 : 1), { duration: sure + KUYRUK, easing: Easing.linear });
     hava.value = withTiming(1, { duration: 260 }, (bit) => { if (bit) hava.value = withTiming(1, { duration: Math.max(0, sure - 460) }, (b2) => { if (b2) hava.value = withTiming(0, { duration: KUYRUK, easing: Easing.inOut(Easing.quad) }); }); });
