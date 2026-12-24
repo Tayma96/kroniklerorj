@@ -22,6 +22,7 @@ export interface Birlik {
   sx: number; // saftaki yanal yeri
   temas: number; // şu an göğüs göğüse olduğu düşman sayısı
   carp: number; // hücum hızının sürdüğü adım
+  carpT: number; // son hücum darbesinin adımı
   durdu: number; // kaç adımdır yerinde (mızrak duvarı bunun üstüne kurulur)
   hiz: number; kac: number; topla: number; // anlık hız · kaçış adımı · toparlanma hakkı
   nitel: number; // o günkü formu, 0,86–1,14: aynı ordu her gün aynı dövüşmez
@@ -61,7 +62,7 @@ export const kaciyor = (b: Birlik) => b.hal === "kac" || b.hal === "kirik";
 export const sagMi = (b: Birlik) => !kaciyor(b) && b.er > 0;
 
 // ── Arazi ── (çizilen zeminle aynı yerler)
-const DERE: readonly (readonly [number, number])[] = [[-36, -3], [-12, -3.6], [0, 0.8], [11, 5], [22, 3], [36, 1]];
+const DERE: readonly (readonly [number, number])[] = [[-38, -3.3], [-11.4, -3.8], [0, 1.1], [11.4, 6], [22.8, 3.3], [38, 1.1]];
 export function dereY(x: number): number { let i = 0; while (i < DERE.length - 2 && x > DERE[i + 1][0]) i++; const [a, b] = [DERE[i], DERE[i + 1]]; return a[1] + (b[1] - a[1]) * kis((x - a[0]) / (b[0] - a[0]), 0, 1); }
 export const sudaMi = (k: Kurulus, x: number, y: number) => k.yer === "dere" && Math.abs(y - dereY(x)) < 3.2;
 export const ormanMi = (k: Kurulus, x: number) => k.yer === "orman" && Math.abs(x) > 25;
@@ -95,7 +96,7 @@ export function simKur(k: Kurulus): Sim {
       const kucuk = k.oyuncu === "birlik" && x.rolu === "kanat" ? 0.48 : 1;
       const er = Math.max(6, Math.round(icEr[yan] * kucuk * x.pay / top * (0.96 + nextRandom(s) * 0.08)));
       s.b.push({ i: s.b.length, yan, tur: x.tur, rolu: x.rolu, er, er0: er, moral: kis(34 + k.moral[yan] * 0.5 + n.moral + (k.huy[yan] === "atak" ? 6 : 0), 15, 96), yorgun: k.ikmal[yan] < 25 ? 22 : 0, duzen: 100, ok: n.menzil ? Math.round(8 + k.ikmal[yan] * 0.14) : 0,
-        x: sx, y: S * (-24 - ger), fx: 0, fy: S, hal: "bekle", emir: "serbest", hx: sx, hy: S * (-24 - ger), hedef: -1, oyuncu: false, subay: false, sx, temas: 0, carp: 0, durdu: 30, hiz: 0, kac: 0, topla: 2, nitel: 0.86 + nextRandom(s) * 0.28, vurdu: 0, gorunur: false });
+        x: sx, y: S * (-24 - ger), fx: 0, fy: S, hal: "bekle", emir: "serbest", hx: sx, hy: S * (-24 - ger), hedef: -1, oyuncu: false, subay: false, sx, temas: 0, carp: 0, carpT: -99, durdu: 30, hiz: 0, kac: 0, topla: 2, nitel: 0.86 + nextRandom(s) * 0.28, vurdu: 0, gorunur: false });
     }
   }
   if (k.oyuncu === "ordu") for (const b of s.b) if (b.yan === 0) { b.oyuncu = true; b.emir = "tut"; }
@@ -330,7 +331,8 @@ function dovus(s: Sim) {
     if (yukselti(s.k, a.y) > yukselti(s.k, d.y) + 0.12) k *= 1.18;
     if (d.emir === "tut" && yon > 0.45) k *= 0.8; // safı kurulmuş, yüzü dönük birlik zor sökülür
     // Hücum darbesi: ilk temasta bir kez
-    if (a.carp >= 8 && once[a.i] === 0) {
+    if (a.carp >= 8 && once[a.i] === 0 && s.t - a.carpT > 40) {
+      a.carpT = s.t;
       const g = (na.at ? a.tur === "atliokcu" ? 0.45 : 1 : 0.4) * Math.min(1, a.carp / 14) * (0.6 + 0.4 * a.duzen / 100) * (ormanMi(s.k, a.x) || sudaMi(s.k, a.x, a.y) ? 0.35 : 1);
       if (na.at && duvar && d.durdu > 8) { kayip[a.i] += a.er0 * 0.1; sars[a.i] += 17; s.olay.push({ k: "carp", b: d.i, h: a.i, g: 1 }); }
       else { kayip[d.i] += Math.min(d.er * 0.16, a.er * 0.14 * g * kanat); sars[d.i] += 8 * g * kanat; a.vurdu += Math.min(d.er * 0.16, a.er * 0.14 * g * kanat); s.olay.push({ k: "carp", b: a.i, h: d.i, g: g * kanat }); }
