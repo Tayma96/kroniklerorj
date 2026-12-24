@@ -42,6 +42,16 @@ export function AnlatimYuvasi({ dar }: { dar?: boolean } = {}) {
   return <Animated.View key={altyazi.tick} entering={FadeIn.duration(500)} exiting={FadeOut.duration(400)} style={{ marginHorizontal: 12, marginVertical: 6, alignItems: "center" }}><Serit dar={dar} metin={altyazi.metin} /></Animated.View>;
 }
 
+/** Altyazıyı kendi cümle satırında gösteren ekran için: yuva sayılır, metin varsa onu verir. */
+export function useAnlatimMetni(): string | null {
+  const altyazi = useAltyazi();
+  useEffect(() => { yuvaSayisi++; duyur(); return () => { yuvaSayisi--; duyur(); }; }, []);
+  return altyazi?.metin ?? null;
+}
+// Devir töreni sözünü sönen mumdan sonraya bırakır: sıradaki an bu süre dolmadan başlamaz.
+let enErken = 0;
+export function anlarBeklet(ms: number) { enErken = Date.now() + ms; }
+
 let calinan: Set<string> | null = null;
 async function calindiMi(k: string): Promise<boolean> {
   if (!calinan) { try { calinan = new Set(JSON.parse((await AsyncStorage.getItem(KEY)) || "[]")); } catch { calinan = new Set(); } }
@@ -73,7 +83,7 @@ export function AnlarKatmani() {
       playNarration(parca);
       setAltyazi({ metin: METIN[id]?.[L] ?? "", tick: Date.now() });
       setTimeout(() => { setAltyazi(null); stopNarration(parca); setTimeout(siradaki, ARA); }, ms + 400);
-    }, GECIKME);
+    }, Math.max(GECIKME, enErken - Date.now()));
   };
   const tetikle = async (id: AnId, ek = "") => {
     if (await calindiMi(`${kimlik.current}:${id}${ek}`)) return;

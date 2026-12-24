@@ -203,7 +203,7 @@ export default function OyunLayout() {
   const insets = useSafeAreaInsets();
   const { state } = useGame();
   const yol = usePathname();
-  const tamEkran = useTamEkranMi() && yol.endsWith("/savas"); // süren dövüşte alt çubuk gizli; başka ekranda her koşulda görünür
+  const tamEkran = useTamEkranMi() && /\/(savas|nesil|ocak)$/.test(yol); // süren dövüşte ve devir töreninde alt çubuk gizli; başka ekranda her koşulda görünür
   const { width } = useWindowDimensions();
   // Bu ay emek henüz verilmediyse Karakter sekmesinde rozet (çalışma ana sayfadan Karakter ekranına taşındı)
   const workDue = !!state && !state.player.dead && state.player.age >= 13 && state.player.profession !== "işsiz" && canWork(state) && !!state.player.duzen?.kapali; // düzen açıkken ay geçişi çalışır, rozet gereksiz

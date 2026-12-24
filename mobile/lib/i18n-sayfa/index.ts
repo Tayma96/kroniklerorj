@@ -61,6 +61,7 @@ import { rows as yayin } from "./yayin";
 import { rows as oynanis } from "./oynanis";
 import { rows as oynanis2 } from "./oynanis2";
 import { rows as tek3 } from "./tek3";
+import { rows as toren } from "./toren";
 import { rows as suc } from "./suc";
 import { rows as sucAgac } from "./suc-agac";
 
@@ -69,5 +70,6 @@ Object.assign(all, yayin); // yayın öncesi tek oyunculu düzeltmeler
 Object.assign(all, oynanis); // yayın öncesi oynanabilirlik turu
 Object.assign(all, oynanis2); // meslek ve mülk oyun testi düzeltmeleri
 Object.assign(all, tek3); // bağımsız test tur 3 düzeltmeleri
+Object.assign(all, toren); // devir töreni ve Hayat Kartı
 Object.assign(all, suc, sucAgac); // tek oyunculu suç bölümü
 export const SAYFA_METIN = Object.fromEntries((["tr", "en", "es", "pt", "ar", "ru"] as Lang[]).map((lang, i) => [lang, Object.fromEntries(Object.entries(all).filter(([, values]) => values[i] !== undefined).map(([key, values]) => [key, values[i]]))])) as Record<Lang, Record<string, string>>;
