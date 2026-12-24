@@ -53,17 +53,17 @@ type SekmeProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>
 // Kendi sekme çubuğumuz. Kütüphanenin çubuğu, çerçeve ölçüsünü yatay sanıp etiketleri simgenin yanına dizebiliyor ve
 // etiketi sığdırırken sıfıra küçültebiliyordu; telefonda menü sola kaydı, sağ sekmeler kayboldu, dokunuşlar boşa gitti.
 // Burada genişlikler ve yerler ekrandan doğrudan hesaplanır; her cihazda aynı yerleşim.
-function SekmeCubugu({ state, navigation, width, bottom, workDue, t }: SekmeProps & { width: number; bottom: number; workDue: boolean; t: (k: string) => string }) {
+function SekmeCubugu({ state, navigation, width, bottom, workDue, rtl, t }: SekmeProps & { width: number; bottom: number; workDue: boolean; rtl: boolean; t: (k: string) => string }) {
   const tab = Math.max(44, (width - ORTA) / 4);
   const current = state.routes[state.index]?.name;
   const small = width < 360;
   return <View style={{ height: 70 + bottom, backgroundColor: "#1B130A", shadowColor: "#000", shadowOpacity: 0.6, shadowRadius: 10, shadowOffset: { width: 0, height: -4 }, elevation: 16 }}>
     <View pointerEvents="none" style={StyleSheet.absoluteFill}><TabBackground width={width} /></View>
-    <View style={{ flexDirection: "row", paddingTop: 7 }}>
+    <View style={{ flexDirection: rtl ? "row-reverse" : "row", paddingTop: 7 }}>
       {SEKMELER.map((s, i) => {
-        const gap = i === 1 ? ORTA : 0;
+        const gap = i === 1 ? ORTA : 0, bosluk = rtl ? { marginLeft: gap } : { marginRight: gap };
         const route = state.routes.find((r) => r.name === s.name);
-        if (!route) return <View key={s.name} style={{ width: tab, marginRight: gap }} />;
+        if (!route) return <View key={s.name} style={{ width: tab, ...bosluk }} />;
         const focused = current === s.name;
         const label = t(s.label);
         const onPress = () => {
@@ -71,7 +71,7 @@ function SekmeCubugu({ state, navigation, width, bottom, workDue, t }: SekmeProp
           if (!focused && !ev.defaultPrevented) navigation.dispatch({ type: "JUMP_TO", payload: { name: route.name, params: route.params }, target: state.key }); // sekme = yeni başlangıç (lib/geri-yolu.ts)
         };
         return <Pressable key={s.name} onPress={onPress} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: focused }}
-          style={({ pressed }) => ({ width: tab, marginRight: gap, height: 56, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
+          style={({ pressed }) => ({ width: tab, ...bosluk, height: 56, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
           <View>
             <TabIcon name={s.icon} focused={focused} />
             {s.name === "karakter" && workDue ? <View style={{ position: "absolute", top: -5, right: -13, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: "center", justifyContent: "center", backgroundColor: "#B5331F" }}>
@@ -199,7 +199,7 @@ function GlobalBackdrop({ bottom }: { bottom: number }) {
 }
 
 export default function OyunLayout() {
-  const { t } = useI18n();
+  const { t, rtl } = useI18n();
   const insets = useSafeAreaInsets();
   const { state } = useGame();
   const yol = usePathname();
@@ -212,7 +212,7 @@ export default function OyunLayout() {
     <View style={{ flex: 1 }}>
       <Tabs
         backBehavior="fullHistory" UNSTABLE_router={geriYolu}
-        tabBar={(p) => tamEkran ? null : <SekmeCubugu {...p} width={width} bottom={insets.bottom} workDue={workDue} t={t} />}
+        tabBar={(p) => tamEkran ? null : <SekmeCubugu {...p} width={width} bottom={insets.bottom} workDue={workDue} rtl={rtl} t={t} />}
         screenOptions={{ headerShown: false, tabBarStyle: { height: tamEkran ? 0 : 70 + insets.bottom } }}>
         <Tabs.Screen name="index" options={{ title: t("tab.home") }} />
         <Tabs.Screen name="karakter" options={{ title: t("tab.character") }} />

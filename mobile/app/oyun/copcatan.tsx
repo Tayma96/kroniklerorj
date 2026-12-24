@@ -8,7 +8,7 @@ import { arrangedSuitors, npcWealthTier, proposeArranged, canArrange, MATCHMAKER
 import { professionNameL } from "../../lib/locale-data";
 import { useI18n, applyParams, yuzdeL } from "../../lib/i18n";
 import { hap } from "../../lib/haptics";
-import { BackLabel, PageHeader, Portre, ScreenFresk } from "../../lib/ui";
+import { BackLabel, PageHeader, UstRozet, Portre, ScreenFresk } from "../../lib/ui";
 import { GameIcon } from "../../lib/icons";
 import { C, F } from "../../lib/theme";
 import { buyuk } from "../../lib/ad-bicim";
@@ -44,15 +44,14 @@ export default function Copcatan() {
     <ScreenFresk style={{ paddingTop: insets.top }}>
       <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()}><BackLabel /></Pressable>
-        <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 5 }}>
-          <GameIcon name="akce" size={12} color={C.gold} /><Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{sayi(p.money, lang)}</Text>
-        </View>
+        <UstRozet icon="akce" metin={sayi(p.money, lang)} />
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 80 }}>
         <PageHeader kicker={t("cc.kicker")} title={t("cc.title")} sub={applyParams(t("cc.fee"), [MATCHMAKER_FEE])} />
 
         {p.married ? (
-          <View style={{ backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 22, alignItems: "center", marginTop: 8 }}>
+          <View style={{ backgroundColor: C.card, borderWidth: 1, borderStyle: "dashed", borderColor: C.border, borderRadius: 5, padding: 22, alignItems: "center", gap: 10, marginTop: 8 }}>
+            <GameIcon name="ring" size={28} color={C.goldDim} />
             <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, textAlign: "center" }}>{tg("cc.married", state.player.gender === "kadın")}</Text>
           </View>
         ) : (
@@ -68,7 +67,10 @@ export default function Copcatan() {
             </View>
 
             {list.length === 0 ? (
-              <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, textAlign: "center", marginTop: 16 }}>{t("cc.none")}</Text>
+              <View style={{ backgroundColor: C.card, borderWidth: 1, borderStyle: "dashed", borderColor: C.border, borderRadius: 5, padding: 22, alignItems: "center", gap: 10, marginTop: 8 }}>
+                <GameIcon name="ring" size={28} color={C.goldDim} />
+                <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, textAlign: "center" }}>{t("cc.none")}</Text>
+              </View>
             ) : list.map((n) => {
               const tier = npcWealthTier(n);
               const tcol = tier === 2 ? C.sage : tier === 0 ? C.parchmentMuted : C.gold;
@@ -79,8 +81,8 @@ export default function Copcatan() {
                     <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 19, color: C.parchment }}>{n.name}</Text>
                     <Text numberOfLines={2} style={{ fontFamily: F.serifItalic, fontSize: 15, lineHeight: 19, color: C.parchmentMuted }}>{professionNameL(n.profession, lang, n.gender === "kadın")} · {n.age}</Text>
                     <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 4, marginTop: 3 }}>
-                      <GameIcon name="akce" size={9} color={tcol} /><Text style={{ fontFamily: F.display, fontSize: 13, color: tcol }}>{wealthLabel(tier)}</Text>
-                      <Text style={{ fontFamily: F.display, fontSize: 13, color: C.goldDim, marginLeft: 6 }}>{t("sans.toplam")} {yuzdeL(teklifSansi(state, n, "gorucu").yuzde, lang)}</Text>
+                      <GameIcon name="akce" size={13} color={tcol} /><Text style={{ fontFamily: F.display, fontSize: 13, color: tcol }}>{wealthLabel(tier)}</Text>
+                      <Text style={{ fontFamily: F.display, fontSize: 13, color: C.goldDim, [rtl ? "marginRight" : "marginLeft"]: 6 }}>{t("sans.toplam")} {yuzdeL(teklifSansi(state, n, "gorucu").yuzde, lang)}</Text>
                     </View>
                   </View>
                   <Pressable accessibilityRole="button" accessibilityLabel={t("cc.propose")} accessibilityState={{ disabled: !!(!able) }} disabled={!able} onPress={() => { hap("success"); apply((s) => proposeArranged(s, n)); }} style={{ paddingVertical: 9, paddingHorizontal: 14, borderRadius: 5, borderWidth: 1.5, borderColor: able ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: able ? C.gold : C.bg, opacity: able ? 1 : 0.5 }}>

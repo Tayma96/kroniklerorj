@@ -12,9 +12,9 @@ import { C, F } from "../../lib/theme";
 
 const body = { fontFamily: F.serif, fontSize: 15, lineHeight: 22, color: C.parchmentMuted, marginTop: 7 };
 const card = { backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 13, marginTop: 12 };
-function Action({ label, onPress, enabled = true, danger = false }: { label: string; onPress: () => void; enabled?: boolean; danger?: boolean }) {
-  return <Pressable accessibilityLabel={label} accessibilityRole="button" accessibilityState={{ disabled: !enabled }} disabled={!enabled} onPress={onPress} style={{ minHeight: 48, justifyContent: "center", borderWidth: 1, borderColor: danger ? C.blood : C.goldDim, borderRadius: 5, padding: 11, marginTop: 9, opacity: enabled ? 1 : 0.45 }}>
-    <Text style={{ fontFamily: F.display, fontSize: 13, color: danger ? C.blood : C.gold }}>{label}</Text>
+function Action({ label, onPress, enabled = true, danger = false, ana = false }: { label: string; onPress: () => void; enabled?: boolean; danger?: boolean; ana?: boolean }) {
+  return <Pressable accessibilityLabel={label} accessibilityRole="button" accessibilityState={{ disabled: !enabled }} disabled={!enabled} onPress={onPress} style={{ minHeight: 48, justifyContent: "center", borderWidth: 1, borderColor: danger ? C.blood : ana ? C.gold : C.goldDim, backgroundColor: ana ? C.gold : "transparent", borderRadius: 5, padding: 11, marginTop: 9, opacity: enabled ? 1 : 0.45 }}>
+    <Text style={{ fontFamily: F.display, fontSize: ana ? 15 : 13, textAlign: ana ? "center" : undefined, color: danger ? C.blood : ana ? C.inkOnGold : C.gold }}>{label}</Text>
   </Pressable>;
 }
 export default function Diplomasi() {
@@ -46,7 +46,7 @@ export default function Diplomasi() {
           </View>)}
         </View>}
         <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", gap: 7, marginTop: 12 }}>
-          {targets.map(target => <Pressable key={target.id} accessibilityRole="button" accessibilityLabel={realm(target.id)} accessibilityState={{ selected: target.id === id }} onPress={() => setSelected(target.id)} style={{ minHeight: 44, justifyContent: "center", padding: 10, borderWidth: 1, borderColor: target.id === id ? C.gold : C.border, borderRadius: 5, maxWidth: "100%" }}>
+          {targets.map(target => <Pressable key={target.id} accessibilityRole="button" accessibilityLabel={realm(target.id)} accessibilityState={{ selected: target.id === id }} onPress={() => setSelected(target.id)} style={{ minHeight: 44, justifyContent: "center", padding: 10, borderWidth: 1, borderColor: target.id === id ? C.gold : C.border, borderRadius: 5, flexGrow: 1, flexBasis: "47%" }}>
             <Text style={{ fontFamily: F.display, fontSize: 13, color: target.id === id ? C.gold : C.parchment }}>{realm(target.id)}</Text>
           </Pressable>)}
         </View>
@@ -64,8 +64,8 @@ export default function Diplomasi() {
             </View>)}
           </View>
           <View style={card}>
-            <View style={{ gap: 6 }}>
-              {ACCORDS.map(k => <Pressable accessibilityLabel={t("dp.kind." + k)} key={k} accessibilityRole="button" accessibilityState={{ selected: k === kind }} onPress={() => setKind(k)} style={{ minHeight: 44, padding: 10, justifyContent: "center", borderWidth: 1, borderColor: k === kind ? C.gold : C.border, borderRadius: 5 }}>
+            <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", gap: 6 }}>
+              {ACCORDS.map(k => <Pressable accessibilityLabel={t("dp.kind." + k)} key={k} accessibilityRole="button" accessibilityState={{ selected: k === kind }} onPress={() => setKind(k)} style={{ minHeight: 44, padding: 10, flexGrow: 1, flexBasis: "47%", justifyContent: "center", borderWidth: 1, borderColor: k === kind ? C.gold : C.border, borderRadius: 5 }}>
                 <Text style={{ fontFamily: F.display, fontSize: 13, color: k === kind ? C.gold : C.parchment }}>{t("dp.kind." + k)}</Text>
               </Pressable>)}
             </View>
@@ -74,7 +74,7 @@ export default function Diplomasi() {
             <Text style={{ ...body, color: C.parchment }}>{text("dp.quote", quote.payment, yuzdeL(Math.round(quote.odds * 100), lang), quote.duration)}</Text>
             <Text style={body}>{text("dp.factors", ...[quote.factors.trust, quote.factors.honor, quote.factors.fatigue, quote.factors.balance, quote.factors.temperament, quote.personal].map(v => `${v > 0 ? "+" : ""}${Math.round(v * 100)}`))}</Text>
             <Text style={body}>{t("dp.costWarning")}</Text>
-            <Action label={t("dp.send")} enabled={canProposeRealmAccord(state, id, kind)} onPress={() => apply(s => { const r = proposeRealmAccord(s, id, kind); setMessage({ key: "dp.result." + r.status, turn: s.turn, target: id }); return r.state; })} />
+            <Action ana label={t("dp.send")} enabled={canProposeRealmAccord(state, id, kind)} onPress={() => apply(s => { const r = proposeRealmAccord(s, id, kind); setMessage({ key: "dp.result." + r.status, turn: s.turn, target: id }); return r.state; })} />
             {!canProposeRealmAccord(state, id, kind) && <Text style={body}>{t("dp.unavailable")}</Text>}
             {message?.turn === state.turn && message.target === id && <Text accessibilityLiveRegion="polite" style={{ ...body, color: C.gold }}>{t(message.key)}</Text>}
           </View>

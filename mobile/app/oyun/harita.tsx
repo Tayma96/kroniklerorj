@@ -1,4 +1,4 @@
-import { PageHeader, ScreenFresk } from "../../lib/ui";
+import { PageHeader, UstRozet, ScreenFresk } from "../../lib/ui";
 import { DesignPressable as Pressable } from "../../lib/design-pressable";
 import { useState, useMemo } from "react";
 import { View, Text, ScrollView, Image, ImageBackground } from "react-native";
@@ -78,10 +78,7 @@ export default function Harita() {
     <ScreenFresk style={{ paddingTop: insets.top }}>
       <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12 }}>
         <Pressable onPress={() => router.back()}><BackLabel /></Pressable>
-        <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 5 }}>
-          <GameIcon name="akce" size={12} color={C.gold} />
-          <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{sayi(state.player.money, lang)}</Text>
-        </View>
+        <UstRozet icon="akce" metin={sayi(state.player.money, lang)} />
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: insets.bottom + 100 }}>
         <PageHeader title={t("scr.harita")} />

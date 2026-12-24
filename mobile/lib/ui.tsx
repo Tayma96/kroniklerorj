@@ -48,6 +48,15 @@ export function BackLabel() {
   </View>;
 }
 
+// Sayfa başının geri düğmesi karşısındaki sayı (akçe, ilerleme): geri düğmesiyle aynı koyu zemin, resmin üstünde okunur.
+export function UstRozet({ icon, metin }: { icon?: string; metin: string }) {
+  const { rtl } = useI18n();
+  return <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 6, minHeight: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: "rgba(14,10,6,0.84)", borderWidth: 1, borderColor: "rgba(201,162,78,0.45)" }}>
+    {!!icon && <GameIcon name={icon} size={15} color={C.gold} />}
+    <Text style={{ fontFamily: F.display, fontSize: 14, lineHeight: 18, color: C.goldBright }}>{metin}</Text>
+  </View>;
+}
+
 // Basınca hafifçe küçülen, yaylanarak dönen buton — ortak "his" bileşeni.
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 export function PressableScale({ children, onPress, style, disabled, haptic, accessibilityLabel, accessibilityHint }: {
