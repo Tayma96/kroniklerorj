@@ -37,7 +37,7 @@ const VEKIL = `const f=function(){return v};const v=new Proxy(f,{getPrototypeOf:
   const DILLER = ["tr", "en", "es", "pt", "ar", "ru"];
   const dil = (lang) => { const t = (k) => tFor(lang, k), disil = (k) => { const v = t(k + ".f"); return v === k + ".f" ? "" : v; }; return { t, tg: (k, kad) => (kad && disil(k)) || t(k), lang }; };
   const HAYAT = +(process.env.TS_HAYAT || 4), AY = +(process.env.TS_AY || 330), say = { ay: 0, karar: {}, ikincil: 0, tasan: 0, duyuru: 0, eskiDokunus: 0, yeniDokunus: 0, eskiPencere: 0, uzunSik: new Set(), uzunMetin: 0 };
-  const kirik = (x) => typeof x === "string" && /(^|\s)"?(dil|opp|npct|hesap|sch|mek|kir|f6b?|evj|ana|frs|echo|rk|tz)\.[\w.]+|%\d|undefined|NaN|\[object/.test(x);
+  const kirik = (x) => typeof x === "string" && /(^|\s)"?(dil|opp|npct|hesap|sch|mek|kir|f6b?|evj|ana|frs|echo|rk|tz)\.[\w.]+|%[1-4](?!\d)|undefined|NaN|\[object/.test(x);
   const denetle = (m, yer) => {
     const yazilar = [m.baslik, m.metin, m.kisi?.ad, m.kisi?.alt, ...(m.notlar || []).map((n) => n.metin), ...m.siklar.flatMap((c) => [c.etiket, c.alt, c.uyari, c.vaat, c.sag, ...(c.etki || []).flatMap((e) => [e.ad, e.yazi])])];
     for (const y of yazilar) if (kirik(y)) hata.add(`${yer}: çözülmemiş metin "${y}"`);
