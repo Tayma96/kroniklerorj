@@ -12,7 +12,7 @@ export const rows: Record<string, string[]> = {
   "sehir.mouths": ["Tüketim", "Consumption", "Consumo", "Consumo", "الاستهلاك", "Потребление"],
   "sehir.labor": ["İşgücü", "Workforce", "Mano de obra", "Mão de obra", "اليد العاملة", "Рабочие руки"],
   "sehir.services": ["HİZMET KAPASİTESİ", "SERVICES", "SERVICIOS", "SERVIÇOS", "الخدمات", "СЛУЖБЫ"],
-  "gov.unvan.koy": ["Muhtar", "Headman", "Alcalde de aldea", "Regedor", "المختار", "Староста"],
+  "gov.unvan.koy": ["Kethüda", "Headman", "Alcalde de aldea", "Regedor", "شيخ القرية", "Староста"],
   "gov.unvan.kale": ["Kale Beyi", "Lord of the Keep", "Señorío del castillo", "Senhorio do castelo", "سيادة القلعة", "Глава крепости"],
   "gov.unvan.sehir": ["Şehir Beyi", "City Bey", "Bey de la ciudad", "Bei da cidade", "بيك المدينة", "Городской бей"],
   "sehir.svc.trade": ["Ticaret", "Trade", "Comercio", "Comércio", "التجارة", "Торговля"],
