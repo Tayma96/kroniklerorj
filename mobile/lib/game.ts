@@ -5392,7 +5392,7 @@ export function advance(prev: GameState, n = 1): GameState {
         const a = rnd(s, avail);
         s.story.active = { id: a.id, stage: a.start };
         s.story.tension = Math.max(0, s.story.tension - 4); s.story.lull = 0;
-        { const kv2 = chance(s, 0.5); push(s, "hikaye_basladi", kv2 ? `Çarşıda bir söz kulağına takıldı; ucu sana çıkıyor: "${a.title}". (Hikâyelerim'den sürdür.)` : `Bir hikâye kapını çaldı: "${a.title}". (Hikâyelerim'den sürdür.)`, "kişisel", true, { k: kv2 ? "evj.arcKnock2" : "evj.arcKnock", p: [a.title] }); }
+        { const kv2 = chance(s, 0.5); push(s, "hikaye_basladi", kv2 ? `Çarşıda bir söz kulağına takıldı; ucu sana çıkıyor: "${a.title}". (Hikâyelerim'den sürdür.)` : `Bir hikâye kapını çaldı: "${a.title}". (Hikâyelerim'den sürdür.)`, "kişisel", true, { k: kv2 ? "evj.arcKnock2" : "evj.arcKnock", p: [{ sfx: `arc.${a.id}.t` }] }); }
       } else if ((s.story.lull || 0) >= 4 && chance(s, 0.35)) { sparkCard(s); } // durgunlukta kıvılcım kartı (Vercel _draw_spark)
     }
     // İlk aylarda yeni oyuncuya garantili olumlu an (tempo: önce kazandır)
@@ -12026,7 +12026,7 @@ export function joinFaction(prev: GameState, id: string): GameState {
   const need = joinThreshold(p, f, s.turn); // F4: kendi meslek loncası kolay, başka meslek loncası zor
   if ((p.faction_standing[id] || 0) < need) return s;
   p.faction = id; unEkle(p, "reputation", 6);
-  push(s, "örgüt_katılım", `${f.name} saflarına katıldın. ${f.perk}`, "kişisel", true, { k: "evj.facJoin", p: [{ fc: f.id }, f.perk] });
+  push(s, "örgüt_katılım", `${f.name} saflarına katıldın. ${f.perk}`, "kişisel", true, { k: "evj.facJoin", p: [{ fc: f.id }, { sfx: `fac.${f.id}.p` }] });
   return s;
 }
 
@@ -14107,7 +14107,7 @@ export function beginArc(prev: GameState, id: string): GameState {
   if (!a || s.player.dead) return s;
   if (s.story.active || s.story.completed.includes(id)) return s;
   s.story.active = { id, stage: a.start };
-  push(s, "hikaye_basladi", `Yeni bir hikâye başladı: ${a.title}.`, "kişisel", true, { k: "evj.arcStart", p: [a.title] });
+  push(s, "hikaye_basladi", `Yeni bir hikâye başladı: ${a.title}.`, "kişisel", true, { k: "evj.arcStart", p: [{ sfx: `arc.${a.id}.t` }] });
   return s;
 }
 // Aktif yayda bir seçim yap: etkiyi uygula, sahneyi ilerlet ya da bitir.
