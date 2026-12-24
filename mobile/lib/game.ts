@@ -281,7 +281,7 @@ export interface Player {
   // telafi yayı sayısı · borç ödemesinin ay kilidi · elçilik ve muhbirlik kartının yılı · divan davası ay kilidi ve sayısı ·
   // son dilekçe turu · dilekçeyle açılan ticaret yolları (beylik id).
   tehlike?: { soz?: number; borc?: number; yara?: number }; teh_yay?: number; teh_ode_turn?: number;
-  elci_y?: number; muhbir_y?: number; divan_dava_turn?: number; divan_dava_n?: number; divan_it_y?: number; divan_it_n?: number; borc_sil_y?: number; dilekce_turn?: number; ticaret_yolu?: string[];
+  elci_y?: number; muhbir_y?: number; divan_dava_turn?: number; divan_dava_n?: number; divan_it_y?: number; divan_it_n?: number; hed_y?: number; borc_sil_y?: number; dilekce_turn?: number; ticaret_yolu?: string[];
 }
 // Çocuğa yatırım — vâris olursa başlangıç avantajı verir.
 export interface Investment { id: string; label: string; icon: string; cost: number; desc: string; }
@@ -1657,7 +1657,7 @@ export function joinThreshold(p: Player, f: Faction, turn?: number): number { co
 
 export interface GameEvent { day: number; type: string; text: string; scope: "kişisel" | "makro"; landmark?: boolean; k?: string; p?: EvtParam[]; q?: number; kok?: number; etki?: Seed["etki"]; } // kok: geri dönen sonucun kökü (hafıza izi n) · etki: o dönüşün getirdiği (Hissiyat 3) // q: olay sırası (artan; ekranlar "yeni olay"ı bununla tanır — kronik 250'de kırpılınca uzunluk artmaz)
 export interface DynastyRecord { generation: number; name: string; profession: string; diedAge: number; fame: number; reputation: number; faction: string | null; note: string; noteK?: string; causeK?: string; grandchildren?: string[]; icazet?: string; } // noteK: kitabe kimliği (6 dile çevrilir); note eski kayıtlar için TR yedek; causeK: ölüm nedeni kodu
-export interface NpcState { mood: number; memories: string[]; anilar?: Memory[]; int_turn?: number; act_turns?: Record<string, number>; rel_gain_turn?: number; rel_gain_amt?: number; son?: SohbetSon; ani_sira?: number; bakis?: BakisDefteri; izlenim?: IzlenimDefteri; konusma?: Konusma; }
+export interface NpcState { mood: number; memories: string[]; anilar?: Memory[]; int_turn?: number; act_turns?: Record<string, number>; rel_gain_turn?: number; rel_gain_amt?: number; son?: SohbetSon; ani_sira?: number; hed?: { t: number; k: HediyeAni; y?: 1 }; bakis?: BakisDefteri; izlenim?: IzlenimDefteri; konusma?: Konusma; }
 // son: bu kişiyle son sohbetin konusu ve nasıl bittiği — bir dahaki sohbette hatırlanır (diyalog takip katmanı; eski kayıtta yok, sorun değil).
 // int_turn (eski): tek blok kilit — artık kullanılmıyor, eski kayıtlar için duruyor.
 // act_turns: her etkileşim KANALI (sohbet niyeti / hediye / flört / dedikodu / hakaret / sadaka) ayrı ayrı tur-kilidi;
@@ -2606,13 +2606,13 @@ function kapiYaniti(s: GameState, t: NonNullable<GameState["npcTeklif"]>, k: Kis
   const p = s.player; const pop = nufusOf(s); const kp = knParam(k); const nm = kisiAdi(k, "tr"); const tutar = t.tutar || 0;
   const an = (x: Kisi, tur: string) => remember(s, { id: x.id, name: kisiAdi(x, "tr") }, tur);
   if (t.tur === "dugun") {
-    if (kabul && p.money >= tutar) { p.money -= tutar; an(k, "dugun"); const es = k.es ? pop.k[k.es] : undefined; if (es && es.ol == null) an(es, "dugun"); bumpNam(p, "comert", 1); push(s, "sohbet", `${nm} düğününde takını taktın.`, "kişisel", false, { k: "npct.dugunGit", p: [kp, tutar] }); }
+    if (kabul && p.money >= tutar) { p.money -= tutar; an(k, "dugun"); hediyeYaz(s, k.id, "dugun"); const es = k.es ? pop.k[k.es] : undefined; if (es && es.ol == null) an(es, "dugun"); bumpNam(p, "comert", 1); push(s, "sohbet", `${nm} düğününde takını taktın.`, "kişisel", false, { k: "npct.dugunGit", p: [kp, tutar] }); }
     else if (!kabul) { an(k, "tatsiz_konu"); push(s, "sohbet", `${nm} düğününe gitmedin.`, "kişisel", false, { k: "npct.dugunGitme", p: [kp] }); }
     return;
   }
   if (t.tur === "cenaze") {
     const o = t.ek ? pop.k[t.ek] : undefined; const op: EvtParam = o ? knParam(o) : "";
-    if (kabul && p.money >= tutar) { p.money -= tutar; an(k, "yardim"); bumpNam(p, "dindar", 1); push(s, "sohbet", `${nm} acısında yanındaydın.`, "kişisel", false, { k: "npct.cenazeGit", p: [kp, op] }); }
+    if (kabul && p.money >= tutar) { p.money -= tutar; an(k, "yardim"); hediyeYaz(s, k.id, "yas"); bumpNam(p, "dindar", 1); push(s, "sohbet", `${nm} acısında yanındaydın.`, "kişisel", false, { k: "npct.cenazeGit", p: [kp, op] }); }
     else if (!kabul) { an(k, "yuz_cevirme"); push(s, "sohbet", `${nm} acısında yanında olmadın.`, "kişisel", false, { k: "npct.cenazeGitme", p: [kp, op] }); }
     return;
   }
@@ -3924,6 +3924,7 @@ export interface SancakHold { id: string; holder: string; contender: string | nu
 // NPC ruh hali/hafıza kaydını getir veya başlat (saf değil — clone'lanmış state'te çağrılır).
 export function npcStateOf(s: GameState, id: string): NpcState {
   if (!s.npc_state) s.npc_state = {};
+  for (const ns of Object.values(s.npc_state)) if (ns?.hed && (typeof ns.hed !== "object" || !Number.isFinite(ns.hed.t) || !HEDIYE_ANLARI.includes(ns.hed.k))) delete ns.hed;
   if (!s.npc_state[id]) s.npc_state[id] = { mood: 0, memories: [] };
   return s.npc_state[id];
 }
@@ -5182,11 +5183,12 @@ export function advance(prev: GameState, n = 1): GameState {
     if (s.npc_state) for (const id in s.npc_state) {
       const ns = s.npc_state[id];
       if (ns.anilar && ns.anilar.length) ns.anilar = decayMemories(ns.anilar, bakisHazirla(ns), izlenimHazirla(ns));
-      if ((!ns.anilar || !ns.anilar.length) && !izlenimler(ns.izlenim).length && Math.abs(s.relationships[id] || 0) < 5 && Math.abs(ns.mood) < 5 && (!ns.memories || !ns.memories.length)) delete s.npc_state[id];
+      if ((!ns.anilar || !ns.anilar.length) && !izlenimler(ns.izlenim).length && Math.abs(s.relationships[id] || 0) < 5 && Math.abs(ns.mood) < 5 && (!ns.memories || !ns.memories.length) && !(ns.hed && !ns.hed.y)) delete s.npc_state[id];
     }
     gossipTick(s); // tanıklı skandallar → oyuncu söylentileri (haftalık)
     ipTick(s);     // kader ipleri: olgunlaşan büyük tohum görünür olur, vadesi dolan ip sebebiyle ödenir
     yankiTick(s);  // Yankı: eski bir seçim eğilimine göre geri döner
+    hediyeYad(s);  // yıllar önceki hediye bir kez anılır
     asabiyeTick(s); // Geç oyun: rahatlık asabiyeyi söndürür, darlık ve birlik yakar
     hatirTick(s);  // Kan Hafızası: kin tutan ve hatır borçlu insanlar büyür, geri döner, evlatlarına devreder
     seedTick(s);   // geçmişin tohumları filizlenir (haftalık en çok 1)
@@ -8143,13 +8145,13 @@ export function talkWith(prev: GameState, npc: NPC, intent: string, lang: string
 export function giftTo(prev: GameState, npc: NPC, itemId: string): GameState {
   const s = clone(prev); const p = s.player;
   if (!(p.inventory[itemId] > 0)) return s;
-  const ns = npcStateOf(s, npc.id);
+  const ns = npcStateOf(s, npc.id); const sonHed = ns.act_turns?.gift, sik = sonHed != null && s.turn - sonHed < 6; // altı ay dolmadan gelen hediye yarı ısıtır
   if (npcActUsed(ns, "gift", s.turn)) return s; markNpcAct(ns, "gift", s.turn); // hediye kanalı ayda bir — ucuz eşya yığınıyla ilişki farmlanamaz (mal da tüketilmez)
   if (QUALITY_GOODS.has(itemId)) takeQualityUnit(p, itemId, harcanacakKademe(p, itemId)); // hediye verilen kaliteli mal inv_q'da öksüz kalmasın
   p.inventory[itemId] -= 1; if (p.inventory[itemId] <= 0) delete p.inventory[itemId];
   const generous = npc.trait === "cömert" ? 4 : 0;
   const jewel = ITEMS[itemId]?.kind === "taki" ? 8 : 0; // takı göz alır: hediyenin gönüldeki yeri başka
-  s.relationships[npc.id] = Math.min(100, (s.relationships[npc.id] || 0) + 12 + generous + jewel);
+  s.relationships[npc.id] = Math.min(100, (s.relationships[npc.id] || 0) + Math.round((12 + generous + jewel) * (sik ? 0.5 : 1)));
   ns.mood = Math.max(-100, Math.min(100, ns.mood + 14 + (jewel ? 6 : 0)));
   ns.memories.push(`${ITEMS[itemId]?.name || "Bir hediye"} hediye ettin.`);
   if (ns.memories.length > 8) ns.memories = ns.memories.slice(-8);
@@ -8528,7 +8530,7 @@ export function helallikIste(prev: GameState, npc: NPC, bedel = false): GameStat
   const sans = helalSansi(s, npc, bedel).yuzde; markNpcAct(ns, "helal", s.turn);
   if (gameRandom(s) * 100 < sans) {
     aniHafiflet(ns, m => m.yuk < 0, .4); // kırgınlık solar (travma izi kalır ama hafifler)
-    remember(s, npc, "helallik"); unEkle(p, "honor", 2); bumpNam(p, "dindar", 1);
+    remember(s, npc, "helallik"); hediyeYaz(s, npc.id, "baris"); unEkle(p, "honor", 2); bumpNam(p, "dindar", 1);
     if (bedel) p.money -= cost;
     push(s, "sohbet", `${npc.name} helallik verdi; aranızdaki kırgınlık hafifledi.`, "kişisel", true, { k: bedel ? "npca.helalOkBedel" : "npca.helalOk", p: [npcP(s, npc), cost] });
   } else {
@@ -8538,16 +8540,39 @@ export function helallikIste(prev: GameState, npc: NPC, bedel = false): GameStat
   return s;
 }
 export const GIVE_MONEY_AMT = 10;
+// Ana bağlı hediye: kapı yalnız kişinin hayatında bir an varken açılır (bu yıl doğum/düğün, bir yıl içinde yas ya da yara). Kişi başına
+// iki yılda bir; itibar yılda bir kez. Yıllar sonra o kişi bunu bir kez adıyla anar (hediyeYad). Düğün/cenaze daveti ve helallik de buraya yazılır.
+export type HediyeAni = "dogum" | "dugun" | "yas" | "yara" | "baris";
+const HEDIYE_ANLARI: HediyeAni[] = ["dogum", "dugun", "yas", "yara", "baris"];
+export const HEDIYE_ARA = 24;
+export function hediyeAni(s: GameState, id: string): { tur: HediyeAni; bedel: number } | null {
+  const p = s.player, pop = nufusOf(s), k = pop.k[id], wy = worldYears(s);
+  if (!k || k.ol != null || p.dead || p.age < 13 || k.loc !== p.location_name || k.es === OYUNCU || oyuncuAkrabasi(p, id)) return null;
+  const h = s.npc_state?.[id]?.hed; if (h && s.turn - h.t < HEDIYE_ARA) return null;
+  const kan = [k.es, k.anne, k.baba, ...(k.cocuk || [])].map((x) => (x ? pop.k[x] : undefined));
+  const tur: HediyeAni | null = kan.some((x) => x?.ol != null && wy - x.ol <= 1) ? "yas" : k.gz != null && wy - k.gz <= 1 ? "yara" : (k.cocuk || []).some((c) => pop.k[c]?.ol == null && pop.k[c]?.dy === wy) ? "dogum" : k.ey === wy && k.es ? "dugun" : null;
+  return tur ? { tur, bedel: Math.round(GIVE_MONEY_AMT * inflationFactor(s)) } : null;
+}
+function hediyeYaz(s: GameState, id: string, tur: HediyeAni) { npcStateOf(s, id).hed = { t: s.turn, k: tur }; }
 export function giveMoneyTo(prev: GameState, npc: NPC): GameState {
-  const s = clone(prev); const p = s.player; if (p.dead || p.money < GIVE_MONEY_AMT) return s;
-  const ns = npcStateOf(s, npc.id); const rel = s.relationships[npc.id] || 0;
-  if (npcActUsed(ns, "money", s.turn)) return s; markNpcAct(ns, "money", s.turn); // sadaka kanalı ayda bir — spam'le ilişki farm'lanamaz
-  p.money -= GIVE_MONEY_AMT;
-  const up = rel < 70 ? 9 : 3; // azalan getiri
-  s.relationships[npc.id] = Math.min(100, rel + up); ns.mood = Math.max(-100, Math.min(100, ns.mood + 10));
-  unEkle(p, "reputation", 1); bumpNam(p, "comert", 3); remember(s, npc, "hediye");
-  push(s, "sohbet", `${npc.name}'in avucuna ${GIVE_MONEY_AMT} akçe sıkıştırdın; duası seninle.`, "kişisel", false, { k: "npca.money", p: [npcP(s, npc), GIVE_MONEY_AMT] });
+  const an = hediyeAni(prev, npc.id); if (!an || prev.player.money < an.bedel) return prev;
+  const s = clone(prev), p = s.player, ns = npcStateOf(s, npc.id), yil = Math.floor(s.turn / 12);
+  p.money -= an.bedel; hediyeYaz(s, npc.id, an.tur);
+  s.relationships[npc.id] = Math.min(100, (s.relationships[npc.id] || 0) + 12); ns.mood = Math.max(-100, Math.min(100, ns.mood + 10));
+  if (p.hed_y !== yil) { p.hed_y = yil; unEkle(p, "reputation", 1); }
+  bumpNam(p, "comert", 2); remember(s, npc, "comert_hediye");
+  push(s, "sohbet", `${npc.name} hediyeni aldı.`, "kişisel", false, { k: "hed." + an.tur + ".ok", p: [npcP(s, npc), an.bedel] });
   return s;
+}
+// Hediyenin yıllar sonraki yankısı: iki buçuk yıl geçince, kişi yaşıyorsa, bir kez.
+function hediyeYad(s: GameState) {
+  if (s.player.dead) return; const pop = nufusOf(s);
+  for (const id in s.npc_state || {}) {
+    const h = s.npc_state![id].hed, k = pop.k[id]; if (!h || h.y || s.turn - h.t < 30 || !k || k.ol != null) continue;
+    if (gameRandom(s) >= 0.15) continue;
+    h.y = 1; s.relationships[id] = Math.min(100, (s.relationships[id] || 0) + 4);
+    push(s, "yanki", `${kisiAdi(k, "tr")} eski hediyeni andı.`, "kişisel", false, { k: "hed." + h.k + ".yad", p: [knParam(k), Math.round((s.turn - h.t) / 12)] }); return;
+  }
 }
 
 // Seyahat: başka bir yerleşime git (pazar/atmosfer değişir, biraz tokluk gider).
