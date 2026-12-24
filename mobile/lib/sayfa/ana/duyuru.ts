@@ -8,8 +8,10 @@ import { kokSatiri } from "../../kok-ui";
 
 export type DuyuruEtki = { icon: string; ad: string; v: number };
 /** `metin` kapalıyken tek satır görünür; `alt` ancak dokununca açılır. */
-export type Duyuru = { key: string; icon: string; metin: string; alt?: string; etki?: DuyuruEtki[]; iyi: boolean };
+export type Duyuru = { key: string; icon: string; metin: string; alt?: string; etki?: DuyuruEtki[]; iyi: boolean; /** mühürlü mektup olarak gelir (ulak.tsx) */ ulak?: boolean };
 const EN_COK = 3;
+/** Uzaktan gelen söz: yıllar önce ekilen tohumun dönüşü ve cepheden gelen haber. Ayın yalnız ilk satırı mektup olur. */
+const ulakla = (e: GameEvent) => e.type === "tohum" || !!e.k?.startsWith("f6.savas.olum");
 
 // ── Oturum kayıtları ──
 type Oturum = { ay: string; basarim: { id: string; icon: string }[]; kademe: { eksen: UnEksen; tier: number; dustu: boolean }[] };
@@ -35,7 +37,7 @@ const YIL: readonly ["m" | "r" | "f" | "st" | "sk", string, string][] = [["m", "
 
 function donum(s: GameState, e: GameEvent, lang: Lang, t: (k: string) => string, kad: boolean): Duyuru {
   const etki = e.etki ? ([["akce", "char.money", e.etki.money], ["karakter", "soc.reputation.l", e.etki.reputation], ["saglik", "char.health", e.etki.health]] as const).filter((x) => x[2]).map(([icon, ad, v]) => ({ icon, ad: t(ad), v: v! })) : undefined;
-  return { key: `an:${e.q ?? e.k ?? e.text}`, icon: DONUM_IKON[e.type] ?? "star", metin: renderEvt(e.k, e.text, e.p, lang, t, kad), alt: kokSatiri(s, e, t) || undefined, etki, iyi: true };
+  return { key: `an:${e.q ?? e.k ?? e.text}`, icon: DONUM_IKON[e.type] ?? "star", metin: renderEvt(e.k, e.text, e.p, lang, t, kad), alt: kokSatiri(s, e, t) || undefined, etki, iyi: true, ulak: ulakla(e) };
 }
 export function ayDuyurulari(s: GameState, lang: Lang, t: (k: string) => string): Duyuru[] {
   const p = s.player; if (p.dead) return [];
@@ -52,5 +54,5 @@ export function ayDuyurulari(s: GameState, lang: Lang, t: (k: string) => string)
   }
   if (ot.basarim.length) out.push({ key: "basarim:" + ot.basarim.map((x) => x.id).join(), icon: ot.basarim[0].icon, metin: applyParams(t("ana.duyuru.basarim"), [ot.basarim.map((x) => t(`ach.${x.id}.l`)).join(lang === "ar" ? "، " : ", ")]), iyi: true });
   for (const k of ot.kademe) out.push({ key: `kademe:${k.eksen}:${k.tier}`, icon: { reputation: "karakter", honor: "medal", fame: "crown", fear: "skull" }[k.eksen], metin: `${t(`soc.${k.eksen}.l`)}: ${t(`soc.${k.eksen}.t${k.tier}`)}`, alt: UN_ETKI[k.eksen].includes(k.tier) ? t(`un.${k.eksen}.${k.tier}`) : t("un.etkisiz"), iyi: !k.dustu });
-  return [...out, ...anlar.slice(1)].slice(0, EN_COK);
+  return [...out, ...anlar.slice(1).map((d) => ({ ...d, ulak: false }))].slice(0, EN_COK);
 }

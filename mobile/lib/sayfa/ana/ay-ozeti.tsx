@@ -8,6 +8,7 @@ import { DesignPressable as Pressable } from "../../design-pressable";
 import { useSadeMod } from "../../use-sade-mod";
 import { hap } from "../../haptics";
 import type { Duyuru } from "./duyuru";
+import { UlakMektubu } from "./ulak";
 import { GameIcon } from "../../icons";
 import { effStat, type GameState } from "../../game";
 import { MK, MkPanel } from "../../home-mockup-ui";
@@ -84,6 +85,18 @@ function DuyuruSatiri({ d, sira, parlasin, rtl, lang }: { d: Duyuru; sira: numbe
   </Pressable>;
 }
 
+function Mektup({ d, parlasin, rtl, lang, t }: { d: Duyuru; parlasin: boolean; rtl: boolean; lang: string; t: (k: string) => string }) {
+  const row = rtl ? "row-reverse" as const : "row" as const, renk = "#5B3A1C";
+  const deger = (e: { v: number }) => (e.v > 0 ? "+" : "−") + sayi(Math.abs(e.v), lang);
+  const alt = d.alt || d.etki?.length ? <View style={{ gap: 4 }}>
+    {d.etki?.length ? <View style={{ flexDirection: row, flexWrap: "wrap", columnGap: 12, rowGap: 2 }}>{d.etki.map((e, i) => <View key={i} style={{ flexDirection: row, alignItems: "center", gap: 4 }}>
+      <GameIcon name={e.icon} size={14} color={renk} />
+      <Text style={{ fontFamily: F.display, fontSize: 13, lineHeight: 17, color: e.v > 0 ? "#2F5A1E" : "#8A1F14" }}>{deger(e)}</Text>
+    </View>)}</View> : null}
+    {d.alt ? <Text style={{ fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: renk, textAlign: rtl ? "right" : "left" }}>{d.alt}</Text> : null}
+  </View> : undefined;
+  return <UlakMektubu kimlik={d.key} metin={d.metin} etki={alt} a11y={[d.metin, ...(d.etki || []).map((e) => `${e.ad} ${deger(e)}`), d.alt].filter(Boolean).join(". ")} parlasin={parlasin} rtl={rtl} t={t} />;
+}
 export function AyOzeti({ fark, not, duyurular, parlasin, rtl, lang, t }: { fark: AyFarki; not?: string; duyurular: Duyuru[]; parlasin: boolean; rtl: boolean; lang: string; t: (k: string) => string }) {
   const kalem = SIRA.filter((k) => fark[k]);
   if (!kalem.length && !not && !duyurular.length) return null;
@@ -102,7 +115,7 @@ export function AyOzeti({ fark, not, duyurular, parlasin, rtl, lang, t }: { fark
         })}
       </View>
     </View>}
-    {duyurular.length > 0 && <View style={{ paddingTop: kalem.length ? 3 : 2 }}>{duyurular.map((d, i) => <DuyuruSatiri key={d.key} d={d} sira={i} parlasin={parlasin} rtl={rtl} lang={lang} />)}</View>}
+    {duyurular.length > 0 && <View style={{ paddingTop: kalem.length ? 3 : 2 }}>{duyurular.map((d, i) => d.ulak ? <Mektup key={d.key} d={d} parlasin={parlasin} rtl={rtl} lang={lang} t={t} /> : <DuyuruSatiri key={d.key} d={d} sira={i} parlasin={parlasin} rtl={rtl} lang={lang} />)}</View>}
     {!!not && <View style={{ flexDirection: row, alignItems: "center", gap: 8, paddingHorizontal: 12, paddingTop: duyurular.length ? 2 : kalem.length ? 7 : 10, paddingBottom: 10 }}>
       <GameIcon name={kalem.length ? "scroll" : "hourglass"} size={15} color={MK.gold} />
       <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: MK.ink, textAlign: rtl ? "right" : "left" }}>{not}</Text>
