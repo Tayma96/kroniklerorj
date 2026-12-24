@@ -130,6 +130,7 @@ import type { MulkDefteri } from "../mulk/tapu.ts";
 // Ölümde mülk devri: tapuyu vârise taşıyan kimlik taşıyıcısını kaydeder.
 import "../mulk/miras.ts";
 import { toplulukDonumu } from "./topluluk.ts";
+import { toplulukEngeli } from "./lonca-grup.ts";
 import { sucDonumu } from "./suc-hukum.ts";
 import { sucDavetleri, sucKisiSil, sucOrtakligiIptal, sucTaraflari, type SucDefteri } from "./suc-dosya.ts";
 import { sicilVar } from "./suc-sicil.ts";
@@ -1763,6 +1764,8 @@ export class YerlesimMotoru {
         if (!r.ok) return r;
         liste = r.deger;
         taraflarArasiIptal(k, kar.o, o.o, ay);
+        toplulukEngeli(k, kar.o, o.o);
+        this.#kirli.add(TOPLULUK);
         if (devirTeklifiDusur(k, kar.o, o.o)) this.#kirli.add(MULK);
         if (sucOrtakligiIptal(k, kar.o, o.o)) this.#kirli.add(SUC);
         if (kar.tn[o.o] === "dost") kar.tn[o.o] = "tanidik";
