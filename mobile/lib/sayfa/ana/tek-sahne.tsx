@@ -145,13 +145,14 @@ function KisiBasligi({ k, rtl }: { k: SahneKisi; rtl: boolean }) {
 
 const NOT_RENK = { ember: "#F0A080", sage: "#A6D696", dim: "#CDBB98" } as const;
 
-function SoruIcerik({ m, rtl, lang, t, sade, ust, secilen, kacis, gizli, parla, onSec, satirlar }: { m: SahneModel; rtl: boolean; lang: Lang; t: (k: string) => string; sade: boolean; ust: number; secilen: number | null; kacis: SharedValue<number>; gizli: SharedValue<number>; parla: SharedValue<number>; onSec: (i: number) => void; satirlar: { current: (View | null)[] } }) {
-  const g = useSharedValue(sade ? 1 : 0), metinRef = useRef<Text>(null), ta = rtl ? "right" as const : "left" as const;
+function SoruIcerik({ m, rtl, lang, t, sade, ust, secilen, kacis, gizli, parla, onSec, satirlar, bekle }: { bekle: boolean; m: SahneModel; rtl: boolean; lang: Lang; t: (k: string) => string; sade: boolean; ust: number; secilen: number | null; kacis: SharedValue<number>; gizli: SharedValue<number>; parla: SharedValue<number>; onSec: (i: number) => void; satirlar: { current: (View | null)[] } }) {
+  const g = useSharedValue(sade && !bekle ? 1 : 0), metinRef = useRef<Text>(null), ta = rtl ? "right" as const : "left" as const;
   useEffect(() => {
+    if (bekle) return; // giriş anı oynuyor
     if (!sade) g.value = withDelay(140, withTiming(1, { duration: SIRA_MS, easing: Easing.linear }));
     const z = setTimeout(() => odakla(metinRef), sade ? 60 : 420);
     return () => clearTimeout(z);
-  }, []);
+  }, [bekle]);
   const ustYazi = useAnimatedStyle(() => ({ opacity: 1 - kacis.value }));
   return <ScrollView style={StyleSheet.absoluteFill} bounces={false} overScrollMode="never" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: "flex-end", paddingTop: ust + 64 }}
     accessibilityElementsHidden={secilen != null} importantForAccessibility={secilen != null ? "no-hide-descendants" : "auto"}>
@@ -256,6 +257,7 @@ export function TekSahne({ model, ay, p, yukseklik, heroH, ust, tarih, rtl, lang
   const { width: w } = useWindowDimensions(), sade = useSadeMod(), odak = useIsFocused(), okuyucu = useEkranOkuyucu();
   const [goruntu, setGoruntu] = useState<{ id: string; tema: SahneTema }[]>([]);
   const [icerik, setIcerik] = useState<Icerik | null>(null);
+  const [an, setAn] = useState<{ id: string; i: number | null } | null>(null); // yuvadaki an: i null ise giriş, sayı ise o şıkkın onayı
   const [ucanlar, setUcanlar] = useState<Ucan[]>([]);
   const cikis = useSharedValue(1), kacis = useSharedValue(0), gizli = useSharedValue(0), parla = useSharedValue(0);
   const kok = useRef<View>(null), satirlar = useRef<(View | null)[]>([]), cipler = useRef<Record<string, View | null>>({});
@@ -265,7 +267,10 @@ export function TekSahne({ model, ay, p, yukseklik, heroH, ust, tarih, rtl, lang
   const iptal = (...ad: string[]) => ad.forEach((a) => clearTimeout(saat.current[a]));
   useEffect(() => () => Object.values(saat.current).forEach(clearTimeout), []);
 
+  const anRef = useRef(an), anKur = (x: typeof an) => { anRef.current = x; setAn(x); };
   const goster = (m: SahneModel) => {
+    anKur(m.girisAni && !sade && !okuyucu ? { id: m.id, i: null } : null);
+    if (anRef.current) kur("an", () => anBitti(m.id, null), 4000);
     const v = { model: m, sonuc: null }; simdi.current = v; kilit.current = false; acilis.current = Date.now(); satirlar.current = []; cipler.current = {};
     kacis.value = 0; gizli.value = 0; cikis.value = 1; setIcerik(v);
     setGoruntu((g) => (g[g.length - 1]?.tema === m.gorsel ? g : [...g.slice(-1), { id: m.id, tema: m.gorsel }]));
@@ -278,7 +283,7 @@ export function TekSahne({ model, ay, p, yukseklik, heroH, ust, tarih, rtl, lang
   };
   const gecis = (m: SahneModel) => { iptal("oku"); simdi.current = { model: m, sonuc: null }; cikis.value = withTiming(0, { duration: sade ? 0 : SOLUS }); kur("gecis", () => goster(son.current ?? m), SOLUS + 20); };
   const kapat = async () => {
-    iptal("oku", "gecis", "gec"); const eski = simdi.current; simdi.current = null;
+    iptal("oku", "gecis", "gec", "an"); anKur(null); const eski = simdi.current; simdi.current = null;
     // Çıkmadan önce değerlerin yeri ölçülür; ölçülemeyen değer uçmaz, gösterge yine yenilenir.
     const uc: Ucan[] = [];
     if (eski?.sonuc && !sade) {
@@ -296,9 +301,11 @@ export function TekSahne({ model, ay, p, yukseklik, heroH, ust, tarih, rtl, lang
   };
   const gec = () => { const m = son.current; if (m && m.id !== simdi.current?.model.id) gecis(m); else void kapat(); };
 
-  const sec = async (i: number) => {
-    const v = simdi.current; if (!v || v.sonuc || kilit.current || v.model.siklar[i]?.kapali || !sade && Date.now() - acilis.current < 420) return;
-    kilit.current = true; hap("selection"); playTap();
+  const anBitti = (id: string, i: number | null) => { if (anRef.current?.id !== id || anRef.current.i !== i) return; anKur(null); if (i != null) void sec(i, true); else acilis.current = Date.now(); };
+  const sec = async (i: number, onayli = false) => {
+    const v = simdi.current; if (anRef.current || !v || v.sonuc || kilit.current || v.model.siklar[i]?.kapali || !sade && Date.now() - acilis.current < 420) return;
+    if (!onayli && v.model.siklar[i]?.onayAni) { hap("selection"); anKur({ id: v.model.id, i }); return; }
+    kilit.current = true; if (!onayli) hap("selection"); playTap();
     const yer = sade ? null : await olc({ current: satirlar.current[i] });
     const once = { ...degerler }, s = v.model.sec(i);
     if (!s) { kilit.current = false; return; }
@@ -323,6 +330,7 @@ export function TekSahne({ model, ay, p, yukseklik, heroH, ust, tarih, rtl, lang
   const ses = goruntu[goruntu.length - 1]?.tema, acik = !!icerik;
   useEffect(() => (acik && odak && ses ? pushSoundscape(sahneSes(ses, icerik?.model.tur2 === "senlik")) : undefined), [acik, odak, ses]);
   useEffect(() => durtuDinle(() => {
+    if (anRef.current) { if (anRef.current.i == null) anBitti(anRef.current.id, null); return; }
     if (simdi.current?.sonuc) { devam(); return; }
     parla.value = 0; parla.value = withTiming(1, { duration: sade ? 1 : 620, easing: Easing.linear }, () => { parla.value = 0; });
   }), [sade]);
@@ -330,6 +338,7 @@ export function TekSahne({ model, ay, p, yukseklik, heroH, ust, tarih, rtl, lang
     if (!acik || !odak || Platform.OS === "web") return;
     const h = BackHandler.addEventListener("hardwareBackPress", () => {
       const v = simdi.current; if (!v) return false;
+      if (anRef.current) { if (anRef.current.i == null) anBitti(anRef.current.id, null); else anKur(null); return true; }
       if (v.sonuc) { gec(); return true; }
       if (v.model.geri === "olagan") return false;
       if (v.model.geri !== "yut") v.model.geri();
@@ -349,9 +358,10 @@ export function TekSahne({ model, ay, p, yukseklik, heroH, ust, tarih, rtl, lang
       <Text style={{ position: "absolute", top: ust + 14, left: 20, right: 20, fontFamily: F.serif, fontSize: 14, lineHeight: 18, letterSpacing: 0.4, color: "#E6D8BC", textAlign: "center", ...GOLGE }}>{tarih}</Text>
     </Animated.View> : null}
     {icerik ? <Animated.View key={icerik.model.id} pointerEvents="box-none" style={[StyleSheet.absoluteFill, cik]}>
-      <SoruIcerik m={icerik.model} rtl={rtl} lang={lang} t={t} sade={sade} ust={ust} secilen={icerik.sonuc?.i ?? null} kacis={kacis} gizli={gizli} parla={parla} onSec={sec} satirlar={satirlar} />
+      <SoruIcerik bekle={an?.i === null} m={icerik.model} rtl={rtl} lang={lang} t={t} sade={sade} ust={ust} secilen={icerik.sonuc?.i ?? null} kacis={kacis} gizli={gizli} parla={parla} onSec={sec} satirlar={satirlar} />
       {icerik.sonuc ? <SonucIcerik sik={icerik.model.siklar[icerik.sonuc.i]} s={icerik.sonuc.s} y0={icerik.sonuc.y0} rtl={rtl} t={t} sade={sade} gizli={gizli} cipler={cipler} onDevam={devam} /> : null}
     </Animated.View> : null}
+    {an && icerik?.model.id === an.id ? <View style={StyleSheet.absoluteFill}>{(an.i == null ? icerik.model.girisAni : icerik.model.siklar[an.i]?.onayAni)?.({ w, h: yukseklik, sahneH, rtl, sade, bitti: () => anBitti(an.id, an.i), vazgec: () => { if (an.i != null) anKur(null); } })}</View> : null}
     {ucanlar.map((u, i) => <UcanDeger key={u.key} u={u} onIndi={() => { if (i === 0) setTutulan(null); if (i === ucanlar.length - 1) setUcanlar([]); }} />)}
   </View>;
 }

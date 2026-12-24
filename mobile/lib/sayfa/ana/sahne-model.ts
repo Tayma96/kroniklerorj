@@ -1,5 +1,6 @@
 // Tek Sahne modeli: her karar türü (ay kararı, fırsat, yarış, teklif, hesap, tezgâh) aynı kalıba çevrilir; görünüm lib/sayfa/ana/tek-sahne.tsx.
 // Motor çağrıları ve kilitler eskisiyle aynıdır; sonuç, uygulanan kaydın öncesi ve sonrası karşılaştırılarak okunur.
+import type { ReactNode } from "react";
 import { pendingMonthScene, chooseMonthDilemma, chooseMonthKirilma, chooseMonthMektep, chooseMonthHusumet, chooseMonthKanca, progressMonthOpportunity, resolveMonthOpportunity } from "../../month-scene";
 import type { MonthScene } from "../../month-scene-state";
 import { sahneYeri, type SahneTema } from "../../sahne-tema";
@@ -16,15 +17,22 @@ import type { Choice } from "../../events";
 import { ertele, kararOynandi, type Karar, type KararTur } from "./karar-sirasi";
 
 export type SahneEtki = { k: string; icon: string; renk: string; yazi: string; ad: string };
+/**
+ * Sahnenin içine dışarıdan bir an çizme yuvası (Mühür, Kül Anısı…). TekSahne çizimi sahnenin üstüne tam alan olarak koyar.
+ * - `bitti()` bir kez çağrılır: giriş anında metin belirir, onay anında seçim o anda motora işlenir (kayıt gösteriden önce değilse kaybolmaz: çağrılmadan hiçbir şey yazılmaz).
+ * - `vazgec()` yalnız onay anında: şıklar geri gelir, hiçbir şey işlenmez. Geri tuşu da bunu yapar; giriş anında geri tuşu ve pusula anı atlar.
+ * - Giriş anı 4 sn'de kendiliğinden biter. Sade modda ve ekran okuyucuda giriş anı hiç çizilmez; onay anı çizilir, `sade` ile tek dokunuşluk hâlini vermek çizene aittir.
+ */
+export type SahneAni = (x: { w: number; h: number; sahneH: number; rtl: boolean; sade: boolean; bitti: () => void; vazgec: () => void }) => ReactNode;
 export type SahneKisi = { ad: string; yas: number; cins: "erkek" | "kadın"; seed: string; alt?: string };
 export type SahneSik = {
   etiket: string; alt?: string; uyari?: string; vaat?: string; ikon?: string; sag?: string; etki?: SahneEtki[]; sans?: number; zar?: ZarOnizleme;
-  kapali?: boolean; ogut?: SahneKisi[]; /** asıl şık değil, geri çekilme: sönük yazılır */ sonuk?: boolean;
+  kapali?: boolean; /** Bu şık seçilince önce bu an oynar (ör. mühür basma). */ onayAni?: SahneAni; ogut?: SahneKisi[]; /** asıl şık değil, geri çekilme: sönük yazılır */ sonuk?: boolean;
 };
 export type SahneSonuc = { secilen: string; metin: string; etki: { k: string; icon: string; renk: string; v: number; ad: string }[]; iz?: boolean; kok?: string;
   /** Şanslı yol: önce ibre tartar, sonra sonuç yazılır. `sans` görünen yüzde, `iyi` motorun verdiği sonuç. */ sans?: number; iyi?: boolean;
   /** Olay doğurmayan seçim (geç, sonra): sonuç okunmadan sahne kapanır. */ sessiz?: boolean };
-export type SahneModel = {
+export type SahneModel = { /** Metin belirmeden önce oynayan an (ör. kül anısı). */ girisAni?: SahneAni;
   id: string; tur: KararTur; tur2?: string; ay: number; gorsel: SahneTema; baslik?: string; metin: string; notlar?: { metin: string; renk?: "ember" | "sage" | "dim" }[];
   kisi?: SahneKisi; siklar: SahneSik[]; sec: (i: number) => SahneSonuc | null;
   /** Android geri tuşu: "olagan" (kayıp yok, ekranın kendi geri yolu), "yut" (karar zorunlu) ya da vazgeçme işi. */
