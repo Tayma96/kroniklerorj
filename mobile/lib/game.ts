@@ -2361,7 +2361,8 @@ export function ticaretYoluAcik(s: GameState, dest: string): boolean { return ti
 // ── Divan (K7): kadı/kâtip/divan hizmetindeki oyuncuya ayda en çok bir dava (günlük divanın dava üreticisi, oyun ayına tohumlu);
 // hüküm itibar/şeref/nam ve davacının görüşüne yazılır. Diğerleri divana dilekçe verir (Söz/Borç sayacı, ticaret yolu).
 export function divanHizmetinde(p: Player): boolean { return !p.dead && p.age >= 13 && (p.courtRank != null || p.profession === "katip"); }
-export function divanErisim(p: Player): boolean { return p.dead || p.age >= 13 && (divanHizmetinde(p) || !!p.icazet || p.profession === "tüccar"); }
+export function divanErisim(p: Player): boolean { return p.dead || p.age >= 13; } // günün davası herkese açık
+export function dilekceErisim(p: Player): boolean { return p.dead || p.age >= 13 && (divanHizmetinde(p) || !!p.icazet || p.profession === "tüccar"); }
 export const DIVAN_ITIBAR_YIL = 4;
 export function divanDavaNo(s: GameState): number { return s.turn + 1; }
 export function divanDavaId(s: GameState): string { return divanDavasi(divanDavaNo(s)); }
@@ -2402,7 +2403,7 @@ export function dilekceYolHedefleri(s: GameState): string[] {
 }
 export function dilekceAcik(s: GameState, tur: DilekceTur): boolean {
   const p = s.player;
-  if (p.dead || inJail(p) || p.age < 13 || !divanErisim(p) || s.turn - (p.dilekce_turn ?? -99) < DILEKCE_ARA) return false;
+  if (p.dead || inJail(p) || p.age < 13 || !dilekceErisim(p) || s.turn - (p.dilekce_turn ?? -99) < DILEKCE_ARA) return false;
   if (tur === "soz") return tehlike(p, "soz") > 0;
   if (tur === "borc") return tehlike(p, "borc") > 0;
   return p.profession === "tüccar" && p.reputation >= 20 && (p.ticaret_yolu || []).length < TICARET_YOLU_MAX && dilekceYolHedefleri(s).length > 0;
