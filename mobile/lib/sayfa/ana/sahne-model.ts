@@ -1,6 +1,6 @@
 // Tek Sahne modeli: her karar türü (ay kararı, fırsat, yarış, teklif, hesap, tezgâh) aynı kalıba çevrilir; görünüm lib/sayfa/ana/tek-sahne.tsx.
 // Motor çağrıları ve kilitler eskisiyle aynıdır; sonuç, uygulanan kaydın öncesi ve sonrası karşılaştırılarak okunur.
-import type { ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { pendingMonthScene, chooseMonthDilemma, chooseMonthKirilma, chooseMonthMektep, chooseMonthHusumet, chooseMonthKanca, progressMonthOpportunity, resolveMonthOpportunity } from "../../month-scene";
 import type { MonthScene } from "../../month-scene-state";
 import { sahneYeri, type SahneTema } from "../../sahne-tema";
@@ -14,6 +14,7 @@ import { professionNameL, traitL, type Lang } from "../../locale-data";
 import { kisiIlkAd } from "../../nufus";
 import { nufusOf, zarOrani, husumetZar, mektepKartZar, kilicBedeli, kancaSecenekleri, kancaSecilebilir, ustaAdayOzeti, meslekSarti, meslekSermaye, USTA_KAPISI_ERTELEME, worldYears, effEtki, tezgahKart, tezgahHuner, tezgahHunerStat, tezgahSans, tezgahBasari, resolveTezgah, TEZGAH_HUNER, hesapBilgi, hesapKarari, kisiProfil, rakipYarisi, gorus, gorusSebebi, echoWorkBlock, npcTeklifYanit, kapiMetni, hakemIpucu, araciSansi, type Opportunity, type GameState, type GameEvent, type ZarOnizleme } from "../../game";
 import type { Choice } from "../../events";
+import { MuhurAni } from "../../canli/muhur";
 import { sahnedeOkundu } from "./duyuru";
 import { ertele, kararOynandi, type Karar, type KararTur } from "./karar-sirasi";
 
@@ -21,10 +22,11 @@ export type SahneEtki = { k: string; icon: string; renk: string; yazi: string; a
 /**
  * Sahnenin içine dışarıdan bir an çizme yuvası (Mühür, Kül Anısı…). TekSahne çizimi sahnenin üstüne tam alan olarak koyar.
  * - `bitti()` bir kez çağrılır: giriş anında metin belirir, onay anında seçim o anda motora işlenir (kayıt gösteriden önce değilse kaybolmaz: çağrılmadan hiçbir şey yazılmaz).
+ * - `onayla()` onay anında kararı HEMEN motora işler, an sürer (mühür tam basıldığında): gösterinin kalanında uygulama kapansa da karar kayıttadır. Sonra `bitti()` yalnız anı kaldırır.
  * - `vazgec()` yalnız onay anında: şıklar geri gelir, hiçbir şey işlenmez. Geri tuşu da bunu yapar; giriş anında geri tuşu ve pusula anı atlar.
- * - Giriş anı 4 sn'de kendiliğinden biter. Sade modda ve ekran okuyucuda giriş anı hiç çizilmez; onay anı çizilir, `sade` ile tek dokunuşluk hâlini vermek çizene aittir.
+ * - Giriş anı 4 sn'de kendiliğinden biter. Sade modda ve ekran okuyucuda hiçbir an çizilmez: onay şıkkı tek dokunuşla işlenir.
  */
-export type SahneAni = (x: { w: number; h: number; sahneH: number; rtl: boolean; sade: boolean; bitti: () => void; vazgec: () => void }) => ReactNode;
+export type SahneAni = (x: { w: number; h: number; sahneH: number; rtl: boolean; sade: boolean; bitti: () => void; onayla: () => void; vazgec: () => void }) => ReactNode;
 export type SahneKisi = { ad: string; yas: number; cins: "erkek" | "kadın"; seed: string; alt?: string };
 export type SahneSik = {
   etiket: string; alt?: string; uyari?: string; vaat?: string; ikon?: string; sag?: string; etki?: SahneEtki[]; sans?: number; zar?: ZarOnizleme;
@@ -64,6 +66,9 @@ export function uygulaVeOku(apply: Uygula, is: (s: GameState) => GameState, seci
   if (o.metin) sahnedeOkundu(once, o.metin);
   return o.metin || o.etki.length ? o : { ...o, sessiz: true };
 }
+/** Büyük söz mühürle kesinleşir: `soz` kâğıtta yazan, `alt` üstündeki küçük satır. Mühür hanenindir, nesiller aynısını basar. */
+const muhurAni = (s: GameState, soz: string, alt?: string): SahneAni => (x) => createElement(MuhurAni, { w: x.w, h: x.h, soz, alt, hane: s.player.surname, onVur: x.onayla, onBitti: x.bitti, onVazgec: x.vazgec });
+const MUHURLU: Record<string, number> = { kefil_imzasi: 0, kervan_ortak: 0, yetiskin_ortaklik: 0, orta_dukkan: 0 }; // imza ve ortaklık isteyen ikilemlerin söz veren şıkkı
 const sessiz = (secilen: string): SahneSonuc => ({ secilen, metin: "", etki: [], sessiz: true });
 export function sikEtkisi(s: GameState, c: Choice, t: (k: string) => string): SahneEtki[] {
   return etkiler(c).sort((a, b) => Number(b.big) - Number(a.big)).map((e) => ({ k: e.k, icon: ETKI[e.k].icon, renk: ETKI[e.k].color, yazi: (e.k === "health" && canYazi(s, c)) || yonOku(e), ad: t(ETKI_AD[e.k]) }));
@@ -91,7 +96,7 @@ function ayModeli(s: GameState, m: MonthScene, apply: Uygula, d: Dil): SahneMode
   }
   if (m.kir) {
     const ic = kirSahneIcerik(s, m.kir.tip, m.kir.kisi, r); if (!ic) return null;
-    const siklar = ic.secenekler.map((c) => ({ etiket: c.etiket, alt: c.yol, sans: c.sans }));
+    const siklar: SahneSik[] = ic.secenekler.map((c, i) => ({ etiket: c.etiket, alt: c.yol, sans: c.sans, ...((m.kir!.tip === "teklif" || m.kir!.tip === "ikinci") && i < 2 ? { onayAni: muhurAni(s, ic.baslik) } : {}) }));
     return { ...kok, tur2: "kir", gorsel: m.kir.tip === "alacakli" ? "kadi_divan" : m.kir.tip === "haber" ? "gurbet_yol" : "pazar_yeri", baslik: ic.baslik, metin: ic.metin, siklar, sec: ikinci((x, i) => chooseMonthKirilma(x, m.id, i), siklar, /^evj\.kir\./) };
   }
   if (m.mek?.id === "usta") {
@@ -200,7 +205,7 @@ function teklifModeli(s: GameState, id: string, apply: Uygula, d: Dil): SahneMod
   const is: { sik: SahneSik; yap: () => SahneSonuc | null }[] = [];
   const yanit = (e: string, ok: boolean, secim?: 0 | 1) => () => uygulaVeOku(apply, (x) => (x.npcTeklif?.id === tk.id && x.npcTeklif.turn === tk.turn ? npcTeklifYanit(x, ok, secim) : x), e, d);
   if (tk.tur === "hakem") [pr.npc.name, bAdi].forEach((ad, i) => { const e = applyParams(t("npct.hakemYan"), [ad.split(" ")[0]]); is.push({ sik: { etiket: e }, yap: yanit(e, true, i as 0 | 1) }); });
-  else is.push({ sik: { etiket: kabul, kapali: yetmez, sans: araci ?? undefined }, yap: yanit(kabul, true) });
+  else is.push({ sik: { etiket: kabul, kapali: yetmez, sans: araci ?? undefined, ...(tk.tur === "dunur" ? { onayAni: muhurAni(s, `${p.name} · ${pr.npc.name.split(" ")[0]}`, t("muhur.nikah")) } : tk.tur === "kefil" ? { onayAni: muhurAni(s, pr.npc.name, t("muhur.kefil")) } : {}) }, yap: yanit(kabul, true) });
   is.push({ sik: { etiket: red, sonuk: tk.tur !== "canborcu" }, yap: yanit(red, false) });
   const park = () => { ertele(id); return sessiz(t("echo.later")); };
   if (echo) is.push({ sik: { etiket: t("echo.later"), sonuk: true }, yap: park });

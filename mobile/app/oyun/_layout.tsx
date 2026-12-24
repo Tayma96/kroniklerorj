@@ -1,4 +1,5 @@
 import { Tabs, useRouter, usePathname } from "expo-router";
+import { MuhurYuvasi } from "../../lib/canli/muhur";
 import { View, Pressable, Text, StyleSheet, useWindowDimensions } from "react-native";
 import Svg, { Defs, RadialGradient, Stop, Rect, Polygon, Circle } from "react-native-svg";
 import { useEffect, type ComponentProps } from "react";
@@ -262,6 +263,7 @@ export default function OyunLayout() {
       {(state && !state.player.dead && !tamEkran) && <NavOrnament bottom={80 + insets.bottom} />}
       {!tamEkran && <AdvanceFab bottom={insets.bottom} />}
       <StatDeltaOverlay />
+      <MuhurYuvasi />
       <AnlarKatmani />
     </View>
   );

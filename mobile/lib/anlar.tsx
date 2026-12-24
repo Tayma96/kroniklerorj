@@ -1,6 +1,7 @@
 // Hayatın kilit anlarında anlatıcı (Kronks): kısa sinematik cümle + altyazı. Plan: docs/ANLATI_ANLAR.md.
 // Durumdaki geçişleri izler (evlilik, ilk evlat, ebeveyn ölümü, 13 yaş, ilk meslek, ustalık, şöhret, yerleşim, taç,
 // ölüm, vâris); savaş gibi ekran anları anlat() ile gelir. Her an hayat başına bir kez (cihazda kayıtlı).
+import { sahnedeMi } from "./sayfa/ana/karar-sirasi";
 import { useEffect, useRef, useState } from "react";
 import { Text } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
@@ -83,8 +84,10 @@ export function AnlarKatmani() {
       const parca = `an.${id}.${L}`; const ms = ANLATIM[parca]?.ms ?? 4000;
       playNarration(parca);
       setAltyazi({ metin: METIN[id]?.[L] ?? "", tick: Date.now() });
-      setTimeout(() => { setAltyazi(null); stopNarration(parca); setTimeout(siradaki, ARA); }, ms + 400);
-    }, Math.max(GECIKME, enErken - Date.now()));
+      const oku = () => {
+      if (sahnedeMi()) { setTimeout(oku, 300); return; } // karar sahnesinin sonucu okunurken üstüne konuşmaz
+ setAltyazi(null); stopNarration(parca); setTimeout(siradaki, ARA); }, ms + 400);
+    }; setTimeout(oku, Math.max(GECIKME, enErken - Date.now()));
   };
   const tetikle = async (id: AnId, ek = "") => {
     if (await calindiMi(`${kimlik.current}:${id}${ek}`)) return;

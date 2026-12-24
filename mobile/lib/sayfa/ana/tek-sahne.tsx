@@ -303,15 +303,15 @@ export function TekSahne({ model, gece, ay, p, yukseklik, heroH, ust, tarih, rtl
   };
   const gec = () => { const m = son.current; if (m && m.id !== simdi.current?.model.id) gecis(m); else void kapat(); };
 
-  const anBitti = (id: string, i: number | null) => { if (anRef.current?.id !== id || anRef.current.i !== i) return; anKur(null); if (i != null) void sec(i, true); else acilis.current = Date.now(); };
+  const anBitti = (id: string, i: number | null) => { if (anRef.current?.id !== id || anRef.current.i !== i) return; anKur(null); if (i != null) { if (!kilit.current) void sec(i, true); else if (!simdi.current?.sonuc) gec(); } else acilis.current = Date.now(); };
   const sec = async (i: number, onayli = false) => {
-    const v = simdi.current; if (anRef.current || !v || v.sonuc || kilit.current || v.model.siklar[i]?.kapali || !sade && Date.now() - acilis.current < 420) return;
-    if (!onayli && v.model.siklar[i]?.onayAni) { hap("selection"); anKur({ id: v.model.id, i }); return; }
-    kilit.current = true; if (!onayli) hap("selection"); playTap();
+    const v = simdi.current; if (anRef.current && !onayli || !v || v.sonuc || kilit.current || v.model.siklar[i]?.kapali || !sade && Date.now() - acilis.current < 420) return;
+    if (!onayli && v.model.siklar[i]?.onayAni && !sade && !okuyucu) { hap("selection"); anKur({ id: v.model.id, i }); return; }
+    kilit.current = true; if (!onayli) hap("selection"); if (!onayli) playTap();
     const yer = sade ? null : await olc({ current: satirlar.current[i] });
     const once = { ...degerler }, s = v.model.sec(i);
     if (!s) { kilit.current = false; return; }
-    if (s.sessiz) { kur("gec", gec, 40); return; } // geç / sonra: okunacak bir sonuç yok; durum yerleşince sıradaki sahne ya da sayfa
+    if (s.sessiz) { if (!anRef.current) kur("gec", gec, 40); return; } // geç / sonra: okunacak bir sonuç yok; durum yerleşince sıradaki sahne ya da sayfa
     const y0 = yer ? yer.y + (yer.h - 38) / 2 : null, yeni: Icerik = { model: v.model, sonuc: { s, i, y0 } };
     simdi.current = yeni; acilis.current = Date.now(); setTutulan(once); setIcerik(yeni);
     kacis.value = withTiming(1, { duration: sade ? 0 : 240, easing: EASE.accel });
@@ -340,7 +340,7 @@ export function TekSahne({ model, gece, ay, p, yukseklik, heroH, ust, tarih, rtl
     if (!acik || !odak || Platform.OS === "web") return;
     const h = BackHandler.addEventListener("hardwareBackPress", () => {
       const v = simdi.current; if (!v) return false;
-      if (anRef.current) { if (anRef.current.i == null) anBitti(anRef.current.id, null); else anKur(null); return true; }
+      if (anRef.current) { if (anRef.current.i == null) anBitti(anRef.current.id, null); else if (!kilit.current) anKur(null); return true; }
       if (v.sonuc) { gec(); return true; }
       if (v.model.geri === "olagan") return false;
       if (v.model.geri !== "yut") v.model.geri();
@@ -363,7 +363,7 @@ export function TekSahne({ model, gece, ay, p, yukseklik, heroH, ust, tarih, rtl
       <SoruIcerik bekle={an?.i === null} m={icerik.model} rtl={rtl} lang={lang} t={t} sade={sade} ust={ust} secilen={icerik.sonuc?.i ?? null} kacis={kacis} gizli={gizli} parla={parla} onSec={sec} satirlar={satirlar} />
       {icerik.sonuc ? <SonucIcerik sik={icerik.model.siklar[icerik.sonuc.i]} s={icerik.sonuc.s} y0={icerik.sonuc.y0} rtl={rtl} t={t} sade={sade} gizli={gizli} cipler={cipler} onDevam={devam} /> : null}
     </Animated.View> : null}
-    {an && icerik?.model.id === an.id ? <View style={StyleSheet.absoluteFill}>{(an.i == null ? icerik.model.girisAni : icerik.model.siklar[an.i]?.onayAni)?.({ w, h: yukseklik, sahneH, rtl, sade, bitti: () => anBitti(an.id, an.i), vazgec: () => { if (an.i != null) anKur(null); } })}</View> : null}
+    {an && icerik?.model.id === an.id ? <View style={StyleSheet.absoluteFill}>{(an.i == null ? icerik.model.girisAni : icerik.model.siklar[an.i]?.onayAni)?.({ w, h: yukseklik, sahneH, rtl, sade, bitti: () => anBitti(an.id, an.i), onayla: () => { if (an.i != null && anRef.current?.i === an.i) void sec(an.i, true); }, vazgec: () => { if (an.i != null && !kilit.current) anKur(null); } })}</View> : null}
     {ucanlar.map((u, i) => <UcanDeger key={u.key} u={u} onIndi={() => { if (i === 0) setTutulan(null); if (i === ucanlar.length - 1) setUcanlar([]); }} />)}
   </View>;
 }
