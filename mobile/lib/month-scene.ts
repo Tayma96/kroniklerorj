@@ -1,4 +1,4 @@
-import { GameState, advance, applyDilemma, resolveOpportunity, gameRandom, gunlukDuzen, duzenYemek, kirilmaSec, mektepKartSec, ustaKapisiYenile, danisanSesleri, danisanEtkisi, husumetSec, kancaSec, kancaSecilebilir, GURES_KART, guresHamlesi, pencereAni, MEVSIM_AY } from "./game";
+import { GameState, advance, applyDilemma, resolveOpportunity, gameRandom, gunlukDuzen, notIzle, duzenYemek, kirilmaSec, mektepKartSec, ustaKapisiYenile, danisanSesleri, danisanEtkisi, husumetSec, kancaSec, kancaSecilebilir, GURES_KART, guresHamlesi, pencereAni, MEVSIM_AY } from "./game";
 import { ayinSahnesi, guresKarti } from "./events";
 import { pendingMonthScene, ayKilitli, repairMonthScene, MonthScene, mektepSahneGecerli } from "./month-scene-state";
 import { tFor, applyParams } from "./i18n";
@@ -108,7 +108,7 @@ export function advanceWithMonthScene(prev: GameState, months = 1, stopAtEvent =
   const mevsim = months === 1 && prev.player.age < 13, adim = mevsim ? 2 * MEVSIM_AY : Math.min(12, Math.max(0, Math.floor(months)));
   for (let i = 0; i < adim; i++) {
     if ((i ? pendingMonthScene(s) : ayKilitli(s)) || s.player.dead) break;
-    s = gunlukDuzen(s); // Hissiyat 4: ayın rutini (çalış, acıkınca ye) ay geçerken kendiliğinden
+    s = gunlukDuzen(notIzle(s)); // Hissiyat 4: ayın rutini (çalış, acıkınca ye) ay geçerken kendiliğinden
     const before = s, next = duzenYemek(advance(s, 1)); // yeni ayın sofrası da düzende
     if (next.turn === before.turn) break;
     s = prepareMonthScene(next, before.hseq ?? 0);

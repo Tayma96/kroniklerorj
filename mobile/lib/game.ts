@@ -2969,7 +2969,7 @@ export function ataKapisi(s: GameState): Iz | null {
 }
 export function ataKapisiGoruldu(s: GameState, n: number): GameState { return { ...s, hafiza: (s.hafiza || []).map((x) => (x.n === n ? { ...x, kap: 1 as const, ref: x.ref || 1 } : x)) }; }
 /** Eşle üç yıl hiç baş başa kalınmadıysa soğukluk bir karar ister. */
-export const esYabanci = (s: GameState): boolean => (ihmalDurumu(s).es?.yil || 0) >= 3 && kartTaze(s, "es_yabanci", 36);
+export const esYabanci = (s: GameState): boolean => (ihmalDurumu(s).es?.yil || 0) >= 3 && kartTaze(s, "es_yabanci", 84);
 const YANKI_ETKI: Record<IzEt, (p: Player) => void> = {
   comert: (p) => { unEkle(p, "reputation", 2); },
   hirs: (p) => { p.reputation = Math.max(-100, p.reputation - 2); },
@@ -3289,8 +3289,8 @@ export function ayNotu(s: GameState): AyNotu | null {
   const uygun = notAdaylari(s).filter((x) => !(son === onceki && notTuru(x.k) === son)).sort((a, b) => puan(b) - puan(a))[0];
   return uygun ? { k: uygun.k, ...(uygun.p ? { p: uygun.p } : {}) } : null;
 }
-// Ay kapanırken: gösterilen notun türü izlenir (en yeni başta, en çok 5).
-function notIzle(s: GameState): void { const n = ayNotu(s); if (n) s.not_izi = [notTuru(n.k), ...(s.not_izi || [])].slice(0, 5); }
+// Ay kapanırken, düzen işlemeden önce: ekranda gösterilen notun türü izlenir (en yeni başta, en çok 5).
+export function notIzle(s: GameState): GameState { const n = ayNotu(s); return n ? { ...s, not_izi: [notTuru(n.k), ...(s.not_izi || [])].slice(0, 5) } : s; }
 // 30 yaşından sonra tek somut hedef ("Sıradaki adım" satırı): sırayla borç, vasiyet, yakın unvan, ocak, evlat, mülk, konak.
 export type Hedef = AyNotu & { to: string; icon: string };
 export function hedefAdimi(s: GameState): Hedef | null {
@@ -5156,7 +5156,6 @@ export function advance(prev: GameState, n = 1): GameState {
   for (let i = 0; i < n; i++) {
     if (s.pendingScene) break; // çoklu ay ilerletmede yeni açılan mahkeme kararı atlanamaz
     if (s.player.dead) break;
-    notIzle(s); // biten ayda görülen notun türü (aynı tür üst üste gelmesin)
     niyetAkisi(s); // K2: biten ayın niyet akışı (yıl dönmeden önce — seçilen yıl 12 ay akar)
     snapshotPrices(s); // ayrılan ayın pazar fiyatlarını hafızaya al (R3.3 'geçen fiyat')
     s.turn += 1; const cal = currentCalendar(s.turn);

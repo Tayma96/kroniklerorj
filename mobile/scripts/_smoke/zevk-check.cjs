@@ -50,7 +50,7 @@ function digerleri(s) {
 function ilk() { return ms.ilkAySahnesi(g.applyBirthHouse(g.applyTemperament(g.newGame("Ali", "Kaya", R(["erkek", "kadın"])), R(["yigit", "kurnaz", "merhametli", "hirsli"])), R(["koylu", "esnaf", "hekim", "sipahi"]))); }
 
 const HAYAT = +process.env.ZVK_HAYAT || 4, C = [], notlar = {}, sik = {}, sikV = {}, yankilar = [];
-let v24 = 0, k1 = 0, t24 = 0, t1 = 0, k2 = 0, ata2 = 0, ic2 = 0, ay = 0, bosAy = 0, notAy = 0, notAyni = 0, notYok = 0, notSeri = 0, takildi = 0, kelimeT = 0, kararT = 0, mikro = 0, hayatN = 0, hedefAy = 0, hedefVar = 0;
+let v24 = 0, k1 = 0, t24 = 0, t1 = 0, k2 = 0, ata2 = 0, ic2 = 0, ay = 0, bosAy = 0, notAy = 0, notAyni = 0, notYok = 0, notSeri = 0, takildi = 0, kelimeT = 0, kararT = 0, mikro = 0, hayatN = 0, pencere = 0, hedefAy = 0, hedefVar = 0;
 const servet = {}, bant = {};
 for (let h = 0; h < HAYAT; h++) {
   let s = ilk(), q = 0; const ata = new Set();
@@ -62,7 +62,7 @@ for (let h = 0; h < HAYAT; h++) {
       const yeni = s.history.filter((e) => (e.q || 0) > q), pen = yeni.filter(g.pencereAni).length ? 1 : 0, yil = yeni.some((e) => e.type === "yıl_dönümü") ? 1 : 0;
       w += yeni.filter(g.onemliMi).slice(-3).reduce((a, e) => a + kelime(renderEvt(e.k, e.text, e.p, "tr", tr, false)), 0);
       const r = kart(s); s = r.s; if (s._takildi) { takildi++; delete s._takildi; } const d = digerleri(s); s = d.s;
-      const ids = [r.id, ...d.ad].filter(Boolean), p = s.player; tap += r.d + d.ad.length + pen + yil; w += r.w;
+      const ids = [r.id, ...d.ad].filter(Boolean), p = s.player; tap += r.d + d.ad.length; pencere += pen + yil; w += r.w;
       const b = p.age < 13 ? "7-12" : p.age < 18 ? "13-17" : p.age < 30 ? "18-29" : p.age < 50 ? "30-49" : "50+", B = (bant[b] = bant[b] || { ay: 0, bos: 0 });
       ay += gecen; B.ay += 1; if (!ids.length && !pen) { bosAy++; B.bos++; } kararT += ids.length; mikro += ids.filter((x) => x.startsWith("mikro.")).length;
       for (const id of ids) {
@@ -85,6 +85,11 @@ for (let h = 0; h < HAYAT; h++) {
 const yuz = (a, b) => (b ? +((100 * a) / b).toFixed(1) : 0);
 const SONUC = { dokunus13: med(C.map((c) => c.tap)), dk13: +med(C.map((c) => c.dk)).toFixed(1), sahne13: med(C.map((c) => c.kart.size)), akce13: med(C.map((c) => c.akce)), huner13: med(C.map((c) => c.hun)), stat13: med(C.map((c) => c.stat)), tekrar24: yuz(t24 + v24, k1 + k2), tekrarHayat: yuz(t1, k1), varisAta: yuz(ata2, k2), varisToplam: yuz(ata2 + ic2, k2), notAyni: yuz(notAyni, notAy), notYok: yuz(notYok, notAy), notSeri, bos: yuz(bosAy, Object.values(bant).reduce((a, b) => a + b.ay, 0)), mikroHayat: +(mikro / hayatN).toFixed(1), hedef30: g.hedefAdimi ? yuz(hedefVar, hedefAy) : null, servet: Object.fromEntries(Object.entries(servet).map(([y, a]) => [y, med(a)])), takildi };
 console.log(JSON.stringify(SONUC));
+// Eşikler (tasarım hedefi): aşılırsa denetim kırmızıdır; eşik gevşetilmez, neden düzeltilir.
+const ESIK = [["dokunus13", 45, -1], ["tekrar24", 5, -1], ["varisAta", 45, -1], ["notAyni", 30, -1], ["notSeri", 2, -1], ["hedef30", 80, 1], ["takildi", 0, -1]];
+const asan = ESIK.filter(([k, v, y]) => SONUC[k] != null && (y < 0 ? SONUC[k] > v : SONUC[k] < v));
+console.log(asan.length ? "ZEVK: " + asan.map(([k, v]) => `${k} ${SONUC[k]} (hedef ${v})`).join(" · ") : "ZEVK: TEMİZ · " + ESIK.map(([k]) => `${k} ${SONUC[k]}`).join(" · "));
+if (asan.length && !process.env.ZVK_KOK) process.exitCode = 1;
 if (process.env.ZVK_AYRINTI) {
   const ust = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 30).map((x) => x.join(" ")).join(", ");
   console.log("kart", k1, k2, "boş bandı", Object.entries(bant).map(([k, b]) => `${k} %${yuz(b.bos, b.ay)}`).join(" "), "karar/ay", (kararT / ay).toFixed(2));

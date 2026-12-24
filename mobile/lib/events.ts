@@ -1397,8 +1397,17 @@ export function pickFestival(s: GameState, random: () => number = Math.random): 
 // Çocukluğun birbirine benzeyen kartları: gruptan bir çocuklukta en çok bir kart çıkar. Deste dar olduğundan tekrar eden kart da
 // en az görülmüşler arasından seçilir (aynı metin sıklaşmaz). 13 yaşından sonra iki kural da işlemez.
 const COCUK_GRUP: Record<string, string> = { cocuk_kus: "kus", cocukluk_kus: "kus", cocuk_kus_kuscu: "kus", kese: "kese", cocuk_kese: "kese", cocukluk_kese: "kese" };
+// İkiz kartlar: aynı durumu başka sözle soran kartlar. Biri çıktıysa öbürleri on beş yıl bekler; başka kart kalmadıysa yine gelir.
+const IKIZ: Record<string, string> = Object.fromEntries(`kese dusen_kese bulunan_kese|haydut yol_haydut|kumar yetiskin_kumar son_kumar|tuccar yetiskin_ortaklik kervan_ortak spekulasyon
+genc_seyyar yol_kacak|dervis yol_dervis|yetim yetim_cirak|borc yetiskin_gurbetci eski_rakip kefil_imzasi|es_dargin es_kusluk es_yabanci|kuyu_sirasi yetiskin_kuyu|yasli_hac hac_daveti
+gec_cesme yasli_cesme yasli_vakif son_vakif|yasli_vasiyet yasli_miras son_vasiyet|orta_cirak_hata cirak_hata|carsi_yangin orta_yangin_iki_kapi yetiskin_yangin|yasli_ocakbasi yasli_torun|son_soz gec_hesap`
+  .split(/[|\n]/).flatMap((g) => { const l = g.split(" "); return l.map((id) => [id, l[0]] as [string, string]); }));
+export function ikizsiz(deste: Dilemma[], s: GameState): Dilemma[] {
+  const son = new Set(Object.entries(s.kart_gor || {}).filter(([id, t]) => IKIZ[id] && t >= 0 && s.turn - t < 180).map(([id]) => IKIZ[id]));
+  const l = deste.filter((d) => !son.has(IKIZ[d.id])); return l.length ? l : deste;
+}
 function destedenSec(deste: Dilemma[], s: GameState): Dilemma[] {
-  if (s.player.age >= 13) return enTaze(deste, s, (d) => d.id);
+  if (s.player.age >= 13) return enTaze(ikizsiz(deste, s), s, (d) => d.id);
   const grup = new Set(Object.entries(s.kart_gor || {}).filter(([id, t]) => t >= 0 && COCUK_GRUP[id]).map(([id]) => COCUK_GRUP[id])); // bu çocuklukta çıkmış gruplar (atanınki sayılmaz)
   return enTaze(deste.filter((d) => !grup.has(COCUK_GRUP[d.id])), s, (d) => d.id);
 }
@@ -1764,7 +1773,7 @@ export function ayinSahnesi(prev: GameState, sonSeq?: number, random: () => numb
     let havuz = deste.filter((d) => (!d.when || d.when(p, prev)) && !recent.includes(d.id));
     if (!havuz.length) havuz = deste.filter((d) => !d.when || d.when(p, prev));
     if (!havuz.length) return null;
-    havuz = enTaze(havuz, prev, (d) => d.id);
+    havuz = enTaze(ikizsiz(havuz, prev), prev, (d) => d.id);
     return yaz("orta", prev, { dilemma: riskiCoz(p, havuz[Math.floor(random() * havuz.length)], random) });
   };
   if (kararVar) { const o = ortaKart(); return o || { s: prev, tur: "bos" }; } // 18 ay doldu: teklif ayında bile soru gelir (tek istisna)
