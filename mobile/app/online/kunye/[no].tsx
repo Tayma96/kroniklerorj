@@ -16,6 +16,8 @@ import { OnlineKapisi } from "../../../lib/online/durum";
 import { onlineEkranAcik } from "../../../lib/online/kapi";
 import { AltinDugme, BASMA_OLCEK, Bant, Cerceve, CizgiDugme, GeriDugme, Madalyon, ONL, geriGit, giris, hiza, yon } from "../../../lib/online/ui";
 import { Baslik2, BosKart, KisiYuzu, OnlineSayfa, Rozet, SatirOku, Yukleniyor, sahneGorseli, useYerlesimEkrani } from "../../../lib/online/yasam-ui";
+import { SusSatiri, SusluAd } from "../../../lib/online/sus-ui";
+import { gecerliSus, susKalan } from "../../../lib/online/sus-defteri";
 import { NAMLAR } from "../../../lib/online/protokol";
 import { useToplum } from "../../../lib/online/toplum-durum";
 import { kisiYolu, oyuncuKimligiMi } from "../../../lib/online/toplum-veri";
@@ -131,9 +133,9 @@ function KunyeEkran() {
     <Animated.View entering={giris(60)} style={{ marginTop: 14 }}>
       <Cerceve aktif={!olu && k.teveccuh >= 3} ic={{ padding: 14, gap: 12, ...(olu ? { backgroundColor: "rgba(20,18,16,0.82)" } : null) }}>
         <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 14 }}>
-          <View style={{ opacity: olu ? 0.55 : 1 }}><KisiYuzu id={"n" + k.numara} ad={k.ad} boyut={76} oyuncu ben={k.ben} /></View>
+          <View style={{ opacity: olu ? 0.55 : 1 }}><KisiYuzu id={"n" + k.numara} ad={k.ad} boyut={76} oyuncu ben={k.ben} sus={k.sus ?? null} /></View>
           <View style={{ flex: 1, gap: 4 }}>
-            <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 21, lineHeight: 27, color: olu ? C.parchmentDim : C.parchment, textAlign: hiza(rtl) }}>{k.ad}</Text>
+            <SusluAd sus={gecerliSus(k.sus)} ad={k.ad} satir={2} stil={{ fontFamily: F.display, fontSize: 21, lineHeight: 27, color: olu ? C.parchmentDim : C.parchment, textAlign: hiza(rtl) }} />
             <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: olu ? C.parchmentMuted : "#F0D490", textAlign: hiza(rtl) }}>
               {k.hanedan.soyad ? applyParams(t("onl.kn.hanedan"), [k.hanedan.soyad, k.hanedan.nesil]) : applyParams(t("onl.kn.nesil"), [k.hanedan.nesil])}
             </Text>
@@ -143,6 +145,7 @@ function KunyeEkran() {
             </View> : k.durum ? <DurumNoktasi durum={k.durum} t={t} rtl={rtl} /> : null}
           </View>
         </View>
+        <SusSatiri sus={gecerliSus(k.sus)} rtl={rtl} kalan={(b) => susKalan(t, b)} stil={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: "#F0D490", textAlign: hiza(rtl) }} />
         <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", alignItems: "center", gap: 6 }}>
           <View accessible accessibilityLabel={`${t("onl.kn.yerlesim")}: ${yer}`} style={{ minHeight: 44, justifyContent: "center", flexShrink: 1 }}><Rozet icon="castle" metin={yer} /></View>
           <Pressable accessibilityRole="button" accessibilityLabel={applyParams(t("onl.kn.numaraKopyalaErisim"), [numaraSesli(k.numara)])}

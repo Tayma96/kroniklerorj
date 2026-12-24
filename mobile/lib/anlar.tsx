@@ -79,15 +79,15 @@ export function AnlarKatmani() {
   const siradaki = () => {
     const id = kuyruk.current.shift(); if (!id) { caliyor.current = false; return; }
     caliyor.current = true;
-    setTimeout(() => {
+    const oku = () => {
+      if (sahnedeMi()) { setTimeout(oku, 300); return; } // karar sahnesinin sonucu okunurken üstüne konuşmaz
       const L = ["tr", "en", "es", "pt", "ar", "ru"].includes(dil.current) ? dil.current : "tr"; // dil çalma anında okunur
       const parca = `an.${id}.${L}`; const ms = ANLATIM[parca]?.ms ?? 4000;
       playNarration(parca);
       setAltyazi({ metin: METIN[id]?.[L] ?? "", tick: Date.now() });
-      const oku = () => {
-      if (sahnedeMi()) { setTimeout(oku, 300); return; } // karar sahnesinin sonucu okunurken üstüne konuşmaz
- setAltyazi(null); stopNarration(parca); setTimeout(siradaki, ARA); }, ms + 400);
-    }; setTimeout(oku, Math.max(GECIKME, enErken - Date.now()));
+      setTimeout(() => { setAltyazi(null); stopNarration(parca); setTimeout(siradaki, ARA); }, ms + 400);
+    };
+    setTimeout(oku, Math.max(GECIKME, enErken - Date.now()));
   };
   const tetikle = async (id: AnId, ek = "") => {
     if (await calindiMi(`${kimlik.current}:${id}${ek}`)) return;

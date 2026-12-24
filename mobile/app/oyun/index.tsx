@@ -326,7 +326,7 @@ export default function Dashboard() {
         </Animated.View>
         </Animated.View>
       </ScrollView>
-      <TekSahne gece={gecis.gece} model={model} ay={turn} p={sahneP} yukseklik={viewH + 20} heroH={MK.heroH + insets.top} ust={insets.top} tarih={tarih} rtl={rtl} lang={lang} t={t}
+      <TekSahne gece={gecis.safak} model={model} ay={turn} p={sahneP} yukseklik={viewH + 20} heroH={MK.heroH + insets.top} ust={insets.top} tarih={tarih} rtl={rtl} lang={lang} t={t}
         hedefler={hedefler} degerler={{ health: Math.round(p.health), money: Math.round(p.money) }} setTutulan={setTutulan} onAcik={sahneAc} />
       {ani && aniOynar && <KulAnisi key={ani.q} w={ekranW} h={viewH + 20} tema={ani.tema} ust={ani.ust} ad={ani.ad} onBitti={() => setAni((a) => a && { ...a, bitti: true })} />}
 

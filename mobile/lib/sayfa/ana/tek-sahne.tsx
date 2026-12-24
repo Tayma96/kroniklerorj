@@ -253,7 +253,7 @@ function UcanDeger({ u, onIndi }: { u: Ucan; onIndi: () => void }) {
 /** `tutulan`: sonuç göstergeye varana kadar panelde eski sayı durur (değer gözün önünde değişsin). */
 export type Tutulan = { health: number; money: number } | null;
 export function TekSahne({ model, gece, ay, p, yukseklik, heroH, ust, tarih, rtl, lang, t, hedefler, degerler, setTutulan, onAcik }: {
-  /** ay geçişinin gecesi (0–1) */ gece?: SharedValue<number>; model: SahneModel | null; ay: number; p: SharedValue<number>; yukseklik: number; heroH: number; ust: number; tarih: string; rtl: boolean; lang: Lang; t: (k: string) => string;
+  /** ay geçişinin sahne örtüsü (0–1) */ gece?: SharedValue<number>; model: SahneModel | null; ay: number; p: SharedValue<number>; yukseklik: number; heroH: number; ust: number; tarih: string; rtl: boolean; lang: Lang; t: (k: string) => string;
   hedefler: Hedefler; degerler: { health: number; money: number }; setTutulan: (v: Tutulan) => void; onAcik: (acik: boolean) => void;
 }) {
   const { width: w } = useWindowDimensions(), sade = useSadeMod(), odak = useIsFocused(), okuyucu = useEkranOkuyucu();

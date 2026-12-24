@@ -19,6 +19,7 @@ import {
   AltPanel, SonucPaneli, Baslik2, BosKart, GorusOlcegi, ISARET_RENK, KisiYuzu, Muhur, OnlineSayfa, Rozet, SansHalkasi, TakatHapi, YerlesimBekle, Yukleniyor,
   gorusRengi, sahneGorseli, useYerlesimEkrani, yuzBilgisi,
 } from "../../../lib/online/yasam-ui";
+import { SusluAd } from "../../../lib/online/sus-ui";
 import { EylemOnizleme, EylemSonucu, engelMetni } from "../../../lib/online/eylem-ui";
 import { ISARET_IKON, MEKAN_IKON, eylemIkonu, hayalYaz, huyYaz, isaretli, kalemYaz, meslekYaz, ruhAnahtari, tuhaflikYaz } from "../../../lib/online/metin";
 import { hataAnahtari } from "../../../lib/online/hata";
@@ -126,7 +127,7 @@ function KisiEkran() {
         <Cerceve ic={{ padding: 16, gap: 14, alignItems: "center" }}>
           <KisiYuzu id={kisi.id} ad={kisi.ad} boyut={96} yas={kisi.yas} cinsiyet={kisi.cinsiyet} oyuncu isaret={kisi.tanidik} />
           <View style={{ alignItems: "center", gap: 4 }}>
-            <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 24, color: C.parchment, textAlign: "center" }}>{kisi.ad}</Text>
+            <SusluAd id={kisi.id} ad={kisi.ad} satir={2} orta stil={{ fontFamily: F.display, fontSize: 24, color: C.parchment, textAlign: "center" }} />
             <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 6 }}>
               <Muhur boyut={16} />
               <Text style={{ fontFamily: F.serif, fontSize: 16, color: "#F0D490" }}>{applyParams(t("onl.ki.oyuncuYas"), [kisi.yas])}</Text>
@@ -256,7 +257,7 @@ function KisiEkran() {
         <KisiYuzu id={b.id} ad={b.ad} boyut={36} oyuncu={!!b.oyuncu} {...yuzBilgisi(o.kisiler, b.id)} />
         <View style={{ flex: 1, gap: 4 }}>
           <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 6 }}>
-            <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.serif, fontSize: 15, color: C.parchment }}>{b.ad}</Text>
+            <SusluAd id={b.id} ad={b.ad} stil={{ flexShrink: 1, fontFamily: F.serif, fontSize: 15, color: C.parchment }} />
             <Text style={{ fontFamily: F.display, fontSize: 12, color: C.gold }}>{t("onl.rol." + b.tur)}</Text>
           </View>
           <GorusOlcegi deger={b.deger} rtl={rtl} yukseklik={5} />

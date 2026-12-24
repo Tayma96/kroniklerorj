@@ -645,7 +645,15 @@ export class MasaDO {
       case "ses":
         return sesIsle(b, this.#realtime(), ileti.hesap, ileti.alt, ileti.govde);
       case "anons":
-        for (const r of kayitlar(b.soketler)) r.soket.gonder({ t: "anons", anons: ileti.anons });
+        // Engelleyen görmez: verenle ya da alanla (iki yönde) engelli olana anons gitmez.
+        for (const r of kayitlar(b.soketler)) {
+          let engel = false;
+          for (const h of [ileti.anons.kim, ileti.anons.hedef]) {
+            if (!h || h === r.ek.h) continue;
+            if ((await b.engelliMi(r.ek.h, h)) || (await b.engelliMi(h, r.ek.h))) engel = true;
+          }
+          if (!engel) r.soket.gonder({ t: "anons", anons: ileti.anons });
+        }
         return basarili({});
       default:
         return hata("gecersiz_istek");

@@ -11,32 +11,36 @@ import { hap } from "../../haptics";
 import { useCanli } from "../../use-canli";
 import { geceMi, gokKaynagi, mevsimNo, RESIM } from "./gok-ciz";
 
-const TEK_AY = 1050, SONRAKI_AY = 250, KUYRUK = 900, EN_UZUN = 12;
-export type AyGecisi = { faz: SharedValue<number>; hava: SharedValue<number>; t: SharedValue<number>; /** gecenin koyuluğu 0–1 */ gece: SharedValue<number>; esik: SharedValue<number>; acik: boolean; once: number; yas: number; turn: number };
+// Aylar akarken gece-gündüz saniyede ikiyi geçmez (ışığa duyarlı göz için sınır 3).
+const TEK_AY = 1050, SONRAKI_AY = 400, KUYRUK = 900, EN_UZUN = 12;
+export type AyGecisi = { faz: SharedValue<number>; hava: SharedValue<number>; t: SharedValue<number>; /** gecenin koyuluğu 0–1 */ gece: SharedValue<number>; /** açılan sahnenin örtüsü: gecenin içinde açılır, yalnız son ayın tanıyla ağarır (0–1) */ safak: SharedValue<number>; esik: SharedValue<number>; acik: boolean; once: number; yas: number; turn: number };
 
 /** Sayfada bir kez kurulur; `hane` değişince (yeni oyun, yeni kuşak) geçiş oynamadan yerine oturur. */
 export function useAyGecisi(turn: number, yas: number, hane: string): AyGecisi {
-  const canli = useCanli(), faz = useSharedValue(turn), t = useSharedValue(0), hava = useSharedValue(0), esik = useSharedValue(turn + 1);
+  const canli = useCanli(), faz = useSharedValue(turn), t = useSharedValue(0), hava = useSharedValue(0), esik = useSharedValue(turn + 1), bas = useSharedValue(turn), hedef = useSharedValue(turn);
   const [acik, setAcik] = useState(false), son = useRef({ turn, hane }), once = useRef(turn), bitis = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const gece = useDerivedValue(() => geceMi(faz.value - Math.floor(faz.value)));
+  const safak = useDerivedValue(() => { const k = hedef.value - faz.value; return k <= 0 ? 0 : k < 0.5 ? geceMi(1 - k) : Math.min(1, Math.max(0, (faz.value - bas.value) / 0.16)); });
   const fark = turn - son.current.turn, basla = canli && fark > 0 && fark <= EN_UZUN && hane === son.current.hane;
   // Geçiş çizimle aynı karede başlasın: ilk karede eski resim durur, yenisi görünüp kaybolmaz.
   if (basla && !acik) { once.current = son.current.turn; setAcik(true); }
   useEffect(() => {
     const n = turn - son.current.turn; const oyna = canli && n > 0 && n <= EN_UZUN && hane === son.current.hane; son.current = { turn, hane };
     clearTimeout(bitis.current);
-    if (!oyna) { cancelAnimation(faz); faz.value = turn; hava.value = 0; setAcik(false); return; }
+    if (!oyna) { cancelAnimation(faz); faz.value = turn; hedef.value = turn; hava.value = 0; setAcik(false); return; }
     // Mevsim gecenin en koyu yerinde değişir: son mevsimin ilk ayının gecesi.
     const m = currentCalendar(turn).season; let e = turn; while (e > once.current && currentCalendar(e - 1).season === m) e--; esik.value = e - 0.5;
+    if (faz.value >= hedef.value) bas.value = faz.value;
+    hedef.value = turn;
     const sure = TEK_AY + (n - 1) * SONRAKI_AY;
-    faz.value = withTiming(turn, { duration: sure, easing: n > 1 ? Easing.bezier(0.3, 0.1, 0.5, 1) : Easing.bezier(0.32, 0, 0.3, 1) });
+    faz.value = withTiming(turn, { duration: sure, easing: n > 1 ? Easing.bezier(0.25, 0.15, 0.65, 0.95) : Easing.bezier(0.32, 0, 0.3, 1) });
     if (t.value > 400) t.value = 0;
     t.value = withTiming(t.value + (sure + KUYRUK) / 1000 * (n > 1 ? 1.6 : 1), { duration: sure + KUYRUK, easing: Easing.linear });
     hava.value = withTiming(1, { duration: 260 }, (bit) => { if (bit) hava.value = withTiming(1, { duration: Math.max(0, sure - 460) }, (b2) => { if (b2) hava.value = withTiming(0, { duration: KUYRUK, easing: Easing.inOut(Easing.quad) }); }); });
     bitis.current = setTimeout(() => setAcik(false), sure + KUYRUK + 120);
   }, [turn, hane, canli]);
   useEffect(() => () => { clearTimeout(bitis.current); cancelAnimation(faz); cancelAnimation(t); cancelAnimation(hava); }, []);
-  return { faz, hava, t, gece, esik, acik: acik || basla, once: once.current, yas, turn };
+  return { faz, hava, t, gece, safak, esik, acik: acik || basla, once: once.current, yas, turn };
 }
 
 const ornek = { filter: FilterMode.Linear, mipmap: MipmapMode.None }, KUTU = { x: 0, y: 0, width: RESIM, height: RESIM };

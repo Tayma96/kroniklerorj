@@ -16,7 +16,7 @@ import {
   type Yuva,
 } from "./katalog.ts";
 import type { MakbuzBilgisi } from "./makbuz.ts";
-import { sezonKaydi, sezonSeviyesi, yeniOduller, type SezonKaydi } from "./sezon.ts";
+import { SEZON_ODULLERI, sezonKaydi, sezonSeviyesi, yeniOduller, type SezonKaydi } from "./sezon.ts";
 
 /** Depo anahtarı (HesapDO). */
 export const COSMETIC = "cosmetic";
@@ -62,6 +62,8 @@ export interface VerilenArmagan {
   y: string;
   t: number;
   z: number;
+  /** Yerleşimdeki armağan numarası (iadede duyurusu bulunur). */
+  n?: string;
   geri?: true;
 }
 
@@ -172,13 +174,14 @@ export interface Verilen {
   puan: number;
 }
 
-/** Satın almadan önce: kalıcı ürün zaten sahipliğindeyse (satın alarak) ya da bu sezonun izi alınmışsa. */
+/** Satın almadan önce: kalıcı ürün zaten sahipliğindeyse (satın alarak), bu sezonun izi alınmışsa ya da ücretli izin
+ * bütün ödülleri zaten elindeyse (sonraki sezon aynı seti ikinci kez satmaz). */
 export function satinAlinabilir(c: Cosmetic, id: UrunId, simdi: number): Sonuc<true> {
   const u = urun(id);
-  if (!u.kademe) return hata("urun_satilmaz");
+  if (!u.kademe || u.gizli) return hata("urun_satilmaz");
   if (u.bitis && Date.parse(u.bitis) <= simdi) return hata("urun_satilmaz");
   if (u.tur === "kalici" && c.s[id]?.k === "satin") return hata("zaten_sahip");
-  if (u.tur === "sezon" && sezonKaydi(c.sz, simdi).u !== undefined) return hata("zaten_sahip");
+  if (u.tur === "sezon" && (sezonKaydi(c.sz, simdi).u !== undefined || SEZON_ODULLERI.every((o) => o.iz !== "ucretli" || c.s[o.urun]))) return hata("zaten_sahip");
   return basarili(true);
 }
 
@@ -341,6 +344,22 @@ export function herkeseGorunum(c: Cosmetic | undefined, simdi: number) {
     ayan: ayanEtkin(c, simdi),
     rozetler: (c.rz ?? []).slice(-12).reverse().map((r) => ({ u: r.u, v: r.v, z: r.z })),
   };
+}
+
+/**
+ * Yerleşimdeki liste ve portrelerde görünen süs: kuşanılmış çerçeve, nişan, sancak, işletme tabelası ve cömert el
+ * (yalnız armağan vermiş olanın Debdebe seviyesi; kendine alışveriş cömertlik sayılmaz).
+ */
+export function yerlesimGorunusu(c: Cosmetic, simdi: number): Record<string, string> {
+  const g = gorunenler(c, simdi);
+  const r: Record<string, string> = {};
+  for (const [yer, yuva] of [["cerceve", "cerceve"], ["nisan", "nisan"], ["sancak", "sancak"], ["tabela", "hanSusu"]] as const) {
+    const id = g[yuva]?.[0];
+    if (id && !urun(id).gizli) r[yer] = id;
+  }
+  const sv = seviyeAdi(c.p);
+  if (sv && c.ar?.some((a) => !a.geri)) r.comert = sv;
+  return r;
 }
 
 /** Masa plakasına iliştirilen süs (MasaDO içeriğe bakmaz, yalnız taşır). */

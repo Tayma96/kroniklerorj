@@ -73,7 +73,7 @@ test("künye uçları: numara, arama, sayfa, hız kovası", async () => {
     const sayfa = await cagir("GET", `/v1/kunye/${n1}?dil=tr`, { oturum: o2 });
     assert.equal(sayfa.durum, 200);
     // Çevrimiçi durum yalnız kendisine ve onu tanıdık/dost sayanın tanıdığına: tanımayana alan hiç dönmez.
-    assert.deepEqual(Object.keys(sayfa.govde).sort(), SAYFA_ALANLARI.filter((x) => x !== "durum"));
+    assert.deepEqual(Object.keys(sayfa.govde).sort(), SAYFA_ALANLARI.filter((x) => x !== "durum" && x !== "sus"));
     assert.equal(sayfa.govde.ad, "Kerem");
     assert.equal(sayfa.govde.ben, false);
     assert.equal(sayfa.govde.ayniYerlesim, true);
@@ -95,7 +95,7 @@ test("künye uçları: numara, arama, sayfa, hız kovası", async () => {
     const tn = await cagir("POST", "/v1/tanidik", { oturum: o1, govde: { hedef: zeynepId.id, isaret: "tanidik", istekNo: "kunye-tanidik-01" } });
     assert.equal(tn.durum, 200, JSON.stringify(tn.govde));
     const taniyan = await cagir("GET", `/v1/kunye/${n1}?dil=tr`, { oturum: o2 });
-    assert.deepEqual(Object.keys(taniyan.govde).sort(), SAYFA_ALANLARI);
+    assert.deepEqual(Object.keys(taniyan.govde).sort(), SAYFA_ALANLARI.filter((x) => x !== "sus"));
 
     // Engel: Kerem Zeynep'i engeller → iki yönde de arama ve sayfa kapanır.
     const eg = await cagir("POST", "/v1/engelle", { oturum: o1, govde: { hedef: zeynepId.id, istekNo: "kunye-engel-0001" } });
