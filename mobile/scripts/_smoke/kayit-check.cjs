@@ -50,5 +50,12 @@ assert.equal(JSON.parse(d.data.get(key)).turn,2);assert.equal(JSON.parse(d.data.
 assert.equal(d.calls.filter(x=>x.type==='set'&&x.key===key).length,2);c.run();await q.flush();assert.equal(d.calls.filter(x=>x.type==='set'&&x.key===key).length,2,'çift yazma');
 arka=false;q.schedule(state(3));assert.equal(c.count(),1);assert.equal(JSON.parse(d.data.get(key)).turn,2);c.run();await q.idle();assert.equal(JSON.parse(d.data.get(key)).turn,3);cases++;
 }
+{
+// Ay geçişi, ölüm ve vâris: bekleyen gecikmeli yazım öne çekilir, ikinci zamanlayıcı kurulmaz.
+const isler=[],saat={set(fn,ms){const j={fn,ms};isler.push(j);return j;},clear(j){isler.splice(isler.indexOf(j),1);}};
+const d=storage({[key]:JSON.stringify(state(0))}),q=kayitKuyrugu(d,key,saat);q.remember(state(0));q.schedule(state(1));assert.equal(isler[0].ms,1200);q.schedule(state(2),true);
+assert.equal(isler.length,1);assert.equal(isler[0].ms,0);q.schedule(state(3));assert.equal(isler.length,1);assert.equal(isler[0].ms,0,'sonraki hamle dönüm noktasını geciktirmez');isler.pop().fn();await q.idle();assert.equal(JSON.parse(d.data.get(key)).turn,3);assert.equal(d.calls.filter(x=>x.type==='set'&&x.key===key).length,1);
+const magaza=require('node:fs').readFileSync(path.join(root,'lib/store.tsx'),'utf8');assert(/schedulePersist\(next, next\.turn !== cur\.turn \|\| next\.player\.dead/.test(magaza)&&/continueAsHeir[\s\S]{0,120}schedulePersist\(next, true\)/.test(magaza));cases++;
+}
 console.log('KAYIT: TEMİZ · '+cases+' senaryo · 500 birleştirilmiş hamle · eşzamanlı depo işlemi en çok 1');
 })().catch(e=>{console.error(e);process.exitCode=1;});

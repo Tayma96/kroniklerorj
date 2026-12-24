@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { View, Text } from "react-native";
 import { useRouter } from "expo-router";
+import { useKokeGit } from "../../lib/online/gezinme";
 import { useI18n, applyParams } from "../../lib/i18n";
 import { C, F } from "../../lib/theme";
 import { GameIcon } from "../../lib/icons";
@@ -23,6 +24,7 @@ import { SAYFA_GORSEL } from "../../lib/online/sayfa-gorsel";
 
 function GocEkran() {
   const router = useRouter();
+  const kokeGit = useKokeGit();
   const { t, rtl } = useI18n();
   const o = useOnline();
   const ist = useGocIstemci();
@@ -70,7 +72,7 @@ function GocEkran() {
     if (r.ok) {
       hap("success");
       await o.gocTamamlandi(r.deger.profil);
-      router.replace("/online/yasam");
+      kokeGit("yasam");
     } else if (istekTekrarMi(r.hata)) {
       // Göç daha önce yapılmış: güncel profil sunucudan gelir.
       router.replace("/online");

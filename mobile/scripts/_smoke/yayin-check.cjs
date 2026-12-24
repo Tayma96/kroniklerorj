@@ -61,6 +61,40 @@ adim('geri tuşu', () => {
   return `${routeNames.length} ekran`;
 });
 
+adim('çevrimiçi geri tuşu', () => {
+  const { StackRouter } = require(path.join(kok, 'node_modules/expo-router/build/react-navigation/routers/StackRouter.js'));
+  const kutu = { exports: {} };
+  new Function('module', 'exports', 'require', require('esbuild').transformSync(oku('lib/online/gezinme.ts'), { loader: 'ts', format: 'cjs' }).code)(kutu, kutu.exports, () => ({}));
+  const { kokEylemi, geriYasamaMi } = kutu.exports;
+  const routeNames = fs.readdirSync(path.join(kok, 'app/online'), { recursive: true }).filter(f => f.endsWith('.tsx') && f !== '_layout.tsx').map(f => f.replace(/\\/g, '/').slice(0, -4));
+  const o = { routeNames, routeParamList: {}, routeGetIdList: {} }, r = StackRouter({ initialRouteName: 'index' });
+  let s = r.getInitialState(o);
+  const yap = a => { const n = r.getStateForAction(s, a, o); assert(n, 'eylem işlenmedi: ' + JSON.stringify(a)); s = n.stale === false ? n : r.getRehydratedState(n, o); };
+  const it = (name, params) => yap({ type: 'PUSH', payload: { name, params } }), sekme = (ad, p) => yap(kokEylemi(ad, p));
+  // AltMenu'lü ekranda önce bizim dinleyici, sonra yığının kendi geri adımı.
+  const geri = () => { if (geriYasamaMi(s)) sekme('yasam'); else { const n = r.getStateForAction(s, { type: 'GO_BACK' }, o); if (!n) return 'ÇIKIŞ'; s = n; } return s.routes[s.index].name; };
+  const yol = (...b) => b.forEach(x => assert.equal(geri(), x));
+  it('profil'); it('yerlesim'); sekme('varis', { ilk: '1' }); assert.equal(s.routes[0].params.ilk, '1'); assert.equal(s.routes.length, 1); sekme('yasam'); yol('ÇIKIŞ'); // profil kurmaya dönülmez
+  it('donus'); sekme('yasam'); yol('ÇIKIŞ');
+  for (const a of ['sokak', 'isim', 'sokak', 'cevrem', 'karakter', 'sokak']) sekme(a); assert.equal(s.routes.length, 1); it('carsi'); it('kisi/[id]', { id: 'a' }); it('kisi/[id]', { id: 'b' }); yol('kisi/[id]', 'carsi', 'sokak', 'yasam', 'ÇIKIŞ');
+  it('goc'); sekme('yasam'); yol('ÇIKIŞ');
+  const kaynak = []; const tara = d => { for (const g of fs.readdirSync(path.join(kok, d), { withFileTypes: true })) { const p = `${d}/${g.name}`; if (g.isDirectory()) tara(p); else if (/\.tsx?$/.test(p)) kaynak.push(p); } }; tara('app/online'); tara('lib/online');
+  for (const p of kaynak) for (const m of oku(p).matchAll(/router\.replace\("\/online\/(yasam|sokak|isim|cevrem|karakter|varis\?ilk=1)"\)/g)) assert(p === 'app/online/kisi/[id].tsx' && m[1] === 'karakter', `${p}: ${m[0]} eski ekranları yığında bırakır (useKokeGit)`);
+  return `${routeNames.length} ekran`;
+});
+
+adim('pencerelerde geri', () => {
+  // Cevabı zorunlu iki pencere dışında geri tuşu her pencereyi kapatır; sinematikte "Atla"dır.
+  const zorunlu = { 'lib/kart3d.tsx': 1, 'lib/ui.tsx': 1 }; let n = 0;
+  const tara = d => { for (const g of fs.readdirSync(path.join(kok, d), { withFileTypes: true })) { const p = `${d}/${g.name}`; if (g.isDirectory()) { tara(p); continue; } if (!p.endsWith('.tsx')) continue;
+    const s = oku(p), acik = (s.match(/<Modal\s/g) || []).length; if (!acik) continue; n += acik;
+    assert.equal((s.match(/onRequestClose=/g) || []).length, acik, `${p}: geri tuşu bağlanmamış pencere`);
+    assert.equal((s.match(/onRequestClose=\{\(\) => (\{\}|undefined)\}/g) || []).length, zorunlu[p] || 0, `${p}: geri tuşu etkisiz pencere`); } };
+  tara('app'); tara('lib'); assert(n >= 15, 'pencere denetimi körleşmiş');
+  assert(oku('lib/sinematik/oynatici.tsx').includes('"hardwareBackPress"'), 'sinematikte geri tuşu altındaki ekranı kapatıyor');
+  return `${n} pencere`;
+});
+
 adim('süs animasyonları', () => {
   // Sekmeler ekranı kaldırmaz: sonsuz dönen her süs odağı ve sade modu izlemeli.
   const serbest = new Set(['lib/acilis.tsx', 'lib/sinematik/oynatici.tsx']); // açılış perdesi ve tam ekran sinematik kendiliğinden kapanır
@@ -69,6 +103,12 @@ adim('süs animasyonları', () => {
     const src = oku(p); if (!/withRepeat\([\s\S]*?, -1, (true|false)\)/.test(src) || serbest.has(p)) continue; n++;
     assert(/useCanli\(\)|useIsFocused\(\)/.test(src), `${p}: sonsuz animasyon odak dışında da dönüyor (lib/use-canli.ts)`); assert(src.includes('cancelAnimation('), `${p}: animasyon iptal edilmiyor`); } };
   tara('app'); tara('lib'); assert(n >= 9, 'animasyon denetimi körleşmiş');
+  assert(/if \(bitti\) dur\(\)/.test(oku('lib/acilis.tsx')), 'açılış közü perde kalktıktan sonra da dönüyor');
+  // Ekrandaki sayaçlar da örtülünce durur. Masa oyununun sabır denetimi ve sinematiğin daktilosu kendi koşuluyla kapanır.
+  const sayac = new Set(['lib/online/masa-oyun-ui.tsx', 'lib/sinematik/oynatici.tsx']);
+  const tara2 = d => { for (const g of fs.readdirSync(path.join(kok, d), { withFileTypes: true })) { const p = `${d}/${g.name}`; if (g.isDirectory()) { tara2(p); continue; } if (!p.endsWith('.tsx') || sayac.has(p)) continue;
+    const src = oku(p); assert(!src.includes('setInterval(') || /useIsFocused\(\)/.test(src), `${p}: sayaç örtülü ekranda da çalışıyor (lib/use-simdi.ts)`); } };
+  tara2('app'); tara2('lib');
   return `${n} dosya`;
 });
 

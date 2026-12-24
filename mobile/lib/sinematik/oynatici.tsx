@@ -1,10 +1,10 @@
 // Sinematik oynatıcı: çekim başına kamera (dolly/pan), çapraz geçiş, ateş/sis/kar/köz katmanları, film greni,
 // sinema bantları, daktilo yer-yıl satırı ve altyazı. Kendiliğinden akar; dokunuş sonraki çekime geçer; Atla her an çalışır.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AppState, View, Text, Image, StyleSheet, useWindowDimensions } from "react-native";
+import { AppState, BackHandler, Platform, View, Text, Image, StyleSheet, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import Animated, { FadeIn, FadeInUp, FadeOut, useSharedValue, useAnimatedStyle, withTiming, withRepeat, withSequence, Easing } from "react-native-reanimated";
+import Animated, { FadeIn, FadeInUp, FadeOut, useSharedValue, useAnimatedStyle, withTiming, withRepeat, withSequence, cancelAnimation, Easing } from "react-native-reanimated";
 import { DesignPressable as Pressable } from "../design-pressable";
 import { useI18n } from "../i18n";
 import { C, F } from "../theme";
@@ -47,6 +47,7 @@ function AtesIsigi() {
     o.value = withRepeat(withSequence(
       withTiming(0.55, { duration: 170 }), withTiming(1, { duration: 260 }), withTiming(0.72, { duration: 130 }), withTiming(0.92, { duration: 320 }),
     ), -1, true);
+    return () => cancelAnimation(o);
   }, [o]);
   const st = useAnimatedStyle(() => ({ opacity: o.value }));
   return (
@@ -62,6 +63,7 @@ function Sis({ W, H, renk }: { W: number; H: number; renk: string }) {
   useEffect(() => {
     a.value = withRepeat(withTiming(1, { duration: 16000, easing: Easing.inOut(Easing.sin) }), -1, true);
     b.value = withRepeat(withTiming(1, { duration: 23000, easing: Easing.inOut(Easing.sin) }), -1, true);
+    return () => { cancelAnimation(a); cancelAnimation(b); };
   }, [a, b]);
   const sa = useAnimatedStyle(() => ({ transform: [{ translateX: -W * 0.35 + a.value * W * 0.5 }] }));
   const sb = useAnimatedStyle(() => ({ transform: [{ translateX: W * 0.1 - b.value * W * 0.45 }] }));
@@ -208,6 +210,13 @@ function SinematikIc({ cekimler, onDone, parca, video }: { cekimler: Cekim[]; on
     if (basari) hap("success");
     onDone();
   };
+  // Geri tuşu her yerde "Atla"dır: altındaki ekrandan çıkmaz.
+  const kapatRef = useRef(kapat); kapatRef.current = kapat;
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => { kapatRef.current(false); return true; });
+    return () => sub.remove();
+  }, []);
   // Başlık kartındaki düğme görünür olmadan basılamaz.
   const [hazir, setHazir] = useState(false);
   useEffect(() => {

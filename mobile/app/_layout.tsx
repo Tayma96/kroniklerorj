@@ -70,8 +70,8 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => voi
   return (
     <View style={{ flex: 1, backgroundColor: "#14100C", alignItems: "center", justifyContent: "center", padding: 24 }}>
       <Text style={{ color: "#E8DCC0", fontSize: 16, textAlign: "center", marginBottom: 6 }}>{tFor(l, "err.title")}</Text>
-      <Text style={{ color: "#8A7E68", fontSize: 11, textAlign: "center", marginBottom: 18 }} numberOfLines={3}>{String(error?.message || error)}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={tFor(l, "err.retry")} onPress={retry} style={{ borderWidth: 1, borderColor: C.gold, borderRadius: 8, paddingVertical: 10, paddingHorizontal: 22 }}>
+      <Text style={{ color: "#8A7E68", fontSize: 12, textAlign: "center", marginBottom: 18 }} numberOfLines={3}>{String(error?.message || error)}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={tFor(l, "err.retry")} onPress={retry} style={{ borderWidth: 1, borderColor: C.gold, borderRadius: 8, minHeight: 44, justifyContent: "center", paddingVertical: 10, paddingHorizontal: 22 }}>
         <Text style={{ color: C.gold, fontSize: 13, letterSpacing: 1 }}>{tFor(l, "err.retry")}</Text>
       </Pressable>
     </View>

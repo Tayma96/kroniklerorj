@@ -112,9 +112,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const flush = useCallback(() => {
     if (!changing.current) void oyunKaydi.flush();
   }, []);
-  const schedulePersist = useCallback((s: GameState) => {
+  const schedulePersist = useCallback((s: GameState, hemen = false) => {
     if (changing.current) return;
-    oyunKaydi.schedule(s);
+    oyunKaydi.schedule(s, hemen);
   }, []);
   // Arayüz dili değişince (ya da dili yazılmamış eski kayıt açılınca) kayda işlenir.
   useEffect(() => {
@@ -137,7 +137,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     let next = fn(cur);
     if (next.turn > cur.turn && next.player.generation === cur.player.generation) next = prepareMonthScene(next, cur.hseq ?? 0);
     if (next !== cur) oturumGecis(cur.turn, next.turn, next.player.age);
-    setState(next); schedulePersist(next);
+    setState(next); schedulePersist(next, next.turn !== cur.turn || next.player.dead !== cur.player.dead || next.player.generation !== cur.player.generation);
   }, [schedulePersist]);
 
   const startGame = useCallback(async (first: string, surname: string, gender: "erkek" | "kadın") => {
@@ -174,7 +174,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     if (!cur || changing.current) return;
     if (cur.player.dead) { const d0 = defterIsle(defterRef.current, cur); defterYaz(defterSecim(d0, hayatAnahtari(cur), yetenek)); }
     const next = continueAsHeir(cur, willId, heirName, lastWordsId, yetenek);
-    setState(next); schedulePersist(next);
+    setState(next); schedulePersist(next, true);
   }, [schedulePersist, defterYaz]);
   // Küllerden yeni ocak: vârissiz ölümün ardından aynı soyadla yeni hayat — defter ve tek soy yeteneği taşınır, başka hiçbir şey.
   const yeniOcak = useCallback(async (gender: "erkek" | "kadın", yetenek?: string, ad?: string) => {

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { View, Text, TextInput, ScrollView, ActivityIndicator, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
+import { useKokeGit } from "../../lib/online/gezinme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated from "react-native-reanimated";
 import { useI18n, applyParams } from "../../lib/i18n";
@@ -20,6 +21,7 @@ const SAHNE = require("../../assets/arka/cami_avlu.webp");
 
 function DavetEkran() {
   const router = useRouter();
+  const kokeGit = useKokeGit();
   const { t, rtl, lang } = useI18n();
   const ins = useSafeAreaInsets();
   const { width: W } = useWindowDimensions();
@@ -53,7 +55,7 @@ function DavetEkran() {
   const kabul = async () => {
     if (!cozulen) return;
     const s = await o.profilOlustur({ davet: cozulen.kod });
-    if (s.ok) router.replace("/online/varis?ilk=1");
+    if (s.ok) kokeGit("varis", { ilk: "1" });
     else setGonderHata(s.hata);
   };
 

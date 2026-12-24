@@ -85,12 +85,14 @@ export function kayitKuyrugu(depo: KayitDeposu, key: string, saat: Saat = GERCEK
     return next == null ? chain.then(() => status !== "error") : write(next, revision);
   };
   return {
-    schedule(state: unknown) {
+    /** `hemen`: ay geçişi, ölüm ve vâris gibi dönüm noktaları beklemeden yazılır; öbür hamleler birleştirilir. */
+    schedule(state: unknown, hemen = false) {
       latest = state; pending = state;
       if (status !== "error") durum("pending");
       // Arka planda zamanlayıcı durur: gecikmeli yazım uygulama kapatılırsa hiç çalışmaz. Aynı sıradan hemen yazılır.
       if (arkada()) { void flush(); return; }
-      if (timer == null) timer = saat.set(() => { timer = null; void flush(); }, 1200);
+      if (hemen && timer != null) { saat.clear(timer); timer = null; }
+      if (timer == null) timer = saat.set(() => { timer = null; void flush(); }, hemen ? 0 : 1200);
     },
     saveNow(state: unknown) {
       cancelPending(); latest = state;
