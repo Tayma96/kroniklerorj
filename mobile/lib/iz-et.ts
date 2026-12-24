@@ -14,7 +14,8 @@ yasli_nasihat ih|yasli_eskidost ih|lonca_oy --|cirak_hata ih|cocukluk_kus i-|coc
 cocuk_firtina st|genc_suclama dl|yetiskin_kuyu i-|yetiskin_gurbetci it|orta_sirdas d-|yasli_cinar ih|genc_at_yarisi st|genc_usta_sirri dl|orta_terazi dl|orta_komsu_duvar ti|mulk_kiraci_dert ih
 yasli_cesme it|tavuk_davasi dl|iki_evin_kedisi i-|kefil_imzasi it|usta_sirri_d493 ih|bulunan_kese dl|yalanci_sahit dl|adini_tasiyan i-|nami_satan d-
 orta_kalfa ihi|orta_goc --|orta_evlat i-|orta_hayal --|orta_dost ih|orta_beden t-|orta_ana i--|orta_mektep i-|orta_dukkan st|orta_sir --
-son_kahya di-|son_kumar i-t|son_iltizam hi|son_olmeden i--|son_vasiyet ---|son_vakif ii-|son_rahat --|son_kardes id-|son_sefer -sh|son_dost i-|son_meclis ---|son_gelin -i`;
+son_kahya di-|son_kumar i-t|son_iltizam hi|son_olmeden i--|son_vasiyet ---|son_vakif ii-|son_rahat --|son_kardes id-|son_sefer -sh|son_dost i-|son_meclis ---|son_gelin -i
+ata_comert -i|ata_hirs i-|ata_durust dl|ata_hile ih|ata_cesur s-|ata_temkin ti|es_yabanci i-`;
 // Hikâye yayları: "yay sahne:harfler" (aynı harfler).
 const YAY = `
 dilsiz_ozan s1:t- s2:d- s2b:i-|yanik_degirmen s1:di s2:dl s2b:st|panayir_pehlivani s1:st s2:dl s2b:ih|gocmen_kafilesi s1:ih s2:i- s2b:ih|son_sefer s1:s- s2:st s2b:ih|issiz_han s1:sh s2:i- s2b:s-

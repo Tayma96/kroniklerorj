@@ -1,5 +1,5 @@
 // İkilemler — ay ilerlerken çıkan anlatısal seçimler. Saf veri; etki applyDilemma ile uygulanır.
-import { GURES_KART, guresSansi, MEVSIM_AY, enTaze, kartTaze, kartGoruldu, kapiKartId, buAyKarar, GameState, Delta, Player, effEtki, statEtki, Opportunity, opportunitiesFor, kapiyaGelen, donumAni, inJail, acikIpler, senlikAni, kirilmaSahnesi, KirSahne, mektepSahnesi, husumetSahnesi, kancaSahnesi, KancaId } from "./game";
+import { ataKapisi, ataKapisiGoruldu, esYabanci, izBaslik, GURES_KART, guresSansi, MEVSIM_AY, enTaze, kartTaze, kartGoruldu, kapiKartId, buAyKarar, GameState, Delta, Player, effEtki, statEtki, Opportunity, opportunitiesFor, kapiyaGelen, donumAni, inJail, acikIpler, senlikAni, kirilmaSahnesi, KirSahne, mektepSahnesi, husumetSahnesi, kancaSahnesi, KancaId } from "./game";
 
 export interface Choice { label: string; delta: Delta; result: string; rk?: string; sans?: number; risk?: { taban: number; ticaret?: number; zeka?: number; kayip: Delta; metin: string }; gercek?: Delta; } // rk: sonuç metni anahtarı (riskli yolun kötü sonucu) · sans: görünür başarı şansı % · risk: kart açılırken zar atılır (şans = taban + ticaret×beceri + zekâ×stat), tutmazsa kayıp uygulanır · gercek: uygulanacak delta (delta kartta gösterilen)
 export interface Dilemma {
@@ -1680,12 +1680,37 @@ export const SON_YAS: Dilemma[] = [
 ];
 
 
+// Kapıyı çalan kararlar: atanın ağır iki kararı (vârisin ilk yılı) ve üç yıl ihmal edilen eş. Rastgele destede yer almaz.
+// Ata kartının metnine atanın adı ve kararın adı ay sahnesinde işlenir (month-scene.ts, "ata.x").
+export const KAPI_KART: Dilemma[] = [
+  { id: "ata_comert", icon: "people", title: "Atanın İyiliği", text: "Atanın el uzattığı aileden biri kapında, elinde bir kese var.", choices: [
+    { label: "Keseyi kabul et", delta: { money: 30 }, result: "Kese kapandı; borç da hesap da bitti." },
+    { label: "Sende kalsın", delta: { honor: 3, reputation: 3 }, result: "Keseyi geri çevirdin; adın atanınkinin yanına yazıldı." } ] },
+  { id: "ata_hirs", icon: "coins", title: "Atanın Hesabı", text: "Atanın yüzünden zarar gören bir esnaf hakkını istiyor.", choices: [
+    { label: "Hakkını öde", delta: { money: -30, honor: 4, reputation: 3 }, result: "Kese el değiştirdi; esnaf ilk kez elini sıktı." },
+    { label: "O hesap benim değil", delta: { reputation: -4 }, result: "Esnaf sustu ama çarşı duydu." } ] },
+  { id: "ata_durust", icon: "scroll", title: "Eski Emanet", text: "Bir ihtiyar, atanın sözüne güvenip bıraktığı emaneti soruyor.", choices: [
+    { label: "Emaneti teslim et", delta: { honor: 3, reputation: 3 }, result: "Emanet sahibini buldu; söz bu hanede hâlâ geçiyor." },
+    { label: "Bilmiyorum, de", delta: { money: 35, honor: -5 }, result: "Emanet sende kaldı; ihtiyarın bakışı da." } ] },
+  { id: "ata_hile", icon: "mask", title: "Atanın Gölgesi", text: "Atanın aldattığı bir adam eşikte; gözü sende.", choices: [
+    { label: "Zararını karşıla", delta: { money: -30, honor: 4, reputation: 2 }, result: "Adam keseyi saydı ve başıyla selam verdi." },
+    { label: "Kapıyı kapat", delta: { fear: 2, reputation: -4 }, result: "Kapı kapandı; gölge eşikte kaldı." } ] },
+  { id: "ata_cesur", icon: "fist", title: "Yiğidin Soyu", text: "Meydandaki gençler atanın yürekliliğini anlatıp sana bakıyor.", choices: [
+    { label: "Meydana çık", delta: { fame: 3, health: -3 }, result: "Bir el güreştin; dizin sıyrıldı, adın dillendi." },
+    { label: "Hikâyesini anlat", delta: { reputation: 3 }, result: "Sen anlattın, onlar sustu; atan o akşam yine yaşadı." } ] },
+  { id: "ata_temkin", icon: "coins", title: "Atanın Sandığı", text: "Duvardan atanın kara gün için sakladığı bir kese çıktı.", choices: [
+    { label: "Kara güne sakla", delta: { money: 25 }, result: "Keseyi yerine koydun; yeri artık bir tek sen biliyorsun." },
+    { label: "Komşularla paylaş", delta: { reputation: 4, honor: 1 }, result: "Kese o kış üç evin ocağını yaktı." } ] },
+  { id: "es_yabanci", icon: "ring", title: "İki Yabancı", text: "Eşinle aynı çatı altında iki yabancı gibisiniz. Sofra yine sessiz.", choices: [
+    { label: "Bu akşam baş başa kal", delta: { honor: 1, money: -5 }, result: "Geç saate dek konuştunuz; ocak yeniden ısındı." },
+    { label: "İşine dön", delta: { money: 10, reputation: -1 }, result: "İş bitti; eve döndüğünde kandil sönmüştü." } ] },
+];
 // ── Ayın sahnesi (Yönetmen 2.0, çığır tasarımı Sütun 3): ay kartını arayüzdeki zar değil motor seçer. Hayat evresinin hedef
 // eğrisine (çocuklukta merak, gençlikte sınav, orta yaşta soru, yaşlılıkta miras), açık iplere ve son 12 ayın kart türlerine
 // göre puan verir. Nöbetçi: aynı türden kart art arda en çok 3 kez; 30–55 yaş arasında her 18 ayda en az bir orta yaş sorusu.
 // Arayüz yalnız sonucu gösterir (index.tsx); oynanis.cjs aynı işlevi çağırır — ölçülen sıra oyuncunun gördüğü sıradır.
 export type SahneTur = "senlik" | "ikilem" | "orta" | "firsat" | "kapi" | "bos" | "kirilma" | "mektep" | "husumet" | "kanca";
-export interface AySahnesi { s: GameState; tur: SahneTur; dilemma?: Dilemma; opp?: Opportunity; kir?: { tip: KirSahne; kisi?: string }; mek?: { id: string }; hus?: { a: string; b: string }; kan?: { id: KancaId; h?: string } }
+export interface AySahnesi { ata?: { ad: string; kart: string }; s: GameState; tur: SahneTur; dilemma?: Dilemma; opp?: Opportunity; kir?: { tip: KirSahne; kisi?: string }; mek?: { id: string }; hus?: { a: string; b: string }; kan?: { id: KancaId; h?: string } }
 export const ORTA_ARA = 18; // ay: orta yaşta iki soru arasındaki en uzun ara
 const SINIF: Record<string, string> = { ikilem: "ikilem", orta: "orta", firsat: "firsat", kapi: "kapi", senlik: "senlik" }; // orta yaş sorusu kendi destesidir
 // Son gösterilen kartlar (boş aylar atlanır) aynı sınıftan art arda kaç tane?
@@ -1719,6 +1744,10 @@ export function ayinSahnesi(prev: GameState, sonSeq?: number, random: () => numb
   if (!kararVar) { const mk = mektepSahnesi(prev, random); if (mk) return yaz("mektep", prev, { mek: { id: mk } }); }
   if (!kararVar) { const hus = husumetSahnesi(prev); if (hus) return yaz("husumet", prev, { hus }); } // F6a: yakın çevrede husumet — taraf/arabuluculuk kartı
   if (!kararVar) { const kan = kancaSahnesi(prev, random); if (kan) return yaz("kanca", prev, { kan }); } // F6b: tehlike telafisi (eşikte) ya da taçsız siyaset kartı
+  if (!kararVar) { // atanın kararı kapıda (ilk yıl) · ihmal edilen eş
+    const iz = ataKapisi(prev), b = iz && izBaslik(iz), d = KAPI_KART.find((x) => x.id === (iz ? "ata_" + iz.et : esYabanci(prev) ? "es_yabanci" : ""));
+    if (d) return yaz("ikilem", iz ? ataKapisiGoruldu(prev, iz.n) : prev, { dilemma: d, ...(iz && b && typeof b === "object" && "sfx" in b ? { ata: { ad: iz.ata!, kart: b.sfx } } : {}) });
+  }
   if (p.age < 13) { // çocukluk takvimi: rastgele kart ve şenlik kartı yok; aradaki mevsimler akar
     if (kararVar) return { s: prev, tur: "bos" };
     if (senlikSessiz(prev)) prev = senlikAni(prev, prev.turn % 12);

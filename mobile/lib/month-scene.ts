@@ -1,7 +1,7 @@
 import { GameState, advance, applyDilemma, resolveOpportunity, gameRandom, gunlukDuzen, duzenYemek, kirilmaSec, mektepKartSec, ustaKapisiYenile, danisanSesleri, danisanEtkisi, husumetSec, kancaSec, kancaSecilebilir, GURES_KART, guresHamlesi, pencereAni, MEVSIM_AY } from "./game";
 import { ayinSahnesi, guresKarti } from "./events";
 import { pendingMonthScene, repairMonthScene, MonthScene, mektepSahneGecerli } from "./month-scene-state";
-import { tFor } from "./i18n";
+import { tFor, applyParams } from "./i18n";
 import type { Lang } from "./locale-data";
 export { pendingMonthScene } from "./month-scene-state";
 export function prepareMonthScene(prev: GameState, since?: number, ilkAy = false): GameState {
@@ -9,6 +9,10 @@ export function prepareMonthScene(prev: GameState, since?: number, ilkAy = false
   const work = { ...prev }, rolled = ayinSahnesi(work, since, () => gameRandom(work));
   const generation = prev.player.generation || 1;
   const s = { ...rolled.s, rng_state: work.rng_state };
+  if (rolled.ata && rolled.dilemma) { // ata kartı: hangi atanın hangi günü olduğu kartın ilk cümlesidir (oyunun dilinde yazılır)
+    const dil = (prev.dil || "tr") as Lang, id = rolled.dilemma.id;
+    rolled.dilemma = { ...rolled.dilemma, text: applyParams(tFor(dil, "ata.x"), [rolled.ata.ad, tFor(dil, rolled.ata.kart)], dil) + " " + tFor(dil, `ata.${id.slice(4)}`) };
+  }
   const danis = rolled.dilemma ? danisanSesleri(s, rolled.dilemma.choices) : []; // F6a: yakın çevrenin tavsiyesi (tohumlu, kart açılırken bir kez)
   const raw: MonthScene = { id: `month:${generation}:${prev.turn}`, generation, turn: prev.turn, kind: rolled.tur, done: !rolled.dilemma && !rolled.opp && !rolled.kir && !rolled.mek && !rolled.hus && !rolled.kan, ...(rolled.kir ? { kir: { ...rolled.kir } } : {}), ...(rolled.mek ? { mek: { ...rolled.mek } } : {}), ...(rolled.hus ? { hus: { ...rolled.hus } } : {}), ...(rolled.kan ? { kan: { ...rolled.kan } } : {}),
     ...(rolled.dilemma ? { dilemma: JSON.parse(JSON.stringify(rolled.dilemma)) } : {}), ...(danis.length ? { danis } : {}), ...(rolled.opp ? { opp: { ...rolled.opp }, stage: "intro" } : {}) };

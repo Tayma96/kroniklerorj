@@ -1496,7 +1496,7 @@ function ailedenIhmal(s: GameState) {
   const d = ihmalDurumu(s);
   if (d.es) {
     p.spouse_bond = Math.max(0, (p.spouse_bond ?? 40) - 4); const es = d.es.k; const kd = ihmalKademe(d.es.yil);
-    if (kd != null) push(s, "evlilik", `Eşin ${kisiAdi(es, "tr")} bu yıl seni ocakta pek göremedi; aranıza mesafe girdi.`, "kişisel", kd === "3", { k: "evj.esIhmal" + kd + (es.g === "kadın" ? ".k" : ""), p: [kfParam(es)] });
+    if (kd != null && !(kd === "3" && esYabanci(s))) push(s, "evlilik", `Eşin ${kisiAdi(es, "tr")} bu yıl seni ocakta pek göremedi; aranıza mesafe girdi.`, "kişisel", kd === "3", { k: "evj.esIhmal" + kd + (es.g === "kadın" ? ".k" : ""), p: [kfParam(es)] });
   }
   if (d.ebeveyn) {
     changeParentBond(p, d.ebeveyn.x.map((k) => k.id), -5); const eb = d.ebeveyn.x[0]; const kd = ihmalKademe(d.ebeveyn.yil);
@@ -2920,7 +2920,7 @@ export type IzEt = "comert" | "hirs" | "durust" | "hile" | "cesur" | "temkin";
 export const IZ_ETLERI: IzEt[] = ["comert", "hirs", "durust", "hile", "cesur", "temkin"];
 export const IZ_ZIT: Record<IzEt, IzEt> = { comert: "hirs", hirs: "comert", durust: "hile", hile: "durust", cesur: "temkin", temkin: "cesur" };
 // k: "dil:<ikilem>:<seçim>" · "arc:<yay>:<sahne>:<seçim>" · "kapi:<tür>:<1|0>" · t: tur · ref: kaç kez karşılık buldu · ata: atadan devralınan iz (atanın adı)
-export interface Iz { n: number; k: string; t: number; et: IzEt; kisi?: string; kisiId?: string; ref?: number; ata?: string; fis?: number; } // fis: ay sonu fısıltısının haber verdiği tur (yankı önce onu öder)
+export interface Iz { n: number; k: string; t: number; et: IzEt; kisi?: string; kisiId?: string; ref?: number; ata?: string; fis?: number; kap?: 1; } // kap: ata izi kapıya karar olarak geldi · fis: ay sonu fısıltısının haber verdiği tur (yankı önce onu öder)
 export const HAFIZA_EN_COK = 80;
 export function deltaEtiketi(d: Delta | undefined, riskli = false): IzEt {
   const m = d?.money || 0, h = d?.honor || 0, r = d?.reputation || 0, hp = d?.health || 0, nam = d?.nam || {};
@@ -2957,6 +2957,16 @@ function izKisi(s: GameState, iz: Iz): { canli: boolean; p: EvtParam } | null {
   return k ? { canli: k.ol == null, p: knParam(k) } : { canli: false, p: iz.kisi || "" };
 }
 // Eğilimin aylık yankısı: karşılıksız, en az 8 aylık en eski iz geri döner. Etki küçük ve eğilime bağlıdır (farm yok: iz başına bir kez).
+// Atanın iki ağır kararı vârisin ilk yılında kapıyı çalar (çocuk vâriste 13'ünden sonra); aralarında en az dört ay olur.
+export function ataKapisi(s: GameState): Iz | null {
+  const p = s.player; if (p.dead || inJail(p) || p.age < 13 || s.turn < 2) return null;
+  const ata = (s.hafiza || []).filter((x) => x.ata); if (ata.filter((x) => x.kap).length >= 2) return null;
+  const son = Math.max(-99, ...IZ_ETLERI.map((e) => s.kart_gor?.["ata_" + e] ?? -99)); if (s.turn - son < 4) return null;
+  return ata.find((x) => !x.kap && izBaslik(x) && !((s.kart_gor?.["ata_" + x.et] ?? -99) >= 0)) || null;
+}
+export function ataKapisiGoruldu(s: GameState, n: number): GameState { return { ...s, hafiza: (s.hafiza || []).map((x) => (x.n === n ? { ...x, kap: 1 as const, ref: x.ref || 1 } : x)) }; }
+/** Eşle üç yıl hiç baş başa kalınmadıysa soğukluk bir karar ister. */
+export const esYabanci = (s: GameState): boolean => (ihmalDurumu(s).es?.yil || 0) >= 3 && kartTaze(s, "es_yabanci", 36);
 const YANKI_ETKI: Record<IzEt, (p: Player) => void> = {
   comert: (p) => { unEkle(p, "reputation", 2); },
   hirs: (p) => { p.reputation = Math.max(-100, p.reputation - 2); },
@@ -3011,7 +3021,8 @@ function tutarlilik(s: GameState, et: IzEt, haric: number, yay?: string) {
 }
 // Vâris devri: atanın en çok anılan üç kararı (atanın adıyla) yeni hayatın hafızasına "ata izi" olarak geçer; tur 0'a göre yeniden temellenir.
 export function ataIzleri(prev: GameState): Iz[] {
-  return onemliIzler(prev.hafiza, 3).map((x) => ({ n: x.n, k: x.k, t: -12, et: x.et, ata: prev.player.name }));
+  const sira = onemliIzler(prev.hafiza, HAFIZA_EN_COK), ilk = sira[0], ikinci = sira.find((x) => ilk && x.et !== ilk.et && izBaslik(x)); // ilk iki iz ayrı huydan: iki ayrı kapı çalsın
+  return [...new Set([ilk, ikinci, ...sira].filter((x): x is Iz => !!x))].slice(0, 3).map((x) => ({ n: x.n, k: x.k, t: -12, et: x.et, ata: prev.player.name }));
 }
 // Hafızanın özeti (Hayat Romanı, vâris, Hanedan Defteri): baskın eğilim ve en çok karşılık bulan izler.
 export function hafizaEgilimi(h: Iz[] | undefined): IzEt | null {
@@ -14041,6 +14052,8 @@ export function applyDilemma(prev: GameState, delta: Delta, resultText: string, 
   push(s, "olay", resultText, "kişisel", false, evKey ? { k: evKey } : undefined); // anahtar varsa günlük dile/dişile göre yeniden çözülür (renderEvt fallback güvenli)
   if (iz) tutarlilik(s, iz.et, iz.n);
   if (seedKey) ikilemKisisi(s, seedKey.split(":")[0], delta);
+  if (seedKey === "es_yabanci:0" && p.married) { p.spouse_bond = Math.min(100, (p.spouse_bond ?? 40) + 14); p.spouse_time_turn = s.turn; }
+  else if (seedKey === "es_yabanci:1" && p.married) p.spouse_bond = Math.max(0, (p.spouse_bond ?? 40) - 6);
   if (seedKey === "cocuk_oyun:0" && p.age < 13) yoldasKur(s); // oyuna katılan, can yoldaşını orada bulur
   if (delta.health && delta.health < 0) yaraIsle(s, girisCan);
   return s;
