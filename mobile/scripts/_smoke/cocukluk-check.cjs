@@ -27,7 +27,7 @@ try{
   grup++;
   // Fırsat: kasabanın yetişkin işi çocuğa sunulmaz; her ay en az bir çocuk işi vardır.
   for(let t=0;t<400;t++){const s=yasinda(7+t%6);s.turn=t;const l=g.opportunitiesFor(s).map(o=>o.key);assert(l.length);for(const k of ["yetime_kanat","haber_gotur","hesap_tut"])assert(!l.includes(k),k);}
-  for(let t=0;t<40;t++){const c=yasinda(12),b=yasinda(20);c.turn=b.turn=t;const tam=Object.fromEntries(Array.from({length:60},(_,i)=>g.opportunitiesFor({...b,turn:i})).flat().map(o=>[o.key,o.reward]));for(const o of g.opportunitiesFor(c))assert.equal(o.reward,Math.round(tam[o.key]*g.COCUK_GUNDELIK));}
+  for(let t=0;t<40;t++){const c=yasinda(12),b=yasinda(20);c.turn=b.turn=t;const tam=Object.fromEntries([1,2].flatMap(k=>Array.from({length:60},(_,i)=>g.opportunitiesFor({...b,player:{...b.player,generation:k},turn:i})).flat()).map(o=>[o.key,o.reward]));/* iki kuşağın destesi birlikte bütün işleri kapsar */for(const o of g.opportunitiesFor(c))assert.equal(o.reward,Math.round(tam[o.key]*g.COCUK_GUNDELIK));}
   grup++;
   // Kan davası 16'dan önce başlamaz; çocuk vârise kalan dava silinmez, büyüyene dek işlemez.
   const dava=(yas,feud)=>{let s=yasinda(yas);for(let i=0;i<4;i++)s=g.advance(s,1);const h=s.rivals[0];s.rivals.forEach(x=>{x.tutum=-90;});s.feud=feud?{houseId:h.id,nameIdx:h.nameIdx,stage:3,heat:70}:undefined;for(let i=0;i<30&&!s.player.dead;i++){s.rivals.forEach(x=>{x.tutum=-90;});s.player.hunger=100;s=g.advance(s,1);}return s;};
