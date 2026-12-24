@@ -9,7 +9,7 @@ import { useState, useEffect, useRef, useMemo, useSyncExternalStore } from "reac
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useIsFocused, useRouter } from "expo-router";
 import { useGame } from "../../lib/store";
-import { achievementsOf, resolveMicro, resolveSaga, resolveBloodline, BL_CHOICES, BL_COST, SAGA_CHOICES, SAHNE_CAN, SAGA_COST, resolveDivan, inJail, jailBribeCost, bribeJailer, playerWar, kariyerXp, kisiProfil, pencereAni, acikHesaplar, ayNotu, onemliMi } from "../../lib/game";
+import { divanBedeli, achievementsOf, resolveMicro, resolveSaga, resolveBloodline, BL_CHOICES, BL_COST, SAGA_CHOICES, SAHNE_CAN, SAGA_COST, resolveDivan, inJail, jailBribeCost, bribeJailer, playerWar, kariyerXp, kisiProfil, pencereAni, acikHesaplar, ayNotu, onemliMi } from "../../lib/game";
 import { pendingMonthScene } from "../../lib/month-scene";
 import { careerTitleL, placeName } from "../../lib/locale-data";
 import { currentCalendar } from "../../lib/calendar";
@@ -504,7 +504,7 @@ export default function Dashboard() {
       {/* Divan arzuhali — taç sahibine huzura çıkan dilekçeci (yok sayılırsa ertesi ay düşer) */}
       {!p.dead && p.crowned && state.divan && (() => {
         const d = state.divan!;
-        const NEED: Record<string, number> = { su_kavgasi: 100, sinir_haraci: 120, genc_mucit: 150, iki_imam: 200, kayip_kervan: 130, sel_bendi: 140, sahte_tanik: 110, kuru_kuyu: 120, mukerrer_bac: 100, yanik_koy: 160, hekim_ucreti: 120, degirmen_kavgasi: 90, veba_soylenti: 130, koprucu_borcu: 110, gece_bekcisi: 100 };
+        const bedel = divanBedeli(state);
         return (
           <View style={{ marginBottom: 10, padding: 11, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.55)", backgroundColor: "rgba(201,168,76,0.10)" }}>
             <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 6, marginBottom: 5 }}>
@@ -514,10 +514,10 @@ export default function Dashboard() {
             <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchment }}>{t("divan." + d.id + ".x")}</Text>
             <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 8, marginTop: 8 }}>
               {([0, 1] as const).map((c) => {
-                const dis = c === 0 && NEED[d.id] != null && p.money < NEED[d.id];
+                const dis = c === 0 && p.money < bedel, yazi = applyParams(t("divan." + d.id + ".c" + c), [bedel]);
                 return (
-                <Pressable key={c} disabled={dis} accessibilityRole="button" accessibilityLabel={t("divan." + d.id + ".c" + c)} accessibilityState={{ disabled: dis }} onPress={() => { hap("selection"); playEffect(panelSecimEfekti("divan")); apply((s) => resolveDivan(s, c)); }} style={{ minHeight: 44, justifyContent: "center", flex: 1, paddingVertical: 7, paddingHorizontal: 8, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.5)", backgroundColor: "rgba(201,168,76,0.12)", opacity: dis ? 0.4 : 1 }}>
-                  <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold, letterSpacing: 0.5, textAlign: "center" }}>{t("divan." + d.id + ".c" + c)}</Text>
+                <Pressable key={c} disabled={dis} accessibilityRole="button" accessibilityLabel={yazi} accessibilityState={{ disabled: dis }} onPress={() => { hap("selection"); playEffect(panelSecimEfekti("divan")); apply((s) => resolveDivan(s, c)); }} style={{ minHeight: 44, justifyContent: "center", flex: 1, paddingVertical: 7, paddingHorizontal: 8, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.5)", backgroundColor: "rgba(201,168,76,0.12)", opacity: dis ? 0.4 : 1 }}>
+                  <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold, letterSpacing: 0.5, textAlign: "center" }}>{yazi}</Text>
                 </Pressable>
                 );
               })}
