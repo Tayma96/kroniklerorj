@@ -14,6 +14,7 @@ import { C, F } from "../../theme";
 import { GameButton } from "../../ui";
 import { useSadeMod } from "../../use-sade-mod";
 import { MumSahnesi, useAdPunto, useMumResimleri, type Kisi } from "./mum-sahnesi";
+import { sifat } from "./hayat-karti";
 import { mumDuzeni } from "./mum-ciz";
 import { CIZGI, Satir, Yaprak, ZEMIN, useMumSaati } from "./parca";
 
@@ -23,9 +24,8 @@ const GREN = require("../../../assets/sinematik/gren.png");
 export function mersiyeMetni(state: GameState, lang: string, t: (k: string) => string) {
   const p = state.player, kad = p.gender === "kadın", e = eulogy(state), yil = currentCalendar(state.turn).year, oz = hayatOzeti(state);
   const f = (k: string, prm?: any[]) => renderEvt(k, "", prm, lang as never, t, kad), kp = (id: string) => { const k = kisiOf(state, id); return k ? knParam(k) : ""; };
-  const disil = e.epithet ? t("ep." + e.epithet + ".f") : "";
   return {
-    sifat: e.epithet ? (kad && disil !== "ep." + e.epithet + ".f" ? disil : t("ep." + e.epithet)) : "", dogum: yil - p.age, olum: yil, cumle: t("dynnote." + e.close),
+    sifat: sifat(e.epithet, kad, t), dogum: yil - p.age, olum: yil, cumle: t("dynnote." + e.close),
     meslek: p.profession !== "işsiz" ? applyParams(t("eul.lived"), [careerTitleL(p.profession, kariyerXp(p), lang as never, kad)]) : "",
     anlar: oz.anlar.map((a) => renderEvt(a.k, a.text, a.p, lang as never, t, kad)),
     insanlar: [...(oz.ananlar.length === 2 ? [f("eul.ananlar", oz.ananlar.map(kp))] : oz.ananlar.length === 1 ? [f("eul.anan", [kp(oz.ananlar[0])])] : []), ...(oz.hasim ? [f("eul.unutmayan", [kp(oz.hasim)])] : [])],

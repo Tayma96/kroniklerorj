@@ -84,7 +84,7 @@ export function DevirToreni({ mersiye, onKapan }: { mersiye: boolean; onKapan: (
   const olen = useMemo<Kisi>(() => ({ ad: p.name, yas: p.age, cins: p.gender === "kadın" ? "kadın" : "erkek" }), [p]);
   const pv = useMemo(() => (varis ? heirPreview(s, varis.key, will, yet || undefined, lw) : null), [s, varis, will, yet, lw]), tapu = useMemo(() => mirasOnizleme(s, will), [s, will]);
   const varisKisi = useMemo(() => (varis ? adayKisi(s, varis, pv?.age ?? varis.yas) : null), [s, varis, pv?.age]);
-  useMumResimleri(olen, varisKisi); // geçişin resimleri seçim sırasında çözülür
+  const resimler = useMumResimleri(olen, varisKisi); // geçişin resimleri seçim sırasında çözülür
 
   useEffect(() => { setAdim((a) => (mersiye ? "mersiye" : a === "mersiye" ? adimlar[0] : a)); }, [mersiye]);
   const sira = adimlar.indexOf(adim);
@@ -113,7 +113,7 @@ export function DevirToreni({ mersiye, onKapan }: { mersiye: boolean; onKapan: (
   const ileri = () => { if (kilit.current) return; playEffect("sayfa"); if (sira < adimlar.length - 1) setAdim(adimlar[sira + 1]); else devret(); };
   const perdeSt = useAnimatedStyle(() => ({ opacity: perde.value }));
 
-  if (gecis) return <MumGecisi {...gecis} varis={{ ...gecis.varis, ad: state && !state.player.dead ? state.player.name : gecis.varis.ad }} onBitti={onKapan} />;
+  if (gecis) return <MumGecisi {...gecis} resimler={resimler} varis={{ ...gecis.varis, ad: state && !state.player.dead ? state.player.name : gecis.varis.ad }} onBitti={onKapan} />;
   if (adim === "mersiye") return <Mersiye state={s} kisi={olen} devam={t(uygun.length ? (adaylar.length > 1 ? "toren.basla" : "toren.ileri") : "dash.kulOcak")} ayrinti={ayrinti} setAyrinti={setAyrinti}
     onDevam={() => { playEffect("sayfa"); if (uygun.length) setAdim(adimlar[0]); else router.replace("/oyun/ocak"); }} onKart={() => router.push("/oyun/roman")} onSerit={() => router.push("/oyun/tarih?cine=1")} />;
   if (!varis || !pv || !varisKisi) return <View style={{ flex: 1, backgroundColor: ZEMIN, paddingTop: insets.top + 12, paddingHorizontal: 16 }}>

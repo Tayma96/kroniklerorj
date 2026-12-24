@@ -31,6 +31,13 @@ export function kartAnlari(s: GameState, lang: Lang, t: T): KartAni[] {
 const MESLEK_SAHNE: Record<string, keyof typeof SAHNE_GORSEL> = { demirci: "atolye_demirci", "çiftçi": "hasat", "çoban": "hasat", "tüccar": "pazar_yeri", asker: "gurbet_yol", "avcı": "gurbet_yol", katip: "yazi_masasi", "şifacı": "medrese", "müzisyen": "komsu_sofra", "hancı": "komsu_sofra", "fırıncı": "mahalle_sokak", marangoz: "is_ambar", "dokumacı": "lonca_avlu", kuyumcu: "lonca_avlu", "balıkçı": "nehir" };
 const sahneOf = (s: GameState) => SAHNE_GORSEL[s.player.crowned ? "konak_avlu" : MESLEK_SAHNE[s.player.profession] || (s.player.age < 13 ? "mahalle_sokak" : "tellal_meydan")];
 
+/** Ölenin sıfatı; kadınsa dişil biçimi (ep.<id>.f) varsa o. */
+export function sifat(id: string, kadin: boolean, t: T): string {
+  if (!id) return "";
+  const fk = "ep." + id + ".f", fv = t(fk);
+  return kadin && fv !== fk ? fv : t("ep." + id);
+}
+
 function Muhur({ boy }: { boy: number }) {
   return <View style={{ width: boy, height: boy, alignItems: "center", justifyContent: "center" }}>
     <Svg width={boy} height={boy} viewBox="0 0 100 100" style={StyleSheet.absoluteFill}>
@@ -45,8 +52,8 @@ function Muhur({ boy }: { boy: number }) {
 export function HayatKarti({ state, w }: { state: GameState; w: number }) {
   const { t, lang, rtl } = useI18n(), p = state.player, k = w / 360, kad = p.gender === "kadın";
   const v = useMemo(() => {
-    const yil = currentCalendar(state.turn).year, ep = p.dead ? deathEpithet(state) : "", disil = ep ? t("ep." + ep + ".f") : "";
-    return { ad: lakapliAd(p.name, p.lakap, kad, t), alt: ep ? (kad && disil !== "ep." + ep + ".f" ? disil : t("ep." + ep)) : p.profession !== "işsiz" ? careerTitleL(p.profession, kariyerXp(p), lang, kad) : "",
+    const yil = currentCalendar(state.turn).year, ep = p.dead ? sifat(deathEpithet(state), kad, t) : "";
+    return { ad: lakapliAd(p.name, p.lakap, kad, t), alt: ep || (p.profession !== "işsiz" ? careerTitleL(p.profession, kariyerXp(p), lang, kad) : ""),
       yillar: `${yil - p.age} – ${p.dead ? yil : t("kart.suruyor")}`, anlar: kartAnlari(state, lang, t) };
   }, [state, lang]);
   const n = Array.from(v.ad).length, punto = Math.round((n <= 15 ? 27 : n <= 22 ? 23 : n <= 34 ? 20 : 17) * k), yazi = (b: number) => Math.max(12, Math.round(b * k)), row = rtl ? "row-reverse" as const : "row" as const, S = { allowFontScaling: false } as const;

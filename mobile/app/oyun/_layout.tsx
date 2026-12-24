@@ -204,6 +204,7 @@ export default function OyunLayout() {
   const { state } = useGame();
   const yol = usePathname();
   const tamEkran = useTamEkranMi() && /\/(savas|nesil|ocak)$/.test(yol); // süren dövüşte ve devir töreninde alt çubuk gizli; başka ekranda her koşulda görünür
+  const toren = tamEkran && !yol.endsWith("/savas"); // mum sahnesinin karanlığına ışık örtüsü binmez
   const { width } = useWindowDimensions();
   // Bu ay emek henüz verilmediyse Karakter sekmesinde rozet (çalışma ana sayfadan Karakter ekranına taşındı)
   const workDue = !!state && !state.player.dead && state.player.age >= 13 && state.player.profession !== "işsiz" && canWork(state) && !!state.player.duzen?.kapali; // düzen açıkken ay geçişi çalışır, rozet gereksiz
@@ -251,7 +252,7 @@ export default function OyunLayout() {
         <Tabs.Screen name="copcatan" options={{ href: null }} />
         <Tabs.Screen name="mahalle" options={{ href: null }} />
       </Tabs>
-      <GlobalBackdrop bottom={tamEkran ? 0 : 70 + insets.bottom} />
+      {!toren && <GlobalBackdrop bottom={tamEkran ? 0 : 70 + insets.bottom} />}
       {(state && !state.player.dead && !tamEkran) && <NavOrnament bottom={80 + insets.bottom} />}
       {!tamEkran && <AdvanceFab bottom={insets.bottom} />}
       <StatDeltaOverlay />

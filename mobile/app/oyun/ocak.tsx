@@ -32,7 +32,8 @@ export default function Ocak() {
   const adaylar = useMemo(() => (state?.player.dead ? yetenekAdaylari(state) : SOY_YETENEKLERI.slice(0, 3).map((x) => x.id)), [state]);
   const ata = olu ? olu.name : son?.ad, nesil = olu ? olu.generation : son?.nesil;
   const olen = useMemo<Kisi | null>(() => (olu ? { ad: olu.name, yas: olu.age, cins: olu.gender === "kadın" ? "kadın" : "erkek" } : null), [olu]);
-  useMumResimleri(olen, useMemo<Kisi>(() => ({ ad: "", yas: COCUK, cins }), [cins]));
+  const donuk = useRef(olen); if (!kilit.current) donuk.current = olen; // yeni hayat yazılınca ölen mağazadan gider; tören onu tutar
+  const resimler = useMumResimleri(donuk.current, useMemo<Kisi>(() => ({ ad: "", yas: COCUK, cins }), [cins])); // geçişin kareleri seçim sırasında çözülür
   // Sekme ekranı bağlı kalır: arkaya geçince baştan başlar, geri tuşunu da yalnız öndeyken dinler.
   useFocusEffect(useCallback(() => { setOdakta(true); return () => { setOdakta(false); setGecis(null); setAdim(0); kilit.current = false; perde.value = 0; }; }, [perde]));
   useFocusEffect(useCallback(() => {
@@ -52,7 +53,7 @@ export default function Ocak() {
     kilit.current = false; perde.value = 0;
   };
   const perdeSt = useAnimatedStyle(() => ({ opacity: perde.value }));
-  if (gecis) return <MumGecisi {...gecis} soz={t("toren.soz.kul")} onBitti={() => router.replace("/oyun")} />;
+  if (gecis) return <MumGecisi {...gecis} resimler={resimler} soz={t("toren.soz.kul")} onBitti={() => router.replace("/oyun")} />;
   const row = rtl ? "row-reverse" as const : "row" as const, serit = Math.round(Math.min(168, Math.max(96, H * 0.17))), sonAdim = adim === 1;
   return <View style={{ flex: 1, backgroundColor: ZEMIN }}>
     <View style={{ height: insets.top + serit }}>

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -17,14 +17,16 @@ import { useTamEkran } from "../../lib/tam-ekran";
 /** Kapanmış hayatta devir töreni, yaşayan hayatta evlat yatırımı. Tören başladıysa vâris başa geçse de sonuna kadar sürer. */
 export default function Nesil() {
   const router = useRouter(), { state } = useGame(), { mersiye } = useLocalSearchParams<{ mersiye?: string }>();
-  const [toren, setToren] = useState<number | null>(null), kapandi = useRef(false), [odakta, setOdakta] = useState(false);
+  const [toren, setToren] = useState<number | null>(null), [odakta, setOdakta] = useState(false);
   const nesil = state?.player.generation ?? 1;
-  if (state?.player.dead && toren !== nesil && !kapandi.current) setToren(nesil);
-  // Sekme ekranı bağlı kalır: tören bitince ekran arkaya geçer geçmez yaşayan hâline döner.
-  useFocusEffect(useCallback(() => { setOdakta(true); return () => { setOdakta(false); if (kapandi.current) { kapandi.current = false; setToren(null); } }; }, []));
+  if (state?.player.dead && toren !== nesil) setToren(nesil);
+  useFocusEffect(useCallback(() => { setOdakta(true); return () => setOdakta(false); }, []));
+  // Sekme ekranı bağlı kalır: tören bitip (ya da yeni ocak yakılıp) ekran arkaya geçince yaşayan hâline döner.
+  const bitti = toren != null && !odakta && !!state && !state.player.dead;
+  useEffect(() => { if (bitti) setToren(null); }, [bitti]);
   useTamEkran(toren != null && odakta);
   if (!state) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
-  if (toren != null) return <DevirToreni key={toren} mersiye={mersiye === "1"} onKapan={() => { kapandi.current = true; router.replace("/oyun"); }} />;
+  if (toren != null) return <DevirToreni key={toren} mersiye={mersiye === "1"} onKapan={() => router.replace("/oyun")} />;
   return <Yatirim />;
 }
 

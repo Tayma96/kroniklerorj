@@ -10,7 +10,7 @@ import { useI18n } from "../../i18n";
 import { playEffect, pushSoundscape } from "../../sound";
 import { C, F } from "../../theme";
 import { useSadeMod } from "../../use-sade-mod";
-import { MumSahnesi, useAdPunto, useMumResimleri, type Kisi } from "./mum-sahnesi";
+import { MumSahnesi, useAdPunto, type Kisi, type useMumResimleri } from "./mum-sahnesi";
 import { Z, mumDuzeni } from "./mum-ciz";
 import { ZEMIN } from "./parca";
 
@@ -41,9 +41,10 @@ function useParcalar(ad: string) {
   }, [ad]);
 }
 
-export function MumGecisi({ olen, varis, soz, sahne = "gecis", onBitti }: { olen?: Kisi | null; varis: Kisi; soz: string; sahne?: "gecis" | "kul"; onBitti: () => void }) {
+/** `resimler`: seçim sırasında çözülen kareler (useMumResimleri); geçiş karanlıkta beklemesin diye dışarıdan gelir. */
+export function MumGecisi({ olen, varis, soz, sahne = "gecis", resimler, onBitti }: { olen?: Kisi | null; varis: Kisi; soz: string; resimler: ReturnType<typeof useMumResimleri>; sahne?: "gecis" | "kul"; onBitti: () => void }) {
   const { width: W, height: H } = useWindowDimensions(), insets = useSafeAreaInsets(), { t, rtl } = useI18n();
-  const resimler = useMumResimleri(olen, varis), sade = useSadeMod(), duragan = sade || resimler.yok;
+  const sade = useSadeMod(), duragan = sade || resimler.yok;
   const d = useMemo(() => mumDuzeni(W, H, insets.top + 14, insets.bottom + 26), [W, H, insets.top, insets.bottom]);
   const ms = useSharedValue(0), kara = useSharedValue(1);
   const [basladi, setBasladi] = useState(false), [kare, setKare] = useState(0), [adEn, setAdEn] = useState(0);

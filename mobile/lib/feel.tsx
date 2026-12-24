@@ -18,6 +18,7 @@ interface Toast { id: number; text: string; color: string; icon: string; alt?: s
 
 let _id = 0;
 
+const hayat = (s: { seed?: unknown; player: { generation?: number } }) => `${s.seed}:${s.player.generation || 1}`;
 export function StatDeltaOverlay() {
   const insets = useSafeAreaInsets();
   const { state } = useGame();
@@ -29,9 +30,8 @@ export function StatDeltaOverlay() {
   const [capstone, setCapstone] = useState<null | { tick: number }>(null);
   const [wed, setWed] = useState<null | { name: string; tick: number }>(null);
   const [birth, setBirth] = useState<null | { name: string; tick: number }>(null);
-  const [mourn, setMourn] = useState<null | { tick: number }>(null);
   const prev = useRef<Record<string, number> | null>(null);
-  const gen = useRef<number>(-1);
+  const gen = useRef(""); // hayat kimliği: yeni nesil de, aynı nesilden yakılan yeni ocak da ayrı hayattır
   const unTier = useRef<Record<string, number> | null>(null);
   const wasCrowned = useRef<boolean | null>(null);
   const settleCount = useRef<number>(-1);
@@ -45,7 +45,7 @@ export function StatDeltaOverlay() {
   useEffect(() => {
     if (!state) return;
     const j = !!(state.player.jail && (state.player.jail.left || 0) > 0);
-    if (wasJailed.current === null || gen.current !== state.player.generation) { wasJailed.current = j; return; }
+    if (wasJailed.current === null || gen.current !== hayat(state)) { wasJailed.current = j; return; }
     if (j && !wasJailed.current) { hap("heavy"); playTap(); }
     wasJailed.current = j;
   }, [state?.player.jail?.left, state?.player.generation]);
@@ -55,7 +55,7 @@ export function StatDeltaOverlay() {
   useEffect(() => {
     if (!state) return;
     const c = !!state.player.chronic;
-    if (hadChronic.current === null || gen.current !== state.player.generation) { hadChronic.current = c; return; }
+    if (hadChronic.current === null || gen.current !== hayat(state)) { hadChronic.current = c; return; }
     if (c && !hadChronic.current) hap("heavy");
     hadChronic.current = c;
   }, [state?.player.chronic, state?.player.generation]);
@@ -74,8 +74,8 @@ export function StatDeltaOverlay() {
   useEffect(() => {
     if (!state) return;
     const d = !!state.player.dead;
-    if (wasDead.current === null || gen.current !== state.player.generation) { wasDead.current = d; return; }
-    if (d && !wasDead.current) { setMourn({ tick: Date.now() }); hap("heavy"); playToll(); setTimeout(() => setMourn(null), 3000); }
+    if (wasDead.current === null || gen.current !== hayat(state)) { wasDead.current = d; return; }
+    if (d && !wasDead.current) { hap("heavy"); playToll(); } // görüntüsü devir töreninin ilk sahnesi (mersiye)
     wasDead.current = d;
   }, [state?.player.dead, state?.player.generation]);
 
@@ -92,7 +92,7 @@ export function StatDeltaOverlay() {
   useEffect(() => {
     if (!state) return;
     const list = state.settlements || [];
-    if (settleCount.current < 0 || gen.current !== state.player.generation) { settleCount.current = list.length; return; }
+    if (settleCount.current < 0 || gen.current !== hayat(state)) { settleCount.current = list.length; return; }
     if (list.length > settleCount.current) { setSettle({ name: list[list.length - 1]?.name || "", tick: Date.now() }); hap("success"); playTap(); setTimeout(() => setSettle(null), 2600); }
     settleCount.current = list.length;
   }, [state?.settlements?.length]);
@@ -101,7 +101,7 @@ export function StatDeltaOverlay() {
   useEffect(() => {
     if (!state) return;
     const n = (state.player.capstones || []).length;
-    if (capstoneCount.current < 0 || gen.current !== state.player.generation) { capstoneCount.current = n; return; }
+    if (capstoneCount.current < 0 || gen.current !== hayat(state)) { capstoneCount.current = n; return; }
     if (n > capstoneCount.current) { setCapstone({ tick: Date.now() }); hap("success"); playVictory(); setTimeout(() => setCapstone(null), 2800); }
     capstoneCount.current = n;
   }, [state?.player.capstones?.length]);
@@ -110,7 +110,7 @@ export function StatDeltaOverlay() {
   useEffect(() => {
     if (!state) return;
     const m = !!state.player.married;
-    if (wasMarried.current === null || gen.current !== state.player.generation) { wasMarried.current = m; return; }
+    if (wasMarried.current === null || gen.current !== hayat(state)) { wasMarried.current = m; return; }
     if (m && !wasMarried.current) { setWed({ name: state.player.spouse_name || "", tick: Date.now() }); hap("success"); playWedding(); setTimeout(() => setWed(null), 2800); }
     wasMarried.current = m;
   }, [state?.player.married, state?.player.generation]);
@@ -119,7 +119,7 @@ export function StatDeltaOverlay() {
   useEffect(() => {
     if (!state) return;
     const list = state.player.children || [];
-    if (childCount.current < 0 || gen.current !== state.player.generation) { childCount.current = list.length; return; }
+    if (childCount.current < 0 || gen.current !== hayat(state)) { childCount.current = list.length; return; }
     if (list.length > childCount.current) { setBirth({ name: list[list.length - 1] || "", tick: Date.now() }); hap("success"); playLullaby(); setTimeout(() => setBirth(null), 2600); }
     childCount.current = list.length;
   }, [state?.player.children?.length]);
@@ -130,7 +130,7 @@ export function StatDeltaOverlay() {
     if (!state) return;
     const p = state.player; const EKSEN: UnEksen[] = ["reputation", "honor", "fame", "fear"];
     const now: Record<string, number> = {}; for (const e of EKSEN) now[e] = unKademesi(e, p[e]);
-    if (!unTier.current || gen.current !== p.generation) { unTier.current = now; return; }
+    if (!unTier.current || gen.current !== hayat(state)) { unTier.current = now; return; }
     for (const e of EKSEN) {
       const once = unTier.current[e], simdi = now[e];
       if (simdi > once && UN_ETKI[e].includes(simdi) && !(e === "reputation" && simdi === 0)) {
@@ -180,8 +180,8 @@ export function StatDeltaOverlay() {
     for (const w of WATCH) snap[w.path] = read(p, w.path);
 
     // İlk yükleme veya nesil değişimi → sessizce eşitle (büyük sıçramaları gösterme).
-    if (prev.current === null || gen.current !== p.generation) {
-      prev.current = snap; gen.current = p.generation; return;
+    if (prev.current === null || gen.current !== hayat(state)) {
+      prev.current = snap; gen.current = hayat(state); return;
     }
 
     const fresh: Toast[] = [];
@@ -208,16 +208,9 @@ export function StatDeltaOverlay() {
     setTimeout(() => setToasts((cur) => cur.filter((tt) => !ids.includes(tt.id))), fresh.some((f) => f.alt) ? 2600 : 1750); // sonraki kademe satırı okunacak kadar kalır
   }, [state?.player]);
 
-  if (toasts.length === 0 && !tierUp && !crown && !settle && !wed && !birth && !mourn && !capstone) return null;
+  if (toasts.length === 0 && !tierUp && !crown && !settle && !wed && !birth && !capstone) return null;
   return (
     <View pointerEvents="none" style={{ position: "absolute", top: insets.top + 8, left: 0, right: 0, alignItems: "center", zIndex: 999 }}>
-      {mourn && (
-        <Animated.View key={"mourn" + mourn.tick} entering={ZoomIn.springify().damping(18)} exiting={FadeOut.duration(600)}
-          style={{ alignItems: "center", backgroundColor: "rgba(10,9,8,0.97)", borderWidth: 1.5, borderColor: "rgba(150,145,135,0.55)", borderRadius: 14, paddingVertical: 12, paddingHorizontal: 24, marginBottom: 10, shadowColor: "#000", shadowOpacity: 0.6, shadowRadius: 14, shadowOffset: { width: 0, height: 0 }, elevation: 10 }}>
-          <GameIcon name="tombstone" size={24} color="#9A948A" />
-          <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 2.5, color: "#8A857C", marginTop: 4 }}>{buyuk(t("feel.vefat"), lang)}</Text>
-        </Animated.View>
-      )}
       {settle && (
         <Animated.View key={"settle" + settle.tick} entering={ZoomIn.springify().damping(15)} exiting={FadeOut.duration(380)}
           style={{ alignItems: "center", backgroundColor: "rgba(13,10,6,0.96)", borderWidth: 1.5, borderColor: C.sage, borderRadius: 14, paddingVertical: 11, paddingHorizontal: 22, marginBottom: 10, shadowColor: C.sage, shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 10 }}>
