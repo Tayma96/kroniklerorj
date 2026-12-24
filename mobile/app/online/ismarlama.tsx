@@ -148,13 +148,13 @@ function IsmarlamaEkran() {
       <CizgiDugme etiket={t("onl.im.gonder")} icon="send" rtl={rtl} kapali={yukleniyor || oyuncular.length === 0} onPress={() => void gonder()} />
       <Text style={{ fontFamily: F.serif, color: C.parchmentMuted, fontSize: 12.5 }}>{t("onl.im.emanetNot")}</Text>
     </Cerceve>
-    <Baslik2 metin={t("onl.im.gelen")} rtl={rtl} sag={<Text style={{ color: C.gold }}>{durum?.gelen.length ?? 0}</Text>} />
+    <Baslik2 metin={t("onl.im.gelen")} rtl={rtl} sag={<Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{durum?.gelen.length ?? 0}</Text>} />
     {yukHata && !durum ? <Bant metin={t(ekHataAnahtari(yukHata))} rtl={rtl} eylem={t("onl.yenidenDene")} onEylem={() => void yukle()} />
       : !durum ? <Yukleniyor metin={t("onl.im.yukleniyor")} />
       : durum.gelen.length ? <View style={{ gap: 9 }}>{durum.gelen.map((x) => <IsmarlamaKarti key={x.id} x={x} t={t} rtl={rtl} bekliyor={yukleniyor} onCevap={(c, e) => void cevapla(x.id, c, e)}
         esyalar={adliEsyalar(benKalite(y?.ben)?.[x.mal]).filter((e) => e.kademe >= x.kademe)} />)}</View>
       : <BosKart icon="scroll" metin={t("onl.im.gelenBos")} rtl={rtl} />}
-    <Baslik2 metin={t("onl.im.giden")} rtl={rtl} sag={<Text style={{ color: C.gold }}>{durum?.giden.length ?? 0}</Text>} />
+    <Baslik2 metin={t("onl.im.giden")} rtl={rtl} sag={<Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{durum?.giden.length ?? 0}</Text>} />
     {durum?.giden.length ? <View style={{ gap: 9 }}>{durum.giden.map((x) => <IsmarlamaKarti key={x.id} x={x} t={t} rtl={rtl} bekliyor={yukleniyor} onCevap={(c) => void cevapla(x.id, c)} />)}</View>
       : <BosKart icon="package" metin={t("onl.im.gidenBos")} rtl={rtl} />}
     {durum ? <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12.5, lineHeight: 18, marginVertical: 10, textAlign: hiza(rtl) }}>{applyParams(t("onl.im.sicil"), [durum.sicil.teslim, durum.sicil.gecikme, durum.emanet])}</Text> : null}

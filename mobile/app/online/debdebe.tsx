@@ -121,7 +121,7 @@ function DebdebeEkran() {
         <Text style={{ fontFamily: F.display, color: C.parchment, textAlign: hiza(rtl) }}>{urunAdi(t, o.urun)}</Text>
         <Text style={{ fontFamily: F.serif, color: o.sahip ? C.sage : o.acik ? C.gold : C.parchmentMuted, fontSize: 12, textAlign: hiza(rtl) }}>{t(o.sahip ? "onl.db.odulSahip" : o.acik ? "onl.db.odulAcik" : "onl.db.odulKilitli")}</Text>
       </Cerceve>)}</View>
-      <Baslik2 metin={t("onl.db.katalog")} rtl={rtl} sag={<Text style={{ color: C.gold, textAlign: hiza(rtl) }}>{veri.katalog.filter((x) => veri.acik || x.tur !== "kisaltma").length}</Text>} />
+      <Baslik2 metin={t("onl.db.katalog")} rtl={rtl} sag={<Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold, textAlign: hiza(rtl) }}>{veri.katalog.filter((x) => veri.acik || x.tur !== "kisaltma").length}</Text>} />
       <View style={{ gap: 8 }}>
         {veri.katalog.filter((x) => veri.acik || x.tur !== "kisaltma").map((x) => {
           const seciliMi = x.id === secili;

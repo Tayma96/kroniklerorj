@@ -438,7 +438,7 @@ function IsletmeEkran() {
           <View accessibilityRole="tablist" style={{ flexDirection: yon(rtl), gap: 6, marginTop: tezgahli ? 0 : 14, marginBottom: 12 }}>
             {bolumler.map((b) => <Pressable key={b} accessibilityRole="tab" accessibilityState={{ selected: bolum === b }} accessibilityLabel={t("onl.isl.b." + b)} onPress={() => { hap("selection"); setBolum(b); setHata(null); setBilgi(null); }}
               style={{ flexGrow: 1, flexShrink: 1, minHeight: 44, borderRadius: 8, borderWidth: bolum === b ? 1.5 : 1, borderColor: bolum === b ? C.goldBright : "rgba(201,162,78,0.35)", backgroundColor: bolum === b ? "rgba(201,162,78,0.2)" : "rgba(14,10,6,0.7)", alignItems: "center", justifyContent: "center", paddingHorizontal: 4 }}>
-              <Text numberOfLines={1} style={{ fontFamily: t("onl.isl.b." + b).length > 6 ? F.serif : F.display, fontSize: 12.5, color: bolum === b ? C.parchment : C.parchmentDim }}>{t("onl.isl.b." + b)}</Text>
+              <Text numberOfLines={1} style={{ fontFamily: bolumler.some((x) => t("onl.isl.b." + x).length > 6) ? F.serif : F.display, fontSize: 12.5, color: bolum === b ? C.parchment : C.parchmentDim }}>{t("onl.isl.b." + b)}</Text>
             </Pressable>)}
           </View>
           {bolum === "kasa" ? kasa : bolum === "ayar" ? ayar : bolum === "personel" ? personel : devir}

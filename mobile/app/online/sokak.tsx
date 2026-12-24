@@ -17,7 +17,7 @@ import { sayi } from "../../lib/para";
 type MekanId = "han" | "pazar" | "carsi" | "lonca" | "divan" | "kervansaray" | "zaviye" | "hizmet" | "mahalle" | "arka";
 interface Mekan { id: MekanId; icon: string; yol: string; gorsel?: ImageSourcePropType }
 
-/** Mekân sırası: en çok uğranan önce. Hizmet Pazarı için uygun görsel yok (degrade + madalyon). */
+/** Mekân sırası: en çok uğranan önce. */
 const MEKANLAR: readonly Mekan[] = [
   { id: "han", icon: "beer", yol: "/online/han", gorsel: require("../../assets/mulk/han.webp") },
   { id: "pazar", icon: "scales", yol: "/online/pazar", gorsel: require("../../assets/arka/pazar_yeri.webp") },
@@ -26,7 +26,7 @@ const MEKANLAR: readonly Mekan[] = [
   { id: "divan", icon: "castle", yol: "/online/siyaset", gorsel: require("../../assets/arka/kadi_divan.webp") },
   { id: "kervansaray", icon: "camel", yol: "/online/kervan", gorsel: require("../../assets/arka/gurbet_yol.webp") },
   { id: "zaviye", icon: "prayer-beads", yol: "/online/topluluk", gorsel: require("../../assets/arka/hayrat_cesme.webp") },
-  { id: "hizmet", icon: "backpack", yol: "/online/hizmet" },
+  { id: "hizmet", icon: "backpack", yol: "/online/hizmet", gorsel: require("../../assets/arka/is_ambar.webp") },
   { id: "mahalle", icon: "walk", yol: "/online/mahalle", gorsel: require("../../assets/arka/mahalle_sokak.webp") },
   { id: "arka", icon: "hood", yol: "/online/yeralti", gorsel: require("../../assets/arka/mahzen.webp") },
 ];

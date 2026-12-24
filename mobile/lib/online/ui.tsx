@@ -196,8 +196,8 @@ export function AltinDugme({ etiket, onPress, kapali = false, bekliyor = false, 
     onPress={() => { hap("advance"); onPress(); }}
     style={({ pressed }) => [{ minHeight: 54, flexGrow: esit ? 1 : 0, justifyContent: "center", borderRadius: 8, overflow: "hidden", borderWidth: 1.5, borderColor: pasif ? "rgba(168,130,63,0.55)" : C.goldBright, transform: [{ scale: pressed ? BASMA_OLCEK : 1 }] }, pasif ? null : GLOW]}>
     <LinearGradient pointerEvents="none" colors={pasif ? ["rgba(60,46,28,0.95)", "rgba(36,27,16,0.95)"] : [C.goldBright, C.gold, C.goldDim]} style={StyleSheet.absoluteFill} />
-    <View style={{ flexDirection: yon(rtl), alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 18, paddingVertical: 12 }}>
-      {bekliyor ? <ActivityIndicator color={C.goldBright} /> : icon ? <GameIcon name={icon} size={19} color={pasif ? C.parchmentMuted : C.inkOnGold} /> : null}
+    <View style={{ flexDirection: yon(rtl), alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: esit && dar ? 8 : 18, paddingVertical: 12 }}>
+      {bekliyor ? <ActivityIndicator color={C.goldBright} /> : icon && !(esit && dar) ? <GameIcon name={icon} size={19} color={pasif ? C.parchmentMuted : C.inkOnGold} /> : null}
       <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: F.display, fontSize: dar ? 14 : 15, lineHeight: 20, letterSpacing: rtl ? 0 : dar ? 0.4 : 1.2, textAlign: "center", color: pasif ? C.parchmentMuted : C.inkOnGold }}>{etiket}</Text>
     </View>
   </Pressable>;

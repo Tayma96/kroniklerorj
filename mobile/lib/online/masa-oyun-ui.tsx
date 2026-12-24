@@ -526,7 +526,7 @@ function VitrinSatirKarti({ s, hanAdi, sira, rtl, t, onAc }: { s: VitrinSatiri; 
         </View>
       </View>
       <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-        {s.katilabilir ? <View style={{ flex: 1 }}><AltinDugme esit etiket={t("onl.mo.vitrin.katil")} icon="hood" rtl={rtl} erisim={`${t("onl.mo.vitrin.katil")}: ${t("onl.mo.oyun." + s.oyun)}, ${yerAdi}`} onPress={() => onAc(true)} /></View> : null}
+        {s.katilabilir ? <View style={{ flex: 1.3 }}><AltinDugme esit etiket={t("onl.mo.vitrin.katil")} icon="hood" rtl={rtl} erisim={`${t("onl.mo.vitrin.katil")}: ${t("onl.mo.oyun." + s.oyun)}, ${yerAdi}`} onPress={() => onAc(true)} /></View> : null}
         <View style={{ flex: 1 }}><CizgiDugme esit etiket={t("onl.mo.vitrin.izle")} icon="walk" rtl={rtl} onPress={() => onAc(false)} /></View>
       </View>
     </Cerceve>
