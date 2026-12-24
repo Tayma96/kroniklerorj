@@ -143,7 +143,7 @@ function ayModeli(s: GameState, m: MonthScene, apply: Uygula, d: Dil): SahneMode
 /** Fırsatın şansı: hüner (özellik puanı) her puanda +5, risk en çok −30; %15–90 arası. */
 export function firsatSansi(s: GameState, o: Opportunity): number { return Math.max(15, Math.min(90, Math.round(35 + effEtki(s.player, o.stat) * 5 - o.risk * 30))); }
 
-const TEZGAH_YERI: Record<string, SahneTema> = { "çiftçi": "hasat", demirci: "atolye_demirci", "tüccar": "pazar_yeri", "balıkçı": "nehir", "avcı": "arazi_tapu", marangoz: "is_ambar", "çoban": "arazi_tapu", "fırıncı": "ev_yoksul", asker: "konak_avlu", "müzisyen": "dugun", "şifacı": "ev_yoksul", katip: "yazi_masasi", kuyumcu: "lonca_avlu", "dokumacı": "lonca_avlu", "hancı": "komsu_sofra" };
+export const TEZGAH_YERI: Record<string, SahneTema> = { "çiftçi": "hasat", demirci: "atolye_demirci", "tüccar": "pazar_yeri", "balıkçı": "nehir", "avcı": "arazi_tapu", marangoz: "is_ambar", "çoban": "arazi_tapu", "fırıncı": "ev_yoksul", asker: "konak_avlu", "müzisyen": "dugun", "şifacı": "ev_yoksul", katip: "yazi_masasi", kuyumcu: "lonca_avlu", "dokumacı": "lonca_avlu", "hancı": "komsu_sofra" };
 function tezgahModeli(s: GameState, id: string, apply: Uygula, d: Dil): SahneModel | null {
   const { t, tg } = d, p = s.player, kart = tezgahKart(p); if (!kart) return null;
   const kadin = p.gender === "kadın", huner = tezgahHuner(p, kart), sans = tezgahSans(p, kart);

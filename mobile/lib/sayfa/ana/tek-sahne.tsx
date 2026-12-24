@@ -34,7 +34,7 @@ export type Hedefler = { portre: OlcuRef; health: OlcuRef; money: OlcuRef };
 type Ucan = { key: string; icon: string; renk: string; x0: number; y0: number; x1: number; y1: number; bekle: number };
 type Icerik = { model: SahneModel; sonuc: null | { s: SahneSonuc; i: number; y0: number | null } };
 
-function useEkranOkuyucu(): boolean {
+export function useEkranOkuyucu(): boolean {
   const [acik, setAcik] = useState(false);
   useEffect(() => {
     let on = true; AccessibilityInfo.isScreenReaderEnabled().then((v) => { if (on) setAcik(v); }).catch(() => {});
@@ -43,7 +43,7 @@ function useEkranOkuyucu(): boolean {
   }, []);
   return acik;
 }
-const odakla = (ref: RefObject<any>) => { if (Platform.OS !== "web" && ref.current) AccessibilityInfo.sendAccessibilityEvent(ref.current, "focus"); };
+export const odakla = (ref: RefObject<any>) => { if (Platform.OS !== "web" && ref.current) AccessibilityInfo.sendAccessibilityEvent(ref.current, "focus"); };
 const olc = (ref: { current: View | null } | undefined) => new Promise<{ x: number; y: number; w: number; h: number } | null>((coz) => {
   if (!ref?.current) return coz(null);
   const son = setTimeout(() => coz(null), 120);
@@ -80,7 +80,7 @@ function Goruntu({ tema, p, w, h, heroH, sahneH, sade, ilk }: { tema: SahneTema;
 
 // Sırayla belirme: tek saat (0→1), her öğe kendi payını okur.
 const SIRA_MS = 720;
-function Belir({ g, i, children, style }: { g: SharedValue<number>; i: number; children: ReactNode; style?: object }) {
+export function Belir({ g, i, children, style }: { g: SharedValue<number>; i: number; children: ReactNode; style?: object }) {
   const st = useAnimatedStyle(() => { const x = Math.min(1, Math.max(0, (g.value * SIRA_MS - i * 75) / 300)), e = 1 - (1 - x) * (1 - x) * (1 - x); return { opacity: e, transform: [{ translateY: (1 - e) * 14 }] }; });
   return <Animated.View style={[style, st]}>{children}</Animated.View>;
 }
@@ -277,7 +277,7 @@ export function TekSahne({ model, ay, p, yukseklik, heroH, ust, tarih, rtl, lang
   };
   const gecis = (m: SahneModel) => { iptal("oku"); simdi.current = { model: m, sonuc: null }; cikis.value = withTiming(0, { duration: sade ? 0 : SOLUS }); kur("gecis", () => goster(son.current ?? m), SOLUS + 20); };
   const kapat = async () => {
-    iptal("oku", "gecis"); const eski = simdi.current; simdi.current = null;
+    iptal("oku", "gecis", "gec"); const eski = simdi.current; simdi.current = null;
     // Çıkmadan önce değerlerin yeri ölçülür; ölçülemeyen değer uçmaz, gösterge yine yenilenir.
     const uc: Ucan[] = [];
     if (eski?.sonuc && !sade) {
@@ -301,7 +301,7 @@ export function TekSahne({ model, ay, p, yukseklik, heroH, ust, tarih, rtl, lang
     const yer = sade ? null : await olc({ current: satirlar.current[i] });
     const once = { ...degerler }, s = v.model.sec(i);
     if (!s) { kilit.current = false; return; }
-    if (s.sessiz) { gec(); return; } // geç / sonra: okunacak bir sonuç yok
+    if (s.sessiz) { kur("gec", gec, 40); return; } // geç / sonra: okunacak bir sonuç yok; durum yerleşince sıradaki sahne ya da sayfa
     const y0 = yer ? yer.y + (yer.h - 38) / 2 : null, yeni: Icerik = { model: v.model, sonuc: { s, i, y0 } };
     simdi.current = yeni; acilis.current = Date.now(); setTutulan(once); setIcerik(yeni);
     kacis.value = withTiming(1, { duration: sade ? 0 : 240, easing: EASE.accel });
