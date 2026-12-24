@@ -6,7 +6,7 @@ import { useDerivedValue, type SharedValue } from "react-native-reanimated";
 import { portreImage } from "../../assets";
 import { npcPortreFrame } from "../../npc-portre";
 import { Portre } from "../../ui";
-import { kulKaresi, mumKaresi, mumKaynagi, type Duzen, type Sahne, type Yuz } from "./mum-ciz";
+import { kulKaresi, mumKaresi, mumKaynagi, type Duzen, type Kaynak, type Resimler, type Sahne, type Yuz } from "./mum-ciz";
 
 const ESKI = require("../../../assets/toren/eski.webp"), YENI = require("../../../assets/toren/yeni.webp"), DOLGU = require("../../../assets/toren/dolgu.webp");
 export interface Kisi { ad: string; yas: number; cins: "erkek" | "kadın"; seed?: string }
@@ -38,13 +38,16 @@ export function useMumResimleri(olen?: Kisi | null, varis?: Kisi | null) {
 }
 
 export function MumSahnesi({ d, ms, sahne, resimler, adEn = 0, yedek }: { d: Duzen; ms: SharedValue<number>; sahne: Sahne; resimler: ReturnType<typeof useMumResimleri>; adEn?: number; yedek?: Kisi | null }) {
-  const { kaynak: k, im } = resimler;
+  const { kaynak, im } = resimler;
+  if (kaynak) return im ? <Cizim k={kaynak} im={im} d={d} ms={ms} sahne={sahne} adEn={adEn} /> : null;
+  return yedek && d.pr ? <View pointerEvents="none" style={{ position: "absolute", left: d.px - d.pr * 0.8, top: d.py - d.pr * 0.8 }}><Portre age={yedek.yas} gender={yedek.cins} seed={yedek.seed} size={d.pr * 1.6} /></View> : null;
+}
+function Cizim({ k, im, d, ms, sahne, adEn }: { k: Kaynak; im: Resimler; d: Duzen; ms: SharedValue<number>; sahne: Sahne; adEn: number }) {
   const resim = useDerivedValue(() => {
     const r = Skia.PictureRecorder(), c = r.beginRecording(Skia.XYWHRect(0, 0, d.W, d.H));
-    if (k && im) { mumKaresi(c, k, im, d, ms.value, sahne); if (adEn > 0) kulKaresi(c, d, adEn, ms.value); }
+    mumKaresi(c, k, im, d, ms.value, sahne); if (adEn > 0) kulKaresi(c, d, adEn, ms.value);
     return r.finishRecordingAsPicture();
   }, [k, im, d, sahne, adEn]);
-  if (!k) return yedek && d.pr ? <View pointerEvents="none" style={{ position: "absolute", left: d.px - d.pr * 0.8, top: d.py - d.pr * 0.8 }}><Portre age={yedek.yas} gender={yedek.cins} seed={yedek.seed} size={d.pr * 1.6} /></View> : null;
   return <Canvas pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: d.W, height: d.H }}><Picture picture={resim} /></Canvas>;
 }
 
