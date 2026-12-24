@@ -1,5 +1,6 @@
 // Oyuncular arası teklifler (Faz 3a, saf): yaşam döngüsü ve süre dolumu, emanet iadesi, hediye/borç tavanları,
 // karşılıklı döngü, engel, çıraklık (aylık tecrübe + pir sayacı), ortaklık payı ve olağan düzenin yokken uygulanması.
+import { AKTARIM_SERBEST, AKTARIM_TOPLAM, aktarimSapmasi, karsiliksizYaz, toplamSerbestKalan } from "../src/yerlesim/aktarim-sayac.ts";
 import test from "node:test";
 import { MALLAR } from "../src/icerik/mallar.ts";
 import assert from "node:assert/strict";
@@ -17,7 +18,7 @@ import {
   teklifCevap,
   teklifDonumu,
   teklifGorunumu,
-  teklifOlustur,
+  teklifOlustur, isRayici,
   teklifTaraflari,
   tedarikZinciriMi,
 } from "../src/yerlesim/teklif.ts";
@@ -804,4 +805,34 @@ test("fiziksel senet eki: alacaklı senedi tekliften kabul/ret akışına göre 
     assert.equal(b.pa, onceB);
     assert.equal(r.deger.teklif.d, "acik");
   }
+});
+
+test("iş sözleşmesi: rayiç içi ücret serbest, üstündeki fark karşılıksız sayaca yazılır; sınır dolunca açılmaz", () => {
+  const { k, a, b } = kur();
+  a.h = "rayic-veren"; b.h = "rayic-yapan"; a.e = 711; b.e = 712; a.pa = 500;
+  isBecerisi(b, "asker", "asker.kervanMuhafizligi", 2);
+  b.ms!.s.asker!.kd = 2;
+  b.ms!.s.asker!.sv!["asker.kervanMuhafizligi"] = 2;
+  const rayic = isRayici(b, "muhafiz");
+  assert.equal(rayic, 10, "iki takat × usta değeri");
+  const yaptir = (tutar: number) => {
+    b.ev = { zincir: 1 }; b.tk = 20;
+    const r = teklifOlustur(k, a, b, { tur: "is", is: "muhafiz", tutar }, k.ay);
+    if (!r.ok) return r.hata;
+    const id = `t${r.deger.teklif.i}`;
+    assert.ok(teklifCevap(k, b, id, "kabul", {}, k.ay).ok);
+    assert.ok(teklifCevap(k, b, id, "teslim", {}, k.ay).ok);
+    return null;
+  };
+  assert.equal(yaptir(rayic), null);
+  assert.equal(aktarimSapmasi(a, b, k.ay), 0, "rayiç içi ücret sayılmaz");
+  assert.equal(yaptir(rayic + 10), null);
+  assert.equal(aktarimSapmasi(a, b, k.ay), 10);
+  assert.equal(toplamSerbestKalan(b, k.ay), AKTARIM_TOPLAM - 10);
+  karsiliksizYaz(a, b, AKTARIM_SERBEST - 15, k.ay);
+  const para = a.pa;
+  assert.equal(yaptir(rayic + 10), "aktarim_siniri");
+  assert.equal(a.pa, para, "reddedilen teklif emanet almaz");
+  assert.equal(yaptir(rayic), null, "sınır dolsa da rayiçle iş yapılır");
+  assert.equal(aktarimSapmasi(a, b, k.ay + 1), 0, "sayaç aylıktır");
 });

@@ -29,6 +29,8 @@ import { DUGUN_BEDELI, EVLILIK_YASI, evlilikKaydet, oyuncuEvlilikEngeli } from "
 import { hanedanKasabasi } from "./hanedan.ts";
 import { kisiAdi, kisiCoz, npcAdi, npcKimlik, oyuncuRef } from "./ortak.ts";
 import { haneTaniklari, soylentiEkle } from "./soylenti.ts";
+import { karsiliksizSigar, karsiliksizYaz } from "./aktarim-sayac.ts";
+import { MESLEK_TAKAT_DEGERI } from "./temel-is.ts";
 import { ayniKume, sakinTeveccuhYaz, teveccuhEkle } from "./teveccuh.ts";
 import { OYUNCU_TEKLIF_TURLERI, teklifCoz, teklifKimlik, toplumAl, type OyuncuTeklifTuru, type Sartlar, type Teklif } from "./toplum.ts";
 import type { Karakter, Kasaba, OlayTaslagi } from "./tipler.ts";
@@ -308,6 +310,7 @@ export function teklifOlustur(k: Kasaba, gon: Karakter, alici: Karakter, govde: 
   // İşi yapacak beceri baştan aranır: kabul edilemeyecek teklif akçeyi emanette bekletmez (bağımsız test 7).
   const kural = t_ === "is" ? isKurali(s.it) : undefined;
   if (kural && !hizmetAcik(alici, kural.hizmet)) return hata("alici_beceri_yok");
+  if (kural && !karsiliksizSigar(gon, alici, isFazlasi(alici, kural, s.tu ?? 0), ay)) return hata("aktarim_siniri");
   let e = 0;
   if (t_ === "cirak") {
     const u = s.us === gon.o ? gon : alici;
@@ -503,6 +506,7 @@ function kabulUygula(k: Kasaba, t: Teklif, ay: number): Sonuc<OlayTaslagi[]> {
       if (aktifIsSayisi(gon.o) >= IS_SURER_EN_COK || aktifIsSayisi(alici.o) >= IS_SURER_EN_COK) return hata("teklif_siniri");
       const kural = isKurali(t.s.it);
       if (!kural || !hizmetAcik(alici, kural.hizmet)) return hata("dugum_kapali");
+      if (!karsiliksizSigar(gon, alici, isFazlasi(alici, kural, t.s.tu ?? 0), ay)) return hata("aktarim_siniri");
       if (t.s.it === "arabuluculuk") {
         const ac = araciSozlesmeAc(k, gon, alici, t.s.an!, t.s.ab!, t.s.am ?? 0, ay, t.i);
         if (!ac.ok) return ac;
@@ -624,6 +628,9 @@ export function teklifCevap(k: Kasaba, ben: Karakter, idHam: unknown, cevap: unk
         gostergeDegistir(toplulukAl(k), kural.gosterge, 1 + isKaliteEk);
       }
       const odul = t.e;
+      // Rayicin üstü karşılıksız geçiştir. Sınır açılışta ve kabulde arandı; yapılmış iş teslimde ücretsiz bırakılmaz.
+      const isVeren = k.kar.get(t.g);
+      karsiliksizYaz(isVeren, ben, isFazlasi(ben, kural, odul), ay);
       ben.pa += odul;
       t.e = 0;
       hizmetEkle(ben, kural.meslek, kural.takat * 2);
@@ -690,6 +697,16 @@ function isKurali(tur: Sartlar["it"]): IsKurali | undefined {
     case "mektup": return { hizmet: "mektup", meslek: "katip", takat: 1, gosterge: "moral", kalite: ["mektup", "ulak"] };
     default: return undefined;
   }
+}
+
+/** İşin rayici: harcanan takatin, yapanın o meslekteki kademesine göre akçe karşılığı. */
+export function isRayici(yapan: Karakter, it: Sartlar["it"]): number {
+  const kural = isKurali(it);
+  return kural ? kural.takat * MESLEK_TAKAT_DEGERI[meslekKaydi(yapan).s[kural.meslek]?.kd ?? 0]! : 0;
+}
+/** Ücretin rayici aşan kısmı (karşılıksız sayılır; rayiç içi ücret serbesttir). */
+function isFazlasi(yapan: Karakter, kural: IsKurali, ucret: number): number {
+  return Math.max(0, ucret - kural.takat * MESLEK_TAKAT_DEGERI[meslekKaydi(yapan).s[kural.meslek]?.kd ?? 0]!);
 }
 
 /** Engelleme: açık teklifler ve iş sözleşmeleri emanet iadesiyle iptal; süren çıraklık/ortaklık biter, borç sürer. */
