@@ -22,7 +22,7 @@ import { GelenKutusuKarti } from "../../lib/online/toplum-ui";
 import { BekleyenlerKarti } from "../../lib/online/bekleyen-ui";
 import {
   AltMenu, AltPanel, GorusOlcegi, KisiYuzu, MENU_YUKSEKLIK, OgrenmeSeridi, Rozet, SatirOku, TakatGostergesi, YerlesimBekle,
-  gorusRengi, gunDurumu, ISARET_RENK, odulYaz, sahneGorseli, useYerlesimEkrani, yuzBilgisi,
+  acilisGunu, gorusRengi, gunDurumu, siradakiHedef, ISARET_RENK, odulYaz, sahneGorseli, useYerlesimEkrani, yuzBilgisi,
 } from "../../lib/online/yasam-ui";
 import { EylemSonucu } from "../../lib/online/eylem-ui";
 import { AnaZemin, ZEMIN } from "../../lib/sayfa/ana/zemin";
@@ -91,7 +91,7 @@ function GunHedefi({ g, bugun, rtl, t, lang, bekliyor, onGit }: { g: OgrenmeGunu
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <Text style={{ fontFamily: F.display, fontSize: 15.5, color: C.parchment }}>{t("onl.ogrenme.sistem." + g.sistem)}</Text>
-          <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: durumRenk }}>{`${applyParams(t("onl.ya.gunN"), [g.gun])} · ${t("onl.ya.durum." + d)}`}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: durumRenk }}>{`${applyParams(t("onl.ya.gunN"), [acilisGunu(g)])} · ${t("onl.ya.durum." + d)}`}</Text>
         </View>
         <Text style={{ fontFamily: F.serif, fontSize: 15.5, lineHeight: 21, color: C.parchmentDim, textAlign: hiza(rtl) }}>{ozetYaz(g.hedef, t, lang)}</Text>
       </View>
@@ -143,8 +143,8 @@ function YasamEkran() {
 
   const ben = y.ben;
   const og = ben.ogrenme;
-  const gun = og.gunler.find((g) => g.gun === (secGun ?? og.gun)) ?? og.gunler[0];
-  const kacan = og.gunler.filter((g) => gunDurumu(g, og.gun) === "kacti");
+  const gun = og.gunler.find((g) => g.gun === secGun) ?? siradakiHedef(og.gunler);
+  const kacan = og.gunler.filter((g) => g.gun !== gun.gun && gunDurumu(g, og.gun) === "kacti");
   const saat = y.saat;
   const kalan = Math.max(0, saat.sonrakiDonum - (saat.simdi + (simdi - o.yerlesimAlindi)));
   const yeniler = [...o.defter].reverse();
@@ -203,14 +203,14 @@ function YasamEkran() {
             <MkPanelHeader title={applyParams(t("onl.ana.donem"), [og.gun, og.gunler.length])} rtl={rtl} />
             <View style={{ paddingHorizontal: 12, paddingBottom: 12, gap: 12 }}>
               <Text style={{ fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: MK.muted, textAlign: hiza(rtl) }}>{applyParams(t("onl.v.donemNe"), [og.gunler.length, GUN_BASINA_AY], lang)}</Text>
-              <OgrenmeSeridi ogrenme={og} rtl={rtl} t={t} secili={gun.gun} onSec={(g) => setSecGun(g === og.gun ? null : g)} />
+              <OgrenmeSeridi ogrenme={og} rtl={rtl} t={t} secili={gun.gun} onSec={(g) => setSecGun(g)} />
               <GunHedefi g={gun} bugun={og.gun} rtl={rtl} t={t} lang={lang} bekliyor={o.islem === "eylem"} onGit={() => hedefeGit(gun)} />
               {eylemHata ? <Bant metin={eylemHata} rtl={rtl} /> : null}
-              {secGun === null && kacan.length ? <Pressable accessibilityLabel={applyParams(t("onl.ya.kacan"), [kacan.map((g) => g.gun).join(", ")])} onPress={() => { hap("selection"); setSecGun(kacan[0].gun); }}
+              {secGun === null && kacan.length ? <Pressable accessibilityLabel={applyParams(t("onl.ya.kacan"), [kacan.map((g) => t("onl.ogrenme.sistem." + g.sistem)).join(", ")])} onPress={() => { hap("selection"); setSecGun(kacan[0].gun); }}
                 style={{ minHeight: 44, flexDirection: yon(rtl), alignItems: "center", gap: 8, paddingHorizontal: 10, borderRadius: 8, backgroundColor: "rgba(120,52,24,0.35)", borderWidth: 1, borderColor: "rgba(214,120,72,0.55)" }}>
                 <GameIcon name="hourglass" size={15} color={C.emberSoft} />
                 <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, color: C.parchment, textAlign: hiza(rtl) }}>
-                  {applyParams(t("onl.ya.kacan"), [kacan.map((g) => `${g.gun} · ${t("onl.ogrenme.sistem." + g.sistem)}`).join(", ")])}
+                  {applyParams(t("onl.ya.kacan"), [kacan.map((g) => t("onl.ogrenme.sistem." + g.sistem)).join(", ")])}
                 </Text>
               </Pressable> : null}
             </View>

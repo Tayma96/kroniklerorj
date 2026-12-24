@@ -17,7 +17,7 @@ import { AltinDugme, Bant, Cerceve, Check, CizgiDugme, GLOW, Madalyon, ONL, giri
 import { KarakterToplumBolumu } from "../../lib/online/toplum-ui";
 import { GirisSatiri } from "../../lib/online/gezinti-ui";
 import {
-  AltPanel, Baslik2, Hap, KisiYuzu, OnlineSayfa, Rozet, SatirOku, SayfaBasi, TakatGostergesi, YerlesimBekle, gunDurumu, odulYaz, sahneGorseli,
+  AltPanel, Baslik2, Hap, KisiYuzu, OnlineSayfa, Rozet, SatirOku, SayfaBasi, TakatGostergesi, YerlesimBekle, acilisGunu, gunDurumu, odulYaz, sahneGorseli,
   useYerlesimEkrani, yuzBilgisi,
 } from "../../lib/online/yasam-ui";
 import { EylemSonucu } from "../../lib/online/eylem-ui";
@@ -46,7 +46,7 @@ function KarakterEkran() {
 
   const ben = y.ben;
   const og = ben.ogrenme;
-  const puanAcik = og.gun >= (ACILIS_GUNU.puan ?? 3);
+  const puanAcik = og.gun >= (ACILIS_GUNU.puan ?? 2);
   const kararAcik = og.gun >= (ACILIS_GUNU.karar ?? 6);
   const dar = width < 360;
   const onayla = async () => {
@@ -231,14 +231,14 @@ function KarakterEkran() {
       {og.gunler.map((g, i) => {
         const d = gunDurumu(g, og.gun);
         const renk = d === "tamam" ? C.sage : d === "kacti" ? C.ember : d === "bugun" ? C.goldBright : C.parchmentMuted;
-        return <View key={g.gun} accessible accessibilityLabel={`${applyParams(t("onl.ya.gunN"), [g.gun])}: ${t("onl.ogrenme.sistem." + g.sistem)}. ${ozetYaz(g.hedef, t, lang)} ${g.ilerleme}/${g.gerekli}. ${t("onl.ya.durum." + d)}`}
+        return <View key={g.gun} accessible accessibilityLabel={`${applyParams(t("onl.ya.gunN"), [acilisGunu(g)])}: ${t("onl.ogrenme.sistem." + g.sistem)}. ${ozetYaz(g.hedef, t, lang)} ${g.ilerleme}/${g.gerekli}. ${t("onl.ya.durum." + d)}`}
           style={{ flexDirection: yon(rtl), alignItems: "center", gap: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderColor: "rgba(201,162,78,0.12)", opacity: d === "kapali" ? 0.6 : 1 }}>
           <View style={[{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: renk, backgroundColor: d === "tamam" ? C.gold : "rgba(14,10,6,0.9)" }, d === "bugun" ? GLOW : null]}>
             {d === "tamam" ? <Check size={15} /> : <GameIcon name={SISTEM_IKON[g.sistem] ?? "scroll"} size={16} color={renk} />}
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              <Text style={{ fontFamily: F.display, fontSize: 13.5, color: C.parchment }}>{`${g.gun}. ${t("onl.ogrenme.sistem." + g.sistem)}`}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 13.5, color: C.parchment }}>{t("onl.ogrenme.sistem." + g.sistem)}</Text>
               <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: renk }}>{t("onl.ya.durum." + d)}</Text>
             </View>
             <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 18, color: C.parchmentDim, textAlign: hiza(rtl) }}>{`${ozetYaz(g.hedef, t, lang)} · ${g.ilerleme}/${g.gerekli}`}</Text>

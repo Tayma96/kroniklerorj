@@ -265,10 +265,17 @@ export function SansHalkasi({ yuzde, boyut = 52, kilitli = false }: { yuzde: num
 // ---------------------------------------------------------------- öğrenme dönemi
 
 export type GunDurumu = "tamam" | "kacti" | "bugun" | "kapali";
-export function gunDurumu(g: { gun: number; tamam: boolean; acik: boolean }, bugun: number): GunDurumu {
+/** Hedefin açıldığı gün (eski sunucuda sıra numarası). */
+export const acilisGunu = (g: { gun: number; ac?: number }) => g.ac ?? g.gun;
+/** Sıradaki hedef: açık ve bitmemiş ilk hedef; yoksa ilk kapalı, o da yoksa son hedef. */
+export function siradakiHedef<G extends { gun: number; ac?: number; tamam: boolean; acik: boolean }>(gunler: readonly G[]): G {
+  const sirali = [...gunler].sort((a, b) => acilisGunu(a) - acilisGunu(b) || a.gun - b.gun);
+  return sirali.find((g) => g.acik && !g.tamam) ?? sirali.find((g) => !g.acik) ?? sirali[sirali.length - 1];
+}
+export function gunDurumu(g: { gun: number; ac?: number; tamam: boolean; acik: boolean }, bugun: number): GunDurumu {
   if (g.tamam) return "tamam";
   if (!g.acik) return "kapali";
-  return g.gun < bugun ? "kacti" : "bugun";
+  return acilisGunu(g) < bugun ? "kacti" : "bugun";
 }
 
 /** 6 günlük şerit: tamam (altın onay), kaçan (köz kenar), bugün (parlayan), kapalı (soluk). */
@@ -277,12 +284,12 @@ export function OgrenmeSeridi({ ogrenme, rtl, t, onSec, secili }: { ogrenme: Ogr
   return <View>
     <View pointerEvents="none" style={{ position: "absolute", top: P / 2 + 3, left: 24, right: 24, height: 2, backgroundColor: "rgba(168,130,63,0.35)" }} />
     <View style={{ flexDirection: yon(rtl), justifyContent: "space-between" }}>
-      {ogrenme.gunler.map((g) => {
+      {[...ogrenme.gunler].sort((a, b) => acilisGunu(a) - acilisGunu(b) || a.gun - b.gun).map((g) => {
         const d = gunDurumu(g, ogrenme.gun);
         const vurgu = secili === g.gun;
         const kenar = d === "tamam" || d === "bugun" ? C.goldBright : d === "kacti" ? C.ember : "rgba(168,130,63,0.5)";
         const zemin = d === "tamam" ? C.gold : d === "bugun" ? C.cardHi : "rgba(14,10,6,0.95)";
-        return <Pressable key={g.gun} disabled={!onSec} accessibilityLabel={`${applyParams(t("onl.ya.gunN"), [g.gun])}: ${t("onl.ogrenme.sistem." + g.sistem)} · ${t("onl.ya.durum." + d)}`}
+        return <Pressable key={g.gun} disabled={!onSec} accessibilityLabel={`${applyParams(t("onl.ya.gunN"), [acilisGunu(g)])}: ${t("onl.ogrenme.sistem." + g.sistem)} · ${t("onl.ya.durum." + d)}`}
           accessibilityState={{ selected: vurgu, disabled: !onSec }} onPress={() => { hap("selection"); onSec?.(g.gun); }}
           style={{ width: 46, alignItems: "center", paddingTop: 3 }}>
           <View style={[{ width: P, height: P, borderRadius: P / 2, alignItems: "center", justifyContent: "center", borderWidth: d === "bugun" || vurgu ? 2 : 1.5, borderColor: vurgu ? C.parchment : kenar, backgroundColor: zemin }, d === "bugun" ? GLOW : null]}>
@@ -291,7 +298,7 @@ export function OgrenmeSeridi({ ogrenme, rtl, t, onSec, secili }: { ogrenme: Ogr
               <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, color: "#1B130A" }}>!</Text>
             </View> : null}
           </View>
-          <Text numberOfLines={1} style={{ marginTop: 4, fontFamily: F.display, fontSize: 12, color: d === "bugun" ? C.goldBright : d === "kacti" ? C.emberSoft : d === "tamam" ? C.gold : C.parchmentMuted }}>{applyParams(t("onl.ya.gunKisa"), [g.gun])}</Text>
+          <Text numberOfLines={1} style={{ marginTop: 4, fontFamily: F.display, fontSize: 12, color: d === "bugun" ? C.goldBright : d === "kacti" ? C.emberSoft : d === "tamam" ? C.gold : C.parchmentMuted }}>{applyParams(t("onl.ya.gunKisa"), [acilisGunu(g)])}</Text>
         </Pressable>;
       })}
     </View>

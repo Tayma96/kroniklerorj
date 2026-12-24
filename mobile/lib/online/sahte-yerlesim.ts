@@ -53,13 +53,13 @@ const HUY_SANS: Record<string, Record<string, number>> = {
 const HUY_NAM: Record<string, number> = { dindar: 1, cömert: 0, misafirperver: 0, sıcakkanlı: 0, mert: 2, hırslı: 3, sabırlı: 3 };
 const AKRABA: Record<string, number> = { anne: 20, baba: 20, kardes: 10, buyukEbeveyn: 12, hane: 5 };
 const KARAR_BECERI: Record<string, string> = { zanaat: "zanaat", ilim: "ilim", ticaret: "ticaret", yol: "dovus" };
-const GUNLER: readonly { gun: number; sistem: string; sayac: string; sayi: number; odul: Odul }[] = [
-  { gun: 1, sistem: "mahalle", sayac: "sohbet", sayi: 2, odul: { para: 3 } },
-  { gun: 2, sistem: "ciraklik", sayac: "cirak", sayi: 1, odul: { beceri: ["zanaat", 2] } },
-  { gun: 3, sistem: "mektep", sayac: "mektep", sayi: 1, odul: { ozellikPuani: 1 } },
-  { gun: 4, sistem: "ayakIsi", sayac: "ayakIsi", sayi: 2, odul: { para: 3 } },
-  { gun: 5, sistem: "dostluk", sayac: "dostluk", sayi: 1, odul: { beceri: ["soz", 2] } },
-  { gun: 6, sistem: "karar", sayac: "karar", sayi: 1, odul: { ozellikPuani: 1 } },
+const GUNLER: readonly { gun: number; ac: number; sistem: string; sayac: string; sayi: number; odul: Odul }[] = [
+  { gun: 1, ac: 1, sistem: "mahalle", sayac: "sohbet", sayi: 2, odul: { para: 3 } },
+  { gun: 2, ac: 1, sistem: "ciraklik", sayac: "cirak", sayi: 1, odul: { beceri: ["zanaat", 2] } },
+  { gun: 3, ac: 2, sistem: "mektep", sayac: "mektep", sayi: 1, odul: { ozellikPuani: 1 } },
+  { gun: 4, ac: 4, sistem: "ayakIsi", sayac: "ayakIsi", sayi: 2, odul: { para: 3 } },
+  { gun: 5, ac: 1, sistem: "dostluk", sayac: "dostluk", sayi: 1, odul: { beceri: ["soz", 2] } },
+  { gun: 6, ac: 6, sistem: "karar", sayac: "karar", sayi: 1, odul: { ozellikPuani: 1 } },
 ];
 const TAKAT_TAVAN = 18;
 const TAKAT_AYLIK = 6;
@@ -268,7 +268,7 @@ export function sahteKasabaKur(profil: Profil, yerlesim: YerlesimOzeti, beylik: 
     olayEkle({ t: "gundem", w: nid(tanis), h: "", ozel: false, n: 2, ak: "olay.gundem", p: { kisi: ref(nid(tanis)), gundem: "gecim" } }),
     olayEkle({ t: "eylem", w: "o2", h: nid(dusman), ozel: false, n: 1, ak: "olay.eylem.sohbet", p: { kisi: ref("o2"), hedef: ref(nid(dusman)) } }),
     olayEkle({ t: "hamle", w: nid(sifaci), h: benId, ozel: true, n: 5, ak: "olay.hamle.corba", p: { kisi: ref(nid(sifaci)), sebep: "gorus.ani.yardim" } }),
-    olayEkle({ t: "ogrenme", w: "", h: benId, ozel: true, n: 6, ak: "olay.ogrenme.gun", p: { gun: 5 } }),
+    olayEkle({ t: "ogrenme", w: "", h: benId, ozel: true, n: 6, ak: "olay.ogrenme.gun", p: { gun: 4 } }),
     olayEkle({ t: "hamle", w: nid(kibirli), h: benId, ozel: true, n: 7, ak: "olay.hamle.laf", p: { kisi: ref(nid(kibirli)), sebep: "gorus.kibir" } }),
   ];
   // Dönüş Kartı sırası (sunucu donus.ts): bana dokunanlar, sonra dost/düşman işaretliler, sonra tanıdıklar; önem.
@@ -368,7 +368,7 @@ export function sahteKasabaKur(profil: Profil, yerlesim: YerlesimOzeti, beylik: 
     gun: kar.gun,
     suruyor: true,
     gunler: GUNLER.map((g) => ({
-      gun: g.gun, sistem: g.sistem, acik: g.gun <= kar.gun, hedef: ozet(`ogrenme.hedef.${g.sistem}`, { sayi: g.sayi }),
+      gun: g.gun, ac: g.ac, sistem: g.sistem, acik: g.ac <= kar.gun, hedef: ozet(`ogrenme.hedef.${g.sistem}`, { sayi: g.sayi }),
       ilerleme: Math.min(g.sayi, kar.sy[g.sayac] ?? 0), gerekli: g.sayi, tamam: (kar.og & (1 << (g.gun - 1))) !== 0, odul: g.odul,
     })),
   });

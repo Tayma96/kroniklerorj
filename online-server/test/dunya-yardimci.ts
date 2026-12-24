@@ -58,14 +58,14 @@ export async function dunyaKur(bas = Date.UTC(2026, 10, 1, 9, 30)) {
     return { d: r.status, g: (await r.json()) as Record<string, any> };
   };
   /** Yeni oyuncu. Aynı `ip` verilen iki oyuncu aynı kümedendir. */
-  const oyuncu = async (ad: string, s: { yer?: string; cins?: string; ip?: string } = {}) => {
+  const oyuncu = async (ad: string, s: { yer?: string; cins?: string; ip?: string; davet?: string } = {}) => {
     const yer = s.yer ?? "develi";
     const n = ++sira;
     const ip = s.ip ?? `9.9.${n}.1`;
     const idToken = await jwtImzala(anahtar, googleYuku(saat, { sub: `sub-${ad}-${n}`, given_name: ad }));
     const g = await cagir("POST", "/v1/giris", undefined, { idToken, kurulum: `kurulum-kimlik-${ip.replace(/\./g, "_")}xxxx` }, ip);
     const oturum = g.g.oturum as string;
-    const p = await cagir("POST", "/v1/profil", oturum, { ad, cinsiyet: s.cins ?? "erkek", yerlesim: yer, istekNo: `profil-${n}0000` });
+    const p = await cagir("POST", "/v1/profil", oturum, { ad, cinsiyet: s.cins ?? "erkek", yerlesim: yer, ...(s.davet ? { davet: s.davet } : {}), istekNo: `profil-${n}0000` });
     if (p.d !== 200) throw new Error(JSON.stringify(p));
     const id = (await cagir("GET", "/v1/yerlesim?dil=tr", oturum)).g.ben.id as string;
     const kar = (): Karakter => motorlar.get(yer)!.kasaba.kar.get(id)!;

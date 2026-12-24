@@ -98,6 +98,7 @@ import { npcMudavimSec, type NpcMudavim } from "../han/npc-mudavim.ts";
 import { oyuncuArabuluculukAc, oyuncuArabuluculukCevap, oyuncuArabuluculukGeriAl, oyuncuArabuluculukTaslak, oyuncuArabuluculukImzala, oyuncuArabuluculukUygula } from "./arabuluculuk-oyuncu.ts";
 import { OYUNCU_TEKLIF_TURLERI, oyuncuArabuluculukAl, toplumAl, type OyuncuArabuluculuk, type Toplum } from "./toplum.ts";
 import { MALLAR, MAL_IDLERI, malBul } from "../icerik/mallar.ts";
+import { ortakIsAc, ortakIsGorunumu, ortakIsKarsi, ortakIsYap } from "./ortak-is.ts";
 import { ayakIsiOnizleme, ayakIsiYap } from "./ayak-isi.ts";
 import { temelIsOnizleme, temelIsYap } from "./temel-is.ts";
 import { devirHesapla, devirUygula, kimlikTasiyiciEkle, planKarmasi, planYaniti } from "./devir.ts";
@@ -800,6 +801,11 @@ export class YerlesimMotoru {
     k.ili.set(o, {});
     this.#kirli.add(SAKIN).add(KAR + o).add(ILI + o);
     await this.#olayEkle({ t: "sakin", w: o, h: "", g: "", n: 3, k: "olay.yeniSakin", p: { kisi: oyuncuRef(sakin) } }, k.ay);
+    const ortak = ortakIsAc(k, sakin, kayit.davetEden, k.ay);
+    if (ortak) {
+      this.#kirli.add(TOPLUM);
+      await this.#olayEkle(ortak, k.ay);
+    }
     await this.kaydet();
     return basarili({ id: o });
   }
@@ -865,6 +871,7 @@ export class YerlesimMotoru {
       tarifler: tarifListesi(kar),
       temelIsler: temelIsOnizleme(kar, oyuncuSayaci(k), ay, k.pr),
       ayakIsleri: ayakIsiOnizleme(kar, ay),
+      ortakIsler: ortakIsGorunumu(k, kar.o, ay),
       npcKota: {
         sat: kalanSatisKotasi(kar, ay, oyuncuSayaci(k), npcSatisEki(k.pr)),
         satTavan: NPC_SATIS_KOTASI + npcSatisEki(k.pr),
@@ -1365,6 +1372,20 @@ export class YerlesimMotoru {
   /** POST /v1/ayak-isi {is, istekNo}: 13 yaş altının küçük işleri (ayda her biri bir kez). */
   async ayakIsi(hesapId: string, govde: unknown): Promise<Sonuc<unknown>> {
     if (!nesneMi(govde)) return hata("gecersiz_istek");
+    // Davetli ile davet edenin ilk ortak işi: {is: "ortak", kisi}. Karşı taraf çevrimdışı olabilir, yüklenir.
+    if (govde.is === "ortak") {
+      const ben = this.kasaba.sakin.find((s) => s.h === hesapId)?.o;
+      const karsi = ben ? ortakIsKarsi(this.kasaba, ben, govde.kisi) : undefined;
+      if (karsi) await this.#yukle([karsi]);
+      return this.#tekrarGuvenli(hesapId, govde, (kar, _s, ay, ek) => {
+        const r = ortakIsYap(this.kasaba, kar, karsi ? this.kasaba.kar.get(karsi) : undefined, ay);
+        if (!r.ok) return r;
+        ek.toplum = true;
+        ek.digerleri.push(karsi!);
+        ek.olaylar.push(...r.deger.olaylar);
+        return basarili(r.deger.yanit);
+      }, "eylem");
+    }
     return this.#tekrarGuvenli(hesapId, govde, (kar, _s, ay, ek) => ayakIsiYap(this.kasaba, kar, ek.ili, govde.is, ay, dilCoz(govde.dil)), "eylem");
   }
 

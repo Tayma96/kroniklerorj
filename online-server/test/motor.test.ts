@@ -174,7 +174,7 @@ test("olaylar: imleçli ve sayfalı; başkasına özel olaylar görünmez", asyn
   assert.ok(hepsi.every((o) => o.gorunurluk === "herkes" || o.hedef === "o1"));
   assert.ok(!hepsi.some((o) => o.hedef === "o2" && o.gorunurluk === "ozel"));
   const ogrenme = hepsi.filter((o) => o.ozet.k === "olay.ogrenme.gun");
-  assert.equal(ogrenme.length, 5);
+  assert.equal(ogrenme.length, 3, "2., 4. ve 6. gün");
   assert.ok(hepsi.some((o) => o.ozet.k === "olay.olum" && typeof o.ozet.p.kisi.ad === "string"));
   assert.deepEqual(await m.olaylar("hesap-1", "-1", "tr"), { ok: false, hata: "imlec_gecersiz" });
   assert.deepEqual(await m.olaylar("hesap-1", "abc", "tr"), { ok: false, hata: "imlec_gecersiz" });
@@ -196,17 +196,15 @@ test("Dönüş Kartı: iki gün yokken olanlar en çok 5 madde; aynı oturumda y
   assert.deepEqual(d3.donusKarti, [], "yeni oturumda yeni bir şey yoksa kart boş");
 });
 
-test("tanıdık işaretleri: öğrenme kapısı, oyuncuya dost işareti yok, kendine işaret yok", async () => {
+test("tanıdık işaretleri: NPC ile dostluk ilk gün, oyuncuya dost işareti yok, kendine işaret yok", async () => {
   const { m } = await kur(2);
   const kar = m.kasaba.kar.get("o1")!;
   const npc = `n${kar.an}`;
-  assert.deepEqual(await m.tanidik("hesap-1", { hedef: npc, isaret: "dost" }), { ok: false, hata: "ogrenme_kapali" });
   const t = deger(await m.tanidik("hesap-1", { hedef: npc, isaret: "tanidik" }));
   assert.equal(t.tanidiklar[0].id, npc);
   assert.deepEqual(await m.tanidik("hesap-1", { hedef: "o1", isaret: "tanidik" }), { ok: false, hata: "isaret_gecersiz" });
   assert.deepEqual(await m.tanidik("hesap-1", { hedef: "n999999", isaret: "tanidik" }), { ok: false, hata: "kisi_yok" });
   assert.deepEqual(await m.tanidik("hesap-1", { hedef: npc, isaret: "aşık" }), { ok: false, hata: "isaret_gecersiz" });
-  await m.yetistir(an(8)); // 5. gün
   const d = deger(await m.tanidik("hesap-1", { hedef: npc, isaret: "dost" }));
   assert.deepEqual(d.ogrenme, [{ gun: 5, odul: { beceri: ["soz", 2] } }]);
   assert.deepEqual(await m.tanidik("hesap-1", { hedef: "o2", isaret: "dost" }), { ok: false, hata: "isaret_gecersiz" });
