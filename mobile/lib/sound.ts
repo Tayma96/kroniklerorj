@@ -9,7 +9,7 @@ import type { OrtamPlan } from './ses-plan';
 import { ANLATIM } from './sinematik/anlatim';
 
 const KEYS = { effects: 'kronikler_sound_v1', music: 'kronikler_music_v1', ambiance: 'kronikler_ambiance_v1' };
-let prefs: SesTercih = { music: true, ambiance: false, effects: false };
+let prefs: SesTercih = { music: true, ambiance: false, effects: true };
 const revisions = { music: 0, ambiance: 0, effects: 0 };
 const writes: Partial<Record<keyof SesTercih, Promise<void>>> = {};
 const listeners = new Set<() => void>();
@@ -65,12 +65,12 @@ async function loadPreferences(run: number) {
   let rows: readonly (readonly [string, string | null])[] = [];
   try { rows = await AsyncStorage.multiGet(Object.values(KEYS)); } catch {}
   if (run !== epoch) return;
-  const stored = new Map(rows), musicDefault = !sesKapaliBaslar();
+  const stored = new Map(rows), acikBaslar = !sesKapaliBaslar(); // müzik ve efekt yeni oyuncuda açık başlar
 
   for (const name of ['music', 'ambiance', 'effects'] as const) {
     if (version[name] !== revisions[name]) continue; // Geç dönen yükleme yeni kullanıcı tercihini ezemez.
     const value = stored.get(KEYS[name]);
-    prefs = { ...prefs, [name]: value == null ? (name === 'music' ? musicDefault : name === 'ambiance' ? prefs.music && !sesKapaliBaslar() : false) : value === '1' };
+    prefs = { ...prefs, [name]: value == null ? (name === 'ambiance' ? prefs.music && acikBaslar : acikBaslar) : value === '1' };
     if (value == null && name !== 'effects') {
       const selected = prefs[name], rev = revisions[name];
       writes[name] = (writes[name] || Promise.resolve()).then(async () => {
