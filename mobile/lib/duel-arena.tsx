@@ -24,6 +24,7 @@ export interface ArenaNiyet { gorunen: Saldiri; oteki: Saldiri | null }
 export interface ArenaTaraf {
   ad: string; can: number; azami: number; silah: ElSilah; kiyafet?: Kiyafet;
   kadin?: boolean; kalkan?: boolean; zirhli?: boolean; ikiElli?: boolean; agir?: boolean; ustunluk?: number; nefes?: number; nefesAzami?: number;
+  durus?: -1 | 0 | 1; // savunmacı / dengeli / saldırgan: beden duruşu değişir
 }
 export interface ArenaProps {
   genislik: number; yukseklik: number; mekan: Mekan; sol: ArenaTaraf; sag: ArenaTaraf;
@@ -201,6 +202,7 @@ export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, me
   const yorgunS = Math.max(0, Math.min(1, 1 - (yazi.sol / Math.max(1, azS)) * 1.35)), yorgunR = Math.max(0, Math.min(1, 1 - (yazi.sag / Math.max(1, azR)) * 1.35));
   const yS = useSharedValue(yorgunS), yR = useSharedValue(yorgunR);
   useEffect(() => { yS.value = withTiming(yorgunS, { duration: 500 }); yR.value = withTiming(yorgunR, { duration: 500 }); }, [yorgunS, yorgunR]); // eslint-disable-line react-hooks/exhaustive-deps
+  const drS = useSharedValue(0); useEffect(() => { drS.value = sade ? sol.durus ?? 0 : withTiming(sol.durus ?? 0, { duration: 260 }); }, [sol.durus, sade]); // eslint-disable-line react-hooks/exhaustive-deps
   const solukMs = 1150 - Math.round(Math.max(yorgunS, yorgunR) * 4) * 95;
   useEffect(() => {
     if (!canli || bitti) { cancelAnimation(soluk); return; }
@@ -263,10 +265,10 @@ export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, me
 
   const yayS = sol.silah === "menzilli", yayR = sag.silah === "menzilli";
   const halS = useDerivedValue<FigurHali>(() => {
-    const k = korS.value, t = k ? oyunAni(k.zaman, saat.value) : 1e9, y = yS.value, n = soluk.value, ad = k ? adimAni(k, "sol", t, FH) * 24 : 0, dz = k ? dusukAni(k, "sol", t) : 0;
+    const k = korS.value, t = k ? oyunAni(k.zaman, saat.value) : 1e9, y = yS.value, n = soluk.value, ad = k ? adimAni(k, "sol", t, FH) * 24 : 0, dz = k ? dusukAni(k, "sol", t) : 0, dr = drS.value, sv = Math.max(0, -dr);
     const p = k ? tarafPozu(k.sol, t, k.cesit, yayS) : GARD, g = k ? govdeAni(k.solGovde, t) : { ileri: 0, egim: 0, coker: 0 };
     const dus = k && k.olum === "sol" ? dususAni(k.sol, t) : 0, bos = 1 - dus, x0 = k ? k.once.sol + g.ileri * k.olc.sol : ilkS;
-    return { p: [p[0] + (n * 5 - 2 + y * 16 + dz * 20) * bos, p[1] + (n * 3 + dz * 12) * bos, p[2] + (y * 14 + dz * 30) * bos, p[3] + (n * 4 + y * 12 + dz * 24) * bos, p[4] + (y * 9 + n * 2 + dz * 9) * bos, p[5] + ad, p[6] - ad], egim: g.egim + (y * 9 + n * 1.6) * bos, coker: g.coker + (0.07 + y * 0.14 + n * (0.035 + y * 0.04)) * bos, x: x0 + dus * Math.max(0, (k ? k.sonra.sol : 0) - x0), don: dus * -84, y: zemin - dus * 5 * u };
+    return { p: [p[0] + (n * 5 - 2 + y * 16 + dz * 20) * bos, p[1] + (n * 3 + dz * 12) * bos, p[2] + (y * 14 + dz * 30) * bos, p[3] + (n * 4 + y * 12 + dz * 24 - sv * 26) * bos, p[4] + (y * 9 + n * 2 + dz * 9) * bos, p[5] + ad, p[6] - ad], egim: g.egim + (y * 9 + n * 1.6 + dr * 6) * bos, coker: g.coker + (0.07 + Math.abs(dr) * 0.08 + y * 0.14 + n * (0.035 + y * 0.04)) * bos, x: x0 + dus * Math.max(0, (k ? k.sonra.sol : 0) - x0), don: dus * -84, y: zemin - dus * 5 * u };
   });
   const halR = useDerivedValue<FigurHali>(() => {
     const k = korS.value, t = k ? oyunAni(k.zaman, saat.value) : 1e9, ad = k ? adimAni(k, "sag", t, FH) * 24 : 0, dz = k ? dusukAni(k, "sag", t) : 0, y = yR.value, n = 1 - soluk.value, bit = !k || saat.value >= k.toplam;
