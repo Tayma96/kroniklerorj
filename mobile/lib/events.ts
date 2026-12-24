@@ -1397,18 +1397,10 @@ export function pickFestival(s: GameState, random: () => number = Math.random): 
 // Çocukluğun birbirine benzeyen kartları: gruptan bir çocuklukta en çok bir kart çıkar. Deste dar olduğundan tekrar eden kart da
 // en az görülmüşler arasından seçilir (aynı metin sıklaşmaz). 13 yaşından sonra iki kural da işlemez.
 const COCUK_GRUP: Record<string, string> = { cocuk_kus: "kus", cocukluk_kus: "kus", cocuk_kus_kuscu: "kus", kese: "kese", cocuk_kese: "kese", cocukluk_kese: "kese" };
-function destedenSec(deste: Dilemma[], s: GameState): Dilemma[] { return enTaze(cocukAyikla(deste, s), s, (d) => d.id); }
-function cocukAyikla(deste: Dilemma[], s: GameState): Dilemma[] {
-  const recent = s.recent_dilemmas || [], cocuk = s.player.age < 13;
-  const gorulen = cocuk ? (s.hafiza || []).filter((x) => !x.ata && x.k.startsWith("dil:")).map((x) => x.k.split(":")[1]) : [];
-  const grup = new Set(gorulen.map((id) => COCUK_GRUP[id]).filter(Boolean));
-  const uygun = grup.size ? deste.filter((d) => !grup.has(COCUK_GRUP[d.id])) : deste;
-  const taze = uygun.filter((d) => !recent.includes(d.id));
-  if (!cocuk) return taze.length ? taze : uygun;
-  let pool = taze; for (let i = 1; !pool.length && i <= recent.length; i++) pool = uygun.filter((d) => !recent.slice(i).includes(d.id)); // deste izden darsa en eski görülen önce serbest kalır
-  if (!pool.length) pool = uygun;
-  const say = (d: Dilemma) => gorulen.filter((id) => id === d.id).length, az = Math.min(...pool.map(say));
-  return pool.filter((d) => say(d) === az);
+function destedenSec(deste: Dilemma[], s: GameState): Dilemma[] {
+  if (s.player.age >= 13) return enTaze(deste, s, (d) => d.id);
+  const grup = new Set(Object.entries(s.kart_gor || {}).filter(([id, t]) => t >= 0 && COCUK_GRUP[id]).map(([id]) => COCUK_GRUP[id])); // bu çocuklukta çıkmış gruplar (atanınki sayılmaz)
+  return enTaze(deste.filter((d) => !grup.has(COCUK_GRUP[d.id])), s, (d) => d.id);
 }
 // Tura göre bir ikilem seç (deterministik değil; çağıran olasılıkla tetikler).
 export function pickDilemma(s: GameState, random: () => number = Math.random): Dilemma | null {

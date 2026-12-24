@@ -1,4 +1,5 @@
 // Offline oyun çekirdeği (sürüm 3) — hayat döngüsü + NPC/ilişki/envanter/pazar.
+import { kartEtiketi } from "./iz-et";
 import type { EvtParam } from "./i18n";
 import { AccordKind, RealmOffer, RealmRuler, DiplomacyState, ACCORDS, emptyDiplomacy, realmPair, realmBond, changeBond, findAccord, quoteAccord, signAccord, breakAccords, repairDiplomacy } from "./diplomacy";
 import { nextRandom } from "./random";
@@ -1911,7 +1912,7 @@ export function npcTeklifYanit(prev: GameState, kabul: boolean, secim?: 0 | 1): 
   s.npcTeklif = undefined;
   const k = nufusOf(s).k[t.id]; if (!k || k.ol != null) return s;
   const kp = knParam(k); const nm = kisiAdi(k, "tr");
-  izEkle(s, "kapi:" + t.tur + ":" + (kabul ? 1 : 0), kabul ? "comert" : "temkin", { kisi: nm, kisiId: t.id }); // Yankı: kapıdaki insana verilen cevap
+  if (kabul || ["borc", "yardim", "kefil", "kardes", "miras"].includes(t.tur)) izEkle(s, "kapi:" + t.tur + ":" + (kabul ? 1 : 0), kabul ? "comert" : "temkin", { kisi: nm, kisiId: t.id }); // Yankı: kapıdaki insana verilen cevap
   if (!kabul && (t.tur === "borc" || t.tur === "kefil" || t.tur === "kardes" || t.tur === "miras") && (t.id.charCodeAt(t.id.length - 1) % 2 === 0)) hatirEkle(s, t.id, "kin", "kapi_" + t.tur); // Kan Hafızası: eli boş dönen her kapı kin tutmaz; tutan unutmaz
   if (t.tur === "dugun" || t.tur === "cenaze" || t.tur === "kefil" || t.tur === "hakem" || t.tur === "imece" || t.tur === "canborcu" || t.tur === "helal" || t.tur === "araci" || t.tur === "tanidik" || t.tur === "mahkeme") { kapiYaniti(s, t, k, kabul, secim); return s; }
   if (t.tur === "kardes" || t.tur === "miras") { // kardeşe yardım / mirasta kardeş payı: verirsen kesenden çıkar, vermezsen kardeşin unutmaz
@@ -2932,6 +2933,8 @@ export function deltaEtiketi(d: Delta | undefined, riskli = false): IzEt {
   if (m < 0) return "comert";
   return "temkin";
 }
+// Seçimin eğilimi: elle verilmiş etiket (iz-et.ts) esastır; listede olmayan seçimde etkiden okunur. null: iz bırakmaz.
+export function secimEtiketi(anahtar: string, d?: Delta, riskli = false): IzEt | null { const e = kartEtiketi(anahtar); return e === undefined ? deltaEtiketi(d, riskli) : e; }
 function izEkle(s: GameState, k: string, et: IzEt, o?: { kisi?: string; kisiId?: string; ref?: number }): Iz {
   const n = (s.hafiza_seq || 0) + 1; s.hafiza_seq = n;
   const iz: Iz = { n, k, t: s.turn, et, ...(o?.kisi ? { kisi: o.kisi } : {}), ...(o?.kisiId ? { kisiId: o.kisiId } : {}), ...(o?.ref ? { ref: o.ref } : {}) };
@@ -13952,7 +13955,7 @@ export function applyDilemma(prev: GameState, delta: Delta, resultText: string, 
   if (delta.addItem) p.inventory[delta.addItem] = (p.inventory[delta.addItem] || 0) + 1;
   if (delta.nam) for (const k of Object.keys(delta.nam) as (keyof Nam)[]) bumpNam(p, k, delta.nam[k]!);
   if (delta.standing && p.faction) p.faction_standing[p.faction] = (p.faction_standing[p.faction] || 0) + delta.standing; // lonca itibarı (fraksiyon sahnesi)
-  const iz = seedKey && !festival ? izEkle(s, "dil:" + seedKey, deltaEtiketi(delta)) : undefined; // Yankı: seçim hafızaya yazılır
+  const et = seedKey && !festival ? secimEtiketi(seedKey, delta) : null, iz = seedKey && et ? izEkle(s, "dil:" + seedKey, et) : undefined; // Yankı: seçim hafızaya yazılır (oyun ve sohbet iz bırakmaz)
   if (seedKey && DILEMMA_SEEDS[seedKey]) sowSeed(s, { ...DILEMMA_SEEDS[seedKey], iz: iz?.n }); // sessiz tohum: seçim yıllar sonra döner
   if (seedKey && DILEMMA_IPLERI[seedKey]) ipAc(s, { ...DILEMMA_IPLERI[seedKey], iz: iz?.n }); // orta yaş sorusunun cevabı görünür bir ip bırakır
   push(s, "olay", resultText, "kişisel", false, evKey ? { k: evKey } : undefined); // anahtar varsa günlük dile/dişile göre yeniden çözülür (renderEvt fallback güvenli)
@@ -14210,9 +14213,9 @@ export function advanceArc(prev: GameState, choiceIdx: number, loc?: { result?: 
   }
   push(s, "hikaye", loc?.result || c.result, "kişisel");
   const dalli = new Set(stage.choices.map((x) => x.next)).size > 1; // seçim sonraki sahneyi değiştiriyorsa karşılığı hemen gelir (dal)
-  const iz = izEkle(s, "arc:" + a.id + ":" + stage.id + ":" + choiceIdx, deltaEtiketi(c.delta), dalli ? { ref: 1 } : undefined);
-  tutarlilik(s, iz.et, iz.n, a.id); // yayın sonucu oyuncunun geçmişine göre değişir
-  if (c.next === "end") { const ai = ARC_IPLERI[a.id + ":" + stage.id + ":" + choiceIdx]; if (ai) ipAc(s, { ...ai, iz: iz.n }); } // yayın sonu bir söz bırakır (en çok 3 açık ip)
+  const et = secimEtiketi(`${a.id}.${stage.id}:${choiceIdx}`, c.delta), iz = et ? izEkle(s, "arc:" + a.id + ":" + stage.id + ":" + choiceIdx, et, dalli ? { ref: 1 } : undefined) : undefined;
+  if (iz) tutarlilik(s, iz.et, iz.n, a.id); // yayın sonucu oyuncunun geçmişine göre değişir
+  if (c.next === "end") { const ai = ARC_IPLERI[a.id + ":" + stage.id + ":" + choiceIdx]; if (ai) ipAc(s, { ...ai, iz: iz?.n }); } // yayın sonu bir söz bırakır (en çok 3 açık ip)
   if (c.next === "end") {
     push(s, "hikaye_bitti", loc?.endLabel || `"${a.title}" sona erdi.`, "kişisel", true);
     s.story.completed.push(a.id);
@@ -16074,6 +16077,7 @@ export function migrate(s: GameState): GameState {
   if (s.sahne_izi != null && !(Array.isArray(s.sahne_izi) && s.sahne_izi.every((x) => typeof x === "string"))) s.sahne_izi = undefined;
   if (s.hafiza != null) { // Yankı hafızası: bozuk kayıt ayıklanır, eğilim bilinmeyense iz düşer
     s.hafiza = Array.isArray(s.hafiza) ? s.hafiza.filter((x) => x && typeof x === "object" && Number.isFinite(x.n) && typeof x.k === "string" && Number.isFinite(x.t) && IZ_ETLERI.includes(x.et)).map((x) => ({ ...x, ref: Number.isFinite(x.ref) ? x.ref : undefined, ata: typeof x.ata === "string" ? x.ata : undefined, kisi: typeof x.kisi === "string" ? x.kisi : undefined, kisiId: typeof x.kisiId === "string" ? x.kisiId : undefined })).slice(-HAFIZA_EN_COK) : undefined;
+    if (s.hafiza) s.hafiza = s.hafiza.map((x) => { const a = x.k.split(":"), e = a[0] === "dil" ? kartEtiketi(a[1] + ":" + a[2]) : a[0] === "arc" ? kartEtiketi(`${a[1]}.${a[2]}:${a[3]}`) : undefined; return e === undefined || e === x.et ? x : e ? { ...x, et: e } : { ...x, ref: x.ref || 1 }; }); // eski kaydın yanlış etiketi düzelir; iz bırakmayan seçim artık anılmaz
   }
   if (s.hafiza_seq != null && !Number.isFinite(s.hafiza_seq)) s.hafiza_seq = undefined;
   if (s.ogretici != null && !(Number.isInteger(s.ogretici) && s.ogretici >= 0 && s.ogretici <= 3)) delete s.ogretici; // öğretici bit alanı
