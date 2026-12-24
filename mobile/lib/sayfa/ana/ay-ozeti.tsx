@@ -84,24 +84,20 @@ function DuyuruSatiri({ d, sira, parlasin, rtl, lang }: { d: Duyuru; sira: numbe
   </Pressable>;
 }
 
-export function AyOzeti({ fark, not, yeni, duyurular, parlasin, rtl, lang, t }: { fark: AyFarki; not?: string; yeni: number; duyurular: Duyuru[]; parlasin: boolean; rtl: boolean; lang: string; t: (k: string) => string }) {
+export function AyOzeti({ fark, not, duyurular, parlasin, rtl, lang, t }: { fark: AyFarki; not?: string; duyurular: Duyuru[]; parlasin: boolean; rtl: boolean; lang: string; t: (k: string) => string }) {
   const kalem = SIRA.filter((k) => fark[k]);
   if (!kalem.length && !not && !duyurular.length) return null;
   const row = rtl ? "row-reverse" as const : "row" as const;
   return <MkPanel style={{ marginBottom: 10 }}>
-    {kalem.length > 0 && <View style={{ paddingHorizontal: 12, paddingTop: 9, gap: 7 }}>
-      <View style={{ flexDirection: row, alignItems: "center", gap: 8 }}>
-        <GameIcon name="hourglass" size={16} color={MK.gold} />
-        <Text accessibilityRole="header" style={{ flex: 1, fontFamily: F.serif, fontSize: 15, lineHeight: 19, color: MK.gold, textAlign: rtl ? "right" : "left" }}>{t("ana.ay.baslik")}</Text>
-        {yeni > 1 && <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.serifItalic, fontSize: 13, lineHeight: 17, color: MK.muted }}>{applyParams(t("ana.ay.yeni"), [sayi(yeni, lang)])}</Text>}
-      </View>
-      <View style={{ flexDirection: row, flexWrap: "wrap", gap: 6 }}>
+    {kalem.length > 0 && <View style={{ flexDirection: row, alignItems: "center", gap: 8, minHeight: 38, paddingHorizontal: 12, paddingTop: 4 }}>
+      <GameIcon name="hourglass" size={16} color={MK.gold} />
+      <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, minWidth: 70, fontFamily: F.serif, fontSize: 15, lineHeight: 19, color: MK.gold, textAlign: rtl ? "right" : "left" }}>{t("ana.ay.baslik")}</Text>
+      <View style={{ flexShrink: 1, flexDirection: row, flexWrap: "wrap", justifyContent: "flex-end", columnGap: 11, rowGap: 2 }}>
         {kalem.map((k) => {
-          const v = fark[k]!, up = v > 0, label = t(LABEL[k]), val = (up ? "+" : "−") + sayi(Math.abs(v), lang);
-          return <View key={k} accessible accessibilityLabel={`${label} ${up ? "+" : "-"}${Math.abs(v)}`} style={{ flexDirection: row, alignItems: "center", gap: 5, minHeight: 30, paddingHorizontal: 8, borderRadius: 4, borderWidth: 1, borderColor: up ? "rgba(143,208,122,0.35)" : "rgba(232,121,106,0.38)", backgroundColor: up ? "rgba(70,110,52,0.20)" : "rgba(120,40,30,0.24)" }}>
+          const v = fark[k]!, up = v > 0;
+          return <View key={k} accessible accessibilityLabel={`${t(LABEL[k])} ${up ? "+" : "-"}${Math.abs(v)}`} style={{ flexDirection: row, alignItems: "center", gap: 4 }}>
             <GameIcon name={ICON[k]} size={14} color={MK.gold} />
-            <Text style={{ fontFamily: F.display, fontSize: 13, lineHeight: 17, color: up ? ARTI : EKSI }}>{val}</Text>
-            <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: MK.muted }}>{label}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 13, lineHeight: 17, color: up ? ARTI : EKSI }}>{(up ? "+" : "−") + sayi(Math.abs(v), lang)}</Text>
           </View>;
         })}
       </View>

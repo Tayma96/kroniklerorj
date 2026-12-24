@@ -13,7 +13,7 @@ import { divanBedeli, achievementsOf, resolveMicro, resolveSaga, resolveBloodlin
 import { pendingMonthScene } from "../../lib/month-scene";
 import { careerTitleL, placeName } from "../../lib/locale-data";
 import { currentCalendar } from "../../lib/calendar";
-import { MK, MkHero, MkIdentity, MkAlert, MkAlertChips, MkRecent, MkBookRow } from "../../lib/home-mockup-ui";
+import { MK, MkHero, MkIdentity, MkUyariSatiri, MkRecent } from "../../lib/home-mockup-ui";
 import { MkHal } from "../../lib/kirilma-ui";
 import { TekSahne, type Tutulan } from "../../lib/sayfa/ana/tek-sahne";
 import { sahneModeli } from "../../lib/sayfa/ana/sahne-model";
@@ -232,7 +232,6 @@ export default function Dashboard() {
   const sofra: Uyari | null = hungry ? { id: "sofra", icon: "ye", title: t(starving ? "dash.starving" : "dash.eatTitle"), sub: applyParams(t("home.hungerSub"), [Math.round(p.hunger)]), tone: starving ? C.blood : C.ember } : null;
   const gundem: Uyari | null = gundemN ? { id: "gundem", icon: "scroll", title: t("home.gundem"), sub: `${applyParams(t("home.alertsSub"), [gundemN])} · ${t("home.istegeBagli")}`, tone: C.gold } : null; // gündem isteğe bağlı: boş geçmek bedelsiz (aşama 2)
   const alerts = [starving ? sofra : null, uyari, starving ? null : sofra, gundem].filter((a): a is Uyari => !!a);
-  const alert = alerts[0] || null;
   // Sıradaki ayın notu (yaklaşan gerçek bir şey): Ayın Hesabı'nda görünür; gündem panelinde de durur.
   const not = ana?.not ?? null;
   const notMetni = not ? renderEvt(not.k, "", not.p, lang, t, kad) : undefined;
@@ -287,7 +286,7 @@ export default function Dashboard() {
               { icon: "akce", label: t("char.money"), value: sayi(tutulan?.money ?? Math.round(p.money), lang), yer: hedefler.money },
             ]} />
         </Animated.View>
-        {!p.dead && <Animated.View entering={gir(1)}><AyOzeti fark={fark} not={notMetni} yeni={freshMark?.n ?? 0} duyurular={duyurular} parlasin={!sahneAcik} rtl={rtl} lang={lang} t={t} /></Animated.View>}
+        {!p.dead && <Animated.View entering={gir(1)}><AyOzeti fark={fark} not={notMetni} duyurular={duyurular} parlasin={!sahneAcik} rtl={rtl} lang={lang} t={t} /></Animated.View>}
         {ipucu && <IpucuSerit ipucu={ipucu} rtl={rtl} t={t} onClose={ipucuKapat} />}
         {!p.dead && <SiradakiAdim items={adimlar} rtl={rtl} t={t} onGo={(to) => { hap("tap"); playTap(); router.push(to as never); }} />}
         <View style={{ paddingHorizontal: MK.side }}>
@@ -321,15 +320,11 @@ export default function Dashboard() {
       })()}
         </View>
         <Animated.View entering={gir(2)}><MkHal /></Animated.View>
-        {!p.dead && alert && <Animated.View entering={gir(3)}>
-          <MkAlert icon={alert.icon} title={alert.title} sub={alert.sub} red={alert.tone !== C.gold} rtl={rtl} onPress={() => setSheet(alert.id)} />
-          <MkAlertChips rtl={rtl} items={alerts.slice(1).map((a) => ({ key: a.id, icon: a.icon, title: a.title, red: a.tone !== C.gold, onPress: () => setSheet(a.id) }))} />
+        {!p.dead && <Animated.View entering={gir(3)}>
+          <MkUyariSatiri rtl={rtl} items={alerts.map((a) => ({ key: a.id, icon: a.icon, title: a.id === "sofra" && alerts.length > 1 ? t("dash.eatTitle") : a.title, sub: a.id === "sofra" && alerts.length > 1 ? `${a.title} ${a.sub}` : a.sub, red: a.tone !== C.gold, onPress: () => setSheet(a.id) }))} />
         </Animated.View>}
         <Animated.View entering={gir(4)} style={{ flex: 1 }}>
           <MkRecent fill title={t("flow.recent")} seeAll={t("dash.seeAllShort")} empty={t("dash.empty")} more={t("home.recentMore")} rtl={rtl} onSeeAll={() => router.push("/oyun/tarih")} rows={recentRows} />
-        </Animated.View>
-        <Animated.View entering={gir(5)}>
-          <MkBookRow title={t("flow.lifeBook")} sub={t("flow.lifeBookSub")} rtl={rtl} onPress={() => router.push("/oyun/tarih")} />
         </Animated.View>
         </Animated.View>
       </ScrollView>
