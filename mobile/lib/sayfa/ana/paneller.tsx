@@ -1,13 +1,16 @@
 // Ana sayfa panelleri (tek oyunculu ana sayfa ve çevrimiçi Yaşam sekmesi ortak): sahne, kimlik, uyarı afişi,
 // son gelişmeler, yaşam defteri satırı. Saf görünüm: tek oyunculu kayda (store) ya da motora bağlanmaz.
 // Ölçüler claude-paket mockup'ından (476 px → 390 pt, ×0.82); home-mockup-ui bunları yeniden dışa aktarır.
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 import { View, Text, Pressable, Image, StyleSheet, useWindowDimensions, type ImageSourcePropType } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { GameIcon } from "../../icons";
 import { Portre, PressableScale } from "../../ui";
 import { KenBurns } from "../../fx";
 import { useI18n } from "../../i18n";
+import { useSadeMod } from "../../use-sade-mod";
+import { EASE } from "../../motion";
 import { playTap, playEffect } from "../../sound";
 import { C, F } from "../../theme";
 import { adBicim } from "../../ad-bicim";
@@ -69,29 +72,43 @@ export function MkHero({ source, topInset, seasonIcon, title, sub, rtl, onBook, 
   </View>;
 }
 
+// Gösterge nabzı: sayı değişince bir kez büyür, arkasında altın bir ışık söner.
+function Nabiz({ deger, rtl, children }: { deger: string; rtl: boolean; children: ReactNode }) {
+  const sade = useSadeMod(), n = useSharedValue(0), once = useRef(deger);
+  useEffect(() => {
+    if (once.current === deger) return; once.current = deger; if (sade) return;
+    n.value = withSequence(withTiming(1, { duration: 130, easing: EASE.decel }), withTiming(0, { duration: 420, easing: EASE.standard }));
+  }, [deger, sade]);
+  const st = useAnimatedStyle(() => ({ transform: [{ scale: 1 + n.value * 0.22 }] })), isik = useAnimatedStyle(() => ({ opacity: n.value * 0.55 }));
+  return <Animated.View style={[{ transformOrigin: rtl ? "right center" : "left center" }, st]}>
+    <Animated.View pointerEvents="none" style={[{ position: "absolute", left: -6, right: -6, top: 0, bottom: -1, borderRadius: 6, backgroundColor: "rgba(243,210,122,0.35)" }, isik]} />{children}
+  </Animated.View>;
+}
+
 // Kimlik: 84 pt portre sahneden taşar; sağında koyu çerçeveli panelde ad, meslek ve dört gösterge (dar ekranda 2×2).
 // Panel zemini opak: sahnenin açık tonlarına bindiğinde yazılar telefonda okunmaz oluyordu. Yazılar sabit boyda (Android'de
 // sığdırma küçültmesi göstergeleri okunmaz hale getiriyordu).
-export function MkIdentity({ age, gender, name, role, stats, rtl, onPortrait, portraitLabel }: { age: number; gender: "erkek" | "kadın"; name: string; role: string; stats: { icon: string; label: string; value: string; tone?: string }[]; rtl: boolean; onPortrait: () => void; portraitLabel: string }) {
+// `yer`: Tek Sahne'den uçan değerlerin iniş yerleri (portre ve göstergeler); değeri değişen gösterge bir kez parlayıp büyür.
+export function MkIdentity({ age, gender, name, role, stats, rtl, onPortrait, portraitLabel, yer }: { age: number; gender: "erkek" | "kadın"; name: string; role: string; stats: { icon: string; label: string; value: string; tone?: string; yer?: RefObject<View | null> }[]; rtl: boolean; onPortrait: () => void; portraitLabel: string; yer?: RefObject<View | null> }) {
   const { lang } = useI18n();
   // 2×2 düzen: dar ekranda ya da etiket dört sütuna sığmayacak kadar uzunsa (RU "Здоровье" gibi) — etiketler üst üste binmesin.
   const narrow = useWindowDimensions().width < 360 || stats.some((s) => s.label.length > 7);
   const align = rtl ? "right" as const : "left" as const;
   return <View style={{ marginTop: -40, paddingHorizontal: 14, flexDirection: rtl ? "row-reverse" : "row", alignItems: "flex-start", gap: 10, marginBottom: 10 }}>
     <PressableScale haptic="tap" accessibilityLabel={portraitLabel} onPress={() => { playTap(); onPortrait(); }} style={{ width: 88, height: 88, borderRadius: 44, padding: 2, backgroundColor: "#0E0A06", borderWidth: 2, borderColor: MK.frameHi, shadowColor: "#000", shadowOpacity: 0.6, shadowRadius: 6, elevation: 6 }}>
-      <Portre age={age} gender={gender} size={80} ring={false} />
+      <View ref={yer} collapsable={false}><Portre age={age} gender={gender} size={80} ring={false} /></View>
     </PressableScale>
     <View style={{ flex: 1, minWidth: 0, marginTop: 30, paddingHorizontal: 11, paddingTop: 8, paddingBottom: 9, borderRadius: 10, borderWidth: 1, borderColor: "rgba(201,162,78,0.5)", backgroundColor: "#16100A", shadowColor: "#000", shadowOpacity: 0.55, shadowRadius: 8, elevation: 5 }}>
       <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 19, lineHeight: 23, color: "#F7EBD2", textAlign: align }}>{adBicim(name, lang)}</Text>
       <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 18, color: C.gold, textAlign: align }}>{role}</Text>
       <View style={{ height: 1, backgroundColor: "rgba(201,162,78,0.4)", marginTop: 6, marginBottom: 7 }} />
       <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: narrow ? "wrap" : "nowrap", rowGap: 7 }}>
-        {stats.map((s, i) => { const sep = narrow ? i % 2 === 1 : i > 0; return <View key={s.label} accessible accessibilityLabel={`${s.label}: ${s.value}`} style={{ flex: narrow ? undefined : 1, width: narrow ? "50%" : undefined, minWidth: 0, paddingHorizontal: 5, borderLeftWidth: !rtl && sep ? 1 : 0, borderRightWidth: rtl && sep ? 1 : 0, borderColor: "rgba(201,162,78,0.28)", alignItems: rtl ? "flex-end" : "flex-start" }}>
+        {stats.map((s, i) => { const sep = narrow ? i % 2 === 1 : i > 0; return <View key={s.label} ref={s.yer} collapsable={false} accessible accessibilityLabel={`${s.label}: ${s.value}`} style={{ flex: narrow ? undefined : 1, width: narrow ? "50%" : undefined, minWidth: 0, paddingHorizontal: 5, borderLeftWidth: !rtl && sep ? 1 : 0, borderRightWidth: rtl && sep ? 1 : 0, borderColor: "rgba(201,162,78,0.28)", alignItems: rtl ? "flex-end" : "flex-start" }}>
           <View style={{ alignSelf: "stretch", minWidth: 0, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 3 }}>
             <GameIcon name={s.icon} size={13} color={s.tone || C.goldBright} />
             <Text numberOfLines={narrow ? 2 : 1} style={{ flexShrink: 1, minWidth: 0, fontFamily: F.serif, fontSize: 12, lineHeight: 15, color: "#CDBB98", textAlign: align }}>{s.label}</Text>
           </View>
-          <Text numberOfLines={1} style={{ marginTop: 1, fontFamily: F.serif, fontSize: 16.5, lineHeight: 20, color: s.tone || "#FFF4DE" }}>{s.value}</Text>
+          <Nabiz deger={s.value} rtl={rtl}><Text numberOfLines={1} style={{ marginTop: 1, fontFamily: F.serif, fontSize: 16.5, lineHeight: 20, color: s.tone || "#FFF4DE" }}>{s.value}</Text></Nabiz>
         </View>; })}
       </View>
     </View>

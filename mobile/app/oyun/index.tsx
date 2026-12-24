@@ -4,7 +4,7 @@ import { GameSheet, useHomeSheet, type HomeSheetId } from "../../lib/home-hud";
 import { SAHNE_GORSEL } from "../../lib/sahne-tema";
 import { View, Text, ScrollView, Modal, Alert } from "react-native";
 import { LoadingScreen } from "../../lib/fx";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated, { FadeInDown, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { useState, useEffect, useRef, useMemo, useSyncExternalStore } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -17,12 +17,11 @@ import { rakipKartVerisi } from "../../lib/rakip-ui";
 import { HesapModal } from "../../lib/hesap-ui";
 import { careerTitleL, placeName } from "../../lib/locale-data";
 import { currentCalendar } from "../../lib/calendar";
-import { MK, MkHero, MkIdentity, MkDecision, MkAlert, MkAlertChips, MkRecent, MkBookRow } from "../../lib/home-mockup-ui";
-import { MkKirilma, MkHal } from "../../lib/kirilma-ui";
-import { MkMektep } from "../../lib/mektep-kart-ui";
-import { MkUstaKapisi } from "../../lib/usta-kapisi-ui";
-import { MkHusumet } from "../../lib/husumet-kart-ui";
-import { MkKanca } from "../../lib/tehlike-ui";
+import { MK, MkHero, MkIdentity, MkAlert, MkAlertChips, MkRecent, MkBookRow } from "../../lib/home-mockup-ui";
+import { MkHal } from "../../lib/kirilma-ui";
+import { TekSahne, type Tutulan } from "../../lib/sayfa/ana/tek-sahne";
+import { sahneModeli } from "../../lib/sayfa/ana/sahne-model";
+import { siradakiKarar, useKararSurumu } from "../../lib/sayfa/ana/karar-sirasi";
 import { AnaZemin } from "../../lib/sayfa/ana/zemin";
 import { AyOzeti, useAyFarki, sayi } from "../../lib/sayfa/ana/ay-ozeti";
 import { useSadeMod } from "../../lib/use-sade-mod";
@@ -97,7 +96,7 @@ export default function Dashboard() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { state, doEat, resetGame, apply } = useGame();
-  const { t, lang } = useI18n();
+  const { t, tg, lang } = useI18n();
   const sade = useSadeMod();
   const [milestone, setMilestone] = useState<GameEvent | null>(null);
   const [sheet, setSheet] = useHomeSheet();
@@ -234,6 +233,16 @@ export default function Dashboard() {
     seenSeq.current = q;
   }, [state?.hseq]);
 
+  // Tek Sahne: bekleyen karar üst görselin yerinde oynanır (lib/sayfa/ana/tek-sahne.tsx); sıra ve aylık sınır karar-sirasi'nda.
+  const kararSurumu = useKararSurumu();
+  const karar = useMemo(() => siradakiKarar(state), [state, kararSurumu]);
+  const model = useMemo(() => (state && karar ? sahneModeli(state, karar, apply, { t, tg, lang }) : null), [state, karar?.key, lang]);
+  const sahneP = useSharedValue(0), [sahneAcik, setSahneAcik] = useState(false), [tutulan, setTutulan] = useState<Tutulan>(null);
+  const portreYer = useRef<View>(null), canYer = useRef<View>(null), akceYer = useRef<View>(null);
+  const hedefler = { portre: portreYer, health: canYer, money: akceYer };
+  const sayfaSt = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - sahneP.value * 2.4) }));
+  const sahneAc = (acik: boolean) => { setSahneAcik(acik); if (acik) scrollRef.current?.scrollTo({ y: 0, animated: false }); };
+
   if (!state) return <LoadingScreen />;
   const p = state.player;
   // Tezgâh: work() mesleğe özgü bir karar bıraktıysa 3D kartta sorulur. Hüner yolu kilitliyse gizlenir, gereği kartın altında yazar;
@@ -256,6 +265,7 @@ export default function Dashboard() {
   const kad = p.gender === "kadın";
   const rtl = lang === "ar";
   const heroSrc = heroImage(p.age, cal.season);
+  const tarih = `${t("cal.month." + cal.month_no)} ${cal.year}  •  ${t("cal.season." + SEASON_KEY[cal.season])}`;
   // Hafif giriş: bölümler sırayla süzülür; sade modda hareket yok.
   const gir = (i: number) => (sade ? undefined : FadeInDown.delay(60 + i * 70).duration(420));
 
@@ -451,17 +461,19 @@ export default function Dashboard() {
       })()}
 
       <ScrollView ref={scrollRef} style={{ flex: 1, backgroundColor: "transparent" }} onLayout={(e) => setViewH(e.nativeEvent.layout.height)} contentContainerStyle={{ flexGrow: 1, minHeight: viewH || undefined, paddingBottom: 8 }}>
-        <MkHero source={heroSrc} topInset={insets.top} seasonIcon={SEASON_ICON[cal.season] || "sun"} title={t("flow.anotherMonth")} sub={`${t("cal.month." + cal.month_no)} ${cal.year}  •  ${t("cal.season." + SEASON_KEY[cal.season])}`} rtl={rtl}
+        <MkHero source={heroSrc} topInset={insets.top} seasonIcon={SEASON_ICON[cal.season] || "sun"} title={t("flow.anotherMonth")} sub={tarih} rtl={rtl}
           onBook={() => router.push("/oyun/tarih")} onSettings={() => router.push("/oyun/ayarlar")} bookLabel={t("flow.lifeBook")} settingsLabel={t("scr.ayarlar")} />
+        {/* Sahne açılınca sayfanın geri kalanı yerini ona bırakır; hero kalır, çünkü sahne ondan büyür. */}
+        <Animated.View style={[{ flexGrow: 1, marginTop: -40, paddingTop: 40 }, sayfaSt]} accessibilityElementsHidden={sahneAcik} importantForAccessibility={sahneAcik ? "no-hide-descendants" : "auto"}>
         <Animated.View entering={gir(0)}>
-          <MkIdentity age={p.age} gender={p.gender} rtl={rtl} portraitLabel={t("tab.character")} onPortrait={() => router.push("/oyun/karakter")}
+          <MkIdentity yer={hedefler.portre} age={p.age} gender={p.gender} rtl={rtl} portraitLabel={t("tab.character")} onPortrait={() => router.push("/oyun/karakter")}
             name={lakapliAd(p.name, p.lakap, kad, t)}
             role={p.profession === "işsiz" ? t("misc.jobless") : careerTitleL(p.profession, kariyerXp(p), lang, kad)}
             stats={[
-              { icon: "saglik", label: t("char.health"), value: String(Math.round(p.health)), tone: p.health < 30 ? C.blood : undefined },
+              { icon: "saglik", label: t("char.health"), value: String(tutulan?.health ?? Math.round(p.health)), tone: p.health < 30 ? C.blood : undefined, yer: hedefler.health },
               { icon: "fist", label: t("st.strength"), value: String(Math.round(effStat(p, "strength"))) },
               { icon: "graduate-cap", label: t("st.intelligence"), value: String(Math.round(effStat(p, "intelligence"))) },
-              { icon: "akce", label: t("char.money"), value: sayi(Math.round(p.money), lang) },
+              { icon: "akce", label: t("char.money"), value: sayi(tutulan?.money ?? Math.round(p.money), lang), yer: hedefler.money },
             ]} />
         </Animated.View>
         {!p.dead && <Animated.View entering={gir(1)}><AyOzeti fark={fark} not={notMetni} yeni={freshMark?.n ?? 0} rtl={rtl} lang={lang} t={t} /></Animated.View>}
@@ -502,7 +514,7 @@ export default function Dashboard() {
         gotLabel={t(showTut === 2 ? "tut.yas.got" : "sp.tut.got")} onClose={() => { hap("tap"); playTap(); closeTut(); }} skipLabel={t("tut.dahaGosterme")} onSkip={() => { hap("tap"); closeTut(true); }} />
 
         </View>
-        <Animated.View entering={gir(2)} onLayout={(e) => { ustaY.current.blok = e.nativeEvent.layout.y; }}><MkHal /><MkKirilma /><MkMektep /><View onLayout={(e) => { ustaY.current.kart = e.nativeEvent.layout.y; }}><MkUstaKapisi /></View><MkHusumet /><MkKanca /><MkDecision /></Animated.View>
+        <Animated.View entering={gir(2)} onLayout={(e) => { ustaY.current.blok = e.nativeEvent.layout.y; }}><MkHal /></Animated.View>
         {!p.dead && alert && <Animated.View entering={gir(3)}>
           <MkAlert icon={alert.icon} title={alert.title} sub={alert.sub} red={alert.tone !== C.gold} rtl={rtl} onPress={() => setSheet(alert.id)} />
           <MkAlertChips rtl={rtl} items={alerts.slice(1).map((a) => ({ key: a.id, icon: a.icon, title: a.title, red: a.tone !== C.gold, onPress: () => setSheet(a.id) }))} />
@@ -513,7 +525,10 @@ export default function Dashboard() {
         <Animated.View entering={gir(5)}>
           <MkBookRow title={t("flow.lifeBook")} sub={t("flow.lifeBookSub")} rtl={rtl} onPress={() => router.push("/oyun/tarih")} />
         </Animated.View>
+        </Animated.View>
       </ScrollView>
+      <TekSahne model={model} ay={turn} p={sahneP} yukseklik={viewH + 20} heroH={MK.heroH + insets.top} ust={insets.top} tarih={tarih} rtl={rtl} lang={lang} t={t}
+        hedefler={hedefler} degerler={{ health: Math.round(p.health), money: Math.round(p.money) }} setTutulan={setTutulan} onAcik={sahneAc} />
 
       <GameSheet visible={sheet === "uyari"} onClose={() => setSheet(null)} title={t("home.uyari")} icon="crossed-swords" scene={SAHNE_GORSEL.mogol_baskin}>
       <RealmNotices />

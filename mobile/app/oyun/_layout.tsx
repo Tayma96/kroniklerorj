@@ -10,7 +10,8 @@ import { C, F } from "../../lib/theme";
 import { GameIcon } from "../../lib/icons";
 import { useI18n } from "../../lib/i18n";
 import { useGame } from "../../lib/store";
-import { pendingMonthScene, advanceWithMonthScene } from "../../lib/month-scene";
+import { advanceWithMonthScene } from "../../lib/month-scene";
+import { durt, siradakiKarar, useKararSurumu } from "../../lib/sayfa/ana/karar-sirasi";
 import { geriYolu } from "../../lib/geri-yolu";
 import { oturumEkran } from "../../lib/oturum";
 import { canWork } from "../../lib/game";
@@ -103,7 +104,7 @@ function CompassStar({ size }: { size: number }) {
 function AdvanceFab({ bottom }: { bottom: number }) {
   const { state, doAdvance, apply } = useGame();
   const router = useRouter();
-  const { t } = useI18n();
+  const { t } = useI18n(); useKararSurumu();
   const reduced = !useCanli();
   const narrow = useWindowDimensions().width < 360;
   const pulse = useSharedValue(1);
@@ -118,7 +119,8 @@ function AdvanceFab({ bottom }: { bottom: number }) {
   }, [reduced]);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
   if (!state || state.player.dead) return null;
-  const waiting = !!pendingMonthScene(state);
+  const waiting = !!siradakiKarar(state);
+  const kararaDon = () => { hap("tap"); durt(); router.push("/oyun"); }; // sahne zaten açıksa şıklar parlar
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: bottom + 14, alignItems: "center" }}>
       <View style={{ width: 100, minHeight: 84, alignItems: "center", justifyContent: "flex-end" }}>
@@ -129,8 +131,8 @@ function AdvanceFab({ bottom }: { bottom: number }) {
         <Animated.View style={style}>
           <Pressable
             accessibilityRole="button" accessibilityLabel={t("a11y.advance")} accessibilityHint={t(waiting ? "flow.pendingHint" : "adv.ffHint")}
-            onPress={() => { if (waiting) { hap("tap"); router.push("/oyun"); return; } hap("advance"); playAdvance(); doAdvance(1); router.push("/oyun"); }}
-            onLongPress={() => { if (waiting) { hap("tap"); router.push("/oyun"); return; } hap("success"); playAdvance(); apply((s) => advanceWithMonthScene(s, 6, true)); router.push("/oyun"); }}
+            onPress={() => { if (waiting) { kararaDon(); return; } hap("advance"); playAdvance(); doAdvance(1); router.push("/oyun"); }}
+            onLongPress={() => { if (waiting) { kararaDon(); return; } hap("success"); playAdvance(); apply((s) => advanceWithMonthScene(s, 6, true)); router.push("/oyun"); }}
             delayLongPress={420}
             style={{
               width: 64, height: 64, borderRadius: 32, backgroundColor: "#0E0A06",

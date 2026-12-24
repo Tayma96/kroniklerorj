@@ -36,7 +36,7 @@ export function TehlikeSayaclari() {
   </View>;
 }
 
-function govdeParam(s: GameState, id: KancaId, h?: string): EvtParam[] {
+export function kancaGovde(s: GameState, id: KancaId, h?: string): EvtParam[] {
   const p = s.player;
   if (id === "borc") return [Math.round(p.debt || 0), tehlike(p, "borc")];
   if (id === "yara") return [Math.round(p.health), tehlike(p, "yara")];
@@ -72,7 +72,7 @@ export function MkKanca() {
   const ops = kancaSecenekleri(state, k);
   return <MkPanel red style={{ marginBottom: 10 }}>
     <MkPanelHeader title={baslik} rtl={rtl} right={<Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.goldBright, borderWidth: 1, borderColor: C.goldDim, borderRadius: 3, paddingHorizontal: 6, paddingVertical: 2 }}>{t("flow.secimBekliyor")}</Text>} />
-    <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: C.parchment, paddingHorizontal: 14, paddingBottom: 2, textAlign: ta }}>{renderEvt(`f6b.k.${k.id}.x`, "", govdeParam(state, k.id, k.h), lang, t, female)}</Text>
+    <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: C.parchment, paddingHorizontal: 14, paddingBottom: 2, textAlign: ta }}>{renderEvt(`f6b.k.${k.id}.x`, "", kancaGovde(state, k.id, k.h), lang, t, female)}</Text>
     <View style={{ gap: 7, paddingHorizontal: 10, paddingTop: 10, paddingBottom: 10 }}>
       {ops.map((o, i) => {
         const etiket = t(`f6b.k.${k.id}.s.${o.key}`);

@@ -16,7 +16,7 @@ import { F } from "./theme";
 const kisiP = (s: GameState, id?: string): EvtParam => { const k = id ? nufusOf(s).k[id] : undefined; return k ? knParam(k) : { sfx: "kir.kervanbasi" }; };
 interface Secenek { etiket: string; yol: string; sans?: number }
 // Sahnenin metni ve seçenekleri (dil bağımsız anahtar + parametre; çeviri arayüzde).
-function sahneIcerik(s: GameState, tip: KirSahne, kisi: string | undefined, r: (k: string, p?: EvtParam[]) => string): { baslik: string; metin: string; secenekler: Secenek[] } | null {
+export function kirSahneIcerik(s: GameState, tip: KirSahne, kisi: string | undefined, r: (k: string, p?: EvtParam[]) => string): { baslik: string; metin: string; secenekler: Secenek[] } | null {
   const kp = kisiP(s, kisi);
   if (tip === "teklif" || tip === "ikinci") {
     const tk = kirilmaTeklif(s, tip === "ikinci");
@@ -55,7 +55,7 @@ export function MkKirilma() {
       <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: MK.ink, paddingHorizontal: 14, paddingBottom: 12, textAlign: align }}>{renderEvt(ev.k, ev.text, ev.p, lang, t, female)}</Text>
     </MkPanel>;
   }
-  const ic = sahneIcerik(state, m.kir.tip, m.kir.kisi, r);
+  const ic = kirSahneIcerik(state, m.kir.tip, m.kir.kisi, r);
   if (!ic) return null;
   return <MkPanel red style={{ marginBottom: 10 }}>
     <MkPanelHeader title={t("kir.baslik")} rtl={rtl} right={<Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: "#F4C9B8", borderWidth: 1, borderColor: "rgba(244,201,184,0.5)", borderRadius: 3, paddingHorizontal: 6, paddingVertical: 2 }}>{t("flow.secimBekliyor")}</Text>} />
