@@ -80,7 +80,7 @@ function plan(d: Durum, varisHam: string | null): DevirPlani | null {
   const kalan = tereke - vergi;
   const paylar = d.vasiyet?.paylar ?? [{ kime: a.id, oran: 100 }];
   return {
-    olu: "o4", hesap: "sahte", hanedan: "o4", nesil: d.nesil + 1, ol: AY - 1,
+    olu: "o4", hanedan: "o4", nesil: d.nesil + 1, ol: AY - 1,
     varis: { id: a.id, ad: a.ad, k: a.cinsiyet === "kadın" ? 1 : 0, d: AY - a.yas * 12, e: 3, an: 0, ba: 0 },
     tereke,
     kalemler: [

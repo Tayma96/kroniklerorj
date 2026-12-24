@@ -6,6 +6,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { DesignPressable as Pressable } from "../../design-pressable";
 import { GameIcon } from "../../icons";
 import { Portre } from "../../ui";
+import { useI18n } from "../../i18n";
 import { C, F } from "../../theme";
 
 // Altın çerçeveli koyu panel: ince iç hat ve köşe gönyeleri (mockup paneli).
@@ -27,7 +28,8 @@ export function Madalyon({ icon, size = 48, tone = C.gold, dim = false }: { icon
 }
 
 function Rozet({ icon, text, tone = C.goldDim, fg = C.parchmentDim }: { icon?: string; text: string; tone?: string; fg?: string }) {
-  return <View style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, paddingVertical: 2, minHeight: 22, borderRadius: 11, borderWidth: 1, borderColor: tone + "88", backgroundColor: tone + "1F" }}>
+  const { rtl } = useI18n();
+  return <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 5, paddingHorizontal: 8, paddingVertical: 2, minHeight: 22, borderRadius: 11, borderWidth: 1, borderColor: tone + "88", backgroundColor: tone + "1F" }}>
     {icon ? <GameIcon name={icon} size={12} color={fg} /> : null}
     <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 15, color: fg }}>{text}</Text>
   </View>;
@@ -35,8 +37,9 @@ function Rozet({ icon, text, tone = C.goldDim, fg = C.parchmentDim }: { icon?: s
 
 // Ana eylem düğmesi: altın kenarlı, basınca çöken taş düğme.
 export function AltinDugme({ icon, label, a11y, onPress, disabled = false }: { icon: string; label: string; a11y?: string; onPress: () => void; disabled?: boolean }) {
+  const { rtl } = useI18n();
   return <Pressable accessibilityLabel={a11y || label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, minHeight: 50, paddingHorizontal: 16, borderRadius: 10, overflow: "hidden", borderWidth: 1, borderColor: C.goldBright, borderBottomWidth: pressed ? 1 : 4, borderBottomColor: "#6B4A1C", opacity: disabled ? 0.45 : 1, transform: [{ translateY: pressed ? 2 : 0 }] })}>
+    style={({ pressed }) => ({ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "center", gap: 10, minHeight: 50, paddingHorizontal: 16, borderRadius: 10, overflow: "hidden", borderWidth: 1, borderColor: C.goldBright, borderBottomWidth: pressed ? 1 : 4, borderBottomColor: "#6B4A1C", opacity: disabled ? 0.45 : 1, transform: [{ translateY: pressed ? 2 : 0 }] })}>
     <LinearGradient pointerEvents="none" colors={["#F3D27A", "#DDB45A", "#B8893A"]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
     <View pointerEvents="none" style={{ position: "absolute", top: 2, left: 2, right: 2, bottom: 2, borderRadius: 8, borderWidth: 1, borderColor: "rgba(255,244,214,0.45)" }} />
     <View><GameIcon name={icon} size={20} color={C.inkOnGold} /></View>

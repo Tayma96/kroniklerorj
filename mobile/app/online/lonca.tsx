@@ -16,7 +16,7 @@ import { hataAnahtari } from "../../lib/online/hata";
 import { AILE_IKON, MESLEKLER, MESLEK_IKON } from "../../lib/online/meslek-veri";
 import type { LoncaDurumu } from "../../lib/online/protokol";
 
-const DURUM_RENK: Record<LoncaDurumu, string> = { bos: C.ember, az: C.gold, dolu: C.sage };
+const DURUM_RENK: Record<LoncaDurumu, string> = { bos: C.goldBright, az: C.gold, dolu: C.sage };
 
 function LoncaEkran() {
   const router = useRouter();
@@ -62,12 +62,12 @@ function LoncaEkran() {
             <View style={{ flex: 1, gap: 4 }}>
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.86} style={{ fontFamily: F.display, fontSize: 14, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.mes." + s.meslek)}</Text>
               <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 5 }}>
-                <Rozet metin={t("onl.lo.durum." + s.durum)} renk={DURUM_RENK[s.durum]} dolu={s.durum === "bos"} />
+                <Rozet metin={t("onl.lo.durum." + s.durum)} renk={DURUM_RENK[s.durum]} icon={s.durum === "bos" ? "star" : undefined} />
                 {!dar ? <Rozet icon={AILE_IKON[m.aile]} metin={t("onl.aile." + m.aile)} /> : null}
                 {ben ? <Rozet icon="star" metin={t("onl.lo.sen")} renk={C.goldBright} /> : null}
               </View>
             </View>
-            <Text style={{ width: dar ? 56 : 64, fontFamily: F.display, fontSize: 17, color: s.oyuncu ? C.parchment : C.ember, textAlign: "center" }}>{s.oyuncu}</Text>
+            <Text style={{ width: dar ? 56 : 64, fontFamily: F.display, fontSize: 17, color: s.oyuncu ? C.parchment : C.parchmentMuted, textAlign: "center" }}>{s.oyuncu}</Text>
             <Text style={{ width: dar ? 46 : 54, fontFamily: F.display, fontSize: 15, color: C.parchmentDim, textAlign: "center" }}>{s.npc}</Text>
           </Animated.View>;
         })}

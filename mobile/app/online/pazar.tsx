@@ -27,6 +27,7 @@ import { AdliEsyaSecici, KademeliRozet, SatirEsyalari, adliEsyalar } from "../..
 import { esyaKamudan, esyalarOku, kademeBul, type EsyaGorunumu } from "../../lib/online/esya-veri";
 import { KarsilastirmaDokumu, KisiPayiNotu, kaliteAdi, malAdi, malIkonu } from "../../lib/online/ekonomi-ui";
 import { benKalite, useEkonomiIstemci, type IlanGorunumu, type IlanTuru, type Kademe4, type PazarIslemYaniti, type PazarYaniti } from "../../lib/online/ekonomi-veri";
+import { sayi } from "../../lib/para";
 
 type Ceviri = (k: string) => string;
 const KALITELER: readonly ("0" | "1" | "2" | "3" | "4" | "5" | "6")[] = ["0", "1", "2", "3", "4", "5", "6"];
@@ -76,7 +77,7 @@ function IlanKarti({ x, t, rtl, onIslem, onGeri, bekliyor }: { x: IlanGorunumu; 
 
 function PazarEkran() {
   const router = useRouter();
-  const { t, rtl } = useI18n();
+  const { t, rtl, lang } = useI18n();
   const o = useOnline();
   const ist = useEkonomiIstemci();
   const y = o.yerlesim;
@@ -191,7 +192,7 @@ function PazarEkran() {
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 6 }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/sokak")} />
       <View style={{ flex: 1 }} />
-      <Hap icon="coins" metin={String(y.ben.para)} erisim={applyParams(t("onl.ya.paraErisim"), [y.ben.para])} />
+      <Hap icon="coins" metin={sayi(y.ben.para, lang)} erisim={applyParams(t("onl.ya.paraErisim"), [y.ben.para])} />
     </View>
     <View style={{ marginTop: 8 }}>
       <SayfaBasi ust={y.yerlesim.ad} baslik={t("onl.pz.baslik")} alt={t("onl.pz.alt")} rtl={rtl} />

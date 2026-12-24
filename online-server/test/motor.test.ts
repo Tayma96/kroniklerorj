@@ -174,7 +174,7 @@ test("olaylar: imleçli ve sayfalı; başkasına özel olaylar görünmez", asyn
   assert.ok(hepsi.every((o) => o.gorunurluk === "herkes" || o.hedef === "o1"));
   assert.ok(!hepsi.some((o) => o.hedef === "o2" && o.gorunurluk === "ozel"));
   const ogrenme = hepsi.filter((o) => o.ozet.k === "olay.ogrenme.gun");
-  assert.equal(ogrenme.length, 5);
+  assert.equal(ogrenme.length, 3, "2., 4. ve 6. gün");
   assert.ok(hepsi.some((o) => o.ozet.k === "olay.olum" && typeof o.ozet.p.kisi.ad === "string"));
   assert.deepEqual(await m.olaylar("hesap-1", "-1", "tr"), { ok: false, hata: "imlec_gecersiz" });
   assert.deepEqual(await m.olaylar("hesap-1", "abc", "tr"), { ok: false, hata: "imlec_gecersiz" });
@@ -196,17 +196,15 @@ test("Dönüş Kartı: iki gün yokken olanlar en çok 5 madde; aynı oturumda y
   assert.deepEqual(d3.donusKarti, [], "yeni oturumda yeni bir şey yoksa kart boş");
 });
 
-test("tanıdık işaretleri: öğrenme kapısı, oyuncuya dost işareti yok, kendine işaret yok", async () => {
+test("tanıdık işaretleri: NPC ile dostluk ilk gün, oyuncuya dost işareti yok, kendine işaret yok", async () => {
   const { m } = await kur(2);
   const kar = m.kasaba.kar.get("o1")!;
   const npc = `n${kar.an}`;
-  assert.deepEqual(await m.tanidik("hesap-1", { hedef: npc, isaret: "dost" }), { ok: false, hata: "ogrenme_kapali" });
   const t = deger(await m.tanidik("hesap-1", { hedef: npc, isaret: "tanidik" }));
   assert.equal(t.tanidiklar[0].id, npc);
   assert.deepEqual(await m.tanidik("hesap-1", { hedef: "o1", isaret: "tanidik" }), { ok: false, hata: "isaret_gecersiz" });
   assert.deepEqual(await m.tanidik("hesap-1", { hedef: "n999999", isaret: "tanidik" }), { ok: false, hata: "kisi_yok" });
   assert.deepEqual(await m.tanidik("hesap-1", { hedef: npc, isaret: "aşık" }), { ok: false, hata: "isaret_gecersiz" });
-  await m.yetistir(an(8)); // 5. gün
   const d = deger(await m.tanidik("hesap-1", { hedef: npc, isaret: "dost" }));
   assert.deepEqual(d.ogrenme, [{ gun: 5, odul: { beceri: ["soz", 2] } }]);
   assert.deepEqual(await m.tanidik("hesap-1", { hedef: "o2", isaret: "dost" }), { ok: false, hata: "isaret_gecersiz" });
@@ -253,10 +251,10 @@ test("oyuncu arabuluculuğu API'si üç hesabın rızasını, sürümlü taslağ
   assert.equal(deger(await cevap("hesap-3", "arb-ar-0001")).dosya.durum, "taslak");
 
   const taslak = deger(await m.oyuncuArabuluculuk("hesap-3", {
-    islem: "taslak", dosya: id, sTutari: 125, kTutari: 0, not: "Zarar karşılığı", istekNo: "arb-taslak-0001",
+    islem: "taslak", dosya: id, sTutari: 45, kTutari: 0, not: "Zarar karşılığı", istekNo: "arb-taslak-0001",
   }));
   assert.equal(taslak.dosya.surum, 2);
-  assert.deepEqual(taslak.dosya.uzlasma, { s: 125, k: 0, not: "Zarar karşılığı" });
+  assert.deepEqual(taslak.dosya.uzlasma, { s: 45, k: 0, not: "Zarar karşılığı" });
   assert.deepEqual(await m.oyuncuArabuluculuk("hesap-3", {
     islem: "imza", dosya: id, surum: 2, istekNo: "arb-ar-imza-0001",
   }), { ok: false, hata: "taraf_degil" });
@@ -273,27 +271,27 @@ test("oyuncu arabuluculuğu API'si üç hesabın rızasını, sürümlü taslağ
   assert.equal(imzaK.dosya.durum, "emanette");
   const sPaEmanet = m.kasaba.kar.get("o1")!.pa;
   const kPaEmanet = m.kasaba.kar.get("o2")!.pa;
-  assert.ok(sPaEmanet < 125 + kPaEmanet, "emanet kesintisi oyuncu bakiyesine yansır");
+  assert.ok(sPaEmanet < 45 + kPaEmanet, "emanet kesintisi oyuncu bakiyesine yansır");
   const uygulaGovde = { islem: "uygula", dosya: id, istekNo: "arb-uygula-0001" };
   assert.deepEqual(await m.oyuncuArabuluculuk("hesap-3", uygulaGovde), { ok: false, hata: "taraf_degil" }, "arabulucu tarafların parasını aktaramaz");
   const uygulama = deger(await m.oyuncuArabuluculuk("hesap-1", uygulaGovde));
   assert.deepEqual(deger(await m.oyuncuArabuluculuk("hesap-1", uygulaGovde)), uygulama, "aynı istekNo ikinci ödeme yapmaz");
   assert.deepEqual(await m.oyuncuArabuluculuk("hesap-2", { ...uygulaGovde, istekNo: "arb-uygula-0002" }), { ok: false, hata: "teklif_kapandi" });
   assert.equal(uygulama.dosya.durum, "tamam");
-  assert.equal(m.kasaba.kar.get("o2")!.pa, kPaEmanet + 125);
+  assert.equal(m.kasaba.kar.get("o2")!.pa, kPaEmanet + 45);
   assert.equal(m.kasaba.kar.get("o1")!.pa, sPaEmanet);
 
   const gelen1 = deger(await m.gelen("hesap-1", "tr"));
   assert.equal(gelen1.arabuluculuk[0].id, id);
   assert.equal(gelen1.arabuluculuk[0].durum, "tamam");
-  assert.equal(gelen1.arabuluculuk[0].uzlasma.s, 125);
+  assert.equal(gelen1.arabuluculuk[0].uzlasma.s, 45);
   const gelen2 = deger(await m.gelen("hesap-2", "tr"));
   assert.equal(gelen2.arabuluculuk[0].imza.k, 2);
 
   const m2 = (await YerlesimMotoru.ac(depo, "develi", an(0)))!;
   const gelen3 = deger(await m2.gelen("hesap-3", "tr"));
   assert.equal(gelen3.arabuluculuk[0].durum, "tamam", "dosya yeniden açılışta kalıcıdır");
-  assert.equal(gelen3.arabuluculuk[0].uzlasma.s, 125);
+  assert.equal(gelen3.arabuluculuk[0].uzlasma.s, 45);
   assert.equal(gelen3.arabuluculuk[0].sikayetci.ad, "Oyuncu1", "soğuk açılışta diğer tarafın adı yüklenir");
   assert.equal(gelen3.arabuluculuk[0].karsi.ad, "Oyuncu2", "soğuk açılışta karşı tarafın adı yüklenir");
 });

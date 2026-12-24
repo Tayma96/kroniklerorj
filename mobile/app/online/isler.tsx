@@ -4,7 +4,7 @@
 // Ambar (envanter) ve NPC'den pahalı, aylık kotalı alım (POST /v1/taban-al); ambardan NPC'ye satış (POST /v1/sat):
 // birim fiyat dökümü (taban, kıtlık) ve aylık kota satıştan sonra sunucudan gelir.
 import { KaliteIzi } from "../../lib/online/ekonomi-ui";
-import { AyakIsleri } from "../../lib/online/ayak-isi";
+import { AyakIsleri, OrtakIsler } from "../../lib/online/ayak-isi";
 import { useState } from "react";
 import { View, Text, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
@@ -27,6 +27,7 @@ import {
 } from "../../lib/online/meslek-veri";
 import { MAL_IDLERI, temelIsSatiriMi, type Dokum, type IsId, type MalId, type OnlineHata, type SatYaniti, type TabanAlYaniti, type TemelIsSatiri, type TemelIsYaniti } from "../../lib/online/protokol";
 import type { Lang } from "../../lib/locale-data";
+import { sayi } from "../../lib/para";
 
 type Ceviri = (k: string) => string;
 
@@ -238,7 +239,7 @@ function IslerEkran() {
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 6 }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/isim")} />
       <View style={{ flex: 1 }} />
-      <Hap icon="coins" metin={String(ben.para)} erisim={applyParams(t("onl.ya.paraErisim"), [ben.para])} />
+      <Hap icon="coins" metin={sayi(ben.para, lang)} erisim={applyParams(t("onl.ya.paraErisim"), [ben.para])} />
       <TakatHapi kalan={ben.takat.kalan} tavan={ben.takat.tavan} t={t} />
     </View>
     <View style={{ marginTop: 8 }}>
@@ -246,6 +247,7 @@ function IslerEkran() {
     </View>
     {genc ? <View style={{ marginTop: 12 }}><Bant tur="bilgi" metin={applyParams(t("onl.is.h.yas"), [TEMEL_IS_YASI])} rtl={rtl} /></View> : null}
     {!genc && !ben.meslek?.a ? <View style={{ marginTop: 12 }}><Bant tur="bilgi" metin={t("onl.t5.onceMeslek")} rtl={rtl} eylem={t("onl.ms.secBaslik")} onEylem={() => router.push("/online/meslek")} /></View> : null}
+    <OrtakIsler o={o} rtl={rtl} t={t} />
     <AyakIsleri o={o} rtl={rtl} t={t} />
 
     {/* Temel işler: temel + onarım, yamaklık, usta işleri (sunucu önizlemesi) */}

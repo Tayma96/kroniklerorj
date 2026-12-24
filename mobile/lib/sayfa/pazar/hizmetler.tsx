@@ -9,6 +9,7 @@ import { hap } from "../../haptics";
 import { playCoin } from "../../sound";
 import { C, F } from "../../theme";
 import { Madalyon, EylemDugmesi } from "./parcalar";
+import { akce } from "../../para";
 
 type Apply = (fn: (s: GameState) => GameState) => void;
 
@@ -29,7 +30,7 @@ export function TezgahKirasi({ state, apply, rtl }: { state: GameState; apply: A
         {rented ? applyParams(t(here ? "paz.stallActive" : "paz.stallAway"), [placeName(p.stall_loc || "", lang), (p.stall_until ?? 0) - state.turn]) : t("pazar.stallShort")}
       </Text>
     </View>
-    {!rented && <EylemDugmesi rtl={rtl} disabled={!can} filled label={t("pazar.rent")} sub={`−${sc} ⚜`} a11y={applyParams(t("paz.stallRent"), [sc])} style={{ minWidth: 84 }} onPress={() => { hap("tap"); playCoin(); apply((s) => rentStall(s)); }} />}
+    {!rented && <EylemDugmesi rtl={rtl} disabled={!can} filled label={t("pazar.rent")} sub={`−${akce(sc, lang)}`} a11y={applyParams(t("paz.stallRent"), [sc])} style={{ minWidth: 84 }} onPress={() => { hap("tap"); playCoin(); apply((s) => rentStall(s)); }} />}
   </View>;
 }
 
@@ -40,7 +41,7 @@ export function kilerMevsimi(state: GameState): boolean {
 
 // Kışlık kiler — güz/kış aylarında yiyecek sekmesinin başında.
 export function KislikKiler({ state, apply, rtl }: { state: GameState; apply: Apply; rtl: boolean }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   if (!kilerMevsimi(state)) return null;
   const p = state.player;
   const stocked = (p.winter_stock_until ?? 0) >= state.turn;
@@ -52,6 +53,6 @@ export function KislikKiler({ state, apply, rtl }: { state: GameState; apply: Ap
       <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 14.5, color: C.frost, textAlign: rtl ? "right" : "left" }}>{t("paz.winter")}</Text>
       <Text style={{ fontFamily: F.serifItalic, fontSize: 14.5, lineHeight: 19, color: stocked ? C.sage : C.parchmentDim, textAlign: rtl ? "right" : "left" }}>{t(stocked ? "paz.winterFull" : "paz.winterDesc")}</Text>
     </View>
-    {!stocked && <EylemDugmesi rtl={rtl} tone={C.frost} filled disabled={!can} label={t("pazar.fill")} sub={`−${wc} ⚜`} a11y={applyParams(t("paz.winterBuy"), [wc])} style={{ minWidth: 84 }} onPress={() => { hap("tap"); playCoin(); apply((s) => stockWinter(s)); }} />}
+    {!stocked && <EylemDugmesi rtl={rtl} tone={C.frost} filled disabled={!can} label={t("pazar.fill")} sub={`−${akce(wc, lang)}`} a11y={applyParams(t("paz.winterBuy"), [wc])} style={{ minWidth: 84 }} onPress={() => { hap("tap"); playCoin(); apply((s) => stockWinter(s)); }} />}
   </View>;
 }

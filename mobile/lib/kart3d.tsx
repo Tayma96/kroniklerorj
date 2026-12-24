@@ -24,6 +24,8 @@ import { useI18n, applyParams } from "./i18n";
 import type { Dilemma, Choice } from "./events";
 import { ikilemCanBedeli, type GameState, type Opportunity } from "./game";
 import { useGame } from "./store";
+import { buyuk } from "./ad-bicim";
+import { akce } from "./para";
 
 const YAY = { damping: 15, stiffness: 170, mass: 0.8 };
 const KART_W = 360;
@@ -357,11 +359,11 @@ function FirsatKarti({ opp, statVal, onResolve, onPass, progress, onProgress }: 
             {phase === "intro" && (
               <>
                 <View style={{ alignItems: "center", marginBottom: 4, marginTop: 4 }}><GameIcon name="compass" size={28} color={C.gold} /></View>
-                <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 2, color: C.goldDim, textAlign: "center", marginTop: 4 }}>{t("frs.popTitle").toUpperCase()}</Text>
+                <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 2, color: C.goldDim, textAlign: "center", marginTop: 4 }}>{buyuk(t("frs.popTitle"), lang)}</Text>
                 <Text style={{ fontFamily: F.display, fontSize: 17, color: C.gold, textAlign: "center", letterSpacing: 0.5, marginTop: 4 }}>{gt("opp." + opp.key + ".t", opp.title)}</Text>
                 <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, textAlign: "center", lineHeight: 22, marginTop: 10, marginBottom: 14 }}>{gt("opp." + opp.key + ".d", opp.desc)}</Text>
                 <View style={{ flexDirection: "row", justifyContent: "center", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
-                  {pill(`${t("frs.reward")} ${opp.reward} ⚜`, C.gold)}
+                  {pill(`${t("frs.reward")} ${akce(opp.reward, lang)}`, C.gold)}
                   {pill(`${t("frs.risk." + rk.k)} ${t("frs.riskLabel")}`, rk.c, rk.c + "1A", rk.c + "66")}
                   {pill(`${t("frs.needStat")}: ${t("st." + opp.stat)}`, C.parchmentMuted)}
                   {pill(applyParams(t("ahi.odds"), [sans]), sans >= 55 ? C.sage : sans >= 35 ? C.gold : C.ember, C.bg, C.borderHi)}
@@ -414,7 +416,7 @@ export function FirsatKartiModal({ opp, statVal = 5, onResolve, onPass, progress
 export interface SinavKartiOzel { ust: string; baslik: string; sahne: string; yolAd: string[]; how: string; okB: string; noB: string; ok: string[]; no: string[]; okAlt: string; noAlt: string; icon?: string; sonra?: string }
 export interface SinavKartiVeri { prof: string; hedefUnvan: string; yollar: string[]; oranlar: number[]; ozel?: SinavKartiOzel }
 function SinavKarti({ v, onSec, onKapat }: { v: SinavKartiVeri; onSec: (yol: number) => boolean | null; onKapat: () => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const k = useKart3D();
   const [sonuc, setSonuc] = useState<null | { yol: number; basari: boolean }>(null);
   const kilit = useRef(false); const cik = useRef(false);
@@ -439,7 +441,7 @@ function SinavKarti({ v, onSec, onKapat }: { v: SinavKartiVeri; onSec: (yol: num
             {!sonuc ? (
               <>
                 <View style={{ alignItems: "center", marginTop: 4 }}><GameIcon name={oz?.icon || "scroll-open"} size={26} color={C.gold} /></View>
-                <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 2, color: C.goldDim, textAlign: "center", marginTop: 6 }}>{(oz ? oz.ust : t("ahi.cardTitle")).toUpperCase()}</Text>
+                <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 2, color: C.goldDim, textAlign: "center", marginTop: 6 }}>{buyuk(oz ? oz.ust : t("ahi.cardTitle"), lang)}</Text>
                 <Text style={{ fontFamily: F.display, fontSize: 16, color: C.gold, textAlign: "center", marginTop: 4 }}>{oz ? oz.baslik : applyParams(t("ahi.target"), [v.hedefUnvan])}</Text>
                 <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, textAlign: "center", lineHeight: 22, marginTop: 10, marginBottom: 14 }}>{oz ? oz.sahne : t("sinav." + v.prof + ".x")}</Text>
                 {v.yollar.map((st, i) => (

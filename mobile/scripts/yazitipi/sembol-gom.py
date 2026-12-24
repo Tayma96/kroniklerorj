@@ -11,9 +11,12 @@ Türkçe türev: Cinzel küçük harfleri küçük büyük harf çizer; "i" nokt
 kaydedilir; oyun dili Türkçe iken F.display bu aileyi kullanır (lib/i18n.tsx).
 """
 import os
+import re
 from fontTools.ttLib import TTFont
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.pens.transformPen import TransformPen
+from fontTools.pens.cu2quPen import Cu2QuPen
+from fontTools.svgLib.path import parse_path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DEJAVU = os.environ.get("DEJAVU", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
@@ -58,6 +61,33 @@ def main():
         f.save(os.path.join(ROOT, "assets", "fonts", out))
         print(out, "+%d sembol" % added)
 
+AKCE = 0xE0A0  # lib/para.ts AKCE ile aynı
+
+def akce_gom():
+    """Akçe simgesi: arayüzün "coins" ikonu (lib/icon-paths.ts) büyük harf boyunda gömülür."""
+    ts = open(os.path.join(ROOT, "lib", "icon-paths.ts"), encoding="utf8").read()
+    yollar = re.findall(r'"([^"]+)"', re.search(r'"coins": \[(.*?)\]', ts, re.S).group(1))
+    for _, out, _ in FONTS:
+        yol = os.path.join(ROOT, "assets", "fonts", out)
+        f = TTFont(yol)
+        boy = f["OS/2"].sCapHeight or round(f["head"].unitsPerEm * 0.7)
+        olcek = boy * 1.12 / 512
+        pen = TTGlyphPen(None)
+        for d in yollar:
+            parse_path(d, TransformPen(Cu2QuPen(pen, 1.0, reverse_direction=False), (olcek, 0, 0, -olcek, boy * 0.06, boy * 1.06)))
+        ad = "kr_akce"
+        f["glyf"].glyphs[ad] = pen.glyph()
+        f["hmtx"][ad] = (round(boy * 1.24), 0)
+        sira = [x for x in f.getGlyphOrder() if x != ad] + [ad]
+        for table in f["cmap"].tables:
+            if table.isUnicode():
+                table.cmap[AKCE] = ad
+        f.setGlyphOrder(sira)
+        f["glyf"].glyphOrder = sira
+        f["maxp"].numGlyphs = len(sira)
+        f.save(yol)
+        print(out, "+ akçe")
+
 TR_FONTS = [("Cinzel_400Regular.ttf", "Cinzel_400Regular_TR.ttf", "Regular"), ("Cinzel_700Bold.ttf", "Cinzel_700Bold_TR.ttf", "Bold")]
 
 def tr_varyant():
@@ -80,4 +110,5 @@ def tr_varyant():
 
 if __name__ == "__main__":
     main()
+    akce_gom()
     tr_varyant()

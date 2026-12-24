@@ -17,7 +17,7 @@ import { AltinDugme, Bant, Cerceve, Check, CizgiDugme, GLOW, Madalyon, ONL, giri
 import { KarakterToplumBolumu } from "../../lib/online/toplum-ui";
 import { GirisSatiri } from "../../lib/online/gezinti-ui";
 import {
-  AltPanel, Baslik2, Hap, KisiYuzu, OnlineSayfa, Rozet, SatirOku, SayfaBasi, TakatGostergesi, YerlesimBekle, gunDurumu, odulYaz, sahneGorseli,
+  AltPanel, Baslik2, Hap, KisiYuzu, OnlineSayfa, Rozet, SatirOku, SayfaBasi, TakatGostergesi, YerlesimBekle, acilisGunu, gunDurumu, odulYaz, sahneGorseli,
   useYerlesimEkrani, yuzBilgisi,
 } from "../../lib/online/yasam-ui";
 import { EylemSonucu } from "../../lib/online/eylem-ui";
@@ -26,6 +26,7 @@ import type { Lang } from "../../lib/locale-data";
 import { BECERI_IKON, KARAR_IKON, NAM_IKON, OZELLIK_IKON, SISTEM_IKON, meslekYaz, ozetYaz } from "../../lib/online/metin";
 import { hataAnahtari, istekTekrarMi } from "../../lib/online/hata";
 import { ACILIS_GUNU, BECERILER, KARARLAR, NAMLAR, OZELLIK_EN_COK, OZELLIKLER, type EylemYaniti, type Karar, type Ozellik } from "../../lib/online/protokol";
+import { sayi } from "../../lib/para";
 
 type Secim = { tur: "puan"; ozellik: Ozellik } | { tur: "karar"; secim: Karar };
 
@@ -46,7 +47,7 @@ function KarakterEkran() {
 
   const ben = y.ben;
   const og = ben.ogrenme;
-  const puanAcik = og.gun >= (ACILIS_GUNU.puan ?? 3);
+  const puanAcik = og.gun >= (ACILIS_GUNU.puan ?? 2);
   const kararAcik = og.gun >= (ACILIS_GUNU.karar ?? 6);
   const dar = width < 360;
   const onayla = async () => {
@@ -108,7 +109,7 @@ function KarakterEkran() {
     <SayfaBasi ust={t("onl.bn.baslik")} baslik={ben.ad} alt={applyParams(t("onl.ka.alt"), [ben.yas, y.yerlesim.ad])} rtl={rtl}
       sol={<KisiYuzu id={ben.id} ad={ben.ad} boyut={64} yas={ben.yas} cinsiyet={ben.cinsiyet} ben />} />
     <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 8, marginTop: 14 }}>
-      <Hap icon="coins" metin={String(ben.para)} erisim={applyParams(t("onl.ya.paraErisim"), [ben.para])} />
+      <Hap icon="coins" metin={sayi(ben.para, lang)} erisim={applyParams(t("onl.ya.paraErisim"), [ben.para])} />
       {ben.ozellikPuani > 0 ? <Hap icon="star" metin={applyParams(t("onl.ka.puanVar"), [ben.ozellikPuani])} erisim={applyParams(t("onl.ka.puanVar"), [ben.ozellikPuani])} vurgulu /> : null}
       {ben.usta ? <Hap icon="anvil" metin={`${ben.usta.ad} · ${meslekYaz(ben.usta.meslek, lang)}`} erisim={`${t("onl.ka.usta")}: ${ben.usta.ad}`} /> : null}
     </View>
@@ -231,14 +232,14 @@ function KarakterEkran() {
       {og.gunler.map((g, i) => {
         const d = gunDurumu(g, og.gun);
         const renk = d === "tamam" ? C.sage : d === "kacti" ? C.ember : d === "bugun" ? C.goldBright : C.parchmentMuted;
-        return <View key={g.gun} accessible accessibilityLabel={`${applyParams(t("onl.ya.gunN"), [g.gun])}: ${t("onl.ogrenme.sistem." + g.sistem)}. ${ozetYaz(g.hedef, t, lang)} ${g.ilerleme}/${g.gerekli}. ${t("onl.ya.durum." + d)}`}
+        return <View key={g.gun} accessible accessibilityLabel={`${applyParams(t("onl.ya.gunN"), [acilisGunu(g)])}: ${t("onl.ogrenme.sistem." + g.sistem)}. ${ozetYaz(g.hedef, t, lang)} ${g.ilerleme}/${g.gerekli}. ${t("onl.ya.durum." + d)}`}
           style={{ flexDirection: yon(rtl), alignItems: "center", gap: 12, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderColor: "rgba(201,162,78,0.12)", opacity: d === "kapali" ? 0.6 : 1 }}>
           <View style={[{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: renk, backgroundColor: d === "tamam" ? C.gold : "rgba(14,10,6,0.9)" }, d === "bugun" ? GLOW : null]}>
             {d === "tamam" ? <Check size={15} /> : <GameIcon name={SISTEM_IKON[g.sistem] ?? "scroll"} size={16} color={renk} />}
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              <Text style={{ fontFamily: F.display, fontSize: 13.5, color: C.parchment }}>{`${g.gun}. ${t("onl.ogrenme.sistem." + g.sistem)}`}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 13.5, color: C.parchment }}>{t("onl.ogrenme.sistem." + g.sistem)}</Text>
               <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1, color: renk }}>{t("onl.ya.durum." + d)}</Text>
             </View>
             <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 18, color: C.parchmentDim, textAlign: hiza(rtl) }}>{`${ozetYaz(g.hedef, t, lang)} · ${g.ilerleme}/${g.gerekli}`}</Text>
