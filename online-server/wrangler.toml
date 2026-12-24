@@ -96,7 +96,8 @@ ISTEMCI_EN_AZ = "0"
 # "1": profil kurarken koşul onayı zorunlu (yaş sorulmaz). Onay ekranlı APK
 # dağıtılınca (ISTEMCI_EN_AZ ile birlikte) "1" yapılır; şimdi "0" (eski test APK'ları profil kurabilsin).
 ONAY_ZORUNLU = "0"
-# Gizlilik/koşul sayfalarındaki iletişim e-postası (Berkay doldurur; boşken yer tutucu görünür).
+# Gizlilik/koşul sayfalarındaki iletişim e-postası (Berkay doldurur; boşken sayfada yer
+# tutucu görünür ve üretim dağıtımı scripts/yayin-kontrol.mjs denetiminde durur).
 ILETISIM_EPOSTA = ""
 # Web hesap silme (/hesap-sil) için Google ile giriş: Google Cloud'daki "Web application" istemci kimliği (gizli değil).
 # Bu istemcide "Authorized JavaScript origins" olarak Worker adresi tanımlı olmalı. Boşken sayfada yalnız istek formu

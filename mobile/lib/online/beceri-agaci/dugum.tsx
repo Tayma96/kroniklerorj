@@ -59,13 +59,16 @@ export interface DugumOzellik {
   w: number; h: number; ad: string; erisim: string; onSec: () => void; tema: AgacTema;
 }
 
+/** Düğüm adı yazısı; kutu boyu (agac-ekrani) bu ölçüyle ve büyük yazı ayarıyla hesaplanır. */
+export const DUGUM_YAZI = 12;
+
 export function Dugum({ n, hali, secili, seviye, oran = 0, kalanMetin, w, h, ad, erisim, onSec, tema }: DugumOzellik) {
   const kilitli = hali === "kilitli", gizli = hali === "gizli", tam = hali === "tam", ogren = hali === "ogreniliyor";
   const kenar = secili ? C.goldBright : tam ? AG.mavi : hali === "ogrenildi" ? AG.maviKoyu : ogren ? C.emberSoft : AG.kenar;
   const ikonRenk = kilitli || gizli ? "#8A8276" : tam ? "#EAF5FC" : secili ? "#F1E6CF" : AG.gumus;
   const zemin = n.vurgu === "meslek" ? tema.renkli : n.vurgu === "altin" ? AG.altin : tema.zemin;
   const iconS = Math.round(w * 0.44);
-  const fs = w < 82 ? 10.5 : 11.5;
+  const fs = DUGUM_YAZI;
   const r = 10;
   const cevre = 2 * (w + 6 + h + 6) - (8 - 2 * Math.PI) * (r + 3);
   return <Pressable accessibilityLabel={erisim} accessibilityState={{ selected: secili, disabled: false }} onPress={() => { hap("selection"); onSec(); }}

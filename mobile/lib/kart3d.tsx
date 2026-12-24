@@ -12,6 +12,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { C, F } from "./theme";
 import { EASE } from "./motion";
 import { useSadeMod } from "./use-sade-mod";
+import { useCanli } from "./use-canli";
 import { hap } from "./haptics";
 import { playTap, playEffect, pushSoundscape } from "./sound";
 import { LinearGradient } from "expo-linear-gradient";
@@ -33,19 +34,20 @@ interface Kart3D {
   exit: (cb: () => void) => void; calm: (on: boolean) => void; reduced: boolean;
 }
 function useKart3D(): Kart3D {
-  const reduced = useSadeMod();
+  const reduced = useSadeMod(), canli = useCanli();
   const tx = useSharedValue(0), ty = useSharedValue(0);
   const enter = useSharedValue(reduced ? 1 : 0), out = useSharedValue(0);
   const idle = useSharedValue(0.5), amp = useSharedValue(reduced ? 0 : 1);
   useEffect(() => {
     amp.value = reduced ? 0 : 1;
-    if (reduced) { enter.value = 1; idle.value = 0.5; }
-    else {
-      enter.value = withSpring(1, { damping: 14, stiffness: 110, mass: 0.9 });
-      idle.value = withRepeat(withTiming(1, { duration: 2400, easing: Easing.inOut(Easing.sin) }), -1, true);
-    }
-    return () => { cancelAnimation(enter); cancelAnimation(idle); cancelAnimation(amp); };
+    enter.value = reduced ? 1 : withSpring(1, { damping: 14, stiffness: 110, mass: 0.9 });
+    return () => { cancelAnimation(enter); cancelAnimation(amp); };
   }, [reduced]);
+  useEffect(() => {
+    idle.value = 0.5;
+    if (canli) idle.value = withRepeat(withTiming(1, { duration: 2400, easing: Easing.inOut(Easing.sin) }), -1, true);
+    return () => cancelAnimation(idle);
+  }, [canli]);
   useEffect(() => () => { cancelAnimation(out); cancelAnimation(tx); cancelAnimation(ty); }, []);
   const style = useAnimatedStyle(() => {
     const e = enter.value, o = out.value, i = (idle.value - 0.75) * amp.value, x = tx.value;
