@@ -5,7 +5,7 @@ export const rows: Record<string, string[]> = {
   "onl.toren.gulsuyu": v("%1 gül suyu serpti", "Rosewater from %1", "Agua de rosas de %1", "Água de rosas de %1", "ماء ورد من %1", "Розовая вода от %1"),
   "onl.toren.gulyagmuru": v("%1 gül yağdırdı", "A shower of roses from %1", "Una lluvia de rosas de %1", "Uma chuva de rosas de %1", "مطر من الورد من %1", "Дождь из роз от %1"),
   "onl.toren.sini": v("%1 sini kurdurdu", "A laden tray from %1", "Una bandeja servida de %1", "Uma bandeja farta de %1", "صينية عامرة من %1", "Щедрый поднос от %1"),
-  "onl.toren.sancak": v("%1 adına sancak çekti", "A banner raised by %1", "Un estandarte alzado por %1", "Um estandarte erguido por %1", "راية مرفوعة من %1", "Знамя в честь от %1"),
+  "onl.toren.sancak": v("%1 onun için sancak çekti", "A banner raised by %1", "Un estandarte alzado por %1", "Um estandarte erguido por %1", "راية مرفوعة من %1", "Знамя в честь от %1"),
   "onl.toren.hilat": v("%1 hilat giydirdi", "A robe of honour from %1", "Un manto de honor de %1", "Um manto de honra de %1", "خلعة شرف من %1", "Почётный халат от %1"),
   "onl.toren.tellal": v("Tellal bütün çarşıya duyurdu", "The crier told the whole market", "El pregonero lo anunció a todos", "O pregoeiro anunciou a todos", "أذاعها المنادي في السوق كله", "Глашатай объявил всему базару"),
   "onl.toren.dene": v("Deneme: yalnız sen görüyorsun", "Preview: only you see this", "Prueba: solo tú lo ves", "Prévia: só você vê", "تجربة: لا يراها سواك", "Проба: это видно только тебе"),

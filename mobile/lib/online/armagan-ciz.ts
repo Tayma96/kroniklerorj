@@ -202,13 +202,15 @@ function hale(c: SkCanvas, x: number, y: number, r: number, renk: [number, numbe
   c.drawCircle(x, y, r, p);
 }
 
+/** Yazının altından sonra perdenin eridiği pay (px); tam ekran sahnede yok. */
+export const ERIME = 64;
 /** Zemin: hanı karartan sıcak perde; tam ekran değilse altı erir, masanın geri kalanı görünür kalır. */
 function zemin(c: SkCanvas, d: Duzen, a: number) {
   "worklet";
-  const p = Skia.Paint(), tam = d.tur === "hilat";
+  const p = Skia.Paint(), tam = d.tur === "hilat", H = d.H + (tam ? 0 : ERIME);
   const k = (m: number) => rk(0.055, 0.032, 0.022, a * m);
-  p.setShader(Skia.Shader.MakeLinearGradient({ x: 0, y: 0 }, { x: 0, y: d.H }, tam ? [k(0.97), k(0.95), k(0.98)] : [k(0.97), k(0.95), k(0)], tam ? [0, 0.5, 1] : [0, 0.90, 1], TileMode.Clamp));
-  c.drawRect(Skia.XYWHRect(0, 0, d.W, d.H), p);
+  p.setShader(Skia.Shader.MakeLinearGradient({ x: 0, y: 0 }, { x: 0, y: H }, tam ? [k(0.97), k(0.95), k(0.98)] : [k(0.97), k(0.965), k(0)], tam ? [0, 0.5, 1] : [0, (d.H - 6) / H, 1], TileMode.Clamp));
+  c.drawRect(Skia.XYWHRect(0, 0, d.W, H), p);
 }
 
 /** Yuvarlak portre: sıcak ışık, yaldızlı çift halka. Yüzü bilinmeyen kişide boş madalyon (baş harfleri yazı katmanı koyar). */

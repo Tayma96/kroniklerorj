@@ -13,7 +13,7 @@ import { npcPortreFrame } from "../npc-portre";
 import { playEffect } from "../sound";
 import { portreImage } from "../assets";
 import { useSadeMod } from "../use-sade-mod";
-import { SURE, armaganKaresi, armaganKaynagi, perde, sahneDuzeni, type SahneTuru, type Yuz } from "./armagan-ciz";
+import { ERIME, SURE, armaganKaresi, armaganKaynagi, perde, sahneDuzeni, type SahneTuru, type Yuz } from "./armagan-ciz";
 import type { MasaAnonsu } from "./han-veri";
 import type { Cinsiyet } from "./protokol";
 import { KisiYuzu, basHarfler } from "./yasam-ui";
@@ -88,6 +88,7 @@ export function ArmaganToreni({ t: k, onBitti }: { t: Toren; onBitti: () => void
   const adBoy = (buyuk ? 30 : 24) * (Array.from(k.alan.ad).length > 16 ? 0.72 : 1);
   const yaziBoy = Math.round((adBoy * 1.3 + 24 + (k.not ? 44 : 0) + (k.dene ? 22 : 0) + (tur === "hilat" ? 22 : 0)) * olcek) + 12;
   const d = useMemo(() => sahneDuzeni(tur, W, height, ins.top + 8, ins.bottom, yaziBoy), [tur, W, height, ins.top, ins.bottom, yaziBoy]);
+  const boy = d.H + (tur === "hilat" ? 0 : ERIME);
   const kaynak = armaganKaynagi();
   const { yuz, bekliyor } = useYuz(k.alan);
   const [basladi, setBasladi] = useState(false);
@@ -116,10 +117,10 @@ export function ArmaganToreni({ t: k, onBitti }: { t: Toren; onBitti: () => void
   }, [basladi]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const resim = useDerivedValue(() => {
-    const r = Skia.PictureRecorder(), c = r.beginRecording(Skia.XYWHRect(0, 0, d.W, d.H));
+    const r = Skia.PictureRecorder(), c = r.beginRecording(Skia.XYWHRect(0, 0, d.W, boy));
     if (kaynak && basladi) armaganKaresi(c, kaynak, d, yuz, ms.value);
     return r.finishRecordingAsPicture();
-  }, [kaynak, d, yuz, basladi]);
+  }, [kaynak, d, boy, yuz, basladi]);
   const bas = s.yazi;
   const yaziStil = useAnimatedStyle(() => {
     const g = Math.min(1, Math.max(0, (ms.value - bas) / 420)), e = 1 - (1 - g) * (1 - g);
@@ -133,8 +134,8 @@ export function ArmaganToreni({ t: k, onBitti }: { t: Toren; onBitti: () => void
   const golge = { textShadowColor: "rgba(0,0,0,0.9)", textShadowRadius: 8, textShadowOffset: { width: 0, height: 1 } };
   return <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 50 }}>
     <Pressable accessibilityRole="button" accessibilityLiveRegion="polite" accessibilityLabel={[k.dene ? t("onl.toren.dene") : "", k.alan.ad, cumle, k.not ?? ""].filter(Boolean).join(". ")} accessibilityHint={t("onl.toren.gec")}
-      onPress={() => bitir.current()} style={{ width: "100%", height: d.H, overflow: "hidden" }}>
-      {kaynak ? <Canvas pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: d.W, height: d.H }}><Picture picture={resim} /></Canvas>
+      onPress={() => bitir.current()} style={{ width: "100%", height: boy, overflow: "hidden" }}>
+      {kaynak ? <Canvas pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: d.W, height: boy }}><Picture picture={resim} /></Canvas>
         : <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: d.W, height: d.H, backgroundColor: "rgba(14,8,6,0.95)" }}>
           <View style={{ position: "absolute", left: d.px - d.pr, top: d.py - d.pr }}><KisiYuzu id={k.alan.id ?? k.alan.ad} ad={k.alan.ad} boyut={d.pr * 2} ben={k.alan.ben} /></View>
         </View>}
