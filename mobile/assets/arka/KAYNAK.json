@@ -78,6 +78,70 @@
    "uretim": "AxbaCSiHvn1QnY4vL79P",
    "dugum": "XQjdFPz4cGxuXo50ASUt",
    "istem_ozeti": "Hillside vineyard, late afternoon, no people; old bush vine with dark grapes, wicker basket, dry-stone wall, small flat-roofed hut."
+  },
+  {
+   "dosya": "assets/arka/dugun.webp",
+   "model": "gpt-image-2.5-sunburst",
+   "akis": "LquCl82GKVycrrJftNve",
+   "uretim": "2ho4JamsegXtRf6RJWxP",
+   "dugum": "vYLtlcIJ4U3OMOekWWmU",
+   "istem_ozeti": "Village wedding at night around a bonfire; halay line, bride in red veil, frame drum and zurna, torches and clay oil lamps."
+  },
+  {
+   "dosya": "assets/arka/ahi_tekke.webp",
+   "model": "gpt-image-2.5-sunburst",
+   "akis": "LquCl82GKVycrrJftNve",
+   "uretim": "wW99GY6aKhzZ6YNo8R8t",
+   "dugum": "TaZjz6eicJx2IFtYEguH",
+   "istem_ozeti": "Ahi lodge girding ceremony by the hearth; master ties the apron on an apprentice, craftsmen seated, tools on the wall. Wall banner emblem retouched out locally."
+  },
+  {
+   "dosya": "assets/arka/han_ici.webp",
+   "model": "gpt-image-2.5-sunburst",
+   "akis": "LquCl82GKVycrrJftNve",
+   "uretim": "iPRaMYqTVhW3OjMqWIyu",
+   "dugum": "qPhKKLHPC9uQ5LEx3Jy0",
+   "istem_ozeti": "Caravanserai hall at night; storyteller, travellers on rugs, board game, cauldron over the fire, pack animals behind the arches."
+  },
+  {
+   "dosya": "assets/arka/haydut_pususu.webp",
+   "model": "gpt-image-2.5-sunburst",
+   "akis": "LquCl82GKVycrrJftNve",
+   "uretim": "D77WbN3q6x7a5VakCuTb",
+   "dugum": "3unBdlgHRBVA36hL3Uhg",
+   "istem_ozeti": "Three highwaymen block a mountain pass at dusk; archer, swordsman with raised hand, spearman with round shield."
+  },
+  {
+   "dosya": "assets/arka/hilat.webp",
+   "model": "gpt-image-2.5-sunburst",
+   "akis": "LquCl82GKVycrrJftNve",
+   "uretim": "d7BJgHQ0HirLIGbA9zmd",
+   "dugum": "RyVKiyLSqcVhw4DzYW4a",
+   "istem_ozeti": "Robe of honour laid on a craftsman's shoulders in a stone courtyard, townspeople watching, late sun."
+  },
+  {
+   "dosya": "assets/hero/cocuk_sonbahar.webp",
+   "model": "gpt-image-2.5-sunburst",
+   "akis": "LquCl82GKVycrrJftNve",
+   "uretim": "8EJlzcyQTEBTsRCwjyrs",
+   "dugum": "fTopJ7xCMvuHvuOd5pmQ",
+   "istem_ozeti": "Mud-brick village at autumn sunset; grapes, dried apricots and apples, quinces, walnuts, donkey, yellow poplar."
+  },
+  {
+   "dosya": "assets/figur/erkek.webp",
+   "model": "gpt-image-2.5-sunburst",
+   "akis": "LquCl82GKVycrrJftNve",
+   "uretim": "RzJcYceLoFmERePKqaJU",
+   "dugum": "wgJnYnGWfdsdskUfIvo9",
+   "istem_ozeti": "Full length man in plain wool kaftan, head turned away, near-black ground. Edges faded to transparent locally."
+  },
+  {
+   "dosya": "assets/figur/kadin.webp",
+   "model": "gpt-image-2.5-sunburst",
+   "akis": "LquCl82GKVycrrJftNve",
+   "uretim": "UZa3992z2UUOUbDWmJRj",
+   "dugum": "r45ttZ6UzBEr7gn5uW2P",
+   "istem_ozeti": "Full length woman in madder wool kaftan and linen headscarf, head turned away, near-black ground. Edges faded to transparent locally."
   }
  ]
 }

@@ -1,5 +1,5 @@
 // Ses ve görüntü aynı anlamsal bağlama bağlanır; çevrilmiş metinden tema çıkarılmaz.
-export type SahneTema = 'mahzen' | 'zindan' | 'dugun' | 'cenaze' | 'mogol_baskin' | 'kitlik' | 'medrese' | 'ahi_tekke' | 'kadi_divan' | 'gurbet_yol' | 'ev_yoksul' | 'ev_varlikli' | 'atolye_demirci' | 'hasat' | 'nehir' | 'dogum' | 'cami_avlu' | 'pazar_yeri' | 'mahalle_sokak' | 'konak_avlu' | 'tellal_meydan' | 'komsu_sofra' | 'yazi_masasi' | 'lonca_avlu' | 'is_ambar' | 'hayrat_cesme' | 'arazi_tapu';
+export type SahneTema = 'mahzen' | 'zindan' | 'dugun' | 'cenaze' | 'mogol_baskin' | 'kitlik' | 'medrese' | 'ahi_tekke' | 'kadi_divan' | 'gurbet_yol' | 'ev_yoksul' | 'ev_varlikli' | 'atolye_demirci' | 'hasat' | 'nehir' | 'dogum' | 'cami_avlu' | 'pazar_yeri' | 'mahalle_sokak' | 'konak_avlu' | 'tellal_meydan' | 'komsu_sofra' | 'yazi_masasi' | 'lonca_avlu' | 'is_ambar' | 'hayrat_cesme' | 'arazi_tapu' | 'han_ici' | 'haydut_pususu' | 'hilat';
 export const SAHNE_GORSEL = {
   dugun: require('../assets/arka/dugun.webp'), cenaze: require('../assets/arka/cenaze.webp'),
   mogol_baskin: require('../assets/arka/mogol_baskin.webp'), kitlik: require('../assets/arka/kitlik.webp'),
@@ -14,6 +14,7 @@ export const SAHNE_GORSEL = {
   komsu_sofra: require('../assets/arka/komsu_sofra.webp'), yazi_masasi: require('../assets/arka/yazi_masasi.webp'),
   lonca_avlu: require('../assets/arka/lonca_avlu.webp'), is_ambar: require('../assets/arka/is_ambar.webp'),
   hayrat_cesme: require('../assets/arka/hayrat_cesme.webp'), arazi_tapu: require('../assets/arka/arazi_tapu.webp'),
+  han_ici: require('../assets/arka/han_ici.webp'), haydut_pususu: require('../assets/arka/haydut_pususu.webp'), hilat: require('../assets/arka/hilat.webp'),
 } as const;
 export function ikilemTema(id: string, icon: string): SahneTema | null {
   if (/kitlik|aclik|scarcity/.test(id)) return 'kitlik';

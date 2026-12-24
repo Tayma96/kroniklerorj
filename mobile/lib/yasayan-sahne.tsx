@@ -21,9 +21,12 @@ const GENIS = 16 / 9;
 const ATES = "#FF9A3C", KANDIL = "#FFC870", GUN = "#FFE9C0", AY = "#C9DAF5";
 
 const TARIF = new Map<unknown, Tarif>([
-  [SAHNE_GORSEL.ahi_tekke, { oran: GENIS, odak: 0.1, isik: [{ x: 0.09, y: 0.86, r: 0.2, guc: 0.5 }, { x: 0.215, y: 0.14, r: 0.09, guc: 0.42, renk: KANDIL }, { x: 0.565, y: 0.12, r: 0.1, guc: 0.5, renk: KANDIL }], tane: [{ tur: "kor", n: 4, alan: [0.06, 0.45, 0.14, 0.85] }] }],
+  [SAHNE_GORSEL.ahi_tekke, { oran: GENIS, isik: [{ x: 0.05, y: 0.42, r: 0.2, guc: 0.5 }, { x: 0.825, y: 0.15, r: 0.09, guc: 0.42, renk: KANDIL }, { x: 0.84, y: 0.67, r: 0.1, guc: 0.42, renk: KANDIL }] }],
   [SAHNE_GORSEL.atolye_demirci, { oran: GENIS, odak: 0.7, isik: [{ x: 0.83, y: 0.56, r: 0.2, guc: 0.55 }, { x: 0.47, y: 0.7, r: 0.12, guc: 0.5 }], tane: [{ tur: "kor", n: 5, alan: [0.4, 0.35, 0.54, 0.72] }, { tur: "kor", n: 3, alan: [0.78, 0.2, 0.88, 0.55] }] }],
-  [SAHNE_GORSEL.dugun, { oran: GENIS, isik: [{ x: 0.87, y: 0.37, r: 0.13, guc: 0.45, renk: KANDIL }, { x: 0.06, y: 0.78, r: 0.14, guc: 0.45 }, { x: 0.23, y: 0.89, r: 0.13, guc: 0.45 }] }],
+  [SAHNE_GORSEL.dugun, { oran: GENIS, isik: [{ x: 0.585, y: 0.4, r: 0.2, guc: 0.55 }, { x: 0.25, y: 0.24, r: 0.08, guc: 0.45 }, { x: 0.817, y: 0.24, r: 0.08, guc: 0.45 }], tane: [{ tur: "kor", n: 6, alan: [0.5, 0.04, 0.67, 0.4] }] }],
+  [SAHNE_GORSEL.han_ici, { oran: GENIS, odak: 0.55, isik: [{ x: 0.68, y: 0.5, r: 0.17, guc: 0.55 }, { x: 0.405, y: 0.15, r: 0.08, guc: 0.42, renk: KANDIL }, { x: 0.937, y: 0.135, r: 0.08, guc: 0.42, renk: KANDIL }], tane: [{ tur: "kor", n: 4, alan: [0.62, 0.15, 0.74, 0.5] }] }],
+  [SAHNE_GORSEL.haydut_pususu, { oran: GENIS, isik: [{ x: 0.75, y: 0.5, r: 0.12, guc: 0.45 }], sis: 0.12 }],
+  [SAHNE_GORSEL.hilat, { oran: GENIS, odak: 0.48, isik: [{ x: 0.45, y: 0.03, r: 0.2, guc: 0.3, renk: GUN, sakin: true }], tane: [{ tur: "toz", n: 8, alan: [0.2, 0.15, 0.85, 0.7] }] }],
   [SAHNE_GORSEL.ev_varlikli, { oran: GENIS, isik: [{ x: 0.8, y: 0.21, r: 0.14, guc: 0.5, renk: KANDIL }] }],
   [SAHNE_GORSEL.ev_yoksul, { oran: GENIS, isik: [{ x: 0.28, y: 0.86, r: 0.22, guc: 0.52 }], tane: [{ tur: "kor", n: 4, alan: [0.24, 0.45, 0.33, 0.84] }] }],
   [SAHNE_GORSEL.dogum, { oran: GENIS, isik: [{ x: 0.09, y: 0.25, r: 0.16, guc: 0.28, renk: GUN, sakin: true }], tane: [{ tur: "toz", n: 6, alan: [0.08, 0.2, 0.45, 0.7] }] }],
