@@ -24,14 +24,14 @@ const med = (a) => { const b = a.filter((x) => x != null).sort((x, y) => x - y);
 function kart(s) {
   const m = ms.pendingMonthScene(s); if (!m) return { s, id: null, w: 0, d: 0 };
   const q = s.hseq || 0; let s2 = s, id = "", b = "", d = 1;
-  const dene = (fn, n) => { const ilk = sec(n); for (let i = 0; i < n; i++) { const y = fn((ilk + i) % n); if (y !== s && !ms.pendingMonthScene(y)) return y; } return s; };
+  const dene = (fn, n) => { const ilk = sec(n); for (let i = 0; i < n; i++) { const y = fn((ilk + i) % n); if (y !== s && ms.pendingMonthScene(y)?.id !== m.id) return y; } return s; };
   if (m.dilemma) { const k = m.dilemma; id = k.id; b = [metin(`dil.${k.id}.t`, k.title), metin(`dil.${k.id}.x`, k.text), ...k.choices.map((c, i) => metin(`dil.${k.id}.c${i}`, c.label))].join(" "); s2 = dene((i) => ms.chooseMonthDilemma(s, m.id, i), k.choices.length); }
   else if (m.mek) { const k = m.mek.id; id = "mek." + k; b = (k === "yol" ? ["mek.yol.t", "mek.yol.x", "mek.yol.cirak", "mek.yol.medrese"] : ["t", "x", "a", "ad", "b", "bd"].map((x) => `mek.kart.${k}.${x}`)).map((x) => metin(x)).join(" "); s2 = dene((i) => ms.chooseMonthMektep(s, m.id, i), 2); }
   else if (m.hus) { id = "husumet"; b = metin("f6.hus.x"); s2 = dene((i) => ms.chooseMonthHusumet(s, m.id, i), 3); }
   else if (m.kir) { id = "kir." + m.kir.tip; b = metin(`kir.${m.kir.tip}.x`); s2 = dene((i) => ms.chooseMonthKirilma(s, m.id, i), 2); }
   else if (m.kan) { id = "kan." + m.kan.id; s2 = dene((i) => ms.chooseMonthKanca(s, m.id, i), 2); }
-  else if (m.gures) { id = "gures"; b = ["gur.t", "gur.x"].map((x) => metin(x)).join(" "); let x = s; for (let i = 0; i < 6 && ms.pendingMonthScene(x); i++) { x = ms.chooseMonthGures(x, m.id, sec(3)); d++; } s2 = x; }
   else if (m.opp) { id = "opp." + m.opp.key; b = metin(`opp.${m.opp.key}.t`, m.opp.title) + " " + metin(`opp.${m.opp.key}.x`, m.opp.desc); if (sec(2)) { let x = ms.progressMonthOpportunity(s, m.id, "play"); x = ms.progressMonthOpportunity(x, m.id, "result", sec(2) === 0); s2 = ms.resolveMonthOpportunity(x, m.id); d = 3; } else s2 = ms.resolveMonthOpportunity(s, m.id, true); }
+  for (let k = 0, x; k < 3 && m.dilemma && /^gures_/.test(m.dilemma.id) && (x = ms.pendingMonthScene(s2)); k++) { b += " " + metin(`dil.${x.dilemma.id}.x`); const y = x; s2 = ms.chooseMonthDilemma(s2, y.id, sec(3)); d++; } // akran güreşi: üç hamleye kadar
   if (ms.pendingMonthScene(s2)) s2 = { ...s2, monthScene: { id: m.id, generation: m.generation, turn: m.turn, kind: m.kind, done: true }, _takildi: 1 };
   const son = s2.history.filter((e) => (e.q || 0) > q && g.onemliMi(e)).map((e) => renderEvt(e.k, e.text, e.p, "tr", tr, false)).join(" ");
   return { s: s2, id, w: kelime(b) + kelime(son), d };

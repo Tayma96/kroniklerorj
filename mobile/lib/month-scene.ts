@@ -1,5 +1,5 @@
-import { GameState, advance, applyDilemma, resolveOpportunity, gameRandom, gunlukDuzen, duzenYemek, kirilmaSec, mektepKartSec, ustaKapisiYenile, danisanSesleri, danisanEtkisi, husumetSec, kancaSec, kancaSecilebilir } from "./game";
-import { ayinSahnesi } from "./events";
+import { GameState, advance, applyDilemma, resolveOpportunity, gameRandom, gunlukDuzen, duzenYemek, kirilmaSec, mektepKartSec, ustaKapisiYenile, danisanSesleri, danisanEtkisi, husumetSec, kancaSec, kancaSecilebilir, GURES_KART, guresHamlesi, pencereAni, MEVSIM_AY } from "./game";
+import { ayinSahnesi, guresKarti } from "./events";
 import { pendingMonthScene, repairMonthScene, MonthScene, mektepSahneGecerli } from "./month-scene-state";
 import { tFor } from "./i18n";
 import type { Lang } from "./locale-data";
@@ -25,6 +25,11 @@ function finish(s: GameState): GameState {
 export function chooseMonthDilemma(prev: GameState, id: string, index: number): GameState {
   const m = pendingMonthScene(prev), d = m?.dilemma, choice = Number.isInteger(index) ? d?.choices[index] : undefined;
   if (!m || m.id !== id || !d || !choice) return prev;
+  if (GURES_KART[d.id]) { // akran güreşi: hamle tutarsa rk yoktur; iki hamleyi alan kazanır, güreş sürüyorsa sıradaki kart aynı ayda gelir
+    const r = guresHamlesi(prev, d.id, index, !choice.rk);
+    if (r.sonraki) { const no = d.id === "gures_1" ? 2 : 3, w = r.s; return { ...w, monthScene: { ...m, id: `month:${m.generation}:${m.turn}:${no}`, dilemma: guresKarti(w, r.sonraki, () => gameRandom(w)) } }; }
+    const s = finish(r.s); return { ...s, monthScene: { ...s.monthScene!, secim: { id: d.id, i: index, label: choice.label, etki: { fame: Math.round((s.player.fame || 0) - (prev.player.fame || 0)) } } } };
+  }
   const key = choice.rk || `dil.${d.id}.r${index}`, translated = tFor((prev.dil || "tr") as Lang, key);
   const s0 = applyDilemma(prev, choice.gercek || choice.delta, translated === key ? choice.result : translated, `${d.id}:${index}`, d.id.startsWith("fest_"), key);
   if (s0 !== prev) danisanEtkisi(s0, m.danis, index); // F6a: tavsiyeye uymak/uymamak (applyDilemma kopyası üstünde)
@@ -95,14 +100,33 @@ export function resolveMonthOpportunity(prev: GameState, id: string, pass = fals
 export function advanceWithMonthScene(prev: GameState, months = 1, stopAtEvent = false): GameState {
   if (prev.mpRealm) return prev;
   let s = prev;
-  for (let i = 0; i < Math.min(12, Math.max(0, Math.floor(months))); i++) {
+  // Çocukluk mevsim mevsim akar: tek dokunuş sıradaki sahneye götürür (en çok iki mevsim); dönüm anında ve 13. yaş gününde de durur.
+  const mevsim = months === 1 && prev.player.age < 13, adim = mevsim ? 2 * MEVSIM_AY : Math.min(12, Math.max(0, Math.floor(months)));
+  for (let i = 0; i < adim; i++) {
     if (pendingMonthScene(s) || s.player.dead) break;
     s = gunlukDuzen(s); // Hissiyat 4: ayın rutini (çalış, acıkınca ye) ay geçerken kendiliğinden
     const before = s, next = duzenYemek(advance(s, 1)); // yeni ayın sofrası da düzende
     if (next.turn === before.turn) break;
     s = prepareMonthScene(next, before.hseq ?? 0);
     if (pendingMonthScene(s) || s.pendingScene || s.micro || s.saga?.scene || s.player.crowned && s.divan || s.player.tezgah) break; // tezgâh kararı bekliyorsa çok aylık ilerleme durur
+    if (mevsim && (s.player.age >= 13 || s.history.some((e) => (e.q ?? 0) > (before.hseq ?? 0) && pencereAni(e) && !/^(mek\.sinav|evj\.(cat|dog))/.test(e.k || "")))) break; // sınav ve sokak hayvanı durdurmaz: akışta satırdır
     if (stopAtEvent && (s.player.hunger <= 30 || s.player.health <= 40 || s.history.some(e => e.landmark && e.day >= s.turn))) break;
   }
   return s;
+}
+// "13 yaşından başla": çocukluğu motorun kendisi, sıradan (rastgele) seçimlerle yaşar — oynanmış çocukluktan kârlı değildir.
+// Oyuncunun görmediği seçimler geri dönmez: izler, tohumlar ve kart belleği boş başlar; hayat usta kapısında açılır.
+export function onUcundenBasla(prev: GameState): GameState {
+  let s = prev;
+  for (let i = 0; i < 90 && s.player.age < 13 && !s.player.dead; i++) {
+    for (let k = 0, m; k < 5 && (m = pendingMonthScene(s)); k++) {
+      const n = m.dilemma?.choices.length || 2, sec = Math.floor(gameRandom(s) * n), once = s;
+      if (m.mek) s = chooseMonthMektep(s, m.id, m.mek.id === "yol" ? 0 : sec);
+      else if (m.dilemma) s = chooseMonthDilemma(s, m.id, sec);
+      else s = resolveMonthOpportunity(progressMonthOpportunity(progressMonthOpportunity(s, m.id, "play"), m.id, "result", gameRandom(s) < 0.5), m.id);
+      if (s === once) s = finish(s);
+    }
+    s = advanceWithMonthScene(s, 1);
+  }
+  return s.player.dead ? prev : { ...s, hafiza: undefined, seeds: undefined, kart_gor: undefined, recent_dilemmas: undefined };
 }
