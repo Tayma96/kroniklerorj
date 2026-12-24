@@ -1,16 +1,18 @@
 // Kuşam ekranının ortasındaki figür: yetişkinde sade kaftanlı kadın ya da erkek (yüzü dönük: oyuncunun portresiyle
-// çelişmez, donanım çizmez), 13 yaş altında kaftanlı siluet. Çevresindeki yuvalar ve seçim mantığı figüre bağlı değildir.
+// çelişmez, donanım çizmez), 4–12 yaşta çocuk, daha küçükte kaftanlı siluet. Çevresindeki yuvalar ve seçim mantığı figüre bağlı değildir.
 import { Image, View } from "react-native";
 import Svg, { Path, Circle, Ellipse, Defs, LinearGradient as SvgGradient, RadialGradient, Stop } from "react-native-svg";
 import { C } from "../../theme";
 
 const RESIM = { "kadın": require("../../../assets/figur/kadin.webp"), erkek: require("../../../assets/figur/erkek.webp") };
+const COCUK = { "kadın": require("../../../assets/figur/kiz.webp"), erkek: require("../../../assets/figur/oglan.webp") };
 const RESIM_ORAN = 442 / 900;
 
 export function KusamFigur({ height, label, yas, cinsiyet }: { height: number; label: string; yas: number; cinsiyet: "erkek" | "kadın" }) {
   const w = Math.round(height * 0.5);
-  if (yas >= 13) return <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ flex: 1, alignItems: "center", justifyContent: "flex-end" }}>
-    <Image accessible={false} source={RESIM[cinsiyet]} resizeMode="contain" fadeDuration={0} style={{ width: Math.round(height * RESIM_ORAN), height }} />
+  const boy = Math.round(yas >= 13 ? height : height * 0.86);
+  if (yas >= 4) return <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ flex: 1, alignItems: "center", justifyContent: "flex-end" }}>
+    <Image accessible={false} source={(yas >= 13 ? RESIM : COCUK)[cinsiyet]} resizeMode="contain" fadeDuration={0} style={{ width: Math.round(boy * RESIM_ORAN), height: boy }} />
   </View>;
   return <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ flex: 1, alignItems: "center", justifyContent: "flex-end" }}>
     <Svg width={w} height={height} viewBox="0 0 120 240">

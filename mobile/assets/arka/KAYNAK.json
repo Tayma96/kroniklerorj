@@ -142,6 +142,54 @@
    "uretim": "UZa3992z2UUOUbDWmJRj",
    "dugum": "r45ttZ6UzBEr7gn5uW2P",
    "istem_ozeti": "Full length woman in madder wool kaftan and linen headscarf, head turned away, near-black ground. Edges faded to transparent locally."
+  },
+  {
+   "dosya": "assets/tasarim/v4/town-yaz.webp",
+   "model": "gpt-image-2.5-sunburst",
+   "akis": "LquCl82GKVycrrJftNve",
+   "uretim": "uhd9EOP8mpSP6Csh97DR",
+   "dugum": "zKCquVCL9TqJC2BYIWi1",
+   "istem_ozeti": "Seljuk town on a river, late summer morning; thick brick minaret with turquoise tile, conical tomb, flat earth roofs, citadel, caravanserai behind the bridge."
+  },
+  {
+   "dosya": "assets/tasarim/v4/town-kis.webp",
+   "model": "gpt-image-2.5-sunburst",
+   "akis": "LquCl82GKVycrrJftNve",
+   "uretim": "uC03QZ1TiFI0QgVCYi5f",
+   "dugum": "PRqulSUZGcFe1zoPVia2",
+   "istem_ozeti": "Same view (summer image as reference), deep winter snow."
+  },
+  {
+   "dosya": "assets/tasarim/v4/town-ilkbahar.webp",
+   "model": "gpt-image-2.5-sunburst",
+   "akis": "LquCl82GKVycrrJftNve",
+   "uretim": "UlxXuFtFNvC958APkhDP",
+   "dugum": "zln6XXkeoFwzc9sIz8uV",
+   "istem_ozeti": "Same view (summer image as reference), early spring, almond blossom, snowmelt river."
+  },
+  {
+   "dosya": "assets/tasarim/v4/town-sonbahar.webp",
+   "model": "gpt-image-2.5-sunburst",
+   "akis": "LquCl82GKVycrrJftNve",
+   "uretim": "aITsm1HehLtCfQ1wXDnC",
+   "dugum": "05VsGUj4KNBC1EEFyN7k",
+   "istem_ozeti": "Same view (summer image as reference), mid autumn, amber shrubs."
+  },
+  {
+   "dosya": "assets/figur/oglan.webp",
+   "model": "gpt-image-2.5-sunburst",
+   "akis": "LquCl82GKVycrrJftNve",
+   "uretim": "RaZdw50DiQ1nrUHdtuZR",
+   "dugum": "BuniXz7hSjwkfHaste0N",
+   "istem_ozeti": "Full length village boy in plain wool kaftan, head turned away, near-black ground. Edges faded locally."
+  },
+  {
+   "dosya": "assets/figur/kiz.webp",
+   "model": "gpt-image-2.5-sunburst",
+   "akis": "LquCl82GKVycrrJftNve",
+   "uretim": "l26N7xWOCqnQSAXUw2Wh",
+   "dugum": "YLBnSUrtj8hUL9hg7YNw",
+   "istem_ozeti": "Full length village girl in madder wool kaftan and headscarf, head turned away, near-black ground. Edges faded locally."
   }
  ]
 }

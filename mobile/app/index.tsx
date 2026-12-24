@@ -26,8 +26,8 @@ import { MK, Ornament } from "../lib/home-mockup-ui";
 import { C, F, T, L } from "../lib/theme";
 import { buyuk } from "../lib/ad-bicim";
 
-const ART_RATIO = 1.5;   // town-*.jpg 768×512
-const ART_FOCUS = 0.66;  // minare + kale yatayda bu noktada
+const ART_RATIO = 1.5;   // town-*.webp 1152×768
+const ART_FOCUS = 0.5;   // kale + minare yatayda bu noktada
 const SHADE = "14,10,6"; // C.bg rgb — geçişlerde saydamlık için
 
 // Kayıt yoksa gerçek takvimin mevsimi; kayıt varsa oyundaki ay.
