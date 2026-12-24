@@ -1,7 +1,7 @@
 import { View, Text } from "react-native";
 import { useRouter } from "expo-router";
 import { useGame } from "./store";
-import { playerArmyWar, warReportAt, regionOf, type GameState } from "./game";
+import { playerArmyWar, meydanHali, meydanRol, warReportAt, regionOf, type GameState } from "./game";
 import { useI18n } from "./i18n";
 import { AlertBanner } from "./ornament-ui";
 import { C } from "./theme";
@@ -12,8 +12,9 @@ export function noticeRows(state: GameState, t: (k: string) => string) {
   const p = state.player, war = playerArmyWar(state), report = warReportAt(state, p.location_name);
   const own = p.crownSeat || regionOf(p.home_name || p.location_name);
   const offers = p.crowned ? state.diplomacy?.offers.filter(o => o.to === own && o.until > state.turn).length || 0 : 0;
+  const hal = meydanRol(state) ? meydanHali(state) : null, gun = hal === "bitti" ? null : hal; // meydan günü aynı satırdan, bir ay önceden duyurulur
   return [
-    ...(report.active || war && !war.winner ? [{ route: "/oyun/savas", icon: "crossed-swords", title: t("army.title"), sub: t(report.active ? "ww.active" : "army.scale"), color: C.blood }] : []),
+    ...(report.active || war && !war.winner ? [{ route: "/oyun/savas", icon: "crossed-swords", title: t("army.title"), sub: t(gun ? "md." + (gun === "yakin" ? "yakin" : "acik") : report.active ? "ww.active" : "md.sefer"), color: C.blood }] : []),
     ...(offers ? [{ route: "/oyun/diplomasi", icon: "scroll-open", title: `${t("dp.inbox")} · ${offers}`, sub: t("dp.title"), color: C.gold }] : []),
   ];
 }

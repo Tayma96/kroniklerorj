@@ -141,7 +141,7 @@ const MILESTONE_LABEL: Record<string, { tag: string; icon: string }> = {
   doğum: { tag: "Soyun Sürüyor", icon: "baby" },
   mülk_alım: { tag: "Adına Bir Tapu", icon: "castle" },
   örgüt_katılım: { tag: "Saflara Katıldın", icon: "crown" },
-  savaş_zafer: { tag: "Zafer", icon: "crossed-swords" },
+  savaş_zafer: { tag: "Zafer", icon: "crossed-swords" }, meydan: { tag: "Meydan Günü", icon: "crossed-swords" },
   görev_tamamlandı: { tag: "Görev Tamam", icon: "medal" },
   meslek_değişimi: { tag: "Yeni Bir Yol", icon: "compass" },
   ölüm: { tag: "Hayatın Sonu", icon: "tombstone" },
@@ -160,7 +160,7 @@ const MILESTONE_LABEL: Record<string, { tag: string; icon: string }> = {
 };
 // Kötü ve ağır haber (plan aşama 0, Task 1): kutlama efekti yok; kötü olanda kan kırmızısı, ağır olanda köz rengi vurgu.
 export const KOTU_TUR = new Set(["ölüm", "pabuc", "suç", "suç_yakalandı", "taht_basarisiz", "iflas"]);
-export const AGIR_TUR = new Set([...KOTU_TUR, "nemesis", "kan_davası", "kan_defteri", "entrika", "ocak_savasi", "saglik", "alacakli"]);
+export const AGIR_TUR = new Set([...KOTU_TUR, "nemesis", "kan_davası", "kan_defteri", "entrika", "ocak_savasi", "meydan", "saglik", "alacakli"]);
 
 const MS_ACCENT: Record<string, string> = {
   doğum: C.ink, dogum: C.ink, evlilik: C.rose, kariyer_terfi: C.gold, başarım: C.gold,
