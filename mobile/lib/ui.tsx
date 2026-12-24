@@ -7,7 +7,7 @@ import { GameIcon } from "./icons";
 import { useI18n } from "./i18n";
 import { hap, Hap } from "./haptics";
 import { DUR, EASE } from "./motion";
-import { useSadeMod } from "./use-sade-mod";
+import { useCanli } from "./use-canli";
 import type { Dilemma, Choice } from "./events";
 import type { Opportunity } from "./game";
 import { ParticleBurst } from "./fx";
@@ -20,6 +20,7 @@ import { screenArt, screenDesign } from "./screen-design";
 import { OrnatePanel } from "./ornament-ui";
 import { YasayanSahne } from "./yasayan-sahne";
 import { SAHNE_GORSEL, type SahneTema } from "./sahne-tema";
+import { buyuk } from "./ad-bicim";
 
 // Değişince yumuşakça sayan (count-up/down) sayı — UI thread'de, re-render yok.
 const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
@@ -105,8 +106,7 @@ export function GameButton({ children, onPress, style, disabled, haptic, accessi
 }
 
 export function Portre({ age, gender, size = 44, ring = true, seed }: { age: number; gender: "erkek" | "kadın"; size?: number; ring?: boolean; seed?: string | number }) {
-  const reduced = useSadeMod();
-  const breathe = size >= 56 && !reduced;
+  const breathe = useCanli() && size >= 56;
   const sc = useSharedValue(1);
   useEffect(() => {
     sc.value = 1;
@@ -188,13 +188,13 @@ function IconPulse({ icon, color }: { icon: string; color: string }) {
 
 export function MilestoneModal({ visible, type, text, onClose, kok, etkiler }: { visible: boolean; type: string; text: string; onClose: () => void; kok?: string; etkiler?: { icon: string; text: string; color: string }[] }) {
   const meta = MILESTONE_LABEL[type] || { tag: "Dönüm Noktası", icon: "star" };
-  const { t } = useI18n();
+  const { t, lang, rtl } = useI18n();
   const msTag = (() => { const k = "ms." + type; const v = t(k); return v !== k ? v : t("ms.genel"); })(); // her tip 6 dilde; bilinmeyen tip genel "dönüm noktası"na düşer (Türkçe etiket sızmaz)
   const accent = MS_ACCENT[type] || (KOTU_TUR.has(type) ? C.blood : AGIR_TUR.has(type) ? C.ember : C.gold);
   const celebratory = !AGIR_TUR.has(type); // kötü ve ağır haber kutlanmaz (zindan, hasım, kan davası, hastalık…)
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(6,4,2,0.9)", alignItems: "center", justifyContent: "center", padding: 28 }}>
+      <Pressable accessibilityRole="button" onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(6,4,2,0.9)", alignItems: "center", justifyContent: "center", padding: 28 }}>
         <Animated.View entering={ZoomIn.springify().damping(15).stiffness(180)} style={{ width: "100%", maxWidth: 360, backgroundColor: C.card, borderWidth: 1, borderColor: accent + "88", borderRadius: 14, padding: 24, alignItems: "center", overflow: "hidden" }}>
           <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, backgroundColor: accent }} />
           {celebratory && <ParticleBurst count={18} top={40} />}
@@ -203,18 +203,18 @@ export function MilestoneModal({ visible, type, text, onClose, kok, etkiler }: {
             {celebratory && <Burst color={accent} />}
             <IconPulse icon={meta.icon} color={accent} />
           </View>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", alignSelf: "stretch", gap: 8, marginTop: 10 }}>
+          <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "center", alignSelf: "stretch", gap: 8, marginTop: 10 }}>
             {msTag.length <= 10 && <View style={{ height: 1, width: 24, backgroundColor: accent + "88" }} />}
-            <Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, letterSpacing: msTag.length > 10 ? 1.5 : 3, color: accent, textTransform: "uppercase", textAlign: "center" }}>{msTag}</Text>
+            <Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, letterSpacing: msTag.length > 10 ? 1.5 : 3, color: accent, textAlign: "center" }}>{buyuk(msTag, lang)}</Text>
             {msTag.length <= 10 && <View style={{ height: 1, width: 24, backgroundColor: accent + "88" }} />}
           </View>
           <Text style={{ fontFamily: F.serif, fontSize: 16, color: C.parchment, textAlign: "center", lineHeight: 24, marginTop: 14 }}>{text}</Text>
           {/* Hissiyat 3: geri dönen sonucun kökü (hangi karar) ve getirdiği — "rastgele" değil, senin seçiminin karşılığı */}
           {!!kok && <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: accent, textAlign: "center", lineHeight: 22, marginTop: 10 }}>{kok}</Text>}
           {!!etkiler?.length && (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8, marginTop: 10 }}>
+            <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", justifyContent: "center", gap: 8, marginTop: 10 }}>
               {etkiler.map((x, i) => (
-                <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingVertical: 4, paddingHorizontal: 9, borderRadius: 4, borderWidth: 1, borderColor: C.border }}>
+                <View key={i} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 5, paddingVertical: 4, paddingHorizontal: 9, borderRadius: 4, borderWidth: 1, borderColor: C.border }}>
                   <GameIcon name={x.icon} size={11} color={x.color} />
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: x.color }}>{x.text}</Text>
                 </View>
@@ -232,11 +232,11 @@ export function MilestoneModal({ visible, type, text, onClose, kok, etkiler }: {
 
 // Başarım açılış bildirimi (küçük, üstten).
 export function AchievementToast({ name, icon, onClose }: { name: string | null; icon: string; onClose: () => void }) {
-  const { t } = useI18n();
+  const { t, rtl } = useI18n();
   return (
     <Modal visible={!!name} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable onPress={onClose} style={{ flex: 1, justifyContent: "flex-start", paddingTop: 90, alignItems: "center" }}>
-        <Animated.View entering={FadeInDown.springify().damping(16)} style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: C.card, borderWidth: 1, borderColor: "rgba(201,168,76,0.6)", borderRadius: 12, paddingVertical: 12, paddingHorizontal: 18, maxWidth: 340 }}>
+      <Pressable accessibilityRole="button" onPress={onClose} style={{ flex: 1, justifyContent: "flex-start", paddingTop: 90, alignItems: "center" }}>
+        <Animated.View entering={FadeInDown.springify().damping(16)} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 12, backgroundColor: C.card, borderWidth: 1, borderColor: "rgba(201,168,76,0.6)", borderRadius: 12, paddingVertical: 12, paddingHorizontal: 18, maxWidth: 340 }}>
           <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(201,168,76,0.14)", borderWidth: 1, borderColor: "rgba(201,168,76,0.5)" }}>
             <GameIcon name={icon} size={20} color={C.gold} />
           </View>
@@ -262,7 +262,7 @@ export function EulogyModal({ visible, name, epithet, bornYear, diedYear, age, p
   professionLine: string; lines: string[]; close: string; hasHeir: boolean; onChronicle: () => void; onContinue: () => void; onReel?: () => void;
   ozet?: { baslik: string; anlar: string[]; insanlar: string[] }; // hayatın özeti: en büyük anlar (kendi cümleleriyle) + ardında kalan insanlar
 }) {
-  const { t } = useI18n();
+  const { t, lang, rtl } = useI18n();
   const body = [professionLine, ...lines].filter(Boolean);
   // Paylaşılabilir final kartı (RN yerleşik Share — ekstra paket yok).
   const shareCard = () => {
@@ -285,7 +285,7 @@ export function EulogyModal({ visible, name, epithet, bornYear, diedYear, age, p
           <Animated.Text entering={FadeIn.duration(900).delay(1150)} style={{ fontFamily: F.serif, fontSize: 14.5, color: C.parchmentDim, textAlign: "center", lineHeight: 23 }}>{body.join(" ")}</Animated.Text>
           {ozet && (ozet.anlar.length > 0 || ozet.insanlar.length > 0) && (
             <Animated.View entering={FadeIn.duration(900).delay(1300)} style={{ alignSelf: "stretch", marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.border }}>
-              {ozet.anlar.length > 0 && <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1.5, color: C.goldDim, textAlign: "center", marginBottom: 6 }}>{ozet.baslik.toUpperCase()}</Text>}
+              {ozet.anlar.length > 0 && <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1.5, color: C.goldDim, textAlign: "center", marginBottom: 6 }}>{buyuk(ozet.baslik, lang)}</Text>}
               {ozet.anlar.map((x, i) => (
                 <Text key={i} style={{ fontFamily: F.serifItalic, fontSize: 12.5, color: C.parchment, textAlign: "center", lineHeight: 19, marginBottom: 8 }}>❧ {x}</Text>
               ))}
@@ -297,22 +297,22 @@ export function EulogyModal({ visible, name, epithet, bornYear, diedYear, age, p
           <Animated.Text entering={FadeIn.duration(900).delay(1500)} style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.gold, textAlign: "center", lineHeight: 23, marginTop: 14 }}>{close}</Animated.Text>
 
           <Animated.View entering={FadeIn.duration(700).delay(1800)} style={{ marginTop: 18 }}>
-            <Pressable onPress={shareCard} style={{ paddingVertical: 8, paddingHorizontal: 18, borderRadius: 8, borderWidth: 1, borderColor: "rgba(201,168,76,0.45)", alignItems: "center" }}>
+            <Pressable accessibilityRole="button" onPress={shareCard} style={{ minHeight: 44, justifyContent: "center", paddingVertical: 8, paddingHorizontal: 18, borderRadius: 8, borderWidth: 1, borderColor: "rgba(201,168,76,0.45)", alignItems: "center" }}>
               <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.gold }}>↗ {t("eul.share")}</Text>
             </Pressable>
           </Animated.View>
           {onReel && (
             <Animated.View entering={FadeIn.duration(700).delay(1850)} style={{ marginTop: 10 }}>
-              <Pressable onPress={onReel} style={{ minHeight: 44, justifyContent: "center", paddingVertical: 8, paddingHorizontal: 18, borderRadius: 8, borderWidth: 1, borderColor: "rgba(201,168,76,0.45)", alignItems: "center" }}>
+              <Pressable accessibilityRole="button" onPress={onReel} style={{ minHeight: 44, justifyContent: "center", paddingVertical: 8, paddingHorizontal: 18, borderRadius: 8, borderWidth: 1, borderColor: "rgba(201,168,76,0.45)", alignItems: "center" }}>
                 <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.gold }}>❧ {t("eul.reel")}</Text>
               </Pressable>
             </Animated.View>
           )}
-          <Animated.View entering={FadeInUp.duration(700).delay(1900)} style={{ flexDirection: "row", gap: 10, marginTop: 14, alignSelf: "stretch" }}>
-            <Pressable onPress={onChronicle} style={{ flex: 1, paddingVertical: 13, borderRadius: 9, borderWidth: 1, borderColor: C.borderHi, alignItems: "center" }}>
+          <Animated.View entering={FadeInUp.duration(700).delay(1900)} style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 10, marginTop: 14, alignSelf: "stretch" }}>
+            <Pressable accessibilityRole="button" onPress={onChronicle} style={{ flex: 1, paddingVertical: 13, borderRadius: 9, borderWidth: 1, borderColor: C.borderHi, alignItems: "center" }}>
               <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.parchment, textAlign: "center" }}>{t("eul.chronicle")}</Text>
             </Pressable>
-            <Pressable onPress={onContinue} style={{ flex: 1.3, paddingVertical: 13, borderRadius: 9, borderWidth: 1.5, borderColor: "rgba(201,168,76,0.6)", backgroundColor: C.gold, alignItems: "center" }}>
+            <Pressable accessibilityRole="button" onPress={onContinue} style={{ flex: 1.3, paddingVertical: 13, borderRadius: 9, borderWidth: 1.5, borderColor: "rgba(201,168,76,0.6)", backgroundColor: C.gold, alignItems: "center" }}>
               <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.inkOnGold, textAlign: "center" }}>{hasHeir ? t("eul.continue") : t("eul.newLife")}</Text>
             </Pressable>
           </Animated.View>
@@ -361,8 +361,9 @@ export function TutorialModal({ visible, title, bullets, gotLabel, onClose, skip
 // ── Ortak tasarım bileşenleri (Vercel hizası) ──
 // Altın çizgi + elmas ayraç.
 export function GoldDivider({ mt = 16, mb = 12 }: { mt?: number; mb?: number }) {
+  const { rtl } = useI18n();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", marginTop: mt, marginBottom: mb }}>
+    <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", marginTop: mt, marginBottom: mb }}>
       <View style={{ flex: 1, height: 1, backgroundColor: C.goldDim, opacity: 0.6 }} />
       <View style={{ width: 6, height: 6, backgroundColor: C.gold, transform: [{ rotate: "45deg" }], marginHorizontal: 8 }} />
       <View style={{ flex: 1, height: 1, backgroundColor: C.goldDim, opacity: 0.6 }} />
@@ -372,9 +373,10 @@ export function GoldDivider({ mt = 16, mb = 12 }: { mt?: number; mb?: number }) 
 
 // Bölüm başlığı — altın, harf aralıklı, opsiyonel ikon + sağ çizgi.
 export function SectionHead({ title, icon, center }: { title: string; icon?: string; center?: boolean }) {
+  const { rtl } = useI18n();
   if (center) return <Text style={{ fontFamily: F.display, fontSize: 15, color: C.gold, textAlign: "center", marginBottom: 12 }}>{title}</Text>;
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 9 }}>
+    <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 8, marginBottom: 9 }}>
       {icon ? <GameIcon name={icon} size={14} color={C.gold} /> : null}
       <Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 15, color: C.gold }}>{title}</Text>
       <View style={{ flex: 1, height: 1, backgroundColor: C.border }} />

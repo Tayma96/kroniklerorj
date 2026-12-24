@@ -45,7 +45,7 @@ import {
   takatTazele,
 } from "./karakter.ts";
 import { acikMi, ogrenmeDurumu, ogrenmeIlerle, sayacArtir } from "./ogrenme.ts";
-import { dilCoz, kisiAdi, kisiCoz, meslekGorunumu, npcAdi, npcKimlik, oyuncuRef, paramYaz, yas } from "./ortak.ts";
+import { dilCoz, kisiAdi, kisiCoz, meslekGorunumu, npcAdi, npcKimlik, oyuncuRef, paramYaz, yas, yuz, type Yuz } from "./ortak.ts";
 import { loncaTablosu, oyuncuSayaci } from "./lonca.ts";
 import { KADEME_HIZMET, beceriGorunumu, kademeAtla, meslekKaydi, meslekSec, yanSec } from "./meslek.ts";
 import { agacGorunumu, beceriHizlandir, beceriIptal, beceriKisaltmaGeri, beceriOgren, beceriOzeti, beceriYeniden, mesleki, ogrenmeTamamla } from "./beceri.ts";
@@ -825,7 +825,7 @@ export class YerlesimMotoru {
 
   #tanidiklar(kar: Karakter, ili: IliskiHaritasi, dil: Dil) {
     const k = this.kasaba;
-    const liste: { id: string; ad: string; isaret: Isaret; oyuncu?: true; gorus?: number }[] = [];
+    const liste: { id: string; ad: string; isaret: Isaret; oyuncu?: true; gorus?: number; yuz?: Yuz }[] = [];
     for (const [id, isaret] of Object.entries(kar.tn)) {
       const ki = kisiCoz(id);
       if (ki?.tur === "npc") {
@@ -834,10 +834,11 @@ export class YerlesimMotoru {
           delete kar.tn[id]; // ölen NPC listeden düşer
           continue;
         }
-        liste.push({ id, ad: npcAdi(n, dil), isaret, gorus: gorusDegeri(k, n, kar, ili, k.ay) });
+        liste.push({ id, ad: npcAdi(n, dil), isaret, gorus: gorusDegeri(k, n, kar, ili, k.ay), yuz: yuz(n, k.ay) });
       } else {
         const ad = kisiAdi(k, id, dil);
-        if (ad) liste.push({ id, ad, isaret, oyuncu: true });
+        const s = engelliMi(k.tp, kar.o, id) ? undefined : k.sakin.find((x) => x.o === id);
+        if (ad) liste.push({ id, ad, isaret, oyuncu: true, ...(s ? { yuz: yuz(s, k.ay) } : {}) });
       }
     }
     return liste.sort((a, b) => Math.abs(b.gorus ?? 0) - Math.abs(a.gorus ?? 0));
@@ -881,7 +882,7 @@ export class YerlesimMotoru {
       stok: stokGorunumu(k.st as KasabaStogu | undefined, kar, k.pr),
       hane: k.npc
         .filter((n) => n.e === kar.e)
-        .map((n) => ({ id: npcKimlik(n.i), ad: npcAdi(n, dil), rol: akrabalik(k, n, kar) ?? "hane" })),
+        .map((n) => ({ id: npcKimlik(n.i), ad: npcAdi(n, dil), rol: akrabalik(k, n, kar) ?? "hane", yuz: yuz(n, ay) })),
       usta: usta ? { id: npcKimlik(usta.i), ad: npcAdi(usta, dil), meslek: meslekGorunumu(usta, ay) } : null,
       mekan: kar.ma === ay ? kar.mk : null,
       karar: kar.kr || null,
@@ -940,7 +941,7 @@ export class YerlesimMotoru {
       saat: { simdi, oyunAyi: ay, ...takvim(ay), sonrakiDonum: sonrakiDonum(simdi) },
       yerlesim: { id: k.y, ad: y?.ad ?? k.y, tur: k.tur, beylik: y?.beylik ?? "", npc: k.npc.length, oyuncu: k.sakin.length, nabiz: arkaPlanGorunumu(k.ap, ay) },
       ben,
-      harita: harita(k, ay, dil),
+      harita: harita(k, ay, dil, (o) => engelliMi(k.tp, kar.o, o)),
       donusKarti: kart.map((o) => olayYaz(o, dil)),
       oneriler: oneriler.slice(0, 3),
       imlec: this.#meta.sq,

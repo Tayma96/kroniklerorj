@@ -20,6 +20,7 @@ import { benKalite, useEkonomiIstemci, type IsmarlamaGorunumu, type IsmarlamaYan
 import { malAdi, kaliteAdi, KaliteRozeti, KisiPayiNotu } from "../../lib/online/ekonomi-ui";
 import { kademeBul, type EsyaGorunumu } from "../../lib/online/esya-veri";
 import { AdliEsyaSecici, adliEsyalar } from "../../lib/online/kademe-ui";
+import { sayi } from "../../lib/para";
 
 type Ceviri = (k: string) => string;
 
@@ -60,7 +61,7 @@ function IsmarlamaKarti({ x, t, rtl, bekliyor, onCevap, esyalar = [] }: {
 
 function IsmarlamaEkran() {
   const router = useRouter();
-  const { t, rtl } = useI18n();
+  const { t, rtl, lang } = useI18n();
   const o = useOnline();
   const ist = useEkonomiIstemci();
   const y = o.yerlesim;
@@ -124,7 +125,7 @@ function IsmarlamaEkran() {
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/isim")} />
       <View style={{ flex: 1 }} />
-      <Hap icon="coins" metin={String(y.ben.para)} erisim={applyParams(t("onl.ya.paraErisim"), [y.ben.para])} />
+      <Hap icon="coins" metin={sayi(y.ben.para, lang)} erisim={applyParams(t("onl.ya.paraErisim"), [y.ben.para])} />
     </View>
     <SayfaBasi ust={y.yerlesim.ad} baslik={t("onl.im.isBaslik")} alt={t("onl.im.isAlt")} rtl={rtl} />
     <Baslik2 metin={t("onl.im.yeni")} rtl={rtl} />
@@ -136,24 +137,24 @@ function IsmarlamaEkran() {
       <Text style={{ fontFamily: F.display, color: C.parchment, fontSize: 13 }}>{t("onl.im.malSec")}</Text>
       <Secenekler secenekler={[...NPC_MALLARI]} secili={mal} onSec={setMal} etiket={(id) => malAdi(t, id)} />
       <Text style={{ fontFamily: F.display, color: C.parchment, fontSize: 13 }}>{t("onl.im.adet")}</Text>
-      <TextInput value={adet} onChangeText={setAdet} keyboardType="number-pad" maxLength={2} placeholder="1" style={{ minHeight: 44, textAlign: hiza(rtl), color: C.parchment, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, padding: 10, fontFamily: F.display }} />
+      <TextInput accessibilityLabel={t("onl.im.adet")} value={adet} onChangeText={setAdet} keyboardType="number-pad" maxLength={2} placeholder="1" style={{ minHeight: 44, textAlign: hiza(rtl), color: C.parchment, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, padding: 10, fontFamily: F.display }} />
       <Text style={{ fontFamily: F.display, color: C.parchment, fontSize: 13 }}>{t("onl.im.kaliteSec")}</Text>
       <Secenekler secenekler={["0", "1", "2", "3"]} secili={kalite} onSec={setKalite} etiket={(v) => kaliteAdi(t, Number(v))} />
       <Text style={{ fontFamily: F.display, color: C.parchment, fontSize: 13 }}>{t("onl.im.sure")}</Text>
-      <TextInput value={sure} onChangeText={setSure} keyboardType="number-pad" maxLength={1} style={{ minHeight: 44, textAlign: hiza(rtl), color: C.parchment, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, padding: 10, fontFamily: F.display }} />
+      <TextInput accessibilityLabel={t("onl.im.sure")} value={sure} onChangeText={setSure} keyboardType="number-pad" maxLength={1} style={{ minHeight: 44, textAlign: hiza(rtl), color: C.parchment, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, padding: 10, fontFamily: F.display }} />
       <Text style={{ fontFamily: F.display, color: C.parchment, fontSize: 13 }}>{t("onl.im.ucret")}</Text>
-      <TextInput value={ucret} onChangeText={setUcret} keyboardType="number-pad" maxLength={6} style={{ minHeight: 44, textAlign: hiza(rtl), color: C.parchment, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, padding: 10, fontFamily: F.display }} />
+      <TextInput accessibilityLabel={t("onl.im.ucret")} value={ucret} onChangeText={setUcret} keyboardType="number-pad" maxLength={6} style={{ minHeight: 44, textAlign: hiza(rtl), color: C.parchment, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, padding: 10, fontFamily: F.display }} />
       {hedef && durum?.kurallar.kisiSerbest !== undefined ? <KisiPayiNotu kisi={{ serbest: durum.kurallar.kisiSerbest, kalan: durum.kisiKalan?.[hedef] ?? durum.kurallar.kisiSerbest, geriSatis: false }} /> : null}
       <CizgiDugme etiket={t("onl.im.gonder")} icon="send" rtl={rtl} kapali={yukleniyor || oyuncular.length === 0} onPress={() => void gonder()} />
       <Text style={{ fontFamily: F.serif, color: C.parchmentMuted, fontSize: 12.5 }}>{t("onl.im.emanetNot")}</Text>
     </Cerceve>
-    <Baslik2 metin={t("onl.im.gelen")} rtl={rtl} sag={<Text style={{ color: C.gold }}>{durum?.gelen.length ?? 0}</Text>} />
+    <Baslik2 metin={t("onl.im.gelen")} rtl={rtl} sag={<Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{durum?.gelen.length ?? 0}</Text>} />
     {yukHata && !durum ? <Bant metin={t(ekHataAnahtari(yukHata))} rtl={rtl} eylem={t("onl.yenidenDene")} onEylem={() => void yukle()} />
       : !durum ? <Yukleniyor metin={t("onl.im.yukleniyor")} />
       : durum.gelen.length ? <View style={{ gap: 9 }}>{durum.gelen.map((x) => <IsmarlamaKarti key={x.id} x={x} t={t} rtl={rtl} bekliyor={yukleniyor} onCevap={(c, e) => void cevapla(x.id, c, e)}
         esyalar={adliEsyalar(benKalite(y?.ben)?.[x.mal]).filter((e) => e.kademe >= x.kademe)} />)}</View>
       : <BosKart icon="scroll" metin={t("onl.im.gelenBos")} rtl={rtl} />}
-    <Baslik2 metin={t("onl.im.giden")} rtl={rtl} sag={<Text style={{ color: C.gold }}>{durum?.giden.length ?? 0}</Text>} />
+    <Baslik2 metin={t("onl.im.giden")} rtl={rtl} sag={<Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{durum?.giden.length ?? 0}</Text>} />
     {durum?.giden.length ? <View style={{ gap: 9 }}>{durum.giden.map((x) => <IsmarlamaKarti key={x.id} x={x} t={t} rtl={rtl} bekliyor={yukleniyor} onCevap={(c) => void cevapla(x.id, c)} />)}</View>
       : <BosKart icon="package" metin={t("onl.im.gidenBos")} rtl={rtl} />}
     {durum ? <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12.5, lineHeight: 18, marginVertical: 10, textAlign: hiza(rtl) }}>{applyParams(t("onl.im.sicil"), [durum.sicil.teslim, durum.sicil.gecikme, durum.emanet])}</Text> : null}

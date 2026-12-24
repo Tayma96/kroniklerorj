@@ -13,6 +13,7 @@ import { googleCikis } from "./google";
 import { duyuruKapatilanSifirla } from "./duyuru-kume";
 import { imlecOku, imlecYaz, istekNoUret, meslekOku, meslekYaz, oturumOku, oturumSil, oturumYaz, taslakOku, taslakSil, taslakYaz, testCihazKimligi, kurulumKimligi, yerelTemizle, type Taslak } from "./depo";
 import { useI18n } from "../i18n";
+import { AppState } from "react-native";
 import { router } from "expo-router";
 import { istekTekrarMi, oturumHatasiMi } from "./hata";
 import { istekTekrarDinle, oturumDustuDinle, oturumYenilendiDinle } from "./oturum-olay";
@@ -30,6 +31,7 @@ import {
   type DavetBilgisi, type Dil, type DunyaOzeti, type EylemTuru, type EylemYaniti, type GirisYaniti, type Isaret, type Kisi, type Olay,
   type OlaylarYaniti, type OnlineHata, type Profil, type Sonuc, type TanidikYaniti, type YerlesimDurumu,
 } from "./protokol";
+import { yuzDefteriYaz } from "./yuz-defteri";
 
 export type OturumTuru = "sunucu" | "gelistirici";
 export interface OnlineOturum {
@@ -311,14 +313,18 @@ export function OnlineDurumSaglayici({ children, tohum }: { children: ReactNode;
   // Taslak her değişimde (kısa gecikmeyle) saklanır: uygulama kapansa da aynı istekNo ile sürer.
   useEffect(() => {
     if (!hazir || tohum) return;
-    const id = setTimeout(() => { void taslakYaz(taslak); }, 300);
-    return () => clearTimeout(id);
+    let bekliyor = true;
+    const yaz = () => { if (bekliyor) { bekliyor = false; void taslakYaz(taslak); } };
+    const id = setTimeout(yaz, 300);
+    const sub = AppState.addEventListener("change", (d) => { if (d !== "active") yaz(); }); // arka planda süre işlemez
+    return () => { clearTimeout(id); sub.remove(); };
   }, [taslak, hazir, tohum]);
 
   // --- Faz 2: yaşayan yerleşim
   const yerlesimAl = async (): Promise<Sonuc<YerlesimDurumu>> => {
     const y = await istemci().yerlesim(dil);
     if (y.ok) {
+      yuzDefteriYaz(y.deger);
       setYerlesim(y.deger);
       setYerlesimAlindi(Date.now());
       const b = y.deger.ben;

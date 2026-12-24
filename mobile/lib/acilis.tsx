@@ -96,7 +96,8 @@ export function Acilis({ yaziHazir }: { yaziHazir: boolean }) {
     const son = setTimeout(kapat, EN_COK);
     return () => { dinle.delete(bak); clearTimeout(z); clearTimeout(son); };
   }, [basladi, bitti]);
-  useEffect(() => () => { [alev, yildiz, saat, ad, perde, buyu].forEach((v) => cancelAnimation(v)); }, []);
+  // Bu katman kökte hep kurulu kalır: perde kalkınca yanıp sönen köz de durmalı, yoksa oyun boyunca her karede çalışır.
+  useEffect(() => { const dur = () => [alev, yildiz, saat, ad, perde, buyu].forEach((v) => cancelAnimation(v)); if (bitti) dur(); return dur; }, [bitti]);
 
   const sPerde = useAnimatedStyle(() => ({ opacity: perde.value }));
   const sMuhur = useAnimatedStyle(() => ({ transform: [{ scale: buyu.value }] }));

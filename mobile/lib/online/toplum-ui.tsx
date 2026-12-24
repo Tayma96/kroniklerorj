@@ -347,7 +347,7 @@ export function TeklifFormu({ p, baslangic, onBitti }: { p: OyuncuProfili; basla
         <Text style={{ fontFamily: F.display, fontSize: 12, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.tp.f.mektupHedef")}</Text>
         <KisiSecici kisiler={mektupKisileri} secili={mektupHedef} onSec={setMektupHedef} ipucu={false} />
         <Text style={{ fontFamily: F.display, fontSize: 12, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.tp.f.mektupMetni")}</Text>
-        <TextInput value={mektupMetni} onChangeText={setMektupMetni} placeholder={t("onl.tp.f.mektupMetniOrnek")} placeholderTextColor={C.parchmentMuted}
+        <TextInput accessibilityLabel={t("onl.tp.f.mektupMetni")} value={mektupMetni} onChangeText={setMektupMetni} placeholder={t("onl.tp.f.mektupMetniOrnek")} placeholderTextColor={C.parchmentMuted}
           multiline maxLength={240} textAlignVertical="top" style={{ minHeight: 92, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, padding: 11, color: C.parchment, backgroundColor: ONL.cipZemin, fontFamily: F.serif, textAlign: hiza(rtl) }} />
         <Text style={{ fontFamily: F.serif, fontSize: 12, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.tp.f.mektupSayac"), [mektupMetni.trim().length])}</Text>
       </> : null}
@@ -511,14 +511,14 @@ export function ArabuluculukKarti({ x, toplum }: { x: OyuncuArabuluculukGorunumu
       <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentMuted }}>{t("onl.tp.arb.imzaDurum")}: {x.imza.s === x.surum ? "✓" : "—"} / {x.imza.k === x.surum ? "✓" : "—"}</Text>
     </View> : null}
     {x.durum === "davet" ? <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-      <View style={{ flex: 1 }}><AltinDugme etiket={t("onl.tp.c.kabul")} rtl={rtl} bekliyor={toplum.bekliyor("arabuluculuk:" + x.id + ":cevap")} onPress={() => { void gonder("cevap", { cevap: "kabul" }); }} /></View>
-      <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.tp.c.ret")} rtl={rtl} kucuk onPress={() => { void gonder("cevap", { cevap: "ret" }); }} /></View>
-      <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.tp.c.geri")} rtl={rtl} kucuk onPress={() => { void gonder("geri"); }} /></View>
+      <View style={{ flex: 1 }}><AltinDugme esit etiket={t("onl.tp.c.kabul")} rtl={rtl} bekliyor={toplum.bekliyor("arabuluculuk:" + x.id + ":cevap")} onPress={() => { void gonder("cevap", { cevap: "kabul" }); }} /></View>
+      <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.tp.c.ret")} esit rtl={rtl} onPress={() => { void gonder("cevap", { cevap: "ret" }); }} /></View>
+      <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.tp.c.geri")} esit rtl={rtl} onPress={() => { void gonder("geri"); }} /></View>
     </View> : null}
     {(x.durum === "taslak" || x.durum === "imzaBekliyor") && x.rol === "arabulucu" ? <View style={{ gap: 8 }}>
       <Sayac etiket={t("onl.tp.arb.sOder")} deger={sTutari} en={0} cok={100000} onDegis={setSTutari} birim={t("onl.tp.akceBirim")} />
       <Sayac etiket={t("onl.tp.arb.kOder")} deger={kTutari} en={0} cok={100000} onDegis={setKTutari} birim={t("onl.tp.akceBirim")} />
-      <TextInput value={not} onChangeText={setNot} maxLength={240} placeholder={t("onl.tp.arb.not")} placeholderTextColor={C.parchmentMuted} style={{ minHeight: 44, borderWidth: 1, borderColor: ONL.cizgi, borderRadius: 8, padding: 10, color: C.parchment, fontFamily: F.serif, textAlign: hiza(rtl) }} />
+      <TextInput accessibilityLabel={t("onl.tp.arb.not")} value={not} onChangeText={setNot} maxLength={240} placeholder={t("onl.tp.arb.not")} placeholderTextColor={C.parchmentMuted} style={{ minHeight: 44, borderWidth: 1, borderColor: ONL.cizgi, borderRadius: 8, padding: 10, color: C.parchment, fontFamily: F.serif, textAlign: hiza(rtl) }} />
       {Math.abs(sTutari - kTutari) > TOPLUM_SINIR.uzlasmaFarki ? <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 18, color: C.emberSoft, textAlign: hiza(rtl) }}>{applyParams(t("onl.tp.arb.farkSiniri"), [TOPLUM_SINIR.uzlasmaFarki])}</Text> : null}
       <CizgiDugme etiket={t("onl.tp.arb.taslakKaydet")} icon="scroll" rtl={rtl} kucuk kapali={(!sTutari && !kTutari) || Math.abs(sTutari - kTutari) > TOPLUM_SINIR.uzlasmaFarki} onPress={() => { void gonder("taslak", { sTutari, kTutari, not }); }} />
     </View> : null}

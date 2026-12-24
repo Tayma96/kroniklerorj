@@ -9,6 +9,7 @@ import type { BattleState, Move, RakipSilah } from "./combat";
 import { MOVES } from "./combat";
 import { GameIcon } from "./icons";
 import { useSadeMod } from "./use-sade-mod";
+import { useCanli } from "./use-canli";
 import { SAHNE_GORSEL } from "./sahne-tema";
 import { C, F } from "./theme";
 
@@ -141,7 +142,7 @@ function Bar({ value, max, color, height = 6 }: { value: number; max: number; co
 }
 
 export function DuelArena({ bs, youLabel, intentLabel, breathLabel, moveLabel, orLabel, desperateLabel, pWeapon, eWeapon, kisa = false }: { kisa?: boolean; bs: BattleState; youLabel: string; intentLabel: string; breathLabel: string; moveLabel: (m: Move) => string; orLabel: (a: Move, b: Move) => string; desperateLabel: string; pWeapon: ElSilah; eWeapon: ElSilah }) {
-  const reduced = useSadeMod();
+  const reduced = useSadeMod(), canli = useCanli();
   const { width } = useWindowDimensions();
   const W = Math.min(width - 24, 460), H = kisa ? 196 : width < 430 ? 262 : 236; // kısa ekranda (≤760 px) perde alçalır, figürler küçülür: niyet ve düğmeler hep görünür · dar ekranda üst bilgiler iki satıra iner, niyet rozeti figürün üstünde kalır
   const K = kisa ? 0.72 : 1, FW = FIG_W * K, FH = FIG_H * K;
@@ -154,10 +155,11 @@ export function DuelArena({ bs, youLabel, intentLabel, breathLabel, moveLabel, o
   const block = useRef(false);
 
   useEffect(() => {
-    if (reduced) return;
+    bob.value = 0;
+    if (!canli) return;
     bob.value = withRepeat(withSequence(withTiming(1, { duration: 900, easing: Easing.inOut(Easing.sin) }), withTiming(0, { duration: 900, easing: Easing.inOut(Easing.sin) })), -1, false);
     return () => cancelAnimation(bob);
-  }, [reduced]);
+  }, [canli]);
 
   useEffect(() => {
     if (bs.round === lastRound.current) return;

@@ -12,12 +12,13 @@ import { C, F } from "../../lib/theme";
 import { GameIcon } from "../../lib/icons";
 
 import { SES_ATIF } from "../../lib/ses-atif";
+import { buyuk } from "../../lib/ad-bicim";
 
 type Bolum = { icon: string; baslik: string; not?: string; satirlar: string[] };
 
 export default function Emek() {
   const insets = useSafeAreaInsets(); const router = useRouter();
-  const { t } = useI18n();
+  const { t, lang, rtl } = useI18n();
   const bolumler: Bolum[] = [
     { icon: "scroll", baslik: t("emek.yapim"), satirlar: ["Berkay (Tayma96)"] },
     { icon: "book", baslik: t("emek.font"), satirlar: [
@@ -50,9 +51,9 @@ export default function Emek() {
         <PageHeader kicker={t("settings.title")} title={t("scr.emek")} sub={t("emek.intro")} />
         {bolumler.map((b) => (
           <View key={b.icon} style={{ backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 10 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 }}>
+            <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 8, marginBottom: 8 }}>
               <GameIcon name={b.icon} size={15} color={C.gold} />
-              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.gold, textTransform: "uppercase" }}>{b.baslik}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.gold }}>{buyuk(b.baslik, lang)}</Text>
             </View>
             {b.satirlar.map((s) => (
               <Text key={s} style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, lineHeight: 22 }}>{s}</Text>

@@ -9,6 +9,7 @@ import { playCoin } from "../../sound";
 import { StatStrip } from "../../ornament-ui";
 import { C, F } from "../../theme";
 import { Bolum, Not, AltBaslik, EylemDugmesi, Madalyon } from "./parcalar";
+import { akce } from "../../para";
 
 export function SarrafSekmesi({ state, apply, rtl }: { state: GameState; apply: (fn: (s: GameState) => GameState) => void; rtl: boolean }) {
   const { lang, t } = useI18n();
@@ -40,9 +41,9 @@ export function SarrafSekmesi({ state, apply, rtl }: { state: GameState; apply: 
     {/* Hesap özeti */}
     <View style={{ marginBottom: 12, paddingVertical: 10, paddingHorizontal: 4, borderRadius: 10, borderWidth: 1, borderColor: C.borderHi, backgroundColor: "rgba(22,16,9,0.9)" }}>
       <StatStrip rtl={rtl} items={[
-        { icon: "scroll", label: t("paz.debt"), value: `${debt} ⚜`, tone: debt > 0 ? C.blood : C.parchment },
-        { icon: "amphora", label: t("paz.depBal"), value: `${dep} ⚜`, tone: dep > 0 ? C.sage : C.parchment },
-        { icon: "house", label: t("pazar.upkeepLbl"), value: `${upkeep} ⚜`, tone: C.parchment },
+        { icon: "scroll", label: t("paz.debt"), value: `${akce(debt, lang)}`, tone: debt > 0 ? C.blood : C.parchment },
+        { icon: "amphora", label: t("paz.depBal"), value: `${akce(dep, lang)}`, tone: dep > 0 ? C.sage : C.parchment },
+        { icon: "house", label: t("pazar.upkeepLbl"), value: `${akce(upkeep, lang)}`, tone: C.parchment },
       ]} />
     </View>
 
@@ -52,17 +53,17 @@ export function SarrafSekmesi({ state, apply, rtl }: { state: GameState; apply: 
       <Not rtl={rtl}>{t("paz.sarrafRate").replace("%r", String(ratePct))}</Not>
       {cap > 0 ? (
         <View style={btnRow}>
-          {borrowAmts.map((amt) => <EylemDugmesi key={amt} rtl={rtl} label={`${amt} ⚜`} style={{ flex: 1 }} onPress={() => act((s) => borrow(s, amt), "advance")} />)}
-          <EylemDugmesi rtl={rtl} label={t("paz.max")} sub={`${cap} ⚜`} style={{ flex: 1 }} onPress={() => act((s) => borrow(s, cap), "advance")} />
+          {borrowAmts.map((amt) => <EylemDugmesi key={amt} rtl={rtl} label={`${akce(amt, lang)}`} style={{ flex: 1 }} onPress={() => act((s) => borrow(s, amt), "advance")} />)}
+          <EylemDugmesi rtl={rtl} label={t("paz.max")} sub={`${akce(cap, lang)}`} style={{ flex: 1 }} onPress={() => act((s) => borrow(s, cap), "advance")} />
         </View>
       ) : <Not rtl={rtl} tone={C.parchmentDim} mb={0}>{t("paz.noCredit")}</Not>}
       {debt > 0 ? <>
         <View style={{ height: 1, backgroundColor: C.border, marginVertical: 11 }} />
-        <AltBaslik rtl={rtl} text={t("paz.repay")} right={<Text style={{ fontFamily: F.display, fontSize: 14, color: C.blood }}>{t("paz.debt")}: {debt} ⚜</Text>} />
+        <AltBaslik rtl={rtl} text={t("paz.repay")} right={<Text style={{ fontFamily: F.display, fontSize: 14, color: C.blood }}>{t("paz.debt")}: {akce(debt, lang)}</Text>} />
         {p.money > 0 ? (
           <View style={btnRow}>
-            {repayAmts.map((amt) => <EylemDugmesi key={amt} rtl={rtl} tone={C.sage} label={`${amt} ⚜`} style={{ flex: 1 }} onPress={() => act((s) => repay(s, amt))} />)}
-            <EylemDugmesi rtl={rtl} tone={C.sage} label={t("paz.repayAll")} sub={`${Math.min(p.money, debt)} ⚜`} style={{ flex: 1 }} onPress={() => act((s) => repay(s, Math.min(p.money, debt)))} />
+            {repayAmts.map((amt) => <EylemDugmesi key={amt} rtl={rtl} tone={C.sage} label={`${akce(amt, lang)}`} style={{ flex: 1 }} onPress={() => act((s) => repay(s, amt))} />)}
+            <EylemDugmesi rtl={rtl} tone={C.sage} label={t("paz.repayAll")} sub={`${akce(Math.min(p.money, debt), lang)}`} style={{ flex: 1 }} onPress={() => act((s) => repay(s, Math.min(p.money, debt)))} />
           </View>
         ) : <Not rtl={rtl} tone={C.parchmentDim} mb={0}>{t("paz.noCash")}</Not>}
       </> : null}
@@ -70,11 +71,11 @@ export function SarrafSekmesi({ state, apply, rtl }: { state: GameState; apply: 
 
     {/* Emanet: âtıl serveti sarrafta sakla — yağma/hırsızlıktan emin, küçük getiri */}
     <Bolum title={t("paz.deposit")} icon="amphora" tone={C.sage} rtl={rtl} right={<Text style={{ fontFamily: F.display, fontSize: 13, color: C.sage }}>{yuzdeL(Math.round(DEPOSIT_ANNUAL_YIELD * 100), lang)}/{t("paz.perYear")}</Text>}>
-      {dep > 0 ? <Not rtl={rtl} tone={C.sage}>{t("paz.depBal")}: {dep} ⚜</Not> : null}
+      {dep > 0 ? <Not rtl={rtl} tone={C.sage}>{t("paz.depBal")}: {akce(dep, lang)}</Not> : null}
       {(p.money > 0 || dep > 0) ? (
         <View style={btnRow}>
-          {[250, 1000].filter((a) => a <= p.money).map((amt) => <EylemDugmesi key={amt} rtl={rtl} tone={C.sage} label={`+${amt} ⚜`} style={{ flex: 1 }} onPress={() => act((s) => depositCoin(s, amt))} />)}
-          {dep > 0 ? <EylemDugmesi rtl={rtl} label={t("paz.withdrawAll")} sub={`${dep} ⚜`} style={{ flex: 1 }} onPress={() => act((s) => withdrawCoin(s, dep))} /> : null}
+          {[250, 1000].filter((a) => a <= p.money).map((amt) => <EylemDugmesi key={amt} rtl={rtl} tone={C.sage} label={`+${akce(amt, lang)}`} style={{ flex: 1 }} onPress={() => act((s) => depositCoin(s, amt))} />)}
+          {dep > 0 ? <EylemDugmesi rtl={rtl} label={t("paz.withdrawAll")} sub={`${akce(dep, lang)}`} style={{ flex: 1 }} onPress={() => act((s) => withdrawCoin(s, dep))} /> : null}
         </View>
       ) : <Not rtl={rtl} tone={C.parchmentDim} mb={0}>{t("paz.noCash")}</Not>}
     </Bolum>
@@ -96,7 +97,7 @@ export function SarrafSekmesi({ state, apply, rtl }: { state: GameState; apply: 
 
     {/* Zekât: serveti saygınlığa çevir (gönüllü, yılda bir) */}
     {(z > 0 || zCan) ? (
-      <Bolum title={t("paz.zekat")} icon="prayer-beads" rtl={rtl} right={z > 0 ? <Text style={{ fontFamily: F.display, fontSize: 15, color: C.gold }}>{z} ⚜</Text> : undefined}>
+      <Bolum title={t("paz.zekat")} icon="prayer-beads" rtl={rtl} right={z > 0 ? <Text style={{ fontFamily: F.display, fontSize: 15, color: C.gold }}>{akce(z, lang)}</Text> : undefined}>
         <Not rtl={rtl}>{t("paz.zekatHint")}</Not>
         {zCan
           ? <EylemDugmesi rtl={rtl} filled icon="prayer-beads" label={t("paz.zekatGive")} onPress={() => act((s) => giveZekat(s), "advance")} />

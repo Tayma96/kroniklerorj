@@ -56,7 +56,7 @@ export function MenuHero({ source, topInset, seasonIcon, title, sub, rtl, narrow
   </Pressable>;
   return <View style={{ height: h, overflow: "hidden", borderBottomWidth: 1, borderColor: MK.frame }}>
     <Image accessible={false} source={source} resizeMode="cover" style={{ position: "absolute", top: 0, left: 0, right: 0, height: h + 30, width: "100%" }} />
-    <LinearGradient pointerEvents="none" colors={["rgba(8,5,2,0.78)", "rgba(8,5,2,0.18)", "rgba(21,16,10,0)", "rgba(21,16,10,0.9)"]} locations={[0, 0.42, 0.6, 1]} style={StyleSheet.absoluteFill} />
+    <LinearGradient pointerEvents="none" colors={["rgba(8,5,2,0.76)", "rgba(8,5,2,0.6)", "rgba(12,8,4,0.08)", "rgba(21,16,10,0.9)"]} locations={[0, 0.44, 0.7, 1]} style={StyleSheet.absoluteFill} />
     <View style={{ position: "absolute", top: topInset + 12, left: 0, right: 0, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", paddingHorizontal: 10, gap: 6 }}>
       <View style={{ width: 34, alignItems: "center" }}><GameIcon name={seasonIcon} size={22} color={MK.gold} /></View>
       <View style={{ width: 1.5, height: 38, backgroundColor: "rgba(226,182,90,0.55)" }} />
