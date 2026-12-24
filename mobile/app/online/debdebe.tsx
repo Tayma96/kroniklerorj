@@ -16,6 +16,7 @@ import { istekNoUret } from "../../lib/online/depo";
 import { sayi } from "../../lib/para";
 import { torenliMi, useToren } from "../../lib/online/armagan-toreni";
 import { BalonZemini, MasaSusuResmi, SusluAd, TabelaAdi, balonStili } from "../../lib/online/sus-ui";
+import { debdebeIkon } from "../../lib/online/han-ui";
 import type { Sus } from "../../lib/online/sus-defteri";
 import type { Cinsiyet } from "../../lib/online/protokol";
 
@@ -94,6 +95,8 @@ function DebdebeEkran() {
     setBilgi(t("onl.db.levhaKaydedildi"));
   };
   if (!y) return <YerlesimBekle rtl={rtl} t={t} onGiris={() => router.replace("/online")} />;
+  // Armağanlar başta; kısaltma yalnız mağaza açıkken.
+  const urunler = (veri?.katalog ?? []).filter((x) => veri?.acik || x.tur !== "kisaltma").sort((a, b) => Number(b.tur === "armagan") - Number(a.tur === "armagan"));
   const denenen = veri?.katalog.find((x) => x.id === dene?.urun);
   // Dene'nin sonucu dokunulan üründen uzakta kalmasın: alttan açılan panelde gösterilir.
   const denePaneli = <AltPanel acik={!!dene} onKapat={() => setDene(null)} etiket={t("onl.db.deneBaslik")} rtl={rtl} t={t}>
@@ -133,15 +136,16 @@ function DebdebeEkran() {
         <Text style={{ fontFamily: F.display, color: C.parchment, textAlign: hiza(rtl) }}>{urunAdi(t, o.urun)}</Text>
         <Text style={{ fontFamily: F.serif, color: o.sahip ? C.sage : o.acik ? C.gold : C.parchmentMuted, fontSize: 12, textAlign: hiza(rtl) }}>{t(o.sahip ? "onl.db.odulSahip" : o.acik ? "onl.db.odulAcik" : "onl.db.odulKilitli")}</Text>
       </Cerceve>)}</View>
-      <Baslik2 metin={t("onl.db.katalog")} rtl={rtl} sag={<Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold, textAlign: hiza(rtl) }}>{veri.katalog.filter((x) => veri.acik || x.tur !== "kisaltma").length}</Text>} />
+      <Baslik2 metin={t("onl.db.katalog")} rtl={rtl} sag={<Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold, textAlign: hiza(rtl) }}>{urunler.length}</Text>} />
+      <Text style={{ marginBottom: 8, fontFamily: F.serif, color: C.parchmentDim, fontSize: 13, lineHeight: 18, textAlign: hiza(rtl) }}>{t("onl.db.satinAlKapali")}</Text>
       <View style={{ gap: 8 }}>
-        {veri.katalog.filter((x) => veri.acik || x.tur !== "kisaltma").map((x) => {
+        {urunler.map((x) => {
           const seciliMi = x.id === secili;
           const sahipMi = veri.ben.sahip.includes(x.id);
           const stok = veri.ben.stok[x.id] ?? 0;
           return <Cerceve key={x.id} aktif={seciliMi} ic={{ padding: 11, gap: 7 }}>
             <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
-              <Madalyon icon={x.tur === "ayan" ? "crown" : x.tur === "sezon" ? "book-open" : x.tur === "armagan" ? "gift" : x.tur === "kisaltma" ? "hourglass" : "sparkles"} size={36} aktif={sahipMi} />
+              <Madalyon icon={x.tur === "ayan" ? "crown" : x.tur === "sezon" ? "book-open" : x.tur === "armagan" ? debdebeIkon(x.id) : x.tur === "kisaltma" ? "hourglass" : "sparkles"} size={36} aktif={sahipMi} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={{ fontFamily: F.display, color: C.parchment, fontSize: 14, textAlign: hiza(rtl) }}>{urunAdi(t, x.id)}</Text>
                 <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12, textAlign: hiza(rtl) }}>{t("onl.db.tur." + x.tur)}{x.yuva ? " · " + t("onl.db.yuva." + x.yuva) : ""}</Text>
@@ -154,10 +158,9 @@ function DebdebeEkran() {
             {x.kisaltmaOran ? <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12, textAlign: hiza(rtl) }}>{applyParams(t("onl.db.kisaltmaOran"), [Math.round(x.kisaltmaOran * 100)])}</Text> : null}
             {x.teveccuh ? <Text style={{ fontFamily: F.serif, color: C.parchmentDim, fontSize: 12, textAlign: hiza(rtl) }}>{applyParams(t("onl.db.teveccuh"), [x.teveccuh])}</Text> : null}
             <View style={{ flexDirection: yon(rtl), gap: 7 }}>
-              <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.db.dene")} icon="eye" rtl={rtl} kucuk kapali={yukleniyor} onPress={() => void deneAc(x.id)} /></View>
+              {x.yuva || x.tur === "armagan" ? <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.db.dene")} icon="eye" rtl={rtl} kucuk kapali={yukleniyor} onPress={() => void deneAc(x.id)} /></View> : null}
               {sahipMi && x.yuva ? <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.db.kusan")} icon="shirt" rtl={rtl} kucuk kapali={yukleniyor} onPress={() => { setSecili(x.id); void kusan(x); }} /></View> : null}
             </View>
-            {x.satilik ? <Text style={{ fontFamily: F.serif, color: C.parchmentMuted, fontSize: 12, textAlign: hiza(rtl) }}>{t("onl.db.satinAlKapali")}</Text> : null}
           </Cerceve>;
         })}
       </View>

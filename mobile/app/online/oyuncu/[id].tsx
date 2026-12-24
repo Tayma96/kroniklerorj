@@ -315,6 +315,7 @@ function OyuncuEkran() {
 
   return <OnlineSayfa gorsel={gorsel} oran={0.34} rtl={rtl} t={t}
     alt={<>
+      {toren.katman}
       <AltPanel acik={!!form} onKapat={() => setForm(null)} etiket={t("onl.tp.f.panel")} rtl={rtl} t={t}>
         {form ? <TeklifFormu p={p} baslangic={form} onBitti={() => setForm(null)} /> : null}
       </AltPanel>

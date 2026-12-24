@@ -148,7 +148,7 @@ export function SusluAd({ id, sus: verilen, ad, stil, satir = 1, orta, rtl: rtlV
   if (!s || !(s.flama || s.sancak || s.nisan || s.comert)) return <Text numberOfLines={satir} style={stil}>{ad}</Text>;
   const boyut = Math.max(13, Math.min(22, Math.round(((stil && !Array.isArray(stil) && typeof stil === "object" ? (stil as TextStyle).fontSize : undefined) ?? 14) * 1.1)));
   return <View style={{ flexDirection: yon(rtl), alignItems: "center", justifyContent: orta ? "center" : "flex-start", gap: 5, ...(kapsa ? { flexShrink: 1 } : {}) }}>
-    {s.flama ? <Flama ad={ad} stil={stil} satir={satir} rtl={rtl} /> : <Text numberOfLines={satir} style={[stil, { flex: 0, flexShrink: 1 }]}>{ad}</Text>}
+    {s.flama ? <Flama ad={ad} stil={stil} satir={satir} rtl={rtl} /> : <Text numberOfLines={satir} style={[stil, { flexGrow: 0, flexShrink: 1, flexBasis: "auto" }]}>{ad}</Text>}
     <AdIsaretleri s={s} boyut={boyut} />
   </View>;
 }
@@ -158,7 +158,7 @@ function Flama({ ad, stil, satir, rtl }: { ad: string; stil: StyleProp<TextStyle
     <View style={{ width: 3, borderRadius: 2, backgroundColor: "#E9C46A", marginVertical: -2 }} />
     <View style={{ flexShrink: 1, borderTopWidth: 1, borderBottomWidth: 1, borderColor: "#E9C46A", overflow: "hidden", justifyContent: "center" }}>
       <LinearGradient colors={["#B3202B", "#8A1420", "#A81C28"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.4 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
-      <Text numberOfLines={satir} style={[stil, { flex: 0, flexShrink: 1, color: "#FFEFC4", paddingHorizontal: 7, paddingVertical: 1 }]}>{ad}</Text>
+      <Text numberOfLines={satir} style={[stil, { flexGrow: 0, flexShrink: 1, flexBasis: "auto", color: "#FFEFC4", paddingHorizontal: 7, paddingVertical: 1 }]}>{ad}</Text>
     </View>
     <View style={{ width: 9, transform: [{ scaleX: rtl ? -1 : 1 }] }}>
       <Svg width="100%" height="100%" viewBox="0 0 9 20" preserveAspectRatio="none"><Path d="M0 0H9L2.500 10L9 20H0Z" fill="#A81C28" /><Path d="M0 .6H8.400L2.200 10L8.400 19.400H0" stroke="#E9C46A" strokeWidth="1.200" fill="none" /></Svg>
