@@ -6,7 +6,10 @@ import { derle, GURULTU, hale, sac, suzulenKoz, yum } from "./cizim";
 export const A = { topla: 620, ac: 640, acik: 1180, yas: 900, ad: 1080, yan: 2520, toplam: 3300 } as const;
 
 // Geçmişin karesi: gürültülü bir ağızdan açılır, köz kenarlıdır; sonunda dıştan içe yanar. Duman ve ısı görüntüyü dalgalandırır.
-const ANI = `uniform shader resim;uniform float2 boy;uniform float t;uniform float ac;uniform float yan;uniform float yakin;${GURULTU}
+const ANI = `uniform shader resim;uniform shader doku;uniform float2 boy;uniform float t;uniform float ac;uniform float yan;uniform float yakin;
+// o: katmanlı, g: tek katmanlı gürültü; ikisi de önceden pişmiş dokudan okunur
+float o(float2 p){return doku.eval(p*32.).r;}
+float g(float2 p){return doku.eval(p*8.).g;}
 half4 main(float2 p){
  float2 u=(p-boy*float2(.5,.46))/boy.x;
  float n=o(u*3.1+float2(3.,7.-t*.10)),i=g(u*13.+float2(-t*.3,t*.5));
@@ -33,9 +36,17 @@ half4 main(float2 p){
  float alt=1.-smoothstep(.74,1.,p.y/boy.y);
  c*=1.-cer;
  return half4(half3((c*gor+at)*alt),gor*alt);}`;
-export const aniKaynagi: () => Record<"ani", SkRuntimeEffect> | null = derle({ ani: ANI });
+const DOKU = `${GURULTU}
+half4 main(float2 p){return half4(o(p/32.),g(p/8.),0.,1.);}`;
+export const aniKaynagi: () => Record<"ani" | "doku", SkRuntimeEffect> | null = derle({ ani: ANI, doku: DOKU });
+/** Gürültü bir kez 512'lik dokuya çizilir; duman her karede hesaplanmaz, okunur (zayıf ekran kartı için). */
+export function dumanDokusu(k: Record<"doku", SkRuntimeEffect>): SkImage | null {
+  const s = Skia.Surface.MakeOffscreen(512, 512) ?? Skia.Surface.Make(512, 512); if (!s) return null;
+  const p = Skia.Paint(); p.setShader(k.doku.makeShader([])); s.getCanvas().drawRect(Skia.XYWHRect(0, 0, 512, 512), p); s.flush();
+  return s.makeImageSnapshot().makeNonTextureImage();
+}
 
-export function aniKaresi(c: SkCanvas, k: Record<"ani", SkRuntimeEffect>, im: SkImage | null, w: number, h: number, ms: number) {
+export function aniKaresi(c: SkCanvas, k: Record<"ani", SkRuntimeEffect>, im: SkImage | null, doku: SkImage | null, w: number, h: number, ms: number) {
   "worklet";
   const t = ms / 1000, ac = yum(A.ac, A.acik, ms), yan = Math.min(1, Math.max(0, (ms - A.yan) / (A.toplam - A.yan - 60)));
   const ox = w / 2, oy = h * 0.46;
@@ -60,9 +71,9 @@ export function aniKaresi(c: SkCanvas, k: Record<"ani", SkRuntimeEffect>, im: Sk
     hale(c, ox, oy, w * 0.34, [1, 0.45, 0.12], 0.62 * yum(180, A.ac, ms) * (1 - yum(A.ac, A.ac + 380, ms)));
   }
   // Geçmiş
-  if (im && ms > A.ac && ms < A.toplam) {
+  if (im && doku && ms > A.ac && ms < A.toplam) {
     const iw = im.width(), ih = im.height(), o = Math.max(w / iw, h / ih), m = Skia.Matrix(); m.translate((w - iw * o) / 2, (h - ih * o) / 2); m.scale(o, o);
-    const s = Skia.Paint(); s.setShader(k.ani.makeShaderWithChildren([w, h, t, ac, yan, 1.04 + 0.05 * (ms - A.ac) / (A.toplam - A.ac)], [im.makeShaderOptions(TileMode.Clamp, TileMode.Clamp, FilterMode.Linear, MipmapMode.None, m)]));
+    const s = Skia.Paint(); s.setShader(k.ani.makeShaderWithChildren([w, h, t, ac, yan, 1.04 + 0.05 * (ms - A.ac) / (A.toplam - A.ac)], [im.makeShaderOptions(TileMode.Clamp, TileMode.Clamp, FilterMode.Linear, MipmapMode.None, m), doku.makeShaderOptions(TileMode.Mirror, TileMode.Mirror, FilterMode.Linear, MipmapMode.None)]));
     c.drawRect(Skia.XYWHRect(0, 0, w, h), s);
   }
   if (ms > A.ac + 200 && ms < A.toplam) suzulenKoz(c, ox, h * 0.72, w * 0.9, h * 0.62, t, 0.85 * yum(A.ac + 200, A.acik + 300, ms) * (1 - yum(A.toplam - 260, A.toplam, ms)), 26, 60);
