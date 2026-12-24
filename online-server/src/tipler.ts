@@ -263,6 +263,8 @@ export const HATA_DURUMU = {
   isveren_emaneti_bos: 409,
   /** Ayak işi: bu ay yapıldı; 13 yaşında temel işlere devreder. */
   ayak_isi_yapildi: 409,
+  ortak_is_yok: 404,
+  ortak_is_yapildi: 409,
   ayak_isi_buyudun: 409,
   usta_yapamaz: 409,
   /** İş teklifinin alıcısı bu hizmeti öğrenmemiş (gönderene söylenir, akçe alınmaz). */
@@ -357,6 +359,10 @@ export const HATA_DURUMU = {
   fiyat_degisti: 409,
   devralma_kosulu: 409,
   depo_cekim_tavani: 409,
+  // Karşılıksız geçiş (depo, aynı küme ücreti/çekimi, zaviye kasası) aylık aktarım sayacını aşıyor
+  aktarim_siniri: 409,
+  // İşe alım yaşı: çalışan 13, yönetici ve vekil 16
+  calisan_yasi: 403,
   vekil_han_sahibi: 409,
   kalite_gecersiz: 400,
   adet_gecersiz: 400,
@@ -825,6 +831,8 @@ export interface SakinKaydi {
   ad: string;
   cinsiyet: Cinsiyet;
   dogumAyi: number;
+  /** Davet edenin adı (dünyada tekil): ilk ortak iş onunla açılır. */
+  davetEden?: string;
 }
 
 /** Kervan istemci iletileri (HesapDO aynen YerlesimDO'ya iletir; `yerlesim` eklenir). */

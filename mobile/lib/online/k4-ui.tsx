@@ -10,7 +10,7 @@ import { GameIcon } from "../icons";
 import { hap } from "../haptics";
 import { DesignPressable as Pressable } from "../design-pressable";
 import { useOnline } from "./durum";
-import { AltinDugme, Cerceve, CizgiDugme, Madalyon, belir, giris, hiza, yon } from "./ui";
+import { AltinDugme, Cerceve, CizgiDugme, Madalyon, belir, giris, hiza, yon, ONL } from "./ui";
 import { BosKart, Rozet } from "./yasam-ui";
 import { Sayac, Secenekler } from "./toplum-ui";
 import { kaliteAdi, malAdi } from "./ekonomi-ui";
@@ -255,10 +255,14 @@ export function KronikKalemPaneli({ onYazildi }: { onYazildi: () => void }) {
     {adaylar.length ? adaylar.map((x) => {
       const metin = ozetYaz(x.ozet, t, lang);
       const yazili = yazilan.has(x.sira);
-      return <View key={x.sira} style={{ gap: 6, paddingTop: 8, borderTopWidth: 1, borderColor: "rgba(201,162,78,0.14)" }}>
-        <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>{metin}</Text>
-        <CizgiDugme etiket={t(yazili ? "onl.k4.kk.yazili" : "onl.k4.kk.yaz")} icon="scroll" rtl={rtl} kucuk kapali={yazili || bekleyen !== null || kalan === 0}
-          onPress={() => { void yazAc(x); }} />
+      const kapali = yazili || bekleyen !== null || kalan === 0;
+      return <View key={x.sira} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10, paddingTop: 8, borderTopWidth: 1, borderColor: "rgba(201,162,78,0.14)" }}>
+        <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: yazili ? C.parchmentMuted : C.parchmentDim, textAlign: hiza(rtl) }}>{metin}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${t(yazili ? "onl.k4.kk.yazili" : "onl.k4.kk.yaz")}. ${metin}`} accessibilityState={{ disabled: kapali, busy: bekleyen === x.sira }} disabled={kapali}
+          onPress={() => { hap("tap"); void yazAc(x); }}
+          style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: yazili ? C.sage : ONL.frameHi, backgroundColor: pressed ? "rgba(201,162,78,0.24)" : "rgba(201,162,78,0.12)", opacity: kapali && !yazili ? 0.5 : 1 })}>
+          <GameIcon name={yazili ? "check" : "scroll"} size={18} color={yazili ? C.sage : C.goldBright} />
+        </Pressable>
       </View>;
     }) : <Not metin={t("onl.k4.kk.bos")} rtl={rtl} />}
     <Sonuc hata={hata} bilgi={bilgi} rtl={rtl} />

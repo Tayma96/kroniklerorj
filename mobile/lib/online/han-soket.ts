@@ -234,6 +234,8 @@ export function useMasa(no: number | undefined, hanNo = 1) {
     durum: d,
     /** Masa oyunları: niyet gönderilir; sonuç ve geçerlilik sunucudadır. Hamle `n` ile tekrar güvenli. */
     oyunAc: (oyun: OyunTuru) => oyunGonder({ t: "oyunAc", oyun }),
+    /** Masada kimse yokken NPC müdavimle Çanak Zarı (ödülsüz). */
+    oyunNpc: () => oyunGonder({ t: "oyunNpc" }),
     oyunKatil: () => oyunGonder({ t: "oyunKatil" }),
     oyunAyril: () => oyunGonder({ t: "oyunAyril" }),
     oyunBaslat: () => oyunGonder({ t: "oyunBaslat" }),

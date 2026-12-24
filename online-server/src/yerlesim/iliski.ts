@@ -23,6 +23,8 @@ export const HUSUMET_ARALIK = 6;
 export const HUSUMET_AYLIK = 2;
 export const ORTAK_TANIDIK_EN_COK = 20;
 export const ILISKI_YASI = 13;
+/** [PARAMETRE] Oyuncu dostluğu ilk günden açıktır (başlangıç yaşı): akçe ve mal taşımaz; armağan, borç, iş 13 ister. */
+export const DOSTLUK_YASI = 12;
 /** Tanıdık listesinin en çok uzunluğu (motor da bunu kullanır). */
 export const TANIDIK_EN_COK = 200;
 
@@ -104,7 +106,7 @@ export function dostlukIslem(
     case "iste": {
       if (olduMu(o)) return hata("kisi_yok");
       if (engelliMi(t, ben.o, o.o)) return hata("engelli");
-      if (karakterYasi(ben, ay) < ILISKI_YASI || karakterYasi(o, ay) < ILISKI_YASI) return hata("yas_kapisi");
+      if (karakterYasi(ben, ay) < DOSTLUK_YASI || karakterYasi(o, ay) < DOSTLUK_YASI) return hata("yas_kapisi");
       if (b?.d === "dost") return basarili({ bag: "dost", olaylar });
       if (b?.d === "istek" && b.g === ben.o) return basarili({ bag: "istekGonderildi", olaylar });
       const dostSayisi = (x: string) => t.ob.filter((q) => q.d === "dost" && (q.a === x || q.b === x)).length;

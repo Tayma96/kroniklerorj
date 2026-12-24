@@ -71,8 +71,8 @@ function OnayliDugme({ etiket, onayMetni, icon, rtl, t, kapali, bekliyor, onOnay
   return <Animated.View entering={belir()} style={{ gap: 8 }}>
     <Not metin={onayMetni} rtl={rtl} icon="compass" renk={C.gold} />
     <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-      <View style={{ flex: 1 }}><AltinDugme etiket={t("onl.atl.onayla")} icon={icon} rtl={rtl} bekliyor={bekliyor} kapali={kapali} onPress={() => { setSoru(false); onOnay(); }} /></View>
-      <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.atl.vazgec")} rtl={rtl} kapali={bekliyor} onPress={() => setSoru(false)} /></View>
+      <View style={{ flex: 1 }}><AltinDugme esit etiket={t("onl.atl.onayla")} icon={icon} rtl={rtl} bekliyor={bekliyor} kapali={kapali} onPress={() => { setSoru(false); onOnay(); }} /></View>
+      <View style={{ flex: 1 }}><CizgiDugme esit etiket={t("onl.atl.vazgec")} rtl={rtl} kapali={bekliyor} onPress={() => setSoru(false)} /></View>
     </View>
   </Animated.View>;
 }

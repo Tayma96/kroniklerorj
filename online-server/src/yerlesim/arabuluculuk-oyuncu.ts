@@ -7,7 +7,9 @@ import { tekSatir } from "../han/kurallar.ts";
 
 /** [PARAMETRE] Uzlaşma notunun en uzun hâli (temizlenmiş metin, karakter). */
 export const UZLASMA_NOT_EN_UZUN = 240;
+import { AKTARIM_SERBEST, karsiliksizSigar, karsiliksizYaz } from "./aktarim-sayac.ts";
 import { engelliMi } from "./engel.ts";
+import { ayniKume } from "./teveccuh.ts";
 import { olduMu } from "./hanedan.ts";
 import { acikHusumet, husumetIslem } from "./iliski.ts";
 import { oyuncuArabuluculukAl, toplumAl, oyuncuMu, type OyuncuArabuluculuk, type Toplum } from "./toplum.ts";
@@ -18,10 +20,6 @@ export const OYUNCU_ARABULUCU_ACIK_TAVAN = 3;
 export const OYUNCU_ARABULUCU_UZLASMA_VADE_AY = 3;
 
 type Rol = "s" | "k" | "ar";
-
-function ayniKume(a: Karakter, b: Karakter): boolean {
-  return a.h === b.h || (a.e !== 0 && a.e === b.e);
-}
 
 function rol(d: OyuncuArabuluculuk, o: string): Rol | undefined {
   if (d.s === o) return "s";
@@ -159,7 +157,8 @@ export function oyuncuArabuluculukTaslak(
   if (!oyuncuArabulucuTarafsizMi(k.tp, s, kk, ar)) return hata("arabulucu_tarafsiz_degil");
   if (!Number.isSafeInteger(sTutari) || (sTutari as number) < 0 || (sTutari as number) > 100000
     || !Number.isSafeInteger(kTutari) || (kTutari as number) < 0 || (kTutari as number) > 100000
-    || ((sTutari as number) === 0 && (kTutari as number) === 0)) return hata("deger_sinir_disi");
+    || ((sTutari as number) === 0 && (kTutari as number) === 0)
+    || Math.abs((sTutari as number) - (kTutari as number)) > AKTARIM_SERBEST) return hata("deger_sinir_disi");
   if (notHam !== undefined && typeof notHam !== "string") return hata("gerekce_gecersiz");
   // Not başka oyunculara görünür: tek satır, görünmez karakter yok, yasak sözcük maskeli; uzunluk temiz metinle.
   const not = typeof notHam === "string" ? sohbetMaskele(tekSatir(notHam)).trim() : "";
@@ -199,6 +198,11 @@ export function oyuncuArabuluculukImzala(
     if (!s || !kk || !d.uz) return hata("sakin_yok");
     if (!Number.isSafeInteger(s.pa - d.uz.s) || !Number.isSafeInteger(kk.pa - d.uz.k)
       || s.pa < d.uz.s || kk.pa < d.uz.k) return hata("para_yok");
+    // Tek yöne kalan fark karşılıksız akçedir: pazar ve depoyla aynı aylık sayaca yazılır, sınırda durur.
+    const fark = d.uz.s - d.uz.k;
+    const [veren, alan] = fark >= 0 ? [s, kk] : [kk, s];
+    if (!karsiliksizSigar(veren, alan, Math.abs(fark), ay)) return hata("aktarim_siniri");
+    karsiliksizYaz(veren, alan, Math.abs(fark), ay);
     // İkinci imza ve iki tarafın bakiyesinden emanet kesintisi tek yerleşim yazımında birlikte kaydedilir.
     s.pa -= d.uz.s;
     kk.pa -= d.uz.k;

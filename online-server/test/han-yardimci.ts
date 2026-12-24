@@ -6,6 +6,7 @@ import type { AtismaSonucu, MasaAyari, MasaBileti, MasaOlayi, SoketEki, SunucuIl
 import type { HesapYaptirimi, Sonuc } from "../src/tipler.ts";
 import type { MasaAraclari, WebSocketDurumu } from "../src/masa-do.ts";
 import { basarili } from "../src/tipler.ts";
+import { hesapKimligiSizintisi } from "./yardimci.ts";
 
 export const MASA = "masa:kizilca:menzil:1";
 
@@ -134,7 +135,10 @@ export class SahteWebSoket implements WebSocket {
   #ek: unknown = null;
   send(m: string): void {
     if (this.readyState !== 1) throw new Error("kapalı");
-    this.giden.push(JSON.parse(m) as SunucuIletisi);
+    const v = JSON.parse(m) as SunucuIletisi;
+    const sizinti = hesapKimligiSizintisi(v);
+    if (sizinti) throw new Error(`hesap kimliği masadan sızdı: ${sizinti}`);
+    this.giden.push(v);
   }
   close(kod?: number, neden?: string): void {
     if (this.readyState === 3) return;

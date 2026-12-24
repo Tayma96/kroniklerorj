@@ -27,6 +27,10 @@ declare module "node:fs" {
   export function statSync(yol: string): { isDirectory(): boolean };
 }
 
+declare module "node:crypto" {
+  export function createHash(tur: "sha256"): { update(v: string): { digest(b: "hex"): string } };
+}
+
 declare module "node:path" {
   export function join(...parcalar: string[]): string;
 }

@@ -67,7 +67,7 @@ export type DevirKalemi =
   | { tur: "isaretSil"; kim: string };
 export interface VarisBilgisi { id: string; ad: string; k: 0 | 1; d: number; e: number; an: number; ba: number }
 export interface DevirPlani {
-  olu: string; hesap: string; hanedan: string; nesil: number; ol: number;
+  olu: string; hanedan: string; nesil: number; ol: number;
   varis: VarisBilgisi; tereke: number; kalemler: DevirKalemi[];
   kronik: { t: string; k: string; p: Record<string, unknown> };
 }

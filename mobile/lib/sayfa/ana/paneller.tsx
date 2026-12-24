@@ -45,25 +45,27 @@ function Chevron({ rtl, color = "#F4E8CF" }: { rtl: boolean; color?: string }) {
 
 // Sahne: yaş × mevsim kahraman resmi (düğmeler isteğe bağlı: çevrimiçi Yaşam yalnız kitabı gösterir), yavaş Ken Burns ile canlı (sade modda durağan); başlık açık gökyüzünde koyu yazı.
 export function MkHero({ source, topInset, seasonIcon, title, sub, rtl, onBook, onSettings, bookLabel = "", settingsLabel = "", bookIcon = "map" }: { source: ImageSourcePropType; topInset: number; seasonIcon: string; title: string; sub: string; rtl: boolean; onBook?: () => void; onSettings?: () => void; bookLabel?: string; settingsLabel?: string; bookIcon?: string }) {
-  const ink = "#1C130A", halo = "rgba(255,246,228,0.95)";
+  const ink = "#FBF1DC", halo = "rgba(0,0,0,0.9)"; // Kar ve parlak gökte de okunsun: üst bant koyu, yazı krem (Menü ve Şehir ile aynı)
   const { width } = useWindowDimensions();
   const narrow = width < 360;
   // Resim kare ve ekrandan biraz geniş: Ken Burns kayarken kenar boşluğu açılmaz; üstten hizalı, başlık gökyüzüne oturur.
   const pay = 24, kare = width + pay * 2;
   const btn = (label: string, icon: string, onPress: () => void) => <PressableScale haptic="tap" accessibilityLabel={label} onPress={() => { playTap(); onPress(); }} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
-    <GameIcon name={icon} size={20} color={ink} />
+    <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(18,12,6,0.72)", borderWidth: 1, borderColor: "rgba(201,162,78,0.6)" }}>
+      <GameIcon name={icon} size={19} color={C.goldBright} />
+    </View>
   </PressableScale>;
   return <View style={{ height: MK.heroH + topInset, overflow: "hidden" }}>
     <KenBurns source={source} style={{ position: "absolute", top: 0, left: -pay, width: kare, height: kare }} />
-    <LinearGradient pointerEvents="none" colors={["rgba(255,248,232,0.30)", "rgba(255,248,232,0)", "rgba(21,15,9,0)", "rgba(21,15,9,0.5)", "rgba(21,15,9,0.9)"]} locations={[0, 0.28, 0.6, 0.84, 1]} style={StyleSheet.absoluteFill} />
+    <LinearGradient pointerEvents="none" colors={["rgba(8,5,2,0.72)", "rgba(8,5,2,0.5)", "rgba(12,8,4,0.04)", "rgba(21,15,9,0.5)", "rgba(21,15,9,0.9)"]} locations={[0, 0.36, 0.6, 0.84, 1]} style={StyleSheet.absoluteFill} />
     <View style={{ position: "absolute", top: topInset + 12, left: 0, right: 0, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", paddingHorizontal: 8 }}>
       <View accessible={false} style={{ width: 44, alignItems: "center" }}><GameIcon name={seasonIcon} size={22} color={ink} /></View>
-      <View style={{ width: 1.5, height: 36, backgroundColor: "rgba(28,19,10,0.55)", marginLeft: rtl ? 10 : 0, marginRight: rtl ? 0 : 10 }} />
+      <View style={{ width: 1.5, height: 36, backgroundColor: "rgba(201,162,78,0.6)", marginLeft: rtl ? 10 : 0, marginRight: rtl ? 0 : 10 }} />
       <View style={{ flex: 1, minWidth: 0, alignItems: rtl ? "flex-end" : "flex-start" }}>
         {/* Tarih satırı başlığın tam altında ortalı (mockup) */}
         <View style={{ alignItems: "center", maxWidth: "100%" }}>
           <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.display, fontSize: narrow ? 22 : 28, lineHeight: narrow ? 27 : 33, color: ink, textShadowColor: halo, textShadowRadius: 8 }}>{title}</Text>
-          <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 18, color: "#24180C", textShadowColor: halo, textShadowRadius: 6 }}>{sub}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 18, color: "#F1E2C2", textShadowColor: halo, textShadowRadius: 6 }}>{sub}</Text>
         </View>
       </View>
       {onBook ? btn(bookLabel, bookIcon, onBook) : null}

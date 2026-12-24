@@ -108,13 +108,14 @@ export function Madalyon({ icon, label, a11y, tone = C.gold, tag, done = false, 
 
 // Sekme çubuğu: ikon üstte, ad altta; seçili sekme altın çerçeveli; "!" noktası.
 export function Sekmeler<T extends string>({ items, value, onChange, rtl = false }: { items: { id: T; icon: string; label: string; dot?: boolean }[]; value: T; onChange: (id: T) => void; rtl?: boolean }) {
+  const uzun = items.some((it) => it.label.length > 8); // bir ad uzunsa bütün çubuk aynı yazı tipine geçer
   return <View accessibilityRole="tablist" style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 4, padding: 4, borderRadius: 9, borderWidth: 1, borderColor: KR.frame, backgroundColor: "rgba(16,11,6,0.97)", shadowColor: "#000", shadowOpacity: 0.5, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 6 }}>
     {items.map((it) => {
       const on = it.id === value;
       return <Pressable key={it.id} accessibilityRole="tab" accessibilityLabel={it.label} accessibilityState={{ selected: on }} onPress={() => { if (!on) { hap("selection"); onChange(it.id); } }}
         style={({ pressed }) => ({ flex: 1, minHeight: 52, alignItems: "center", justifyContent: "center", gap: 3, paddingHorizontal: 2, borderRadius: 6, borderWidth: 1, borderColor: on ? C.gold : "transparent", backgroundColor: on ? "rgba(201,162,78,0.17)" : pressed ? "rgba(201,162,78,0.08)" : "transparent" })}>
         <GameIcon name={it.icon} size={19} color={on ? C.goldBright : C.parchmentMuted} />
-        <Text numberOfLines={1} style={{ maxWidth: "100%", fontFamily: it.label.length > 8 ? F.serif : F.display, fontSize: 12, lineHeight: 15, color: on ? C.goldBright : C.parchmentMuted }}>{it.label}</Text>
+        <Text numberOfLines={1} style={{ maxWidth: "100%", fontFamily: uzun ? F.serif : F.display, fontSize: 12, lineHeight: 15, color: on ? C.goldBright : C.parchmentMuted }}>{it.label}</Text>
         {it.dot ? <View style={{ position: "absolute", top: 5, right: 7, width: 9, height: 9, borderRadius: 5, backgroundColor: KR.alert, borderWidth: 1, borderColor: "#FBE3C4" }} /> : null}
       </Pressable>;
     })}

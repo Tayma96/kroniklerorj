@@ -20,6 +20,7 @@ import { screenArt, screenDesign } from "./screen-design";
 import { OrnatePanel } from "./ornament-ui";
 import { YasayanSahne } from "./yasayan-sahne";
 import { SAHNE_GORSEL, type SahneTema } from "./sahne-tema";
+import { buyuk } from "./ad-bicim";
 
 // Değişince yumuşakça sayan (count-up/down) sayı — UI thread'de, re-render yok.
 const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
@@ -187,7 +188,7 @@ function IconPulse({ icon, color }: { icon: string; color: string }) {
 
 export function MilestoneModal({ visible, type, text, onClose, kok, etkiler }: { visible: boolean; type: string; text: string; onClose: () => void; kok?: string; etkiler?: { icon: string; text: string; color: string }[] }) {
   const meta = MILESTONE_LABEL[type] || { tag: "Dönüm Noktası", icon: "star" };
-  const { t } = useI18n();
+  const { t, lang, rtl } = useI18n();
   const msTag = (() => { const k = "ms." + type; const v = t(k); return v !== k ? v : t("ms.genel"); })(); // her tip 6 dilde; bilinmeyen tip genel "dönüm noktası"na düşer (Türkçe etiket sızmaz)
   const accent = MS_ACCENT[type] || (KOTU_TUR.has(type) ? C.blood : AGIR_TUR.has(type) ? C.ember : C.gold);
   const celebratory = !AGIR_TUR.has(type); // kötü ve ağır haber kutlanmaz (zindan, hasım, kan davası, hastalık…)
@@ -202,18 +203,18 @@ export function MilestoneModal({ visible, type, text, onClose, kok, etkiler }: {
             {celebratory && <Burst color={accent} />}
             <IconPulse icon={meta.icon} color={accent} />
           </View>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", alignSelf: "stretch", gap: 8, marginTop: 10 }}>
+          <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "center", alignSelf: "stretch", gap: 8, marginTop: 10 }}>
             {msTag.length <= 10 && <View style={{ height: 1, width: 24, backgroundColor: accent + "88" }} />}
-            <Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, letterSpacing: msTag.length > 10 ? 1.5 : 3, color: accent, textTransform: "uppercase", textAlign: "center" }}>{msTag}</Text>
+            <Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, letterSpacing: msTag.length > 10 ? 1.5 : 3, color: accent, textAlign: "center" }}>{buyuk(msTag, lang)}</Text>
             {msTag.length <= 10 && <View style={{ height: 1, width: 24, backgroundColor: accent + "88" }} />}
           </View>
           <Text style={{ fontFamily: F.serif, fontSize: 16, color: C.parchment, textAlign: "center", lineHeight: 24, marginTop: 14 }}>{text}</Text>
           {/* Hissiyat 3: geri dönen sonucun kökü (hangi karar) ve getirdiği — "rastgele" değil, senin seçiminin karşılığı */}
           {!!kok && <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: accent, textAlign: "center", lineHeight: 22, marginTop: 10 }}>{kok}</Text>}
           {!!etkiler?.length && (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8, marginTop: 10 }}>
+            <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", justifyContent: "center", gap: 8, marginTop: 10 }}>
               {etkiler.map((x, i) => (
-                <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingVertical: 4, paddingHorizontal: 9, borderRadius: 4, borderWidth: 1, borderColor: C.border }}>
+                <View key={i} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 5, paddingVertical: 4, paddingHorizontal: 9, borderRadius: 4, borderWidth: 1, borderColor: C.border }}>
                   <GameIcon name={x.icon} size={11} color={x.color} />
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: x.color }}>{x.text}</Text>
                 </View>
@@ -231,11 +232,11 @@ export function MilestoneModal({ visible, type, text, onClose, kok, etkiler }: {
 
 // Başarım açılış bildirimi (küçük, üstten).
 export function AchievementToast({ name, icon, onClose }: { name: string | null; icon: string; onClose: () => void }) {
-  const { t } = useI18n();
+  const { t, rtl } = useI18n();
   return (
     <Modal visible={!!name} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable accessibilityRole="button" onPress={onClose} style={{ flex: 1, justifyContent: "flex-start", paddingTop: 90, alignItems: "center" }}>
-        <Animated.View entering={FadeInDown.springify().damping(16)} style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: C.card, borderWidth: 1, borderColor: "rgba(201,168,76,0.6)", borderRadius: 12, paddingVertical: 12, paddingHorizontal: 18, maxWidth: 340 }}>
+        <Animated.View entering={FadeInDown.springify().damping(16)} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 12, backgroundColor: C.card, borderWidth: 1, borderColor: "rgba(201,168,76,0.6)", borderRadius: 12, paddingVertical: 12, paddingHorizontal: 18, maxWidth: 340 }}>
           <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(201,168,76,0.14)", borderWidth: 1, borderColor: "rgba(201,168,76,0.5)" }}>
             <GameIcon name={icon} size={20} color={C.gold} />
           </View>
@@ -261,7 +262,7 @@ export function EulogyModal({ visible, name, epithet, bornYear, diedYear, age, p
   professionLine: string; lines: string[]; close: string; hasHeir: boolean; onChronicle: () => void; onContinue: () => void; onReel?: () => void;
   ozet?: { baslik: string; anlar: string[]; insanlar: string[] }; // hayatın özeti: en büyük anlar (kendi cümleleriyle) + ardında kalan insanlar
 }) {
-  const { t } = useI18n();
+  const { t, lang, rtl } = useI18n();
   const body = [professionLine, ...lines].filter(Boolean);
   // Paylaşılabilir final kartı (RN yerleşik Share — ekstra paket yok).
   const shareCard = () => {
@@ -284,7 +285,7 @@ export function EulogyModal({ visible, name, epithet, bornYear, diedYear, age, p
           <Animated.Text entering={FadeIn.duration(900).delay(1150)} style={{ fontFamily: F.serif, fontSize: 14.5, color: C.parchmentDim, textAlign: "center", lineHeight: 23 }}>{body.join(" ")}</Animated.Text>
           {ozet && (ozet.anlar.length > 0 || ozet.insanlar.length > 0) && (
             <Animated.View entering={FadeIn.duration(900).delay(1300)} style={{ alignSelf: "stretch", marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.border }}>
-              {ozet.anlar.length > 0 && <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1.5, color: C.goldDim, textAlign: "center", marginBottom: 6 }}>{ozet.baslik.toUpperCase()}</Text>}
+              {ozet.anlar.length > 0 && <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1.5, color: C.goldDim, textAlign: "center", marginBottom: 6 }}>{buyuk(ozet.baslik, lang)}</Text>}
               {ozet.anlar.map((x, i) => (
                 <Text key={i} style={{ fontFamily: F.serifItalic, fontSize: 12.5, color: C.parchment, textAlign: "center", lineHeight: 19, marginBottom: 8 }}>❧ {x}</Text>
               ))}
@@ -307,7 +308,7 @@ export function EulogyModal({ visible, name, epithet, bornYear, diedYear, age, p
               </Pressable>
             </Animated.View>
           )}
-          <Animated.View entering={FadeInUp.duration(700).delay(1900)} style={{ flexDirection: "row", gap: 10, marginTop: 14, alignSelf: "stretch" }}>
+          <Animated.View entering={FadeInUp.duration(700).delay(1900)} style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 10, marginTop: 14, alignSelf: "stretch" }}>
             <Pressable accessibilityRole="button" onPress={onChronicle} style={{ flex: 1, paddingVertical: 13, borderRadius: 9, borderWidth: 1, borderColor: C.borderHi, alignItems: "center" }}>
               <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.parchment, textAlign: "center" }}>{t("eul.chronicle")}</Text>
             </Pressable>
@@ -360,8 +361,9 @@ export function TutorialModal({ visible, title, bullets, gotLabel, onClose, skip
 // ── Ortak tasarım bileşenleri (Vercel hizası) ──
 // Altın çizgi + elmas ayraç.
 export function GoldDivider({ mt = 16, mb = 12 }: { mt?: number; mb?: number }) {
+  const { rtl } = useI18n();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", marginTop: mt, marginBottom: mb }}>
+    <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", marginTop: mt, marginBottom: mb }}>
       <View style={{ flex: 1, height: 1, backgroundColor: C.goldDim, opacity: 0.6 }} />
       <View style={{ width: 6, height: 6, backgroundColor: C.gold, transform: [{ rotate: "45deg" }], marginHorizontal: 8 }} />
       <View style={{ flex: 1, height: 1, backgroundColor: C.goldDim, opacity: 0.6 }} />
@@ -371,9 +373,10 @@ export function GoldDivider({ mt = 16, mb = 12 }: { mt?: number; mb?: number }) 
 
 // Bölüm başlığı — altın, harf aralıklı, opsiyonel ikon + sağ çizgi.
 export function SectionHead({ title, icon, center }: { title: string; icon?: string; center?: boolean }) {
+  const { rtl } = useI18n();
   if (center) return <Text style={{ fontFamily: F.display, fontSize: 15, color: C.gold, textAlign: "center", marginBottom: 12 }}>{title}</Text>;
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 9 }}>
+    <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 8, marginBottom: 9 }}>
       {icon ? <GameIcon name={icon} size={14} color={C.gold} /> : null}
       <Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 15, color: C.gold }}>{title}</Text>
       <View style={{ flex: 1, height: 1, backgroundColor: C.border }} />

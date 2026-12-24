@@ -13,7 +13,7 @@ export const TOPLUM_HATALARI = [
   "kendini_sikayet", "sikayet_gecersiz", "sikayet_siniri", "kuyruk_dolu", "susturuldu",
   // E5–E7 topluluk (meşrep, hami, ortak dert, şenlik, zaviye) ve oyuncu arabuluculuğu; metinler "onl.hata.<kod>".
   "mesrep_gecersiz", "mesrep_erken", "mesrep_kilitli", "hami_gecersiz", "hami_uygun_degil", "hami_var", "hami_dolu", "bag_yok", "dert_yok", "dert_kapandi", "katki_gecersiz", "katki_siniri", "senlik_yok", "zaviye_gecersiz", "zaviye_yok", "zaviye_var", "zaviye_dolu", "zaviye_kuruluyor", "kidem_yetersiz", "aday_uygun_degil", "arabulucu_tarafsiz_degil",
-  "hayrat_tamam", "hayrat_dolu", "sofra_erken",
+  "hayrat_tamam", "hayrat_dolu", "sofra_erken", "aktarim_siniri",
 ] as const;
 export type ToplumHataKodu = (typeof TOPLUM_HATALARI)[number];
 
@@ -34,6 +34,8 @@ export const GELEN_CEVAPLARI: readonly GelenCevap[] = ["bekle", "kabul", "ret"];
 
 /** [PARAMETRE] sunucu teklif.ts / iliski.ts / duzen.ts sınırları (form ön izlemesi için; karar sunucudadır). */
 export const TOPLUM_SINIR = {
+  /** Uzlaşmada iki ödemenin farkı en çok (sunucu AKTARIM_SERBEST: kişi çifti başına aylık karşılıksız akçe). */
+  uzlasmaFarki: 60,
   teklifYasi: 13, gorucuYasi: 18, teklifSureAy: 2, npcTeklifSureAy: 3,
   ortakPay: 25, ortakSure: 12, borcEnCok: 50, borcFaiz: 20, borcVade: 12, borcToplam: 60,
   hediyeEnCok: 40, hediyeAylik: 60, hediyeTakat: 1, yalanlamaTakat: 1, vitrinEnCok: 6, duzenBorcEnCok: 20,

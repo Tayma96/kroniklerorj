@@ -5,7 +5,7 @@
 // tarif, NPC'ye satış ve sipariş teslimi istekNo'lu niyettir; sonuçlar (Hal dahil) sunucudan gelir.
 // Sağlayıcı app/online/_layout.tsx'te durur; bütün /online ekranları aynı durumu paylaşır.
 // Tek oyunculu motor ya da kayıt içe aktarılmaz.
-import type { AyakIsiId, AyakIsiYaniti } from "./ayak-isi-veri";
+import type { AyakIsiId, AyakIsiYaniti, OrtakIsYaniti } from "./ayak-isi-veri";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ONLINE_SUNUCU_URL, ONLINE_TEST_GIRIS, sunucuAdresi } from "./ayar";
 import { adDuzenle } from "./ad";
@@ -31,6 +31,7 @@ import {
   type DavetBilgisi, type Dil, type DunyaOzeti, type EylemTuru, type EylemYaniti, type GirisYaniti, type Isaret, type Kisi, type Olay,
   type OlaylarYaniti, type OnlineHata, type Profil, type Sonuc, type TanidikYaniti, type YerlesimDurumu,
 } from "./protokol";
+import { yuzDefteriYaz } from "./yuz-defteri";
 
 export type OturumTuru = "sunucu" | "gelistirici";
 export interface OnlineOturum {
@@ -137,6 +138,7 @@ export interface OnlineDurum {
   lonca: LoncaSatiri[] | null;
   meslekIslem(girdi: MeslekGirdisi): Promise<Sonuc<MeslekYaniti>>;
   ayakIsiYap(is: AyakIsiId): Promise<Sonuc<AyakIsiYaniti>>;
+  ortakIsYap(kisi: string): Promise<Sonuc<OrtakIsYaniti>>;
   temelIsYap(is: IsId): Promise<Sonuc<TemelIsYaniti>>;
   tabanAl(mal: MalId, adet: number): Promise<Sonuc<TabanAlYaniti>>;
   loncaYukle(sessiz?: boolean): Promise<Sonuc<{ lonca: LoncaSatiri[] }>>;
@@ -322,6 +324,7 @@ export function OnlineDurumSaglayici({ children, tohum }: { children: ReactNode;
   const yerlesimAl = async (): Promise<Sonuc<YerlesimDurumu>> => {
     const y = await istemci().yerlesim(dil);
     if (y.ok) {
+      yuzDefteriYaz(y.deger);
       setYerlesim(y.deger);
       setYerlesimAlindi(Date.now());
       const b = y.deger.ben;
@@ -656,6 +659,13 @@ export function OnlineDurumSaglayici({ children, tohum }: { children: ReactNode;
       calistir("ayakIsi", async () => {
         const s = await niyetle("ayakIsi|" + is, (istekNo) => istemci().ayakIsi({ is, istekNo, dil }));
         if (s.ok) { ortakIsle(s.deger); await yerlesimAl(); }
+        return s;
+      }, true),
+    ortakIsYap: (kisi) =>
+      calistir("ayakIsi", async () => {
+        const s = await niyetle("ortakIs|" + kisi, (istekNo) => istemci().ortakIs({ is: "ortak", kisi, istekNo, dil }));
+        if (s.ok) ortakIsle(s.deger);
+        if (s.ok || (s.hata as string) === "ortak_is_yok") await yerlesimAl();
         return s;
       }, true),
     temelIsYap: (is) =>

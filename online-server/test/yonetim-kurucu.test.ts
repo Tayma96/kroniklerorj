@@ -3,7 +3,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import isleyici, { DunyaDO, HesapDO, YerlesimDO, YonetimDO } from "../src/index.ts";
-import { b64urlCoz } from "../src/b64.ts";
 import { bellekDepo } from "../src/depo.ts";
 import { doAdi, dunyaSurumu, oyuncuOturumAnahtari } from "../src/dunya-surumu.ts";
 import { ETKINLIK_SAAT_EN_COK, ETKINLIK_TURLERI } from "../src/etkinlik/katalog.ts";
@@ -254,7 +253,10 @@ test("dünya sürümü: '1'de önek yok; '2'de oyun DO'ları öneklenir, Yonetim
   assert.equal(doAdi({ DUNYA_SURUMU: "2" }, "yerlesim:kizilca"), "d2:yerlesim:kizilca");
   assert.equal(oyuncuOturumAnahtari("s", {}), "s");
   try {
-    const adlar = (ns: unknown) => [...(ns as { ornekler: Map<string, unknown> }).ornekler.keys()].map((k) => new TextDecoder().decode(b64urlCoz(k.slice(3))));
+    const adlar = (ns: unknown) => {
+      const a = ns as { ornekler: Map<string, unknown>; adlar: Map<string, string> };
+      return [...a.ornekler.keys()].map((k) => a.adlar.get(k) ?? "");
+    };
     const v1 = await kur();
     const o1 = await v1.oyuncu("220000000000000000002", "Mehmet");
     assert.ok(adlar(v1.env.HESAP).every((a) => a.startsWith("google:")));

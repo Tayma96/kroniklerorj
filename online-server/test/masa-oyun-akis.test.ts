@@ -3,19 +3,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ayril, baglan, iletiIsle, type MasaBaglami } from "../src/han/masa.ts";
-import { OYUN_KOPMA_SABRI_MS, type MasaOyunu, type OyunGorunumu } from "../src/han/oyun/cati.ts";
+import { OYUN_KOPMA_SABRI_MS, masaOyunuCoz, oyunMesgul, oyunuYenidenOyna, vitrinOzeti, type MasaOyunu, type OyunGorunumu } from "../src/han/oyun/cati.ts";
 import { VITRIN_BAYAT_MS, vitrinBudar, vitrinListesi, vitrinUygula, type VitrinKaydi } from "../src/han/oyun/vitrin.ts";
 import isleyici, { DunyaDO, HesapDO, IsletmeDO, MasaDO, YerlesimDO, YonetimDO } from "../src/index.ts";
 import type { SunucuIletisi } from "../src/han/tipler.ts";
 import type { Env } from "../src/tipler.ts";
 import { bilet, hibernasyonlu, sahteAraclar, sahteMasa, sahteSoket, type SahteSoket, type SahteWebSoket } from "./han-yardimci.ts";
+import { takmaKimlik } from "../src/takma.ts";
 import { googleYuku, ISTEMCI, jwtImzala, rsaAnahtari, sahteAdAlani, sahteJwks } from "./yardimci.ts";
 
 const TOHUM = "gizli-sunucu-tohumu-0f0f0f0f0f0f";
 
 /** sahteMasa + masa oyunu kaydı (DO'daki gibi bağlamda taşınır, yazılınca saklanır). */
-function oyunluMasa() {
-  const m = sahteMasa();
+function oyunluMasa(npc?: MasaBaglami["npc"]) {
+  const m = sahteMasa({ ...(npc ? { npc } : {}) });
   let oyun: MasaOyunu | undefined;
   const baglam = (): MasaBaglami => ({
     ...m.baglam(),
@@ -312,8 +313,58 @@ test("Uçtan uca: masa oyunu DO'da sürer, vitrinde görünür, DO uyanınca dur
     masaDO = new MasaDO(yeniCtx, env, araclar);
     await yolla(a, { t: "hamle", n: 0, hamle: { tut: true } });
     assert.equal((b.son("oyun")!.oyun as OyunGorunumu).n, 1, "uyanıştan sonra durum korunur");
-    assert.equal((b.son("oyun")!.oyun as OyunGorunumu).sira, (await cagir("GET", "/v1/profil", { oturum: B })).govde.hesapId);
+    assert.equal((b.son("oyun")!.oyun as OyunGorunumu).sira, takmaKimlik((await cagir("GET", "/v1/profil", { oturum: B })).govde.hesapId as string));
   } finally {
     globalThis.fetch = eskiFetch;
   }
+});
+
+const NPC = { id: "n7", adlar: Object.fromEntries(["tr", "en", "es", "pt", "ar", "ru"].map((d) => [d, `Dursun ${d}`])) as never, soz: { k: "onl.han.npc.s1" } };
+
+test("NPC ile zar: masada kimse yokken hemen başlar, NPC sırasını kendisi oynar, oyun biter ve denetlenebilir", async () => {
+  const x = oyunluMasa([NPC]);
+  const ali = x.gir("ali");
+  await x.yolla(ali, { t: "oyunNpc" });
+  assert.equal(hataKodu(ali), "oturmuyor");
+  await x.yolla(ali, { t: "otur" });
+  await x.yolla(ali, { t: "oyunNpc" });
+  let o = sonOyun(ali)!;
+  assert.deepEqual([o.tur, o.asama, o.sira, o.oyuncular[1]!.npc?.en], ["canak", "oyun", "ali", "Dursun en"]);
+  // Çift dokunuş oyunu baştan başlatmaz.
+  await x.yolla(ali, { t: "oyunNpc" });
+  assert.equal(sonOyun(ali)!.id, o.id);
+  assert.equal(vitrinOzeti(x.oyun, ["ali"]), undefined, "vitrin gerçek oyuncu masalarıdır");
+  for (let i = 0; i < 12 && o.asama === "oyun"; i++) {
+    assert.equal(o.sira, "ali", "NPC bekletmez");
+    assert.ok(!JSON.stringify(o).includes(TOHUM));
+    await x.yolla(ali, { t: "hamle", n: o.n, hamle: { tut: true } });
+    o = sonOyun(ali)!;
+  }
+  assert.equal(o.asama, "bitti");
+  const d = (await oyunuYenidenOyna("canak", 2, o.tohum!, o.id, o.kayit!)) as { bitti?: { kazanan: number[] } };
+  assert.deepEqual(d.bitti!.kazanan.map((i) => o.oyuncular[i]!.hesap), o.sonuc!.kazanan);
+});
+
+test("NPC ile zar masayı kapatmaz: gelen oyuncu oyun açar; kopan geri döner; çekilmek cezasız; depodan okunur", async () => {
+  const x = oyunluMasa([NPC]);
+  const ali = x.gir("ali");
+  await x.yolla(ali, { t: "otur" });
+  await x.yolla(ali, { t: "oyunNpc" });
+  assert.deepEqual(masaOyunuCoz(structuredClone(x.oyun)), x.oyun);
+  assert.equal(masaOyunuCoz({ ...structuredClone(x.oyun), npc: { id: "n9", adlar: {} } }), undefined);
+  assert.equal(oyunMesgul(x.oyun, 0), false);
+  const veli = x.gir("veli");
+  await x.yolla(veli, { t: "otur" });
+  await x.yolla(veli, { t: "oyunNpc" });
+  assert.equal(hataKodu(veli), "masa_mesgul", "iki kişi varken NPC masadan kalkar");
+  await x.yolla(veli, { t: "oyunAc", oyun: "canak" });
+  assert.deepEqual([x.oyun!.asama, x.oyun!.kurucu, x.oyun!.npc], ["bekleme", "veli", undefined]);
+  await x.yolla(veli, { t: "oyunDagit" });
+  await x.yolla(veli, { t: "kalk" });
+  await x.yolla(ali, { t: "oyunNpc" });
+  x.cik(ali);
+  assert.deepEqual(Object.keys(x.oyun!.yok), ["ali"], "NPC kopmuş sayılmaz");
+  const ali2 = x.gir("ali");
+  await x.yolla(ali2, { t: "oyunDagit" });
+  assert.equal(x.oyun!.sonuc!.tur, "dagildi", "NPC'nin oyu aranmaz");
 });

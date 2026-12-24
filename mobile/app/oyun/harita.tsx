@@ -1,4 +1,4 @@
-import { PageHeader } from "../../lib/ui";
+import { PageHeader, ScreenFresk } from "../../lib/ui";
 import { DesignPressable as Pressable } from "../../lib/design-pressable";
 import { useState, useMemo } from "react";
 import { View, Text, ScrollView, Image, ImageBackground } from "react-native";
@@ -13,6 +13,8 @@ import { useI18n, yuzdeL } from "../../lib/i18n";
 import { C, F } from "../../lib/theme";
 import { GameIcon } from "../../lib/icons";
 import { BackLabel } from "../../lib/ui";
+import { buyuk } from "../../lib/ad-bicim";
+import { sayi } from "../../lib/para";
 
 const KIND_ICON: Record<string, string> = { "şehir": "castle", "kale": "shield", "köy": "house" };
 // Beyliğin beyi (atmosfer; özel ad — dile bağlı değil).
@@ -64,21 +66,21 @@ export default function Harita() {
   const relIcon = ["crossed-swords", "scales", "leaf"];
 
   const Head = ({ title, oneri }: { title: string; oneri?: boolean }) => (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 9, marginTop: 16, marginBottom: 10 }}>
+    <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 9, marginTop: 16, marginBottom: 10 }}>
       <View style={{ width: 7, height: 7, backgroundColor: C.gold, transform: [{ rotate: "45deg" }] }} />
-      <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 2, color: C.gold, textTransform: "uppercase" }}>{title}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 2, color: C.gold }}>{buyuk(title, lang)}</Text>
       <View style={{ flex: 1, height: 1.5, backgroundColor: C.goldDim, opacity: 0.6 }} />
       {oneri && <View style={{ borderWidth: 1, borderColor: "rgba(94,134,168,0.55)", backgroundColor: "rgba(94,134,168,0.14)", borderRadius: 5, paddingHorizontal: 5, paddingVertical: 1 }}><Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.azure }}>{t("map.suggest")}</Text></View>}
     </View>
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
+    <ScreenFresk style={{ paddingTop: insets.top }}>
       <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12 }}>
         <Pressable onPress={() => router.back()}><BackLabel /></Pressable>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+        <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 5 }}>
           <GameIcon name="akce" size={12} color={C.gold} />
-          <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{state.player.money}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{sayi(state.player.money, lang)}</Text>
         </View>
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: insets.bottom + 100 }}>
@@ -87,11 +89,6 @@ export default function Harita() {
         {/* Hero harita — beylik işaretleri tıklanır; oyuncunun bulunduğu beylik altın halkayla "buradasın" der */}
         <View style={{ borderRadius: 5, overflow: "hidden", borderWidth: 1.5, borderColor: C.borderHi, marginBottom: 8 }}>
           <ImageBackground source={MAP_HERO} resizeMode="cover" style={{ width: "100%", aspectRatio: 1.5, justifyContent: "flex-start" }}>
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingTop: 9, paddingBottom: 20, backgroundColor: "rgba(13,9,5,0.0)" }}>
-              <Text style={{ color: C.goldDim, fontSize: 13 }}>❧</Text>
-              <Text style={{ fontFamily: F.display, fontSize: 15, letterSpacing: 3, color: C.parchment, textShadowColor: "#000", textShadowRadius: 8 }}>{t("scr.harita").toUpperCase()}</Text>
-              <Text style={{ color: C.goldDim, fontSize: 13 }}>☙</Text>
-            </View>
             {BEYLIKS.map((b) => {
               const POS: Record<string, { x: number; y: number }> = { aksehir: { x: 24, y: 30 }, yenisehir: { x: 50, y: 28 }, gumushisar: { x: 73, y: 26 }, demirhan: { x: 30, y: 62 }, karahisar: { x: 63, y: 62 } };
               const pos = POS[b.id]; if (!pos) return null;
@@ -101,8 +98,8 @@ export default function Harita() {
                 <Pressable key={b.id} onPress={() => setSel(b.id)} hitSlop={10}
                   style={{ position: "absolute", left: `${pos.x}%`, top: `${pos.y}%`, width: 104, marginLeft: -52, alignItems: "center", ...(ustte ? { flexDirection: "column-reverse", marginTop: -18 } : null) }}>
                   <View style={{ width: home ? 20 : 16, height: home ? 20 : 16, borderRadius: 5, backgroundColor: b.tone, borderWidth: on || home ? 2.5 : 1.5, borderColor: home ? C.goldBright : on ? C.gold : "rgba(13,9,5,0.85)", shadowColor: "#000", shadowOpacity: 0.7, shadowRadius: 4, elevation: 5 }} />
-                  <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.5, color: on || home ? C.goldBright : C.parchment, marginTop: 2, textShadowColor: "#000", textShadowRadius: 6 }}>{b.name.split(" ")[0].toUpperCase()}</Text>
-                  {home && <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 15, textAlign: "center", letterSpacing: 0.5, color: C.goldBright, textShadowColor: "#000", textShadowRadius: 6 }}>● {t("diyar.hereNow").toUpperCase()}</Text>}
+                  <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.5, color: on || home ? C.goldBright : C.parchment, marginTop: 2, textShadowColor: "#000", textShadowRadius: 6 }}>{buyuk(b.name.split(" ")[0], lang)}</Text>
+                  {home && <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 15, textAlign: "center", letterSpacing: 0.5, color: C.goldBright, textShadowColor: "#000", textShadowRadius: 6 }}>● {buyuk(t("diyar.hereNow"), lang)}</Text>}
                 </Pressable>
               );
             })}
@@ -115,25 +112,25 @@ export default function Harita() {
         {BEYLIKS.map((b) => {
           const st = stats[b.id]; const on = b.id === sel; const home = b.id === myRegion;
           return (
-            <Pressable key={b.id} onPress={() => setSel(b.id)} style={{ flexDirection: "row", alignItems: "center", gap: 11, backgroundColor: C.cardHi, borderWidth: 1.5, borderColor: on ? C.gold : C.border, borderRadius: 5, padding: 10, marginBottom: 8 }}>
+            <Pressable key={b.id} onPress={() => setSel(b.id)} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 11, backgroundColor: C.cardHi, borderWidth: 1.5, borderColor: on ? C.gold : C.border, borderRadius: 5, padding: 10, marginBottom: 8 }}>
               <View style={{ width: 14, height: 34, borderRadius: 4, backgroundColor: b.tone }} />
               <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchment }}>{b.name}</Text>
+                <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchment }}>{t("beylik." + b.id)}</Text>
                 <Text style={{ fontFamily: F.serif, fontSize: 12, color: C.parchmentMuted, marginTop: 2 }}>{st.total} {t("diyar.units")} · {st.sehir} {t("kind.sehir")} · {st.kale} {t("kind.kale")} · {st.koy} {t("kind.koy")}</Text>
               </View>
-              {home ? <Text style={{ fontFamily: F.display, fontSize: 12, color: C.goldBright, borderWidth: 1, borderColor: "rgba(240,200,74,0.5)", borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 }}>{t("diyar.hereNow").toUpperCase()}</Text> : <Text style={{ fontFamily: F.display, fontSize: 14, color: C.goldDim }}>›</Text>}
+              {home ? <Text style={{ fontFamily: F.display, fontSize: 12, color: C.goldBright, borderWidth: 1, borderColor: "rgba(240,200,74,0.5)", borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 }}>{buyuk(t("diyar.hereNow"), lang)}</Text> : <Text style={{ fontFamily: F.display, fontSize: 14, color: C.goldDim }}>{rtl ? "‹" : "›"}</Text>}
             </Pressable>
           );
         })}
 
         {/* Seçili beyliğin yerleşimleri */}
-        <Head title={`${selBey.name.split(" ")[0]} · ${t("diyar.settlements")}`} />
+        <Head title={`${t("beylik." + sel)} · ${t("diyar.settlements")}`} />
         <View style={{ backgroundColor: C.cardHi, borderWidth: 1.5, borderColor: C.borderHi, borderRadius: 5, overflow: "hidden" }}>
           {s.rows.slice(0, 6).map((r: any, i: number) => {
             const isHere = r.p.name === here;
             const pc = r.ci.prosperity >= 70 ? C.sage : r.ci.prosperity >= 45 ? C.gold : C.blood;
             return (
-              <Pressable key={r.p.name} onPress={() => router.push(`/oyun/diyar/${encodeURIComponent(r.p.name)}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: C.border, backgroundColor: isHere ? "rgba(212,180,90,0.07)" : undefined }}>
+              <Pressable key={r.p.name} onPress={() => router.push(`/oyun/diyar/${encodeURIComponent(r.p.name)}`)} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: C.border, backgroundColor: isHere ? "rgba(212,180,90,0.07)" : undefined }}>
                 <View style={{ width: 34, height: 34, borderRadius: 5, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: C.borderHi, backgroundColor: "rgba(40,30,16,0.6)" }}>
                   <GameIcon name={KIND_ICON[r.p.kind] || "house"} size={17} color={C.gold} />
                 </View>
@@ -142,8 +139,8 @@ export default function Harita() {
                   <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 12, lineHeight: 15, color: C.parchmentMuted, marginTop: 1 }}>{r.ci.governor}</Text>
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
-                  <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentDim }}>{r.ci.population.toLocaleString("tr")} {t("diyar.pop")}</Text>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 5, marginTop: 3 }}>
+                  <Text style={{ fontFamily: F.display, fontSize: 12, color: C.parchmentDim }}>{sayi(r.ci.population, lang)} {t("diyar.pop")}</Text>
+                  <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 5, marginTop: 3 }}>
                     <View style={{ width: 42, height: 4, borderRadius: 2, backgroundColor: "rgba(0,0,0,0.4)", overflow: "hidden", borderWidth: 1, borderColor: "rgba(212,180,90,0.18)" }}><View style={{ width: `${r.ci.prosperity}%`, height: "100%", backgroundColor: pc }} /></View>
                   </View>
                 </View>
@@ -157,37 +154,37 @@ export default function Harita() {
         {/* Beylik Gücü — gerçek toplam + türetilmiş + ilişki */}
         <Head title={t("diyar.power")} oneri />
         <View style={{ backgroundColor: C.cardHi, borderWidth: 1.5, borderColor: C.borderHi, borderRadius: 5, overflow: "hidden" }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 9, padding: 11, borderBottomWidth: 1, borderBottomColor: C.border, backgroundColor: selBey.tone + "1A" }}>
+          <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 9, padding: 11, borderBottomWidth: 1, borderBottomColor: C.border, backgroundColor: selBey.tone + "1A" }}>
             <View style={{ width: 11, height: 30, borderRadius: 3, backgroundColor: selBey.tone }} />
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.parchment }}>{selBey.name}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.parchment }}>{t("beylik." + sel)}</Text>
               <Text style={{ fontFamily: F.serif, fontSize: 12, color: C.parchmentMuted, marginTop: 1 }}>{t("diyar.bey")}: {BEY[sel]} · {t("diyar.center")}: {placeName(s.merkez, lang)}</Text>
             </View>
           </View>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", paddingVertical: 4 }}>
+          <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", paddingVertical: 4 }}>
             {[
-              { i: "family", l: t("diyar.pop"), v: s.pop.toLocaleString("tr"), c: C.parchment },
+              { i: "family", l: t("diyar.pop"), v: sayi(s.pop, lang), c: C.parchment },
               { i: "wheat", l: t("diyar.prosperity"), v: yuzdeL(s.avgRef, lang), c: C.sage },
               { i: "shield", l: t("diyar.security"), v: yuzdeL(s.avgSec, lang), c: C.parchment },
-              { i: "crossed-swords", l: t("diyar.army"), v: s.ordu.toLocaleString("tr"), c: C.parchment },
-              { i: "coins", l: t("diyar.treasury"), v: s.hazine.toLocaleString("tr"), c: C.gold },
+              { i: "crossed-swords", l: t("diyar.army"), v: sayi(s.ordu, lang), c: C.parchment },
+              { i: "coins", l: t("diyar.treasury"), v: sayi(s.hazine, lang), c: C.gold },
               { i: "banner", l: t("diyar.units"), v: String(s.total), c: C.parchment },
             ].map((cell, i) => (
               <View key={i} style={{ width: "33.33%", alignItems: "center", paddingVertical: 9 }}>
                 <GameIcon name={cell.i} size={16} color={cell.c} />
-                <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.parchmentMuted, marginTop: 3 }}>{cell.l.toUpperCase()}</Text>
+                <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.parchmentMuted, marginTop: 3 }}>{buyuk(cell.l, lang)}</Text>
                 <Text style={{ fontFamily: F.display, fontSize: 13.5, color: cell.c, marginTop: 2 }}>{cell.v}</Text>
               </View>
             ))}
           </View>
           <View style={{ paddingHorizontal: 13, paddingTop: 4, borderTopWidth: 1, borderTopColor: C.border }}>
-            <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1.5, color: C.goldDim, marginTop: 8, marginBottom: 4 }}>{t("diyar.neighbors").toUpperCase()}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1.5, color: C.goldDim, marginTop: 8, marginBottom: 4 }}>{buyuk(t("diyar.neighbors"), lang)}</Text>
             {BEYLIKS.filter((b) => b.id !== sel).map((b) => {
               const rel = relationOf(sel, b.id);
               return (
-                <View key={b.id} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 5 }}>
+                <View key={b.id} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 8, paddingVertical: 5 }}>
                   <View style={{ width: 9, height: 9, borderRadius: 2, backgroundColor: b.tone }} />
-                  <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 12, color: C.parchmentDim }}>{b.name}</Text>
+                  <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 12, color: C.parchmentDim }}>{t("beylik." + b.id)}</Text>
                   <GameIcon name={relIcon[rel]} size={10} color={relColor[rel]} />
                   <Text style={{ fontFamily: F.display, fontSize: 12, color: relColor[rel] }}>{t("diyar.rel_" + relLabel[rel])}</Text>
                 </View>
@@ -198,6 +195,6 @@ export default function Harita() {
         </View>
 
       </ScrollView>
-    </View>
+    </ScreenFresk>
   );
 }
