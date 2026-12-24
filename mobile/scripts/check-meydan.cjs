@@ -51,6 +51,10 @@ const root = path.resolve(__dirname, '..');
       const sonra = sh.sahneKur(d, no + 1, 'bekle', { isaretli: false }), diri = oyun.ol.map((x, j) => x >= 9 && !((x) => (x < 4 ? s.kirB || [] : s.kirD || []).includes(x % 4))(oyun.grup[j]) ? j : -1).filter(j => j >= 0); assert.equal(diri.length, sonra.n, 'figür sayısı tutmuyor');
       for (let g = 0; g < 8; g++) for (const k of [0, 1]) if (sonra.sancak[g * 3] === 1) assert(Math.abs(oyun.yol[(g * 8 + 7) * 7 + k] - sonra.yol[(g * 8) * 7 + k]) < 1e-6, 'sıçrama'); onceki = sonra; }
     for (const u of [0, 0.5, 1]) kare(sh.sahneKur(d, d.gunluk.length, 'son'), u); }
+  { let o = -1; for (let i = 0; i <= 200; i++) { const x = sh.akis(i / 200); assert(x > o, 'zaman geri aktı'); o = x; } assert.equal(o, 1); assert(Math.abs(sh.akis(sh.TEMAS_ANI) - sh.TEMAS) < 1e-6, 'çarpışma sesi görüntüden ayrı');
+    for (let i = 1; i <= 60; i++) { const w = savas(i), d = w.meydan; while (!d.son) { m.safhaCoz(d, w.a, m.enIyiEmir(d, w.a.supplies, USTA), USTA); const s = sh.sahneKur(d, d.gunluk.length - 1, 'safha'); for (const u of [0, 1]) { const k = sh.kameraAn(s, s.no + u, 390, 440); assert(Math.abs(k.k - 1) + Math.abs(k.x) + Math.abs(k.y) < 1e-6, 'kamera safha ucunda sıçrıyor'); }
+        for (let u = 0; u <= 1; u += 0.01) { const k = sh.kameraAn(s, s.no + u, 390, 440); assert(Math.abs(k.x) <= 195 * (k.k - 1) + 1 && Math.abs(k.y) <= 220 * (k.k - 1) + 1, 'kamera zeminin kenarını gösteriyor'); } }
+      if (d.son.galip === 'biz') assert.equal(sh.sahneKur(d, d.gunluk.length, 'son').dik.length, 2, 'galip sancak dikilmedi'); } }
   assert.equal(gorulen.size, 30, 'oynanmayan emir × niyet eşi'); kalem.push('sahne 30 eş, en çok ' + enCokParca + ' parça');
 
   // ── Oyuna bağlı akış ──
