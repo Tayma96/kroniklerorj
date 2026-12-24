@@ -1,7 +1,7 @@
 // Mal tezgâhları: sekmeye göre dükkânlar, her malda fiyat etiketi, elindeki adet, AL / SAT ve terazi (pazarlık).
-import { View, Text } from "react-native";
+import { View, Text, useWindowDimensions } from "react-native";
 import type { GameState } from "../../game";
-import { buyItem, buyPrice, sellItem, satisFiyati, bestQualityTier, QUALITY_LABEL, goodMarketTag, goodTrend } from "../../game";
+import { buyItem, buyPrice, sellItem, satisFiyati, bestQualityTier, goodMarketTag, goodTrend } from "../../game";
 import { marketGoods, locSeed } from "../../world";
 import { useI18n, applyParams } from "../../i18n";
 import { hap } from "../../haptics";
@@ -9,6 +9,7 @@ import { playCoin } from "../../sound";
 import { C, F } from "../../theme";
 import { Madalyon, TicaretDugmesi, FiyatYonu, Cip, Tezgah } from "./parcalar";
 import { buyuk } from "../../ad-bicim";
+import { akce, akceSoz } from "../../para";
 
 export type Mal = ReturnType<typeof marketGoods>[number];
 
@@ -70,6 +71,12 @@ function MalSatiri({ g, tone, first, state, apply, onHaggle, rtl }: {
   const bq = have > 0 ? bestQualityTier(p, g.id) : "siradan";
   const tagTone = tag === "bol" ? C.sage : tag === "kit" ? C.ember : C.parchmentDim;
   const row = rtl ? "row-reverse" as const : "row" as const;
+  const { width } = useWindowDimensions();
+  // Fiyat düğmenin içinde. Elde yoksa ve ekran yetiyorsa düğme adın yanında durur; eldeyse al ve sat altta yan yana.
+  const yanda = have === 0 && width >= 360;
+  const al = <TicaretDugmesi rtl={rtl} verb={t("misc.buy")} price={g.buy} tone={C.gold} disabled={cantBuy} haggleDisabled={buyHaggleOff}
+    a11y={`${t("misc.buy")} ${name}, ${akceSoz(g.buy, lang)}`} haggleA11y={applyParams(t("pazar.haggleOn"), [name])}
+    onPress={() => { hap("tap"); playCoin(); apply((s) => buyItem(s, g.id)); }} onHaggle={() => onHaggle(g, false)} />;
   return <View style={{ paddingVertical: 11, borderTopWidth: first ? 0 : 1, borderTopColor: C.border + "AA" }}>
     <View style={{ flexDirection: row, alignItems: "center", gap: 10 }}>
       <Madalyon icon={malIkonu(g)} tone={tone} size={42} />
@@ -85,29 +92,21 @@ function MalSatiri({ g, tone, first, state, apply, onHaggle, rtl }: {
           </View>
         ) : null}
         <View style={{ flexDirection: row, flexWrap: "wrap", alignItems: "center", gap: 5, marginTop: 4 }}>
-          <Cip icon="backpack" text={`${t("paz.have")} ${have}`} tone={have > 0 ? C.goldBright : C.parchmentMuted} filled={have > 0} />
-          {bq !== "siradan" ? <Cip icon="star" text={QUALITY_LABEL[bq]} tone={bq === "kusurlu" ? C.blood : C.gold} /> : null}
+          {have > 0 ? <Cip icon="backpack" text={`${t("paz.have")} ${have}`} tone={C.goldBright} filled /> : null}
+          {bq !== "siradan" ? <Cip icon="star" text={t("karakter.q." + bq)} tone={bq === "kusurlu" ? C.blood : C.gold} /> : null}
           {tag ? <Cip text={t("paz." + tag)} tone={tagTone} /> : null}
-          {prev != null && prev !== g.buy ? <Text style={{ fontFamily: F.serifItalic, fontSize: 14, color: g.buy > prev ? C.blood : C.sage }}>{t("paz.prev")} {prev}⚜</Text> : null}
+          {prev != null && prev !== g.buy ? <Text style={{ fontFamily: F.serifItalic, fontSize: 14, color: g.buy > prev ? C.blood : C.sage }}>{t("paz.prev")} {akce(prev, lang)}</Text> : null}
+          <FiyatYonu dir={trend} label={t(trend > 0 ? "pazar.trendUp" : "pazar.trendDown")} />
         </View>
       </View>
-      {/* Fiyat etiketi: alış fiyatı + yönü */}
-      <View style={{ alignItems: "center", minWidth: 54, paddingVertical: 4, paddingHorizontal: 6, borderRadius: 7, borderWidth: 1, borderColor: cantBuy ? C.blood + "66" : C.goldDim + "AA", backgroundColor: "rgba(238,223,194,0.06)" }}>
-        <View style={{ position: "absolute", top: 3, width: 5, height: 5, borderRadius: 3, backgroundColor: C.bg, borderWidth: 1, borderColor: C.goldDim }} />
-        <Text style={{ marginTop: 5, fontFamily: F.display, fontSize: 18, lineHeight: 23, color: cantBuy ? C.blood : C.goldBright }}>{g.buy}<Text style={{ fontSize: 13 }}> ⚜</Text></Text>
-        <FiyatYonu dir={trend} label={t(trend > 0 ? "pazar.trendUp" : "pazar.trendDown")} />
-      </View>
+      {yanda ? <View style={{ width: 154 }}>{al}</View> : null}
     </View>
-    <View style={{ flexDirection: row, gap: 8, marginTop: 10 }}>
-      <TicaretDugmesi rtl={rtl} verb={t("misc.buy")} tone={C.gold} disabled={cantBuy} haggleDisabled={buyHaggleOff}
-        a11y={`${t("misc.buy")} ${name}, ${g.buy} ⚜`} haggleA11y={applyParams(t("pazar.haggleOn"), [name])}
-        onPress={() => { hap("tap"); playCoin(); apply((s) => buyItem(s, g.id)); }} onHaggle={() => onHaggle(g, false)} />
-      {have > 0 ? (
-        <TicaretDugmesi rtl={rtl} verb={t("misc.sell")} price={g.sell} tone={C.sage} disabled={false} haggleDisabled={sellHaggleOff}
-          a11y={`${t("misc.sell")} ${name}, ${g.sell} ⚜`} haggleA11y={applyParams(t("pazar.sellHaggleOn"), [name])}
-          onPress={() => { hap("tap"); playCoin(); apply((s) => sellItem(s, g.id)); }} onHaggle={() => onHaggle(g, true)} />
-      ) : <View style={{ flex: 1 }} />}
-    </View>
+    {yanda ? null : <View style={{ flexDirection: row, gap: 8, marginTop: 10 }}>
+      {al}
+      {have > 0 ? <TicaretDugmesi rtl={rtl} verb={t("misc.sell")} price={g.sell} tone={C.sage} disabled={false} haggleDisabled={sellHaggleOff}
+        a11y={`${t("misc.sell")} ${name}, ${akceSoz(g.sell, lang)}`} haggleA11y={applyParams(t("pazar.sellHaggleOn"), [name])}
+        onPress={() => { hap("tap"); playCoin(); apply((s) => sellItem(s, g.id)); }} onHaggle={() => onHaggle(g, true)} /> : null}
+    </View>}
   </View>;
 }
 
