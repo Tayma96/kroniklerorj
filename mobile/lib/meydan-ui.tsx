@@ -182,7 +182,8 @@ function Sahne_({ onKapat }: { onKapat: () => void }) {
       <SafCubugu ad={t("md.biz")} renk="#3E93A3" duzen={m.duzen} once={once.b} sonra={son.b} no={no} zaman={zaman} />
       <SafCubugu ad={t("md.dusman")} renk={C.ember} duzen={m.dusman} once={once.d} sonra={son.d} no={no} zaman={zaman} ters gizli={basladi ? undefined : gizli} />
     </View>
-    <Pressable accessibilityRole={oynuyor ? "button" : undefined} accessibilityLabel={oynuyor ? t("md.gec") : undefined} disabled={!oynuyor} onPress={gec} onLayout={olc} style={{ flex: 1, minHeight: 170, overflow: "hidden", borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.borderHi, backgroundColor: "#2A2417" }}>
+    <View onLayout={olc} style={{ flex: 1, minHeight: 170 }}>
+    <Pressable accessibilityRole={oynuyor ? "button" : undefined} accessibilityLabel={oynuyor ? t("md.gec") : undefined} disabled={!oynuyor} onPress={gec} style={{ flex: 1, overflow: "hidden", borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.borderHi, backgroundColor: "#2A2417" }}>
       {olcu.en > 0 && sahne && <>
         <Image source={ZEMIN[m.arazi][zemin]} fadeDuration={0} resizeMode="cover" style={{ position: "absolute", left: (olcu.en - kenar) / 2, top: (olcu.boy - kenar) / 2, width: kenar, height: kenar }} />
         {mevsim === "Sonbahar" && <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "rgba(150,70,20,0.16)" }} />}
@@ -201,7 +202,7 @@ function Sahne_({ onKapat }: { onKapat: () => void }) {
           </View>
         </View>}
       </>}
-    </Pressable>
+    </Pressable></View>
     <ScrollView style={{ flexGrow: 0, maxHeight: "62%" }} contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 10, gap: 8 }}>
       {!basladi ? <>
         {rol === "komutan" ? <>
@@ -213,6 +214,7 @@ function Sahne_({ onKapat }: { onKapat: () => void }) {
           </View>
           <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.parchmentDim, textAlign: "center" }}>{yaz("md.karsi", [t("md.duzen." + DUZEN_KARSI[duzen])])}</Text>
         </> : null}
+        <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.gold, textAlign: "center" }}>{t(rol === "er" ? "md.kazanc.er" : "md.kazanc.komutan")}</Text>
         <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentMuted, textAlign: "center" }}>{t(rol === "er" ? "md.risk.er" : "md.risk.komutan")}</Text>
         <GameButton onPress={basla} disabled={!canMeydan(state)} icon={rol === "er" ? "shield" : "banner"} rtl={rtl}><Text style={{ fontFamily: F.display, fontSize: 15, color: C.inkOnGold, textAlign: "center" }}>{t(rol === "er" ? "md.gir" : "md.kur")}</Text></GameButton>
       </> : faz === "bitti" && m.son ? <>
