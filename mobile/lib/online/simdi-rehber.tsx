@@ -14,7 +14,7 @@ import { useToplum } from "./toplum-durum";
 import { BASMA_OLCEK, Cerceve, Madalyon, belir, hiza, yon } from "./ui";
 import { Baslik2 } from "./yasam-ui";
 import { MESLEK_YASI, TEMEL_IS_YASI } from "./meslek-veri";
-import { acikAyakIsi } from "./ayak-isi-veri";
+import { acikAyakIsi, ortakIsleriOku } from "./ayak-isi-veri";
 import { temelIsSatiriMi } from "./protokol";
 import { yerlesimBarinma } from "./barinma-veri";
 import { isletmeYolu, useMulkIstemci, type MulkListesi, type MulkTuru } from "./mulk-veri";
@@ -57,6 +57,8 @@ export function useSimdiOnerileri(t: Ceviri, onBarinma?: () => void): Oneri[] {
   // Yeni oyuncu: öğrenme döneminin ilk günü, önce tek net adım.
   if (ben.ogrenme.suruyor && ben.ogrenme.gun <= 1) ekle({ id: "ilk", icon: "map", metin: t("onl.sm.ilk"), dugme: t("onl.sm.ilk.d"), yol: "/online/sokak" });
 
+  const ortak = ortakIsleriOku(ben.ortakIsler).find((x) => !x.benim && x.takat <= ben.takat.kalan);
+  if (ortak) ekle({ id: "ortak", icon: "family", metin: applyParams(t(ortak.onun ? "onl.oi.sende" : "onl.oi.birlikte"), [ortak.kisi.ad]), dugme: t("onl.sm.takat.d"), yol: "/online/isler" });
   if (toplum.gelen && toplum.bekleyen > 0) ekle({ id: "gelen", icon: "scroll", metin: applyParams(t("onl.sm.gelen"), [toplum.bekleyen]), dugme: t("onl.tp.gk.baslik"), yol: "/online/gelen" });
   if (o.siparisler?.some((x) => x.durum === "acik" && x.kalanAy > 0 && x.teslimEdebilir)) ekle({ id: "siparis", icon: "scroll-open", metin: t("onl.sm.siparis"), dugme: t("onl.sm.siparis.d"), yol: "/online/siparisler" });
   if (ben.ozellikPuani > 0) ekle({ id: "ozellik", icon: "star", metin: applyParams(t("onl.sm.ozellik"), [ben.ozellikPuani]), dugme: t("onl.sm.ozellik.d"), yol: "/online/karakter" });

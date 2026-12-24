@@ -7,6 +7,7 @@ import { effStat, type GameState } from "../../game";
 import { MK, MkPanel } from "../../home-mockup-ui";
 import { applyParams } from "../../i18n";
 import { F } from "../../theme";
+import { sayi as binlik } from "../../para";
 
 export type AyKalem = "money" | "health" | "fame" | "rep" | "str" | "int";
 export type AyFarki = Partial<Record<AyKalem, number>>;
@@ -39,7 +40,8 @@ export function useAyFarki(state: GameState | null): AyFarki {
 }
 
 export function sayi(n: number, lang: string) {
-  return new Intl.NumberFormat(lang, { notation: Math.abs(n) >= 10000 ? "compact" : "standard", maximumFractionDigits: 1 }).format(n).replace(/[\s ]/g, "");
+  if (Math.abs(n) < 10000) return binlik(n, lang);
+  return new Intl.NumberFormat(lang, { notation: "compact", maximumFractionDigits: 1 }).format(n).replace(/[\s ]/g, "");
 }
 
 export function AyOzeti({ fark, not, yeni, rtl, lang, t }: { fark: AyFarki; not?: string; yeni: number; rtl: boolean; lang: string; t: (k: string) => string }) {

@@ -34,12 +34,13 @@ import { SoylentiIzi, soylentiLead } from "./rumor-ui";
 import { AileHaberi } from "./evlat-ui";
 import { aileHaberiniOku, varisAdaylari, aileHaberi, duzenAyarla, irgatMi, irgatUcreti, hafifIs, HAFIF_SAGLIK } from "./game";
 import { ITEMS } from "./world";
+import { akce, akceSoz } from "./para";
 
 // Ayın eylemleri: çalışma (emek) ve yaşa göre uğraşlar. Ana ekrandan Karakter ekranına taşındı;
 // motor çağrıları ve kilitler aynıdır.
 export function EmekPanel() {
   const { state, doWork, apply } = useGame();
-  const { t, lang } = useI18n();
+  const { t, lang, rtl } = useI18n();
   const router = useRouter();
   const [secili, setWorkStyle] = useState<WorkStyle | null>(null);
   if (!state) return null;
@@ -53,7 +54,7 @@ export function EmekPanel() {
           {/* F4: ırgatlık yılı — tek düz ücret, tarz seçimi yok */}
           {p.profession === "işsiz" ? <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: C.parchmentDim, marginBottom: 7, textAlign: lang === "ar" ? "right" : "left" }}>{applyParams(t("ms.irgat.ucret"), [irgatUcreti(state)], lang)}{hafif ? "\n" + applyParams(t("hafif." + hafif), [HAFIF_SAGLIK], lang) : ""}</Text> : <>
           {/* Çalışma stili seçici (Vercel work_rework.py) */}
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 7 }}>
+          <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", gap: 8, marginBottom: 7 }}>
             {(["garantici", "normal", "hirsli", "kaytarici"] as const).map((ws) => {
               const on = workStyle === ws;
               return (
@@ -106,13 +107,13 @@ function UgrasBlok({ tone, en, max, can, acts, onAct, dream, spent }: { tone: st
           const dis = !can || !!a.kapali || (a.cost != null && p.money < a.cost);
           const wide = acts.length % 2 === 1 && i === acts.length - 1;
           return (
-            <Pressable key={a.k} accessibilityRole="button" accessibilityLabel={a.label + (a.cost != null ? ` · ${a.cost}⚜` : "") + (a.not ? `, ${a.not}` : "")} accessibilityState={{ disabled: dis }} disabled={dis} onPress={() => { if (!dis) onAct(a.k); }}
+            <Pressable key={a.k} accessibilityRole="button" accessibilityLabel={a.label + (a.cost != null ? ` · ${akceSoz(a.cost, lang)}` : "") + (a.not ? `, ${a.not}` : "")} accessibilityState={{ disabled: dis }} disabled={dis} onPress={() => { if (!dis) onAct(a.k); }}
               style={({ pressed }) => ({ width: wide ? "100%" : "48.5%", flexGrow: 1, minHeight: 54, flexDirection: row, alignItems: "center", gap: 9, paddingVertical: 7, paddingHorizontal: 9, borderRadius: 8, borderWidth: 1, borderBottomWidth: pressed || dis ? 1 : 2.5, borderColor: dis ? C.border : tone + "88", borderBottomColor: dis ? C.border : "#080503", backgroundColor: dis ? "rgba(10,7,4,0.5)" : pressed ? C.surface : "#241B11", opacity: dis ? 0.5 : 1, transform: [{ translateY: pressed ? 1.5 : 0 }] })}>
               <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: "#120C06", borderWidth: 1.5, borderColor: dis ? C.border : tone }}>
                 <GameIcon name={a.icon} size={17} color={dis ? C.parchmentMuted : tone} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 12.5, lineHeight: 16, color: dis ? C.parchmentMuted : C.parchment, textAlign: rtl ? "right" : "left" }}>{a.label}{a.cost != null ? ` · ${a.cost}⚜` : ""}</Text>
+                <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 12.5, lineHeight: 16, color: dis ? C.parchmentMuted : C.parchment, textAlign: rtl ? "right" : "left" }}>{a.label}{a.cost != null ? ` · ${akce(a.cost, lang)}` : ""}</Text>
                 {a.not ? <Text numberOfLines={1} style={{ fontFamily: F.serifItalic, fontSize: 13.5, lineHeight: 17, color: C.parchmentMuted, textAlign: rtl ? "right" : "left" }}>{a.not}</Text> : null}
               </View>
             </Pressable>
@@ -126,7 +127,7 @@ function UgrasBlok({ tone, en, max, can, acts, onAct, dream, spent }: { tone: st
 
 export function UgrasPanel() {
   const { state, apply } = useGame();
-  const { t, tg } = useI18n();
+  const { t, tg, rtl } = useI18n();
   if (!state) return null;
   const p = state.player;
   if (p.dead || inJail(p) || p.age < 7) return null;
@@ -144,7 +145,7 @@ export function UgrasPanel() {
     const onChild = (k: string) => { if (!can) return; hap("tap"); const r = childAction(state, k as ChildAct); if (!r.blocked) apply(() => r.state); };
     // Çocukluk yoldaşı ("can dostu") İlişkiler ekranında gösteriliyor.
     const dream = p.child_dream ? (
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 10 }}>
+      <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 6, marginBottom: 10 }}>
         <GameIcon name="star" size={13} color={C.gold} />
         <Text style={{ flex: 1, fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted }}>{t("child.dream.label")}: <Text style={{ fontFamily: F.serif, color: C.gold }}>{t("dream." + p.child_dream)}</Text></Text>
       </View>

@@ -70,6 +70,29 @@ const assert=require("node:assert/strict"),path=require("node:path"),esbuild=req
     apprenticeState.player.apprentice.months=12;options=g.varisAdayDetaylari(apprenticeState).filter(x=>x.uygun);assert.deepEqual(options.map(x=>x.tur),["cirak"]);assert.equal(options[0].id,apprentice.id);
     apprenticeState.player.dead=true;const apprenticeNext=g.continueAsHeir(apprenticeState,"esit",options[0].key);assert(apprenticeNext.history.some(x=>x.k==="varis.source.cirak"));assert(!apprenticeNext.player.kin_ids?.includes(decoy.id));cases++;
 
+    // Devirden önce geçilen yaş dönümü yeniden yaşanmaz; yeni oyuncuya komşu yardımı yalnız ilk nesle gelir; at evcillerle birlikte geçer.
+    const donum=yas=>{const s=start();person(s,"Yaşlı","erkek",yas,{direct:true});Object.assign(s.player,{dead:true,horse:true,horse_name:"Rüzgâr"});return g.continueAsHeir(s,"esit");};
+    for(const [yas,gecti] of [[30,[]],[45,["40"]],[62,["40","60"]],[71,["40","60","70"]],[85,["40","60","70","80"]]]){
+      const h=donum(yas);assert.deepEqual(h.player.fates,gecti);assert.equal(h.player.horse_name,"Rüzgâr");assert.equal(h.player.horse,true);assert(h.history.some(x=>x.k==="evj.horseHeir"));
+      let ay=h;for(let i=0;i<3&&!ay.player.dead;i++){ay=g.advance(ay,1);assert(!ay.history.some(x=>x.k==="evj.nbrGift"));for(const y of gecti)assert(!ay.history.some(x=>x.k==="evj.fate"+y));}
+    }
+    const kirk=donum(40);assert(g.advance(kirk,1).history.some(x=>x.k==="evj.fate40"));const ilkNesil=start();ilkNesil.turn=0;assert(g.advance(ilkNesil,1).history.some(x=>x.k==="evj.nbrGift"));cases++;
+
+    // Yoldaki anapara terekeye nakit gibi girer (kervan: yağmadan kalan; ortaklık: konan pay). Yatırmak hiçbir vasiyette çoğaltmaz; kervan ve ortaklık geçmez.
+    const miras=(s,w)=>{const k=g.varisAdayDetaylari(s)[0].key,p=g.heirPreview(s,k,w).money,h=g.continueAsHeir(s,w,k);assert.equal(h.player.money,p);return h;};
+    const zengin=(money,ek={},kervan=null)=>{const s=start();person(s,"Mirasçı","erkek",30,{direct:true});Object.assign(s.player,{dead:true,money,...ek});s.caravan=kervan;return s;};
+    const kervan=(invested,ek={})=>({invested,dest:"Konya",route:["Akkale","Konya"],step:0,lost:0,...ek}),pay=(pay,faz="yolda",yol="buyuk")=>({kirilmalar:[{id:"ortaklik",t:1,kaynak:"kir:teklif:0",faz,yol,pay,zar:0,sans:80}]});
+    for(const {id:w} of g.WILL_STYLES){
+      const nakit=miras(zengin(6000),w).player.money,esit=(s,n)=>{const h=miras(s,w);assert.equal(h.player.money,n);assert.equal(h.caravan,null);assert.equal(h.player.kirilmalar,undefined);return h;};
+      const not=esit(zengin(3000,{},kervan(3000)),nakit).history.find(x=>x.k==="evj.yolSermaye");assert.deepEqual(not.p,[3000]);
+      esit(zengin(3600,pay(2400)),nakit);esit(zengin(3600,pay(2400,"haber","kucuk")),nakit);esit(zengin(1000,pay(2000),kervan(3000)),nakit);esit(zengin(2000,{deposit:1000,...pay(3000)}),nakit);
+      esit(zengin(3000,{},kervan(2000,{lost:1000})),miras(zengin(5000),w).player.money); // yağmalanan geri gelmez
+      const primli=g.launchCaravan({...zengin(6000),player:{...zengin(6000).player,dead:false}},3000,true);primli.player.dead=true;assert(miras(primli,w).player.money<nakit); // prim geri gelmez
+      for(const kapali of [pay(2400,"bitti"),pay(2400,"bitti","satti"),pay(2400,"alacakli"),pay(0,"yolda","ret")]){const h=esit(zengin(3600,kapali),miras(zengin(3600),w).player.money);assert(!h.history.some(x=>x.k==="evj.yolSermaye"));}
+      esit(zengin(0,{debt:3000},kervan(3000)),20); // borç anaparadan da düşer
+    }
+    cases++;
+
     // Yaşayan evlat/torun kalmadığında güncel aile kartları hayalet kişileri kullanmaz.
     const ghost=copy(mortality);ghost.pop.k[adult.id].ol=g.worldYears(ghost);ghost.pop.k[minor.id].ol=g.worldYears(ghost);ghost.player.age=60;
     assert.equal(e.DILEMMAS.find(x=>x.id==="evlat_dert").when(ghost.player,ghost),false);assert.equal(e.SON_YAS.find(x=>x.id==="son_olmeden").when(ghost.player,ghost),false);assert.equal(e.DILEMMAS.find(x=>x.id==="yasli_torun").when(ghost.player,ghost),false);cases++;

@@ -18,13 +18,14 @@ import { MULK_IKON, isletmeYolu, useMulkIstemci, type MulkListesi } from "../../
 import { ekHataAnahtari, type EkHata } from "../../lib/online/ek-istemci";
 import { acilabilirMulk, mulkListesiniHatirla } from "../../lib/online/simdi-rehber";
 import { dukkanOzetMetni, hatirlananTezgah, rafaKonabilir, tezgahHatirla, useTezgahIstemci, type TezgahGorunumu } from "../../lib/online/tezgah-veri";
+import { sayi } from "../../lib/para";
 
 const ISIM_GORSELI = require("../../assets/arka/atolye_demirci.webp");
 const MULK_GORSELI = require("../../assets/mulk/dukkan.webp");
 
 function IsimEkran() {
   const router = useRouter();
-  const { t, rtl } = useI18n();
+  const { t, rtl, lang } = useI18n();
   const o = useYerlesimEkrani();
   const ist = useMulkIstemci();
   const y = o.yerlesim;
@@ -98,7 +99,7 @@ function IsimEkran() {
 
   return <OnlineSayfa gorsel={ISIM_GORSELI} oran={0.34} sekme="isim" rtl={rtl} t={t} rozet={{ ben: ben.ozellikPuani > 0 }}>
     <SayfaBasi ust={y.yerlesim.ad} baslik={t("onl.im.baslik")} alt={t("onl.im.alt")} rtl={rtl}
-      sag={<Hap icon="coins" metin={String(ben.para)} erisim={applyParams(t("onl.ya.paraErisim"), [ben.para])} />} />
+      sag={<Hap icon="coins" metin={sayi(ben.para, lang)} erisim={applyParams(t("onl.ya.paraErisim"), [ben.para])} />} />
     <View style={{ minHeight: 64 }} />
 
     {/* Meslek */}

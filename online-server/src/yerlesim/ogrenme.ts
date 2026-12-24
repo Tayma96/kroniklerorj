@@ -1,4 +1,5 @@
-// Öğrenme dönemi (12 → 13 yaş = 12 oyun ayı = 6 gerçek gün): her gerçek gün (2 oyun ayı) bir sistem açılır.
+// Öğrenme dönemi (12 → 13 yaş = 12 oyun ayı = 6 gerçek gün). Tanışma, dostluk ve çıraklık ilk gün; mektep 2., ayak işi
+// 4., karar 6. gün açılır. Denge: ödüller ve toplamları aynıdır, her biri ömürde bir kez; ilk günü takat sınırlar.
 // Her günün bir hedefi ve bir kez verilen küçük bir ödülü vardır; kaçırılan günün hedefi sonra da yapılabilir.
 
 import { BASLANGIC_AYI_YASI, beceriVer, type Beceri } from "./karakter.ts";
@@ -14,7 +15,10 @@ export interface Odul {
 }
 
 export interface OgrenmeGunu {
+  /** Sabit sıra numarası: ödül biti (`og`) ve istemci kimliği. Değişmez. */
   gun: number;
+  /** [PARAMETRE] Açıldığı gün. */
+  ac: number;
   /** Açılan sistem (i18n: ogrenme.sistem.<sistem>, ogrenme.hedef.<sistem>). */
   sistem: string;
   /** Bu günle açılan eylemler ve işaretler. */
@@ -26,15 +30,15 @@ export interface OgrenmeGunu {
 }
 
 export const OGRENME_GUNLERI: readonly OgrenmeGunu[] = [
-  { gun: 1, sistem: "mahalle", acilan: ["sohbet", "yardim", "tanidik"], sayac: "sohbet", sayi: 2, odul: { para: 3 } },
-  { gun: 2, sistem: "ciraklik", acilan: ["cirak"], sayac: "cirak", sayi: 1, odul: { beceri: ["zanaat", 2] } },
-  { gun: 3, sistem: "mektep", acilan: ["mektep", "puan"], sayac: "mektep", sayi: 1, odul: { ozellikPuani: 1 } },
-  { gun: 4, sistem: "ayakIsi", acilan: ["ayakIsi"], sayac: "ayakIsi", sayi: 2, odul: { para: 3 } },
-  { gun: 5, sistem: "dostluk", acilan: ["hediye", "dost", "dusman"], sayac: "dostluk", sayi: 1, odul: { beceri: ["soz", 2] } },
-  { gun: 6, sistem: "karar", acilan: ["karar"], sayac: "karar", sayi: 1, odul: { ozellikPuani: 1 } },
+  { gun: 1, ac: 1, sistem: "mahalle", acilan: ["sohbet", "yardim", "tanidik"], sayac: "sohbet", sayi: 2, odul: { para: 3 } },
+  { gun: 2, ac: 1, sistem: "ciraklik", acilan: ["cirak"], sayac: "cirak", sayi: 1, odul: { beceri: ["zanaat", 2] } },
+  { gun: 3, ac: 2, sistem: "mektep", acilan: ["mektep", "puan"], sayac: "mektep", sayi: 1, odul: { ozellikPuani: 1 } },
+  { gun: 4, ac: 4, sistem: "ayakIsi", acilan: ["ayakIsi"], sayac: "ayakIsi", sayi: 2, odul: { para: 3 } },
+  { gun: 5, ac: 1, sistem: "dostluk", acilan: ["hediye", "dost", "dusman"], sayac: "dostluk", sayi: 1, odul: { beceri: ["soz", 2] } },
+  { gun: 6, ac: 6, sistem: "karar", acilan: ["karar"], sayac: "karar", sayi: 1, odul: { ozellikPuani: 1 } },
 ];
 
-const ACILIS = new Map<string, number>(OGRENME_GUNLERI.flatMap((g) => g.acilan.map((a) => [a, g.gun] as const)));
+const ACILIS = new Map<string, number>(OGRENME_GUNLERI.flatMap((g) => g.acilan.map((a) => [a, g.ac] as const)));
 
 export function ogrenmeBaslangici(k: { d: number }): number {
   return k.d + BASLANGIC_AYI_YASI;
@@ -71,7 +75,7 @@ export function ogrenmeIlerle(k: Karakter, ay: number): VerilenOdul[] {
   const verilen: VerilenOdul[] = [];
   for (const g of OGRENME_GUNLERI) {
     const bit = 1 << (g.gun - 1);
-    if (g.gun > bugun || k.og & bit || (k.sy[g.sayac] ?? 0) < g.sayi) continue;
+    if (g.ac > bugun || k.og & bit || (k.sy[g.sayac] ?? 0) < g.sayi) continue;
     k.og |= bit;
     if (g.odul.para) k.pa += g.odul.para;
     if (g.odul.beceri) beceriVer(k, g.odul.beceri[0], g.odul.beceri[1]);
@@ -88,8 +92,9 @@ export function ogrenmeDurumu(k: Karakter, ay: number) {
     suruyor: ogrenmeSuruyor(k, ay),
     gunler: OGRENME_GUNLERI.map((g) => ({
       gun: g.gun,
+      ac: g.ac,
       sistem: g.sistem,
-      acik: g.gun <= bugun,
+      acik: g.ac <= bugun,
       hedef: { k: `ogrenme.hedef.${g.sistem}`, p: { sayi: g.sayi } },
       ilerleme: Math.min(g.sayi, k.sy[g.sayac] ?? 0),
       gerekli: g.sayi,

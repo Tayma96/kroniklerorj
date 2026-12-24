@@ -100,7 +100,7 @@ export default function Pazar() {
           <PazarSahnesi rtl={rtl} title={placeName(p.location_name, lang)} econ={t("econ." + econKey(econ))} econTone={econColor}
             spec={`${t("paz.spec")}: ${t("spec." + citySpecialtyIdx(state, p.location_name))}`} onBack={() => router.back()} />
           <WarWorldCard />
-          {mev && <TellalSeridi rtl={rtl} text={mev.text} up={mev.mult > 1} />}
+          {mev && <TellalSeridi rtl={rtl} text={t("mev." + mev.key)} up={mev.mult > 1} />}
           <TezgahKirasi state={state} apply={apply} rtl={rtl} />
         </View>
 

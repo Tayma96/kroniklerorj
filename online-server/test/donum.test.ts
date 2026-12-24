@@ -39,7 +39,7 @@ test("ay dönümü: yaşlanma doğum ayından, deterministik ve sıralı olaylar
   for (const o of olaylarA.filter((x) => x.k === "olay.olum")) assert.equal(a.dizin.has(Number(o.w.slice(1))), false);
 });
 
-test("oyuncu olayları: öğrenme günü her 2 ayda, 13 yaşında Kül Yemini kancası", () => {
+test("oyuncu olayları: yeni kapı açılan öğrenme günü, 13 yaşında Kül Yemini kancası", () => {
   const k = testKasabasi("kizilca", 0);
   const kar = oyuncuEkle(k);
   const gunler: number[] = [];
@@ -56,7 +56,7 @@ test("oyuncu olayları: öğrenme günü her 2 ayda, 13 yaşında Kül Yemini ka
       }
     }
   }
-  assert.deepEqual(gunler, [2, 3, 4, 5, 6]);
+  assert.deepEqual(gunler, [2, 4, 6], "yalnız yeni kapı açılan gün");
   assert.equal(kul, 12);
   assert.equal(kar.ky, 1);
 });

@@ -129,9 +129,9 @@ test("yaş kapısı (12+), öğrenme günü kapısı, hedef ve kaynak kapıları
 
   const yeni = oyuncuEkle(k, 2); // öğrenme döneminin 1. günü
   assert.ok(yap(k, yeni, { tur: "sohbet", hedef: `n${npc.i}` }).ok);
-  assert.deepEqual(yap(k, yeni, { tur: "cirak", hedef: `n${npc.i}` }), { ok: false, hata: "ogrenme_kapali" });
-  assert.deepEqual(yap(k, yeni, { tur: "hediye", hedef: `n${npc.i}` }), { ok: false, hata: "ogrenme_kapali" });
-  assert.ok(yap(k, yeni, { tur: "cirak", hedef: `n${npc.i}` }, k.ay + 2).ok, "2. gün çıraklık açılır");
+  assert.deepEqual(yap(k, yeni, { tur: "mektep" }), { ok: false, hata: "ogrenme_kapali" });
+  assert.deepEqual(yap(k, yeni, { tur: "ayakIsi", hedef: `n${npc.i}` }), { ok: false, hata: "ogrenme_kapali" });
+  assert.ok(yap(k, yeni, { tur: "cirak", hedef: `n${npc.i}` }).ok, "çıraklık ilk gün açık");
   assert.deepEqual(yap(k, yeni, { tur: "cirak", hedef: `n${npc.i}` }, k.ay + 2), { ok: false, hata: "zaten_cirak" });
 
   const kar = yetkin(k, 3);

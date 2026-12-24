@@ -8,13 +8,9 @@ import { GameIcon } from "../../icons";
 import { BackLabel } from "../../ui";
 import { useSadeMod } from "../../use-sade-mod";
 import { C, F } from "../../theme";
+import { sayi } from "../../para";
 
-// Binlik ayırıcı dile göre: 18000 → 18.000 (tr) / 18,000 (en).
-const SEP: Record<string, string> = { tr: ".", es: ".", pt: ".", ru: " ", en: ",", ar: "," };
-export function fmt(n: number, lang: string): string {
-  const s = String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, SEP[lang] ?? ",");
-  return n < 0 ? "-" + s : s;
-}
+export const fmt = sayi;
 export const signed = (n: number, lang: string) => (n > 0 ? "+" : "") + fmt(n, lang);
 export const condTone = (c: number) => (c >= 75 ? C.sage : c >= 45 ? C.gold : C.blood);
 const SHADOW = { textShadowColor: "rgba(0,0,0,0.9)", textShadowRadius: 8, textShadowOffset: { width: 0, height: 1 } };

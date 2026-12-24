@@ -2,6 +2,7 @@
 // yaptırım değişikliğinin masaya bildirilmesi. Profil ve yaptırım HesapDO'dadır; masa durumu MasaDO'dadır.
 // HesapDO bunları yalnız çağırır; hız sınırı ve uzaklaştırma engeli HesapDO'da bu çağrılardan önce uygulanır.
 
+import { ayniHesap } from "../takma.ts";
 import type { Depo } from "../depo.ts";
 import { yerlesimBul } from "../dunya-veri.ts";
 import { profilGetir } from "../mantik.ts";
@@ -297,7 +298,7 @@ async function hanEylemiSirada(b: HanHesapBaglami, govde: unknown): Promise<Sonu
   // Günlük tavan hesap başınadır: bütün hanlar aynı sayacı paylaşır (4.9).
   const sayac = gunlukSay(await b.depo.al<GunlukSayac>(EYLEM_SAYAC), b.simdi, HAN_EYLEM_GUNLUK);
   if (!sayac.izin) return hata("eylem_siniri");
-  if (girdi.deger.tur === "meydanOku" && girdi.deger.hedef && girdi.deger.hedef !== b.hesapId && b.duelloSor) {
+  if (girdi.deger.tur === "meydanOku" && girdi.deger.hedef && !ayniHesap(b.hesapId, girdi.deger.hedef) && b.duelloSor) {
     const kapi = await b.duelloSor(yer.deger.yerlesim, girdi.deger.hedef);
     if (!kapi.ok) return kapi;
   }
@@ -366,7 +367,7 @@ async function hanIkramiSirada(b: HanHesapBaglami, govde: unknown): Promise<Sonu
   const anahtar = IKRAM_ISTEK + istekNo;
   const kayitli = await b.depo.al<Sonuc<IkramSonucu>>(anahtar);
   if (kayitli) return kayitli;
-  if (hedef === b.hesapId) return hata("kendi_hedef");
+  if (ayniHesap(b.hesapId, hedef)) return hata("kendi_hedef");
   const yer = await hanYeri(b, hanAlani(govde));
   if (!yer.ok) return yer;
   if (masaNoCoz(girdi.deger.masa, yer.deger.masa) === undefined) return hata("masa_gecersiz");

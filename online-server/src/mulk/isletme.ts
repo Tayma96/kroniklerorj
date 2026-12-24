@@ -4,7 +4,7 @@
 // muhasebe aynı yazımda). Kasa → cüzdan akçesi yalnız çıkış kutusundan (transfer.ts) yerleşime gider.
 
 import type { Kademe, MeslekId } from "../icerik/meslekler.ts";
-import { basarili, hata, type Sonuc } from "../tipler.ts";
+import { basarili, hata, type Basarisiz, type Sonuc } from "../tipler.ts";
 import { adDuzenle, trKucuk } from "../ad.ts";
 import { adDogrula, yasakMi } from "../ad.ts";
 import { trGunu } from "../yonetim/sikayet.ts";
@@ -17,6 +17,7 @@ import {
   CIKARMA_TAZMINAT_KIDEM_AY,
   YENIDEN_ISE_ALMA_SOGUMA_AY,
   DEFTER_EN_COK,
+  EDINIM_YASI,
   FIYAT_CARPANI_EN_AZ,
   FIYAT_CARPANI_EN_COK,
   IFLAS_BORC_AY,
@@ -638,6 +639,19 @@ export interface PersonelHedefi {
    * çalışan → alma. Tazminat armağan sayılır; yoksa ya da yetmezse tazminatlı çıkarma `tavan_doldu`.
    */
   tz?: { v: number; a: Record<string, number> };
+  /** İşe alım kapısı (YerlesimDO hesaplar): yerel kimlik → yaş ve varsa engel (iki yönlü engelleme, sahiple aynı küme). */
+  ks?: Record<string, { y: number; n?: "engelli" | "ayni_kume" }>;
+}
+
+/** [PARAMETRE] Oyuncu çalışanın alt yaşı (meslek kapısıyla aynı); yönetici ve vekil yetişkindir. */
+export const CALISAN_YASI = 13;
+
+/** Oyuncu bu işe alınabilir mi: teklif, öneri, öneri onayı, kabul ve vekâlet aynı kapıdan geçer. */
+function calisanKapisi(hedef: PersonelHedefi, o: string, yetiskin: boolean): Basarisiz | undefined {
+  const s = hedef.ks?.[o];
+  if (!s) return undefined;
+  if (s.n) return hata(s.n);
+  return s.y < (yetiskin ? EDINIM_YASI : CALISAN_YASI) ? hata("calisan_yasi") : undefined;
 }
 
 function yeniSozlesme(is: Isletme, k: Calisan, r: Rol, y: Yetki[], m: number, kd: Kademe, ay: number): Sozlesme {
@@ -676,17 +690,19 @@ export function personel(is: Isletme, b: Baglam, govde: unknown, hedef: Personel
       if (m === undefined) return hata("maas_gecersiz");
       const h = hedef.oyuncu ? { h: hedef.oyuncu.h, o: hedef.oyuncu.o, ad: hedef.oyuncu.ad } : hedef.npc;
       if (!h) return hata("kisi_yok");
+      const kapi = "o" in h ? calisanKapisi(hedef, h.o, r === "yonetici") : undefined;
+      if (kapi) return kapi;
       if (is.on.length >= ONERI_EN_COK) return hata("teklif_siniri");
       const o: Oneri = { n: ++is.sn, oneren: b.o, hedef: h, r, m, ay };
       is.on.push(o);
-      return basarili({ oneri: o });
+      return basarili({ oneri: hedefGorunumu(o) });
     }
     case "onayla": {
       if (!yonetir(d)) return hata("yetki_yok");
       const n = govde.oneri;
       const on = is.on.find((x) => x.n === n);
       if (!on) return hata("teklif_yok");
-      const h: PersonelHedefi = "o" in on.hedef ? { oyuncu: { ...on.hedef, mk: hedef.oyuncu?.o === on.hedef.o ? hedef.oyuncu.mk : {} } } : { npc: on.hedef };
+      const h: PersonelHedefi = "o" in on.hedef ? { oyuncu: { ...on.hedef, mk: hedef.oyuncu?.o === on.hedef.o ? hedef.oyuncu.mk : {} }, ...(hedef.ks ? { ks: hedef.ks } : {}) } : { npc: on.hedef };
       const r = iseAl(is, "o" in on.hedef ? "teklif" : "npc", { rol: on.r, maas: on.m }, h, ay, an);
       if (r.ok) is.on = is.on.filter((x) => x !== on);
       return r;
@@ -701,6 +717,8 @@ export function personel(is: Isletme, b: Baglam, govde: unknown, hedef: Personel
         return basarili({ teklif: t.n, kabul: false });
       }
       if (calisiyorMu(is, b.o)) return hata("zaten_calisan");
+      const kapi = calisanKapisi(hedef, b.o, t.r === "yonetici");
+      if (kapi) return kapi;
       if (yenidenAlimSogumada(is, b.o, ay)) return hata("aralik_dolu");
       if (etkinler(is).length >= PERSONEL_EN_COK) return hata("personel_dolu");
       // Teklif ile kabul arasında emanet boşaldıysa sözleşme kurulmaz; teklif durur (işveren doldurabilir).
@@ -768,6 +786,8 @@ export function personel(is: Isletme, b: Baglam, govde: unknown, hedef: Personel
         if (s.k.t !== "oyuncu") return hata("yetki_gecersiz");
         // Tek han kuralı: aynı yerleşimde han sahibi başka bir hanı vekil olarak yönetemez (miras istisnası tapudadır).
         if (is.tur === "han" && hedef.hs?.includes(s.k.o)) return hata("vekil_han_sahibi");
+        const yas = hedef.ks?.[s.k.o]?.y;
+        if (yas !== undefined && yas < EDINIM_YASI) return hata("calisan_yasi");
         const sure = govde.sure;
         if (!Number.isInteger(sure) || (sure as number) < 1 || (sure as number) > VEKALET_EN_UZUN_AY) return hata("sure_gecersiz");
         for (const x of etkinler(is)) if (x !== s && x.y.includes("vekalet")) return hata("vekil_var");
@@ -828,6 +848,8 @@ function iseAl(is: Isletme, tur: "teklif" | "npc", govde: Record<string, unknown
   const o = hedef.oyuncu;
   if (!o) return hata("kisi_yok");
   if (o.o === is.sahip.o) return hata("kendine");
+  const kapi = calisanKapisi(hedef, o.o, r === "yonetici");
+  if (kapi) return kapi;
   if (calisiyorMu(is, o.o)) return hata("zaten_calisan");
   if (yenidenAlimSogumada(is, o.o, ay)) return hata("aralik_dolu");
   if (is.tk.some((t) => t.hedef.o === o.o)) return hata("teklif_var");
@@ -837,7 +859,13 @@ function iseAl(is: Isletme, tur: "teklif" | "npc", govde: Record<string, unknown
   const t: IseTeklif = { n: ++is.sn, hedef: { h: o.h, o: o.o, ad: o.ad }, r, y: [...ROL_YETKILERI[r]], m, ay };
   is.tk.push(t);
   personelOlayi(is, `${is.ts}:${t.n}`, "olay.is.teklif", o.o, { ad: is.ad, maas: m }, an);
-  return basarili({ teklif: t, sicil: is.sicil });
+  return basarili({ teklif: hedefGorunumu(t), sicil: is.sicil });
+}
+
+/** İstemciye giden teklif/öneri: hedefin hesap kimliği çıkarılır. */
+function hedefGorunumu<T extends { hedef: Partial<Kisi> }>(t: T) {
+  const { h: _h, ...hedef } = t.hedef;
+  return { ...t, hedef };
 }
 
 export function sozlesmeGorunumu(s: Sozlesme) {
@@ -1173,7 +1201,7 @@ export function panel(is: Isletme, o: string, ay: number, an: number) {
       npcGeliri: npcGeliri(is),
       bakim: bakim(is),
       personel: etkinler(is).map(sozlesmeGorunumu),
-      ...(yonetici ? { teklifler: is.tk, oneriler: is.on, sicil: is.sicil, izleme: { ay: is.iz.ay, bayrakli: is.iz.b, musteri: is.iz.s.length, inceleme: is.iz.in } } : {}),
+      ...(yonetici ? { teklifler: is.tk.map(hedefGorunumu), oneriler: is.on.map(hedefGorunumu), sicil: is.sicil, izleme: { ay: is.iz.ay, bayrakli: is.iz.b, musteri: is.iz.s.length, inceleme: is.iz.in } } : {}),
       cekim: { bugun, tavan: d.konum === "sahip" ? SAHIP_GUNLUK_CEKIM : CALISAN_GUNLUK_CEKIM },
       tezyinKalan: Math.max(0, TEZYIN_DEGISIM_EN_COK - is.tzSay),
       adUcretsizKalan: Math.max(0, AD_UCRETSIZ_DEGISIM - is.adSay),

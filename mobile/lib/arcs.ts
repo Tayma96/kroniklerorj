@@ -534,13 +534,13 @@ ARCS.push(
     when: (p) => p.age >= 38 && p.age < 60 && !p.married,
     start: "s1",
     stages: {
-      s1: { id: "s1", text: "Pazarda tezgâh komşun oldu: senin gibi hayatın tenhasına çekilmiş, güngörmüş biri. Sohbet uzuyor, kahve soğuyor.", choices: [
-        { label: "Ertesi gün de kahve götür", result: "Kahve bahaneydi, ikiniz de biliyordunuz. Pazar esnafı gülümseyerek başka yana baktı.", delta: { reputation: 2 }, next: "s2" },
+      s1: { id: "s1", text: "Pazarda tezgâh komşun oldu: senin gibi hayatın tenhasına çekilmiş, güngörmüş biri. Sohbet uzuyor, boza tasta unutuluyor.", choices: [
+        { label: "Ertesi gün de boza götür", result: "Boza bahaneydi, ikiniz de biliyordunuz. Pazar esnafı gülümseyerek başka yana baktı.", delta: { reputation: 2 }, next: "s2" },
         { label: "Bu yaştan sonra olmaz, uzak dur", result: "Tezgâhını pazarın öbür ucuna taşıdın. Bazı kapılar açılmadan kapanır; sessizlik de bir cevaptır.", delta: { honor: 2 }, next: "end" },
       ]},
       s2: { id: "s2", text: "Kasaba konuşmaya başladı: 'Bu yaşta düğün mü olur?' Kimi güldü, kimi hayır duası etti. Karar günü geldi.", choices: [
         { label: "Davulu vurdur: düğün var", result: "Gülenler düğünde en önde oynadı. Geç gelen sevda, acele gelenden uzun sürermiş — ocağın geç ama sağlam tüttü.", delta: { reputation: 6, fame: 4, marry: true }, next: "end" },
-        { label: "Dost kalalım de", result: "El sıkıştınız; pazar günleri kahve hâlâ içiliyor. Kasabaya göre yarım kalan iş, size göre tam kararında bir dostluk.", delta: { honor: 4 }, next: "end" },
+        { label: "Dost kalalım de", result: "El sıkıştınız; pazar günleri boza hâlâ içiliyor. Kasabaya göre yarım kalan iş, size göre tam kararında bir dostluk.", delta: { honor: 4 }, next: "end" },
       ]},
     },
   },

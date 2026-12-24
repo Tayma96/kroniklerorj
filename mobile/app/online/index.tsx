@@ -14,7 +14,7 @@ import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi, useOnline } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { ONLINE_TEST_GIRIS, TEST_KOD_EN_AZ } from "../../lib/online/ayar";
-import { genelHataMi, hataAnahtari } from "../../lib/online/hata";
+import { genelHataMi, hataAnahtari, profilBelirsizMi } from "../../lib/online/hata";
 import { googleAcik, googleIleGiris } from "../../lib/online/google";
 import { AltinDugme, Bant, Cerceve, CizgiDugme, GeriDugme, giris, geriGit, Madalyon, Ornament, ONL, Sahne, hiza, yon } from "../../lib/online/ui";
 
@@ -70,7 +70,9 @@ function GirisEkran() {
     if (!r.ok) { setTestHata(t(r.hata === "gecersiz_istek" ? "onl.g.testKodYanlis" : hataAnahtari(r.hata))); return; }
     hap("success"); router.replace(r.deger.profilVar ? "/online/varis" : "/online/profil");
   };
-  const devam = () => router.push(o.profil ? "/online/varis" : "/online/profil");
+  // Profil okunamadıysa (bağlantı, sunucu) oyuncu yeni sanılmaz: düğme yeniden okur, profil kurma ekranına geçmez.
+  const profilBelirsiz = profilBelirsizMi(o.oturum?.tur, !!o.profil, o.hata);
+  const devam = () => profilBelirsiz ? void o.geriYukle() : router.push(o.profil ? "/online/varis" : "/online/profil");
   const gelistirici = () => { o.gelistiriciGiris(); router.push("/online/profil"); };
 
   return <Sahne gorsel={SAHNE} oran={0.56} koyu={0.12}>
@@ -115,10 +117,10 @@ function GirisEkran() {
               <Madalyon icon={o.profil ? "house" : "karakter"} size={40} aktif />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontFamily: F.display, fontSize: 15, color: C.goldBright, textAlign: hiza(rtl) }}>{o.profil ? o.profil.ad : t("onl.g.oturumVar")}</Text>
-                <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t(o.profil ? "onl.g.devamProfil" : "onl.g.devamYeni")}</Text>
+                <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t(o.profil ? "onl.g.devamProfil" : profilBelirsiz ? hataAnahtari(o.hata!) : "onl.g.devamYeni")}</Text>
               </View>
             </View>
-            <AltinDugme etiket={t("onl.g.devam")} icon="walk" rtl={rtl} onPress={devam} />
+            <AltinDugme etiket={t(profilBelirsiz ? "onl.yenidenDene" : "onl.g.devam")} icon="walk" rtl={rtl} bekliyor={o.islem === "geriYukle"} onPress={devam} />
             <CizgiDugme etiket={t("onl.g.cikis")} rtl={rtl} kucuk onPress={() => { void o.cikis(); }} />
           </Cerceve>
         ) : (
@@ -159,7 +161,7 @@ function GirisEkran() {
           {testHata ? <Bant metin={testHata} rtl={rtl} /> : null}
           <AltinDugme etiket={t("onl.g.testGiris")} icon="key-round" rtl={rtl} bekliyor={testBekliyor} kapali={testBekliyor || testKod.trim().length < TEST_KOD_EN_AZ} onPress={() => void testGiris()} />
         </View> : null}
-        {genelHataMi(o.hata) ? <Bant metin={t(hataAnahtari(o.hata))} rtl={rtl} eylem={t("onl.yenidenDene")} onEylem={() => { void o.geriYukle(); }} /> : null}
+        {genelHataMi(o.hata) && !profilBelirsiz ? <Bant metin={t(hataAnahtari(o.hata))} rtl={rtl} eylem={t("onl.yenidenDene")} onEylem={() => { void o.geriYukle(); }} /> : null}
       </Animated.View>
 
       {o.gelistiriciAcik && !o.oturum ? (

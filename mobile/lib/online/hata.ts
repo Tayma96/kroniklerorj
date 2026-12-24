@@ -94,3 +94,6 @@ export const adHatasiMi = (kod: OnlineHata | null | undefined) =>
 /** Giriş ekranında gösterilecek genel hatalar (ağ, sunucu, oturum); form hataları kendi ekranında kalır. */
 export const genelHataMi = (kod: OnlineHata | null | undefined): kod is OnlineHata =>
   !!kod && !adHatasiMi(kod) && !kod.startsWith("davet") && !kod.startsWith("yerlesim") && kod !== "cinsiyet_gecersiz" && kod !== "profil_yok";
+/** Oturum var ama profil okunamadı (bağlantı ya da sunucu): "profil yok" sayılmaz, yeniden okunur. */
+export const profilBelirsizMi = (oturum: string | undefined, profilVar: boolean, kod: OnlineHata | null | undefined): boolean =>
+  oturum === "sunucu" && !profilVar && genelHataMi(kod);

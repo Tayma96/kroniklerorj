@@ -4,6 +4,7 @@ import { GameState, Rumor, rumorReplyOptions, kisiProfil, kisiOf, acikHesaplar, 
 import { useI18n, renderEvt, applyParams, yuzdeL } from "./i18n";
 import { C, F } from "./theme";
 import { GameIcon } from "./icons";
+import { akce } from "./para";
 
 type Action = "yuzles" | "yay" | "sustur" | "sahit";
 export function SoylentiKarti({ state, rumor: r, onAction, onSource }: { state: GameState; rumor: Rumor; onAction: (action: Action) => void; onSource: (id: string) => void }) {
@@ -31,7 +32,7 @@ export function SoylentiKarti({ state, rumor: r, onAction, onSource }: { state: 
     <View style={{ flexDirection: lang === "ar" ? "row-reverse" : "row", gap: 8, marginTop: 8 }}>
       {button("yuzles", t("rum.confront"), disabled || sourceBlocked)}
       {r.yon > 0 && button("yay", t("rum.spread"), disabled || !!r.yayildi)}
-      {button("sustur", t("rum.silence") + " " + o.cost + "⚜", disabled || sourceBlocked || p.money < o.cost)}
+      {button("sustur", t("rum.silence") + " " + akce(o.cost, lang), disabled || sourceBlocked || p.money < o.cost)}
     </View>
     {r.yon < 0 && r.duyanlar && <View style={{ marginTop: 10 }}>
       <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, lineHeight: 22 }}>{witness ? applyParams(t("rum.reply.offer"), [witness.name, o.listeners.length], lang) : t(o.listeners.length ? "rum.reply.none" : "rum.reply.clean")}</Text>
@@ -52,8 +53,8 @@ export function soylentiLead(state: GameState) {
 }
 
 export function SoylentiIzi({ state, onOpen }: { state: GameState; onOpen: (id: string) => void }) {
-  const { t } = useI18n();
+  const { t, rtl } = useI18n();
   const lead = soylentiLead(state);
   if (!lead) return null;
-  return <Pressable accessibilityRole="button" accessibilityLabel={t("rum.reply.lead")} onPress={() => onOpen(lead.id)} style={{ marginHorizontal: 12, marginTop: 8, padding: 10, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: C.border, borderRadius: 5 }}><GameIcon name="speaker" size={16} color={C.gold} /><Text style={{ flex: 1, fontFamily: F.serif, fontSize: 15, color: C.parchment, lineHeight: 22 }}>{t("rum.reply.lead")}</Text></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={t("rum.reply.lead")} onPress={() => onOpen(lead.id)} style={{ marginHorizontal: 12, marginTop: 8, padding: 10, minHeight: 44, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: C.border, borderRadius: 5 }}><GameIcon name="speaker" size={16} color={C.gold} /><Text style={{ flex: 1, fontFamily: F.serif, fontSize: 15, color: C.parchment, lineHeight: 22 }}>{t("rum.reply.lead")}</Text></Pressable>;
 }

@@ -188,16 +188,16 @@ export function UstBar({ adim, rtl, t, onGeri }: { adim: 1 | 2 | 3; rtl: boolean
   </View>;
 }
 
-/** Birincil altın düğme. */
-export function AltinDugme({ etiket, onPress, kapali = false, bekliyor = false, icon, rtl, erisim }: { etiket: string; onPress: () => void; kapali?: boolean; bekliyor?: boolean; icon?: string; rtl: boolean; erisim?: string }) {
+/** Birincil altın düğme. `esit`: yan yana ikilide yazısı iki satıra taşanla aynı boya uzar. */
+export function AltinDugme({ etiket, onPress, kapali = false, bekliyor = false, icon, rtl, erisim, esit = false }: { etiket: string; onPress: () => void; kapali?: boolean; bekliyor?: boolean; icon?: string; rtl: boolean; erisim?: string; esit?: boolean }) {
   const pasif = kapali || bekliyor;
   const dar = useWindowDimensions().width < 360;
   return <Pressable accessibilityLabel={erisim ?? etiket} accessibilityState={{ disabled: pasif, busy: bekliyor }} disabled={pasif}
     onPress={() => { hap("advance"); onPress(); }}
-    style={({ pressed }) => [{ minHeight: 54, borderRadius: 8, overflow: "hidden", borderWidth: 1.5, borderColor: pasif ? "rgba(168,130,63,0.55)" : C.goldBright, transform: [{ scale: pressed ? BASMA_OLCEK : 1 }] }, pasif ? null : GLOW]}>
+    style={({ pressed }) => [{ minHeight: 54, flexGrow: esit ? 1 : 0, justifyContent: "center", borderRadius: 8, overflow: "hidden", borderWidth: 1.5, borderColor: pasif ? "rgba(168,130,63,0.55)" : C.goldBright, transform: [{ scale: pressed ? BASMA_OLCEK : 1 }] }, pasif ? null : GLOW]}>
     <LinearGradient pointerEvents="none" colors={pasif ? ["rgba(60,46,28,0.95)", "rgba(36,27,16,0.95)"] : [C.goldBright, C.gold, C.goldDim]} style={StyleSheet.absoluteFill} />
-    <View style={{ flexDirection: yon(rtl), alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 18, paddingVertical: 12 }}>
-      {bekliyor ? <ActivityIndicator color={C.goldBright} /> : icon ? <GameIcon name={icon} size={19} color={pasif ? C.parchmentMuted : C.inkOnGold} /> : null}
+    <View style={{ flexDirection: yon(rtl), alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: esit && dar ? 8 : 18, paddingVertical: 12 }}>
+      {bekliyor ? <ActivityIndicator color={C.goldBright} /> : icon && !(esit && dar) ? <GameIcon name={icon} size={19} color={pasif ? C.parchmentMuted : C.inkOnGold} /> : null}
       <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: F.display, fontSize: dar ? 14 : 15, lineHeight: 20, letterSpacing: rtl ? 0 : dar ? 0.4 : 1.2, textAlign: "center", color: pasif ? C.parchmentMuted : C.inkOnGold }}>{etiket}</Text>
     </View>
   </Pressable>;
@@ -205,10 +205,10 @@ export function AltinDugme({ etiket, onPress, kapali = false, bekliyor = false, 
 
 /** İkincil, çerçeveli düğme. */
 /** `yikici`: geri alınamaz eylem (hesap silme) — kan rengi çerçeve ve yazı. */
-export function CizgiDugme({ etiket, onPress, icon, rtl, kapali = false, kucuk = false, yikici = false }: { etiket: string; onPress: () => void; icon?: string; rtl: boolean; kapali?: boolean; kucuk?: boolean; yikici?: boolean }) {
+export function CizgiDugme({ etiket, onPress, icon, rtl, kapali = false, kucuk = false, yikici = false, esit = false }: { etiket: string; onPress: () => void; icon?: string; rtl: boolean; kapali?: boolean; kucuk?: boolean; yikici?: boolean; esit?: boolean }) {
   const renk = yikici ? C.blood : C.goldBright;
   return <Pressable accessibilityLabel={etiket} accessibilityState={{ disabled: kapali }} disabled={kapali} onPress={() => { hap("tap"); onPress(); }}
-    style={({ pressed }) => ({ minHeight: kucuk ? 44 : 50, borderRadius: 8, borderWidth: 1, borderColor: kapali ? "rgba(168,130,63,0.4)" : yikici ? C.blood : ONL.frameHi, backgroundColor: yikici ? (pressed ? "rgba(200,64,64,0.24)" : "rgba(200,64,64,0.1)") : pressed ? "rgba(201,162,78,0.24)" : "rgba(201,162,78,0.12)", flexDirection: yon(rtl), alignItems: "center", justifyContent: "center", gap: 9, paddingHorizontal: 14, opacity: kapali ? 0.55 : 1 })}>
+    style={({ pressed }) => ({ minHeight: kucuk ? 44 : 54, flexGrow: esit ? 1 : 0, borderRadius: 8, borderWidth: 1, borderColor: kapali ? "rgba(168,130,63,0.4)" : yikici ? C.blood : ONL.frameHi, backgroundColor: yikici ? (pressed ? "rgba(200,64,64,0.24)" : "rgba(200,64,64,0.1)") : pressed ? "rgba(201,162,78,0.24)" : "rgba(201,162,78,0.12)", flexDirection: yon(rtl), alignItems: "center", justifyContent: "center", gap: 9, paddingHorizontal: 14, opacity: kapali ? 0.55 : 1 })}>
     {icon ? <GameIcon name={icon} size={17} color={renk} /> : null}
     <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: F.display, fontSize: kucuk ? 13 : 14, letterSpacing: rtl ? 0 : 1, textAlign: "center", color: renk }}>{etiket}</Text>
   </Pressable>;
@@ -244,9 +244,9 @@ export function Bant({ metin, rtl, tur = "hata", eylem, onEylem, eylem2, onEylem
       <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: C.parchment, textAlign: hiza(rtl) }}>{metin}</Text>
     </View>
     {eylem && onEylem && eylem2 && onEylem2 ? <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-      <View style={{ flex: 1 }}><CizgiDugme etiket={eylem} onPress={onEylem} rtl={rtl} kucuk /></View>
-      <View style={{ flex: 1 }}><CizgiDugme etiket={eylem2} onPress={onEylem2} rtl={rtl} kucuk /></View>
-    </View> : eylem && onEylem ? <CizgiDugme etiket={eylem} onPress={onEylem} rtl={rtl} kucuk /> : null}
+      <View style={{ flex: 1 }}><CizgiDugme etiket={eylem} onPress={onEylem} rtl={rtl} kucuk esit /></View>
+      <View style={{ flex: 1 }}><CizgiDugme etiket={eylem2} onPress={onEylem2} rtl={rtl} kucuk esit /></View>
+    </View> : eylem && onEylem ? <CizgiDugme etiket={eylem} onPress={onEylem} rtl={rtl} kucuk esit /> : null}
   </View>;
 }
 

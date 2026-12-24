@@ -8,6 +8,8 @@ import { useI18n } from "../../i18n";
 import { useSadeMod } from "../../use-sade-mod";
 import { C, F } from "../../theme";
 import { Madalyon, dugmeStil } from "./parcalar";
+import { buyuk } from "../../ad-bicim";
+import { akce, akceSoz } from "../../para";
 
 export type Pazarlik = { key: string; id: string; icon: string; name: string; base: number; price: number; patience: number; messageKey: string; msg: string; done: boolean; sell?: boolean; round: number };
 
@@ -47,7 +49,7 @@ export function PazarlikPerdesi({ barg, money, persona, favor, sellerSeed, onHag
             <View style={{ flexDirection: row, alignItems: "center", gap: 12 }}>
               <Portre age={44} gender="erkek" size={64} seed={sellerSeed} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={{ fontFamily: F.display, fontSize: 12.5, letterSpacing: 1.4, color: C.goldDim, textAlign: rtl ? "right" : "left" }}>{t(sell ? "paz.sellHaggle" : "paz.bargainWith").toUpperCase()}</Text>
+                <Text style={{ fontFamily: F.display, fontSize: 12.5, letterSpacing: 1.4, color: C.goldDim, textAlign: rtl ? "right" : "left" }}>{buyuk(t(sell ? "paz.sellHaggle" : "paz.bargainWith"), lang)}</Text>
                 <Text style={{ fontFamily: F.serifItalic, fontSize: 15, lineHeight: 20, color: C.parchmentDim, textAlign: rtl ? "right" : "left" }}>{persona}</Text>
                 {favor !== 0 ? <Text style={{ fontFamily: F.serifItalic, fontSize: 14, color: favor > 0 ? C.sage : C.blood, textAlign: rtl ? "right" : "left" }}>{t(favor > 0 ? "fac.terrFriend" : "fac.terrFoe")}</Text> : null}
               </View>
@@ -66,28 +68,28 @@ export function PazarlikPerdesi({ barg, money, persona, favor, sellerSeed, onHag
               <Madalyon icon={barg.icon} size={48} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={{ fontFamily: F.display, fontSize: 16, lineHeight: 21, color: C.parchment, textAlign: rtl ? "right" : "left" }}>{barg.name}</Text>
-                {saved > 0 ? <Animated.Text key={"s" + barg.price} entering={sade ? undefined : FadeIn.duration(300)} style={{ fontFamily: F.display, fontSize: 14, color: C.sage, textAlign: rtl ? "right" : "left" }}>{sell ? "+" : "−"}{saved} ⚜ · {Math.round((saved / barg.base) * 100)}%</Animated.Text> : null}
+                {saved > 0 ? <Animated.Text key={"s" + barg.price} entering={sade ? undefined : FadeIn.duration(300)} style={{ fontFamily: F.display, fontSize: 14, color: C.sage, textAlign: rtl ? "right" : "left" }}>{sell ? "+" : "−"}{akce(saved, lang)} · {Math.round((saved / barg.base) * 100)}%</Animated.Text> : null}
               </View>
               <View style={{ alignItems: "center" }}>
-                {saved > 0 ? <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, textDecorationLine: "line-through" }}>{barg.base} ⚜</Text> : null}
-                <Animated.Text key={"p" + barg.price} entering={sade ? undefined : FadeInDown.duration(260)} style={{ fontFamily: F.display, fontSize: 30, lineHeight: 36, color: canAfford ? C.goldBright : C.blood }}>{barg.price} ⚜</Animated.Text>
+                {saved > 0 ? <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, textDecorationLine: "line-through" }}>{akce(barg.base, lang)}</Text> : null}
+                <Animated.Text key={"p" + barg.price} entering={sade ? undefined : FadeInDown.duration(260)} style={{ fontFamily: F.display, fontSize: 30, lineHeight: 36, color: canAfford ? C.goldBright : C.blood }}>{akce(barg.price, lang)}</Animated.Text>
               </View>
             </View>
 
             {/* Fiyat ibresi: ilk sözden tabana (alış) / tavana (satış) */}
-            <View accessible accessibilityLabel={`${t("pazar.asked")} ${barg.base} ⚜, ${t(sell ? "pazar.ceiling" : "pazar.floor")} ${goal} ⚜`} style={{ marginTop: 12 }}>
+            <View accessible accessibilityLabel={`${t("pazar.asked")} ${akceSoz(barg.base, lang)}, ${t(sell ? "pazar.ceiling" : "pazar.floor")} ${akceSoz(goal, lang)}`} style={{ marginTop: 12 }}>
               <View style={{ height: 10, borderRadius: 5, backgroundColor: "rgba(255,255,255,0.07)", borderWidth: 1, borderColor: C.border, overflow: "hidden", flexDirection: row }}>
                 <View style={{ width: `${progress}%`, backgroundColor: C.sage }} />
               </View>
               <View style={{ flexDirection: row, justifyContent: "space-between", marginTop: 4 }}>
-                <Text style={{ fontFamily: F.serif, fontSize: 13.5, color: C.parchmentMuted }}>{t("pazar.asked")} {barg.base} ⚜</Text>
-                <Text style={{ fontFamily: F.serif, fontSize: 13.5, color: C.parchmentMuted }}>{t(sell ? "pazar.ceiling" : "pazar.floor")} {goal} ⚜</Text>
+                <Text style={{ fontFamily: F.serif, fontSize: 13.5, color: C.parchmentMuted }}>{t("pazar.asked")} {akce(barg.base, lang)}</Text>
+                <Text style={{ fontFamily: F.serif, fontSize: 13.5, color: C.parchmentMuted }}>{t(sell ? "pazar.ceiling" : "pazar.floor")} {akce(goal, lang)}</Text>
               </View>
             </View>
 
             {/* Pazarcının sabrı: on boncuk */}
             <View accessible accessibilityLabel={`${t("paz.patience")}: ${Math.round(barg.patience)}%`} style={{ flexDirection: row, alignItems: "center", gap: 10, marginTop: 12 }}>
-              <Text style={{ fontFamily: F.display, fontSize: 12.5, letterSpacing: 1, color: C.parchmentMuted }}>{t("paz.patience").toUpperCase()}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 12.5, letterSpacing: 1, color: C.parchmentMuted }}>{buyuk(t("paz.patience"), lang)}</Text>
               <View style={{ flex: 1, flexDirection: row, gap: 4 }}>
                 {Array.from({ length: 10 }, (_, i) => <View key={i} style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: i < pips ? patCol : "transparent", borderWidth: 1, borderColor: i < pips ? patCol : C.border }} />)}
               </View>
@@ -102,12 +104,12 @@ export function PazarlikPerdesi({ barg, money, persona, favor, sellerSeed, onHag
               <Pressable accessibilityLabel={t("paz.give")} onPress={onClose} style={({ pressed }) => [dugmeStil(pressed, C.parchmentMuted, false), { flex: 1, minHeight: 54 }]}>
                 <Text style={{ fontFamily: F.display, fontSize: 13.5, color: C.parchmentDim }}>{t("paz.give")}</Text>
               </Pressable>
-              <Pressable accessibilityLabel={`${sell ? t("paz.sellAt") : t("paz.buyAt")} ${barg.price} ⚜`} accessibilityState={{ disabled: !canAfford }} disabled={!canAfford} onPress={onSettle}
+              <Pressable accessibilityLabel={`${sell ? t("paz.sellAt") : t("paz.buyAt")} ${akceSoz(barg.price, lang)}`} accessibilityState={{ disabled: !canAfford }} disabled={!canAfford} onPress={onSettle}
                 style={({ pressed }) => [dugmeStil(pressed, C.gold, !canAfford), { flex: 2, minHeight: 54, backgroundColor: canAfford ? (pressed ? C.goldDim : C.gold) : "rgba(23,17,10,0.55)" }]}>
                 <GameIcon name="coins" size={20} color={canAfford ? C.inkOnGold : C.parchmentMuted} />
                 <View style={{ flexShrink: 1, alignItems: "center" }}>
                   <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 12.5, lineHeight: 16, color: canAfford ? C.inkOnGold : C.parchmentMuted }}>{sell ? t("paz.sellAt") : t("paz.buyAt")}</Text>
-                  <Text style={{ fontFamily: F.display, fontSize: 18, lineHeight: 22, color: canAfford ? C.inkOnGold : C.parchmentMuted }}>{barg.price} ⚜</Text>
+                  <Text style={{ fontFamily: F.display, fontSize: 18, lineHeight: 22, color: canAfford ? C.inkOnGold : C.parchmentMuted }}>{akce(barg.price, lang)}</Text>
                 </View>
               </Pressable>
             </View>

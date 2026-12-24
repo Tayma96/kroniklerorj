@@ -17,6 +17,7 @@ import { GIZLILIK_URL } from "../../lib/online/ayar";
 import { C, F } from "../../lib/theme";
 import { GameIcon } from "../../lib/icons";
 import { oturumOzeti, oturumSil, OturumOzeti } from "../../lib/oturum";
+import { buyuk } from "../../lib/ad-bicim";
 
 // Oturum kaydındaki ekran adı → ekranın kendi başlığı
 const EKRAN_ADI: Record<string, string> = { index: "tab.home", karakter: "tab.character", iliskiler: "tab.relations", menu: "tab.menu", copcatan: "cc.title" };
@@ -72,43 +73,43 @@ export default function Ayarlar() {
       </View>
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 40 }}>
         <PageHeader title={t("settings.title")} />
-        <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 18 }}>
+        <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", marginBottom: 18 }}>
           <View style={{ flex: 1, height: 1, backgroundColor: C.goldDim, opacity: 0.6 }} />
           <View style={{ width: 6, height: 6, backgroundColor: C.gold, transform: [{ rotate: "45deg" }], marginHorizontal: 8 }} />
           <View style={{ flex: 1, height: 1, backgroundColor: C.goldDim, opacity: 0.6 }} />
         </View>
         <View style={{ backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 18 }}>
-          <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.parchmentMuted, textTransform: "uppercase" }}>{t("settings.generation")}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.parchmentMuted }}>{buyuk(t("settings.generation"), lang)}</Text>
           <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, marginTop: 4 }}>{state?.player.generation || 1}.</Text>
         </View>
 
         {/* Nasıl Oynanır / SSS */}
-        <Pressable onPress={() => { hap("tap"); router.push("/oyun/sss"); }} style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: C.card, borderWidth: 1, borderColor: "rgba(201,168,76,0.4)", borderRadius: 5, padding: 14, marginBottom: 16 }}>
+        <Pressable onPress={() => { hap("tap"); router.push("/oyun/sss"); }} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 12, backgroundColor: C.card, borderWidth: 1, borderColor: "rgba(201,168,76,0.4)", borderRadius: 5, padding: 14, marginBottom: 16 }}>
           <GameIcon name="haberler" size={20} color={C.gold} />
           <View style={{ flex: 1, paddingHorizontal: 8 }}>
             <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.parchment }}>{t("settings.sss")}</Text>
             <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 3 }}>{t("settings.sssDesc")}</Text>
           </View>
-          <Text style={{ fontFamily: F.display, fontSize: 16, color: C.goldDim }}>›</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 16, color: C.goldDim }}>{rtl ? "‹" : "›"}</Text>
         </Pressable>
 
         {/* Açılışı yeniden izle: Küllerin Mirası sinematiği */}
-        <Pressable onPress={() => { hap("tap"); router.push("/sinematik"); }} style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 14 }}>
+        <Pressable onPress={() => { hap("tap"); router.push("/sinematik"); }} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 12, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 14 }}>
           <GameIcon name="scroll" size={20} color={C.gold} />
           <View style={{ flex: 1, paddingHorizontal: 8 }}>
             <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.parchment }}>{t("sin.izle")}</Text>
             <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 3 }}>{t("sin.izleDesc")}</Text>
           </View>
-          <Text style={{ fontFamily: F.display, fontSize: 16, color: C.goldDim }}>›</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 16, color: C.goldDim }}>{rtl ? "‹" : "›"}</Text>
         </Pressable>
         {/* Emeği Geçenler: üçüncü taraf atıfları ve lisanslar (CC BY simgeler, OFL yazı tipleri, YZ görselleri) */}
-        <Pressable onPress={() => { hap("tap"); router.push("/oyun/emek"); }} style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 14 }}>
+        <Pressable onPress={() => { hap("tap"); router.push("/oyun/emek"); }} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 12, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 14 }}>
           <GameIcon name="scroll" size={20} color={C.gold} />
           <View style={{ flex: 1, paddingHorizontal: 8 }}>
             <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.parchment }}>{t("scr.emek")}</Text>
             <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 3 }}>{t("settings.emekDesc")}</Text>
           </View>
-          <Text style={{ fontFamily: F.display, fontSize: 16, color: C.goldDim }}>›</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 16, color: C.goldDim }}>{rtl ? "‹" : "›"}</Text>
         </Pressable>
         {/* Gizlilik politikası: adres varsa tarayıcıda açılır; yoksa ya da açılamazsa kısa metin burada görünür */}
         <Pressable accessibilityState={{ expanded: gizlilik }} onPress={() => { hap("tap"); if (gizlilik || !GIZLILIK_URL) setGizlilik((v) => !v); else Linking.openURL(GIZLILIK_URL).catch(() => setGizlilik(true)); }} style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: gizlilik ? 8 : 14 }}>
@@ -124,12 +125,12 @@ export default function Ayarlar() {
         </View>}
 
         {/* Dil */}
-        <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.gold, marginBottom: 8, textTransform: "uppercase" }}>{t("menu.language")}</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
+        <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.gold, marginBottom: 8 }}>{buyuk(t("menu.language"), lang)}</Text>
+        <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
           {LANGS.map((l) => {
             const active = l.code === lang;
             return (
-              <Pressable key={l.code} accessibilityState={{ selected: active }} onPress={() => setLang(l.code)} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 5, borderWidth: 1, borderColor: active ? "rgba(201,168,76,0.7)" : C.border, backgroundColor: active ? "#2E2413" : C.card }}>
+              <Pressable key={l.code} accessibilityState={{ selected: active }} onPress={() => setLang(l.code)} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 6, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 5, borderWidth: 1, borderColor: active ? "rgba(201,168,76,0.7)" : C.border, backgroundColor: active ? "#2E2413" : C.card }}>
                 <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.gold }}>{l.code.toUpperCase()}</Text>
                 <Text style={{ fontFamily: F.display, fontSize: 13, color: active ? C.gold : C.parchment }}>{l.label}</Text>
               </Pressable>
@@ -137,42 +138,42 @@ export default function Ayarlar() {
           })}
         </View>
 
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 16 }}>
+        <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 16 }}>
           <View style={{ flex: 1, paddingHorizontal: 8 }}>
             <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.parchment }}>{t("settings.sound")}</Text>
             <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 3 }}>{t("settings.soundDesc")}</Text>
           </View>
           <Switch accessibilityLabel={t("settings.sound")} value={sound} onValueChange={toggleSound} trackColor={{ false: "#3a2f1c", true: "rgba(201,168,76,0.6)" }} thumbColor={sound ? C.gold : "#8a7a55"} />
         </View>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 16 }}>
+        <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 16 }}>
           <View style={{ flex: 1, paddingHorizontal: 8 }}>
             <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.parchment }}>{t("settings.music")}</Text>
             <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 3 }}>{t("settings.musicSceneDesc")}</Text>
           </View>
           <Switch accessibilityLabel={t("settings.music")} value={music} onValueChange={toggleMusic} trackColor={{ false: "#3a2f1c", true: "rgba(201,168,76,0.6)" }} thumbColor={music ? C.gold : "#8a7a55"} />
         </View>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 16 }}>
+        <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 16 }}>
           <View style={{ flex: 1, paddingHorizontal: 8 }}>
             <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.parchment }}>{t("settings.ambiance")}</Text>
             <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 3 }}>{t("settings.ambianceDesc")}</Text>
           </View>
           <Switch accessibilityLabel={t("settings.ambiance")} value={ambiance} onValueChange={toggleAmbiance} trackColor={{ false: C.borderHi, true: C.gold }} thumbColor={ambiance ? C.goldBright : C.parchmentMuted} />
         </View>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 16 }}>
+        <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 16 }}>
           <View style={{ flex: 1, paddingHorizontal: 8 }}>
             <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.parchment }}>{t("settings.haptics")}</Text>
             <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 3 }}>{t("settings.hapticsDesc")}</Text>
           </View>
           <Switch accessibilityLabel={t("settings.haptics")} value={haptics} onValueChange={toggleHaptics} trackColor={{ false: "#3a2f1c", true: "rgba(201,168,76,0.6)" }} thumbColor={haptics ? C.gold : "#8a7a55"} />
         </View>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 16 }}>
+        <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 16 }}>
           <View style={{ flex: 1, paddingHorizontal: 8 }}>
             <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.parchment }}>{t("settings.perf")}</Text>
             <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 3 }}>{t("settings.perfDesc")}</Text>
           </View>
           <Switch accessibilityLabel={t("settings.perf")} value={reduceM} onValueChange={toggleReduceM} trackColor={{ false: "#3a2f1c", true: "rgba(201,168,76,0.6)" }} thumbColor={reduceM ? C.gold : "#8a7a55"} />
         </View>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 16 }}>
+        <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 16 }}>
           <View style={{ flex: 1, paddingHorizontal: 8 }}>
             <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.parchment }}>{t("settings.tutorial")}</Text>
             <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 3 }}>{t("settings.tutorialDesc")}</Text>
@@ -180,16 +181,16 @@ export default function Ayarlar() {
           <Switch accessibilityLabel={t("settings.tutorial")} value={ogretici} onValueChange={toggleOgretici} trackColor={{ false: "#3a2f1c", true: "rgba(201,168,76,0.6)" }} thumbColor={ogretici ? C.gold : "#8a7a55"} />
         </View>
         {/* Kayıt yedeği: ham kayıt JSON'unu paylaş — tek offline kayıt cihazla birlikte kaybolmasın */}
-        <Pressable onPress={async () => { hap("tap"); const j = await exportSaveText(); if (j) Share.share({ message: j }).catch(() => {}); else Alert.alert(t("settings.backup"), t("settings.backupNone")); }} style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 16 }}>
+        <Pressable onPress={async () => { hap("tap"); const j = await exportSaveText(); if (j) Share.share({ message: j }).catch(() => {}); else Alert.alert(t("settings.backup"), t("settings.backupNone")); }} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 12, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 16 }}>
           <GameIcon name="scroll" size={20} color={C.gold} />
           <View style={{ flex: 1, paddingHorizontal: 8 }}>
             <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.parchment }}>{t("settings.backup")}</Text>
             <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 3 }}>{t("settings.backupDesc")}</Text>
           </View>
-          <Text style={{ fontFamily: F.display, fontSize: 16, color: C.goldDim }}>›</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 16, color: C.goldDim }}>{rtl ? "‹" : "›"}</Text>
         </Pressable>
         {/* Yedeği geri yükle: dışa aktarılan JSON yapıştırılır → doğrulanır → onayla mevcut kaydın üstüne yazılır */}
-        <Pressable onPress={() => { hap("tap"); setRestoreOpen((v) => !v); }} style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: restoreOpen ? 8 : 16 }}>
+        <Pressable onPress={() => { hap("tap"); setRestoreOpen((v) => !v); }} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 12, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: restoreOpen ? 8 : 16 }}>
           <GameIcon name="scroll" size={20} color={C.gold} />
           <View style={{ flex: 1, paddingHorizontal: 8 }}>
             <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.parchment }}>{t("settings.restore")}</Text>
@@ -215,7 +216,7 @@ export default function Ayarlar() {
           ) : (
             <View style={{ marginTop: 10, gap: 5 }}>
               {([["oturum.n", oturum.n], ["oturum.sure", oturum.sureDk], ["oturum.ilk", oturum.ilkEylemSn ?? "—"], ["oturum.eylem", oturum.eylem], ["oturum.dk", oturum.dkBasinaEylem], ["oturum.ay", oturum.ay]] as [string, number | string][]).map(([k, v]) => (
-                <View key={k} style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                <View key={k} style={{ flexDirection: rtl ? "row-reverse" : "row", justifyContent: "space-between" }}>
                   <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>{t(k)}</Text>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchment }}>{v}</Text>
                 </View>

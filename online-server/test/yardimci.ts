@@ -1,6 +1,64 @@
 // Test yardımcıları: RSA anahtarı + JWT imzalama, sahte JWKS, sahte DO depolaması ve ad alanı.
 
-import { b64urlKodla, jsonB64url, utf8 } from "../src/b64.ts";
+import { createHash } from "node:crypto";
+import { b64urlCoz, b64urlKodla, jsonB64url, utf8 } from "../src/b64.ts";
+import isleyici from "../src/index.ts";
+import { takmaKimlik } from "../src/takma.ts";
+import type { Env } from "../src/tipler.ts";
+
+/**
+ * Hesap kimliği (HesapDO) istemciye dönmez (src/takma.ts). Kimlik biçimi (64 onaltılık hane)
+ * istemciye giden metinde aranır. Tek istisna oyuncunun KENDİ profilindeki `hesapId` alanıdır (istemcinin yerel
+ * önbellek anahtarı, mobile/lib/online/protokol.ts). Bulursa yolunu döner.
+ */
+export function hesapKimligiSizintisi(v: unknown, kendi?: string, yol = ""): string | undefined {
+  if (typeof v === "string") return /\b[0-9a-f]{64}\b/.test(v) && !(kendi !== undefined && v === kendi && yol.endsWith(".hesapId")) ? yol || "." : undefined;
+  if (Array.isArray(v)) v = Object.fromEntries(v.map((x, i) => [String(i), x]));
+  if (typeof v !== "object" || v === null) return undefined;
+  for (const [a, x] of Object.entries(v)) {
+    const r = hesapKimligiSizintisi(a, undefined, `${yol}.{${a.slice(0, 12)}}`) ?? hesapKimligiSizintisi(x, kendi, `${yol}.${a}`);
+    if (r) return r;
+  }
+  return undefined;
+}
+
+/** Oturum belirtecinin yükündeki hesap (yalnız "kendi profili" istisnası için; doğrulama sunucudadır). */
+function istekHesabi(istek: Request): string | undefined {
+  const yuk = istek.headers.get("authorization")?.replace(/^Bearer /, "").split(".").at(-2);
+  try {
+    return yuk ? (JSON.parse(new TextDecoder().decode(b64urlCoz(yuk))) as { h?: string }).h : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+// Kalıcı tarama: bu dosyayı kullanan her testte istemciye (/v1/) giden BÜTÜN yanıtlar taranır.
+const asilFetch = isleyici.fetch.bind(isleyici);
+isleyici.fetch = async (istek: Request, env: Env) => {
+  const yanit = await asilFetch(istek, env);
+  const yol = new URL(istek.url).pathname;
+  if (!yol.startsWith("/v1/")) return yanit;
+  // `clone` sunucu tip tanımında yok: gövde okunur ve yanıt aynı gövdeyle yeniden kurulur.
+  const govde = await yanit.text();
+  let v: unknown = govde;
+  try {
+    v = JSON.parse(govde);
+  } catch {
+    // düz metin: olduğu gibi taranır
+  }
+  const giris = yol.startsWith("/v1/giris") || yol.startsWith("/v1/test-giris");
+  const kendi = istekHesabi(istek) ?? (giris && typeof v === "object" && v !== null ? (v as { profil?: { hesapId?: string } }).profil?.hesapId : undefined);
+  const sizinti = hesapKimligiSizintisi(v, kendi);
+  if (sizinti) throw new Error(`hesap kimliği sızdı: ${istek.method} ${yol} → ${sizinti}`);
+  return new Response(govde, { status: yanit.status, headers: yanit.headers });
+};
+
+/** İstemciye giden kayıttaki takma kimlikler gerçek hesaba çevrilir: sunucu içi (DO'dan DO'ya) teslim aynen kurulur. */
+export function gercekKimlikli<T>(v: T, hesaplar: readonly { hesap: string }[]): T {
+  let metin = JSON.stringify(v);
+  for (const { hesap } of hesaplar) metin = metin.replaceAll(takmaKimlik(hesap), hesap);
+  return JSON.parse(metin) as T;
+}
 
 export interface TestAnahtari {
   kid: string;
@@ -111,17 +169,23 @@ export function sahteDepolama(): SahteDepolama {
   return depolama as unknown as SahteDepolama;
 }
 
-/** Gerçek DO sınıflarını bellekte çalıştıran ad alanı. Kimlikler "do-" önekiyle opaktır. */
+/** Gerçek DO sınıflarını bellekte çalıştıran ad alanı. Kimlikler gerçek DO kimliği biçimindedir (64 onaltılık hane). */
 export function sahteAdAlani<T extends { fetch(istek: Request): Promise<Response> }>(
   yap: (ctx: DurableObjectState) => T,
-): DurableObjectNamespace & { ornekler: Map<string, { ornek: T; depolama: SahteDepolama }> } {
+): DurableObjectNamespace & { ornekler: Map<string, { ornek: T; depolama: SahteDepolama }>; adlar: Map<string, string> } {
+  const adlar = new Map<string, string>();
   const ornekler = new Map<string, { ornek: T; depolama: SahteDepolama }>();
   const kimlik = (s: string): DurableObjectId => ({ toString: () => s, equals: (o) => o.toString() === s });
   return {
     ornekler,
-    idFromName: (ad) => kimlik(`do-${b64urlKodla(utf8(ad))}`),
+    adlar,
+    idFromName: (ad) => {
+      const id = createHash("sha256").update(ad).digest("hex");
+      adlar.set(id, ad);
+      return kimlik(id);
+    },
     idFromString: (s) => {
-      if (!s.startsWith("do-")) throw new TypeError("Invalid Durable Object ID");
+      if (!/^[0-9a-f]{64}$/.test(s)) throw new TypeError("Invalid Durable Object ID");
       return kimlik(s);
     },
     get: (id) => {

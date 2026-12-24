@@ -147,6 +147,35 @@ adim('Android bildirimi', () => {
   assert.deepEqual(acik.android.permissions, ['android.permission.RECORD_AUDIO', 'android.permission.INTERNET']);
   assert(!(acik.android.blockedPermissions || []).includes('android.permission.RECORD_AUDIO'), 'çevrimiçi derlemede mikrofon engellenmiş');
   assert(oku('plugins/withoutRecordAudio.js').includes('"android:appCategory": "game"'));
+  // Ekran yakalama servisi: iki derlemede de atılır; oyun ekran paylaşmadıkça ve kütüphane servisi seçime bağladıkça güvenlidir.
+  const b = eklenti.ekranServisiniAt({ manifest: { $: {}, application: [{ $: {}, service: [{ $: { 'android:name': eklenti.EKRAN_SERVISI } }, { $: { 'android:name': 'baska' } }] }] } });
+  assert(b.manifest.$['xmlns:tools']);
+  assert.deepEqual(b.manifest.application[0].service.map(s => s.$), [{ 'android:name': 'baska' }, { 'android:name': eklenti.EKRAN_SERVISI, 'tools:node': 'remove' }]);
+  const tara = d => fs.readdirSync(path.join(kok, d), { withFileTypes: true }).flatMap(g => g.isDirectory() ? tara(`${d}/${g.name}`) : /\.(ts|tsx|js)$/.test(g.name) ? [`${d}/${g.name}`] : []);
+  for (const d of [...tara('app'), ...tara('lib')]) assert(!/getDisplayMedia/.test(oku(d)), `${d}: ekran paylaşımı için MediaProjectionService gerekir, bildirimden atılıyor`);
+  const rtc = path.join(path.dirname(require.resolve('react-native-webrtc/package.json', { paths: [kok] })), 'android/src/main');
+  assert(fs.readFileSync(path.join(rtc, 'AndroidManifest.xml'), 'utf8').includes('MediaProjectionService'), 'servis adı kütüphanede değişmiş');
+  const servis = fs.readFileSync(path.join(rtc, 'java/com/oney/WebRTCModule/MediaProjectionService.java'), 'utf8');
+  assert.equal((servis.match(/if \(!WebRTCModuleOptions\.getInstance\(\)\.enableMediaProjectionService\)/g) || []).length, 2, 'kütüphane servisi artık koşulsuz başlatıyor olabilir');
+});
+
+adim('oyun içi SSS', () => {
+  const ts = require('typescript'), m = { exports: {} };
+  new Function('module', 'exports', ts.transpileModule(oku('lib/faq.ts'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText)(m, m.exports);
+  // Kaldırılan eski çok oyunculunun adları (Kasım 2026): yeniden yazılırsa oyunda olmayan şeyi anlatır.
+  const eski = /Dönüş Parşömeni|Meclis Reisi|Meclis şeridi|ortak kumpas|gözcü nöbeti|Yılın Beyi|omuz ver|Çok Oyunculu/i;
+  let soru = 0;
+  for (const dil of ['tr', 'en', 'es', 'pt', 'ar', 'ru']) {
+    const b = m.exports.faqFor(dil), sorular = b.flatMap(x => x.items.map(i => i.q)); soru = sorular.length;
+    assert.equal(new Set(b.map(x => x.title)).size, b.length, `${dil}: bölüm adı yineleniyor`);
+    assert.equal(new Set(sorular).size, soru, `${dil}: aynı soru iki kez`);
+    for (const { q, a } of b.flatMap(x => x.items)) {
+      const cumle = a.replace(/(\d+)\. (?=seviye)/g, '$1 ').split(/[.!?؟…]+(?:\s|$)/).filter(x => x.trim()).length;
+      assert(cumle <= 2 && a.length <= 200, `${dil} "${q}": cevap uzun (${cumle} cümle, ${a.length} karakter)`);
+      assert(!eski.test(q + a), `${dil} "${q}": kaldırılmış özelliği anlatıyor`);
+    }
+  }
+  return `${soru} soru × 6 dil`;
 });
 
 adim('AAB denetleyicisi', () => {

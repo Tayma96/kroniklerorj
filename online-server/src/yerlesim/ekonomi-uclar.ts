@@ -7,6 +7,7 @@ import { MALLAR, malBul, type MalId } from "../icerik/mallar.ts";
 import { HIZMET_TARIFLERI } from "./hizmet-tarif.ts";
 import { basarili, hata, type Sonuc } from "../tipler.ts";
 import { DEFTER_AY, defterGorunumu } from "./defter.ts";
+import { engelliMi } from "./engel.ts";
 import { hizmetHazirla, hizmetIlanAc, hizmetIlanBul, hizmetIlanEngeli, hizmetIlanGeri, hizmetIlanGorunumu, hizmetIlanIsle, hizmetIlanlar, hizmetNpcTalepleri, hizmetNpcTalepTeslim, hizmetStoguGecerli, hizmetStoguGorunumu, hizmetYetkiliMi, hizmetKalitesi, sofraKalitesi } from "./hizmet-pazari.ts";
 import { hizmetGorevleri, hizmetGorevTeslim } from "./hizmet-gorev.ts";
 import {
@@ -85,7 +86,7 @@ export function hizmetOku(m: YerlesimMotoru, hesapId: string): Promise<Sonuc<unk
     const ilanlar = hizmetIlanlar(ek, ay).map((x) => ({
       ...hizmetIlanGorunumu(x, kar.o, ay),
       // Y1: bu ay bu kişiyle kalan serbest sapma (pazar ve dükkânla ortak sayaç).
-      ...(x.o === kar.o ? {} : { kisi: aktarimGorunumu(kar, hesapBul(m.kasaba)(x.o), ay), engel: hizmetIlanEngeli(x, kar, ay) }),
+      ...(x.o === kar.o ? {} : { kisi: aktarimGorunumu(kar, hesapBul(m.kasaba)(x.o), ay), engel: engelliMi(m.kasaba.tp, kar.o, x.o) ? "engelli" : hizmetIlanEngeli(x, kar, ay) }),
     }));
     const benimIlanlar = hizmetIlanlar(ek, ay).filter((x) => x.o === kar.o).map((x) => hizmetIlanGorunumu(x, kar.o, ay));
     return basarili({ katalog, stok, ilanlar, benimIlanlar, npcTalepleri: hizmetNpcTalepleri(ek, ay, m.simdi), gorevler: hizmetGorevleri(ek, ay), kurallar: { tekHazirlamaEnCok: 5, hizmetStokEnCok: 20, acikIlanEnCok: 5, alimAdetEnCok: 5 } });
@@ -128,6 +129,7 @@ export async function hizmetIslemUc(m: YerlesimMotoru, hesapId: string, govde: u
   const ilan = hizmetIlanBul(m.kasaba.ek, govde.ilan);
   return m.ekonomiYaz(hesapId, govde, "hizmetSatis", ilan ? [ilan.o] : [], (alici, ay, ek) => {
     const satici = ilan ? m.kasaba.kar.get(ilan.o) : undefined;
+    if (satici && engelliMi(m.kasaba.tp, alici.o, satici.o)) return hata("engelli");
     const r = hizmetIlanIsle(ekonomiAl(m.kasaba), alici, satici, govde.ilan, govde.adet, ay);
     if (!r.ok) return r;
     if (satici) ek.digerleri.push(satici.o);

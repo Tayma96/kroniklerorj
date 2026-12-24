@@ -13,7 +13,7 @@ import { BackLabel, PageHeader, Panel, ScreenFresk } from "../../lib/ui";
 export default function Gorevler() {
   const insets = useSafeAreaInsets(); const router = useRouter();
   const { state } = useGame();
-  const { t } = useI18n();
+  const { t, rtl } = useI18n();
   if (!state) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   const p = state.player;
 
@@ -54,7 +54,7 @@ export default function Gorevler() {
         ) : (
           <Panel title={t("scr.gorevler")} noPad>
             {tasks.map((tk, i) => (
-              <Pressable key={i} onPress={() => router.push(tk.to as any)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingVertical: 12, borderBottomWidth: i === tasks.length - 1 ? 0 : 1, borderBottomColor: C.border, borderLeftWidth: tk.urgent ? 2.5 : 0, borderLeftColor: C.gold, backgroundColor: pressed ? C.cardHi : "transparent" })}>
+              <Pressable key={i} onPress={() => router.push(tk.to as any)} style={({ pressed }) => ({ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingVertical: 12, borderBottomWidth: i === tasks.length - 1 ? 0 : 1, borderBottomColor: C.border, borderLeftWidth: tk.urgent ? 2.5 : 0, borderLeftColor: C.gold, backgroundColor: pressed ? C.cardHi : "transparent" })}>
                 <View style={{ width: 36, height: 36, borderRadius: 5, backgroundColor: "rgba(201,168,76,0.08)", borderWidth: 1, borderColor: tk.urgent ? "rgba(201,168,76,0.45)" : "rgba(201,168,76,0.22)", alignItems: "center", justifyContent: "center" }}>
                   <GameIcon name={tk.icon} size={18} color={tk.urgent ? C.gold : C.goldDim} />
                 </View>
@@ -62,7 +62,7 @@ export default function Gorevler() {
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchment }}>{tk.title}</Text>
                   <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }} numberOfLines={3}>{tk.sub}</Text>
                 </View>
-                <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>›</Text>
+                <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{rtl ? "‹" : "›"}</Text>
               </Pressable>
             ))}
           </Panel>
@@ -74,7 +74,7 @@ export default function Gorevler() {
             const tone = claimed ? C.sage : done ? C.gold : locked ? C.parchmentMuted : C.parchmentDim;
             const status = claimed ? "✓" : done ? "★" : locked ? `${q.minAge}+` : "…";
             return (
-              <View key={q.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingVertical: 11, borderBottomWidth: i === arr.length - 1 ? 0 : 1, borderBottomColor: C.border, opacity: locked ? 0.55 : 1 }}>
+              <View key={q.id} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingVertical: 11, borderBottomWidth: i === arr.length - 1 ? 0 : 1, borderBottomColor: C.border, opacity: locked ? 0.55 : 1 }}>
                 <View style={{ width: 34, height: 34, borderRadius: 5, backgroundColor: "rgba(201,168,76,0.08)", borderWidth: 1, borderColor: claimed ? "rgba(127,166,106,0.5)" : "rgba(201,168,76,0.22)", alignItems: "center", justifyContent: "center" }}>
                   <GameIcon name={q.icon} size={16} color={claimed ? C.sage : C.gold} />
                 </View>

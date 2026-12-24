@@ -9,7 +9,8 @@ import { ATISMA_KITA } from "../src/han/sahne.ts";
 import type { WebSocketDurumu } from "../src/masa-do.ts";
 import type { Env } from "../src/tipler.ts";
 import { hibernasyonlu, sahteAraclar, type SahteWebSoket } from "./han-yardimci.ts";
-import { googleYuku, ISTEMCI, jwtImzala, rsaAnahtari, sahteAdAlani, sahteJwks } from "./yardimci.ts";
+import { takmaKimlik } from "../src/takma.ts";
+import { gercekKimlikli, googleYuku, ISTEMCI, jwtImzala, rsaAnahtari, sahteAdAlani, sahteJwks } from "./yardimci.ts";
 
 type Yanit = { durum: number; govde: Record<string, any> };
 let sayac = 0;
@@ -46,7 +47,7 @@ test("H8 uçtan uca: atışma teklif-kabul, kıtalar, oylama, masa olayı ve yer
     const oturum = (await cagir("POST", "/v1/giris", { govde: { idToken: t } })).govde.oturum as string;
     const p = await cagir("POST", "/v1/profil", { oturum, govde: { ad, cinsiyet: "kadın", yerlesim: "kizilca", istekNo: no() } });
     assert.equal(p.durum, 200, `profil ${ad}`);
-    return { oturum, hesap: p.govde.hesapId as string };
+    return { oturum, hesap: p.govde.hesapId as string, takma: takmaKimlik(p.govde.hesapId as string) };
   };
   const baglan = async (oturum: string) => {
     await cagir("GET", "/v1/han/masa/1/baglan", { oturum, baslik: { upgrade: "websocket" } });
@@ -68,17 +69,17 @@ test("H8 uçtan uca: atışma teklif-kabul, kıtalar, oylama, masa olayı ve yer
   assert.equal(c.son("durum")!.masa.koltuklar.some((p) => p?.ozan), false, "ozan olmayanda işaret yok");
 
   // Teklif ve kabul (HTTP eylemi, istekNo ile).
-  const t1 = await eylem(ayse.oturum, { tur: "atisma", hedef: bora.hesap });
+  const t1 = await eylem(ayse.oturum, { tur: "atisma", hedef: bora.takma });
   assert.equal(t1.durum, 200, JSON.stringify(t1.govde));
   assert.equal(t1.govde.olay.durum, "teklif");
   const kabulNo = no();
   const k1 = await eylem(bora.oturum, { tur: "kabul", olay: t1.govde.olay.no }, kabulNo);
   assert.equal(k1.durum, 200, JSON.stringify(k1.govde));
-  assert.equal(c.son("atisma")?.atisma?.sira, ayse.hesap);
+  assert.equal(c.son("atisma")?.atisma?.sira, ayse.takma);
   // Sahne atışma sürerken açılamaz; ikinci atışma teklifi reddedilir.
   await yolla(c, { t: "sahneAc" });
   assert.equal(c.son("hata")?.hata, "masa_mesgul");
-  const t2 = await eylem(cem.oturum, { tur: "atisma", hedef: ayse.hesap });
+  const t2 = await eylem(cem.oturum, { tur: "atisma", hedef: ayse.takma });
   assert.equal(t2.govde.hata, "masa_mesgul");
   assert.equal(t2.durum, 409);
 
@@ -99,13 +100,13 @@ test("H8 uçtan uca: atışma teklif-kabul, kıtalar, oylama, masa olayı ve yer
     await yolla(b, { t: "kita", metin: `Bora ${i}` });
   }
   assert.equal(c.son("atisma")?.atisma?.asama, "oylama");
-  await yolla(a, { t: "oy", hedef: ayse.hesap });
+  await yolla(a, { t: "oy", hedef: ayse.takma });
   assert.equal(a.son("hata")?.hata, "oy_hakki_yok");
-  await yolla(c, { t: "oy", hedef: bora.hesap });
-  assert.deepEqual(a.son("atisma")?.son?.kazanan, [bora.hesap]);
+  await yolla(c, { t: "oy", hedef: bora.takma });
+  assert.deepEqual(a.son("atisma")?.son?.kazanan, [bora.takma]);
   const sonOlay = a.son("olay")?.olay;
   assert.equal(sonOlay?.tur, "atismaSonuc");
-  assert.deepEqual([sonOlay?.kim, sonOlay?.hedef, sonOlay?.sonuc, sonOlay?.oy, sonOlay?.olay], [bora.hesap, ayse.hesap, "kazandi", [0, 1], t1.govde.olay.no]);
+  assert.deepEqual([sonOlay?.kim, sonOlay?.hedef, sonOlay?.sonuc, sonOlay?.oy, sonOlay?.olay], [bora.takma, ayse.takma, "kazandi", [0, 1], t1.govde.olay.no]);
   assert.equal(JSON.stringify(sonOlay).includes("Bora der ki"), false, "kıta metni kayda geçmez");
 
   // Yerleşimde anılma: üç tanığa (iki taraf + dinleyici) olay; tekrar teslim ikinci olay üretmez.
@@ -113,14 +114,14 @@ test("H8 uçtan uca: atışma teklif-kabul, kıtalar, oylama, masa olayı ve yer
     const x = await anilma(o.oturum);
     assert.deepEqual(x.map((y) => y.ozet.k), ["olay.han.atismaKazandi"], o.hesap);
   }
-  const tekrar = await yerlesimCagir(env, { islem: "hanOlayi", yerlesim: "kizilca", hesapId: bora.hesap, govde: { anahtar: `${sonOlay!.masa}#${sonOlay!.no}`, olay: sonOlay } });
+  const tekrar = await yerlesimCagir(env, { islem: "hanOlayi", yerlesim: "kizilca", hesapId: bora.hesap, govde: { anahtar: `${sonOlay!.masa}#${sonOlay!.no}`, olay: gercekKimlikli(sonOlay, [ayse, bora, cem]) } });
   assert.deepEqual(tekrar, { ok: true, deger: { tekrar: true } });
   assert.equal((await anilma(bora.oturum)).length, 1);
   assert.equal(await masaKaydi().depolama.get("anma:kuyruk"), undefined, "teslim edilen kuyruktan düşer");
   assert.equal(await masaKaydi().depolama.get("etkinlik"), undefined, "biten atışma depoda kilit bırakmaz");
 
   // Uyanışta taraf yoksa (kapanış olayı kaçmış) atışma temizce düşer.
-  const t3 = await eylem(ayse.oturum, { tur: "atisma", hedef: bora.hesap });
+  const t3 = await eylem(ayse.oturum, { tur: "atisma", hedef: bora.takma });
   await eylem(bora.oturum, { tur: "kabul", olay: t3.govde.olay.no });
   assert.ok(await masaKaydi().depolama.get("etkinlik"));
   b.readyState = 3;
@@ -135,7 +136,7 @@ test("H8 uçtan uca: atışma teklif-kabul, kıtalar, oylama, masa olayı ve yer
   masaKaydi().ornek = new MasaDO(masaCtx!, env, araclar);
   await yolla(c, { t: "yaz", metin: "sözsüz" });
   assert.equal(c.son("hata")?.hata, "soz_verilmedi");
-  await yolla(a, { t: "sozVer", hedef: cem.hesap });
+  await yolla(a, { t: "sozVer", hedef: cem.takma });
   await yolla(c, { t: "yaz", metin: "sözlü" });
   assert.equal(a.son("ileti")?.metin, "sözlü");
 });

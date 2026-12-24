@@ -3,7 +3,7 @@
 // hanının kiracıları, karşılıklı işlem izleme ve devir. Saf fonksiyonlar; karakter ve kasabayı yerinde değiştirir.
 // Cüzdan (karakterin akçesi) ve tapu aynı DO'da olduğu için edinim ve devir ödemesi tek yazımda atomiktir.
 
-import { AKTARIM_SERBEST, aktarimSapmasi, aktarimYaz } from "../yerlesim/aktarim-sayac.ts";
+import { AKTARIM_SERBEST, aktarimSapmasi, aktarimYaz, karsiliksizSigar, karsiliksizYaz } from "../yerlesim/aktarim-sayac.ts";
 import { karakterYasi } from "../yerlesim/karakter.ts";
 import { hizmetAcik } from "../yerlesim/beceri-etki.ts";
 import { barinmaGorunumu, kiraTut, oyuncuHanOdaAcik } from "../yerlesim/barinma.ts";
@@ -11,6 +11,7 @@ import { hanOdalari, odaCoz, sureCoz } from "../yerlesim/oda.ts";
 import { adilBirim } from "../yerlesim/pazar-tahta.ts";
 import { KALITELER, kaliteAdedi } from "../yerlesim/kalite.ts";
 import { MALLAR, type MalId } from "../icerik/mallar.ts";
+import { engelliMi } from "../yerlesim/engel.ts";
 import { ayniKume } from "../yerlesim/teveccuh.ts";
 import { olduMu } from "../yerlesim/hanedan.ts";
 import { npcAdi } from "../yerlesim/ortak.ts";
@@ -37,7 +38,7 @@ import {
   isletmeKimligi,
   type MulkTuru,
 } from "./kurallar.ts";
-import type { AyarYuku, Baglam, GirisNedeni, Kisi } from "./isletme.ts";
+import type { AyarYuku, Baglam, GirisNedeni, Kisi, PersonelHedefi } from "./isletme.ts";
 import { partiToplam, tezgahBosalt, type Tezgah } from "./depo.ts";
 import { KARSILIKLI_PENCERE_AY, ZANAAT_MESLEKLERI } from "./tezgah-kurallar.ts";
 import { topluGeriAl, type TopluDefter } from "./toplu-siparis.ts";
@@ -69,6 +70,8 @@ export interface TapuKaydi {
   y?: AyarYuku & { as: number };
   /** Devir teklifi: alıcı yerel kimlik, fiyat, ay. */
   dv?: { o: string; f: number; ay: number };
+  /** Devir teklifi bildirimi en son kime, hangi ay gitti: aynı ay geri alıp yeniden teklif etmek akışı doldurmaz. */
+  db?: [o: string, ay: number];
   /**
    * Beyliğe gerçekten ödenen edinim bedeli (devralma iadesi bundan; devirde ve mirasta aynen taşınır, asla oyuncular
    * arası devir fiyatı olmaz). Eski kayıtta yok: `iadeBedeli` türün bugünkü bedelini ve `f`yi aşmayanı alır.
@@ -547,9 +550,27 @@ export function mulkluHanOdemesi(k: Kasaba, kar: Karakter, taban: number, an: nu
 
 // ── Gelen kayıtlar (IsletmeDO çıkış kutusundan) ──
 
+/** Sahiple aynı kümedeki çalışana geçince karşılıksız sayılan kasa → cüzdan nedenleri. */
+const KUME_GECIRI: ReadonlySet<string> = new Set(["maas", "cek"]);
+
+/** Aynı kümedeki sahip (yüklüyse); kendi işletmesi ya da başka kümeyse yok. */
+function kumeSahibi(k: Kasaba, sahipO: string | undefined, kar: Karakter): Karakter | undefined {
+  const s = sahipO !== undefined && sahipO !== kar.o ? k.kar.get(sahipO) : undefined;
+  return s && ayniKume(s, kar) ? s : undefined;
+}
+
+export function kumeGeciriSigar(k: Kasaba, sahipO: string, kar: Karakter, tutar: number): boolean {
+  const s = kumeSahibi(k, sahipO, kar);
+  return !s || karsiliksizSigar(s, kar, tutar, k.ay);
+}
+
 export function karGerekenler(kayitlar: CikisKaydi[], md?: MulkDefteri): string[] {
   return kayitlar.flatMap((x) => {
-    if (x.t === "cuzdana" && typeof x.y.o === "string") return typeof x.y.v === "string" ? [x.y.o, x.y.v] : [x.y.o];
+    if (x.t === "cuzdana" && typeof x.y.o === "string") {
+      // Ücret ve çekimde sahip de gerekir: aynı kümedeyse aktarım sayacı.
+      const sahip = KUME_GECIRI.has(String(x.y.neden)) && typeof x.y.isletme === "string" ? md?.t[x.y.isletme]?.s : undefined;
+      return [x.y.o, ...(typeof x.y.v === "string" ? [x.y.v] : []), ...(sahip ? [sahip] : [])];
+    }
     // İflas: depo ve raf eski sahibin envanterine döner.
     const t = x.t === "iflas" && typeof x.y.isletme === "string" ? md?.t[x.y.isletme] : undefined;
     return t ? [t.s] : [];
@@ -584,6 +605,12 @@ export function girisIsle(k: Kasaba, x: CikisKaydi, an: number): { durum: CevapD
       }
       // Göçle kapanan (ya da mühürlü) karakterin cüzdanına yazılmaz: akçe arşivdeki kayda düşmez.
       if (!kar || olduMu(kar) || kar.gc) return { durum: "red", neden: "kisi_yok" };
+      // Eski kayıtta aynı kümeden çalışan: ücreti ve çekimi sayaca yazılır; sığmayan emanete/kasaya geri döner.
+      const kume = KUME_GECIRI.has(String(x.y.neden)) ? kumeSahibi(k, md.t[isletme]?.s, kar) : undefined;
+      if (kume) {
+        if (!karsiliksizSigar(kume, kar, tutar as number, k.ay)) return { durum: "red", neden: "aktarim_siniri" };
+        karsiliksizYaz(kume, kar, tutar as number, k.ay);
+      }
       kar.pa += tutar as number;
       if (x.y.neden === "devral") (md.ob ??= []).push(devralmaKasaOlayi(kar.o, isletme, tutar as number, x.y.ad));
       // B1: tazminat oyuncular arası armağan sayılır (çıkarma ucunda kalan tavanla denetlendi): alanın alma, işverenin
@@ -685,9 +712,36 @@ export function devirTeklif(k: Kasaba, kar: Karakter, isletme: string, govde: un
   if (devirSogumada(k, tapu)) return hata("aralik_dolu");
   const f = govde.fiyat;
   if (!Number.isInteger(f) || (f as number) < 0 || (f as number) > TRANSFER_EN_COK) return hata("tutar_gecersiz");
+  if (engelliMi(k.tp, kar.o, alici.o)) return hata("engelli");
   if ((f as number) !== 0 && ayniKume(kar, alici)) return hata("ayni_kume");
   tapu.dv = { o: alici.o, f: f as number, ay: k.ay };
+  if (tapu.db?.[0] !== alici.o || tapu.db[1] !== k.ay) {
+    tapu.db = [alici.o, k.ay];
+    (md.ob ??= []).push(devirOlayi("olay.is.devirTeklif", alici.o, isletme, { ad: tapu.y?.ad ?? "", fiyat: f as number }));
+  }
   return basarili({ devir: { isletme, alici: alici.o, fiyat: f } });
+}
+
+/** Devralacak kişinin eksik edinim şartları (akçe hariç): önizleme ve kabul aynı listeyi okur. */
+export function devirEksigi(k: Kasaba, alici: Karakter, isletme: string): string[] {
+  const c = isletmeCoz(isletme);
+  return c ? edinimSarti(k, alici, c.tur).eksik.filter((x) => x !== "akce") : [];
+}
+
+/** Engelleme iki kişi arasındaki açık devir tekliflerini düşürür. */
+export function devirTeklifiDusur(k: Kasaba, a: string, b: string): boolean {
+  let n = 0;
+  for (const t of Object.values(k.mk?.t ?? {})) {
+    if (!t.dv || !((t.s === a && t.dv.o === b) || (t.s === b && t.dv.o === a))) continue;
+    delete t.dv;
+    n++;
+  }
+  return n > 0;
+}
+
+/** Devir haberi yalnız ilgilisine. */
+function devirOlayi(kod: string, kime: string, isletme: string, p: NonNullable<OlayTaslagi["p"]>): OlayTaslagi {
+  return { t: "personel", w: "", h: kime, g: kime, n: 4, k: kod, p: { isletme, ...isletmeEtiketi(isletme), ...p } };
 }
 
 /**
@@ -698,6 +752,10 @@ export function devirKabul(k: Kasaba, alici: Karakter, isletme: string, an: numb
   const md = mulkDefteri(k);
   const tapu = md.t[isletme];
   if (!tapu?.dv || tapu.dv.o !== alici.o) return hata("teklif_yok");
+  if (engelliMi(k.tp, tapu.s, alici.o)) return hata("engelli");
+  // Edinimle aynı kapı; bedel satıcının fiyatıdır, akçe şartı ayrıca aranmaz (aşağıda fiyat denetlenir).
+  const eksik = devirEksigi(k, alici, isletme);
+  if (eksik.length > 0) return hata(eksik.includes("yas") ? "yas_kapisi" : "edinim_sarti");
   if (sahipMulkleri(md, alici.o).length >= KISI_MULK_EN_COK) return hata("mulk_siniri");
   if (isletmeCoz(isletme)?.tur === "han" && sahipHanSayisi(k, md, alici.o) >= HAN_KISI_YERLESIM_EN_COK) return hata("han_siniri");
   const satici = k.kar.get(tapu.s);
@@ -714,6 +772,7 @@ export function devirKabul(k: Kasaba, alici: Karakter, isletme: string, an: numb
   satici.pa += f;
   const eski = tapu.s;
   const eb = iadeBedeli(k, isletme);
+  (md.ob ??= []).push(devirOlayi("olay.is.devirKabul", eski, isletme, { ad: tapu.y?.ad ?? "", kisi: alici.ad, fiyat: f }));
   md.t[isletme] = { s: alici.o, h: alici.h, ts, a: k.ay, f, eb, sd: k.ay, de: 1, ...(tapu.y ? { y: { ...tapu.y, ts } } : {}) };
   devralmaSayaciSifirla(md, isletme);
   const p = pompa.deger;
@@ -765,6 +824,24 @@ export function personelHedefi(k: Kasaba, ham: unknown): Sonuc<{ oyuncu?: Kisi &
   return hata("kisi_yok");
 }
 
+/**
+ * İşe alım kapısı: ilgili oyuncuların yaşı ve engeli (sahip ya da isteyenle iki yönlü engelleme; sahiple aynı küme).
+ * Sakin dizininden okunur (yüklüyse karakterden), karakter yüklenmez. Öneri onayı ve yetkide hedefi yalnız IsletmeDO bilir: bütün sakinler.
+ */
+export function calisanKapilari(k: Kasaba, sahipO: string, isteyen: string, govde: Record<string, unknown>): NonNullable<PersonelHedefi["ks"]> {
+  const sahip = sakin(k, sahipO);
+  const biri = govde.islem === "kabul" ? isteyen : govde.islem === "teklif" || govde.islem === "oner" ? govde.hedef : undefined;
+  if (biri === undefined && govde.islem !== "onayla" && govde.islem !== "yetki") return {};
+  return Object.fromEntries(
+    k.sakin
+      .filter((s) => (biri === undefined ? s.o !== sahipO : s.o === biri))
+      .map((s) => {
+        const n = engelliMi(k.tp, sahipO, s.o) || engelliMi(k.tp, isteyen, s.o) ? "engelli" : sahip && ayniKume(sahip, s) ? "ayni_kume" : undefined;
+        return [s.o, { y: karakterYasi(k.kar.get(s.o) ?? s, k.ay), ...(n ? { n } : {}) }];
+      }),
+  );
+}
+
 export function bekleyenGorunumu(md: MulkDefteri, o: string) {
   return md.cik.k.filter((x) => x.y.o === o || (x.y.sahip as Kisi | undefined)?.o === o).map((x) => ({ islem: x.i, tur: x.t, tutar: x.a, durum: transferDurumu(md.cik, x.i) }));
 }
@@ -784,7 +861,7 @@ export function mulkListesi(k: Kasaba, kar: Karakter) {
         ...(t ? { sahip: { id: t.s, ad: sahip?.ad ?? "" }, ad: t.y?.ad ?? "", seviye: t.y?.seviye ?? 0 } : { fiyat: EDINIM_FIYATI[k.tur][tur] }),
         // 4.9: sahipsiz 1. han NPC işletir; sahipsiz diğer han yuvaları boş arsadır.
         ...(tur === "han" && !t ? { npc: i + 1 === NPC_HAN_NO, arsa: i + 1 !== NPC_HAN_NO } : {}),
-        ...(t?.dv?.o === kar.o ? { devirTeklifi: { fiyat: t.dv.f } } : {}),
+        ...(t?.dv?.o === kar.o && !engelliMi(k.tp, kar.o, t.s) ? { devirTeklifi: { fiyat: t.dv.f } } : {}),
       };
     }),
   );
@@ -792,7 +869,7 @@ export function mulkListesi(k: Kasaba, kar: Karakter) {
     .filter(([, t]) => t.y?.po.includes(kar.o))
     .map(([id]) => id);
   const teklifler = Object.entries(md.t)
-    .filter(([, t]) => t.y?.to.includes(kar.o))
+    .filter(([, t]) => t.y?.to.includes(kar.o) && !engelliMi(k.tp, kar.o, t.s))
     .map(([id]) => id);
   return {
     yuvalar,

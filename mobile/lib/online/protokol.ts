@@ -209,7 +209,7 @@ export type Karar = (typeof KARARLAR)[number];
 export const OZELLIK_EN_COK = 10;
 /** Öğrenme döneminde her eylemin/işaretin açıldığı gün (sunucu ogrenme.ts → OGRENME_GUNLERI.acilan). */
 export const ACILIS_GUNU: Readonly<Record<string, number>> = {
-  sohbet: 1, yardim: 1, tanidik: 1, cirak: 2, mektep: 3, puan: 3, ayakIsi: 4, hediye: 5, dost: 5, dusman: 5, karar: 6,
+  sohbet: 1, yardim: 1, tanidik: 1, cirak: 1, hediye: 1, dost: 1, dusman: 1, mektep: 2, puan: 2, ayakIsi: 4, karar: 6,
 };
 
 export interface KisiAdi { id: string; ad: string }
@@ -228,11 +228,16 @@ export interface Olay {
 export interface Kalem { k: string; d: number; p?: Record<string, string | number> }
 /** Toplam = kalemlerin toplamı (kırpma "sinir" kalemiyle görünür). */
 export interface Dokum { toplam: number; kalemler: Kalem[] }
-export interface HaritaKisisi { id: string; ad: string; oyuncu?: true }
+/** Portre için [yaş, 1 kadın / 0 erkek]; eski sunucu ya da engelli kişi: alan yok. */
+export type Yuz = [number, 0 | 1];
+export interface HaritaKisisi { id: string; ad: string; oyuncu?: true; yuz?: Yuz }
 export interface HaritaMekani { id: string; kisiler: HaritaKisisi[] }
 export interface Odul { para?: number; beceri?: [string, number]; ozellikPuani?: number }
 export interface OgrenmeGunu {
+  /** Sabit sıra (kimlik). */
   gun: number;
+  /** Açıldığı gün (eski sunucuda yok: `gun`). */
+  ac?: number;
   sistem: string;
   acik: boolean;
   hedef: Ozet;
@@ -242,8 +247,8 @@ export interface OgrenmeGunu {
   odul: Odul;
 }
 export interface OgrenmeDurumu { gun: number; suruyor: boolean; gunler: OgrenmeGunu[] }
-export interface Tanidik { id: string; ad: string; isaret: Isaret; oyuncu?: true; gorus?: number }
-export interface AileUyesi { id: string; ad: string; rol: string }
+export interface Tanidik { id: string; ad: string; isaret: Isaret; oyuncu?: true; gorus?: number; yuz?: Yuz }
+export interface AileUyesi { id: string; ad: string; rol: string; yuz?: Yuz }
 export interface Ben {
   id: string;
   ad: string;
@@ -280,6 +285,8 @@ export interface Ben {
   temelIsler?: unknown[];
   /** 13 yaş altının ayak işleri (ayak-isi-veri.ts ayakIsleriOku); 13'te null, eski sunucuda yok. */
   ayakIsleri?: unknown[] | null;
+  /** Davetle gelen arkadaşla ilk ortak iş (ayak-isi-veri.ts ortakIsleriOku); eski sunucuda yok. */
+  ortakIsler?: unknown[];
 }
 export interface YerlesimBilgisi { id: string; ad: string; tur: YerlesimTuru; beylik: string; npc: number; oyuncu: number }
 /** GET /v1/yerlesim */

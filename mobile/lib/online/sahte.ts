@@ -190,6 +190,8 @@ export function sahteIstemci(gecikmeMs = 450, baslangic: Profil | null = null, a
       const m = meslek();
       return m ? m.ayakIsi(istek) : basarisiz("profil_yok");
     },
+    // Sahte dünyada davetli yok: ortak iş hiç açılmaz.
+    async ortakIs() { await bekle(); return basarisiz("ortak_is_yok" as never); },
     async temelIs(istek) {
       await bekle();
       const m = meslek();

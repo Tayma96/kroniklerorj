@@ -3,6 +3,7 @@
 // Bütün sakinlerin karakteri yüklü olmalıdır (motor yetiştirmede yükler).
 
 import { iliskiDonumu } from "./iliski.ts";
+import { ortakIsDonumu } from "./ortak-is.ts";
 import { npcTeklifUret } from "./npc-teklif.ts";
 import { soylentiYay } from "./soylenti.ts";
 import { teklifDonumu } from "./teklif.ts";
@@ -14,6 +15,7 @@ export function toplumDonumu(k: Kasaba, ay: number): OlayTaslagi[] {
   // Oyuncu arabuluculuğunda cevapsız kalan davetler sessizce ve cezasız kapanır.
   oyuncuArabuluculukDonumu(k, ay);
   iliskiDonumu(k, ay);
+  ortakIsDonumu(k, ay);
   soylentiYay(k, ay);
   olaylar.push(...npcTeklifUret(k, ay));
   return olaylar;

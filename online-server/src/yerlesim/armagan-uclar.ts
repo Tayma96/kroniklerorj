@@ -4,6 +4,7 @@
 // (`cosmetic`) verisini okumaz: tutar ve ürün kimliği HesapDO'dan değer olarak gelir. istekNo ile tekrar güvenlidir.
 
 import { basarili, hata, type Sonuc } from "../tipler.ts";
+import { ayniHesap } from "../takma.ts";
 import { engelliMi } from "./engel.ts";
 import { olduMu } from "./hanedan.ts";
 import type { YerlesimMotoru } from "./motor.ts";
@@ -26,7 +27,7 @@ export async function armaganTeveccuh(motor: YerlesimMotoru, hesapId: string, go
   if (!nesneMi(govde)) return hata("gecersiz_istek");
   const tutar = tutarCoz(govde.tutar);
   if (tutar === undefined || typeof govde.urun !== "string") return hata("gecersiz_istek");
-  const hs = typeof govde.hedef === "string" ? motor.kasaba.sakin.find((x) => x.h === govde.hedef || x.o === govde.hedef) : undefined;
+  const hs = typeof govde.hedef === "string" ? motor.kasaba.sakin.find((x) => ayniHesap(x.h, govde.hedef) || x.o === govde.hedef) : undefined;
   if (!hs) return hata("kisi_yok");
   const urun = govde.urun.slice(0, 40);
   return motor.ekonomiYaz(hesapId, govde, "diger", [hs.o], (kar, ay, ek) => {

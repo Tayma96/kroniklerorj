@@ -203,6 +203,11 @@ function ref(k: Kasaba, o: string) {
   return { i: o, ad: sakinAdi(k, o) };
 }
 
+/** Engelleme: biri ötekinin özel görüşmesindeyse ya da davetliyse listeden çıkar. */
+export function gorusmeEngeli(k: Kasaba, a: string, b: string): void {
+  for (const g of k.tp?.og ?? []) if (g.o === a || g.o === b) g.d = g.d.filter(([o]) => o !== (g.o === a ? b : a));
+}
+
 function gorusmeOzeti(k: Kasaba, g: OzelGorusme, ben: string) {
   return {
     ev: ref(k, g.o),

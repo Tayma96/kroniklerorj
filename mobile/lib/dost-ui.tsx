@@ -10,7 +10,7 @@ import { C, F } from "./theme";
 import { Panel } from "./ui";
 
 export function DostHaneler({ defter }: { defter: Defter }) {
-  const { t } = useI18n();
+  const { t, rtl } = useI18n();
   const [kayit, setKayit] = useState<DostKayit>(bosDost());
   const [giris, setGiris] = useState(""); const [hata, setHata] = useState("");
   useEffect(() => { AsyncStorage.getItem(DOST_KEY).then((raw) => { if (raw) { try { setKayit(dostGoc(JSON.parse(raw))); } catch {} } }).catch(() => {}); }, []);
@@ -25,14 +25,14 @@ export function DostHaneler({ defter }: { defter: Defter }) {
     <Panel title={t("dost.baslik")} icon="sosyal">
       <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted }}>{t("dost.alt")}</Text>
       {kodum ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8 }}>
+        <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 8, marginTop: 8 }}>
           <Text selectable style={{ flex: 1, fontFamily: F.serif, fontSize: 15, color: C.parchment }}>{t("dost.kodum")}: {kodum}</Text>
           <Pressable onPress={() => Share.share({ message: applyParams(t("dost.mesaj"), [kodum]) }).catch(() => {})} style={{ paddingVertical: 5, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.5)" }}>
             <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{t("dost.paylas")}</Text>
           </Pressable>
         </View>
       ) : null}
-      <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
+      <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 8, marginTop: 8 }}>
         <TextInput accessibilityLabel={t("dost.yer")} value={giris} onChangeText={setGiris} placeholder={t("dost.yer")} placeholderTextColor={C.parchmentMuted} autoCapitalize="none" autoCorrect={false} maxLength={160}
           style={{ flex: 1, borderWidth: 1, borderColor: C.border, borderRadius: 5, color: C.parchment, fontFamily: F.serif, fontSize: 15, paddingHorizontal: 9, paddingVertical: 6 }} />
         <Pressable onPress={ekle} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 5, backgroundColor: "rgba(201,168,76,0.12)", borderWidth: 1, borderColor: "rgba(201,168,76,0.5)", justifyContent: "center" }}>
@@ -44,7 +44,7 @@ export function DostHaneler({ defter }: { defter: Defter }) {
         [...kayit.h].reverse().map((h, ri) => {
           const i = kayit.h.length - 1 - ri;
           return (
-            <View key={h.s + h.a + h.n} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
+            <View key={h.s + h.a + h.n} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchment }}>{applyParams(t("dost.hane"), [h.s])}</Text>
                 <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>{applyParams(t("dost.satir"), [h.n, h.a, h.y])}{h.e ? " · " + t("yanki.et." + h.e) : ""}</Text>

@@ -18,7 +18,7 @@ import { YetenekSecici } from "../../lib/soy-ui";
 export default function Ocak() {
   const insets = useSafeAreaInsets(); const router = useRouter();
   const { state, defter, yeniOcak } = useGame();
-  const { t } = useI18n();
+  const { t, rtl } = useI18n();
   const [yet, setYet] = useState<string | null>(null);
   const [cins, setCins] = useState<"erkek" | "kadın">(state?.player.gender === "kadın" ? "erkek" : "kadın");
   const son = sonSoy(defter);
@@ -36,14 +36,14 @@ export default function Ocak() {
         {ata ? <Text style={{ fontFamily: F.display, fontSize: 13, color: C.goldDim, marginBottom: 6 }}>{applyParams(t("ocak.ata"), [ata, nesil || 1])}</Text> : null}
         <YetenekSecici adaylar={adaylar} secili={yet} onSec={setYet} />
         <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginTop: 12, marginBottom: 8 }}>{t("ocak.cins")}</Text>
-        <View style={{ flexDirection: "row", gap: 10 }}>
+        <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 10 }}>
           {(["kadın", "erkek"] as const).map((g) => (
             <Pressable key={g} onPress={() => setCins(g)} style={{ flex: 1, alignItems: "center", padding: 12, borderRadius: 5, borderWidth: 1, borderColor: cins === g ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: cins === g ? "rgba(201,168,76,0.12)" : C.card }}>
               <Text style={{ fontFamily: F.display, fontSize: 16, color: cins === g ? C.gold : C.parchmentDim }}>{g === "kadın" ? "♀" : "♂"}</Text>
             </Pressable>
           ))}
         </View>
-        <Pressable onPress={async () => { hap("heavy"); await yeniOcak(cins, yet || undefined); router.replace("/oyun"); }} style={{ marginTop: 16, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 7, paddingVertical: 15, borderRadius: 5, borderWidth: 1.5, borderColor: "rgba(201,168,76,0.55)", backgroundColor: C.gold }}>
+        <Pressable onPress={async () => { hap("heavy"); await yeniOcak(cins, yet || undefined); router.replace("/oyun"); }} style={{ marginTop: 16, flexDirection: rtl ? "row-reverse" : "row", justifyContent: "center", alignItems: "center", gap: 7, paddingVertical: 15, borderRadius: 5, borderWidth: 1.5, borderColor: "rgba(201,168,76,0.55)", backgroundColor: C.gold }}>
           <GameIcon name="hanedan" size={14} color={C.inkOnGold} />
           <Text style={{ fontFamily: F.display, fontSize: 13, color: C.inkOnGold, letterSpacing: 1.5 }}>{t("ocak.basla")}</Text>
         </Pressable>

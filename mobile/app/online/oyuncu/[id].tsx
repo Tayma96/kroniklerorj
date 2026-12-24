@@ -366,8 +366,8 @@ function OyuncuEkran() {
           const kapi = kapiMetni(t, "dostluk", dostluk.engel);
           if (islem === "bitir") return <EylemDugmesi icon="family" baslik={t("onl.tp.dostluk.bitir")} alt={t("onl.tp.dostluk.bitirAlt")} rtl={rtl} onPress={() => setOnay({ tur: "dostlukBitir", islem: "bitir" })} />;
           if (islem === "kabul") return <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-            <View style={{ flex: 1.4 }}><AltinDugme etiket={t("onl.tp.dostluk.kabul")} icon="family" rtl={rtl} bekliyor={toplum.bekliyor(`dostluk:${p.id}:kabul`)} onPress={() => { void sonuc(toplum.dostluk(p.id, "kabul")); }} /></View>
-            <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.tp.dostluk.ret")} rtl={rtl} kapali={toplum.bekliyor(`dostluk:${p.id}:ret`)} onPress={() => { void sonuc(toplum.dostluk(p.id, "ret")); }} /></View>
+            <View style={{ flex: 1.4 }}><AltinDugme esit etiket={t("onl.tp.dostluk.kabul")} icon="family" rtl={rtl} bekliyor={toplum.bekliyor(`dostluk:${p.id}:kabul`)} onPress={() => { void sonuc(toplum.dostluk(p.id, "kabul")); }} /></View>
+            <View style={{ flex: 1 }}><CizgiDugme esit etiket={t("onl.tp.dostluk.ret")} rtl={rtl} kapali={toplum.bekliyor(`dostluk:${p.id}:ret`)} onPress={() => { void sonuc(toplum.dostluk(p.id, "ret")); }} /></View>
           </View>;
           if (islem === "bekliyor") return <EylemDugmesi icon="hourglass" baslik={t("onl.tp.dostluk.bekliyor")} alt={t("onl.tp.dostluk.geriCek")} rtl={rtl} bekliyor={toplum.bekliyor(`dostluk:${p.id}:ret`)} onPress={() => { void sonuc(toplum.dostluk(p.id, "ret")); }} />;
           return <EylemDugmesi icon="family" baslik={t("onl.tp.dostluk.iste")} alt={kapi ?? t("onl.tp.dostluk.isteAlt")} kapali={!!kapi} rtl={rtl} bekliyor={toplum.bekliyor(`dostluk:${p.id}:iste`)} onPress={() => { void sonuc(toplum.dostluk(p.id, "iste")); }} />;

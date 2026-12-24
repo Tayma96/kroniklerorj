@@ -29,6 +29,7 @@ import {
   bantHesapla, bantIci, geciciHataMi, rafMali, seviyeAnahtari, tezgahHataMetni,
   type Carpanlar, type DepoSatiri, type FiyatBandi, type FiyatTablosuSatiri, type GunSonu, type Kademe, type Onizleme, type RafKomutu, type RafSatiri, type TezgahGorunumu, type TezgahIstemci, type YolcuKarti,
 } from "./tezgah-veri";
+import { sayi } from "../para";
 
 type Ceviri = (k: string) => string;
 export const DUKKAN_GORSEL = require("../../assets/mulk/dukkan.webp");
@@ -237,8 +238,8 @@ export function UstaBaglantisi({ sahip, t, rtl, oyuncu, onKunye, onIsmarla, not 
   const ad = sahip.ad || t("onl.hs.sahipBilinmez");
   return <View style={{ gap: 6 }}>
     <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-      <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.vitrin.usta")} icon="crown" rtl={rtl} kucuk onPress={onKunye} /></View>
-      {oyuncu ? <View style={{ flex: 1 }}><AltinDugme etiket={t("onl.vitrin.ismarla")} erisim={applyParams(t("onl.vitrin.ismarlaErisim"), [ad])} icon="scroll" rtl={rtl} onPress={() => { hap("tap"); onIsmarla(); }} /></View> : null}
+      <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.vitrin.usta")} icon="crown" esit rtl={rtl} onPress={onKunye} /></View>
+      {oyuncu ? <View style={{ flex: 1 }}><AltinDugme esit etiket={t("onl.vitrin.ismarla")} erisim={applyParams(t("onl.vitrin.ismarlaErisim"), [ad])} icon="scroll" rtl={rtl} onPress={() => { hap("tap"); onIsmarla(); }} /></View> : null}
     </View>
     {not && oyuncu ? <Text style={{ fontFamily: F.serifItalic, fontSize: 12.5, lineHeight: 17, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.vitrin.not")}</Text> : null}
   </View>;
@@ -825,7 +826,7 @@ export function SatinAlCekmecesi({ acik, oturum, g, satirNo, ist, para, onKapat,
       <Sonuc hata={hata} bilgi={null} rtl={rtl} />
       {neden ? <Not metin={neden} rtl={rtl} /> : null}
       <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10 }}>
-        <Hap icon="coins" metin={String(para)} erisim={applyParams(t("onl.ya.paraErisim"), [para])} />
+        <Hap icon="coins" metin={sayi(para, lang)} erisim={applyParams(t("onl.ya.paraErisim"), [para])} />
         <View style={{ flex: 1 }}>
           <AltinDugme etiket={degisti && satir ? applyParams(t("onl.tz.yeniFiyatlaAl"), [toplam]) : applyParams(t("onl.tz.satinAl"), [toplam])} icon="coins" rtl={rtl}
             kapali={!!neden} bekliyor={yaz.bekliyor} erisim={[degisti && satir ? applyParams(t("onl.tz.yeniFiyatlaAl"), [toplam]) : applyParams(t("onl.tz.satinAl"), [toplam]), neden].filter(Boolean).join(". ")}

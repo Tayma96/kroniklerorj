@@ -15,6 +15,7 @@ import { adDogrula } from "../ad.ts";
 import { akceIade } from "../mulk/iade.ts";
 import { mulkDefteri } from "../mulk/tapu.ts";
 import { basarili, hata, type Sonuc } from "../tipler.ts";
+import { karsiliksizSigar, karsiliksizYaz } from "./aktarim-sayac.ts";
 import { engelliMi } from "./engel.ts";
 import { olduMu } from "./hanedan.ts";
 import { karakterYasi } from "./karakter.ts";
@@ -180,6 +181,7 @@ export function zaviyeIslem(k: Kasaba, kar: Karakter, govde: Record<string, unkn
       if (!z.dv.some(([o]) => o === kar.o)) return hata("davet_yok");
       z.dv = z.dv.filter(([o]) => o !== kar.o);
       if (islem === "reddet") return basarili({ yanit: { reddedildi: zaviyeKimlik(z.i) }, olaylar: [], digerleri: [] });
+      if (engelliMi(k.tp, kar.o, yonetici(z) ?? "")) return hata("engelli");
       if (benim) return hata("zaviye_var");
       if (z.u.length >= ZAVIYE_EN_COK) return hata("zaviye_dolu");
       const once = kuruluyor(z);
@@ -227,7 +229,10 @@ export function zaviyeIslem(k: Kasaba, kar: Karakter, govde: Record<string, unkn
       const uye = hedefKar ? benim.u.find((x) => x.o === hedefKar.o) : undefined;
       if (!hedefKar || !uye || olduMu(hedefKar)) return hata("kisi_yok");
       if (hedefKar.o === kar.o) return hata("kendi_hedef");
-      if (ayniKume(kar, hedefKar)) return hata("ayni_kume");
+      if (engelliMi(k.tp, kar.o, hedefKar.o)) return hata("engelli");
+      // Kasa başkasının parasıdır: yatıranlardan biri (kendisi hariç) alıcıyla aynı kümedeyse kasadan ona akçe çıkmaz.
+      const yatiranlar = new Set([kar.o, ...Object.keys(benim.yt ?? {}).filter((o) => o !== hedefKar.o && benim.yt![o]! > 0)]);
+      if (k.sakin.some((s) => yatiranlar.has(s.o) && ayniKume(s, hedefKar))) return hata("ayni_kume");
       if (ay - uye.ay < ZAVIYE_VER_KIDEM) return hata("kidem_yetersiz");
       const t = tutarCoz(govde.tutar, ZAVIYE_VER_AYLIK);
       if (t === undefined) return hata("tutar_gecersiz");
@@ -235,6 +240,9 @@ export function zaviyeIslem(k: Kasaba, kar: Karakter, govde: Record<string, unkn
       const buAy = vs[hedefKar.o] ?? 0;
       if (buAy + t > ZAVIYE_VER_AYLIK) return hata("tavan_doldu");
       if (benim.ks < t) return hata("para_yok");
+      // Alıcının kişi başı aylık aktarım toplamı: birkaç zaviyeyle ya da pazarla tavan katlanmaz.
+      if (!karsiliksizSigar(undefined, hedefKar, t, ay)) return hata("aktarim_siniri");
+      karsiliksizYaz(undefined, hedefKar, t, ay);
       benim.ks -= t;
       hedefKar.pa += t;
       benim.vs = [ay, { ...vs, [hedefKar.o]: buAy + t }];
@@ -356,6 +364,15 @@ function ad(k: Kasaba, o: string): string {
 const adVarsa = (k: Kasaba, o: string): string | null => k.sakin.find((s) => s.o === o)?.ad ?? k.kar.get(o)?.ad ?? null;
 
 /** Zaviye görünümü: üyeler (rol, kıdem, meslek), kasa ve defter (yalnız üyelere), arma, oy durumu, usta-çırak. */
+/** Engelleme: iki kişi arasındaki açık hami teklifi ve (yöneticiden) zaviye daveti düşer; süren bağa dokunulmaz. */
+export function toplulukEngeli(k: Kasaba, a: string, b: string): void {
+  for (const x of k.tl?.hb ?? []) if (x.d === "acik" && ((x.h === a && x.c === b) || (x.h === b && x.c === a))) x.d = "dustu";
+  for (const z of k.tl?.zv ?? []) {
+    const y = yonetici(z);
+    if (y === a || y === b) z.dv = z.dv.filter(([o]) => o !== (y === a ? b : a));
+  }
+}
+
 export function zaviyeGorunumu(k: Kasaba, z: Zaviye, ben: string, ay: number) {
   const uyeMi = z.u.some((x) => x.o === ben);
   const yon = yonetici(z);

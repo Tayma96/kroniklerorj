@@ -5,6 +5,7 @@
 // `DEBDEBE_ACIK` kapalıyken satın alma, Debdebe armağanı ve Debdebe süre kısaltması `debdebe_kapali` döner; katalog,
 // Dene, kuşanma ve Sezon Defteri (oynayarak) çalışır.
 
+import { ayniHesap } from "../takma.ts";
 import { b64urlKodla, utf8 } from "../b64.ts";
 import type { Depo } from "../depo.ts";
 import { yerlesimBul } from "../dunya-veri.ts";
@@ -259,7 +260,7 @@ export async function armaganVer(b: DebdebeBaglami, govde: unknown): Promise<Son
   if (!id || urun(id).tur !== "armagan") return hata("urun_gecersiz");
   if (typeof g.hedef !== "string" || g.hedef.length === 0 || g.hedef.length > 128) return hata("kisi_yok");
   const hedef = g.hedef;
-  if (hedef === b.hesapId) return hata("kendi_hedef");
+  if (ayniHesap(b.hesapId, hedef)) return hata("kendi_hedef");
   let c = await oku(b.depo);
   const onceki = istekBul(c, no.deger);
   if (onceki) return basarili(onceki);

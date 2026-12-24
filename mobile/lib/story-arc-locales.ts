@@ -2,7 +2,7 @@ import type { Lang } from "./locale-data";
 
 type StoryArcLocale = Record<string, string>;
 
-const TEXT: Record<Lang, StoryArcLocale> = {
+export const YAY_METIN: Record<Lang, StoryArcLocale> = {
   tr: {
     "arc.imza_ve_kalip.t": "İmza ve Kalıp",
     "arc.imza_ve_kalip.b": "Yeni bir kalıp, çırağın emeği ve ustanın adı: çarşıda üçü birden sınanıyor.",
@@ -220,8 +220,3 @@ const TEXT: Record<Lang, StoryArcLocale> = {
     "arc.kislik_ambar.s2b.r1": "Последний груз ушёл, а кошель потяжелел. Базар запомнит, кому досталась твоя поддержка этой зимой.",
   },
 };
-
-export function storyArcText(lang: string, key: string): string | undefined {
-  const supported = ["tr", "en", "es", "pt", "ar", "ru"].includes(lang) ? lang as Lang : "tr";
-  return TEXT[supported][key];
-}

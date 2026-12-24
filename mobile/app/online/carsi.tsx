@@ -29,6 +29,7 @@ import { TopluKarti } from "../../lib/online/atolye-ui";
 import { atolyeleriHatirla, atolyeHataMetni, hatirlananAtolyeler, useAtolyeIstemci, useTezgahOlayi, type AtolyeKarti, type AtolyeListesi } from "../../lib/online/atolye-veri";
 import { MESLEK_IKON } from "../../lib/online/meslek-veri";
 import { ayTarihi, meslekYaz } from "../../lib/online/metin";
+import { sayi } from "../../lib/para";
 
 type Ceviri = (k: string) => string;
 
@@ -181,7 +182,7 @@ function CarsiEkran() {
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 6 }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/sokak")} />
       <View style={{ flex: 1 }} />
-      <Hap icon="coins" metin={String(y.ben.para)} erisim={applyParams(t("onl.ya.paraErisim"), [y.ben.para])} />
+      <Hap icon="coins" metin={sayi(y.ben.para, lang)} erisim={applyParams(t("onl.ya.paraErisim"), [y.ben.para])} />
     </View>
     <View style={{ marginTop: 8, marginBottom: 14 }}>
       <SayfaBasi ust={y.yerlesim.ad} baslik={t("onl.tz.carsi")} alt={t("onl.tz.carsiAlt")} rtl={rtl} />

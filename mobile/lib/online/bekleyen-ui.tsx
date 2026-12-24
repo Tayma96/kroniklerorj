@@ -28,7 +28,7 @@ export function BekleyenlerKarti({ olaylar, ust = 14 }: { olaylar: Olay[]; ust?:
   const [liste, setListe] = useState<Bekleyen[]>([]);
   const topluluk = varMi(olaylar, ["olay.zaviye.davet", "olay.hami.teklif", "olay.hami.iste"]);
   const ismarlama = varMi(olaylar, ["olay.ismarlama.geldi"]);
-  const isTeklifi = varMi(olaylar, ["olay.is.teklif"]);
+  const isTeklifi = varMi(olaylar, ["olay.is.teklif", "olay.is.devirTeklif"]);
   const alindi = o.yerlesimAlindi;
   useEffect(() => {
     let canli = true;
@@ -45,6 +45,7 @@ export function BekleyenlerKarti({ olaylar, ust = 14 }: { olaylar: Olay[]; ust?:
         const x = mk.deger.yuvalar.find((q) => q.isletme === id);
         l.push({ id: "m" + id, icon: "saw", metin: applyParams(t("onl.yb.isTeklifi"), [x?.ad || applyParams(t("onl.mk.yuvaAd"), [t("onl.mk.tur." + (x?.tur ?? "dukkan")), x?.no ?? 1])]), yol: `${isletmeYolu(id)}?teklif=1` as Bekleyen["yol"] });
       }
+      if (mk?.ok) for (const x of mk.deger.yuvalar) if (x.devirTeklifi) l.push({ id: "m-d" + x.isletme, icon: "crown", metin: applyParams(t("onl.yb.devirTeklifi"), [x.ad || applyParams(t("onl.mk.yuvaAd"), [t("onl.mk.tur." + x.tur), x.no])]), yol: `${isletmeYolu(x.isletme)}?devir=1` as Bekleyen["yol"] });
       // Okunamayan kaynağın eski satırları durur: geçici ağ hatası bekleyen daveti ekrandan silmez.
       setListe((eski) => [...eski.filter((x) => (x.id[0] === "m" ? isTeklifi && !mk?.ok : x.id[0] === "i" ? ismarlama && !im?.ok : topluluk && !tp?.ok)), ...l]);
     })();

@@ -174,6 +174,7 @@ import { realtimeAyari } from "./han/realtime.ts";
 
 import { formOku, GOOGLE_FORM_EN_BUYUK, govdeDili, gizlilikSayfasi, hesapSilSayfasi, kosullarSayfasi, silOnaySayfasi, silSonucSayfasi, webDili, type WebDil } from "./web/sayfa.ts";
 import { SILME_ONAY_METNI } from "./hesap/silme.ts";
+import { takmaMetin } from "./takma.ts";
 export { DunyaDO } from "./dunya-do.ts";
 export { IsletmeDO } from "./isletme-do.ts";
 export { HesapDO } from "./hesap-do.ts";
@@ -327,6 +328,8 @@ const YENILEMESIZ: ReadonlySet<string> = new Set(["oturumlariKapat", "hesapSil"]
  * Oturumu doğrular, iletiyi oyuncunun HesapDO'suna iletir. HesapDO sürümü onaylayıp başarılı yanıt verdiyse ve belirteç
  * ömrünün yarısını geçtiyse yanıta yenisi eklenir (`x-oturum-yeni`); reddedilen istek asla belirteç kazandırmaz.
  */
+const MASA_YANITLARI: ReadonlySet<string> = new Set(["hanEylem", "hanIkram", "hanZiyafet", "hanSes", "debdebeArmagan"]);
+
 async function hesaba(
   istek: Request,
   env: Env,
@@ -337,7 +340,8 @@ async function hesaba(
   const hazir = await ileti(yetki.deger);
   if (!hazir.ok) return basarisizYanit(hazir);
   const sonuc = await hesapCagir(env, yetki.deger, { ...hazir.deger, oturumSurumu: yetki.surum ?? 0 });
-  const yanit = sonucYaniti(sonuc);
+  // Han masası yanıtları oyuncuları kimlikle anar: istemciye takma kimlik gider (src/takma.ts).
+  const yanit = sonucYaniti(MASA_YANITLARI.has(hazir.deger.islem) ? (JSON.parse(takmaMetin(JSON.stringify(sonuc))) as typeof sonuc) : sonuc);
   const anahtar = oyuncuAnahtari(env);
   if (sonuc.ok && yetki.oturum && anahtar && !YENILEMESIZ.has(hazir.deger.islem)) {
     const yeni = await oturumYenile(yetki.oturum, anahtar, Date.now());

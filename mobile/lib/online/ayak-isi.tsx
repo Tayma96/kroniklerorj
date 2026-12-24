@@ -9,12 +9,44 @@ import { DesignPressable as Pressable } from "../design-pressable";
 import { hap } from "../haptics";
 import { hataAnahtari } from "./hata";
 import { isaretli } from "./metin";
-import { AYAK_ISI_IDLERI, ayakIsleriOku, type AyakIsiId } from "./ayak-isi-veri";
+import { AYAK_ISI_IDLERI, ayakIsleriOku, ortakIsleriOku, type AyakIsiId } from "./ayak-isi-veri";
 import type { useOnline } from "./durum";
-import { Bant, Cerceve, Madalyon, ONL, hiza, yon } from "./ui";
+import { Bant, Cerceve, CizgiDugme, Madalyon, ONL, hiza, yon } from "./ui";
 import { Baslik2, Rozet } from "./yasam-ui";
 
 const IKON: Record<AyakIsiId, string> = { su: "bucket", supur: "house", haber: "scroll", suru: "sheep" };
+
+/** Davetli ile davet edenin tek ortak işi: herkes kendi yarısını yapar; kendi yarısı bitince düğme kilitlenir. */
+export function OrtakIsler({ o, rtl, t }: { o: ReturnType<typeof useOnline>; rtl: boolean; t: (k: string) => string }) {
+  const [son, setSon] = useState<{ metin: string; hata: boolean } | null>(null);
+  const isler = ortakIsleriOku(o.yerlesim?.ben.ortakIsler);
+  if (!isler.length && !son) return null;
+  const takat = o.yerlesim?.ben.takat.kalan ?? 0;
+  const yap = async (kisi: string) => {
+    setSon(null);
+    const s = await o.ortakIsYap(kisi);
+    hap(s.ok ? "success" : "error");
+    if (!s.ok) { setSon({ metin: t(hataAnahtari(s.hata)), hata: true }); return; }
+    const m = applyParams(t(s.deger.bitti ? "onl.oi.bitti" : "onl.oi.sira"), [s.deger.kisi.ad]);
+    setSon({ hata: false, metin: s.deger.akce > 0 ? `${m} ${applyParams(t("onl.is.akce"), [isaretli(s.deger.akce)])}` : m });
+  };
+  return <View style={{ marginBottom: 14, gap: 10 }}>
+    <Baslik2 metin={t("onl.oi.baslik")} rtl={rtl} />
+    {isler.map((x) => <Cerceve key={x.kisi.id} aktif={!x.benim} ic={{ padding: 12, gap: 10 }}>
+      <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10 }}>
+        <Madalyon icon="family" size={44} aktif={!x.benim} />
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text style={{ fontFamily: F.display, fontSize: 15.5, lineHeight: 21, color: C.parchment, textAlign: hiza(rtl) }}>{t(x.davetli ? "onl.oi.davetli" : "onl.oi.davetEden")}</Text>
+          <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 18, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t(x.benim ? "onl.oi.bekle" : x.onun ? "onl.oi.sende" : "onl.oi.birlikte"), [x.kisi.ad])}</Text>
+        </View>
+      </View>
+      <Rozet icon="coins" metin={applyParams(t("onl.is.akce"), [isaretli(x.akce)])} renk={C.goldBright} />
+      {x.benim ? null : <CizgiDugme etiket={`${t("onl.is.yap")} · ${applyParams(t("onl.is.takatBedel"), [x.takat])}`} icon="walk" rtl={rtl} kucuk kapali={takat < x.takat || o.islem === "ayakIsi"} onPress={() => { void yap(x.kisi.id); }} />}
+      {!x.benim && takat < x.takat ? <Bant tur="bilgi" metin={t("onl.is.h.takat")} rtl={rtl} /> : null}
+    </Cerceve>)}
+    {son ? <Bant tur={son.hata ? undefined : "bilgi"} metin={son.metin} rtl={rtl} /> : null}
+  </View>;
+}
 
 /** Dört kart: ücret, kazanç, yapıldıysa nedeni. */
 export function AyakIsleri({ o, rtl, t }: { o: ReturnType<typeof useOnline>; rtl: boolean; t: (k: string) => string }) {

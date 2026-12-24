@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { View, Text } from "react-native";
 import { GameIcon } from "../icons";
 import { C, F } from "../theme";
-import { applyParams } from "../i18n";
+import { applyParams, useI18n } from "../i18n";
 import { hap } from "../haptics";
 import { DesignPressable as Pressable } from "../design-pressable";
 import { istekNoUret } from "./depo";
@@ -16,6 +16,7 @@ import { AltPanel, BosKart, Hap, Yukleniyor } from "./yasam-ui";
 import { IKRAMLAR, type HanIstemci, type IkramId, type MenuSatiri } from "./han-veri";
 import { IKRAM_IKON, Not, SecimOgesi, debdebeIkon, hanHataAnahtari } from "./han-ui";
 import { useDebdebeIstemci, type DebdebeGorunumu, type DebdebeUrun } from "./debdebe-veri";
+import { sayi } from "../para";
 
 type Ceviri = (k: string) => string;
 export type ArmaganSekmesi = "ikram" | "debdebe";
@@ -48,6 +49,7 @@ export function ArmaganCekmecesi({ acik, oturum, onKapat, hedef, hedefMasada, ma
   const [ikram, setIkram] = useState<IkramId>("serbet");
   const [urun, setUrun] = useState<string | null>(null);
   const [veri, setVeri] = useState<DebdebeGorunumu | null>(null);
+  const { lang } = useI18n();
   const [veriHata, setVeriHata] = useState(false);
   const [yukleniyor, setYukleniyor] = useState(false);
   const [bekliyor, setBekliyor] = useState(false);
@@ -167,7 +169,7 @@ export function ArmaganCekmecesi({ acik, oturum, onKapat, hedef, hedefMasada, ma
     {hata ? <Text accessibilityRole="alert" style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.ember, textAlign: hiza(rtl) }}>{hata}</Text> : null}
     {neden ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{neden}</Text> : null}
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10 }}>
-      {para !== undefined ? <Hap icon="coins" metin={String(para)} erisim={applyParams(t("onl.han.ag.akcen"), [para])} /> : null}
+      {para !== undefined ? <Hap icon="coins" metin={sayi(para, lang)} erisim={applyParams(t("onl.han.ag.akcen"), [para])} /> : null}
       <View style={{ flex: 1 }}>
         <AltinDugme etiket={t("onl.han.ag.gonder")} icon={sekme === "ikram" ? IKRAM_IKON[ikram] : seciliUrun ? debdebeIkon(seciliUrun.id) : "gems"} rtl={rtl} bekliyor={bekliyor}
           erisim={hedef ? [applyParams(t("onl.han.ikramGonder"), [sekme === "ikram" ? t("onl.han.ikram." + ikram) : seciliUrun ? debdebeAdi(t, seciliUrun.id) : "", hedef.ad]), neden].filter(Boolean).join(". ") : undefined}

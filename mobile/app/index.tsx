@@ -24,6 +24,7 @@ import { useSadeMod } from "../lib/use-sade-mod";
 import { onlineEkranAcik } from "../lib/online/kapi";
 import { MK, Ornament } from "../lib/home-mockup-ui";
 import { C, F, T, L } from "../lib/theme";
+import { buyuk } from "../lib/ad-bicim";
 
 const ART_RATIO = 1.5;   // town-*.jpg 768×512
 const ART_FOCUS = 0.66;  // minare + kale yatayda bu noktada
@@ -239,7 +240,7 @@ export default function MainMenu() {
               <View style={{ height: 1, backgroundColor: "rgba(201,162,78,0.35)", marginTop: 4, marginBottom: 14 }} />
 
               {/* Dil — 6 dil tek dokunuşla; bayrak yerine dil kodu */}
-              <Text style={{ fontFamily: F.display, fontSize: T.caption, letterSpacing: 1.4, color: C.goldDim, marginBottom: 8, textAlign: rtl ? "right" : "left" }}>{t("menu.language").toLocaleUpperCase(lang)}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: T.caption, letterSpacing: 1.4, color: C.goldDim, marginBottom: 8, textAlign: rtl ? "right" : "left" }}>{buyuk(t("menu.language"), lang)}</Text>
               <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", gap: 8 }}>
                 {LANGS.map((l) => {
                   const active = l.code === lang;

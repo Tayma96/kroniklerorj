@@ -51,6 +51,7 @@ export const TOPLUM_HATA_ANAHTARI: Partial<Record<OnlineHata, string>> = {
   ortaklik_var: "onl.hh.ortaklik_var",
   kendine: "onl.h.kendine",
   engelli: "onl.h.engelli",
+  aktarim_siniri: "onl.hh.aktarim_siniri",
   tavan_doldu: "onl.h.tavanDoldu",
   hediye_dongu: "onl.h.hediyeDongu",
   aralik_dolu: "onl.h.aralikDolu",

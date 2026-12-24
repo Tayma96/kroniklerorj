@@ -68,6 +68,7 @@ const MULK: Record<string, any> = {
   han: require("../assets/mulk/han.webp"),
   degirmen: require("../assets/mulk/degirmen.webp"),
   bag: require("../assets/mulk/bag.webp"),
+  atolye: require("../assets/arka/atolye_demirci.webp"),
 };
 export const MULK_BOS = require("../assets/mulk/bos.webp");
 export const MULK_HERO = require("../assets/mulk/mulk_hero.webp");

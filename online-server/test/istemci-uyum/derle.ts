@@ -13,7 +13,7 @@ const GIRIS = `
 export * as protokol from "./protokol";
 export { httpIstemci } from "./istemci";
 export { ekCagir, EK_HATALAR, ekHataAnahtari, ekHataMi } from "./ek-istemci";
-export { hataAnahtari } from "./hata";
+export { hataAnahtari, profilBelirsizMi } from "./hata";
 export { useAtolyeIstemci } from "./atolye-veri";
 export { useBarinmaIstemci } from "./barinma-veri";
 export { useDebdebeIstemci } from "./debdebe-veri";

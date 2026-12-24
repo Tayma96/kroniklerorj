@@ -9,6 +9,7 @@ import { hap } from "./haptics";
 import { playFanfare, playTap, playToll, playChime, playVictory, playLullaby, playWedding } from "./sound";
 import { C, F } from "./theme";
 import { GameIcon } from "./icons";
+import { buyuk } from "./ad-bicim";
 
 // Hangi alanları izliyoruz + nasıl gösteriliyor. "feel" katmanı: kimlik/itibar değişimleri anında patlar.
 type Watch = { path: string; icon: string; color: string; label: string; min: number; onlyDrop?: boolean; skipFromZero?: boolean };
@@ -20,7 +21,7 @@ let _id = 0;
 export function StatDeltaOverlay() {
   const insets = useSafeAreaInsets();
   const { state } = useGame();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [tierUp, setTierUp] = useState<null | { eksen: UnEksen; tier: number; dustu: boolean; tick: number }>(null);
   const [crown, setCrown] = useState<null | { tick: number }>(null);
@@ -214,14 +215,14 @@ export function StatDeltaOverlay() {
         <Animated.View key={"mourn" + mourn.tick} entering={ZoomIn.springify().damping(18)} exiting={FadeOut.duration(600)}
           style={{ alignItems: "center", backgroundColor: "rgba(10,9,8,0.97)", borderWidth: 1.5, borderColor: "rgba(150,145,135,0.55)", borderRadius: 14, paddingVertical: 12, paddingHorizontal: 24, marginBottom: 10, shadowColor: "#000", shadowOpacity: 0.6, shadowRadius: 14, shadowOffset: { width: 0, height: 0 }, elevation: 10 }}>
           <GameIcon name="tombstone" size={24} color="#9A948A" />
-          <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 2.5, color: "#8A857C", marginTop: 4 }}>{t("feel.vefat").toUpperCase()}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 2.5, color: "#8A857C", marginTop: 4 }}>{buyuk(t("feel.vefat"), lang)}</Text>
         </Animated.View>
       )}
       {settle && (
         <Animated.View key={"settle" + settle.tick} entering={ZoomIn.springify().damping(15)} exiting={FadeOut.duration(380)}
           style={{ alignItems: "center", backgroundColor: "rgba(13,10,6,0.96)", borderWidth: 1.5, borderColor: C.sage, borderRadius: 14, paddingVertical: 11, paddingHorizontal: 22, marginBottom: 10, shadowColor: C.sage, shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 10 }}>
           <GameIcon name="castle" size={24} color={C.sage} />
-          <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 2.5, color: C.goldDim, marginTop: 4 }}>{t("feel.settle").toUpperCase()}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 2.5, color: C.goldDim, marginTop: 4 }}>{buyuk(t("feel.settle"), lang)}</Text>
           {!!settle.name && <Text style={{ fontFamily: F.display, fontSize: 16, letterSpacing: 1, color: C.sage, marginTop: 2 }}>{settle.name}</Text>}
         </Animated.View>
       )}
@@ -236,7 +237,7 @@ export function StatDeltaOverlay() {
         <Animated.View key={"wed" + wed.tick} entering={ZoomIn.springify().damping(15)} exiting={FadeOut.duration(380)}
           style={{ alignItems: "center", backgroundColor: "rgba(13,10,6,0.96)", borderWidth: 1.5, borderColor: C.gold, borderRadius: 14, paddingVertical: 11, paddingHorizontal: 22, marginBottom: 10, shadowColor: C.gold, shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 10 }}>
           <GameIcon name="ring" size={24} color={C.gold} />
-          <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 2.5, color: C.goldDim, marginTop: 4 }}>{t("feel.wed").toUpperCase()}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 2.5, color: C.goldDim, marginTop: 4 }}>{buyuk(t("feel.wed"), lang)}</Text>
           {!!wed.name && <Text style={{ fontFamily: F.display, fontSize: 16, letterSpacing: 1, color: C.gold, marginTop: 2 }}>{wed.name}</Text>}
         </Animated.View>
       )}
@@ -244,7 +245,7 @@ export function StatDeltaOverlay() {
         <Animated.View key={"birth" + birth.tick} entering={ZoomIn.springify().damping(15)} exiting={FadeOut.duration(380)}
           style={{ alignItems: "center", backgroundColor: "rgba(13,10,6,0.96)", borderWidth: 1.5, borderColor: C.sage, borderRadius: 14, paddingVertical: 11, paddingHorizontal: 22, marginBottom: 10, shadowColor: C.sage, shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 10 }}>
           <GameIcon name="baby" size={24} color={C.sage} />
-          <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 2.5, color: C.goldDim, marginTop: 4 }}>{t("feel.birth").toUpperCase()}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 2.5, color: C.goldDim, marginTop: 4 }}>{buyuk(t("feel.birth"), lang)}</Text>
           {!!birth.name && <Text style={{ fontFamily: F.display, fontSize: 16, letterSpacing: 1, color: C.sage, marginTop: 2 }}>{birth.name}</Text>}
         </Animated.View>
       )}
@@ -259,7 +260,7 @@ export function StatDeltaOverlay() {
         <Animated.View key={"tier" + tierUp.tick} entering={ZoomIn.springify().damping(14)} exiting={FadeOut.duration(400)}
           style={{ alignItems: "center", backgroundColor: "rgba(13,10,6,0.96)", borderWidth: 1.5, borderColor: tierUp.dustu ? C.blood : C.gold, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 22, marginBottom: 10, shadowColor: C.gold, shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 10 }}>
           <GameIcon name={{ reputation: "karakter", honor: "medal", fame: "crown", fear: "skull" }[tierUp.eksen]} size={26} color={tierUp.dustu ? C.blood : C.gold} />
-          <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 2.5, color: tierUp.dustu ? C.blood : C.goldDim, marginTop: 4 }}>{`${t("soc." + tierUp.eksen + ".l")} · ${t(tierUp.dustu ? "un.dustu" : "un.yeni")}`.toUpperCase()}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 2.5, color: tierUp.dustu ? C.blood : C.goldDim, marginTop: 4 }}>{buyuk(`${t("soc." + tierUp.eksen + ".l")} · ${t(tierUp.dustu ? "un.dustu" : "un.yeni")}`, lang)}</Text>
           <Text style={{ fontFamily: F.display, fontSize: 17, letterSpacing: 1, color: tierUp.dustu ? C.parchment : C.gold, marginTop: 2 }}>{t("soc." + tierUp.eksen + ".t" + tierUp.tier)}</Text>
           <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, marginTop: 4, textAlign: "center", maxWidth: 280, lineHeight: 21 }}>{UN_ETKI[tierUp.eksen].includes(tierUp.tier) ? t(`un.${tierUp.eksen}.${tierUp.tier}`) : t("un.etkisiz")}</Text>
         </Animated.View>

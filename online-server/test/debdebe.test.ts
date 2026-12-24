@@ -15,6 +15,7 @@ import { beceriHizlandir, beceriIptal, beceriKisaltmaGeri } from "../src/yerlesi
 import type { Karakter } from "../src/yerlesim/tipler.ts";
 import type { Depo } from "../src/depo.ts";
 import { iadeIsle, plakaCerçevesi } from "../src/debdebe/hesap.ts";
+import { takmaKimlik } from "../src/takma.ts";
 import { googleYuku, ISTEMCI, jwtImzala, rsaAnahtari, sahteAdAlani, sahteJwks } from "./yardimci.ts";
 import { makbuz, sahteDogrulayici } from "./debdebe-yardimci.ts";
 
@@ -202,7 +203,7 @@ test("uçlar: satın alma, kuşanma, armağan + teveccüh + rozet, kısaltma sto
     const p = await cagir("POST", "/v1/profil", { oturum, govde: { ad, cinsiyet: "kadın", yerlesim: "kizilca", istekNo: no() } });
     assert.equal(p.durum, 200);
     const ben = (await cagir("GET", "/v1/yerlesim", { oturum })).govde.ben;
-    return { oturum, hesap: p.govde.hesapId as string, o: ben.id as string };
+    return { oturum, hesap: p.govde.hesapId as string, takma: takmaKimlik(p.govde.hesapId as string), o: ben.id as string };
   };
   const ayse = await oyuncu("110000000000000000011", "Ayşe");
   const zeynep = await oyuncu("110000000000000000012", "Zeynep");
@@ -238,12 +239,12 @@ test("uçlar: satın alma, kuşanma, armağan + teveccüh + rozet, kısaltma sto
   assert.equal(gor.govde.seviye, "bakir");
 
   // Debdebe armağanı: stok → alanda teveccüh (tutarla) ve rozet; stok biterse reddedilir.
-  assert.deepEqual((await cagir("POST", "/v1/debdebe/armagan", { oturum: ayse.oturum, govde: { urun: "armagan_hilat", hedef: zeynep.hesap, istekNo: no() } })).govde, { hata: "stok_yok" });
+  assert.deepEqual((await cagir("POST", "/v1/debdebe/armagan", { oturum: ayse.oturum, govde: { urun: "armagan_hilat", hedef: zeynep.takma, istekNo: no() } })).govde, { hata: "stok_yok" });
   assert.equal((await al(ayse.oturum, "armagan_hilat", makbuz("GPA.1002", "armagan_hilat"))).durum, 200);
   const ar = await cagir("POST", "/v1/debdebe/armagan", { oturum: ayse.oturum, govde: { urun: "armagan_hilat", hedef: zeynep.o, istekNo: "armagan-0001" } });
   assert.equal(ar.durum, 200, JSON.stringify(ar.govde));
   assert.equal(ar.govde.teveccuh, 120);
-  assert.equal(ar.govde.hedef, zeynep.hesap);
+  assert.equal(ar.govde.hedef, zeynep.takma);
   assert.deepEqual((await cagir("POST", "/v1/debdebe/armagan", { oturum: ayse.oturum, govde: { urun: "armagan_hilat", hedef: zeynep.o, istekNo: "armagan-0001" } })).govde, ar.govde);
   assert.deepEqual((await cagir("POST", "/v1/debdebe/armagan", { oturum: ayse.oturum, govde: { urun: "armagan_hilat", hedef: zeynep.o, istekNo: no() } })).govde, { hata: "stok_yok" });
   const zb = (await cagir("GET", "/v1/debdebe", { oturum: zeynep.oturum })).govde.ben;

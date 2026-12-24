@@ -160,6 +160,12 @@ test("mülk uçları: edinim, transfer protokolü, oyuncu hanı kirası, persone
     assert.equal(t1.govde.kapasite, kp);
 
     // İşe alım (oyuncu), yetki, çekim tavanı.
+    // Yeni oyuncu 12 yaşındadır: işe alım 13'te açılır.
+    assert.deepEqual((await cagir("POST", `${ID}/personel`, { oturum: A, govde: { islem: "teklif", hedef: "o2", rol: "garson", maas: 5, istekNo: "per-yas-00" } })).govde, { hata: "calisan_yasi" });
+    const kar2 = kayit.depolama.veri.get("o:o2") as Nesne;
+    kar2.d = oyunAyi(saat) - 12 * 14;
+    kayit.depolama.veri.set("o:o2", kar2);
+    yerlesimler.ornekler.set(yId.toString(), { ornek: new YerlesimDO({ id: yId, storage: kayit.depolama } as DurableObjectState, env, () => saat), depolama: kayit.depolama });
     assert.deepEqual((await cagir("POST", `${ID}/personel`, { oturum: A, govde: { islem: "teklif", hedef: "o2", rol: "garson", maas: 5, istekNo: "per-00000" } })).govde, { hata: "emanet_yetersiz" });
     assert.equal((await cagir("POST", `${ID}/emanet`, { oturum: A, govde: { yon: "koy", tutar: 5, istekNo: "emanet-001" } })).durum, 200);
     const pt = await cagir("POST", `${ID}/personel`, { oturum: A, govde: { islem: "teklif", hedef: "o2", rol: "garson", maas: 5, istekNo: "per-00001" } });

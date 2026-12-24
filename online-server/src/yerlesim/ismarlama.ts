@@ -147,6 +147,20 @@ export interface TeslimDokumu {
   zirhEk: number;
 }
 
+/** Engelleme: iki kişi arasındaki kabul bekleyen ısmarlama düşer, kilitli ücret müşteriye döner (ikisi de yüklü). Kabul edilmiş iş sürer. */
+export function ismarlamaEngeli(k: Kasaba, a: Karakter, b: Karakter, ay: number): boolean {
+  let degisti = false;
+  for (const ism of k.ek?.is ?? []) {
+    if (ism.d !== "acik" || !((ism.m === a.o && ism.u === b.o) || (ism.m === b.o && ism.u === a.o))) continue;
+    (ism.m === a.o ? a : b).pa += ism.e;
+    ism.e = 0;
+    ism.d = "geri";
+    ism.kp = ay;
+    degisti = true;
+  }
+  return degisti;
+}
+
 /**
  * POST /v1/ismarlama/cevap {ismarlama, cevap: kabul|ret|geri|teslim, kalite?}. `ben` cevaplayan, `diger` karşı
  * taraf (yüklü; yoksa iade hazineye gitmez, işlem reddedilir).

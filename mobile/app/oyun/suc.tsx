@@ -7,7 +7,7 @@ import { useIsFocused, useRouter } from "expo-router";
 import { useGame } from "../../lib/store";
 import { IPUCU_BIT, crimeBlock, crimeHeat, diceBigStake, fenceHotGoods, inJail, karaBorsa, ortakBilgisi, playDice, sabikaLeke, tovbeKalan, underworldStanding, underworldTier, UNDERWORLD_TIERS } from "../../lib/game";
 import { C, F } from "../../lib/theme";
-import { applyParams } from "../../lib/i18n";
+import { applyParams, useI18n } from "../../lib/i18n";
 import { hap } from "../../lib/haptics";
 import { BackLabel, PageHeader, ScreenFresk } from "../../lib/ui";
 import { DurusmaSahnesi, FirsatKarti, IsListesi, Kart, KararSatiri, Katlan, KesintiSahnesi, Metin, OrtakBolumu, OrtakSozu, SicilBolumu, SonucIcerik, ZindanKarti, useSuc } from "../../lib/suc-ui";
@@ -62,12 +62,13 @@ function SucEkrani() {
   );
 }
 function ZarMasasi() {
+  const { rtl } = useI18n();
   const { state, apply, t } = useSuc(); const played = state.player.gamble_turn === state.turn, jailed = inJail(state.player);
   return (
     <View>
       <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 3 }}>{t(played ? "dice.done" : "dice.desc")}</Text>
       <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.goldDim, marginTop: 9 }}>{t("isl.zar.kucukBaslik")}</Text>
-      <View style={{ flexDirection: "row", gap: 8, marginTop: 5 }}>
+      <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 8, marginTop: 5 }}>
         {[10, 25, 50].map((bet) => {
           const dis = played || jailed || state.player.money < bet;
           return (
@@ -80,7 +81,7 @@ function ZarMasasi() {
       {/* F5: büyük masa — bahis dört kat, kayıpta kavga sık ve eksik kalan veresiye borç olur (EV yine eksi) */}
       <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.ember, marginTop: 9 }}>{t("isl.zar.buyukBaslik")}</Text>
       <Text style={{ fontFamily: F.serifItalic, fontSize: 14, color: C.parchmentMuted, marginTop: 2 }}>{t("isl.zar.buyukAcik")}</Text>
-      <View style={{ flexDirection: "row", gap: 8, marginTop: 5 }}>
+      <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 8, marginTop: 5 }}>
         {[25, 50].map((bet) => {
           const stake = diceBigStake(bet);
           const dis = played || jailed || state.player.money < Math.ceil(stake / 2);

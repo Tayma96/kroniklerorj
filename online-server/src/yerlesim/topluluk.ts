@@ -65,6 +65,11 @@ export function toplulukKimligiTasi(k: Kasaba, eski: string, yeni: string): void
       z.ya[yeni] = v && v[0] === a ? [a, v[1] + t] : [a, t];
       delete z.ya[eski];
     }
+    // Yatırılan toplam da hesapla gider: küme denetimi ve dağılma payı ölümle kopmaz.
+    if (z.yt?.[eski] !== undefined) {
+      z.yt[yeni] = (z.yt[yeni] ?? 0) + z.yt[eski]!;
+      delete z.yt[eski];
+    }
     if (z.vs?.[1][eski] !== undefined) {
       z.vs[1][yeni] = (z.vs[1][yeni] ?? 0) + z.vs[1][eski]!;
       delete z.vs[1][eski];

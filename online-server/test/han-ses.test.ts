@@ -6,6 +6,7 @@ import { REALTIME_KOK } from "../src/han/realtime.ts";
 import { KAPANIS } from "../src/han/kurallar.ts";
 import type { Env } from "../src/tipler.ts";
 import { hibernasyonlu, sahteAraclar, type SahteWebSoket } from "./han-yardimci.ts";
+import { takmaKimlik } from "../src/takma.ts";
 import { googleYuku, ISTEMCI, jwtImzala, rsaAnahtari, sahteAdAlani, sahteJwks, type TestAnahtari } from "./yardimci.ts";
 
 type Yanit = { durum: number; govde: Record<string, any> };
@@ -76,7 +77,7 @@ async function kur(sesAcik = true) {
     const oturum = (await cagir("POST", "/v1/giris", { govde: { idToken: t } })).govde.oturum as string;
     const p = await cagir("POST", "/v1/profil", { oturum, govde: { ad, cinsiyet: "kadın", yerlesim: "kizilca", istekNo: no() } });
     assert.equal(p.durum, 200, `profil ${ad}`);
-    return { oturum, hesap: p.govde.hesapId as string };
+    return { oturum, hesap: p.govde.hesapId as string, takma: takmaKimlik(p.govde.hesapId as string) };
   };
   const baglan = async (oturum: string) => {
     const once = araclar.sunucular.length;
@@ -133,14 +134,14 @@ test("oturan yayın açar, ayaktaki dinler; söz iste, masa başı kabulü, ses 
   const iz = ay.govde.iz as string;
   const ekle = rt.cagrilar.at(-1)!;
   assert.deepEqual(ekle.govde.tracks, [{ location: "local", mid: "0", trackName: iz }]);
-  assert.deepEqual(b.son("sesDurum")?.ses.yayin, [{ hesap: ayse.hesap, iz }]);
+  assert.deepEqual(b.son("sesDurum")?.ses.yayin, [{ hesap: ayse.takma, iz }]);
 
   // Ayaktaki Bora: dinler ama yayın açamaz.
   await ses(bora.oturum, "oturum");
   assert.equal((await ses(bora.oturum, "yayin", { sdp: OFFER, mid: "0" })).govde.hata, "oturmuyor");
   const bd = await ses(bora.oturum, "dinle", { izler: [iz, "yok-boyle-iz"] });
   assert.equal(bd.durum, 200, JSON.stringify(bd.govde));
-  assert.deepEqual(bd.govde.izler, [{ mid: "10", iz, hesap: ayse.hesap }]);
+  assert.deepEqual(bd.govde.izler, [{ mid: "10", iz, hesap: ayse.takma }]);
   assert.equal(bd.govde.yeniden, true);
   assert.deepEqual(rt.cagrilar.at(-1)!.govde.tracks, [{ location: "remote", sessionId: "S0001", trackName: iz }], "yayıncının oturumu sunucuda çözülür");
   assert.equal((await ses(bora.oturum, "anlas", { sdp: "v=0 cevap" })).durum, 200);
@@ -148,33 +149,33 @@ test("oturan yayın açar, ayaktaki dinler; söz iste, masa başı kabulü, ses 
 
   // Konuşma göstergesi yalnız yayındakinden.
   await yolla(a, { t: "konus", acik: true });
-  assert.deepEqual(c.son("sesDurum")?.ses.konusan, [ayse.hesap]);
+  assert.deepEqual(c.son("sesDurum")?.ses.konusan, [ayse.takma]);
   await yolla(b, { t: "konus", acik: true });
   assert.equal(b.son("hata")?.hata, "ses_oturumu_yok");
 
   // Söz iste → masa başı (Ayşe) kabul eder → Bora oturur ve yayın açabilir.
   await yolla(b, { t: "sozIste" });
-  assert.deepEqual(a.son("sesDurum")?.ses.soz.map((p) => p.hesap), [bora.hesap]);
-  await yolla(c, { t: "sozVer", hedef: bora.hesap });
+  assert.deepEqual(a.son("sesDurum")?.ses.soz.map((p) => p.hesap), [bora.takma]);
+  await yolla(c, { t: "sozVer", hedef: bora.takma });
   assert.equal(c.son("hata")?.hata, "yetki_yok", "yalnız masa başı söz verir");
-  await yolla(a, { t: "sozVer", hedef: bora.hesap });
-  assert.equal(a.son("durum")?.masa.koltuklar[1]?.hesap, bora.hesap);
+  await yolla(a, { t: "sozVer", hedef: bora.takma });
+  assert.equal(a.son("durum")?.masa.koltuklar[1]?.hesap, bora.takma);
   assert.deepEqual(a.son("sesDurum")?.ses.soz, []);
   const by = await ses(bora.oturum, "yayin", { sdp: OFFER, mid: "1" });
   assert.equal(by.durum, 200, JSON.stringify(by.govde));
 
   // Masa başı Bora'nın sesini keser: yayın SFU'da zorla kapanır, yeniden açamaz; metin sohbeti sürer.
   const kapatOnce = rt.kapatmalar().length;
-  await yolla(a, { t: "sesKapat", hedef: bora.hesap });
+  await yolla(a, { t: "sesKapat", hedef: bora.takma });
   const kapama = rt.kapatmalar().at(-1)!;
   assert.equal(rt.kapatmalar().length, kapatOnce + 1);
   assert.deepEqual([kapama.url.includes("/sessions/S0002/"), kapama.govde.force, kapama.govde.tracks], [true, true, [{ mid: "1" }]]);
   const sd = c.son("sesDurum")!.ses;
-  assert.deepEqual([sd.yayin.map((y) => y.hesap), sd.kapali], [[ayse.hesap], [bora.hesap]]);
+  assert.deepEqual([sd.yayin.map((y) => y.hesap), sd.kapali], [[ayse.takma], [bora.takma]]);
   assert.equal((await ses(bora.oturum, "yayin", { sdp: OFFER, mid: "2" })).govde.hata, "sesi_kesildi");
   await yolla(b, { t: "yaz", metin: "yazabilirim" });
   assert.equal(a.son("ileti")?.metin, "yazabilirim");
-  await yolla(a, { t: "sesAc", hedef: bora.hesap });
+  await yolla(a, { t: "sesAc", hedef: bora.takma });
   assert.deepEqual(c.son("sesDurum")?.ses.kapali, []);
 
   // Ayşe kalkınca kendi yayını kapanır.
@@ -188,11 +189,11 @@ test("oturan yayın açar, ayaktaki dinler; söz iste, masa başı kabulü, ses 
   await ses(ayse.oturum, "yayin", { sdp: OFFER, mid: "4" });
   assert.equal(c.son("sesDurum")?.ses.yayin.length, 2);
   const once = rt.kapatmalar().length;
-  await yolla(b, { t: "at", hedef: ayse.hesap });
+  await yolla(b, { t: "at", hedef: ayse.takma });
   assert.equal(a.kapanis?.[0], KAPANIS.atildi);
   assert.equal(rt.kapatmalar().length, once + 1);
   assert.deepEqual(rt.kapatmalar().at(-1)!.govde.tracks, [{ mid: "4" }]);
-  assert.deepEqual(c.son("sesDurum")?.ses.yayin.map((y) => y.hesap), [bora.hesap]);
+  assert.deepEqual(c.son("sesDurum")?.ses.yayin.map((y) => y.hesap), [bora.takma]);
 
   // Kendi isteğiyle kapatma (mikrofon kapalı) ve oturumu bırakma.
   const bk = await ses(bora.oturum, "kapat", { tum: true });

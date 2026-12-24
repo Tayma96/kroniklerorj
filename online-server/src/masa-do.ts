@@ -37,10 +37,14 @@ import { masaOyunuCoz, oyunMesgul, vitrinOzeti, type MasaOyunu } from "./han/oyu
 import { VITRIN_TAZELE_MS, vitrinAnahtari } from "./han/oyun/vitrin.ts";
 import { hesapCagir, iletiOku, jsonYanit, yerlesimCagir, yonetimCagir } from "./ic.ts";
 import { basarili, hata, HATA_DURUMU, type Env, type Sonuc } from "./tipler.ts";
+import { HESAP_KIMLIGI, TAKMA_DESENI, takmaKimlik } from "./takma.ts";
 import { KANIT_EN_COK } from "./yonetim/sikayet.ts";
 
 /** [PARAMETRE] Masa başına kanıt halkası tutulan en çok hesap (eskisi düşer). */
 export const KANIT_HESAP_EN_COK = 64;
+
+/** [PARAMETRE] Bellekte tutulan takma kimlik eşlemesi (dolunca boşalır, gerektiğinde yeniden kurulur). */
+const TAKMA_EN_COK = 256;
 
 /** Hibernation API'li DO durumu. */
 export interface WebSocketDurumu extends DurableObjectState {
@@ -137,6 +141,8 @@ export class MasaDO {
   readonly #kanit = new Map<string, { m: string; z: number }[]>();
   /** O3: kapanan bağlantıların hesap başına hız pencereleri (yeniden bağlanınca devralınır). */
   readonly #hizIzi = new Map<string, HizIzi>();
+  /** Takma kimlik → hesap (yalnız bellek; istemciye giden her kimlik buradan geçer). */
+  readonly #takmalar = new Map<string, string>();
   #ayar: MasaAyari | undefined;
   /** H8: null = yüklenmedi. */
   #etkinlik: Etkinlik | undefined | null = null;
@@ -185,7 +191,9 @@ export class MasaDO {
   async webSocketMessage(ws: WebSocket, mesaj: string | ArrayBuffer): Promise<void> {
     const ek = this.#sar(ws).ek();
     if (!ek) return;
-    await iletiIsle(await this.#baglam(ek.m, undefined, true), this.#sar(ws), mesaj);
+    const b = await this.#baglam(ek.m, undefined, true);
+    // Takma kimlikler (src/takma.ts) masanın bildiği hesaplara çevrilir.
+    await iletiIsle(b, this.#sar(ws), typeof mesaj === "string" ? mesaj.replace(/"(k[0-9a-z]{28})"/g, (_, t: string) => JSON.stringify(this.#gercek(t, b))) : mesaj);
     await this.#bosalt();
     await this.#anmaBosalt();
     await this.#dolulukBildir(ek.m);
@@ -320,7 +328,7 @@ export class MasaDO {
         ekYaz: (e) => ws.serializeAttachment(e),
         gonder: (v: SunucuIletisi) => {
           try {
-            ws.send(JSON.stringify(v));
+            ws.send(JSON.stringify(v).replace(HESAP_KIMLIGI, (h) => this.#takmala(h)));
           } catch {
             // kapanmış soket
           }
@@ -336,6 +344,23 @@ export class MasaDO {
       this.#sarmal.set(ws, s);
     }
     return s;
+  }
+
+  #takmala(hesap: string): string {
+    const t = takmaKimlik(hesap);
+    if (this.#takmalar.size >= TAKMA_EN_COK && !this.#takmalar.has(t)) this.#takmalar.clear();
+    this.#takmalar.set(t, hesap);
+    return t;
+  }
+
+  /** Takma kimliğin hesabı: bu masada görünenler; uykudan sonra bağlı soket, ayar, sahne ve oyun kaydından yeniden kurulur. */
+  #gercek(ham: string, b: MasaBaglami): string {
+    if (!TAKMA_DESENI.test(ham)) return ham;
+    if (!this.#takmalar.has(ham)) {
+      const bilinen = JSON.stringify([b.soketler.map((s) => s.ek()?.h), b.ayar, b.etkinlik, b.oyun, [...this.#kanit.keys()]]);
+      for (const h of bilinen.match(HESAP_KIMLIGI) ?? []) this.#takmala(h);
+    }
+    return this.#takmalar.get(ham) ?? ham;
   }
 
   async #ayarAl(): Promise<MasaAyari> {
@@ -572,7 +597,8 @@ export class MasaDO {
         etkinlikDenetleYayinla(b, kayitlar(b.soketler));
         const tum = kayitlar(b.soketler);
         const yapan = tum.find((r) => r.ek.h === ileti.hesap);
-        const sonuc = await eylemUygula(this.#depo, ileti.hesap, ileti.girdi, {
+        const girdi = ileti.girdi.hedef ? { ...ileti.girdi, hedef: this.#gercek(ileti.girdi.hedef, b) } : ileti.girdi;
+        const sonuc = await eylemUygula(this.#depo, ileti.hesap, girdi, {
           masa: ileti.masa,
           oturanlar: oturanlar(tum),
           ...(yapan?.ek.yt.susturma ? { susturma: yapan.ek.yt.susturma } : {}),
@@ -601,8 +627,9 @@ export class MasaDO {
         const veren = tum.find((r) => r.ek.h === ileti.hesap);
         if (!veren || veren.ek.k === null) return hata("oturmuyor");
         if (surer(veren.ek.yt.susturma, b.simdi)) return { ok: false, hata: "susturuldu", bitis: veren.ek.yt.susturma.bitis };
-        if (!tum.some((r) => r.ek.h === ileti.hedef)) return hata("hedef_masada_degil");
-        if (await b.engelliMi(ileti.hedef, ileti.hesap)) return hata("engelli");
+        const hedef = this.#gercek(ileti.hedef, b);
+        if (!tum.some((r) => r.ek.h === hedef)) return hata("hedef_masada_degil");
+        if (await b.engelliMi(hedef, ileti.hesap)) return hata("engelli");
         return basarili({});
       }
       case "ziyafetKontrol": {

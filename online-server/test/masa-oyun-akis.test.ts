@@ -9,6 +9,7 @@ import isleyici, { DunyaDO, HesapDO, IsletmeDO, MasaDO, YerlesimDO, YonetimDO } 
 import type { SunucuIletisi } from "../src/han/tipler.ts";
 import type { Env } from "../src/tipler.ts";
 import { bilet, hibernasyonlu, sahteAraclar, sahteMasa, sahteSoket, type SahteSoket, type SahteWebSoket } from "./han-yardimci.ts";
+import { takmaKimlik } from "../src/takma.ts";
 import { googleYuku, ISTEMCI, jwtImzala, rsaAnahtari, sahteAdAlani, sahteJwks } from "./yardimci.ts";
 
 const TOHUM = "gizli-sunucu-tohumu-0f0f0f0f0f0f";
@@ -312,7 +313,7 @@ test("Uçtan uca: masa oyunu DO'da sürer, vitrinde görünür, DO uyanınca dur
     masaDO = new MasaDO(yeniCtx, env, araclar);
     await yolla(a, { t: "hamle", n: 0, hamle: { tut: true } });
     assert.equal((b.son("oyun")!.oyun as OyunGorunumu).n, 1, "uyanıştan sonra durum korunur");
-    assert.equal((b.son("oyun")!.oyun as OyunGorunumu).sira, (await cagir("GET", "/v1/profil", { oturum: B })).govde.hesapId);
+    assert.equal((b.son("oyun")!.oyun as OyunGorunumu).sira, takmaKimlik((await cagir("GET", "/v1/profil", { oturum: B })).govde.hesapId as string));
   } finally {
     globalThis.fetch = eskiFetch;
   }

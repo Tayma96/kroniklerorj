@@ -14,10 +14,11 @@ import { hap } from "../../lib/haptics";
 import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi, useOnline } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
-import { Bant, Cerceve, CizgiDugme, GeriDugme, Madalyon, SonucSeridi, belir, geriGit, hiza, yon } from "../../lib/online/ui";
+import { Bant, Cerceve, CizgiDugme, GeriDugme, Madalyon, Sahne, SonucSeridi, belir, geriGit, hiza, yon } from "../../lib/online/ui";
 import { Secenekler, ayFarki } from "../../lib/online/toplum-ui";
 import { DevletPaneli } from "../../lib/online/devlet-ui";
 import { Baslik2, Rozet, SayfaBasi, Yukleniyor } from "../../lib/online/yasam-ui";
+import { SAYFA_GORSEL } from "../../lib/online/sayfa-gorsel";
 import { ayTarihi } from "../../lib/online/metin";
 import { ekHataMi, type EkHata } from "../../lib/online/ek-istemci";
 import { istekNoUret } from "../../lib/online/depo";
@@ -133,7 +134,7 @@ function SiyasetEkran() {
   const ittifakSecenekleri = beylikler.filter((x) => x.id !== bolge?.id).map((x) => x.id);
   const beylikAdi = (id: string) => beylikler.find((x) => x.id === id)?.ad ?? id;
 
-  return <View style={{ flex: 1, backgroundColor: C.bg }}><ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: ins.top + 12, paddingBottom: ins.bottom + 26, gap: 12 }}>
+  return <Sahne gorsel={SAYFA_GORSEL.siyaset} oran={0.3} koyu={0.22}><ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: ins.top + 12, paddingBottom: ins.bottom + 26, gap: 12 }}>
     <View style={{ flexDirection: yon(rtl), alignItems: "center" }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/sokak")} />
     </View>
@@ -303,7 +304,7 @@ function SiyasetEkran() {
     <CizgiDugme etiket={t("onl.siyaset.yenile")} icon="hourglass" rtl={rtl} kucuk kapali={yukleniyor} onPress={() => void yenile()} />
   </ScrollView>
     <SonucSeridi hata={hata} bilgi={sonuc} onBilgiSil={() => setSonuc(null)} rtl={rtl} />
-  </View>;
+  </Sahne>;
 }
 
 export default function OnlineSiyaset() {
