@@ -52,7 +52,7 @@ import { agacGorunumu, beceriHizlandir, beceriIptal, beceriKisaltmaGeri, beceriO
 import { acikEtkiler, basariSay, hakAcik } from "./beceri-etki.ts";
 import { aylikTakat, halGorunumu } from "./hal.ts";
 import { barinmaDonumu, barinmaGorunumu, otomatikAyarla, tesisKonakla } from "./barinma.ts";
-import { emanetAl, gorusmeIslem, ikametVar, sandikIslem } from "./oda-getiri.ts";
+import { emanetAl, gorusmeEngeli, gorusmeIslem, ikametVar, sandikIslem } from "./oda-getiri.ts";
 import { donusHazirla, donusOku } from "./donus-ekrani.ts";
 import { NPC_AYLIK_KOTA, envanterEkle, npcdenAl, npcdenAlinan, stokGorunumu, type KasabaStogu } from "./npc-taban.ts";
 import { kalanSatisKotasi, NPC_SATIS_KOTASI, npcSatisEki, npcyeSat } from "./pazar.ts";
@@ -114,7 +114,7 @@ import { GANIMET_AKCE_YUZDE, GANIMET_IZ_EN_COK, GANIMET_PAY_EN_COK, ganimetKesin
 import { ekonomiDonumu } from "./ekonomi-donum.ts";
 import { hizmetGorevAcilisi } from "./hizmet-gorev.ts";
 import { hizmetNpcTalebiAc } from "./hizmet-pazari.ts";
-import { ismarlamaSicili } from "./ismarlama.ts";
+import { ismarlamaEngeli, ismarlamaSicili } from "./ismarlama.ts";
 import { kaliteGorunumu } from "./kalite.ts";
 import { levhaYaz } from "./levha.ts";
 import type { EkonomiKaydi } from "./pazar-tahta.ts";
@@ -1765,6 +1765,8 @@ export class YerlesimMotoru {
         liste = r.deger;
         taraflarArasiIptal(k, kar.o, o.o, ay);
         toplulukEngeli(k, kar.o, o.o);
+        gorusmeEngeli(k, kar.o, o.o);
+        if (ismarlamaEngeli(k, kar, o, ay)) this.#kirli.add(EKONOMI);
         this.#kirli.add(TOPLULUK);
         if (devirTeklifiDusur(k, kar.o, o.o)) this.#kirli.add(MULK);
         if (sucOrtakligiIptal(k, kar.o, o.o)) this.#kirli.add(SUC);

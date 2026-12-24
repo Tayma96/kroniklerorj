@@ -8,6 +8,7 @@ import { tekSatir } from "../han/kurallar.ts";
 /** [PARAMETRE] Uzlaşma notunun en uzun hâli (temizlenmiş metin, karakter). */
 export const UZLASMA_NOT_EN_UZUN = 240;
 import { engelliMi } from "./engel.ts";
+import { ayniKume } from "./teveccuh.ts";
 import { olduMu } from "./hanedan.ts";
 import { acikHusumet, husumetIslem } from "./iliski.ts";
 import { oyuncuArabuluculukAl, toplumAl, oyuncuMu, type OyuncuArabuluculuk, type Toplum } from "./toplum.ts";
@@ -18,10 +19,6 @@ export const OYUNCU_ARABULUCU_ACIK_TAVAN = 3;
 export const OYUNCU_ARABULUCU_UZLASMA_VADE_AY = 3;
 
 type Rol = "s" | "k" | "ar";
-
-function ayniKume(a: Karakter, b: Karakter): boolean {
-  return a.h === b.h || (a.e !== 0 && a.e === b.e);
-}
 
 function rol(d: OyuncuArabuluculuk, o: string): Rol | undefined {
   if (d.s === o) return "s";
