@@ -3,7 +3,7 @@ import { DesignPressable as Pressable } from "./design-pressable";
 import { View, Text } from "react-native";
 import { useGame } from "./store";
 import { useI18n, applyParams } from "./i18n";
-import { playerArmyWar, canJoinArmy, joinArmy, canServeArmy, serveArmy, DefenseOrder, canCommandDefense, commandDefense, defenseOrderCost, canMeydan, meydanHali, meydanRol } from "./game";
+import { playerArmyWar, canJoinArmy, joinArmy, canServeArmy, serveArmy, DefenseOrder, canCommandDefense, commandDefense, defenseOrderCost, canMeydan, meydanHali, meydanRol, meydanTarafi } from "./game";
 import { FrontMove } from "./army";
 import { MeydanEkrani } from "./meydan-ui";
 import { GameIcon } from "./icons";
@@ -45,7 +45,7 @@ export function ArmyFront() {
     </View>
     {bilgi && <View style={{ gap: 6, marginBottom: 6 }}>{satirlar.map((x, i) => <Text key={i} style={{ fontFamily: F.serif, color: C.parchmentMuted, fontSize: 14, lineHeight: 20, ...hiza }}>{x}</Text>)}</View>}
     <View style={{ flexDirection: satir, gap: 16, marginTop: 4 }}>
-      {(["a", "b"] as const).map(side => { const army = war[side], renk = side === "a" ? C.ember : C.azure, yarali = (army.wounded || 0) + (army.evacuated || 0);
+      {(["a", "b"] as const).map(side => { const army = war[side], renk = side === meydanTarafi(state, war) ? "#3E93A3" : C.ember, yarali = (army.wounded || 0) + (army.evacuated || 0);
         return <View key={side} style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: satir, alignItems: "center", gap: 6 }}><GameIcon name="banner" size={16} color={renk} /><Text numberOfLines={1} style={{ flex: 1, fontFamily: F.display, color: renk, fontSize: 13, ...hiza }}>{t("beylik." + (side === "a" ? war.attacker : war.defender))}</Text></View>
           <View accessible accessibilityLabel={`${t("md.asker")} ${army.troops}${yarali ? `, ${t("md.yarali")} ${yarali}` : ""}`} style={{ flexDirection: satir, alignItems: "baseline", gap: 6, marginTop: 4 }}><Text style={{ fontFamily: F.display, fontSize: 20, color: C.parchment }}>{army.troops}</Text>{!!yarali && <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentMuted }}>{t("md.yarali")} {yarali}</Text>}</View>

@@ -115,6 +115,7 @@ function Sahne_({ onKapat }: { onKapat: () => void }) {
   const m: Meydan | undefined = kayit ?? onizleme, basladi = !!kayit, rol = kayit?.rol ?? (state ? meydanRol(state) : null);
   const kesif = state && !kayit ? meydanKesif(state) : 2, gizli = useMemo(() => [0, 1, 2].filter(k => !gorunenKollar(kesif).includes(k)), [kesif]);
   const mevsim = state ? currentCalendar(state.turn).season : "Yaz", zemin = mevsim === "Kış" ? "kis" : mevsim === "İlkbahar" ? "bahar" : "yaz";
+  const gizliIlk = useRef<number[]>([]); // sis kalkarken beliren kollar
   const oynuyor = faz === "safha" || faz === "son";
 
   if (m && basladi && !izler.current[m.gunluk.length]) izler.current[m.gunluk.length] = { b: m.saf, d: m.dsaf };
@@ -156,7 +157,6 @@ function Sahne_({ onKapat }: { onKapat: () => void }) {
     zaman.value = withTiming(gor + 1, { duration: 200, easing: Easing.out(Easing.quad) }); sayac.current = [setTimeout(() => bitir(tur), 230)];
   };
 
-  const gizliIlk = useRef<number[]>([]);
   if (!state || !savas || !m || !rol) return <View style={{ flex: 1, backgroundColor: C.bg, justifyContent: "center", padding: 24 }}><GameButton onPress={onKapat}>{t("md.kapat")}</GameButton></View>;
   const basla = () => { gizliIlk.current = gizli.map(k => k + 4); playWarDrum(); hap("heavy"); sis.value = withTiming(0, { duration: sade ? 0 : 700 }); setGor(0); setFaz("bekle"); apply(s => meydanBaslat(s, duzen)); };
   const biz = m.taraf === "a" ? savas.attacker : savas.defender, on = m.taraf === "a" ? savas.defender : savas.attacker, ordu = savas[m.taraf];

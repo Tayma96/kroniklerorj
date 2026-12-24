@@ -6840,7 +6840,7 @@ export function meydanHali(s: GameState): MeydanHal | null {
   const ay = s.crownCampaign?.armies === w ? s.crownCampaign.month : w.month;
   return ay === 1 ? "yakin" : ay === 2 ? "acik" : null;
 }
-function meydanTarafi(s: GameState, w: ArmyWar): "a" | "b" {
+export function meydanTarafi(s: GameState, w: ArmyWar): "a" | "b" {
   if (s.crownCampaign?.armies === w) return "a";
   return s.player.crowned ? (controlledRealms(s).includes(w.defender) ? "b" : "a") : w.service?.side || "b";
 }
