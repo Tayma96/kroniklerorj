@@ -2,9 +2,10 @@
 // `onVur` tam basışta BİR kez çağrılır ve sözü kayda yazar; kalkış yalnız gösteridir. Parmağı erken çekmek ya da geri tuşu vazgeçer.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AppState, BackHandler, PixelRatio, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import { type SkCanvas } from "@shopify/react-native-skia";
+import { useImage, type SkCanvas } from "@shopify/react-native-skia";
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { armaImage, armaYeri } from "../assets";
 import { hap } from "../haptics";
 import { useI18n } from "../i18n";
 import { playEffect } from "../sound";
@@ -12,7 +13,7 @@ import { C, F } from "../theme";
 import { useCanli } from "../use-canli";
 import { CanliTuval, useDonguSaati } from "./tuval";
 import { muhurBasisi } from "./muhur-basi";
-import { BASIS, DAMLA, VURUS, hanedenDamga, kagitResmi, muhurDuzeni, muhurKaresi, muhurKaynagi, type MuhurKaynagi } from "./muhur-ciz";
+import { BASIS, DAMLA, VURUS, kagitResmi, muhurDuzeni, muhurKaresi, muhurKaynagi, type MuhurKaynagi } from "./muhur-ciz";
 
 type Ozellik = { w: number; h: number; /** kâğıdın büyük satırı */ soz: string; /** üstündeki küçük satır */ alt?: string; hane: string; onVur: () => void; onBitti: () => void; onVazgec: () => void };
 
@@ -24,7 +25,8 @@ export function MuhurAni(p: Ozellik) {
   return k ? <Sahne k={k} {...p} /> : null;
 }
 function Sahne({ k, w, h, soz, alt, hane, onVur, onBitti, onVazgec }: Ozellik & { k: MuhurKaynagi }) {
-  const { t, rtl } = useI18n(), insets = useSafeAreaInsets(), d = useMemo(() => muhurDuzeni(w, h, insets.bottom), [w, h, insets.bottom]), m = useMemo(() => hanedenDamga(hane), [hane]), kagit = useMemo(() => kagitResmi(k, d, Math.min(2, PixelRatio.get())), [k, d]);
+  const { t, rtl } = useI18n(), insets = useSafeAreaInsets(), d = useMemo(() => muhurDuzeni(w, h, insets.bottom), [w, h, insets.bottom]), kagit = useMemo(() => kagitResmi(k, d, Math.min(2, PixelRatio.get())), [k, d]);
+  const arma = useImage(armaImage(hane)), yer = armaYeri(hane);
   const saat = useDonguSaati(true, 0), basi = useSharedValue(0), vurus = useSharedValue(-1), ortu = useSharedValue(0), nabiz = useSharedValue(0);
   const [bitti, setBitti] = useState(false), z = useRef<ReturnType<typeof setTimeout>[]>([]), son = useRef({ onVur, onBitti, onVazgec }); son.current = { onVur, onBitti, onVazgec };
   const kur = (f: () => void, ms: number) => { z.current.push(setTimeout(f, ms)); };
@@ -47,7 +49,7 @@ function Sahne({ k, w, h, soz, alt, hane, onVur, onBitti, onVazgec }: Ozellik & 
     const a = AppState.addEventListener("change", (s) => { if (s !== "active") m1.kes(); }); // arka plana geçerken parmak basılı kalmış sayılmaz
     return () => { b?.remove(); a.remove(); m1.bitir(); z.current.forEach(clearTimeout); cancelAnimation(basi); cancelAnimation(vurus); cancelAnimation(nabiz); };
   }, []);
-  const ciz = useCallback((c: SkCanvas, ms: number) => { "worklet"; muhurKaresi(c, k, kagit, d, m, ms, basi.value, vurus.value); }, [k, kagit, d, m, basi, vurus]);
+  const ciz = useCallback((c: SkCanvas, ms: number) => { "worklet"; muhurKaresi(c, k, kagit, arma, yer, d, ms, basi.value, vurus.value); }, [k, kagit, arma, d, basi, vurus]);
   const ortuSt = useAnimatedStyle(() => ({ opacity: ortu.value })), ipucu = useAnimatedStyle(() => ({ opacity: ortu.value * (0.55 + 0.45 * nabiz.value) }));
   const halka = useAnimatedStyle(() => ({ opacity: ortu.value * nabiz.value * 0.55 * (1 - basi.value), transform: [{ scale: 1 + 0.16 * nabiz.value }] }));
   const uzun = Array.from(soz).length > 40;

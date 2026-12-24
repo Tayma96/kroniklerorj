@@ -1,5 +1,5 @@
 // Mühür: parşömene mum damlar, pirinç mühür iner, kalkınca hanenin mührü kalır. Kare saf: (ms, basış, vuruştan beri ms).
-import { FilterMode, MipmapMode, Skia, type SkCanvas, type SkImage, type SkRuntimeEffect } from "@shopify/react-native-skia";
+import { FilterMode, MipmapMode, Skia, TileMode, type SkCanvas, type SkImage, type SkRuntimeEffect } from "@shopify/react-native-skia";
 import { derle, GURULTU, hale, sac, yum } from "./cizim";
 
 /** Vuruştan sonraki akış (ms): bekler, kalkar, mühür görünür, sahne çözülür. */
@@ -7,29 +7,8 @@ export const VURUS = { kalk: 130, acik: 430, cozul: 780, toplam: 1040 } as const
 export const DAMLA = [230, 360, 500, 640] as const; // damlaların kâğıda değdiği anlar
 export const BASIS = 620; // basılı tutma süresi
 
-/** Hanenin mührü: aynı soy hep aynı mührü basar (kayıttaki tohumdan türer). */
-export interface Damga { tur: number; dilim: number; boncuk: number; aci: number }
-export function hanedenDamga(tohum: string): Damga {
-  let h = 2166136261; for (let i = 0; i < tohum.length; i++) h = Math.imul(h ^ tohum.charCodeAt(i), 16777619) >>> 0;
-  return { tur: h % 5, dilim: [6, 8, 5, 10][(h >>> 4) % 4], boncuk: 20 + ((h >>> 8) % 5) * 4, aci: (((h >>> 12) % 21) - 10) / 90 };
-}
-
-// Balmumu: yükseklik alanından ışıklanır. İçteki kabartma `iz` ile belirir; `sicak` yeni dökülmüş mumun parlaklığıdır.
-const MUM = `uniform float2 orta;uniform float r;uniform float ez;uniform float iz;uniform float sicak;uniform float a0;uniform float4 dam;${GURULTU}
-const float PI2=6.2831853;
-float cizgi(float d,float k){return smoothstep(k,k*.35,abs(d));}
-float desen(float2 q){
- float l=length(q),a=atan(q.y,q.x),m=0.;
- if(dam.x<.5){float2 k=abs(q);m=max(cizgi(length(k-.235)-.27,.10),cizgi((k.x+k.y)*.70711-.40,.085));m=max(m,smoothstep(.13,.06,l));}
- else if(dam.x<1.5){float k=abs(cos(a*dam.y*.5));m=max(smoothstep(.06,-.03,l-(.30+.36*k))-.75*smoothstep(.05,-.03,l-(.16+.28*k)),smoothstep(.17,.09,l));}
- else if(dam.x<2.5){float2 k=abs(q);float s1=max(k.x,k.y);float2 z=abs(float2(q.x+q.y,q.x-q.y))*.70711;float s2=max(z.x,z.y);m=max(cizgi(s1-.46,.095),cizgi(s2-.46,.095));m=max(m,smoothstep(.22,.14,l));}
- else if(dam.x<3.5){float ay=max(l-.58,.46-length(q-float2(.22,-.07)));m=smoothstep(.05,-.03,ay);float2 y=q-float2(.31,-.07);float ya=atan(y.y,y.x)+.3;m=max(m,smoothstep(.05,-.02,length(y)-(.115+.07*cos(ya*5.))));}
- else{float2 y=float2(abs(q.x),q.y+.06);
-  float orta_=max(length(y-float2(-.30,-.10))-.46,-(y.y+.62));orta_=max(orta_,y.y-.22);
-  float yan=max(length(y-float2(.02,-.06))-.44,.34-length(y-float2(.02,-.30)));yan=max(yan,-(y.x-.13));
-  float sap=max(y.x-.045,max(.20-y.y,y.y-.66));float yap=max(length(y-float2(.22,.34))-.26,.26-length(y-float2(.32,.20)));yap=max(yap,.12-y.y);
-  m=smoothstep(.04,-.03,min(min(orta_,yan),min(sap,yap)));}
- return clamp(m,0.,1.);}
+// Balmumu: yükseklik alanından ışıklanır. Vuruşla (`iz`) çukurda hanenin arması belirir (lib/assets armaImage; madalyon da sol üstten ışıklı); `sicak` yeni dökülmüş mumun parlaklığıdır.
+const MUM = `uniform shader arma;uniform float2 orta;uniform float r;uniform float ez;uniform float iz;uniform float sicak;uniform float a0;uniform float3 yer;uniform float egik;${GURULTU}
 float kenar(float a){return 1.+.050*sin(a*2.+a0)+.040*sin(a*3.-a0*2.)+.020*sin(a*5.+a0*3.)+.012*sin(a*8.-a0)+ez*(.045*pow(.5+.5*sin(a*3.+a0*1.7),3.)+.05);}
 float yuk(float2 p){
  float2 v=p-orta;float a=atan(v.y,v.x);float d=length(v)/(r*kenar(a));
@@ -37,10 +16,7 @@ float yuk(float2 p){
  float ic=length(v)/(r*.70);
  float cukur=smoothstep(1.06,.92,ic);
  float dudak=exp(-pow((ic-1.09)/.085,2.))*.42;
- float2 q=float2(cos(dam.w)*v.x-sin(dam.w)*v.y,sin(dam.w)*v.x+cos(dam.w)*v.y)/(r*.70);
- float bon=smoothstep(.060,.018,length(float2((fract(a/PI2*dam.z)-.5)*PI2/dam.z*.86,ic-.86)));
- float ab=desen(q*1.14)*step(ic,.80)+bon;
- float damgali=mix(h,.26+.40*ab,cukur)+dudak;
+ float damgali=mix(h,.34,cukur)+dudak;
  return mix(h,damgali,iz*smoothstep(1.02,.8,d))+.018*o(p*.11);}
 half4 main(float2 p){
  float2 v=p-orta;float a=atan(v.y,v.x);float d=length(v)/(r*kenar(a));
@@ -52,6 +28,12 @@ half4 main(float2 p){
  float3 koyu=float3(.20,.012,.014),orta_=float3(.60,.050,.040),acik=float3(.95,.22,.12);
  float3 c=mix(koyu,orta_,.18+.95*nl);c=mix(c,acik,.35*pow(nl,3.)+.30*sicak*(1.-d*.6));
  c+=float3(1.,.80,.62)*sp*(.42+.35*sicak)+float3(.9,.25,.12)*fr*.16;
+ float ic=length(v)/(r*.70);
+ if(iz>0.&&ic<1.02){
+  float2 q=float2(cos(egik)*v.x-sin(egik)*v.y,sin(egik)*v.x+cos(egik)*v.y)/(r*.70)*yer.z*.99+yer.xy;
+  float l=dot(arma.eval(q).rgb,half3(.3,.59,.11));float k=smoothstep(.04,.62,l);
+  float3 b=mix(float3(.17,.008,.010),float3(.70,.066,.048),smoothstep(0.,.62,k))+float3(1.,.62,.48)*pow(k,3.)*(.34+.5*sicak);
+  c=mix(c,b*(.80+.35*nl),smoothstep(1.02,.95,ic));}
  c*=.72+.28*smoothstep(1.,.80,d);
  return half4(half3(c*kap),kap);}`;
 
@@ -101,7 +83,7 @@ export function kagitResmi(k: MuhurKaynagi, d: MuhurDuzeni, kat: number): SkImag
 }
 
 /** `basi` 0..1 parmağın basışı; `v` vuruştan beri ms (vurmadıysa −1). */
-export function muhurKaresi(c: SkCanvas, k: MuhurKaynagi, kagit: SkImage | null, d: MuhurDuzeni, m: Damga, ms: number, basi: number, v: number) {
+export function muhurKaresi(c: SkCanvas, k: MuhurKaynagi, kagit: SkImage | null, arma: SkImage | null, yer: readonly number[], d: MuhurDuzeni, ms: number, basi: number, v: number) {
   "worklet";
   const gir = yum(0, 260, ms), cik = v < 0 ? 0 : yum(VURUS.cozul, VURUS.toplam, v);
   const kay = (1 - gir) * 34;
@@ -127,7 +109,8 @@ export function muhurKaresi(c: SkCanvas, k: MuhurKaynagi, kagit: SkImage | null,
     g.setShader(Skia.Shader.MakeRadialGradient({ x: d.mx + 5, y: d.my + 7 }, r * 1.35, [Float32Array.of(0.10, 0.03, 0.01, 0.62 * (1 - cik)), Float32Array.of(0.10, 0.03, 0.01, 0.40 * (1 - cik)), Float32Array.of(0.10, 0.03, 0.01, 0)], [0, 0.68, 1], 0));
     c.drawCircle(d.mx + 5, d.my + 7, r * 1.35, g);
     const w = Skia.Paint(); w.setAlphaf(1 - cik);
-    w.setShader(k.mum.makeShader([d.mx, d.my, r, ez, v >= 0 ? 1 : 0, sicak, m.aci * 9 + m.tur, m.tur, m.dilim, m.boncuk, m.aci]));
+    const u = [d.mx, d.my, r, ez, v >= 0 && arma ? 1 : 0, sicak, 1.7 + yer[2], yer[0], yer[1], yer[2], ((yer[2] % 7) - 3) / 30];
+    w.setShader(k.mum.makeShaderWithChildren(u, [arma ? arma.makeShaderOptions(TileMode.Clamp, TileMode.Clamp, FilterMode.Linear, MipmapMode.None) : Skia.Shader.MakeColor(Skia.Color("black"))]));
     c.drawCircle(d.mx, d.my, r * 1.3, w);
   }
   // mühür: parmakla iner, vurunca durur, sonra kalkar
