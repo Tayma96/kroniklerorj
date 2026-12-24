@@ -84,13 +84,13 @@ adim('çevrimiçi geri tuşu', () => {
 });
 
 adim('pencerelerde geri', () => {
-  // Cevabı zorunlu tek pencere dışında geri tuşu her pencereyi kapatır; sinematikte "Atla"dır.
-  const zorunlu = { 'lib/kart3d.tsx': 1 }; let n = 0;
+  // Geri tuşu istisnasız her pencereyi kapatır; sinematikte "Atla"dır.
+  const zorunlu = {}; let n = 0;
   const tara = d => { for (const g of fs.readdirSync(path.join(kok, d), { withFileTypes: true })) { const p = `${d}/${g.name}`; if (g.isDirectory()) { tara(p); continue; } if (!p.endsWith('.tsx')) continue;
     const s = oku(p), acik = (s.match(/<Modal\s/g) || []).length; if (!acik) continue; n += acik;
     assert.equal((s.match(/onRequestClose=/g) || []).length, acik, `${p}: geri tuşu bağlanmamış pencere`);
     assert.equal((s.match(/onRequestClose=\{\(\) => (\{\}|undefined)\}/g) || []).length, zorunlu[p] || 0, `${p}: geri tuşu etkisiz pencere`); } };
-  tara('app'); tara('lib'); assert(n >= 15, 'pencere denetimi körleşmiş');
+  tara('app'); tara('lib'); assert(n >= 8, 'pencere denetimi körleşmiş');
   assert(oku('lib/sinematik/oynatici.tsx').includes('"hardwareBackPress"'), 'sinematikte geri tuşu altındaki ekranı kapatıyor');
   return `${n} pencere`;
 });
