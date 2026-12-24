@@ -1,10 +1,10 @@
 // Dövüş: denge sınırları, seçim anlamı, sonuç ↔ metin ↔ görüntü eşleşmesi. Hayat simülasyonu yok (~15 sn).
 const assert = require("node:assert/strict"), path = require("node:path"), root = path.resolve(__dirname, "../..");
 const box = { exports: {} };
-const built = require("esbuild").buildSync({ stdin: { contents: 'export * as g from "./lib/game"; export * as cb from "./lib/combat"; export * as k from "./lib/dovus-koreografi"; export {duelloTemsili} from "./lib/online/duello-temsil"; export {DOVUS_METIN} from "./lib/i18n-dovus"; export {tFor} from "./lib/i18n";', resolveDir: root, loader: "ts" },
+const built = require("esbuild").buildSync({ stdin: { contents: 'export * as g from "./lib/game"; export * as cb from "./lib/combat"; export * as k from "./lib/dovus-koreografi"; export * as klip from "./lib/dovus-klip"; export {duelloTemsili} from "./lib/online/duello-temsil"; export {DOVUS_METIN} from "./lib/i18n-dovus"; export {tFor} from "./lib/i18n";', resolveDir: root, loader: "ts" },
   bundle: true, write: false, platform: "node", format: "cjs", logLevel: "error", alias: { "@react-native-async-storage/async-storage": path.join(__dirname, "as-stub.cjs") } });
 new Function("module", "exports", "require", built.outputFiles[0].text)(box, box.exports, require);
-const { g, cb, k, duelloTemsili, DOVUS_METIN, tFor } = box.exports;
+const { g, cb, k, klip, duelloTemsili, DOVUS_METIN, tFor } = box.exports;
 
 // ── 1. Tek hamleyi tekrarlamak yol değildir; okuyan oyuncu sallayandan belirgin iyidir ──
 const oyuncu = (yas, guc, daya, esya) => { const s = g.newGame("Sınama", "Dövüş", "erkek"); Object.assign(s.player, { age: yas, base_age: yas, health: 100, hunger: 100, energy: 100, fame: 40 }); Object.assign(s.player.stats, { strength: guc, stamina: daya }); Object.assign(s.player.equipped, esya); for (const x of Object.values(esya)) if (x) s.player.inventory[x] = 1; return s.player; };
@@ -58,6 +58,17 @@ for (const [sonuc, [mv, em, verilen, alinan]] of Object.entries(D)) for (const b
   const c = k.koreografi({ v: { mv, em, sonuc, verilen, alinan }, no, solAzami: 100, sagAzami: 100, bitti });
   for (const y of ["sol", "sag"]) { let o = null, og = null, ot = -1; for (let r = 0; r <= c.toplam; r += 8) { const t = k.oyunAni(c.zaman, r), p = k.tarafPozu(c[y], t, c.cesit, false), gv = k.govdeAni(c[y + "Govde"], t); assert(t >= ot, "Zaman geri gitti");
     if (o) { const d = Math.max(...p.map((a, i) => Math.abs(a - o[i]))); enHizli = Math.max(enHizli, d); assert(d < 40 && Math.abs(gv.ileri - og.ileri) * c.olc[y] < 0.045, `${sonuc}/${y}@${r}: sıçrama ${d.toFixed(0)}`); } o = p; og = gv; ot = t; } }
+}
+// ── 4b. Klip kapısı: figürler klibin ilk karesindeki yere gelir, bitince son karesindeki yerde bekler; klip yoksa figürler oynar ──
+{ const kl = { video: 1, oran: 0.75, sure: 2600, temas: 900, bas: { sol: 0.24, sag: 0.76 }, bit: { sol: 0.2, sag: 0.35 } }, W = 374, H = 520;
+  const m0 = { ...k.ilkMeydan(W, 150, 150, 250), sol: 150, sag: 350, kam: 90, dSol: { egim: 9, coker: 0.6, dusuk: 0.85 } }, b = klip.kapiYeri(kl, kl.bas, W, H), kp = k.kapiyaGit(m0, b);
+  const yer = (c, t) => [c.once.sol + k.govdeAni(c.solGovde, t).ileri * c.olc.sol, c.once.sag - k.govdeAni(c.sagGovde, t).ileri * c.olc.sag], es = (a, x) => a.forEach((v, i) => assert(Math.abs(v - x[i]) < 1e-6, "Klip kapısı yeri tutmuyor"));
+  es(yer(kp, 0), [150, 350]); es(yer(kp, kp.toplam), [90 + b.sol * W, 90 + b.sag * W]); assert.equal(k.govdeAni(kp.solGovde, kp.toplam).coker, 0, "Kapıda gard yok");
+  const v = { mv: "ozel", em: "hamle", sonuc: "bitiris", verilen: 40, alinan: 0 }, tam = k.koreografi({ v, no: 3, solAzami: 100, sagAzami: 100, bitti: "sag", meydan: kp.sonra }), son = klip.kapiYeri(kl, kl.bit, W, H), c = k.kapidanCik(tam, son);
+  es([yer(c, c.zaman.at(-1).o)[0], c.sonra.sag], [c.kam[1] + son.sol * W, c.kam[1] + son.sag * W]);
+  assert.deepEqual(klip.turKlibi(v, "sag", false, 100, 100), { adlar: ["bitiris", "dusus"], vuran: "sol" }); assert.equal(klip.turKlibi(v, null, false, 100, 100).adlar[0], "agir"); assert.equal(klip.turKlibi(v, null, true, 100, 100), null, "Ağır klip dövüşte birden çok");
+  assert.equal(klip.turKlibi({ ...v, sonuc: "isabet", verilen: 12 }, null, false, 100, 100), null, "Sıradan hamle klip açıyor"); assert.equal(klip.klipBul("oyuncu_e-kilic_kalkan", "rakip-kilic_kalkan", klip.turKlibi(v, "sag", false, 100, 100), {}), null);
+  assert.equal(klip.klipBul("oyuncu_e-kilic_kalkan", "rakip-kilic_kalkan", klip.turKlibi(v, "sag", false, 100, 100), { "oyuncu_e-kilic_kalkan|rakip-kilic_kalkan|dusus-sol": kl }), kl); assert.equal(klip.klipBul(null, "rakip-kilic_kalkan", "giris", {}), null);
 }
 // ── 5. Çevrimiçi düello: sahne sunucunun kazananını gösterir, aynı olay hep aynı oynar ──
 for (const kazandi of [true, false]) for (const [a, b] of [[40, 40], [41, 40], [60, 22], [22, 60], [0, 0], [99, 87]]) {

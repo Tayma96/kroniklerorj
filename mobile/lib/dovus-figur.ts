@@ -7,12 +7,14 @@ import type { RakipSilah } from "./combat";
 export type FigurSeti = "kilic_kalkan" | "tek_kilic" | "hancer" | "iki_elli" | "mizrak" | "yay" | "silahsiz";
 export type FigurTarafi = "oyuncu_e" | "oyuncu_k" | "rakip" | "rakip_agir";
 export type FigurKlibi = "gard" | "hamle" | "ozel" | "savustur" | "darbe_hafif" | "darbe_agir" | "toparlan" | "dusus" | "zafer";
-export interface FigurKlipKaydi { ilk: number; adet: number; fps: number; temas?: number; dongu?: boolean }
+/** Turlar arasında tutulan duruşlar (isteğe bağlı döngü): ağır darbe yiyen, dizinin üstünde kalan. Yoksa gard döner. */
+export type DurusKlibi = "yarali" | "diz";
+export interface FigurKlipKaydi { ilk: number; adet: number; fps: number; temas?: number; dongu?: boolean; uc?: readonly [number, number, number?] } // uc: temas karesinde silahın ucu (kare içinde piksel) ve iz açısı
 export interface FigurKaydi {
   kaynak: ImageSourcePropType; // assets/dovus/<taraf>-<set>.webp
   kareG: number; kareY: number; sutun: number; // bir karenin genişliği ve yüksekliği, satırdaki kare sayısı
   ayakX: number; ayakY: number; // ayakların bastığı nokta (kare içinde piksel)
-  klipler: Partial<Record<FigurKlibi, FigurKlipKaydi>> & { gard: FigurKlipKaydi };
+  klipler: Partial<Record<FigurKlibi | DurusKlibi, FigurKlipKaydi>> & { gard: FigurKlipKaydi };
 }
 
 /** Teslim edilen atlaslar. Anahtar: `<taraf>-<set>`. */
