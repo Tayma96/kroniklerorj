@@ -344,7 +344,10 @@ function Bitis({ o, ben, rtl, t }: { o: OyunGorunumu; ben: string | null; rtl: b
  */
 export function MasaOyunPaneli({ m, ben, oturuyor, acik, mesgul, rtl, t }: { m: Masa; ben: string | null; oturuyor: boolean; acik: boolean; mesgul: boolean; rtl: boolean; t: Ceviri }) {
   const { lang } = useI18n();
-  const o = m.durum.oyun;
+  const ham = m.durum.oyun;
+  // NPC'nin adı oyuncunun dilinde yazılır.
+  const o = useMemo(() => (ham?.oyuncular.some((p) => p.npc) ? { ...ham, oyuncular: ham.oyuncular.map((p) => (p.npc ? { ...p, ad: p.npc[lang] ?? p.ad } : p)) } : ham), [ham, lang]);
+  const npcOyunu = !!o?.oyuncular.some((p) => p.npc);
   useMasaOyunSesi(o, ben);
   const bekle = m.durum.oyunBekle;
   const { oyun: niyet } = useLocalSearchParams<{ oyun?: string }>();
@@ -399,11 +402,15 @@ export function MasaOyunPaneli({ m, ben, oturuyor, acik, mesgul, rtl, t }: { m: 
     onEylem={() => { if (m.durum.oyunHata?.kod === "hamle_no") m.yenidenBaglan(); m.oyunHataTemizle(); }} /> : null;
   const seciciEl = <OyunSecici acik={secici} onKapat={() => setSecici(false)} bekle={bekle} hata={hataBandi} rtl={rtl} t={t} onSec={(tur) => { m.oyunAc(tur); }} />;
 
+  const npc = m.durum.masa?.npc?.[0];
+  const npcDugme = npc && oturuyor ? <CizgiDugme etiket={applyParams(t("onl.mo.npc.oyna"), [npc.adlar[lang as keyof typeof npc.adlar] ?? npc.adlar.tr])} icon="amphora" rtl={rtl} kapali={!acik || mesgul || bekle} onPress={() => m.oyunNpc()} /> : null;
+
   if (!o) {
     if (!oturuyor) return hataBandi;
     return <View style={{ marginTop: 12, gap: 8 }}>
       {hataBandi}
       <CizgiDugme etiket={t("onl.mo.ac")} icon="amphora" rtl={rtl} kapali={!acik || mesgul || bekle} onPress={() => setSecici(true)} />
+      {npcDugme}
       <Text style={notStil(rtl)}>{t(mesgul ? "onl.mo.mesgul" : "onl.mo.acNot")}</Text>
       {seciciEl}
     </View>;
@@ -488,10 +495,13 @@ export function MasaOyunPaneli({ m, ben, oturuyor, acik, mesgul, rtl, t }: { m: 
       {benOyuncu ? <View style={{ gap: 6, marginTop: 4 }}>
         <View style={{ flexDirection: yon(rtl), gap: 8 }}>
           <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.mo.cekil")} icon="walk" rtl={rtl} kucuk kapali={!acik || bekle} onPress={() => m.oyunAyril()} /></View>
-          {!o.dagit.length ? <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.mo.dagitOner")} rtl={rtl} kucuk kapali={!acik || bekle} onPress={() => m.oyunDagit()} /></View> : null}
+          {!o.dagit.length && !npcOyunu ? <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.mo.dagitOner")} rtl={rtl} kucuk kapali={!acik || bekle} onPress={() => m.oyunDagit()} /></View> : null}
         </View>
         <Text style={notStil(rtl)}>{t(o.tur === "canak" && etkinSayi > 2 ? "onl.mo.cekilNotCanak" : "onl.mo.cekilNot")}</Text>
       </View> : null}
+      {/* NPC ile zar masayı kapatmaz: sonradan oturan kendi oyununu açabilir. */}
+      {npcOyunu && !benOyuncu && oturuyor ? <CizgiDugme etiket={t("onl.mo.ac")} icon="amphora" rtl={rtl} kapali={!acik || mesgul || bekle} onPress={() => setSecici(true)} /> : null}
+      {npcOyunu ? seciciEl : null}
     </> : null}
 
     {o.asama === "bitti" ? <>
@@ -502,6 +512,7 @@ export function MasaOyunPaneli({ m, ben, oturuyor, acik, mesgul, rtl, t }: { m: 
         <View style={{ flex: 1 }}><AltinDugme etiket={t("onl.mo.son.yeni")} icon="amphora" rtl={rtl} kapali={!acik || bekle || mesgul} onPress={() => setSecici(true)} /></View>
         <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.mo.son.kaldir")} rtl={rtl} kapali={!acik || bekle} onPress={() => m.oyunKapat()} /></View>
       </View> : null}
+      {npcDugme}
       {seciciEl}
     </> : null}
   </Animated.View>;
