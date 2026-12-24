@@ -48,7 +48,9 @@ export function MkHero({ source, topInset, seasonIcon, title, sub, rtl, onBook, 
   // Resim kare ve ekrandan biraz geniş: Ken Burns kayarken kenar boşluğu açılmaz; üstten hizalı, başlık gökyüzüne oturur.
   const pay = 24, kare = width + pay * 2;
   const btn = (label: string, icon: string, onPress: () => void) => <PressableScale haptic="tap" accessibilityLabel={label} onPress={() => { playTap(); onPress(); }} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
-    <GameIcon name={icon} size={20} color={ink} />
+    <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,248,232,0.66)", borderWidth: 1, borderColor: "rgba(28,19,10,0.35)" }}>
+      <GameIcon name={icon} size={19} color={ink} />
+    </View>
   </PressableScale>;
   return <View style={{ height: MK.heroH + topInset, overflow: "hidden" }}>
     <KenBurns source={source} style={{ position: "absolute", top: 0, left: -pay, width: kare, height: kare }} />

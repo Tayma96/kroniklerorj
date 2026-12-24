@@ -187,7 +187,7 @@ function GlobalBackdrop({ bottom }: { bottom: number }) {
           </RadialGradient>
           <RadialGradient id="bgVignette" cx="50%" cy="40%" rx="76%" ry="64%">
             <Stop offset="0.55" stopColor="#000000" stopOpacity={0} />
-            <Stop offset="1" stopColor="#000000" stopOpacity={0.34} />
+            <Stop offset="1" stopColor="#000000" stopOpacity={0.14} />
           </RadialGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#bgGlow)" />
