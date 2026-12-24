@@ -103,6 +103,8 @@ const PARAM: Record<string, string[]> = {
   "olay.tezgah.topluTeslim": ["ad", "adet", "mal", "odul"],
   // Çalışan teklifi, ödenemeyen ücret ve sözleşme sonu (yalnız ilgilisine).
   "olay.is.teklif": ["ad", "maas"],
+  "olay.is.devirTeklif": ["ad", "fiyat"],
+  "olay.is.devirKabul": ["ad", "kisi"],
   "olay.is.kabul": ["ad", "calisan"],
   "olay.is.red": ["ad", "calisan"],
   "olay.is.gecikti": ["ad", "maas"],

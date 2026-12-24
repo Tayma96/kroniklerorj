@@ -15,6 +15,7 @@ import {
   baglamYap,
   calisanKapilari,
   kumeGeciriSigar,
+  devirEksigi,
   devirKabul,
   devirTeklif,
   edin,
@@ -290,6 +291,8 @@ export async function mulkIsle(motor: MulkMotoru, ileti: MulkIletisi, an: number
     // Han paneli: yolcu payı dökümü yerleşimde (yalnız sahip/çalışan; alt istek yok).
     const yolcu = alt === "panel" && c.tur === "han" ? yolcuKarti(k, isletme, kar.o) : undefined;
     if (yolcu && nesneMi(r.deger.deger) && nesneMi(r.deger.deger.isletme)) return basarili({ ...r.deger.deger, isletme: { ...r.deger.deger.isletme, yolcu } });
+    // Alıcı kabul düğmesinden önce eksiğini görür (kabulle aynı liste).
+    if (alt === "devirOnizle" && tapu.sahip.o !== kar.o && nesneMi(r.deger.deger)) return basarili({ ...r.deger.deger, eksik: devirEksigi(k, kar, isletme) });
     return basarili(r.deger.deger);
   }
   const no = istekNoCoz(govde);

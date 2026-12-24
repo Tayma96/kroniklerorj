@@ -70,6 +70,8 @@ export interface TapuKaydi {
   y?: AyarYuku & { as: number };
   /** Devir teklifi: alıcı yerel kimlik, fiyat, ay. */
   dv?: { o: string; f: number; ay: number };
+  /** Devir teklifi bildirimi en son kime, hangi ay gitti: aynı ay geri alıp yeniden teklif etmek akışı doldurmaz. */
+  db?: [o: string, ay: number];
   /**
    * Beyliğe gerçekten ödenen edinim bedeli (devralma iadesi bundan; devirde ve mirasta aynen taşınır, asla oyuncular
    * arası devir fiyatı olmaz). Eski kayıtta yok: `iadeBedeli` türün bugünkü bedelini ve `f`yi aşmayanı alır.
@@ -710,9 +712,36 @@ export function devirTeklif(k: Kasaba, kar: Karakter, isletme: string, govde: un
   if (devirSogumada(k, tapu)) return hata("aralik_dolu");
   const f = govde.fiyat;
   if (!Number.isInteger(f) || (f as number) < 0 || (f as number) > TRANSFER_EN_COK) return hata("tutar_gecersiz");
+  if (engelliMi(k.tp, kar.o, alici.o)) return hata("engelli");
   if ((f as number) !== 0 && ayniKume(kar, alici)) return hata("ayni_kume");
   tapu.dv = { o: alici.o, f: f as number, ay: k.ay };
+  if (tapu.db?.[0] !== alici.o || tapu.db[1] !== k.ay) {
+    tapu.db = [alici.o, k.ay];
+    (md.ob ??= []).push(devirOlayi("olay.is.devirTeklif", alici.o, isletme, { ad: tapu.y?.ad ?? "", fiyat: f as number }));
+  }
   return basarili({ devir: { isletme, alici: alici.o, fiyat: f } });
+}
+
+/** Devralacak kişinin eksik edinim şartları (akçe hariç): önizleme ve kabul aynı listeyi okur. */
+export function devirEksigi(k: Kasaba, alici: Karakter, isletme: string): string[] {
+  const c = isletmeCoz(isletme);
+  return c ? edinimSarti(k, alici, c.tur).eksik.filter((x) => x !== "akce") : [];
+}
+
+/** Engelleme iki kişi arasındaki açık devir tekliflerini düşürür. */
+export function devirTeklifiDusur(k: Kasaba, a: string, b: string): boolean {
+  let n = 0;
+  for (const t of Object.values(k.mk?.t ?? {})) {
+    if (!t.dv || !((t.s === a && t.dv.o === b) || (t.s === b && t.dv.o === a))) continue;
+    delete t.dv;
+    n++;
+  }
+  return n > 0;
+}
+
+/** Devir haberi yalnız ilgilisine. */
+function devirOlayi(kod: string, kime: string, isletme: string, p: NonNullable<OlayTaslagi["p"]>): OlayTaslagi {
+  return { t: "personel", w: "", h: kime, g: kime, n: 4, k: kod, p: { isletme, ...isletmeEtiketi(isletme), ...p } };
 }
 
 /**
@@ -723,6 +752,10 @@ export function devirKabul(k: Kasaba, alici: Karakter, isletme: string, an: numb
   const md = mulkDefteri(k);
   const tapu = md.t[isletme];
   if (!tapu?.dv || tapu.dv.o !== alici.o) return hata("teklif_yok");
+  if (engelliMi(k.tp, tapu.s, alici.o)) return hata("engelli");
+  // Edinimle aynı kapı; bedel satıcının fiyatıdır, akçe şartı ayrıca aranmaz (aşağıda fiyat denetlenir).
+  const eksik = devirEksigi(k, alici, isletme);
+  if (eksik.length > 0) return hata(eksik.includes("yas") ? "yas_kapisi" : "edinim_sarti");
   if (sahipMulkleri(md, alici.o).length >= KISI_MULK_EN_COK) return hata("mulk_siniri");
   if (isletmeCoz(isletme)?.tur === "han" && sahipHanSayisi(k, md, alici.o) >= HAN_KISI_YERLESIM_EN_COK) return hata("han_siniri");
   const satici = k.kar.get(tapu.s);
@@ -739,6 +772,7 @@ export function devirKabul(k: Kasaba, alici: Karakter, isletme: string, an: numb
   satici.pa += f;
   const eski = tapu.s;
   const eb = iadeBedeli(k, isletme);
+  (md.ob ??= []).push(devirOlayi("olay.is.devirKabul", eski, isletme, { ad: tapu.y?.ad ?? "", kisi: alici.ad, fiyat: f }));
   md.t[isletme] = { s: alici.o, h: alici.h, ts, a: k.ay, f, eb, sd: k.ay, de: 1, ...(tapu.y ? { y: { ...tapu.y, ts } } : {}) };
   devralmaSayaciSifirla(md, isletme);
   const p = pompa.deger;
@@ -827,7 +861,7 @@ export function mulkListesi(k: Kasaba, kar: Karakter) {
         ...(t ? { sahip: { id: t.s, ad: sahip?.ad ?? "" }, ad: t.y?.ad ?? "", seviye: t.y?.seviye ?? 0 } : { fiyat: EDINIM_FIYATI[k.tur][tur] }),
         // 4.9: sahipsiz 1. han NPC işletir; sahipsiz diğer han yuvaları boş arsadır.
         ...(tur === "han" && !t ? { npc: i + 1 === NPC_HAN_NO, arsa: i + 1 !== NPC_HAN_NO } : {}),
-        ...(t?.dv?.o === kar.o ? { devirTeklifi: { fiyat: t.dv.f } } : {}),
+        ...(t?.dv?.o === kar.o && !engelliMi(k.tp, kar.o, t.s) ? { devirTeklifi: { fiyat: t.dv.f } } : {}),
       };
     }),
   );

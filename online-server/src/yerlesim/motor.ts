@@ -120,7 +120,7 @@ import { levhaYaz } from "./levha.ts";
 import type { EkonomiKaydi } from "./pazar-tahta.ts";
 import type { UcgenDefteri } from "./bilgi.ts";
 import { eksenler } from "./hafiza.ts";
-import { hanNoCoz, hanNolari, hanVar, mulkluHanOdemesi, mulkluIkram, mulkluKira, oyuncuHani } from "../mulk/tapu.ts";
+import { devirTeklifiDusur, hanNoCoz, hanNolari, hanVar, mulkluHanOdemesi, mulkluIkram, mulkluKira, oyuncuHani } from "../mulk/tapu.ts";
 import { isletmeKimligi } from "../mulk/kurallar.ts";
 import type { HanKarti } from "../han/tipler.ts";
 import { kunyeGorunumu, type KunyeGorunumu } from "../kunye/gorunum.ts";
@@ -1763,6 +1763,7 @@ export class YerlesimMotoru {
         if (!r.ok) return r;
         liste = r.deger;
         taraflarArasiIptal(k, kar.o, o.o, ay);
+        if (devirTeklifiDusur(k, kar.o, o.o)) this.#kirli.add(MULK);
         if (sucOrtakligiIptal(k, kar.o, o.o)) this.#kirli.add(SUC);
         if (kar.tn[o.o] === "dost") kar.tn[o.o] = "tanidik";
         if (o.tn[kar.o] === "dost") o.tn[kar.o] = "tanidik";
