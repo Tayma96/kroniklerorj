@@ -9,7 +9,7 @@ import { useGame } from "../../lib/store";
 import { playVictory, playChime } from "../../lib/sound";
 import { aileUyesi,
   playerHousePower, houseAttitude, dynastyPower, houseSeal,
-  WILL_STYLES, throneRequirements, throneBacking, canClaimThrone, throneOdds, claimThrone, THRONE_COST,
+  WILL_STYLES, ayliktaGelen, throneRequirements, throneBacking, canClaimThrone, throneOdds, claimThrone, THRONE_COST,
   canFoundSettlement, foundSettlement, settlementIncome, settleFee, SETTLE_MAX, SETTLE_TIER, developSettlement, developSettlementCost,
   nextSettleTier, canUpgradeSettleTier, upgradeSettleTier, propsInLoc,
   PRESTIGE, prestigeCost, fundPrestige, marketLeverMin, marketLeverCost, canManipulateMarket, manipulateMarket,
@@ -280,7 +280,7 @@ export default function Hanedan() {
                 {/* Otorite + haraç */}
                 <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 4 }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.parchmentMuted }}>{t("crown.authority").toUpperCase()}</Text>
-                  <Text style={{ fontFamily: F.display, fontSize: 13, color: authCol }}>{auth}/100 · +{crownTribute(state)} {t("crown.tribute")}</Text>
+                  <Text style={{ fontFamily: F.display, fontSize: 13, color: authCol }}>{auth}/100 · +{ayliktaGelen(state, crownTribute(state))} {t("crown.tribute")}</Text>
                 </View>
                 <View style={{ height: 7, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
                   <View style={{ width: `${auth}%`, height: 7, borderRadius: 4, backgroundColor: authCol }} />
@@ -489,7 +489,7 @@ export default function Hanedan() {
           );
         })}
         {settlements.length > 0 && (
-          <Akceli style={{ fontFamily: F.display, fontSize: 13, color: C.goldDim, marginBottom: 10 }} hiza="flex-end" son={t("set.tax")}>+{settlementIncome(state)}</Akceli>
+          <Akceli style={{ fontFamily: F.display, fontSize: 13, color: C.goldDim, marginBottom: 10 }} hiza="flex-end" son={t("set.tax")}>+{ayliktaGelen(state, settlementIncome(state))}</Akceli>
         )}
         {/* Kurucu — bulunduğun bölgede yeterli mülkün varsa mezra kur */}
         {settlements.length < SETTLE_MAX && (

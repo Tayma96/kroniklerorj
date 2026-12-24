@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useGame } from "../../../lib/store";
 import { WarWorldCard } from "../../../lib/war-world-ui";
-import { kapiAcik, inJail, travelBy, buyHorse, HORSE_COST, placeKind, TRAVEL_ROUTES, beylikOf, GOV_TITLE, isGovernor, canRunForGovernor, runForGovernor, valiEsigi, govMaxCount, govLegOf, shoreUpLegitimacy, GOV_SHORE_COST, govTaxOf, govHappyOf, govTreasuryOf, GOV_TAX_PRESETS, setGovTax, investTreasury, GOV_INVEST_COST, locEventsAt, LOC_EVENT_TYPES, citySpecialtyIdx, GOV_EDICTS, canIssueEdict, issueEdict, edictCooldownLeft, GOV_WORKS, canFundWork, fundWork, worksOf } from "../../../lib/game";
+import { kapiAcik, inJail, travelBy, buyHorse, HORSE_COST, placeKind, TRAVEL_ROUTES, beylikOf, GOV_TITLE, isGovernor, canRunForGovernor, runForGovernor, valiEsigi, govMaxCount, govLegOf, valiPayi, ayliktaGelen, shoreUpLegitimacy, GOV_SHORE_COST, govTaxOf, govHappyOf, govTreasuryOf, GOV_TAX_PRESETS, setGovTax, investTreasury, GOV_INVEST_COST, locEventsAt, LOC_EVENT_TYPES, citySpecialtyIdx, GOV_EDICTS, canIssueEdict, issueEdict, edictCooldownLeft, GOV_WORKS, canFundWork, fundWork, worksOf } from "../../../lib/game";
 import { cityInfo, marketGoods, locSeed } from "../../../lib/world";
 import { useI18n, yuzdeL, applyParams, renderEvt } from "../../../lib/i18n";
 import { placeName } from "../../../lib/locale-data";
@@ -92,7 +92,7 @@ export default function DiyarDetay() {
           const legCol = leg > 55 ? C.sage : leg > 30 ? C.gold : C.blood;
           return (
             <View style={{ marginTop: 10 }}>
-              <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.sage }}>★ {t("gov.youGovern")} · +{Math.max(1, Math.round(info.prosperity / 4 * (0.4 + leg / 100 * 0.8)))} {t("gov.taxShare")}</Text>
+              <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.sage }}>★ {t("gov.youGovern")} · +{ayliktaGelen(state, valiPayi(state, name))} {t("gov.taxShare")}</Text>
               <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 10, marginBottom: 4 }}>
                 <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.parchmentMuted }}>{t("gov.legitimacy").toUpperCase()}</Text>
                 <Text style={{ fontFamily: F.display, fontSize: 13, color: legCol }}>{leg}/100</Text>

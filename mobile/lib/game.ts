@@ -2060,7 +2060,7 @@ function npcGirisimTiki(s: GameState) {
     if (heat >= 30) { p.crime_heat = Math.max(0, heat - 8); push(s, "sohbet", `${nm} kulağına eğildi: zaptiye seni soruyormuş.`, "kişisel", false, { k: "f6.gir.uyari.zaptiye", p: [kp] }); }
     else { const h = pop.k[hasimlar.find((x) => x !== k.id)!]; push(s, "sohbet", `${nm} uyardı: ${kisiAdi(h, "tr")} aleyhine konuşuyor.`, "kişisel", false, { k: "f6.gir.uyari.hasim", p: [kp, knParam(h)] }); }
   } else { // himaye: lonca kardeşi müşteri yönlendirir
-    const akce = Math.round(12 * inf); p.money += akce; if (p.faction) p.faction_standing[p.faction] = Math.min(100, (p.faction_standing[p.faction] || 0) + 2);
+    const akce = Math.round(12 * inf); p.money += akce; if (p.faction) p.faction_standing[p.faction] = loncaItibariEkle(p.faction_standing[p.faction] || 0, 2);
     push(s, "sohbet", `Lonca kardeşin ${nm} sana bir müşteri yönlendirdi (+${akce} akçe).`, "kişisel", false, { k: "f6.gir.himaye", p: [kp, akce] });
   }
 }
@@ -7548,7 +7548,7 @@ export function useItem(prev: GameState, id: string): GameState {
   // Etkisi zaten dolu olan eşyayı harcama (tokken ekmek / tam canken iksir → boşa gitmesin).
   const wouldHelp = (!!it.feed && p.hunger < 100) || (!!it.heal && p.health < 100);
   if (!wouldHelp) return s;
-  if (QUALITY_GOODS.has(id)) takeQualityUnit(p, id); // kalite kademesini de düş — öksüz inv_q sızıntısı/exploit önlenir
+  if (QUALITY_GOODS.has(id)) takeQualityUnit(p, id, harcanacakKademe(p, id)); // kalite kademesini de düş — öksüz inv_q sızıntısı/exploit önlenir
   p.inventory[id] -= 1; if (p.inventory[id] <= 0) delete p.inventory[id];
   if (it.feed) p.hunger = Math.min(100, p.hunger + it.feed);
   if (it.heal) p.health = Math.min(100, p.health + it.heal);
@@ -8069,7 +8069,7 @@ export function giftTo(prev: GameState, npc: NPC, itemId: string): GameState {
   if (!(p.inventory[itemId] > 0)) return s;
   const ns = npcStateOf(s, npc.id);
   if (npcActUsed(ns, "gift", s.turn)) return s; markNpcAct(ns, "gift", s.turn); // hediye kanalı ayda bir — ucuz eşya yığınıyla ilişki farmlanamaz (mal da tüketilmez)
-  if (QUALITY_GOODS.has(itemId)) takeQualityUnit(p, itemId); // hediye verilen kaliteli mal inv_q'da öksüz kalmasın
+  if (QUALITY_GOODS.has(itemId)) takeQualityUnit(p, itemId, harcanacakKademe(p, itemId)); // hediye verilen kaliteli mal inv_q'da öksüz kalmasın
   p.inventory[itemId] -= 1; if (p.inventory[itemId] <= 0) delete p.inventory[itemId];
   const generous = npc.trait === "cömert" ? 4 : 0;
   const jewel = ITEMS[itemId]?.kind === "taki" ? 8 : 0; // takı göz alır: hediyenin gönüldeki yeri başka
@@ -11855,6 +11855,8 @@ export const FACTION_RANKS = [
 export function factionRankIndex(standing: number): number {
   let idx = 0; for (let i = 0; i < FACTION_RANKS.length; i++) if (standing >= FACTION_RANKS[i].min) idx = i; return idx;
 }
+// Küçük lonca iyilikleri itibarı 100'e kadar taşır; görevle 100'ü aşmış üyenin itibarını düşürmez (120'deki rütbe geri alınmaz).
+export function loncaItibariEkle(v: number, ek: number): number { return Math.max(v, Math.min(100, v + ek)); }
 export function factionRank(standing: number) { return FACTION_RANKS[factionRankIndex(standing)]; }
 
 // Bir fraksiyon, oyuncunun bulunduğu yerin sancağına hâkim mi? (emergent şehir-kontrolü etkisi)
@@ -11872,6 +11874,19 @@ export function factionLocalFavor(s: GameState): number {
   const st = factionStance(fid, sn.holder);
   return st > 0 ? 1 : st < 0 ? -1 : 0;
 }
+// Görevin ödemesi: ekran (en az–en çok) ile doFactionTask aynı hesabı okur. ek: 0–7 arası zar.
+function gorevAkcesi(s: GameState, f: Faction, ek: number): number {
+  const p = s.player, dom = factionHoldsHere(s, f.id) ? 1.25 : 1; // Loncan bu sancağa hâkimse burada daha güçlüsün: görev daha çok kazandırır.
+  const statBonus = statEtki(p.stats[f.stat]) * 2; // K2: 10 üstü azalan getiri
+  // Taban %30 kısıldı (erken oyunda işin ~3 katıydı) ama işçi maaşı gibi enflasyona bağlandı (geç oyunda değersizleşmesin).
+  const akce = Math.round((f.task.reward * 0.7 + statBonus + ek) * factionRank(p.faction_standing[f.id] || 0).mult * dom * inflationFactor(s)); // rütbe ödülü ölçekler
+  return f.id === "tuccar" && hasPerk(p, "guvenli_kervan") ? Math.round(akce * 1.2) : akce; // ikincil
+}
+export function gorevOdulu(s: GameState, id: string): { min: number; max: number; itibar: number } | null {
+  const f = factionById(id); if (!f) return null;
+  const itibar = f.task.standing * factionStandingMod(s, id) * (factionHoldsHere(s, id) ? 1.25 : 1);
+  return { min: gorevAkcesi(s, f, 0), max: gorevAkcesi(s, f, 7), itibar: Math.round(hasPerk(s.player, "lider") ? itibar * 1.25 : itibar) }; // lider: ikincil
+}
 export function doFactionTask(prev: GameState, id: string): GameState {
   const s = clone(prev); const p = s.player; const f = factionById(id);
   if (inJail(p)) return s;
@@ -11881,17 +11896,9 @@ export function doFactionTask(prev: GameState, id: string): GameState {
   // Tur başına tek görev — yoksa aynı turda sınırsız itibar/para farm'lanır.
   if (p.faction_task_turn === s.turn) { push(s, "örgüt_görev", `Bu ay ocak için hizmetini gördün; yenisi gelecek aya.`, "kişisel", false, { k: "evj.factionTaskWait" }); return s; }
   p.faction_task_turn = s.turn;
-  const rank = factionRank(p.faction_standing[id] || 0);            // rütbe ödülü ölçekler
-  const statBonus = statEtki(p.stats[f.stat]) * 2; // K2: 10 üstü azalan getiri
-  // Loncan bu sancağa hâkimse burada daha güçlüsün: görev daha çok kazandırır.
   const dom = factionHoldsHere(s, id) ? 1.25 : 1;
-  // Taban %30 kısıldı (erken oyunda işin ~3 katıydı) ama işçi maaşı gibi enflasyona bağlandı (geç oyunda değersizleşmesin).
-  let reward = Math.round((f.task.reward * 0.7 + statBonus + Math.floor(gameRandom(s) * 8)) * rank.mult * dom * inflationFactor(s));
-  if (id === "tuccar" && hasPerk(p, "guvenli_kervan")) reward = Math.round(reward * 1.2); // ikincil
+  const reward = gorevAkcesi(s, f, Math.floor(gameRandom(s) * 8)), standing = gorevOdulu(s, id)!.itibar;
   p.money += reward; p.hunger = Math.max(0, p.hunger - 6);
-  let standing = f.task.standing * factionStandingMod(s, id) * dom;
-  if (hasPerk(p, "lider")) standing = standing * 1.25; // ikincil
-  standing = Math.round(standing);
   const rankBefore = factionRankIndex(p.faction_standing[id] || 0);
   p.faction_standing[id] = (p.faction_standing[id] || 0) + standing;
   unEkle(p, "reputation", 2);
@@ -14912,10 +14919,12 @@ function governorTick(s: GameState) {
   }
 }
 // Valilik vergi payı (her tur): şehrin refahına × meşruiyet × vergi oranı (yüksek vergi çok toplar, düşük meşruiyet azaltır).
-export function governorIncome(s: GameState): number {
-  const list = s.player.governorships; if (!list?.length) return 0;
-  return list.reduce((a, loc) => a + Math.max(1, Math.round(cityInfo(loc, placeKind(loc)).prosperity / 4 * (0.4 + govLegOf(s.player, loc) / 100 * 0.8) * (govTaxOf(s.player, loc) / 15) * (1 + worksBonus(s.player, loc) * 0.06) * regionalWarEffects(s, loc).revenue)), 0);
+export function valiPayi(s: GameState, loc: string): number {
+  return Math.max(1, Math.round(cityInfo(loc, placeKind(loc)).prosperity / 4 * (0.4 + govLegOf(s.player, loc) / 100 * 0.8) * (govTaxOf(s.player, loc) / 15) * (1 + worksBonus(s.player, loc) * 0.06) * regionalWarEffects(s, loc).revenue));
 }
+export function governorIncome(s: GameState): number { return (s.player.governorships || []).reduce((a, loc) => a + valiPayi(s, loc), 0); }
+// Ekranda yazan aylık gelir (maaş, haraç, vergi payı): ay kapanışı bu kalemlere hazinedar payını ve enflasyonu ekler; ekran da ekler.
+export function ayliktaGelen(s: GameState, ham: number): number { return Math.round(Math.round(s.court?.hazinedar ? ham * 1.08 : ham) * inflationFactor(s)); }
 
 // ── HÜKÜMDARLIK (taht sonrası oynanış): otorite + dîvân fermanları + sefer + vali atama/azil + saray olayları ──
 export function crownAuthorityOf(p: Player): number { return p.crownAuthority ?? 72; }
@@ -15442,7 +15451,7 @@ export function workshopOrderStatus(s: GameState): "none" | "confined" | "away" 
 export function deliverWorkshopOrder(prev: GameState): GameState {
   const s = clone(prev), p = s.player, o = s.workshopOrder;
   if (!o || workshopOrderStatus(s) !== "ready" || p.workshop_order_turn === s.turn) return s;
-  const quality = QUALITY_GOODS.has(o.good) ? takeQualityUnit(p, o.good) : "siradan";
+  const quality = QUALITY_GOODS.has(o.good) ? takeQualityUnit(p, o.good, harcanacakKademe(p, o.good)) : "siradan";
   p.inventory[o.good] -= 1;
   if (p.inventory[o.good] <= 0) delete p.inventory[o.good];
   p.money += Math.max(1, Math.round(o.pay));
@@ -15451,7 +15460,7 @@ export function deliverWorkshopOrder(prev: GameState): GameState {
   const sonTam = p.siparis_itibar?.[o.city]; const ara = sonTam == null ? 99 : s.turn - sonTam;
   const pay = ara >= 3 ? 1 : ara === 2 ? 0.5 : 0;
   if (pay >= 1) p.siparis_itibar = { ...(p.siparis_itibar || {}), [o.city]: s.turn };
-  if (guild && p.faction === guild) { if (pay > 0) { p.faction_standing = p.faction_standing || {}; p.faction_standing[guild] = Math.min(100, (p.faction_standing[guild] || 0) + Math.floor(3 * pay)); } }
+  if (guild && p.faction === guild) { if (pay > 0) { p.faction_standing = p.faction_standing || {}; p.faction_standing[guild] = loncaItibariEkle(p.faction_standing[guild] || 0, Math.floor(3 * pay)); } }
   else if (pay > 0) unEkle(p, "reputation", Math.floor(2 * pay));
   p.workshop_order_turn = s.turn;
   addTradePressure(s, o.city, o.good, -0.045);
@@ -15503,12 +15512,16 @@ function addQuality(p: Player, id: string, tier: QualityTier, n = 1) {
 // Bir maldan satılacak en iyi kademeyi belirle (izlenen kademe yoksa sıradan).
 export function bestQualityTier(p: Player, id: string): QualityTier {
   const q = p.inv_q?.[id]; if (!q) return "siradan";
-  for (const t of Q_ORDER) if (t !== "siradan" && (q[t] || 0) > 0) return t;
-  return "siradan";
+  return Q_ORDER.find((t) => (t === "siradan" ? siradanVar(p, id) : (q[t] || 0) > 0)) || "siradan"; // kusurlu, sıradan mal varken "en iyi" sayılmaz
 }
-// Satışta bir birimi en iyi kademeden düş, kademesini döndür.
-function takeQualityUnit(p: Player, id: string): QualityTier {
-  const t = bestQualityTier(p, id);
+function siradanVar(p: Player, id: string): boolean { return (p.inventory[id] || 0) > Object.values(p.inv_q?.[id] || {}).reduce((a, n) => a + (n || 0), 0); }
+// Karşılığı kaliteye bakmayan yerde (sipariş, hediye, kullanım) önce sıradan mal gider; usta işi ancak başka mal yoksa.
+export function harcanacakKademe(p: Player, id: string): QualityTier {
+  const q = p.inv_q?.[id] || {}; if (siradanVar(p, id)) return "siradan";
+  return (["iyi", "usta_isi", "kusurlu"] as const).find((t) => (q[t] || 0) > 0) || "siradan";
+}
+// Satışta bir birimi en iyi kademeden (ya da verilen kademeden) düş, kademesini döndür.
+function takeQualityUnit(p: Player, id: string, t = bestQualityTier(p, id)): QualityTier {
   if (t !== "siradan" && p.inv_q?.[id]) {
     p.inv_q[id]![t] = (p.inv_q[id]![t] || 0) - 1;
     if ((p.inv_q[id]![t] || 0) <= 0) delete p.inv_q[id]![t];
