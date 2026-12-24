@@ -318,7 +318,7 @@ export const rows: Record<string, string[]> = {
   "onl.db.sezonDefteri": v("Sezon Defteri ödülleri", "Season Ledger rewards", "Recompensas del Libro de temporada", "Recompensas do Livro da temporada", "مكافآت سجل الموسم", "Награды сезонной книги"),
   "onl.db.sezonOdul": v("Seviye %1", "Level %1", "Nivel %1", "Nível %1", "المستوى %1", "Уровень %1"),
   "onl.db.iz.bedava": v("Ücretsiz iz", "Free track", "Ruta gratuita", "Trilha gratuita", "المسار المجاني", "Бесплатная ветка"),
-  "onl.db.iz.ucretli": v("Ayan izi", "Ayan track", "Ruta Ayan", "Trilha Ayan", "مسار أعيان", "Ветка Аян"),
+  "onl.db.iz.ucretli": v("Ücretli iz", "Paid track", "Ruta de pago", "Trilha paga", "المسار المدفوع", "Платная ветка"),
   "onl.db.odulSahip": v("Ödül hesabına işlendi.", "Reward credited to your account.", "Recompensa acreditada en tu cuenta.", "Recompensa creditada à sua conta.", "أُضيفت المكافأة إلى حسابك.", "Награда начислена на аккаунт."),
   "onl.db.odulAcik": v("Seviye şartı açıldı; ödül alma mağaza/hesap doğrulamasına bağlı.", "Level requirement unlocked; claiming depends on store/account verification.", "Nivel desbloqueado; reclamar depende de la verificación de tienda/cuenta.", "Nível liberado; o resgate depende da verificação da loja/conta.", "تم فتح شرط المستوى؛ واستلام المكافأة يعتمد على التحقق من المتجر والحساب.", "Уровень открыт; получение награды зависит от проверки магазина и аккаунта."),
   "onl.db.odulKilitli": v("Bu ödül seviyesi henüz açılmadı.", "This reward level is not unlocked yet.", "Este nivel de recompensa aún está bloqueado.", "Este nível de recompensa ainda não foi liberado.", "لم يُفتح مستوى المكافأة هذا بعد.", "Этот уровень награды ещё не открыт."),
