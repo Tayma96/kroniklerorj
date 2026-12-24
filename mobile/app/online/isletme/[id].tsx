@@ -429,7 +429,8 @@ function IsletmeEkran() {
           {prm.devir && dv ? <>
             <Baslik2 metin={t("onl.isl.devirOnizleme")} rtl={rtl} ust={4} />
             <DevirKarti d={dv} t={t} rtl={rtl} />
-            <AltinDugme etiket={t("onl.isl.devirKabul")} icon="crown" rtl={rtl} bekliyor={bekliyor} onPress={() => { void komut("devir", { islem: "kabul", surum: dv.surum }, t("onl.isl.devirAlindi")); }} />
+            {dv.eksik?.length ? <Not metin={t(dv.eksik.includes("yas") ? "onl.isl.devirYas" : "onl.hh.edinim_sarti")} rtl={rtl} /> : null}
+            <AltinDugme etiket={t("onl.isl.devirKabul")} icon="crown" rtl={rtl} bekliyor={bekliyor} kapali={!!dv.eksik?.length} onPress={() => { void komut("devir", { islem: "kabul", surum: dv.surum }, t("onl.isl.devirAlindi")); }} />
           </> : null}
           {!prm.teklif && !p.teklifim && !prm.devir && !tezgahli ? <BosKart icon="house" metin={t("onl.isl.vitrinNot")} rtl={rtl} /> : null}
         </View> : <>

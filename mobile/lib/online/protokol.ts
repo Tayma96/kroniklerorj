@@ -209,7 +209,7 @@ export type Karar = (typeof KARARLAR)[number];
 export const OZELLIK_EN_COK = 10;
 /** Öğrenme döneminde her eylemin/işaretin açıldığı gün (sunucu ogrenme.ts → OGRENME_GUNLERI.acilan). */
 export const ACILIS_GUNU: Readonly<Record<string, number>> = {
-  sohbet: 1, yardim: 1, tanidik: 1, cirak: 2, mektep: 3, puan: 3, ayakIsi: 4, hediye: 5, dost: 5, dusman: 5, karar: 6,
+  sohbet: 1, yardim: 1, tanidik: 1, cirak: 1, hediye: 1, dost: 1, dusman: 1, mektep: 2, puan: 2, ayakIsi: 4, karar: 6,
 };
 
 export interface KisiAdi { id: string; ad: string }
@@ -232,7 +232,10 @@ export interface HaritaKisisi { id: string; ad: string; oyuncu?: true }
 export interface HaritaMekani { id: string; kisiler: HaritaKisisi[] }
 export interface Odul { para?: number; beceri?: [string, number]; ozellikPuani?: number }
 export interface OgrenmeGunu {
+  /** Sabit sıra (kimlik). */
   gun: number;
+  /** Açıldığı gün (eski sunucuda yok: `gun`). */
+  ac?: number;
   sistem: string;
   acik: boolean;
   hedef: Ozet;
@@ -280,6 +283,8 @@ export interface Ben {
   temelIsler?: unknown[];
   /** 13 yaş altının ayak işleri (ayak-isi-veri.ts ayakIsleriOku); 13'te null, eski sunucuda yok. */
   ayakIsleri?: unknown[] | null;
+  /** Davetle gelen arkadaşla ilk ortak iş (ayak-isi-veri.ts ortakIsleriOku); eski sunucuda yok. */
+  ortakIsler?: unknown[];
 }
 export interface YerlesimBilgisi { id: string; ad: string; tur: YerlesimTuru; beylik: string; npc: number; oyuncu: number }
 /** GET /v1/yerlesim */

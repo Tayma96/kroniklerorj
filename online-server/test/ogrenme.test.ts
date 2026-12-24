@@ -5,7 +5,7 @@ import { acikMi, ogrenmeDurumu, ogrenmeGunu, ogrenmeIlerle, ogrenmeSuruyor, saya
 import { MESLEKLER } from "../src/icerik/kisilik.ts";
 import { hepBasari, npcBul, oyuncuEkle, testKasabasi } from "./kasaba-yardimci.ts";
 
-test("öğrenme dönemi: 6 gerçek gün (12 ay), her gün (2 ay) bir sistem açılır", () => {
+test("öğrenme dönemi: 6 gerçek gün (12 ay), dostluk ve çıraklık ilk gün açılır", () => {
   const k = testKasabasi("kizilca", 0);
   const kar = oyuncuEkle(k);
   const M = k.ay;
@@ -15,7 +15,7 @@ test("öğrenme dönemi: 6 gerçek gün (12 ay), her gün (2 ay) bir sistem aç�
   );
   assert.equal(ogrenmeSuruyor(kar, M + 11), true);
   assert.equal(ogrenmeSuruyor(kar, M + 12), false);
-  const kapilar: [string, number][] = [["sohbet", 1], ["tanidik", 1], ["cirak", 2], ["mektep", 3], ["puan", 3], ["ayakIsi", 4], ["hediye", 5], ["dost", 5], ["karar", 6]];
+  const kapilar: [string, number][] = [["sohbet", 1], ["tanidik", 1], ["cirak", 1], ["hediye", 1], ["dost", 1], ["mektep", 2], ["puan", 2], ["ayakIsi", 4], ["karar", 6]];
   for (const [sistem, gun] of kapilar) {
     const ay = M + (gun - 1) * 2;
     assert.equal(acikMi(kar, ay, sistem), true, `${sistem} ${gun}. gün açık`);

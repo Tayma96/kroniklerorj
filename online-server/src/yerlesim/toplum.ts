@@ -195,6 +195,8 @@ export interface Toplum {
   ec?: Record<string, import("./goc-emanet.ts").EmanetBekleyen>;
   /** H12 özel görüşmeler (oda-getiri.ts; süresi bitenler ilk yazımda budanır; eski kayıtta yok). */
   og?: import("./oda-getiri.ts").OzelGorusme[];
+  /** Davetli ile davet edenin ilk ortak işi (ortak-is.ts; eski kayıtta yok). */
+  oi?: import("./ortak-is.ts").OrtakIs[];
 }
 
 /** Kasabanın toplum kaydı; yoksa kurar (yazım gerektiği yerde çağrılır). */

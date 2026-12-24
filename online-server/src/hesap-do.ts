@@ -3,6 +3,7 @@
 // Yaptırım: YonetimDO'nun yazdığı etkin özet burada her iletiden önce uygulanır (giriş hariç).
 // İnce sarmalayıcıdır; kurallar mantik.ts ve yonetim/yaptirim.ts'dedir.
 
+import { TAKMA_DESENI } from "./takma.ts";
 import { doDepo, type Depo } from "./depo.ts";
 import { dunyaCagir, hesapCagir, iletiOku, jsonYanit, yerlesimCagir, yonetimCagir } from "./ic.ts";
 import { girisKaydet, hesapKaydi, hizKontrol, istekNoCoz, profilGetir, profilOlustur, sakinKaydi, yerlesimeIlet, HIZ_SINIRI, SES_HIZ_SINIRI, type HizDurumu, type YerlesimIstegi } from "./mantik.ts";
@@ -405,7 +406,7 @@ export class HesapDO {
         // D6: şikâyetçinin küme izi (tuzlu IP özetleri) YonetimDO'nun küme başına günlük sınırı için gider.
         const kume = (await this.#depo.al<KumeIziKaydi>(KUME_IZI))?.iz ?? [];
         {
-          // Profil yalnız yerel oyuncu kimliği (`o12`) verir: şikayet edenin yerleşiminde hesap kimliğine çözülür.
+          // Profil yerel oyuncu kimliği (`o12`), han masası takma kimlik verir: şikayet edenin yerleşiminde hesap kimliğine çözülür.
           // Hesap kimliği biçimi (eski) olduğu gibi geçer.
           const g = ileti.govde;
           // H10: ilan şikâyeti {ilan: "p12", neden, aciklama?, istekNo}: hedef ilanın sahibidir, ilan metni kayda girer.
@@ -415,7 +416,7 @@ export class HesapDO {
             const ilan = r.deger as { hesap: string; id: string; metin: string };
             return yonetimCagir(this.#env, { islem: "sikayetEkle", sikayetci: ileti.hesapId, kume, govde: { ...g, hedef: ilan.hesap }, ilan: { id: ilan.id, metin: ilan.metin } });
           }
-          if (typeof g === "object" && g !== null && !Array.isArray(g) && typeof (g as { hedef?: unknown }).hedef === "string" && /^o[1-9][0-9]{0,8}$/.test((g as { hedef: string }).hedef)) {
+          if (typeof g === "object" && g !== null && !Array.isArray(g) && typeof (g as { hedef?: unknown }).hedef === "string" && (/^o[1-9][0-9]{0,8}$/.test((g as { hedef: string }).hedef) || TAKMA_DESENI.test((g as { hedef: string }).hedef))) {
             const r = await this.#yerlesime({ islem: "sakinHesabi", hesapId: ileti.hesapId, hedef: (g as { hedef: string }).hedef });
             if (!r.ok) return r;
             return yonetimCagir(this.#env, { islem: "sikayetEkle", sikayetci: ileti.hesapId, kume, govde: { ...g, hedef: (r.deger as { hesap: string }).hesap }, ...(ileti.masa ? { masa: ileti.masa, ...(ileti.kanit ? { kanit: ileti.kanit } : {}) } : {}) });

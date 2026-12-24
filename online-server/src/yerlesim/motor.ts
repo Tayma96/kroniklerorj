@@ -52,7 +52,7 @@ import { agacGorunumu, beceriHizlandir, beceriIptal, beceriKisaltmaGeri, beceriO
 import { acikEtkiler, basariSay, hakAcik } from "./beceri-etki.ts";
 import { aylikTakat, halGorunumu } from "./hal.ts";
 import { barinmaDonumu, barinmaGorunumu, otomatikAyarla, tesisKonakla } from "./barinma.ts";
-import { emanetAl, gorusmeIslem, ikametVar, sandikIslem } from "./oda-getiri.ts";
+import { emanetAl, gorusmeEngeli, gorusmeIslem, ikametVar, sandikIslem } from "./oda-getiri.ts";
 import { donusHazirla, donusOku } from "./donus-ekrani.ts";
 import { NPC_AYLIK_KOTA, envanterEkle, npcdenAl, npcdenAlinan, stokGorunumu, type KasabaStogu } from "./npc-taban.ts";
 import { kalanSatisKotasi, NPC_SATIS_KOTASI, npcSatisEki, npcyeSat } from "./pazar.ts";
@@ -64,6 +64,7 @@ import { kumeIziCoz } from "../kume-izi.ts";
 import { meydanEngeli } from "./duello.ts";
 import { TANIDIK_EN_COK, dostDurumu, dostlukIslem, dostluguSil, husumetIslem, husumetListesi, oyuncuProfili, bagGorunumu, acikHusumet } from "./iliski.ts";
 import { duzenGorunumu, duzenGuncelle } from "./duzen.ts";
+import { ayniHesap } from "../takma.ts";
 import { engelAyrilikHakki, engelKaldir, engelle, engelListesi, engelliMi } from "./engel.ts";
 import { mekanTaniklari, soylentiEkle, soylentiGorunumu, yalanla } from "./soylenti.ts";
 import {
@@ -97,9 +98,10 @@ import { npcMudavimSec, type NpcMudavim } from "../han/npc-mudavim.ts";
 import { oyuncuArabuluculukAc, oyuncuArabuluculukCevap, oyuncuArabuluculukGeriAl, oyuncuArabuluculukTaslak, oyuncuArabuluculukImzala, oyuncuArabuluculukUygula } from "./arabuluculuk-oyuncu.ts";
 import { OYUNCU_TEKLIF_TURLERI, oyuncuArabuluculukAl, toplumAl, type OyuncuArabuluculuk, type Toplum } from "./toplum.ts";
 import { MALLAR, MAL_IDLERI, malBul } from "../icerik/mallar.ts";
+import { ortakIsAc, ortakIsGorunumu, ortakIsKarsi, ortakIsYap } from "./ortak-is.ts";
 import { ayakIsiOnizleme, ayakIsiYap } from "./ayak-isi.ts";
 import { temelIsOnizleme, temelIsYap } from "./temel-is.ts";
-import { devirHesapla, devirUygula, kimlikTasiyiciEkle, planKarmasi } from "./devir.ts";
+import { devirHesapla, devirUygula, kimlikTasiyiciEkle, planKarmasi, planYaniti } from "./devir.ts";
 import { bosan, npcEvlilikTeklifi, oyuncuEvlilikEngeli, silinenEsiCoz } from "./evlilik.ts";
 import { hanedanKasabasi, hanedanKaydi, olduMu, oyuncuNoAl, type HanedanKasabasi } from "./hanedan.ts";
 import { hanedanGorunumu, hanedanOzeti } from "./hanedan-gorunum.ts";
@@ -113,13 +115,13 @@ import { GANIMET_AKCE_YUZDE, GANIMET_IZ_EN_COK, GANIMET_PAY_EN_COK, ganimetKesin
 import { ekonomiDonumu } from "./ekonomi-donum.ts";
 import { hizmetGorevAcilisi } from "./hizmet-gorev.ts";
 import { hizmetNpcTalebiAc } from "./hizmet-pazari.ts";
-import { ismarlamaSicili } from "./ismarlama.ts";
+import { ismarlamaEngeli, ismarlamaSicili } from "./ismarlama.ts";
 import { kaliteGorunumu } from "./kalite.ts";
 import { levhaYaz } from "./levha.ts";
 import type { EkonomiKaydi } from "./pazar-tahta.ts";
 import type { UcgenDefteri } from "./bilgi.ts";
 import { eksenler } from "./hafiza.ts";
-import { hanNoCoz, hanNolari, hanVar, mulkluHanOdemesi, mulkluIkram, mulkluKira, oyuncuHani } from "../mulk/tapu.ts";
+import { devirTeklifiDusur, hanNoCoz, hanNolari, hanVar, mulkluHanOdemesi, mulkluIkram, mulkluKira, oyuncuHani } from "../mulk/tapu.ts";
 import { isletmeKimligi } from "../mulk/kurallar.ts";
 import type { HanKarti } from "../han/tipler.ts";
 import { kunyeGorunumu, type KunyeGorunumu } from "../kunye/gorunum.ts";
@@ -129,6 +131,7 @@ import type { MulkDefteri } from "../mulk/tapu.ts";
 // Ölümde mülk devri: tapuyu vârise taşıyan kimlik taşıyıcısını kaydeder.
 import "../mulk/miras.ts";
 import { toplulukDonumu } from "./topluluk.ts";
+import { toplulukEngeli } from "./lonca-grup.ts";
 import { sucDonumu } from "./suc-hukum.ts";
 import { sucDavetleri, sucKisiSil, sucOrtakligiIptal, sucTaraflari, type SucDefteri } from "./suc-dosya.ts";
 import { sicilVar } from "./suc-sicil.ts";
@@ -798,6 +801,11 @@ export class YerlesimMotoru {
     k.ili.set(o, {});
     this.#kirli.add(SAKIN).add(KAR + o).add(ILI + o);
     await this.#olayEkle({ t: "sakin", w: o, h: "", g: "", n: 3, k: "olay.yeniSakin", p: { kisi: oyuncuRef(sakin) } }, k.ay);
+    const ortak = ortakIsAc(k, sakin, kayit.davetEden, k.ay);
+    if (ortak) {
+      this.#kirli.add(TOPLUM);
+      await this.#olayEkle(ortak, k.ay);
+    }
     await this.kaydet();
     return basarili({ id: o });
   }
@@ -863,6 +871,7 @@ export class YerlesimMotoru {
       tarifler: tarifListesi(kar),
       temelIsler: temelIsOnizleme(kar, oyuncuSayaci(k), ay, k.pr),
       ayakIsleri: ayakIsiOnizleme(kar, ay),
+      ortakIsler: ortakIsGorunumu(k, kar.o, ay),
       npcKota: {
         sat: kalanSatisKotasi(kar, ay, oyuncuSayaci(k), npcSatisEki(k.pr)),
         satTavan: NPC_SATIS_KOTASI + npcSatisEki(k.pr),
@@ -1363,6 +1372,20 @@ export class YerlesimMotoru {
   /** POST /v1/ayak-isi {is, istekNo}: 13 yaş altının küçük işleri (ayda her biri bir kez). */
   async ayakIsi(hesapId: string, govde: unknown): Promise<Sonuc<unknown>> {
     if (!nesneMi(govde)) return hata("gecersiz_istek");
+    // Davetli ile davet edenin ilk ortak işi: {is: "ortak", kisi}. Karşı taraf çevrimdışı olabilir, yüklenir.
+    if (govde.is === "ortak") {
+      const ben = this.kasaba.sakin.find((s) => s.h === hesapId)?.o;
+      const karsi = ben ? ortakIsKarsi(this.kasaba, ben, govde.kisi) : undefined;
+      if (karsi) await this.#yukle([karsi]);
+      return this.#tekrarGuvenli(hesapId, govde, (kar, _s, ay, ek) => {
+        const r = ortakIsYap(this.kasaba, kar, karsi ? this.kasaba.kar.get(karsi) : undefined, ay);
+        if (!r.ok) return r;
+        ek.toplum = true;
+        ek.digerleri.push(karsi!);
+        ek.olaylar.push(...r.deger.olaylar);
+        return basarili(r.deger.yanit);
+      }, "eylem");
+    }
     return this.#tekrarGuvenli(hesapId, govde, (kar, _s, ay, ek) => ayakIsiYap(this.kasaba, kar, ek.ili, govde.is, ay, dilCoz(govde.dil)), "eylem");
   }
 
@@ -1476,7 +1499,8 @@ export class YerlesimMotoru {
   async sakinHesabi(hesapId: string, hedef: unknown): Promise<Sonuc<{ hesap: string }>> {
     if (!this.kasaba.sakin.some((x) => x.h === hesapId)) return hata("sakin_yok");
     const o = this.#sakinKimligi(hedef);
-    const s = o ? this.kasaba.sakin.find((x) => x.o === o) : undefined;
+    // Han masasından gelen takma kimlik de çözülür (şikâyet).
+    const s = this.kasaba.sakin.find((x) => (o ? x.o === o : ayniHesap(x.h, hedef)));
     return s ? basarili({ hesap: s.h }) : hata("kisi_yok");
   }
 
@@ -1761,6 +1785,11 @@ export class YerlesimMotoru {
         if (!r.ok) return r;
         liste = r.deger;
         taraflarArasiIptal(k, kar.o, o.o, ay);
+        toplulukEngeli(k, kar.o, o.o);
+        gorusmeEngeli(k, kar.o, o.o);
+        if (ismarlamaEngeli(k, kar, o, ay)) this.#kirli.add(EKONOMI);
+        this.#kirli.add(TOPLULUK);
+        if (devirTeklifiDusur(k, kar.o, o.o)) this.#kirli.add(MULK);
         if (sucOrtakligiIptal(k, kar.o, o.o)) this.#kirli.add(SUC);
         if (kar.tn[o.o] === "dost") kar.tn[o.o] = "tanidik";
         if (o.tn[kar.o] === "dost") o.tn[kar.o] = "tanidik";
@@ -1934,7 +1963,7 @@ export class YerlesimMotoru {
   async duelloKapisi(hesapId: string, hedefHesap: string): Promise<Sonuc<unknown>> {
     const r = await this.#oyuncu(hesapId);
     if (!r.ok) return r;
-    const h = this.kasaba.sakin.find((x) => x.h === hedefHesap);
+    const h = this.kasaba.sakin.find((x) => ayniHesap(x.h, hedefHesap));
     if (!h) return hata("kisi_yok");
     await this.#yukle([h.o]);
     const hedef = this.kasaba.kar.get(h.o);
@@ -1978,7 +2007,7 @@ export class YerlesimMotoru {
     if (!nesneMi(govde)) return hata("gecersiz_istek");
     const ikram = govde.ikram;
     if (typeof ikram !== "string" || !Object.hasOwn(IKRAM_MENUSU, ikram)) return hata("ikram_gecersiz");
-    const hs = typeof govde.hedef === "string" ? this.kasaba.sakin.find((x) => x.h === govde.hedef) : undefined;
+    const hs = typeof govde.hedef === "string" ? this.kasaba.sakin.find((x) => ayniHesap(x.h, govde.hedef)) : undefined;
     const hanSahibi = this.#hanSahibi(govde.han);
     const yuk = [...(hs ? [hs.o] : []), ...(hanSahibi ? [hanSahibi] : [])];
     if (yuk.length) await this.#yukle(yuk);
@@ -2224,7 +2253,7 @@ export class YerlesimMotoru {
     await this.#yukle(k.sakin.map((s) => s.o));
     const p = devirHesapla(k, r.deger.kar.o, varisHam ?? undefined, k.ay);
     if (!p.ok) return p;
-    return basarili({ plan: p.deger, pk: planKarmasi(p.deger), varsayim: !olduMu(r.deger.kar), kronik: kronikYaz({ a: k.ay, ...p.deger.kronik }, dilCoz(dilHam)) });
+    return basarili({ plan: planYaniti(p.deger), pk: planKarmasi(p.deger), varsayim: !olduMu(r.deger.kar), kronik: kronikYaz({ a: k.ay, ...p.deger.kronik }, dilCoz(dilHam)) });
   }
 
   /** POST /v1/devir {varis?, pk, istekNo}: önizlenen plan aynen uygulanır; pk tutmazsa devir_degisti (409). */
@@ -2249,7 +2278,7 @@ export class YerlesimMotoru {
     const olay = olayYaz(await this.#olayEkle(u.deger.olay, k.ay), dil);
     for (const x of u.deger.ekOlaylar) await this.#olayEkle(x, k.ay);
     const varis = u.deger.kar;
-    const yanit = structuredClone({ id: varis.o, pk: govde.pk, plan: plan.deger, olay, para: varis.pa, hanedan: hanedanOzeti(varis, k.ay) });
+    const yanit = structuredClone({ id: varis.o, pk: govde.pk, plan: planYaniti(plan.deger), olay, para: varis.pa, hanedan: hanedanOzeti(varis, k.ay) });
     // Aynı istekNo, hesap artık vârise baksa da aynı yanıtı döndürür.
     for (const x of [kar, varis]) istekYaz(x, no.deger, yanit, this.#simdi);
     this.#hepsiKirli();

@@ -16,7 +16,7 @@ import { hanedanDonumu } from "./hanedan-donum.ts";
 import { zincirAcik } from "./barinma.ts";
 import { gonulDonumu, YAKIN_NPC_TABANI } from "./hal.ts";
 import { beceriEkle } from "./karakter.ts";
-import { GUN_BASINA_AY, OGRENME_SURESI_AY, ogrenmeBaslangici } from "./ogrenme.ts";
+import { GUN_BASINA_AY, OGRENME_GUNLERI, OGRENME_SURESI_AY, ogrenmeBaslangici } from "./ogrenme.ts";
 import { npcKimlik, npcRef, oyuncuRef, yas } from "./ortak.ts";
 import { aralik, dizinSec, tohumlu, type Zar } from "./rastgele.ts";
 import { GUNDEM, GUNDEM_ADI, type Kalem, type Kasaba, type Npc, type OlayTaslagi } from "./tipler.ts";
@@ -219,7 +219,7 @@ export function ayDonumu(kasaba: Kasaba, ay: number): OlayTaslagi[] {
       if (k) k.ky = 1;
     }
     const gecen = ay - ogrenmeBaslangici(s);
-    if (gecen > 0 && gecen < OGRENME_SURESI_AY && gecen % GUN_BASINA_AY === 0) {
+    if (gecen > 0 && gecen < OGRENME_SURESI_AY && gecen % GUN_BASINA_AY === 0 && OGRENME_GUNLERI.some((g) => g.ac === gecen / GUN_BASINA_AY + 1)) {
       olaylar.push(olay("ogrenme", "olay.ogrenme.gun", 6, { gun: gecen / GUN_BASINA_AY + 1 }, { h: s.o, g: s.o }));
     }
     const kar = kasaba.kar.get(s.o);

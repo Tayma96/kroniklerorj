@@ -185,7 +185,7 @@ export async function profilOlustur(
 }
 
 export function sakinKaydi(p: Profil): SakinKaydi {
-  return { hesapId: p.hesapId, ad: p.ad, cinsiyet: p.cinsiyet, dogumAyi: p.dogumAyi };
+  return { hesapId: p.hesapId, ad: p.ad, cinsiyet: p.cinsiyet, dogumAyi: p.dogumAyi, ...(p.davetEden ? { davetEden: p.davetEden } : {}) };
 }
 
 /** Yerleşim iletisinin yerleşim işaretçisi olmadan hali (HesapDO profilden tamamlar). */

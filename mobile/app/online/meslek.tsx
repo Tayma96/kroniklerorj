@@ -36,7 +36,7 @@ const meslekAdi = (t: Ceviri, m: MeslekId) => t("onl.mes." + m);
 
 function LoncaRozeti({ satir, t }: { satir?: LoncaSatiri; t: Ceviri }) {
   if (!satir) return null;
-  if (satir.durum === "bos") return <Rozet icon="flame" metin={t("onl.lo.bos")} renk={C.ember} dolu />;
+  if (satir.durum === "bos") return <Rozet icon="star" metin={t("onl.lo.bos")} renk={C.goldBright} />;
   return <Rozet icon="family" metin={applyParams(t("onl.lo.oyuncuN"), [satir.oyuncu])} renk={satir.durum === "dolu" ? C.sage : C.gold} />;
 }
 
@@ -45,7 +45,7 @@ const AILE_RENK: Record<MeslekTanimi["aile"], string> = { toprak: C.sage, zanaat
 function MeslekKarti({ m, satir, tur, rtl, t, lang, onSec }: { m: MeslekTanimi; satir?: LoncaSatiri; tur: string; rtl: boolean; t: Ceviri; lang: string; onSec: () => void }) {
   const bos = satir?.durum === "bos";
   const ad = meslekAdi(t, m.id);
-  const vurgu = bos ? C.ember : AILE_RENK[m.aile];
+  const vurgu = bos ? C.goldBright : AILE_RENK[m.aile];
   return <Pressable accessibilityLabel={`${ad}. ${t("onl.aile." + m.aile)}. ${t("onl.mes." + m.id + ".d")}`} onPress={() => { hap("tap"); onSec(); }}
     style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}>
     <Cerceve aktif={bos} ic={{ padding: 12, gap: 8 }}>
@@ -68,8 +68,8 @@ function MeslekKarti({ m, satir, tur, rtl, t, lang, onSec }: { m: MeslekTanimi; 
       <Text style={{ fontFamily: F.serif, fontSize: 13.5, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>
         {`${t("onl.ms.kimIster")}: ${m.musteri.map((x) => meslekAdi(t, x)).join(", ")}`}
       </Text>
-      {bos ? <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, padding: 8, borderRadius: 8, backgroundColor: "rgba(72,28,18,0.5)", borderWidth: 1, borderColor: "rgba(200,90,64,0.6)" }}>
-        <GameIcon name="coins" size={15} color={C.emberSoft} />
+      {bos ? <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, padding: 8, borderRadius: 8, backgroundColor: "rgba(201,162,78,0.12)", borderWidth: 1, borderColor: "rgba(201,162,78,0.45)" }}>
+        <GameIcon name="coins" size={15} color={C.goldBright} />
         <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.parchment, textAlign: hiza(rtl) }}>
           {applyParams(t("onl.ms.kitlik." + tur), [ad.toLocaleLowerCase(lang)])}
         </Text>
