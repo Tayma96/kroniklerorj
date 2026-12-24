@@ -1,6 +1,6 @@
 {
   "kind": "sentetik-karakterizasyon-gercek-oyuncu-kaydi-degil",
-  "engineSha256": "e6c1a23ba0589bd7152a861679510809f9569afd030b9e5f85b8f7b88afe97a2",
+  "engineSha256": "883c4d8b823606d4ff7c8cacb6b1cfff58d2b25c36f2568a676eddc590228a3c",
   "flows": {
     "yeni": "a10c541f61bed6637ff10579258648d850bef10cea7d697dbd6b550f1212cb55",
     "ay": "fb30e965c2baa60b03b5633786832e81fa055751bae6d0d0697fe0c0d1f5d8fb",
@@ -17,25 +17,25 @@
     "7": {
       "months": 30,
       "dead": false,
-      "hash": "6ca9a2a97666abb5b8e999e97000251dace48d60c4987e4808f3c07f51ec8447",
-      "saveBytes": 198681
+      "hash": "94e6ce9aec2d57d01fd290bf086698809dd1bfc424484edb98e7737472623d48",
+      "saveBytes": 198685
     },
     "30": {
       "months": 30,
       "dead": false,
-      "hash": "0f32813a3173bf86b35931250763a86973eb9503e19324af4a61bfd1001c3442",
-      "saveBytes": 206367
+      "hash": "c7447f15c825f44c1b9685b31c648e473bc79adeaf6cb4a8251014aa8b4f5c85",
+      "saveBytes": 206431
     },
     "60": {
       "months": 30,
       "dead": false,
-      "hash": "fe12b92b78d95658522b61a41d502a6dcf56b645ae5587314c0b814a913bb6bd",
-      "saveBytes": 202646
+      "hash": "69b85b670735ba68001cbb85a0b8a37501c74ebe53abb9cd4ebe8d186097be62",
+      "saveBytes": 202623
     }
   },
   "measuredTickMs": {
-    "p50": 1.43,
-    "p95": 13.25,
-    "max": 25.14
+    "p50": 2.8,
+    "p95": 38.5,
+    "max": 66.04
   }
 }

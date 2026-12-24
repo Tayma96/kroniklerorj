@@ -4,7 +4,7 @@ import { View, Text, ScrollView} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useGame } from "../../lib/store";
-import { FACTIONS, factionById, doFactionTask, joinFaction, leaveFaction, joinThreshold, playerWar, supportWar, frontWinChance, FACTION_RANKS, factionRankIndex, BEYLIKS, beylikName, defaultRealm, factionHoldsHere, regionOf, factionBanLeft, canUseFactionPower, useFactionPower, FAC_POWER_COST, inCourt, canEnterCourt, enterCourt, leaveCourt, courtRankId, courtSalary, canServeCourt, serveCourt, courtActionCooldownLeft, canCurryFavor, curryFavor, COURT_FAVOR_GIFT_COST } from "../../lib/game";
+import { FACTIONS, factionById, doFactionTask, gorevOdulu, ayliktaGelen, joinFaction, leaveFaction, joinThreshold, playerWar, supportWar, frontWinChance, FACTION_RANKS, factionRankIndex, BEYLIKS, beylikName, defaultRealm, factionHoldsHere, regionOf, factionBanLeft, canUseFactionPower, useFactionPower, FAC_POWER_COST, inCourt, canEnterCourt, enterCourt, leaveCourt, courtRankId, courtSalary, canServeCourt, serveCourt, courtActionCooldownLeft, canCurryFavor, curryFavor, COURT_FAVOR_GIFT_COST } from "../../lib/game";
 import { C, F } from "../../lib/theme";
 import { GameIcon } from "../../lib/icons";
 import { YaraKarti } from "../../lib/yara-ui";
@@ -120,7 +120,7 @@ export default function Orgutler() {
                 <>
                   <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 6 }}>
                     <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment }}>{t("court.rankLabel")}: <Text style={{ color: C.gold }}>{t("court.rank." + courtRankId(p))}</Text></Text>
-                    <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>+{courtSalary(p)} {t("court.salary")}</Text>
+                    <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>+{ayliktaGelen(state, courtSalary(p))} {t("court.salary")}</Text>
                   </View>
                   <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 4 }}>
                     <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.parchmentMuted }}>{t("court.favor").toUpperCase()}</Text>
@@ -229,7 +229,7 @@ export default function Orgutler() {
               <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
                 <Pressable accessibilityRole="button" accessibilityLabel={taskDone ? t("fac.taskDone") : t("fac."+f.id+".tl")} accessibilityState={{ disabled: !canAct || !!taskDone }} disabled={!canAct || taskDone} onPress={() => { hap("tap"); apply((s) => doFactionTask(s, f.id)); }} style={{ flex: 1, paddingVertical: 10, borderRadius: 5, borderWidth: 1, borderColor: C.borderHi, backgroundColor: C.bg, alignItems: "center", opacity: taskDone ? 0.5 : 1 }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: (canAct && !taskDone) ? C.parchment : C.parchmentMuted }}>{taskDone ? t("fac.taskDone") : t("fac."+f.id+".tl").toUpperCase()}</Text>
-                  <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.goldDim, marginTop: 2 }}>+{f.task.reward}⚜ · +{f.task.standing} {t("fac.repute").toLowerCase()}</Text>
+                  <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.goldDim, marginTop: 2 }}>{(() => { const o = gorevOdulu(state, f.id)!; return `+${o.min}–${o.max}⚜ · +${o.itibar}`; })()} {t("fac.repute").toLowerCase()}</Text>
                 </Pressable>
                 {!isMember && banLeft > 0 ? (
                   <View style={{ paddingVertical: 10, paddingHorizontal: 16, borderRadius: 5, borderWidth: 1, borderColor: C.border, backgroundColor: C.bg, alignItems: "center", justifyContent: "center" }}>

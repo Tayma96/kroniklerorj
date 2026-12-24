@@ -1393,14 +1393,27 @@ export function pickFestival(s: GameState, random: () => number = Math.random): 
   return uygun.length ? uygun[Math.floor(random() * uygun.length)] : null;
 }
 
+// Çocukluğun birbirine benzeyen kartları: gruptan bir çocuklukta en çok bir kart çıkar. Deste dar olduğundan tekrar eden kart da
+// en az görülmüşler arasından seçilir (aynı metin sıklaşmaz). 13 yaşından sonra iki kural da işlemez.
+const COCUK_GRUP: Record<string, string> = { cocuk_kus: "kus", cocukluk_kus: "kus", cocuk_kus_kuscu: "kus", kese: "kese", cocuk_kese: "kese", cocukluk_kese: "kese" };
+function destedenSec(deste: Dilemma[], s: GameState): Dilemma[] {
+  const recent = s.recent_dilemmas || [], cocuk = s.player.age < 13;
+  const gorulen = cocuk ? (s.hafiza || []).filter((x) => !x.ata && x.k.startsWith("dil:")).map((x) => x.k.split(":")[1]) : [];
+  const grup = new Set(gorulen.map((id) => COCUK_GRUP[id]).filter(Boolean));
+  const uygun = grup.size ? deste.filter((d) => !grup.has(COCUK_GRUP[d.id])) : deste;
+  const taze = uygun.filter((d) => !recent.includes(d.id));
+  if (!cocuk) return taze.length ? taze : uygun;
+  let pool = taze; for (let i = 1; !pool.length && i <= recent.length; i++) pool = uygun.filter((d) => !recent.slice(i).includes(d.id)); // deste izden darsa en eski görülen önce serbest kalır
+  if (!pool.length) pool = uygun;
+  const say = (d: Dilemma) => gorulen.filter((id) => id === d.id).length, az = Math.min(...pool.map(say));
+  return pool.filter((d) => say(d) === az);
+}
 // Tura göre bir ikilem seç (deterministik değil; çağıran olasılıkla tetikler).
 export function pickDilemma(s: GameState, random: () => number = Math.random): Dilemma | null {
   const p = s.player;
   if (p.dead) return null;
   // Tekrar koruması: son görülen ikilemler (ring 6) havuz dışı — havuz tümüyle tükenirse yoksayılır (kilitlenme yok).
-  const recent = s.recent_dilemmas || [];
-  let pool = DILEMMAS.filter((d) => (!d.when || d.when(p, s)) && !recent.includes(d.id));
-  if (pool.length === 0) pool = DILEMMAS.filter((d) => !d.when || d.when(p, s));
+  const pool = destedenSec(DILEMMAS.filter((d) => !d.when || d.when(p, s)), s);
   if (pool.length === 0) return null;
   // Kimliğe tepki veren olaylar daha ağırlıklı: dünyanın seni tanıdığı hissi.
   const weighted: Dilemma[] = [];
@@ -1411,9 +1424,7 @@ export function pickDilemma(s: GameState, random: () => number = Math.random): D
 const cocuklugaOzgu = (d: Dilemma, p: Player, s: GameState) => !!d.when && d.when(p, s) && !d.when({ ...p, age: 25 }, s);
 export function cocuklukKarti(s: GameState, random: () => number = Math.random): Dilemma | null {
   const p = s.player; if (p.dead || p.age >= 13) return null;
-  const recent = s.recent_dilemmas || [];
-  let pool = DILEMMAS.filter((d) => cocuklugaOzgu(d, p, s) && !recent.includes(d.id));
-  if (!pool.length) pool = DILEMMAS.filter((d) => cocuklugaOzgu(d, p, s));
+  const pool = destedenSec(DILEMMAS.filter((d) => cocuklugaOzgu(d, p, s)), s);
   return pool.length ? riskiCoz(p, pool[Math.floor(random() * pool.length)], random) : null;
 }
 // Riskli seçenek (ölü karar olmasın): şans kartta görünür, zar kart açılırken atılır. Kartın etki izi iki ihtimali birlikte gösterir
