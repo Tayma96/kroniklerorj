@@ -2799,6 +2799,7 @@ function germinateSeed(s: GameState, t: Seed) {
     push(s, "tohum", `${kisiAdi(k, "tr")} çeşme başındaki hayrını hatırladı; sana bir iş getirdi.`, "kişisel", false, { k: "echo.offer", p: [knParam(k), pay] });
     return;
   }
+  if (t.ekim < 0) push(s, "tohum", "Atandan kalan bir hesap kapına geldi; sana onun gözüyle bakıyorlar.", "kişisel", false, { k: "seed.atadan" }); // tohum metni atanın seçimini "sen" diye anar
   if (t.etki?.money) p.money = Math.max(0, p.money + t.etki.money);
   if (t.etki?.reputation) unEkle(p, "reputation", t.etki.reputation);
   if (t.etki?.health) p.health = Math.max(1, Math.min(100, p.health + t.etki.health));
@@ -2815,11 +2816,13 @@ function kokuYaz(s: GameState, t: Seed) {
 }
 // Çocukluk seçiminin "yıllar sonra" dönüşü: oyuncu bu yaşa gelmeden biçilmez, vadesi dolsa da bekler.
 const TOHUM_YAS: Record<string, number> = { kese_goren: 18, durust_cocuk: 18 };
+// Atadan kalan (nesil aşan) tohum da çocuk vârisin kapısını çalmaz; 13'üne dek bekler, silinmez.
+const tohumBekler = (s: GameState, t: Seed) => s.player.age < (TOHUM_YAS[t.kaynak] || (t.ekim < 0 ? 13 : 0));
 function seedTick(s: GameState) {
   const seeds = s.seeds; if (!seeds || !seeds.length) return;
   const turn = s.turn; const ready: [Seed, boolean][] = [];
   for (const t of seeds) {
-    if (t.ip || s.player.age < (TOHUM_YAS[t.kaynak] || 0)) continue; // açık ipler kendi vadesiyle ödenir (ipTick)
+    if (t.ip || tohumBekler(s, t)) continue; // açık ipler kendi vadesiyle ödenir (ipTick)
     const yas = turn - t.ekim;
     if (yas >= t.hmax) ready.push([t, true]); // vadesi doldu — zorla biçilir
     // Büyük tohumlar doruğu bekler (directorTick'te biçilir); küçük/orta tohumlar kendiliğinden filizlenir.
@@ -3189,7 +3192,7 @@ function ipTick(s: GameState) {
   if (s.player.dead || !s.seeds?.length) return;
   const turn = s.turn;
   if (acikIpler(s).length < IP_EN_COK) {
-    const aday = s.seeds.filter((t) => !t.ip && t.agirlik === "buyuk" && BUYUK_IP.includes(t.kaynak) && turn - t.ekim >= Math.max(0, t.hmin - 24) && seedKosulOk(s, t)).sort((a, b) => a.ekim - b.ekim)[0];
+    const aday = s.seeds.filter((t) => !t.ip && !tohumBekler(s, t) && t.agirlik === "buyuk" && BUYUK_IP.includes(t.kaynak) && turn - t.ekim >= Math.max(0, t.hmin - 24) && seedKosulOk(s, t)).sort((a, b) => a.ekim - b.ekim)[0];
     if (aday) {
       const yas = turn - aday.ekim; const vmin = Math.max(aday.hmin, yas + 6); const vmax0 = Math.max(vmin + 2, Math.min(aday.hmax, yas + 48));
       const vmax = ipBitisAyir(s, aday.ekim, vmax0, vmin);
@@ -3198,7 +3201,7 @@ function ipTick(s: GameState) {
       return; // görünür olduğu ay ödenmez
     }
   }
-  const ipler = acikIpler(s);
+  const ipler = acikIpler(s).filter((t) => !tohumBekler(s, t));
   const vadesi = ipler.filter((t) => turn - t.ekim >= t.ip!.vade[1]).sort((a, b) => a.ekim + a.ip!.vade[1] - (b.ekim + b.ip!.vade[1]))[0];
   if (vadesi) { tohumSonucu(s, vadesi); return; }
   const olgun = ipler.filter((t) => turn - t.ekim >= t.ip!.vade[0]);
@@ -3207,13 +3210,13 @@ function ipTick(s: GameState) {
 // En olgun ip: vadesinin en ileri noktasında olan (doruğun yerini o alır).
 function enOlgunIp(s: GameState): Seed | undefined {
   const oran = (t: Seed) => (s.turn - t.ekim - t.ip!.vade[0]) / Math.max(1, t.ip!.vade[1] - t.ip!.vade[0]);
-  return acikIpler(s).filter((t) => s.turn - t.ekim >= t.ip!.vade[0]).sort((a, b) => oran(b) - oran(a))[0];
+  return acikIpler(s).filter((t) => !tohumBekler(s, t) && s.turn - t.ekim >= t.ip!.vade[0]).sort((a, b) => oran(b) - oran(a))[0];
 }
 // Ay sonu notu (pusula 2.4): oturumu kapatan tek satır — yaklaşan gerçek bir şey (ipin vakti, evladın on altısı, şenlik, sınav,
 // yarış, hasat, kış). Merak bırakır, kesintisiz oynamayı ödüllendirmez; hiçbir şey kaçırılmaz (ip yoklukta kopmaz).
 export function ayNotu(s: GameState): { k: string; p?: EvtParam[] } | null {
   const p = s.player; if (p.dead || inJail(p)) return null;
-  const ipler = acikIpler(s).map((t) => ({ t, kalan: t.ekim + t.ip!.vade[1] - s.turn })).sort((a, b) => a.kalan - b.kalan);
+  const ipler = acikIpler(s).filter((t) => !tohumBekler(s, t)).map((t) => ({ t, kalan: t.ekim + t.ip!.vade[1] - s.turn })).sort((a, b) => a.kalan - b.kalan);
   if (ipler[0] && ipler[0].kalan <= 6) return { k: "not.ipYakin", p: [{ sfx: ipKisa(ipler[0].t) }] };
   if (p.age < 13) { const c = cocuklukNotu(s); if (c) return c; return [2, 7, 11].includes((s.turn + 1) % 12) ? { k: "not.senlik" } : ipler[0] ? { k: "not.ip", p: [{ sfx: ipKisa(ipler[0].t) }] } : null; }
   if (s.turn % 12 < 2 && niyetBekliyor(s)) return { k: "not.niyet" }; // K2: yıl başında niyet hatırlatması (zorunlu değil)
@@ -3287,7 +3290,7 @@ function directorTick(s: GameState) {
   }
   if (st.tension < 80) return;
   // 1) Olgunlaşmış büyük tohum varsa doruğa o saklanmıştı — şimdi biçilir.
-  const big = (s.seeds || []).filter((t) => t.agirlik === "buyuk" && s.turn - t.ekim >= t.hmin && seedKosulOk(s, t)).sort((a, b) => a.ekim - b.ekim)[0]; // kişiye bağlıysa o kişi yaşıyor ve muradına ermiş olmalı
+  const big = (s.seeds || []).filter((t) => !tohumBekler(s, t) && t.agirlik === "buyuk" && s.turn - t.ekim >= t.hmin && seedKosulOk(s, t)).sort((a, b) => a.ekim - b.ekim)[0]; // kişiye bağlıysa o kişi yaşıyor ve muradına ermiş olmalı
   // 0) Yönetmen 2.0: doruğun yerini EN OLGUN İP alır (verilen söz, sebebini söyleyerek ödenir).
   const ip = enOlgunIp(s);
   if (ip && tohumSonucu(s, ip)) {
@@ -13506,7 +13509,7 @@ export function acikHesaplar(s: GameState): AcikHesap[] {
   { const tn = p.tanistir; const c = tn && tn.until > s.turn && !p.married ? pop.k[tn.id] : undefined; if (c && c.ol == null && !c.es) out.push({ k: "ah.tanistir", p: [knParam(c), { pl: c.loc }], ikon: "ring", git: "/oyun/npc/" + c.id, agirlik: 30 }); }
   if (p.pazar_haber && p.pazar_haber.until > s.turn && p.pazar_haber.loc !== p.location_name) out.push({ k: "ah.haber", p: [{ pl: p.pazar_haber.loc }, { il: p.pazar_haber.mal }, p.pazar_haber.until - s.turn], ikon: "coins", git: "/oyun/harita", agirlik: 22 });
   if (p.stat_points > 0) out.push({ k: "ah.puan", p: [p.stat_points], ikon: "karakter", git: "/oyun/karakter", agirlik: 20 });
-  for (const t of acikIpler(s)) out.push({ k: "ah.ip", p: [{ sfx: ipKisa(t) }, Math.max(1, t.ekim + t.ip!.vade[1] - s.turn)], ikon: "scroll", agirlik: 58 }); // kader ipi: ne, en geç ne zaman
+  for (const t of acikIpler(s)) if (!tohumBekler(s, t)) out.push({ k: "ah.ip", p: [{ sfx: ipKisa(t) }, Math.max(1, t.ekim + t.ip!.vade[1] - s.turn)], ikon: "scroll", agirlik: 58 }); // kader ipi: ne, en geç ne zaman
   return out.sort((a, b) => b.agirlik - a.agirlik).slice(0, 5);
 }
 // Günlükte "önemli": oyuncunun kendi hayatına ait olaylar ve ona değen dünya olayları. Mevsim/renk satırları, fısıltılar,

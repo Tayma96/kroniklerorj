@@ -18,6 +18,13 @@ try{
     const genc=ek(10);assert(genc.seeds.some(t=>t.kaynak===kaynak));assert(!genc.history.some(v=>v.k==="seed."+kaynak));assert(ek(18).history.some(v=>v.k==="seed."+kaynak));
   }
   grup++;
+  // Atadan kalan büyük tohum (ip ya da ip olmadan) çocuk vârisi beklemeye alır; 13'ünde "atandan kalan hesap" satırıyla döner.
+  for(const ip of [undefined,{ima:"ip.seed.savundugun_cocuk.ima",vade:[240,300]}]){
+    const kos=yas=>{let s=yasinda(yas,{generation:2});s.seeds=[{id:"a",kaynak:"savundugun_cocuk",ekim:-400,hmin:240,hmax:360,agirlik:"buyuk",nesil:true,etki:{reputation:8},...(ip?{ip}:{})}];for(let i=0;i<12;i++)s=g.advance(s,1);return s;};
+    const c=kos(9);assert(c.seeds.some(t=>t.id==="a"));assert(!c.history.some(v=>/savundugun_cocuk/.test(v.k||"")));assert(!g.acikHesaplar(c).some(x=>x.k==="ah.ip"));
+    const b=kos(14),i=b.history.findIndex(v=>/^seed\.savundugun_cocuk/.test(v.k||""));assert(i>0,"13 sonrası dönmedi");assert.equal(b.history[i-1].k,"seed.atadan");assert(b.player.reputation>0);
+  }
+  grup++;
   // Fırsat: kasabanın yetişkin işi çocuğa sunulmaz; her ay en az bir çocuk işi vardır.
   for(let t=0;t<400;t++){const s=yasinda(7+t%6);s.turn=t;const l=g.opportunitiesFor(s).map(o=>o.key);assert(l.length);for(const k of ["yetime_kanat","haber_gotur","hesap_tut"])assert(!l.includes(k),k);}
   for(let t=0;t<40;t++){const c=yasinda(12),b=yasinda(20);c.turn=b.turn=t;const tam=Object.fromEntries(Array.from({length:60},(_,i)=>g.opportunitiesFor({...b,turn:i})).flat().map(o=>[o.key,o.reward]));for(const o of g.opportunitiesFor(c))assert.equal(o.reward,Math.round(tam[o.key]*g.COCUK_GUNDELIK));}
