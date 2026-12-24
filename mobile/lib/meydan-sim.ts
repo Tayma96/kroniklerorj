@@ -51,7 +51,7 @@ export const NITELIK: Record<Tur, Nitelik> = {
   azap:     { hiz: 2.0, kos: 3.1, vur: 1.12, dur: 0.95, moral: -2, en: 4.3, boy: 1.9, menzil: 0,  at: false },
   okcu:     { hiz: 1.9, kos: 2.8, vur: 0.5,  dur: 0.62, moral: -4, en: 4.3, boy: 1.6, menzil: 21, at: false },
   atliokcu: { hiz: 3.9, kos: 5.6, vur: 0.8,  dur: 0.8,  moral: 0,  en: 4.0, boy: 2.4, menzil: 14, at: true },
-  agiratli: { hiz: 3.4, kos: 6.2, vur: 1.75, dur: 1.2,  moral: 7,  en: 4.0, boy: 2.4, menzil: 0,  at: true },
+  agiratli: { hiz: 3.4, kos: 6.2, vur: 1.5, dur: 1.2,  moral: 7,  en: 4.0, boy: 2.4, menzil: 0,  at: true },
   sancak:   { hiz: 3.0, kos: 4.8, vur: 1.5,  dur: 1.35, moral: 16, en: 3.0, boy: 2.0, menzil: 0,  at: true },
 };
 
@@ -91,9 +91,11 @@ export function simKur(k: Kurulus): Sim {
       // hatta mızrak ortada, azap yanında; atlı kanatlarda, okçu hattın ardında
       const sx = x.rolu === "hat" ? (j - (hat.length - 1) / 2) * 9.6 : x.rolu === "kanat" ? taraf * 21 : x.rolu === "akinci" ? -taraf * 21 : x.rolu === "ok" ? 0 : x.rolu === "yedek" ? (j ? -taraf : taraf) * 8 : 0;
       const ger = x.rolu === "ok" ? 5.4 : x.rolu === "yedek" ? 11 : x.rolu === "sancak" ? 9.5 : x.rolu === "kanat" || x.rolu === "akinci" ? 1 : 0;
-      const er = Math.max(6, Math.round(icEr[yan] * x.pay / top * (0.96 + nextRandom(s) * 0.08)));
-      s.b.push({ i: s.b.length, yan, tur: x.tur, rolu: x.rolu, er, er0: er, moral: kis(34 + k.moral[yan] * 0.5 + n.moral, 15, 96), yorgun: k.ikmal[yan] < 25 ? 22 : 0, duzen: 100, ok: n.menzil ? Math.round(8 + k.ikmal[yan] * 0.14) : 0,
-        x: sx, y: S * (-24 - ger), fx: 0, fy: S, hal: "bekle", emir: "serbest", hx: sx, hy: S * (-24 - ger), hedef: -1, oyuncu: false, subay: false, sx, temas: 0, carp: 0, durdu: 30, hiz: 0, kac: 0, topla: 1, nitel: 0.86 + nextRandom(s) * 0.28, vurdu: 0, gorunur: false });
+      // Sipahinin bölüğü ordunun küçük bir parçasıdır: iyi yönetmek işe yarar, tek başına günü kazandırmaz (iki tarafta aynı küçülme)
+      const kucuk = k.oyuncu === "birlik" && x.rolu === "kanat" ? 0.48 : 1;
+      const er = Math.max(6, Math.round(icEr[yan] * kucuk * x.pay / top * (0.96 + nextRandom(s) * 0.08)));
+      s.b.push({ i: s.b.length, yan, tur: x.tur, rolu: x.rolu, er, er0: er, moral: kis(34 + k.moral[yan] * 0.5 + n.moral + (k.huy[yan] === "atak" ? 6 : 0), 15, 96), yorgun: k.ikmal[yan] < 25 ? 22 : 0, duzen: 100, ok: n.menzil ? Math.round(8 + k.ikmal[yan] * 0.14) : 0,
+        x: sx, y: S * (-24 - ger), fx: 0, fy: S, hal: "bekle", emir: "serbest", hx: sx, hy: S * (-24 - ger), hedef: -1, oyuncu: false, subay: false, sx, temas: 0, carp: 0, durdu: 30, hiz: 0, kac: 0, topla: 2, nitel: 0.86 + nextRandom(s) * 0.28, vurdu: 0, gorunur: false });
     }
   }
   if (k.oyuncu === "ordu") for (const b of s.b) if (b.yan === 0) { b.oyuncu = true; b.emir = "tut"; }
@@ -318,7 +320,7 @@ function dovus(s: Sim) {
   for (const [p, q] of es) for (const [a, d] of [[p, q], [q, p]] as const) {
     if (kaciyor(a)) continue;
     const na = NITELIK[a.tur], nd = NITELIK[d.tur], yon = vurusYonu(d, a), kendi = vurusYonu(a, d); // savunanın yönü · vuranın düşmana göre yönü
-    const kanat = kaciyor(d) ? 2 : yon > 0.45 ? 1 : yon > -0.35 ? 1.35 : 1.75;
+    const kanat = kaciyor(d) ? 2 : yon > 0.45 ? 1 : yon > -0.35 ? 1.3 : 1.65;
     const onunde = kendi > 0.45 ? 1 : kendi > -0.35 ? 0.5 : 0.25; // yandan sıkışan tam vuramaz
     const duvar = d.tur === "mizrak" && yon > 0.45 && d.duzen > 45 && !kaciyor(d);
     let k = 0.105 * guc(a) * na.vur / nd.dur * kanat * onunde / Math.max(1, a.temas * 0.75);
@@ -331,11 +333,11 @@ function dovus(s: Sim) {
     if (a.carp >= 8 && once[a.i] === 0) {
       const g = (na.at ? a.tur === "atliokcu" ? 0.45 : 1 : 0.4) * Math.min(1, a.carp / 14) * (0.6 + 0.4 * a.duzen / 100) * (ormanMi(s.k, a.x) || sudaMi(s.k, a.x, a.y) ? 0.35 : 1);
       if (na.at && duvar && d.durdu > 8) { kayip[a.i] += a.er0 * 0.1; sars[a.i] += 17; s.olay.push({ k: "carp", b: d.i, h: a.i, g: 1 }); }
-      else { kayip[d.i] += Math.min(d.er * 0.16, a.er * 0.17 * g * kanat); sars[d.i] += 8 * g * kanat; a.vurdu += Math.min(d.er * 0.16, a.er * 0.17 * g * kanat); s.olay.push({ k: "carp", b: a.i, h: d.i, g: g * kanat }); }
+      else { kayip[d.i] += Math.min(d.er * 0.16, a.er * 0.14 * g * kanat); sars[d.i] += 8 * g * kanat; a.vurdu += Math.min(d.er * 0.16, a.er * 0.14 * g * kanat); s.olay.push({ k: "carp", b: a.i, h: d.i, g: g * kanat }); }
       a.carp = na.at ? 6 : 0;
     }
     const v = Math.min(d.er, k); kayip[d.i] += v; a.vurdu += v;
-    if (!kaciyor(d) && kanat > 1) sars[d.i] += (kanat > 1.7 ? 2.9 : 1.6) * D * Math.min(1.2, a.er / Math.max(20, d.er) + 0.35);
+    if (!kaciyor(d) && kanat > 1) sars[d.i] += (kanat > 1.6 ? 2.9 : 1.6) * D * Math.min(1.2, a.er / Math.max(20, d.er) + 0.35);
   }
   for (const b of s.b) { if (b.temas > 0) { b.yorgun = Math.min(100, b.yorgun + 1.25 * D); b.duzen = Math.max(30, b.duzen - 1.1 * D); if (b.hal !== "kac" && b.hiz === 0) b.hal = "vurus"; } dusur(b, kayip[b.i]); b.moral -= sars[b.i]; }
 }
@@ -366,7 +368,7 @@ function ruh(s: Sim) {
     const e = yakin(s, b, x => x.yan !== b.yan && sagMi(x)), ed = e ? arasi(e, b) : 99;
     if (b.hal === "kac") {
       b.kac++;
-      if (b.topla > 0 && b.kac > 40 && sy < 15 && ed > 13 && b.er > b.er0 * 0.3) { b.topla--; b.hal = "bekle"; b.emir = b.oyuncu ? "tut" : "serbest"; b.moral = 36; b.duzen = 40; b.kac = 0; b.hx = b.x; b.hy = b.y; s.olay.push({ k: "topla", b: b.i }); continue; }
+      if (b.topla > 0 && b.kac > 35 && sy < 18 && ed > 10 && b.er > b.er0 * 0.3) { b.topla--; b.hal = "bekle"; b.emir = b.oyuncu ? "tut" : "serbest"; b.moral = 40; b.duzen = 45; b.kac = 0; b.hx = b.x; b.hy = b.y; s.olay.push({ k: "topla", b: b.i }); continue; }
       if (Math.abs(b.y) > YARI_BOY - 1 || b.kac > 26 * ADIM) { b.hal = "kirik"; s.olay.push({ k: "kirik", b: b.i }); }
       continue;
     }
@@ -382,8 +384,8 @@ function ruh(s: Sim) {
 function boz(s: Sim, b: Birlik) {
   b.hal = "kac"; b.kac = 0; b.temas = 0; b.emir = "serbest"; b.hedef = -1; b.moral = 0; b.carp = 0; s.olay.push({ k: "kac", b: b.i });
   for (const d of s.b) if (d !== b && !kaciyor(d)) {
-    if (d.yan === b.yan) d.moral -= b.tur === "sancak" ? 21 : arasi(d, b) < 15 ? 5 : 1.5; // yanındakinin kaçışı sarsar; sancak düşerse bütün ordu sarsılır
-    else if (arasi(d, b) < 18) { d.moral = Math.min(98, d.moral + (b.tur === "sancak" ? 9 : 4)); if (d.temas > 0 && arasi(d, b) < 9) { d.duzen = Math.min(d.duzen, 48); d.yorgun = Math.min(100, d.yorgun + 8); } } // düşmanını kaçıran saf dağılır, soluklanmadan yenisine tam vuramaz
+    if (d.yan === b.yan) d.moral -= b.tur === "sancak" ? 16 : arasi(d, b) < 15 ? 3.5 : 1; // yanındakinin kaçışı sarsar; sancak düşerse bütün ordu sarsılır
+    else if (arasi(d, b) < 18) { d.moral = Math.min(98, d.moral + (b.tur === "sancak" ? 7 : 2)); if (d.temas > 0 && arasi(d, b) < 9) { d.duzen = Math.min(d.duzen, 48); d.yorgun = Math.min(100, d.yorgun + 8); } } // düşmanını kaçıran saf dağılır, soluklanmadan yenisine tam vuramaz
   }
 }
 
