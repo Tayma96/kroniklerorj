@@ -3,7 +3,7 @@
 // Hareketin tamamı saydamlık ve ötelemeyle yapılır (yerleşim oynamaz). Akış: ac → (seç) → sonuç → gec → kapat ya da sıradaki sahne.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { AccessibilityInfo, BackHandler, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import Animated, { cancelAnimation, Easing, interpolateColor, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from "react-native-reanimated";
+import Animated, { cancelAnimation, Easing, interpolateColor, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import { useIsFocused } from "expo-router";
 import { GameIcon } from "../../icons";
@@ -11,7 +11,7 @@ import { Portre } from "../../ui";
 import { YasayanSahne } from "../../yasayan-sahne";
 import { SAHNE_GORSEL, type SahneTema } from "../../sahne-tema";
 import { sahneSes } from "../../ses-plan";
-import { pushSoundscape, playTap } from "../../sound";
+import { pushSoundscape, playEffect, playTap } from "../../sound";
 import { useSadeMod } from "../../use-sade-mod";
 import { hap } from "../../haptics";
 import { applyParams, yuzdeL } from "../../i18n";
@@ -25,6 +25,8 @@ import type { SahneKisi, SahneModel, SahneSik, SahneSonuc } from "./sahne-model"
 
 const Z = (a: number) => `rgba(21,16,10,${a})`; // ZEMIN'in saydam hâli
 const BEYAZ = "#F6EBD5", GOVDE = "#EADDC4", GOLGE = { textShadowColor: "rgba(0,0,0,0.75)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } } as const;
+/** Sahne ile sayfanın yer değiştirme eğrisi: iki yönde de kenar çizgisi göstermeden erir. */
+const erime = (v: number) => { "worklet"; const x = Math.min(1, Math.max(0, (v - 0.12) / 0.55)); return x * x * (3 - 2 * x); };
 const ACIL = 560, KAPAN = 460, SOLUS = 170;
 type OlcuRef = RefObject<View | null>;
 /** Uçan değerin iniş yeri: kimlik panelindeki gösterge; kendi göstergesi olmayan değerler portreye gider. */
@@ -59,8 +61,8 @@ function Goruntu({ tema, p, w, h, heroH, sahneH, sade, ilk }: { tema: SahneTema;
   useEffect(() => { const z = setTimeout(basla, 400); return () => { clearTimeout(z); cancelAnimation(solma); cancelAnimation(kamera); }; }, []); // resim olayı gelmezse yine açılır
   const fark = sahneH - heroH;
   const kat = useAnimatedStyle(() => ({ opacity: solma.value }));
-  const zemin = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, (p.value - 0.12) * 1.7)) }));
-  const dis = useAnimatedStyle(() => ({ opacity: Math.min(1, p.value * 3), transform: [{ translateY: -fark * (1 - p.value) }] }));
+  const zemin = useAnimatedStyle(() => ({ opacity: erime(p.value) }));
+  const dis = useAnimatedStyle(() => ({ opacity: erime(p.value), transform: [{ translateY: -fark * (1 - p.value) }] }));
   const ic = useAnimatedStyle(() => ({ transform: [{ translateY: fark * (1 - p.value) }] }));
   const kam = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - kamera.value) * 10 }, { scale: 1.1 - 0.1 * kamera.value }] }));
   const kaynak = SAHNE_GORSEL[tema];
@@ -71,7 +73,7 @@ function Goruntu({ tema, p, w, h, heroH, sahneH, sade, ilk }: { tema: SahneTema;
     </Animated.View>
     <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: w, height: sahneH, overflow: "hidden" }, dis]}>
       <Animated.View style={ic}><Animated.View style={kam}><YasayanSahne source={kaynak} width={w} height={sahneH} onHazir={basla} /></Animated.View></Animated.View>
-      <LinearGradient colors={[Z(0), Z(0.5), Z(1)]} locations={[0, 0.55, 1]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: Math.min(sahneH, 210) }} />
+      <LinearGradient colors={[Z(0), Z(0.5), Z(1), Z(1)]} locations={[0, 0.55, 0.96, 1]} style={{ position: "absolute", left: 0, right: 0, bottom: -1, height: Math.min(sahneH, 210) }} />
     </Animated.View>
   </Animated.View>;
 }
@@ -116,7 +118,7 @@ function SikSatiri({ sik, i, g, kacis, secili, gizli, rtl, lang, t, onSec, dugme
           {sik.sag ? <Text numberOfLines={2} style={{ maxWidth: "32%", fontFamily: F.serif, fontSize: 13, lineHeight: 16, color: MK.gold, textAlign: rtl ? "left" : "right" }}>{sik.sag}</Text> : null}
           {etki.length ? <View style={{ flexDirection: row, gap: 9 }}>{etki.slice(0, 3).map((e) => <View key={e.k} style={{ alignItems: "center", minWidth: 17 }}>
             <GameIcon name={e.icon} size={16} color={e.renk === C.blood ? "#E8796A" : e.renk === C.ink ? "#B48BE0" : e.renk} />
-            <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, letterSpacing: -1, color: e.yazi.startsWith("↑") ? "#8FD07A" : "#F0906C" }}>{e.yazi}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, letterSpacing: /\d/.test(e.yazi) ? 0 : -1, color: /^[↑+]/.test(e.yazi) ? "#8FD07A" : "#F0906C" }}>{e.yazi}</Text>
           </View>)}</View> : null}
           {sans != null && !sik.zar ? <Text style={{ minWidth: 38, fontFamily: F.display, fontSize: 14, color: sansRengi(sans), textAlign: rtl ? "left" : "right" }}>{yuzdeL(sans, lang)}</Text> : null}
         </Pressable>
@@ -171,21 +173,44 @@ function Perde() {
   </View>;
 }
 
+// Tartı: şanslı yolda ibre, görünen yüzde kadar aydınlık yolun üstünde salınır ve motorun verdiği yerde durur. Oyuncudan beceri istemez.
+export const TARTI_MS = 1250;
+function Tarti({ sans, iyi, rtl }: { sans: number; iyi: boolean; rtl: boolean }) {
+  const [en, setEn] = useState(0), x = useSharedValue(0), son = useSharedValue(0);
+  const pay = sans / 100, durak = iyi ? pay * (0.3 + 0.45 * ((sans * 7) % 10) / 10) : pay + (1 - pay) * (0.35 + 0.4 * ((sans * 3) % 10) / 10);
+  useEffect(() => {
+    const e = Easing.inOut(Easing.sin);
+    x.value = withSequence(withTiming(1, { duration: 330, easing: e }), withTiming(0.12, { duration: 300, easing: e }), withTiming(durak, { duration: 520, easing: Easing.out(Easing.back(1.4)) }));
+    son.value = withDelay(1100, withSequence(withTiming(1, { duration: 120 }), withTiming(0.35, { duration: 500 })));
+  }, []);
+  const ibre = useAnimatedStyle(() => ({ transform: [{ translateX: (rtl ? 1 - x.value : x.value) * en - 6 }, { rotate: "45deg" }, { scale: 1 + son.value * 0.45 }] }));
+  const isik = useAnimatedStyle(() => ({ opacity: son.value }));
+  const renk = iyi ? "#8FD07A" : "#F0906C";
+  return <View accessible={false} importantForAccessibility="no-hide-descendants" onLayout={(e) => setEn(e.nativeEvent.layout.width)} style={{ height: 26, justifyContent: "center", marginTop: 6 }}>
+    <View style={{ height: 4, borderRadius: 2, overflow: "hidden", flexDirection: rtl ? "row-reverse" : "row", backgroundColor: "rgba(240,144,108,0.28)" }}><View style={{ width: `${sans}%`, backgroundColor: "rgba(143,208,122,0.75)" }} /></View>
+    <Animated.View style={[{ position: "absolute", left: 0, right: 0, height: 4, borderRadius: 2, backgroundColor: renk }, isik]} />
+    {en ? <Animated.View style={[{ position: "absolute", left: 0, width: 12, height: 12, backgroundColor: C.goldBright, borderWidth: 1.5, borderColor: "#3B2507" }, ibre]} /> : null}
+  </View>;
+}
+
 // ── Sonuç: seçilen cümle kendi satırından kalkıp yerine oturur, altına ne olduğu yazılır, değişen değerler dizilir ──
 function SonucIcerik({ sik, s, y0, rtl, t, sade, gizli, cipler, onDevam }: { sik: SahneSik; s: SahneSonuc; y0: number | null; rtl: boolean; t: (k: string) => string; sade: boolean; gizli: SharedValue<number>; cipler: { current: Record<string, View | null> }; onDevam: () => void }) {
   const g = useSharedValue(sade ? 1 : 0), kay = useSharedValue(0), gor = useSharedValue(sade || y0 == null ? 1 : 0), renk = useSharedValue(sade ? 1 : 0);
+  const tartili = s.sans != null && s.iyi != null && !sade;
   const cumle = useRef<View>(null), sonucRef = useRef<Text>(null), basladi = useRef(false);
   const row = rtl ? "row-reverse" as const : "row" as const, ta = rtl ? "right" as const : "left" as const;
   const basla = (y1: number | null) => {
     if (basladi.current) return; basladi.current = true;
     if (!sade && y0 != null && y1 != null) { kay.value = y0 - y1; kay.value = withTiming(0, { duration: 440, easing: EASE.standard }); }
     gizli.value = 1; gor.value = 1; renk.value = withTiming(1, { duration: sade ? 0 : 440 });
-    if (!sade) g.value = withDelay(260, withTiming(1, { duration: SIRA_MS, easing: Easing.linear }));
+    if (!sade) g.value = withDelay(tartili ? 380 + TARTI_MS : 260, withTiming(1, { duration: SIRA_MS, easing: Easing.linear }));
   };
   useLayoutEffect(() => {
     if (sade || y0 == null) { basla(null); } else { cumle.current?.measureInWindow((_x, y) => basla(Number.isFinite(y) ? y : null)); }
-    const yedek = setTimeout(() => basla(null), 140), odak = setTimeout(() => odakla(sonucRef), 500);
-    return () => { clearTimeout(yedek); clearTimeout(odak); };
+    const bekle = tartili ? 380 + TARTI_MS - 120 : 0;
+    const yedek = setTimeout(() => basla(null), 140), odak = setTimeout(() => odakla(sonucRef), 500 + bekle);
+    const vurus = s.iyi != null ? setTimeout(() => { hap(s.iyi ? "success" : "error"); playEffect(s.iyi ? "cip_kazanc" : "cip_kayip"); }, bekle) : undefined;
+    return () => { clearTimeout(yedek); clearTimeout(odak); clearTimeout(vurus); };
   }, []);
   const st = useAnimatedStyle(() => ({ opacity: gor.value, transform: [{ translateY: kay.value }] }));
   const yazi = useAnimatedStyle(() => ({ color: interpolateColor(renk.value, [0, 1], [BEYAZ, C.goldBright]) }));
@@ -196,6 +221,7 @@ function SonucIcerik({ sik, s, y0, rtl, t, sade, gizli, cipler, onDevam }: { sik
         <Isaret sik={sik} renk={C.goldBright} />
         <Animated.Text style={[{ flex: 1, fontFamily: F.serif, fontSize: 17.5, lineHeight: 22, textAlign: ta, ...GOLGE }, yazi]}>{s.secilen}</Animated.Text>
       </Animated.View>
+      {tartili ? <Tarti sans={s.sans!} iyi={!!s.iyi} rtl={rtl} /> : null}
       {s.metin ? <Belir g={g} i={0}><Text ref={sonucRef} accessibilityLiveRegion="polite" style={{ marginTop: 6, fontFamily: F.serif, fontSize: 18.5, lineHeight: 26, color: BEYAZ, textAlign: ta, ...GOLGE }}>{s.metin}</Text></Belir> : null}
       {s.kok ? <Belir g={g} i={1}><Text style={{ marginTop: 6, fontFamily: F.serifItalic, fontSize: 14.5, lineHeight: 19, color: "#CDBB98", textAlign: ta }}>{s.kok}</Text></Belir> : null}
       {s.etki.length ? <View style={{ flexDirection: row, flexWrap: "wrap", columnGap: 18, rowGap: 6, marginTop: 12 }}>
@@ -275,11 +301,12 @@ export function TekSahne({ model, ay, p, yukseklik, heroH, ust, tarih, rtl, lang
     const yer = sade ? null : await olc({ current: satirlar.current[i] });
     const once = { ...degerler }, s = v.model.sec(i);
     if (!s) { kilit.current = false; return; }
+    if (s.sessiz) { gec(); return; } // geç / sonra: okunacak bir sonuç yok
     const y0 = yer ? yer.y + (yer.h - 38) / 2 : null, yeni: Icerik = { model: v.model, sonuc: { s, i, y0 } };
     simdi.current = yeni; acilis.current = Date.now(); setTutulan(once); setIcerik(yeni);
     kacis.value = withTiming(1, { duration: sade ? 0 : 240, easing: EASE.accel });
     // Okuma süresi cümlenin uzunluğuna göredir; dokunuş hemen geçer. Ekran okuyucuda kendiliğinden kapanmaz.
-    if (!okuyucu) { clearTimeout(saat.current.oku); saat.current.oku = setTimeout(gec, Math.max(2300, Math.min(5600, 1500 + 46 * s.metin.length + 160 * s.etki.length))); }
+    if (!okuyucu) { clearTimeout(saat.current.oku); saat.current.oku = setTimeout(gec, Math.max(2300, Math.min(5600, 1500 + 46 * (s.metin.length + (s.kok?.length ?? 0)) + 160 * s.etki.length)) + (s.sans != null && s.iyi != null && !sade ? TARTI_MS : 0)); }
   };
   const devam = () => { if (simdi.current?.sonuc && Date.now() - acilis.current > 500) { hap("tap"); gec(); } };
 

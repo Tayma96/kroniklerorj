@@ -21,7 +21,7 @@ import { MK, MkHero, MkIdentity, MkAlert, MkAlertChips, MkRecent, MkBookRow } fr
 import { MkHal } from "../../lib/kirilma-ui";
 import { TekSahne, type Tutulan } from "../../lib/sayfa/ana/tek-sahne";
 import { sahneModeli } from "../../lib/sayfa/ana/sahne-model";
-import { siradakiKarar, useKararSurumu } from "../../lib/sayfa/ana/karar-sirasi";
+import { sahneBildir, siradakiKarar, useKararSurumu } from "../../lib/sayfa/ana/karar-sirasi";
 import { AnaZemin } from "../../lib/sayfa/ana/zemin";
 import { AyOzeti, useAyFarki, sayi } from "../../lib/sayfa/ana/ay-ozeti";
 import { useSadeMod } from "../../lib/use-sade-mod";
@@ -240,8 +240,10 @@ export default function Dashboard() {
   const sahneP = useSharedValue(0), [sahneAcik, setSahneAcik] = useState(false), [tutulan, setTutulan] = useState<Tutulan>(null);
   const portreYer = useRef<View>(null), canYer = useRef<View>(null), akceYer = useRef<View>(null);
   const hedefler = { portre: portreYer, health: canYer, money: akceYer };
-  const sayfaSt = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - sahneP.value * 2.4) }));
-  const sahneAc = (acik: boolean) => { setSahneAcik(acik); if (acik) scrollRef.current?.scrollTo({ y: 0, animated: false }); };
+  const sayfaSt = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - sahneP.value * 1.9) }));
+  const sahneAc = (acik: boolean) => { setSahneAcik(acik); sahneBildir(acik); if (acik) scrollRef.current?.scrollTo({ y: 0, animated: false }); };
+
+  useEffect(() => () => sahneBildir(false), []);
 
   if (!state) return <LoadingScreen />;
   const p = state.player;

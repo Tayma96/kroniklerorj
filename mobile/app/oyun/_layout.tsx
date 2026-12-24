@@ -11,7 +11,7 @@ import { GameIcon } from "../../lib/icons";
 import { useI18n } from "../../lib/i18n";
 import { useGame } from "../../lib/store";
 import { advanceWithMonthScene } from "../../lib/month-scene";
-import { durt, siradakiKarar, useKararSurumu } from "../../lib/sayfa/ana/karar-sirasi";
+import { durt, siradakiKarar, useKararSurumu, useSahnede } from "../../lib/sayfa/ana/karar-sirasi";
 import { geriYolu } from "../../lib/geri-yolu";
 import { oturumEkran } from "../../lib/oturum";
 import { canWork } from "../../lib/game";
@@ -178,9 +178,13 @@ function NavOrnament({ bottom }: { bottom: number }) {
 
 // Tüm ekranların üstüne biner: tepede sıcak ışık huzmesi + kenarlarda vinyet.
 // Siyah zemine derinlik katar; dokunuşları geçirir (pointerEvents none).
-function GlobalBackdrop({ bottom }: { bottom: number }) {
+// Tek Sahne açıkken çekilir: sahnenin kendi ışığı ve perdesi vardır, yazısı ikinci kez kararmasın.
+function GlobalBackdrop({ bottom, gizli }: { bottom: number; gizli: boolean }) {
+  const o = useSharedValue(1);
+  useEffect(() => { o.value = withTiming(gizli ? 0 : 1, { duration: 320 }); }, [gizli]);
+  const st = useAnimatedStyle(() => ({ opacity: o.value }));
   return (
-    <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom }}>
+    <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom }, st]}>
       <Svg width="100%" height="100%">
         <Defs>
           <RadialGradient id="bgGlow" cx="50%" cy="13%" rx="78%" ry="55%">
@@ -196,7 +200,7 @@ function GlobalBackdrop({ bottom }: { bottom: number }) {
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#bgGlow)" />
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#bgVignette)" />
       </Svg>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -204,7 +208,7 @@ export default function OyunLayout() {
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const { state } = useGame();
-  const yol = usePathname();
+  const yol = usePathname(), sahnede = useSahnede();
   const tamEkran = useTamEkranMi() && yol.endsWith("/savas"); // süren dövüşte alt çubuk gizli; başka ekranda her koşulda görünür
   const { width } = useWindowDimensions();
   // Bu ay emek henüz verilmediyse Karakter sekmesinde rozet (çalışma ana sayfadan Karakter ekranına taşındı)
@@ -253,7 +257,7 @@ export default function OyunLayout() {
         <Tabs.Screen name="copcatan" options={{ href: null }} />
         <Tabs.Screen name="mahalle" options={{ href: null }} />
       </Tabs>
-      <GlobalBackdrop bottom={tamEkran ? 0 : 70 + insets.bottom} />
+      <GlobalBackdrop bottom={tamEkran ? 0 : 70 + insets.bottom} gizli={sahnede && yol === "/oyun"} />
       {(state && !state.player.dead && !tamEkran) && <NavOrnament bottom={80 + insets.bottom} />}
       {!tamEkran && <AdvanceFab bottom={insets.bottom} />}
       <StatDeltaOverlay />

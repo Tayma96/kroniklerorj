@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { View, Text } from "react-native";
 import Animated, { FadeInUp, FadeOutUp, FadeIn, FadeOut, ZoomIn, Layout } from "react-native-reanimated";
+import { usePathname } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useGame } from "./store";
 import { unKademesi, unSonraki, UN_ETKI, UnEksen } from "./game";
@@ -29,6 +30,7 @@ export function StatDeltaOverlay() {
   const [wed, setWed] = useState<null | { name: string; tick: number }>(null);
   const [birth, setBirth] = useState<null | { name: string; tick: number }>(null);
   const [mourn, setMourn] = useState<null | { tick: number }>(null);
+  const yol = usePathname(), ayRef = useRef<number | undefined>(state?.turn);
   const prev = useRef<Record<string, number> | null>(null);
   const gen = useRef<number>(-1);
   const unTier = useRef<Record<string, number> | null>(null);
@@ -200,7 +202,9 @@ export function StatDeltaOverlay() {
       fresh.push({ id: ++_id, text: txt, color: w.color, icon: w.icon, alt });
     }
     prev.current = snap;
-    if (fresh.length === 0) return;
+    // Ana sayfada değer kendi göstergesine uçar, ayın farkı Ayın Hesabı'nda durur: aynı sayı bir de yukarıdan düşmesin.
+    const ayGecti = ayRef.current !== state.turn; ayRef.current = state.turn;
+    if (fresh.length === 0 || ayGecti || yol === "/oyun") return;
 
     setToasts((cur) => [...cur, ...fresh].slice(-5));
     const ids = fresh.map((f) => f.id);

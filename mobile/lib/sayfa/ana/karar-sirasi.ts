@@ -43,3 +43,9 @@ export function useKararSurumu(): number { return useSyncExternalStore((f) => { 
 // Karar beklerken pusulaya basılınca sahne "buradayım" der: şıklar bir kez parlar; sonuç okunuyorsa sıradaki sahneye geçilir.
 export function durt(): void { durten.forEach((f) => f()); }
 export function durtuDinle(f: () => void): () => void { durten.add(f); return () => { durten.delete(f); }; }
+
+// Sahne açıkken genel katmanlar (kenar gölgesi, değer hapları) çekilir: değer kendi göstergesine uçar, iki kez duyurulmaz.
+let sahnede = false; const sahneDinleyen = new Set<() => void>();
+export function sahneBildir(acik: boolean): void { if (sahnede !== acik) { sahnede = acik; sahneDinleyen.forEach((f) => f()); } }
+export const sahnedeMi = (): boolean => sahnede;
+export function useSahnede(): boolean { return useSyncExternalStore((f) => { sahneDinleyen.add(f); return () => { sahneDinleyen.delete(f); }; }, sahnedeMi, sahnedeMi); }

@@ -42,7 +42,7 @@ const KART_YERI: Record<string, SahneTema> = {
   frak_gorev: 'ahi_tekke', frak_cekisme: 'lonca_avlu', frak_dedikodu: 'ahi_tekke', lonca_oy: 'lonca_avlu', isci_zammi: 'is_ambar', yetiskin_ortaklik: 'lonca_avlu', eski_rakip: 'lonca_avlu',
   iki_yetim: 'mahalle_sokak', yarim_ekmek: 'kitlik', emanet_kese: 'mahalle_sokak', dusen_kese: 'mahalle_sokak', kese: 'mahalle_sokak', cocuk_kese: 'mahalle_sokak', cocukluk_kese: 'mahalle_sokak', bulunan_kese: 'cami_avlu',
   cocuk_kavga: 'medrese', cocuk_kitap: 'medrese', cocuk_oyun: 'mahalle_sokak', cocuk_kabadayi: 'mahalle_sokak', cocuk_yalan: 'ev_yoksul', kavga: 'tellal_meydan', genc_meydan: 'tellal_meydan', harac: 'tellal_meydan',
-  cocuk_kus: 'arazi_tapu', cocukluk_kus: 'arazi_tapu', cocuk_kus_kuscu: 'pazar_yeri', cocuk_firtina: 'arazi_tapu', yasli_cinar: 'tellal_meydan', genc_at_yarisi: 'arazi_tapu',
+  cocuk_kus: 'arazi_tapu', cocukluk_kus: 'arazi_tapu', cocuk_kus_kuscu: 'pazar_yeri', cocuk_firtina: 'ev_yoksul', yasli_cinar: 'tellal_meydan', genc_at_yarisi: 'arazi_tapu',
   yetiskin_yangin: 'mahalle_sokak', orta_yangin_iki_kapi: 'mahalle_sokak', genc_suclama: 'kadi_divan', aracilik: 'kadi_divan', orta_terazi: 'pazar_yeri', nami_satan: 'pazar_yeri', genc_seyyar: 'pazar_yeri', spekulasyon: 'pazar_yeri',
   es_hastalik: 'ev_yoksul', es_kusluk: 'ev_yoksul', es_hediye: 'ev_varlikli', cocuk_hayal: 'ev_yoksul', yasli_ocakbasi: 'komsu_sofra', yasli_torun: 'komsu_sofra', yasli_hekim: 'ev_yoksul', dost_rakip: 'komsu_sofra', adini_tasiyan: 'dogum',
   borc: 'komsu_sofra', comert_yuku: 'komsu_sofra', kaside: 'konak_avlu', kefil_imzasi: 'yazi_masasi', iki_evin_kedisi: 'mahalle_sokak', mulk_kiraci_dert: 'mahalle_sokak', sifa_otu: 'arazi_tapu',
