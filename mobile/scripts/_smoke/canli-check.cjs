@@ -1,0 +1,87 @@
+// Canlı anlar denetimi (lib/canli). MÜHÜR: yarım basış söz vermez, tam basış bir kez işler, sonrası sözü bozamaz; söz gösteriden önce kayda geçer.
+// KÜL ANISI: yalnız iki yıldan eski ağır kararın döndüğü ay, yılda en çok bir; kapanıp açılınca yinelemez; hesaba dokunmaz.
+// Kullanım: node scripts/_smoke/canli-check.cjs  [CC_HAYAT=6] [CC_AY=500] → "CANLI ANLAR: TEMİZ"
+const fs = require("fs"), path = require("path"), os = require("os");
+const mobile = path.join(__dirname, "..", ".."), esbuild = require(require.resolve("esbuild", { paths: [mobile] }));
+const hata = new Set(), oku = (p) => fs.readFileSync(path.join(mobile, p), "utf8");
+// Motor ve sahne modeli gerçek; arayüz bağımlılıkları boş vekille değişir.
+const giris = path.join(os.tmpdir(), `kronikler-canli-${process.pid}.ts`), paket = giris.replace(/ts$/, "cjs");
+fs.writeFileSync(giris, ["lib/game", "lib/month-scene", "lib/events", "lib/sayfa/ana/karar-sirasi", "lib/sayfa/ana/sahne-model", "lib/sayfa/ana/duyuru", "lib/sayfa/ana/kul-anisi", "lib/canli/muhur-basi"].map((x, i) => `export * as m${i} from ${JSON.stringify(path.join(mobile, x))};`).join("\n") + `\nexport { tFor } from ${JSON.stringify(path.join(mobile, "lib/i18n"))};`);
+const VEKIL = `const f=function(){return v};const v=new Proxy(f,{getPrototypeOf:()=>v,get:(t,k)=>k==='__esModule'?true:k===Symbol.toPrimitive?()=>'':k==='default'?v:k==='then'?undefined:v,apply:()=>v,construct:()=>v});module.exports=v;`;
+(async () => {
+  await esbuild.build({ entryPoints: [giris], bundle: true, platform: "node", format: "cjs", outfile: paket, logLevel: "error", jsx: "transform", loader: { ".webp": "empty", ".png": "empty", ".m4a": "empty", ".mp3": "empty", ".mp4": "empty", ".ttf": "empty", ".jpg": "empty", ".json": "json" },
+    plugins: [{ name: "vekil", setup(b) {
+      b.onResolve({ filter: /async-storage$/ }, () => ({ path: path.join(__dirname, "as-stub.cjs") }));
+      b.onResolve({ filter: /^(react-native|expo|@expo|@shopify|@react)/ }, () => ({ path: "vekil", namespace: "vekil" }));
+      b.onLoad({ filter: /.*/, namespace: "vekil" }, () => ({ contents: VEKIL }));
+    } }] });
+  const { m0: g, m1: ms, m2: ev, m3: sira, m4: model, m5: duyuru, m6: ani, m7: basi, tFor } = require(paket); fs.unlinkSync(giris); fs.unlinkSync(paket);
+  const DILLER = ["tr", "en", "es", "pt", "ar", "ru"];
+  const dil = (lang) => { const t = (k) => tFor(lang, k), disil = (k) => { const v = t(k + ".f"); return v === k + ".f" ? "" : v; }; return { t, tg: (k, kad) => (kad && disil(k)) || t(k), lang }; };
+  // ── 1) Mührün basışı (sahte saat) ──
+  const dene = (ad, adimlar, bek) => {
+    let an = 0, kuyruk = []; const ol = []; const saat = { simdi: () => an, kur: (f, ms) => { const x = { f, t: an + ms }; kuyruk.push(x); return x; }, iptal: (x) => { kuyruk = kuyruk.filter((y) => y !== x); } };
+    const b = basi.muhurBasisi(saat, 620, { bastir: () => ol.push("bastir"), gevset: () => ol.push("gevset"), vur: () => ol.push("vur"), vazgec: () => ol.push("vazgec") });
+    for (const a of adimlar) if (typeof a === "number") { const son = an + a; for (;;) { const x = kuyruk.filter((y) => y.t <= son).sort((p, q) => p.t - q.t)[0]; if (!x) break; an = x.t; kuyruk = kuyruk.filter((y) => y !== x); x.f(); } an = son; } else b[a]();
+    if (ol.join() !== bek) hata.add(`mühür/${ad}: ${ol.join() || "boş"} (beklenen ${bek})`);
+  };
+  dene("tam basış", ["bas", 700, "birak", 2000], "bastir,vur");
+  dene("tam sınırda bırakış", ["bas", 620, "birak"], "bastir,vur");
+  dene("yarım basış", ["bas", 400, "birak", 2000, "bas", 900], "bastir,vazgec");
+  dene("kısa dokunuş, sonra tam", ["bas", 90, "birak", 300, "bas", 700, "birak"], "bastir,gevset,bastir,vur");
+  dene("çift dokunuş", ["bas", "bas", 700, "bas", 700, "vur"], "bastir,vur");
+  dene("vurduktan sonra geri tuşu", ["bas", 700, "vazgec", "birak", "kes", 2000], "bastir,vur");
+  dene("basarken geri tuşu", ["bas", 300, "vazgec", 2000, "birak"], "bastir,vazgec");
+  dene("basarken arka plan", ["bas", 500, "kes", 5000, "birak"], "bastir,gevset");
+  dene("ekran kapandı", ["bas", 300, "bitir", 2000], "bastir");
+  dene("erişilebilir tek eylem", ["vur", "vur", 1000], "vur");
+  const mk = oku("lib/canli/muhur.tsx"), ts = oku("lib/sayfa/ana/tek-sahne.tsx");
+  if (!/vur: \(\) => \{\s*son\.current\.onVur\(\);/.test(mk)) hata.add("mühür: söz gösteriden önce kayda geçmiyor");
+  if (!/onayAni && !sade && !okuyucu/.test(ts)) hata.add("Tek Sahne: sade modda ve ekran okuyucuda onay tek dokunuş olmalı");
+  if (/\bapply\(/.test(mk + oku("lib/canli/ani.tsx"))) hata.add("lib/canli kayda kendisi yazıyor");
+
+  // ── 2) Mühürlü şıklar: vazgeçilirse hiçbir şey değişmez, tam basınca söz bir kez işler ──
+  const gorulen = new Set();
+  const muhurDene = (s0, k, D, yer) => {
+    const m = model.sahneModeli(s0, k, () => {}, D); if (!m) return;
+    m.siklar.forEach((c, i) => {
+      if (!c.onayAni || c.kapali) return; gorulen.add(yer);
+      let s = JSON.parse(JSON.stringify(s0)), n = 0; const m2 = model.sahneModeli(s, k, (f) => { const y = f(s); if (y !== s) n++; s = y; }, D), once = JSON.stringify(s);
+      const el = m2.siklar[i].onayAni({ w: 390, h: 760, sahneH: 480, rtl: D.lang === "ar", sade: false, bitti() {}, vazgec() {}, onayla: () => m2.sec(i) }), p = el.props;
+      if (!p.soz || !p.hane || /undefined|NaN|\[object/.test(p.soz + (p.alt || ""))) hata.add(`${yer}/${D.lang}: mühür yazısı "${p.soz}"`);
+      p.onVazgec(); if (JSON.stringify(s) !== once) hata.add(`${yer}: vazgeçmek kaydı değiştirdi`);
+      p.onVur(); if (n !== 1) hata.add(`${yer}: mühür ${n} kez işledi`); const imza = JSON.stringify([s.player.money, s.history.length, s.hseq]);
+      p.onVur(); if (JSON.stringify([s.player.money, s.history.length, s.hseq]) !== imza) hata.add(`${yer}: ikinci vuruş yeniden işledi`);
+    });
+  };
+
+  // ── 3) Yaşam boyu: Kül Anısı'nın sıklığı ve kaydı ──
+  const HAYAT = +(process.env.CC_HAYAT || 6), AY = +(process.env.CC_AY || 500), say = { ay: 0, ani: 0, kok: 0, tema: {} };
+  for (let h = 0; h < HAYAT; h++) {
+    let s = g.newGame("Deneme", "Oyuncu", h % 2 ? "kadın" : "erkek"), sonAni = -1e9; const apply = (f) => { s = f(s); };
+    for (let a = 0; a < AY && !s.player.dead; a++) {
+      const p = s.player; if (p.hunger < 40) s = g.eat(s); if (s.player.health < 60) s.player.health = 90; if (s.player.money < 60) s.player.money = 200; if (s.player.crime_case) s.player.crime_case = undefined; if (g.inJail(s.player)) s.player.jail = undefined;
+      s = ms.advanceWithMonthScene(s, 1); say.ay++; const D = dil(DILLER[a % 6]);
+      if (s.history.some((e) => e.day === s.turn && e.kok != null)) say.kok++;
+      const x = ani.kulAnisi(s, D.lang, D.t);
+      if (x) {
+        say.ani++; say.tema[x.tema] = (say.tema[x.tema] || 0) + 1;
+        const e = s.history.find((y) => y.q === x.q), iz = s.hafiza.find((y) => y.n === e.kok);
+        if (s.turn - sonAni < 12) hata.add(`iki anı arasında ${s.turn - sonAni} ay`); if (s.turn - iz.t < 24) hata.add("iz iki yıldan genç"); sonAni = s.turn;
+        if (/%\d|undefined|NaN|^ani\.|^(dil|arc|kir)\./.test(x.ust + x.ad)) hata.add(`${D.lang}: "${x.ust}" / "${x.ad}"`);
+        if (!duyuru.ayDuyurulari(s, D.lang, D.t).some((d) => d.key === x.olay)) hata.add("anının çözüleceği duyuru satırı yok: " + e.k);
+        const y = ani.aniGoruldu(s, x.q), { ani_gor, ...kalan } = y, { ani_gor: _, ...once } = s;
+        if (JSON.stringify(kalan) !== JSON.stringify(once)) hata.add("anı kaydı başka alanı değiştirdi");
+        if (ani.aniGoruldu(y, x.q) !== y) hata.add("anı kaydı yinelendi");
+        const geri = g.migrate(JSON.parse(JSON.stringify(y))); if (ani.kulAnisi(geri, D.lang, D.t)) hata.add("kapanıp açılınca anı yineledi");
+        if (geri.ani_gor?.q !== x.q) hata.add("ani_gor kayıttan dönmedi"); s = y;
+      }
+      let n = 0, k; while ((k = sira.siradakiKarar(s)) && n++ < 6) { muhurDene(s, k, D, k.tur + "/" + (s.npcTeklif?.tur ?? "")); const m = model.sahneModeli(s, k, apply, D); if (!m) break; const acik = m.siklar.map((c, i) => (c.kapali ? -1 : i)).filter((i) => i >= 0); m.sec(acik[(a + h) % acik.length]); }
+    }
+  }
+  const bozuk = g.migrate({ ...g.newGame("Deneme", "Oyuncu", "erkek"), ani_gor: { q: "x", t: 9e9 } }); if (bozuk?.ani_gor) hata.add("bozuk ani_gor ayıklanmadı");
+  console.log(`canlı anlar: ${HAYAT} hayat, ${say.ay} ay · dönen karar ${say.kok} · kül anısı ${say.ani} (${(say.ani / HAYAT).toFixed(1)}/hayat) · yer ${JSON.stringify(say.tema)} · mühür görülen ${[...gorulen].join(", ") || "yok"}`);
+  if (!say.ani) hata.add("hiç kül anısı oynamadı"); if (!gorulen.size) hata.add("hiç mühürlü şık görülmedi");
+  if (hata.size) { console.log("HATALAR:\n - " + [...hata].slice(0, 30).join("\n - ")); process.exit(1); }
+  console.log("CANLI ANLAR: TEMİZ");
+})().catch((e) => { console.error(e); process.exit(1); });

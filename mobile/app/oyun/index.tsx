@@ -15,10 +15,12 @@ import { careerTitleL, placeName } from "../../lib/locale-data";
 import { currentCalendar } from "../../lib/calendar";
 import { MK, MkHero, MkIdentity, MkAlert, MkAlertChips, MkRecent, MkBookRow } from "../../lib/home-mockup-ui";
 import { MkHal } from "../../lib/kirilma-ui";
-import { TekSahne, type Tutulan } from "../../lib/sayfa/ana/tek-sahne";
+import { TekSahne, useEkranOkuyucu, type Tutulan } from "../../lib/sayfa/ana/tek-sahne";
 import { sahneModeli } from "../../lib/sayfa/ana/sahne-model";
-import { ertelendiMi, geriAl, sahneBildir, siradakiKarar, useKararSurumu } from "../../lib/sayfa/ana/karar-sirasi";
+import { durtuDinle, ertelendiMi, geriAl, sahneBildir, siradakiKarar, useKararSurumu } from "../../lib/sayfa/ana/karar-sirasi";
 import { ayDuyurulari, useDuyuruSurumu, yeniBasarimlar } from "../../lib/sayfa/ana/duyuru";
+import { ANI_OKUMA, aniGoruldu, kulAnisi, type KulAni } from "../../lib/sayfa/ana/kul-anisi";
+import { KulAnisi } from "../../lib/canli/ani";
 import { AnaZemin } from "../../lib/sayfa/ana/zemin";
 import { AyIzle, HeroGok, useAyGecisi, ZeminGecisi } from "../../lib/sayfa/ana/gok";
 import { HeroTarih } from "../../lib/sayfa/ana/paneller";
@@ -195,7 +197,7 @@ export default function Dashboard() {
   const duyurular = useMemo(() => (state ? ayDuyurulari(state, lang, t) : []), [state, lang, duyuruSurumu]);
   // Tek Sahne: bekleyen karar üst görselin yerinde oynanır (lib/sayfa/ana/tek-sahne.tsx); sıra ve aylık sınır karar-sirasi'nda.
   const karar = useMemo(() => siradakiKarar(state), [state, kararSurumu]);
-  const model = useMemo(() => (state && karar ? sahneModeli(state, karar, apply, { t, tg, lang }) : null), [state, karar?.key, lang]);
+  const hazirModel = useMemo(() => (state && karar ? sahneModeli(state, karar, apply, { t, tg, lang }) : null), [state, karar?.key, lang]);
   const sahneP = useSharedValue(0), [sahneAcik, setSahneAcik] = useState(false), [tutulan, setTutulan] = useState<Tutulan>(null);
   const portreYer = useRef<View>(null), canYer = useRef<View>(null), akceYer = useRef<View>(null);
   const hedefler = { portre: portreYer, health: canYer, money: akceYer };
@@ -204,6 +206,23 @@ export default function Dashboard() {
 
   useEffect(() => () => sahneBildir(false), []);
   const gecis = useAyGecisi(state?.turn ?? 0, state?.player.age ?? 0, state ? `${state.seed}:${state.player.generation || 1}` : "");
+
+  // Kül Anısı: geçmişten dönen ağır karar, sıradaki sahneden önce bir kez oynar (seçim: lib/sayfa/ana/kul-anisi.ts).
+  const okuyucu = useEkranOkuyucu(), [ani, setAni] = useState<(KulAni & { ay: number; bitti?: boolean; okundu?: boolean }) | null>(null);
+  const bekleyenAni = useMemo(() => (sade || okuyucu ? null : kulAnisi(state, lang, t)), [state, lang, sade, okuyucu]);
+  const aniOynar = !!ani && !ani.bitti && ani.ay === state?.turn, aniOkunur = !!ani?.bitti && !ani.okundu && ani.ay === state?.turn; // çözülen satır okunsun diye sıradaki sahne kısa bir süre bekler
+  const model = bekleyenAni || aniOynar || aniOkunur ? null : hazirModel;
+  useEffect(() => {
+    if (!bekleyenAni || !state || !odak || !viewH || gecis.acik || sahneAcik) return;
+    setAni({ ...bekleyenAni, ay: state.turn }); apply((s) => aniGoruldu(s, bekleyenAni.q)); // görüldü kaydı gösteriden önce
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [bekleyenAni?.q, odak, gecis.acik, viewH > 0, sahneAcik]);
+
+  useEffect(() => {
+    if (!aniOynar && !aniOkunur) return;
+    const son = () => setAni((a) => a && { ...a, bitti: true, okundu: true }), z = aniOkunur ? setTimeout(son, ANI_OKUMA) : undefined, birak = durtuDinle(son); // pusula: beklemeden karara
+    return () => { clearTimeout(z); birak(); };
+  }, [aniOynar, aniOkunur]);
 
   if (!state) return <LoadingScreen />;
   const p = state.player;
@@ -261,7 +280,7 @@ export default function Dashboard() {
               { icon: "akce", label: t("char.money"), value: sayi(tutulan?.money ?? Math.round(p.money), lang), yer: hedefler.money },
             ]} />
         </Animated.View>
-        {!p.dead && <Animated.View entering={gir(1)}><AyOzeti fark={fark} not={notMetni} yeni={freshMark?.n ?? 0} duyurular={duyurular} parlasin={!sahneAcik} rtl={rtl} lang={lang} t={t} /></Animated.View>}
+        {!p.dead && <Animated.View entering={gir(1)}><AyOzeti fark={fark} not={notMetni} yeni={freshMark?.n ?? 0} duyurular={duyurular} acilan={ani?.bitti && ani.ay === turn ? ani.olay : undefined} parlasin={!sahneAcik && !bekleyenAni && !aniOynar} rtl={rtl} lang={lang} t={t} /></Animated.View>}
         {ipucu && <IpucuSerit ipucu={ipucu} rtl={rtl} t={t} onClose={ipucuKapat} />}
         {!p.dead && <SiradakiAdim items={adimlar} rtl={rtl} t={t} onGo={(to) => { hap("tap"); playTap(); router.push(to as never); }} />}
         <View style={{ paddingHorizontal: MK.side }}>
@@ -309,6 +328,7 @@ export default function Dashboard() {
       </ScrollView>
       <TekSahne gece={gecis.gece} model={model} ay={turn} p={sahneP} yukseklik={viewH + 20} heroH={MK.heroH + insets.top} ust={insets.top} tarih={tarih} rtl={rtl} lang={lang} t={t}
         hedefler={hedefler} degerler={{ health: Math.round(p.health), money: Math.round(p.money) }} setTutulan={setTutulan} onAcik={sahneAc} />
+      {ani && aniOynar && <KulAnisi key={ani.q} w={ekranW} h={viewH + 20} tema={ani.tema} ust={ani.ust} ad={ani.ad} onBitti={() => setAni((a) => a && { ...a, bitti: true })} />}
 
       <GameSheet visible={sheet === "uyari"} onClose={() => setSheet(null)} title={t("home.uyari")} icon="crossed-swords" scene={SAHNE_GORSEL.mogol_baskin}>
       <RealmNotices />
