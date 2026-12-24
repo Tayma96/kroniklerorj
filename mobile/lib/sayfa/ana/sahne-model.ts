@@ -14,6 +14,7 @@ import { professionNameL, traitL, type Lang } from "../../locale-data";
 import { kisiIlkAd } from "../../nufus";
 import { nufusOf, zarOrani, husumetZar, mektepKartZar, kilicBedeli, kancaSecenekleri, kancaSecilebilir, ustaAdayOzeti, meslekSarti, meslekSermaye, USTA_KAPISI_ERTELEME, worldYears, effEtki, tezgahKart, tezgahHuner, tezgahHunerStat, tezgahSans, tezgahBasari, resolveTezgah, TEZGAH_HUNER, hesapBilgi, hesapKarari, kisiProfil, rakipYarisi, gorus, gorusSebebi, echoWorkBlock, npcTeklifYanit, kapiMetni, hakemIpucu, araciSansi, type Opportunity, type GameState, type GameEvent, type ZarOnizleme } from "../../game";
 import type { Choice } from "../../events";
+import { sahnedeOkundu } from "./duyuru";
 import { ertele, kararOynandi, type Karar, type KararTur } from "./karar-sirasi";
 
 export type SahneEtki = { k: string; icon: string; renk: string; yazi: string; ad: string };
@@ -60,6 +61,7 @@ export function uygulaVeOku(apply: Uygula, is: (s: GameState) => GameState, seci
   if (!once || !sonra || once === sonra) return null;
   kararOynandi(once);
   const o = sonucOku(once, sonra, secilen, d, anahtar);
+  if (o.metin) sahnedeOkundu(once, o.metin);
   return o.metin || o.etki.length ? o : { ...o, sessiz: true };
 }
 const sessiz = (secilen: string): SahneSonuc => ({ secilen, metin: "", etki: [], sessiz: true });

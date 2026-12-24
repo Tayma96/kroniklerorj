@@ -2,7 +2,7 @@ import { DesignPressable as Pressable } from "../../lib/design-pressable";
 import { RealmNotices, realmNoticeCount, noticeRows } from "../../lib/realm-notices-ui";
 import { GameSheet, useHomeSheet, type HomeSheetId } from "../../lib/home-hud";
 import { SAHNE_GORSEL } from "../../lib/sahne-tema";
-import { View, Text, ScrollView, Alert } from "react-native";
+import { View, Text, ScrollView, Alert, useWindowDimensions } from "react-native";
 import { LoadingScreen } from "../../lib/fx";
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { useState, useEffect, useRef, useMemo, useSyncExternalStore } from "react";
@@ -20,6 +20,8 @@ import { sahneModeli } from "../../lib/sayfa/ana/sahne-model";
 import { ertelendiMi, geriAl, sahneBildir, siradakiKarar, useKararSurumu } from "../../lib/sayfa/ana/karar-sirasi";
 import { ayDuyurulari, useDuyuruSurumu, yeniBasarimlar } from "../../lib/sayfa/ana/duyuru";
 import { AnaZemin } from "../../lib/sayfa/ana/zemin";
+import { AyIzle, HeroGok, useAyGecisi, ZeminGecisi } from "../../lib/sayfa/ana/gok";
+import { HeroTarih } from "../../lib/sayfa/ana/paneller";
 import { AyOzeti, useAyFarki, sayi } from "../../lib/sayfa/ana/ay-ozeti";
 import { useSadeMod } from "../../lib/use-sade-mod";
 import { heroImage } from "../../lib/assets";
@@ -89,7 +91,7 @@ const DEFAULT_EVT = { c: "olay", col: C.gold, gi: "star" };
 const DASH_EVENTS = 3;
 
 export default function Dashboard() {
-  const insets = useSafeAreaInsets();
+  const insets = useSafeAreaInsets(), { width: ekranW } = useWindowDimensions();
   const router = useRouter();
   const { state, doEat, resetGame, apply } = useGame();
   const { t, tg, lang } = useI18n();
@@ -201,6 +203,7 @@ export default function Dashboard() {
   const sahneAc = (acik: boolean) => { setSahneAcik(acik); sahneBildir(acik); if (acik) scrollRef.current?.scrollTo({ y: 0, animated: false }); };
 
   useEffect(() => () => sahneBildir(false), []);
+  const gecis = useAyGecisi(state?.turn ?? 0, state?.player.age ?? 0, state ? `${state.seed}:${state.player.generation || 1}` : "");
 
   if (!state) return <LoadingScreen />;
   const p = state.player;
@@ -209,7 +212,7 @@ export default function Dashboard() {
   const kad = p.gender === "kadın";
   const rtl = lang === "ar";
   const heroSrc = heroImage(p.age, cal.season);
-  const tarih = `${t("cal.month." + cal.month_no)} ${cal.year}  •  ${t("cal.season." + SEASON_KEY[cal.season])}`;
+  const tarihL = (n: number) => { const c = currentCalendar(n); return `${t("cal.month." + c.month_no)} ${c.year}  •  ${t("cal.season." + SEASON_KEY[c.season])}`; }, tarih = tarihL(turn);
   // Hafif giriş: bölümler sırayla süzülür; sade modda hareket yok.
   const gir = (i: number) => (sade ? undefined : FadeInDown.delay(60 + i * 70).duration(420));
 
@@ -239,10 +242,11 @@ export default function Dashboard() {
   const adimlar = ipucu ? [] : ana?.adimlar ?? []; // ipucu şeridi açıkken "Sıradaki adım" beklesin (ana ekranda tek rehber bloğu)
   return (
     <View style={{ flex: 1, backgroundColor: "#15100A", paddingBottom: 20 }}>
-      <AnaZemin source={heroSrc} />
+      <ZeminGecisi g={gecis}>{(k) => <AnaZemin source={k} />}</ZeminGecisi>
 
       <ScrollView ref={scrollRef} style={{ flex: 1, backgroundColor: "transparent" }} onLayout={(e) => setViewH(e.nativeEvent.layout.height)} contentContainerStyle={{ flexGrow: 1, minHeight: viewH || undefined, paddingBottom: 8 }}>
-        <MkHero source={heroSrc} topInset={insets.top} seasonIcon={SEASON_ICON[cal.season] || "sun"} title={t("flow.anotherMonth")} sub={tarih} rtl={rtl}
+        <MkHero source={heroSrc} topInset={insets.top} title={t("flow.anotherMonth")} rtl={rtl} resim={<HeroGok g={gecis} w={ekranW} h={MK.heroH + insets.top} />}
+          seasonIcon={<AyIzle g={gecis}>{(n) => <GameIcon name={SEASON_ICON[currentCalendar(n).season] || "sun"} size={22} color="#FBF1DC" />}</AyIzle>} sub={<AyIzle g={gecis} tikla>{(n) => <HeroTarih>{tarihL(n)}</HeroTarih>}</AyIzle>}
           onBook={() => router.push("/oyun/tarih")} onSettings={() => router.push("/oyun/ayarlar")} bookLabel={t("flow.lifeBook")} settingsLabel={t("scr.ayarlar")} />
         {/* Sahne açılınca sayfanın geri kalanı yerini ona bırakır; hero kalır, çünkü sahne ondan büyür. */}
         <Animated.View style={[{ flexGrow: 1, marginTop: -40, paddingTop: 40 }, sayfaSt]} accessibilityElementsHidden={sahneAcik} importantForAccessibility={sahneAcik ? "no-hide-descendants" : "auto"}>
@@ -303,7 +307,7 @@ export default function Dashboard() {
         </Animated.View>
         </Animated.View>
       </ScrollView>
-      <TekSahne model={model} ay={turn} p={sahneP} yukseklik={viewH + 20} heroH={MK.heroH + insets.top} ust={insets.top} tarih={tarih} rtl={rtl} lang={lang} t={t}
+      <TekSahne gece={gecis.gece} model={model} ay={turn} p={sahneP} yukseklik={viewH + 20} heroH={MK.heroH + insets.top} ust={insets.top} tarih={tarih} rtl={rtl} lang={lang} t={t}
         hedefler={hedefler} degerler={{ health: Math.round(p.health), money: Math.round(p.money) }} setTutulan={setTutulan} onAcik={sahneAc} />
 
       <GameSheet visible={sheet === "uyari"} onClose={() => setSheet(null)} title={t("home.uyari")} icon="crossed-swords" scene={SAHNE_GORSEL.mogol_baskin}>

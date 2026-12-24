@@ -44,7 +44,10 @@ function Chevron({ rtl, color = "#F4E8CF" }: { rtl: boolean; color?: string }) {
 }
 
 // Sahne: yaş × mevsim kahraman resmi (düğmeler isteğe bağlı: çevrimiçi Yaşam yalnız kitabı gösterir), yavaş Ken Burns ile canlı (sade modda durağan); başlık açık gökyüzünde koyu yazı.
-export function MkHero({ source, topInset, seasonIcon, title, sub, rtl, onBook, onSettings, bookLabel = "", settingsLabel = "", bookIcon = "map" }: { source: ImageSourcePropType; topInset: number; seasonIcon: string; title: string; sub: string; rtl: boolean; onBook?: () => void; onSettings?: () => void; bookLabel?: string; settingsLabel?: string; bookIcon?: string }) {
+export function HeroTarih({ children }: { children: string }) {
+  return <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 18, color: "#F1E2C2", textShadowColor: "rgba(0,0,0,0.9)", textShadowRadius: 6 }}>{children}</Text>;
+}
+export function MkHero({ source, topInset, seasonIcon, title, sub, rtl, onBook, onSettings, bookLabel = "", settingsLabel = "", bookIcon = "map", resim }: { /** tek oyunculu ana sayfa: ay geçişli hero (gok.tsx) */ resim?: ReactNode; source: ImageSourcePropType; topInset: number; seasonIcon: ReactNode; title: string; sub: ReactNode; rtl: boolean; onBook?: () => void; onSettings?: () => void; bookLabel?: string; settingsLabel?: string; bookIcon?: string }) {
   const ink = "#FBF1DC", halo = "rgba(0,0,0,0.9)"; // Kar ve parlak gökte de okunsun: üst bant koyu, yazı krem (Menü ve Şehir ile aynı)
   const { width } = useWindowDimensions();
   const narrow = width < 360;
@@ -56,16 +59,16 @@ export function MkHero({ source, topInset, seasonIcon, title, sub, rtl, onBook, 
     </View>
   </PressableScale>;
   return <View style={{ height: MK.heroH + topInset, overflow: "hidden" }}>
-    <KenBurns source={source} style={{ position: "absolute", top: 0, left: -pay, width: kare, height: kare }} />
+    {resim ?? <KenBurns source={source} style={{ position: "absolute", top: 0, left: -pay, width: kare, height: kare }} />}
     <LinearGradient pointerEvents="none" colors={["rgba(8,5,2,0.72)", "rgba(8,5,2,0.5)", "rgba(12,8,4,0.04)", "rgba(21,15,9,0.5)", "rgba(21,15,9,0.9)"]} locations={[0, 0.36, 0.6, 0.84, 1]} style={StyleSheet.absoluteFill} />
     <View style={{ position: "absolute", top: topInset + 12, left: 0, right: 0, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", paddingHorizontal: 8 }}>
-      <View accessible={false} style={{ width: 44, alignItems: "center" }}><GameIcon name={seasonIcon} size={22} color={ink} /></View>
+      <View accessible={false} style={{ width: 44, alignItems: "center" }}>{typeof seasonIcon === "string" ? <GameIcon name={seasonIcon} size={22} color={ink} /> : seasonIcon}</View>
       <View style={{ width: 1.5, height: 36, backgroundColor: "rgba(201,162,78,0.6)", marginLeft: rtl ? 10 : 0, marginRight: rtl ? 0 : 10 }} />
       <View style={{ flex: 1, minWidth: 0, alignItems: rtl ? "flex-end" : "flex-start" }}>
         {/* Tarih satırı başlığın tam altında ortalı (mockup) */}
         <View style={{ alignItems: "center", maxWidth: "100%" }}>
           <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.display, fontSize: narrow ? 22 : 28, lineHeight: narrow ? 27 : 33, color: ink, textShadowColor: halo, textShadowRadius: 8 }}>{title}</Text>
-          <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 18, color: "#F1E2C2", textShadowColor: halo, textShadowRadius: 6 }}>{sub}</Text>
+          {typeof sub === "string" ? <HeroTarih>{sub}</HeroTarih> : sub}
         </View>
       </View>
       {onBook ? btn(bookLabel, bookIcon, onBook) : null}

@@ -25,6 +25,9 @@ export function yeniBasarimlar(s: GameState): string[] {
   if (yeni.length) { const var_ = oku(s).basarim; yaz(s, { basarim: [...var_, ...yeni.filter((x) => !var_.some((y) => y.id === x.id))] }); }
   return yeni.map((x) => x.id);
 }
+/** Sahnede sonucu okunan olay Ayın Hesabı'nda ikinci kez satır olmaz (oturumda; kayıt değişmez). */
+let sahnede: { ay: string; metin: string } = { ay: "", metin: "" };
+export function sahnedeOkundu(s: GameState, metin: string): void { const a = ayi(s); sahnede = { ay: a, metin: (sahnede.ay === a ? sahnede.metin + "\n" : "") + metin }; }
 export function useDuyuruSurumu(): Oturum { return useSyncExternalStore((f) => { dinleyen.add(f); return () => { dinleyen.delete(f); }; }, () => o, () => o); }
 
 const DONUM_IKON: Record<string, string> = { evlilik: "ring", "doğum": "baby", dogum: "baby", taht: "crown", kariyer_terfi: "meslek", terfi: "meslek", hapis: "prisoner", ceza: "prisoner", "savaş": "crossed-swords", savas: "crossed-swords", yerlesim: "castle", "mülk": "house" };
@@ -38,7 +41,7 @@ export function ayDuyurulari(s: GameState, lang: Lang, t: (k: string) => string)
   const p = s.player; if (p.dead) return [];
   const kad = p.gender === "kadın", ot = oku(s), buAy: GameEvent[] = [];
   for (let i = s.history.length - 1; i >= 0 && s.history[i].day >= s.turn; i--) if (s.history[i].day === s.turn) buAy.push(s.history[i]);
-  const anlar = buAy.filter(pencereAni).map((e) => donum(s, e, lang, t, kad)), out: Duyuru[] = anlar.slice(0, 1);
+  const anlar = buAy.filter(pencereAni).map((e) => donum(s, e, lang, t, kad)).filter((d) => sahnede.ay !== ayi(s) || !sahnede.metin.includes(d.metin)), out: Duyuru[] = anlar.slice(0, 1);
   const yil = buAy.find((e) => e.type === "yıl_dönümü");
   if (yil) {
     // Yaş günü: en çok üç sayı (geçen yıla göre) ve dokununca bir cümle.
