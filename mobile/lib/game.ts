@@ -1833,7 +1833,7 @@ function npcTeklifTiki(s: GameState) {
   alacakTiki(s);
   kefaletTiki(s);
   mirasIstegi(s);
-  if (s.npcTeklif || p.dead || p.age < 16) return;
+  if (s.npcTeklif || buAyKarar(s) || p.dead || p.age < 16) return;
   const wy = worldYears(s); const pop = nufusOf(s);
   // Darda kalan kardeş (işsiz ya da küçük çocuklarla bunalmış) yardım ister — nerede yaşarsa yaşasın haber gönderir; aynı kardeş dört yılda bir.
   if (chance(s, 0.02)) {
@@ -1860,7 +1860,7 @@ function npcTeklifTiki(s: GameState) {
   // Borç: seveni ister; cömertliği dillere düşmüşe çıkarcı huylu da (sevmese bile) gelir — saf görünenin kapısı çok çalınır, ödenmeyen borç da çok olur.
   const safGorunur = (p.nam?.comert || 0) >= 25;
   if ((p.alacaklar || []).length < (hasPerk(p, "tefeci") ? 5 : 3) && p.money >= tutar * 2)
-    for (const k of yerde) { const r = relWith(s, k.id); if (!acik.has(k.id) && (r >= 15 || (safGorunur && huyGrubu(huyOf(k)) === "cikarci" && r >= 0))) secenek.push({ id: k.id, tur: "borc", tutar, ay: 12 + Math.floor(gameRandom(s) * 13), sebep: borcSebebi(s, k) }); }
+    for (const k of yerde) { const r = relWith(s, k.id); if (!acik.has(k.id) && (r >= 15 || (safGorunur && huyGrubu(huyOf(k)) === "cikarci" && r >= 0))) { const x = { id: k.id, tur: "borc" as const, tutar, ay: 12 + Math.floor(gameRandom(s) * 13), sebep: borcSebebi(s, k) }; if (kartTaze(s, kapiKartId(x), 36) && kusakKarti(s, kapiKartId(x))) secenek.push(x); } } // aynı dertle iki kez üç yıl içinde gelinmez
   if (!secenek.length) return;
   const sec = rnd(s, secenek); const k = pop.k[sec.id];
   s.npcTeklif = { ...sec, turn: s.turn };
@@ -1870,11 +1870,15 @@ function npcTeklifTiki(s: GameState) {
 // Borcun gerçek sebebi kişinin hâlinden doğar ve geri ödemeyi belirler: dükkân için alınan borç (iş yürürse) fazlasıyla döner,
 // zar borcu çoğu kez batar; düğün, cenaze, hasat ve darlık borcu huya göre ödenir.
 export const BORC_SEBEP_ETKI: Record<string, number> = { dukkan: 0.1, kumar: -0.25 };
-function borcSebebi(s: GameState, k: Kisi): string {
-  const pop = nufusOf(s); const wy = worldYears(s); const huy = huyOf(k);
-  if ((huy === "kurnaz" || huy === "aceleci" || huy === "hırslı") && gameRandom(s) < 0.35) return "kumar";
+function borcOlayi(s: GameState, k: Kisi): "dugun" | "cenaze" | undefined {
+  const pop = nufusOf(s); const wy = worldYears(s);
   if ((k.cocuk || []).some((c) => pop.k[c] && pop.k[c].ol == null && pop.k[c].ey === wy)) return "dugun";
   if ([k.es, k.anne, k.baba, ...(k.cocuk || [])].some((id) => { const x = id && id !== OYUNCU ? pop.k[id] : undefined; return !!x && x.ol != null && wy - x.ol <= 1; })) return "cenaze";
+}
+function borcSebebi(s: GameState, k: Kisi): string {
+  const huy = huyOf(k);
+  if ((huy === "kurnaz" || huy === "aceleci" || huy === "hırslı") && gameRandom(s) < 0.35) return "kumar";
+  const olay = borcOlayi(s, k); if (olay) return olay;
   if (k.prof === "işsiz") return "darlik";
   if (["çiftçi", "çoban", "balıkçı", "avcı"].includes(k.prof)) return "hasat";
   if (["demirci", "tüccar", "fırıncı", "müzisyen", "şifacı"].includes(k.prof)) return "dukkan";
@@ -2011,13 +2015,18 @@ const GIRISIM_HUY: Record<HuyGrubu, Partial<Record<GirisimTur, number>>> = {
   cikarci: { is: 3, kirgin: 1, selam: 0.5, yardim: 0.5, uyari: 0.5 },
   cekingen: { kirgin: 2, yardim: 2, selam: 1, uyari: 0.5, is: 0.3 },
 };
+// Yardım isteğinin bu kuşakta ve üç yıl içinde duyulmamış sebepleri (hasat yalnız toprak insanında).
+function yardimSebepleri(s: GameState, k: Kisi): string[] {
+  const gercek = ["darlik", ...(["çiftçi", "çoban", "balıkçı", "avcı"].includes(k.prof) ? ["hasat"] : [])], olay = borcOlayi(s, k);
+  return [...gercek, ...(olay ? [olay] : [])].filter((x) => kartTaze(s, "npc.yardim." + x, 36) && kusakKarti(s, "npc.yardim." + x));
+}
 export const GIRISIM_SANS = 0.1; // ayda bir yoklama (en az üç ay arayla) — yılda ortalama bir girişim
 function npcGirisimTiki(s: GameState) {
   const p = s.player;
   if (p.dead || p.age < 16 || inJail(p) || s.turn - (p.girisim_turn ?? -99) < 3) return;
   if (gameRandom(s) >= GIRISIM_SANS) return;
   const pop = nufusOf(s); const wy = worldYears(s); const inf = inflationFactor(s);
-  const teklifOlur = !s.npcTeklif && acikGerilim(s) < 4; // bekleyen teklif 1'i geçmez, toplam gerilim 5'in altında kalır
+  const teklifOlur = !s.npcTeklif && !buAyKarar(s) && acikGerilim(s) < 4; // bekleyen teklif 1'i geçmez, toplam gerilim 5'in altında kalır
   const heat = crimeHeat(p);
   const hasimlar = Object.keys(s.relationships || {}).filter((id) => { const h = pop.k[id]; return !!h && h.ol == null && h.loc === p.location_name && relWith(s, id) <= -30; });
   const acikAlacak = new Set((p.alacaklar || []).map((a) => a.id));
@@ -2029,8 +2038,8 @@ function npcGirisimTiki(s: GameState) {
     const ekle = (tur: GirisimTur, w: number) => { if (w > 0) secenek.push({ k, tur, w: w * (1 + Math.abs(rel) / 50) }); };
     if (rel >= 20) ekle("selam", tablo.selam || 0);
     if (teklifOlur && rel > -40 && rel < 25 && gorus(s, id).kalemler.some((x) => x.v <= -4 && x.k !== "gorus.sinir")) ekle("kirgin", tablo.kirgin || 0);
-    if (teklifOlur && rel >= 10 && p.money >= Math.round(40 * inf)) ekle("yardim", tablo.yardim || 0);
-    if (teklifOlur && rel >= 5 && p.age >= 18 && !acikAlacak.has(id) && (p.alacaklar || []).length < 3 && p.money >= Math.round(120 * inf)) ekle("is", (tablo.is || 0) * (lonca ? 2 : 1) + (lonca ? 1 : 0));
+    if (teklifOlur && rel >= 10 && p.money >= Math.round(40 * inf) && yardimSebepleri(s, k).length) ekle("yardim", tablo.yardim || 0);
+    if (teklifOlur && rel >= 5 && p.age >= 18 && !acikAlacak.has(id) && (p.alacaklar || []).length < 3 && p.money >= Math.round(120 * inf) && kartTaze(s, "npc.borc.dukkan", 36)) ekle("is", (tablo.is || 0) * (lonca ? 2 : 1) + (lonca ? 1 : 0));
     if (rel >= 15 && (heat >= 30 || hasimlar.some((h) => h !== id))) ekle("uyari", tablo.uyari || 0);
     if (lonca && rel >= 10 && p.profession !== "işsiz") ekle("himaye", 2);
   }
@@ -2048,7 +2057,7 @@ function npcGirisimTiki(s: GameState) {
     s.npcTeklif = { id: k.id, tur: "kirgin", tutar: Math.round(8 * inf), turn: s.turn, gir: 1 };
     push(s, "sohbet", `${nm} sana kırgın olduğunu söyledi.`, "kişisel", false, { k: "f6.gir.kirgin", p: [kp, gorusSebebi(s, k.id, -1)] });
   } else if (tur === "yardim") {
-    const bs = borcSebebi(s, k); const sebep = bs === "cenaze" || bs === "dugun" || bs === "hasat" ? bs : "darlik";
+    const bs = borcSebebi(s, k), ypool = yardimSebepleri(s, k); const sebep = ypool.includes(bs) ? bs : rnd(s, ypool);
     const tutar = Math.round((10 + Math.floor(gameRandom(s) * 16)) * inf);
     s.npcTeklif = { id: k.id, tur: "yardim", tutar, turn: s.turn, sebep, gir: 1 };
     push(s, "sohbet", `${nm} senden ${tutar} akçelik yardım istiyor.`, "kişisel", false, { k: "f6.gir.yardim", p: [kp, tutar] });
@@ -2191,8 +2200,8 @@ export function kancaGecerli(s: GameState, k: { id: KancaId; h?: string }): bool
 export function kancaSahnesi(s: GameState, random: () => number): { id: KancaId; h?: string } | null {
   const p = s.player; if (p.dead || inJail(p) || p.age < 13) return null;
   for (const t of TEHLIKE_TIPLER) if (kancaGecerli(s, { id: t })) return { id: t };
-  if (elciUygun(s) && random() < ELCI_SANS) { const h = elciHane(s); if (h) return { id: "elci", h: h.id }; }
-  if (muhbirUygun(s) && random() < MUHBIR_SANS) return { id: "muhbir" };
+  if (elciUygun(s) && kartTaze(s, "kan.elci", 36) && random() < ELCI_SANS) { const h = elciHane(s); if (h) return { id: "elci", h: h.id }; }
+  if (muhbirUygun(s) && kartTaze(s, "kan.muhbir", 36) && random() < MUHBIR_SANS) return { id: "muhbir" };
   return null;
 }
 function aileSifaci(s: GameState): boolean {
@@ -2544,6 +2553,8 @@ export function kapiyaGelen(prev: GameState): GameState {
   if (!aday.length) return s;
   const turSon = p.kapi_tur || {}; const ARA: Record<string, number> = { kefil: 24, imece: 12, helal: 12, araci: 24, tanidik: 36, mahkeme: 24 };
   for (const x of aday) { const g0 = s.turn - (turSon[x.t.tur] ?? -999); if (g0 < (ARA[x.t.tur] || 0)) x.w = 0; else if (g0 < 6) x.w *= 0.3; } // tür arası bekleme + aynı tür art arda gelmesin
+  const enUzak = (id: string) => Math.max(0, Math.min(1, (s.turn - (s.kart_gor?.[id] ?? -999) - 36) / 72)); // üç yıl içinde aynı cümle gelmez; uzun süredir gelmeyen öne geçer
+  for (const x of aday) if (!["helal", "araci", "mahkeme"].includes(x.t.tur)) x.w *= enUzak(kapiKartId(x.t)) * (kusakKarti(s, kapiKartId(x.t)) ? 1 : 0);
   if (!aday.some((x) => x.w > 0)) return s;
   let r = gameRandom(s) * aday.reduce((a, x) => a + x.w, 0); let sec = aday[0];
   for (const x of aday) { r -= x.w; if (r <= 0) { sec = x; break; } }
@@ -3524,7 +3535,7 @@ export interface GameState {
   dynastyOffers?: DynastyOffer[]; // dost hanelerden ittifak/evlilik teklifleri
   allied_houses?: string[]; // ittifak kurulan hanelerin id'leri
   feud?: { houseId: string; nameIdx: number; stage: number; heat: number; act_turn?: number } | null; // kan davası: tek aktif dava; ısı büyür, aşama tırmanır, NESLE GEÇER (continueAsHeir)
-  bloodline?: { houseId: string; nameIdx: number; gen: number; scene: string | null; path: string[]; opened: number; act_turn?: number } | null; // KAN DEFTERİ: dava kana bulanınca açılan nesiller aşan destan — VÂRİSE GEÇER (gen+1, devir sahnesi)
+  bloodline?: { houseId: string; nameIdx: number; gen: number; scene: string | null; path: string[]; opened: number; act_turn?: number; acildi?: number } | null; // KAN DEFTERİ: dava kana bulanınca açılan nesiller aşan destan — VÂRİSE GEÇER (gen+1, devir sahnesi)
   succession?: { favored: string | null; rift: number } | null; // VERASET: gözde vâris ilanı — kardeş kırgınlığı birikir; ölümde meşruiyet etkisi (vârise taşınmaz)
   crownCampaign?: { beylikId: string; month: number; edge: number; supplies?: number; order_turn?: number; scouted?: boolean; armies?: ArmyWar } | null; // Üç aylık sefer: yürüyüş/kuşatma ve sayı-moral-ikmal tabanlı ordu muharebesi (vârise geçmez)
   plot?: { kind: "leke" | "sabotaj" | "nifak"; houseId: string; nameIdx: number; stage: number; heat: number; helpers: number; started: number } | null; // entrika: tek aktif komplo; fısıltı birikir, açığa çıkabilir; ölümle düşer (vârise GEÇMEZ)
@@ -3534,7 +3545,7 @@ export interface GameState {
   epochNext?: number; // bir sonraki çağ olayının turu (legacy_system epoch_tick)
   pendingScene?: { kind: string; ctx: Record<string, string> } | null; // oyuncu seçimi bekleyen interaktif sahne (suç kesintisi vb.)
   micro?: { id: string } | null; // ay-içi mikro an: atlanabilir tek satırlık seçim (ertesi ay kendiliğinden kaybolur)
-  saga?: { act: number; ch: number; scene?: string | null; path: Record<string, number>; lastTurn?: number; declined?: number } | null; // Kül Yemini destanı: nesiller aşan ana yay (continueAsHeir ile vârise geçer; sahne panoda bekler)
+  saga?: { act: number; ch: number; scene?: string | null; path: Record<string, number>; lastTurn?: number; declined?: number; acildi?: number } | null; // Kül Yemini destanı: nesiller aşan ana yay (continueAsHeir ile vârise geçer; sahne panoda bekler)
   divan?: { id: string } | null; // taç sahibinin divanına düşen arzuhal (ertesi ay kendiliğinden düşer; ferman bekler)
   merdiven?: number; // meslek merdiveni sürümü — MERDIVEN_GOC adımlarından hangilerine kadar geçildi (yeni oyun güncel doğar)
   schema?: number; // kayıt şeması sürümü — migrate() her yüklemede damgalar; gelecek göçler bununla dallanır
@@ -3542,6 +3553,7 @@ export interface GameState {
   locEvents?: LocEvent[]; // lokasyon-bazlı tipli dünya olayları (kuraklık/panayır/veba...)
   monthScene?: MonthScene; // aylık kart/seçenek/risk sonucu; ekran ve kayıt aynı kararı kullanır
   recent_dilemmas?: string[]; // son görülen ikilem id'leri (ring 6) — dar havuzlarda aynı sahnenin üst üste gelmesi önlenir
+  kart_gor?: Record<string, number>; // kart belleği: kart kimliği → son görüldüğü ay (vâriste eksiye kayar; en çok KART_BELLEK kayıt)
   sahne_izi?: string[]; // ayın sahnesi (ayinSahnesi) son 12 ayda hangi türdendi — tekdüzelik nöbetçisi
   orta_son?: number; // son orta yaş sorusunun turu (30–55 yaş arası her 18 ayda en az bir soru)
   asabiye?: number; // Hane asabiyesi 0–100 (ekranda sayı yok; vâris ekranında tek cümle). Yoksa 50 sayılır.
@@ -5342,17 +5354,17 @@ export function advance(prev: GameState, n = 1): GameState {
     }
     zindanTiki(s);
     if (!s.player.dead && !inJail(s.player)) { const mf = monthlyFlavor(s, cal); if (mf.tanis && s.relationships[mf.tanis] === undefined) s.relationships[mf.tanis] = 0; push(s, s.player.age < 13 && !/^flav\.(kis|ilk|yaz|son)\d/.test(mf.k) ? "cocukluk" : "gunluk", mf.text, "kişisel", false, { k: mf.k, p: mf.p }); } // tanış: sokakta tanışılan yaşıt artık tanıdık · mevsim satırı çocuklukta da günlükte kalır (önemli değil)
-    if (i === n - 1) { s.micro = null; if (!s.player.dead && s.player.age >= 6 && chance(s, 0.12)) { const mp = s.player.age >= 13 ? MICRO_IDS : MICRO_KID_IDS; s.micro = { id: mp[Math.floor(gameRandom(s) * mp.length)] }; } } // mikro an: yok sayılırsa ertesi ay kaybolur (çocuğa çocuk anı)
+    if (i === n - 1) { s.micro = null; if (!s.player.dead && s.player.age >= 6 && !inJail(s.player) && chance(s, 0.08)) mikroAn(s); } // mikro an: kart değil, akışta tek satır
     realmDiplomacyTick(s);
     realmArmyTick(s); // NPC hükümdarlarının orduları, oyuncudan bağımsız ilerler.
     crownCampaignTick(s); // Sefer 2.0: ordu her ay yol alır (yürüyüş → kuşatma → hüküm)
     rakipTick(s); // çarşıdaki rakip: hüneri büyür, hamle yapar, yıllık bayrak yarışı vakti
     cirakTick(s); // çırak: kost, kendi kendine öğrenme, ihmal, olaylar, peştamal
-    if (i === n - 1) sagaTick(s); // Kül Yemini: destan sahnesi kapıları (düşen sahne panoda bekler, silinmez)
-    if (i === n - 1) bloodlineTick(s); // Kan Defteri: nesil destanının sahne kapıları
+    if (i === n - 1 && !buAyKarar(s)) { const once = s.saga?.scene; sagaTick(s); if (s.saga?.scene && s.saga.scene !== once) s.saga.acildi = s.turn; } // Kül Yemini: destan sahnesi kapıları (düşen sahne panoda bekler, silinmez)
+    if (i === n - 1 && !buAyKarar(s)) { const once = s.bloodline?.scene; bloodlineTick(s); if (s.bloodline?.scene && s.bloodline.scene !== once) s.bloodline.acildi = s.turn; } // Kan Defteri: nesil destanının sahne kapıları
     if (i === n - 1) successionTick(s); // Veraset: gözde ilanının kardeş sofrasındaki yankısı
     if (i === n - 1) lakapTick(s); // Yaşayan lakap: oynayış tarzı halkın diline düşer
-    if (i === n - 1) { s.divan = null; if (!s.player.dead && s.player.crowned && chance(s, 0.10)) s.divan = { id: DIVAN_IDS[Math.floor(gameRandom(s) * DIVAN_IDS.length)] }; } // divan arzuhali: yalnız taç sahibine, yok sayılırsa düşer
+    if (i === n - 1) { s.divan = null; if (!s.player.dead && s.player.crowned && !buAyKarar(s) && chance(s, 0.10)) s.divan = { id: DIVAN_IDS[Math.floor(gameRandom(s) * DIVAN_IDS.length)] }; } // divan arzuhali: yalnız taç sahibine, yok sayılırsa düşer
     rollLifeEvents(s, cal);
     tickFactions(s, i === n - 1);
     tickDynasties(s, i === n - 1);
@@ -7283,7 +7295,7 @@ export function tezgahBasari(p: Player, k: TezgahKart, i: number): boolean {
 // work() içinden: uygun kart varsa bekleyen karara koyar. Bir ömürde her kart bir kez; aralar en az TEZGAH_ARA ay.
 function tezgahTetik(s: GameState): boolean {
   const p = s.player;
-  if (p.tezgah || (p.tezgah_turn != null && s.turn - p.tezgah_turn < TEZGAH_ARA)) return false;
+  if (buAyKarar(s) || (p.tezgah_turn != null && s.turn - p.tezgah_turn < TEZGAH_ARA)) return false;
   const gor = p.tezgah_gor || [];
   const havuz = TEZGAH.filter((k) => k.prof === p.profession && k.r <= kademeOf(p) && (!k.yas || p.age >= k.yas) && !gor.includes(k.id));
   if (!havuz.length || !chance(s, 0.3)) return false;
@@ -10963,7 +10975,8 @@ export function opportunitiesFor(s: GameState): Opportunity[] {
   ];
   const seed = (s.turn * 2654435761) >>> 0;
   const eligible = pool.filter((o) => !o.minAge || s.player.age >= o.minAge); // çocuğa çocuk işi: yaşına uymayan fırsat hiç gösterilmez
-  return eligible.filter((_, i) => ((seed >> i) & 1) === 1 || i === seed % eligible.length) // garanti indeksi filtrelenmiş uzunluğa göre — boş liste imkânsız
+  const taze = enTaze(eligible, s, (o) => "opp." + o.key); // önce görülmemiş iş, sonra en eski görülen
+  return taze.filter((_, i) => ((seed >> i) & 1) === 1 || i === seed % taze.length) // garanti indeksi filtrelenmiş uzunluğa göre — boş liste imkânsız
     .map((o, i) => ({ ...o, reward: s.player.age < 13 ? Math.round(o.reward * COCUK_GUNDELIK) : o.reward, id: `opp_${s.turn}_${i}` }));
 }
 
@@ -11745,6 +11758,7 @@ export function continueAsHeir(prev: GameState, willId = "esit", heirName?: stri
     realmArmyWar: s.realmArmyWar ? { ...s.realmArmyWar, started: s.realmArmyWar.started - prev.turn, lastTick: s.realmArmyWar.lastTick - prev.turn, ended: s.realmArmyWar.ended === undefined ? undefined : s.realmArmyWar.ended - prev.turn, service: undefined } : undefined,
     ata_hatira: Object.keys(ataHatira).length ? ataHatira : undefined, soy_nam: Object.values(soyNam).some((v) => v > 0) ? soyNam : undefined, npc_state: {}, saga: prev.saga ? { ...prev.saga, scene: null, declined: 0 } : null, rivals: prev.rivals ? prev.rivals.map((h) => ({ ...h, crisis: h.crisis ? { ...h.crisis } : undefined, tutum: Math.round((h.tutum ?? 0) / 2) })) : undefined,
     // Kan davası NESLE GEÇER (adı üstünde): ısı yarılanır (yeni kuşakta kor küllenir ama sönmez), aylık hamle hakkı tazelenir.
+    ...(prev.kart_gor ? { kart_gor: Object.fromEntries(Object.entries(prev.kart_gor).map(([k, t]) => [k, t - prev.turn])) } : {}), // atanın gördüğü kartlar vâriste en sona kalır
     dil: prev.dil, // torunların adı da aynı dilde
     hseq: prev.hseq, // olay sırası kesintisiz sürer (ekranlar yeni olayı bununla tanır)
     kanDefteri: kanMiras(prev, heirPop), // dökülen kan vârise geçer: yemin eden yaşıyorsa hesap kapanmadı
@@ -12169,6 +12183,47 @@ export function tendChild(prev: GameState, targetName?: string): GameState {
 }
 // ── Ay-içi mikro an: panoda beliren tek satırlık, atlanabilir seçim — "aynı üç buton" hissini kırar.
 // Etkiler bilinçli olarak minicik: iki seçenek de geçerli, farm yok (an rastgele düşer, ertesi ay kaybolur).
+// ── Kart belleği: oyuncunun gördüğü her kart ömür boyu ve vâriste hatırlanır. Seçici önce hiç görülmemişi, sonra en eskiyi getirir.
+export const KART_BELLEK = 320;
+export function kartGoruldu(s: GameState, id: string): void { // s: çağıranın kopyası
+  const y = { ...(s.kart_gor || {}), [id]: s.turn }, ids = Object.keys(y);
+  if (ids.length > KART_BELLEK) for (const k of ids.sort((a, b) => y[a] - y[b]).slice(0, ids.length - KART_BELLEK)) delete y[k];
+  s.kart_gor = y;
+}
+export function kartTaze(s: GameState, id: string, ay = 24): boolean { const t = s.kart_gor?.[id]; return t == null || s.turn - t > ay; }
+// Kuşak destesi: kartların dörtte biri ortaktır, kalanı tek ve çift kuşaklara bölünür. Vâris, atasının hiç görmediği kartlarla başlar.
+const KAPI_KUSAK: Record<string, 0 | 1> = { "npc.kefil": 1, "npc.imece.harman": 1, "npc.imece.odun": 1, "npc.borc.dukkan": 1, "npc.borc.hasat": 1, "npc.yardim.darlik": 1, "npc.tanidik": 1, "npc.hakem": 0, "npc.imece.dam": 0, "npc.imece.duvar": 0, "npc.borc.kumar": 0, "npc.borc.dugun": 0, "npc.borc.cenaze": 0, "npc.borc.darlik": 0, "npc.yardim.hasat": 0, "npc.yardim.dugun": 0, "npc.yardim.cenaze": 0, "npc.tanidik.haber": 0 }; // kapı kartları elle bölünür: 1 tek, 0 çift kuşak
+export function kusakKarti(s: GameState, id: string): boolean {
+  const tek = (s.player.generation || 1) % 2; if (id.startsWith("npc.")) return (KAPI_KUSAK[id] ?? tek) === tek;
+  let h = 7; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  const grup = ((h ^ (h >>> 13)) >>> 0) % 4; return grup === 0 || grup % 2 === tek;
+}
+export function enTaze<T>(tum: T[], s: GameState, kimlik: (x: T) => string): T[] {
+  const kusak = tum.filter((x) => kusakKarti(s, kimlik(x))), liste = kusak.length >= 5 ? kusak : tum; // dar destede ayrım yapılmaz
+  const g = s.kart_gor || {}, yeni = liste.filter((x) => g[kimlik(x)] == null);
+  if (yeni.length || liste.length < 2) return yeni.length ? yeni : liste;
+  return [...liste].sort((a, b) => g[kimlik(a)] - g[kimlik(b)]).slice(0, Math.max(1, Math.ceil(liste.length / 5)));
+}
+// Kapıdaki teklifin kart kimliği (metin kalıbına kadar iner: aynı kişi değil, aynı cümle tekrar sayılır).
+export function kapiKartId(t: { tur: string; alt?: string; sebep?: string }): string {
+  return ["npc", t.tur, t.alt, ["borc", "yardim", "imece"].includes(t.tur) ? t.sebep : ""].filter(Boolean).join(".");
+}
+// Bu ay oyuncunun önünde zaten bir karar var mı? Ayda en çok bir karar: ikinci kapı, sahne ya da kart açılmaz.
+export function buAyKarar(s: GameState): boolean {
+  const p = s.player;
+  return !!s.hesap || !!s.pendingScene || s.npcTeklif?.turn === s.turn || (!!p.tezgah && s.turn - (p.tezgah_turn ?? -9) <= 1) || !!(p.crowned && s.divan) || p.suc_kart?.t === s.turn || s.saga?.acildi === s.turn || s.bloodline?.acildi === s.turn;
+}
+// Mikro anlar (tek satır; seçim yok). Kimlik → uygulanacak küçük etki (eski kartın seçeneği).
+export const MIKRO_SATIR: [string, 0 | 1][] = [["harman_yeli", 0], ["kacan_esek", 0], ["tikali_arik", 1], ["ogul_arisi", 0], ["sokak_calgicisi", 0], ["kandil_feneri", 0], ["devrilen_tezgah", 0], ["degirmen_sirasi", 0], ["hamal_dengi", 0], ["at_nali", 0], ["cesme_olugu", 0], ["dugun_davulu", 0], ["ikindi_golgesi", 0], ["sokak_kedisi", 0], ["sira_kazani", 1], ["tandir_dumani", 0], ["kar_lapasi", 0], ["yildiz_gecesi", 0]];
+export const MIKRO_SATIR_COCUK: [string, 0 | 1][] = [["misket_meydani", 0], ["kagit_gemi", 0], ["agac_ucurtmasi", 0], ["kuzu_sayimi", 0], ["kar_topu", 1], ["leylek_yuvasi", 0]];
+const MIKRO_AY: Record<string, number[]> = { kar_lapasi: [10, 11, 0], kar_topu: [10, 11, 0], leylek_yuvasi: [2, 3], harman_yeli: [6, 7], sira_kazani: [8, 9] }; // mevsimi olan an yalnız kendi ayında
+function mikroAn(s: GameState): void {
+  const uygun = (s.player.age >= 13 ? MIKRO_SATIR : MIKRO_SATIR_COCUK).filter(([id]) => (!MIKRO_AY[id] || MIKRO_AY[id].includes(s.turn % 12)) && kartTaze(s, "mik." + id, 60));
+  if (!uygun.length) return; // aynı satır beş yıl dönmez
+  const [id, secim] = rnd(s, enTaze(uygun, s, (x) => "mik." + x[0]));
+  kartGoruldu(s, "mik." + id); mikroEtki(s, id, secim);
+  push(s, "gunluk", tFor("tr", "mik." + id), "kişisel", false, { k: "mik." + id });
+}
 export const MICRO_IDS = ["saganak", "sokak_kedisi", "cirak_tabla", "eski_turku", "yol_soran", "yildiz_gecesi", "nalbant_kivilcimi", "harman_yeli", "bekci_feneri", "kuyu_kovasi", "pazarci_terazisi", "kirlangic_yuvasi", "degirmen_tasi", "gurbet_mektubu", "firin_koru", "cesme_olugu", "kacan_esek", "dugun_davulu", "semerci_ciragi", "ikindi_golgesi", "kar_lapasi", "sahaf_tezgahi", "kopru_dilencisi", "hamal_dengi", "tandir_dumani", "at_nali", "camasir_ipi", "sira_kazani", "ogul_arisi", "tikali_arik", "kandil_feneri", "devrilen_tezgah", "sokak_calgicisi", "yagmur_sonrasi", "berber_aynasi", "degirmen_sirasi"];
 export const MICRO_KID_IDS = ["misket_meydani", "leylek_yuvasi", "kagit_gemi", "agac_ucurtmasi", "kuzu_sayimi", "dere_bendi", "salincak_ipi", "cember_cevirme", "asik_oyunu", "topac_cevirme", "kar_topu"]; // 6-12 yaş bandının kendi anları
 const MICRO_R_TR: Record<string, [string, string]> = {
@@ -12288,7 +12343,13 @@ export function resolveMicro(prev: GameState, choice: 0 | 1): GameState {
   const m = s.micro; if (!m || p.dead) return s;
   if (m.id === "cirak_tabla" && choice === 1 && p.money < 2) return s; // akçesiz simit alınmaz — günlüğe "akçe saydın" düşmesin (UI de kapatır)
   s.micro = null;
-  const id = m.id;
+  mikroEtki(s, m.id, choice);
+  const rtr = MICRO_R_TR[m.id];
+  push(s, "gunluk", rtr ? rtr[choice] : "", "kişisel", false, { k: `micro.${m.id}.r${choice}` });
+  return s;
+}
+function mikroEtki(s: GameState, id: string, choice: 0 | 1): void {
+  const p = s.player;
   if (id === "saganak") { if (choice === 0) addStatXp(s, "stamina", 3); else p.health = Math.min(100, p.health + 1); }
   else if (id === "sokak_kedisi") { if (choice === 0) { bumpNam(p, "comert", 1); p.hunger = Math.max(0, p.hunger - 2); } else addStatXp(s, "stamina", 2); }
   else if (id === "cirak_tabla") { if (choice === 0) { unEkle(p, "reputation", 1); bumpNam(p, "comert", 1); } else if (p.money >= 2) { p.money -= 2; p.hunger = Math.min(100, p.hunger + 4); } }
@@ -12336,9 +12397,6 @@ export function resolveMicro(prev: GameState, choice: 0 | 1): GameState {
   else if (id === "asik_oyunu") { if (choice === 0) { addStatXp(s, "intelligence", 2); } else { unEkle(p, "honor", 1); gainSkill(s, "social", 1); } }
   else if (id === "topac_cevirme") { if (choice === 0) { addStatXp(s, "intelligence", 1); gainSkill(s, "social", 1); } else addStatXp(s, "stamina", 2); }
   else if (id === "kar_topu") { if (choice === 0) addStatXp(s, "stamina", 2); else { unEkle(p, "honor", 1); gainSkill(s, "social", 1); } }
-  const rtr = MICRO_R_TR[id];
-  push(s, "gunluk", rtr ? rtr[choice] : "", "kişisel", false, { k: `micro.${id}.r${choice}` });
-  return s;
 }
 // ── Kül Yemini: nesiller aşan ana destan — Perde 1 "Emanet" (Kösedağ sonrası Moğol gölgesi). ──
 // Tasarım: sahneler yaş/tur/gezi kapılarıyla açılır ve panoda BEKLER (ana yay acele ettirmez); her sahne ömürde
@@ -16006,6 +16064,13 @@ export function migrate(s: GameState): GameState {
     for (const t of s.seeds) if (t.ip != null && !(typeof t.ip === "object" && typeof t.ip.ima === "string" && Array.isArray(t.ip.vade) && t.ip.vade.length === 2 && t.ip.vade.every((v) => Number.isFinite(v)))) delete t.ip;
   }
   { const ms = repairMonthScene(s.monthScene, s); if (ms) s.monthScene = ms; else delete s.monthScene; }
+  if (s.kart_gor != null) { // kart belleği: bozuk kayıt ayıklanır
+    const g0 = typeof s.kart_gor === "object" && !Array.isArray(s.kart_gor) ? Object.entries(s.kart_gor).filter(([k, t]) => k.length <= 48 && Number.isFinite(t)).slice(-KART_BELLEK) : [];
+    s.kart_gor = g0.length ? Object.fromEntries(g0) : undefined;
+  } else if (Array.isArray(s.hafiza)) { // eski kayıt: hatırlanan seçimler görülmüş sayılır
+    const g0 = s.hafiza.filter((x) => x && typeof x.k === "string" && x.k.startsWith("dil:") && Number.isFinite(x.t) && !x.ata).map((x) => [x.k.split(":")[1], x.t] as [string, number]);
+    if (g0.length) s.kart_gor = Object.fromEntries(g0);
+  }
   if (s.sahne_izi != null && !(Array.isArray(s.sahne_izi) && s.sahne_izi.every((x) => typeof x === "string"))) s.sahne_izi = undefined;
   if (s.hafiza != null) { // Yankı hafızası: bozuk kayıt ayıklanır, eğilim bilinmeyense iz düşer
     s.hafiza = Array.isArray(s.hafiza) ? s.hafiza.filter((x) => x && typeof x === "object" && Number.isFinite(x.n) && typeof x.k === "string" && Number.isFinite(x.t) && IZ_ETLERI.includes(x.et)).map((x) => ({ ...x, ref: Number.isFinite(x.ref) ? x.ref : undefined, ata: typeof x.ata === "string" ? x.ata : undefined, kisi: typeof x.kisi === "string" ? x.kisi : undefined, kisiId: typeof x.kisiId === "string" ? x.kisiId : undefined })).slice(-HAFIZA_EN_COK) : undefined;
