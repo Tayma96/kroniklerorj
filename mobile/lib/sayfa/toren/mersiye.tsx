@@ -13,10 +13,12 @@ import { DesignPressable as Pressable } from "../../design-pressable";
 import { C, F } from "../../theme";
 import { GameButton } from "../../ui";
 import { useSadeMod } from "../../use-sade-mod";
-import { MumSahnesi, useAdPunto, useMumResimleri, type Kisi } from "./mum-sahnesi";
+import { useDonguSaati } from "../../canli/tuval";
+import { useAdPunto } from "../../canli/yazi";
+import { MumSahnesi, useMumResimleri, type Kisi } from "./mum-sahnesi";
 import { sifat } from "./hayat-karti";
 import { mumDuzeni } from "./mum-ciz";
-import { CIZGI, Satir, Yaprak, ZEMIN, useMumSaati } from "./parca";
+import { CIZGI, Satir, Yaprak, ZEMIN } from "./parca";
 
 const GREN = require("../../../assets/sinematik/gren.png");
 
@@ -38,7 +40,7 @@ export function Mersiye({ state, kisi, devam, ayrinti, setAyrinti, onDevam, onKa
   const m = useMemo(() => mersiyeMetni(state, lang, t), [state, lang]), punto = useAdPunto(kisi.ad), anlatim = useAnlatimMetni();
   const [altBoy, setAltBoy] = useState(288);
   const d = useMemo(() => mumDuzeni(W, H, insets.top + 6, 0, altBoy), [W, H, insets.top, altBoy]);
-  const ms = useMumSaati(!ayrinti), im = useMumResimleri(kisi), row = rtl ? "row-reverse" as const : "row" as const;
+  const ms = useDonguSaati(!ayrinti), im = useMumResimleri(kisi), row = rtl ? "row-reverse" as const : "row" as const;
   const gir = (i: number) => (sade ? undefined : FadeInDown.delay(500 + i * 260).duration(620));
   const kucuk = (ikon: string, ad: string, f: () => void) => <Pressable accessibilityLabel={ad} onPress={f} style={{ flex: 1, minHeight: 58, alignItems: "center", justifyContent: "center", gap: 4, borderRadius: 9, borderWidth: 1, borderColor: CIZGI, backgroundColor: "rgba(20,13,7,0.82)", paddingHorizontal: 4, paddingVertical: 6 }}>
     <GameIcon name={ikon} size={18} color={C.gold} /><Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 16, color: C.parchment, textAlign: "center" }}>{ad}</Text></Pressable>;

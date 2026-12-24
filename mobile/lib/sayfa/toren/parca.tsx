@@ -1,9 +1,8 @@
-// Devir töreninin ortak parçaları: mum saati, mum şeridi, sayaç, seçenek kartı, alttan açılan ayrıntı.
+// Devir töreninin ortak parçaları: mum şeridi, sayaç, seçenek kartı, alttan açılan ayrıntı.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { useIsFocused } from "expo-router";
-import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown, useAnimatedStyle, useFrameCallback, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from "react-native-reanimated";
 import { DesignPressable as Pressable } from "../../design-pressable";
 import { hap } from "../../haptics";
 import { useI18n } from "../../i18n";
@@ -11,26 +10,15 @@ import { GameIcon } from "../../icons";
 import { C, F, T } from "../../theme";
 import { useSadeMod } from "../../use-sade-mod";
 import { sayi } from "../../para";
+import { useDonguSaati } from "../../canli/tuval";
 import { MumSahnesi, useMumResimleri } from "./mum-sahnesi";
 import { seritDuzeni } from "./mum-ciz";
 
 export const ZEMIN = "#070403", CIZGI = "rgba(221,180,90,0.30)", KART = "rgba(24,16,9,0.94)", SECILI = "#2C2011";
 
-/** Bekleme sahnelerinin saati: ~30 kare/sn; ekran arkadayken ve sade modda durur. */
-export function useMumSaati(acik = true): SharedValue<number> {
-  const odak = useIsFocused(), sade = useSadeMod(), ms = useSharedValue(400), birik = useSharedValue(400);
-  const kare = useFrameCallback((f) => {
-    birik.value += Math.min(100, f.timeSincePreviousFrame ?? 16);
-    if (birik.value - ms.value >= 31) ms.value = birik.value;
-  }, false);
-  const calis = acik && odak && !sade;
-  useEffect(() => { kare.setActive(calis); return () => kare.setActive(false); }, [calis, kare]);
-  return ms;
-}
-
 /** Seçim sahnelerinin tepesi: yanan eski mum ve bekleyen yeni mum. Sahne ilerledikçe alev alçalır. */
 export function MumSeridi({ W, h, guc }: { W: number; h: number; guc: number }) {
-  const ms = useMumSaati(), im = useMumResimleri(), d = useMemo(() => seritDuzeni(W, h, guc), [W, h, guc]);
+  const ms = useDonguSaati(), im = useMumResimleri(), d = useMemo(() => seritDuzeni(W, h, guc), [W, h, guc]);
   return <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={{ position: "absolute", top: 0, left: 0, width: W, height: h, overflow: "hidden" }}><MumSahnesi d={d} ms={ms} sahne="bekle" resimler={im} />
     <LinearGradient colors={["rgba(7,4,3,0)", ZEMIN]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: h * 0.24 }} /></View>;
 }
