@@ -3,10 +3,10 @@ import type { ImageSourcePropType } from "react-native";
 import { SAHNE_GORSEL } from "./sahne-tema";
 
 export type Baslik = "migfer" | "sarik" | "kalpak" | "kukulet";
-export interface Kiyafet { kumas: string; koyu: string; sus: string; baslik: Baslik; zirhli: boolean }
+export interface Kiyafet { kumas: string; koyu: string; sus: string; baslik: Baslik; zirhli: boolean; bez?: string }  // bez: sarığın rengi
 export interface Mekan { gorsel: ImageSourcePropType; isik: string; ton: string; rakip: Kiyafet; hayvan?: "ayi" | "canavar" }
 
-const HAYDUT: Kiyafet = { kumas: "#6A3026", koyu: "#3A1611", sus: "#B9803A", baslik: "sarik", zirhli: false };
+const HAYDUT: Kiyafet = { kumas: "#6A3026", koyu: "#3A1611", sus: "#B9803A", baslik: "sarik", zirhli: false, bez: "#8E5A36" };
 const ASKER: Kiyafet = { kumas: "#4B4A44", koyu: "#26251F", sus: "#9A3B2A", baslik: "migfer", zirhli: true };
 const TOZ = "rgba(48,26,10,0.34)", GECE = "rgba(8,14,30,0.52)", SIS = "rgba(20,26,30,0.42)";
 const G = SAHNE_GORSEL;

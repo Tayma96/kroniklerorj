@@ -10,7 +10,7 @@ import Svg, { Path, Circle, Ellipse, G } from "react-native-svg";
 import type { SonVurus } from "./combat";
 import { adimBul, evre, GARD, gercekAni, govdeAni, karistir, klipKaresi, koreografi, niyetKaresi, niyetPozu, oyunAni, tarafPozu, type Koreografi, type Temas, type TemasTuru, type YonTaraf } from "./dovus-koreografi";
 import { figurBul, figurSeti, type FigurKaydi, type FigurKlibi, type FigurTarafi } from "./dovus-figur";
-import { Tasvir, type ElSilah, type FigurHali } from "./dovus-tasvir";
+import { silahNoktasi, Tasvir, type ElSilah, type FigurHali } from "./dovus-tasvir";
 import { OYUNCU_KIYAFET, type Kiyafet, type Mekan } from "./dovus-mekan";
 import { hap } from "./haptics";
 import { playBeast, playClash, playSneak, playThud } from "./sound";
@@ -51,7 +51,7 @@ function temasSesi(t: Temas) {
 /** Temasın kıvılcımı: çelik beyaz-sarı, zırh turuncu, kalkan ahşap, et toz, pençe üç çizik, boşluk rüzgâr izi. */
 const TUR: Record<TemasTuru, { on: string; arka: string; adet: number; halka: string }> = {
   celik: { on: "#FFF6D0", arka: "#FFC24A", adet: 12, halka: "#FFE9A8" }, zirh: { on: "#FFD9A0", arka: "#F07A2A", adet: 9, halka: "#C9CED2" },
-  kalkan: { on: "#D9A766", arka: "#7A4A20", adet: 8, halka: "#A97B45" }, et: { on: "#E9D9BE", arka: "#8E2F22", adet: 6, halka: "#BFA680" },
+  kalkan: { on: "#D9A766", arka: "#7A4A20", adet: 8, halka: "#A97B45" }, et: { on: "#FFE9C4", arka: "#B5402C", adet: 9, halka: "#E8CFA0" },
   pence: { on: "#F6E9CC", arka: "#A33B2A", adet: 5, halka: "#C8B089" }, bosluk: { on: "#FFFFFF", arka: "#D7DEE2", adet: 0, halka: "#D7DEE2" },
 };
 const sac = (i: number, k: number) => { const v = Math.sin(i * 91.7 + k * 47.3) * 9631.17; return v - Math.floor(v); };
@@ -70,9 +70,11 @@ const Yildiz = memo(function Yildiz({ tur, tohum, buyuk, altin }: { tur: TemasTu
 });
 const Kivilcim = memo(function Kivilcim({ t, an, saat, x, y, tohum, altin }: { t: Temas; an: number; saat: SharedValue<number>; x: number; y: number; tohum: number; altin: boolean }) {
   const yon = t.kim === "sol" ? -1 : 1, omur = t.agir ? 420 : 300, r = TUR[t.tur];
-  const parla = useAnimatedStyle(() => { const u = (saat.value - an) / omur; return { opacity: u < 0 || u >= 1 ? 0 : u < 0.25 ? 1 : 1 - (u - 0.25) / 0.75, transform: [{ rotate: `${(tohum % 7) * 9}deg` }, { scaleX: yon }, { scale: (t.agir ? 0.7 : 0.5) + Math.sqrt(Math.max(0, Math.min(1, u))) * (t.agir ? 0.75 : 0.5) }] }; });
+  const parla = useAnimatedStyle(() => { const u = (saat.value - an) / omur; return { opacity: u < 0 || u >= 1 ? 0 : u < 0.25 ? 1 : 1 - (u - 0.25) / 0.75, transform: [{ rotate: `${(tohum % 7) * 9}deg` }, { scaleX: yon }, { scale: (t.agir ? 0.95 : 0.7) + Math.sqrt(Math.max(0, Math.min(1, u))) * (t.agir ? 0.75 : 0.5) }] }; });
   const halka = useAnimatedStyle(() => { const u = (saat.value - an) / (omur + 120); return { opacity: u < 0 || u >= 1 || t.tur === "bosluk" ? 0 : (1 - u) * 0.7, transform: [{ scale: 0.25 + Math.max(0, u) * (t.agir ? 1.35 : 0.9) }] }; });
+  const cekirdek = useAnimatedStyle(() => { const u = (saat.value - an) / 130; return { opacity: u < 0 || u >= 1 || t.tur === "bosluk" ? 0 : 1 - u * u, transform: [{ scale: (t.agir ? 1.2 : 0.8) * (0.7 + Math.max(0, u) * 0.6) }] }; });
   return <View pointerEvents="none" style={{ position: "absolute", left: x, top: y, width: 0, height: 0 }}>
+    <Animated.View style={[{ position: "absolute", left: -13, top: -13, width: 26, height: 26, borderRadius: 13, backgroundColor: altin ? "#FFE27A" : r.on }, cekirdek]} />
     <Animated.View style={[{ position: "absolute", left: -40, top: -40, width: 80, height: 80, borderRadius: 40, borderWidth: 2, borderColor: r.halka }, halka]} />
     <Animated.View style={[{ position: "absolute", left: -52, top: -52 }, parla]}><Yildiz tur={t.tur} tohum={tohum} buyuk={t.agir} altin={altin} /></Animated.View>
     {t.tur !== "bosluk" && [0, 1, 2, 3].map((i) => <Zerre key={i} i={i} an={an} saat={saat} yon={t.kim === "iki" ? (i % 2 ? 1 : -1) : yon} tohum={tohum} renk={i % 2 ? r.on : r.arka} />)}
@@ -90,12 +92,13 @@ function Toz({ an, saat, x, y, renk, buyuk }: { an: number; saat: SharedValue<nu
     <Svg width={88} height={30} viewBox="0 0 88 30"><Ellipse cx="22" cy="20" rx="17" ry="8" fill={renk} /><Ellipse cx="45" cy="15" rx="21" ry="12" fill={renk} opacity={0.8} /><Ellipse cx="67" cy="20" rx="17" ry="8" fill={renk} /></Svg>
   </Animated.View>;
 }
-/** Silahın izi: temasın hemen öncesinde görünüp söner. */
-function Iz({ an, saat, x, y, ters, agir, renk }: { an: number; saat: SharedValue<number>; x: number; y: number; ters: boolean; agir: boolean; renk: string }) {
-  const st = useAnimatedStyle(() => { const s = saat.value - an; return { opacity: s < -95 || s > 190 ? 0 : s < 0 ? (s + 95) / 95 * 0.85 : (1 - s / 190) * 0.85, transform: [{ scaleX: ters ? -1 : 1 }, { rotate: `${Math.min(0, s) * 0.45}deg` }] }; });
+/** Silahın izi: savuruşta yay, saplamada çizgi; temasın hemen öncesinde görünüp söner. Ucu silahın ucundadır. */
+function Iz({ an, saat, x, y, ters, agir, sapla, aci, renk }: { an: number; saat: SharedValue<number>; x: number; y: number; ters: boolean; agir: boolean; sapla: boolean; aci: number; renk: string }) {
+  const st = useAnimatedStyle(() => { const s = saat.value - an; return { opacity: s < -95 || s > 190 ? 0 : s < 0 ? (s + 95) / 95 * 0.9 : (1 - s / 190) * 0.9, transform: [{ scaleX: ters ? -1 : 1 }, { rotate: sapla ? `${aci}deg` : `${Math.min(0, s) * 0.45}deg` }] }; });
   const b = agir ? 128 : 100;
-  return <Animated.View pointerEvents="none" style={[{ position: "absolute", left: x - b / 2, top: y - b / 2 }, st]}>
-    <Svg width={b} height={b} viewBox="-50 -50 100 100"><Path d="M-24 -40 Q30 -40 40 14 Q18 -22 -24 -40 Z" fill={renk} opacity={0.8} /><Path d="M-10 -38 Q30 -32 40 14" fill="none" stroke="#FFFFFF" strokeWidth="2" opacity={0.9} /></Svg>
+  return <Animated.View pointerEvents="none" style={[{ position: "absolute", left: x - b / 2 - (sapla ? 0 : (ters ? -0.4 : 0.4) * b), top: y - b / 2 - (sapla ? 0 : 0.14 * b) }, st]}>
+    <Svg width={b} height={b} viewBox="-50 -50 100 100">{sapla ? <Path d="M-50 -2 L0 -4.5 L6 0 L0 4.5 L-50 2 Z" fill="#FFFFFF" opacity={0.75} />
+      : <G><Path d="M-24 -40 Q30 -40 40 14 Q18 -22 -24 -40 Z" fill={renk} opacity={0.8} /><Path d="M-10 -38 Q30 -32 40 14" fill="none" stroke="#FFFFFF" strokeWidth="2" opacity={0.9} /></G>}</Svg>
   </Animated.View>;
 }
 function Ok({ an, saat, x0, x1, y }: { an: number; saat: SharedValue<number>; x0: number; x1: number; y: number }) {
@@ -103,8 +106,8 @@ function Ok({ an, saat, x0, x1, y }: { an: number; saat: SharedValue<number>; x0
   return <Animated.View pointerEvents="none" style={[{ position: "absolute", left: -20, top: y - 4 }, st]}><Svg width={40} height={8} viewBox="0 0 40 8"><Path d="M0 4 H34" stroke="#E9D8B0" strokeWidth="1.8" /><Path d="M32 0 L40 4 L32 8 Z" fill="#E4E8EA" /><Path d="M0 0 L7 4 L0 8 Z" fill="#B34A34" /></Svg></Animated.View>;
 }
 /** Temasta yükselen sayı. Sade modda yerinde durur. */
-function Sayi({ n, an, saat, x, y, kendi, sade }: { n: number; an: number; saat: SharedValue<number>; x: number; y: number; kendi: boolean; sade: boolean }) {
-  const st = useAnimatedStyle(() => { const u = (saat.value - an) / 900; if (sade) return { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] }; return { opacity: u < 0 ? 0 : u > 1 ? 0 : u > 0.6 ? 1 - (u - 0.6) / 0.4 : 1, transform: [{ translateY: -Math.min(1, Math.max(0, u)) * 30 }, { scale: u < 0.12 ? 0.6 + Math.max(0, u) * 6 : 1.32 - Math.min(0.32, (u - 0.12) * 2) }] }; });
+function Sayi({ n, an, omur, saat, x, y, kendi, sade }: { n: number; an: number; omur: number; saat: SharedValue<number>; x: number; y: number; kendi: boolean; sade: boolean }) {
+  const st = useAnimatedStyle(() => { const u = (saat.value - an) / omur; if (sade) return { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] }; return { opacity: u < 0 ? 0 : u > 1 ? 0 : u > 0.6 ? 1 - (u - 0.6) / 0.4 : 1, transform: [{ translateY: -Math.min(1, Math.max(0, u)) * 18 }, { scale: u < 0.12 ? 0.6 + Math.max(0, u) * 6 : 1.32 - Math.min(0.32, (u - 0.12) * 2) }] }; });
   return <Animated.View pointerEvents="none" style={[{ position: "absolute", left: x - 40, top: y, width: 80, alignItems: "center" }, st]}>
     <Text allowFontScaling={false} style={{ fontFamily: F.display, fontSize: 24, color: kendi ? "#FF8A74" : "#FFE08A", textShadowColor: "#000", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>−{n}</Text>
   </Animated.View>;
@@ -235,8 +238,8 @@ export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, me
 
   const oranS = useDerivedValue(() => canAni(korS.value, anlarS.value, saat.value, canS.value, "sol", 0, 90) / Math.max(1, azS));
   const oranR = useDerivedValue(() => canAni(korS.value, anlarS.value, saat.value, canR.value, "sag", 0, 90) / Math.max(1, azR));
-  const gecS = useDerivedValue(() => canAni(korS.value, anlarS.value, saat.value, canS.value, "sol", 220, 380) / Math.max(1, azS));
-  const gecR = useDerivedValue(() => canAni(korS.value, anlarS.value, saat.value, canR.value, "sag", 220, 380) / Math.max(1, azR));
+  const gecS = useDerivedValue(() => canAni(korS.value, anlarS.value, saat.value, canS.value, "sol", 200, 260) / Math.max(1, azS));
+  const gecR = useDerivedValue(() => canAni(korS.value, anlarS.value, saat.value, canR.value, "sag", 200, 260) / Math.max(1, azR));
   const nefesS = useSharedValue((sol.nefes ?? 0) / Math.max(1, sol.nefesAzami ?? 1));
   useEffect(() => { const h = (sol.nefes ?? 0) / Math.max(1, sol.nefesAzami ?? 1); nefesS.value = sade ? h : withTiming(h, { duration: 420 }); }, [sol.nefes, sol.nefesAzami, sade]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -275,6 +278,16 @@ export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, me
 
   const gosterK = kor && kor.no === no ? kor : null;
   const orta = zemin - FH * 0.62;
+  // Tasvirde temas, vuran silahın üstündeki gerçek noktadır; atlasta sabit göğüs hizası.
+  const nokta = (k: Koreografi, t: Temas) => {
+    const kim: YonTaraf = t.kim === "sol" ? "sag" : "sol", yon = kim === "sol" ? 1 : -1, sabit = { x: yer(t), y: orta, ucX: yer(t), ucY: orta, aci: 0 };
+    if ((kim === "sol" ? atlasS : atlasR) || (kim === "sol" ? yayS : yayR)) return sabit;
+    const a = kim === "sol" ? k.sol : k.sag, ga = govdeAni(kim === "sol" ? k.solGovde : k.sagGovde, t.ms), gb = govdeAni(kim === "sol" ? k.sagGovde : k.solGovde, t.ms), i = a.findIndex((x) => x.temas === t.ms);
+    const x0 = (kim === "sol" ? xs : xr) + yon * ga.ileri * ATIL, x1 = (kim === "sol" ? xr : xs) - yon * gb.ileri * ATIL, us = kim === "sag" && hayvan ? u * 1.12 : u;
+    const poz = i < 0 ? tarafPozu(a, t.ms, k.cesit, false) : tarafPozu([a[i]], t.ms, k.cesit, false);
+    const n = silahNoktasi(poz, ga.egim, ga.coker + 0.07, kim === "sol" ? sol.silah : sag.silah, Math.abs(x1 - x0) / us - (t.tur === "celik" || t.tur === "kalkan" ? 17 : 7));
+    return { x: x0 + yon * n.x * us, y: zemin + n.y * us, ucX: x0 + yon * n.ucX * us, ucY: zemin + n.ucY * us, aci: n.aci };
+  };
   const yer = (t: Temas) => (t.kim === "iki" ? W / 2 : t.kim === "sag" ? xr - (t.tur === "celik" || t.tur === "bosluk" ? 24 : 6) * u : xs + (t.tur === "celik" || t.tur === "kalkan" || t.tur === "bosluk" ? 24 : 6) * u);
   const dolu = "#DDB45A";
   return <View style={{ width: W, height: H, alignSelf: "center", borderRadius: 12, overflow: "hidden", borderWidth: 1, borderColor: C.borderHi, backgroundColor: "#0B0805" }}>
@@ -289,11 +302,11 @@ export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, me
         : <Tasvir hal={halR} u={u * (hayvan ? 1.12 : sag.agir ? 1.06 : 1)} silah={sag.silah} k={kiyR} isik={mekan.isik} kalkan={!hayvan && !!sag.kalkan} hayvan={hayvan} ters />}
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "#000" }, karart]} />
       {gosterK && !sade && gosterK.k.temaslar.map((t, i) => {
-        const an = gosterK.anlar[i], x = yer(t), y = orta + (t.tur === "kalkan" ? 6 : 0) * u, vuran = t.kim === "sag" ? xr - 34 * u : xs + 34 * u;
-        const kilic = t.tur !== "pence", altin = gosterK.k.bitiris;
+        const an = gosterK.anlar[i], n = nokta(gosterK.k, t), x = n.x, y = n.y;
+        const kilic = t.tur !== "pence", altin = gosterK.k.bitiris, vuranKlip = (t.kim === "sol" ? gosterK.k.sag : gosterK.k.sol).find((q) => q.temas === t.ms)?.klip;
         return <View key={`${gosterK.no}-${i}`} pointerEvents="none" style={StyleSheet.absoluteFill}>
           {gosterK.k.ok && i === gosterK.k.temaslar.length - 1 && <Ok an={an} saat={saat} x0={gosterK.k.ok === "sol" ? xs + 20 : xr - 20} x1={gosterK.k.ok === "sol" ? xr : xs} y={orta} />}
-          {kilic && t.kim !== "iki" && <Iz an={an} saat={saat} x={vuran} y={orta} ters={t.kim === "sol"} agir={t.agir} renk={altin ? "#FFD25A" : mekan.isik} />}
+          {kilic && t.kim !== "iki" && <Iz an={an} saat={saat} x={n.ucX} y={n.ucY} ters={t.kim === "sol"} agir={t.agir} sapla={vuranKlip === "hamle" && gosterK.k.cesit === 1} aci={n.aci + 90} renk={altin ? "#FFD25A" : mekan.isik} />}
           <Kivilcim t={t} an={an} saat={saat} x={x} y={y} tohum={gosterK.no * 5 + i} altin={altin} />
           {t.agir && <Toz an={an + (gosterK.k.olum && i === gosterK.k.temaslar.length - 1 ? 900 : 60)} saat={saat} x={t.kim === "sol" ? xs - 10 : xr + 10} y={zemin} renk={mekan.isik} buyuk={!!gosterK.k.olum} />}
         </View>;
@@ -301,8 +314,8 @@ export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, me
     </Animated.View>
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "#FFF3D0" }, simsek]} />
     {gosterK && gosterK.k.temaslar.map((t, i) => <View key={`s${gosterK.no}-${i}`} pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {t.sag > 0 && <Sayi n={t.sag} an={gosterK.anlar[i]} saat={saat} x={xr} y={orta - 44 * u} kendi={false} sade={sade} />}
-      {t.sol > 0 && <Sayi n={t.sol} an={gosterK.anlar[i]} saat={saat} x={xs} y={orta - 44 * u} kendi sade={sade} />}
+      {t.sag > 0 && <Sayi n={t.sag} an={gosterK.anlar[i]} omur={Math.min(900, gosterK.k.toplam - gosterK.anlar[i])} saat={saat} x={xr} y={Math.max(48, zemin - FH * 1.2)} kendi={false} sade={sade} />}
+      {t.sol > 0 && <Sayi n={t.sol} an={gosterK.anlar[i]} omur={Math.min(900, gosterK.k.toplam - gosterK.anlar[i])} saat={saat} x={xs} y={Math.max(48, zemin - FH * 1.2)} kendi sade={sade} />}
     </View>)}
     {/* Üst bilgi: solda sen, sağda rakip; can teması karesinde düşer */}
     <View pointerEvents="none" style={{ position: "absolute", top: 8, left: 10, right: 10, flexDirection: "row", gap: 14 }}>

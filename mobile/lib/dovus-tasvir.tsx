@@ -46,7 +46,7 @@ function Bas({ k, isik, kadin }: { k: Kiyafet; isik: string; kadin?: boolean }) 
     {k.baslik === "migfer" ? <G><Path d="M-8.6 -11 Q-8 -23 0 -26 Q8.6 -23 9 -12.6 L4 -13.6 L-8.6 -10 Z" fill={CELIK2} stroke={INK} strokeWidth="1.1" /><Path d="M0 -26 V-33" stroke={INK} strokeWidth="1.8" /><Path d="M0 -33 Q-7 -33 -10 -27 Q-5 -29 0 -29 Z" fill={k.sus} /><Path d="M-8.6 -10 Q-10 -3 -7 3 L-2 3 L-4 -10 Z" fill={CELIK2} stroke={INK} strokeWidth="0.8" /><Path d="M-7 -13 Q-6.4 -21 -0.6 -24" fill="none" stroke={isik} strokeWidth="1.3" /></G>
       : k.baslik === "kalpak" ? <G><Path d="M-8.6 -12 Q-9 -24 0 -25 Q9 -24 9 -13 Q0 -10 -8.6 -12 Z" fill={k.koyu} stroke={INK} strokeWidth="1.1" /><Path d="M-9 -15.5 Q0 -12 9.4 -16 L9.2 -11 Q0 -8 -8.8 -10.4 Z" fill={k.sus} stroke={INK} strokeWidth="0.8" /><Path d="M-7.4 -15 Q-7 -22 -1 -23.6" fill="none" stroke={isik} strokeWidth="1.2" /></G>
       : k.baslik === "kukulet" ? <G><Path d="M-10 4 Q-13 -20 0 -23 Q8 -22 9 -14 Q3 -15 1 -10 Q-1 -2 2 5 Z" fill={k.koyu} stroke={INK} strokeWidth="1.1" /><Path d="M1 -8 Q6 -9 9 -7 L8 -2 Q3 0 1 -2 Z" fill={k.kumas} stroke={INK} strokeWidth="0.7" /><Path d="M-9.4 -4 Q-10 -18 -1 -21.4" fill="none" stroke={isik} strokeWidth="1.2" /></G>
-      : <G><Path d="M-9 -12 Q-11 -22 0 -24 Q11 -23 10 -14 Q0 -10.4 -9 -12 Z" fill="#D9CDB4" stroke={INK} strokeWidth="1.1" /><Path d="M-8 -14 Q0 -20 9 -18 M-9 -17 Q-1 -23 7 -21.6" fill="none" stroke="#8F836B" strokeWidth="0.9" /><Path d="M-2 -24 Q0 -28 3 -23.6 Z" fill={k.sus} stroke={INK} strokeWidth="0.7" /><Path d="M-8 -12.6 L-14 -4 L-10 -4 L-5 -11 Z" fill="#D9CDB4" stroke={INK} strokeWidth="0.8" /><Path d="M-8.4 -14 Q-8.6 -20 -2 -22.6" fill="none" stroke={isik} strokeWidth="1.2" /></G>}
+      : <G><Path d="M-9 -12 Q-11 -22 0 -24 Q11 -23 10 -14 Q0 -10.4 -9 -12 Z" fill={k.bez ?? "#D9CDB4"} stroke={INK} strokeWidth="1.1" /><Path d="M-8 -14 Q0 -20 9 -18 M-9 -17 Q-1 -23 7 -21.6" fill="none" stroke={INK} strokeOpacity="0.45" strokeWidth="0.9" /><Path d="M-2 -24 Q0 -28 3 -23.6 Z" fill={k.sus} stroke={INK} strokeWidth="0.7" /><Path d="M-8 -12.6 L-14 -4 L-10 -4 L-5 -11 Z" fill={k.bez ?? "#D9CDB4"} stroke={INK} strokeWidth="0.8" /><Path d="M-8.4 -14 Q-8.6 -20 -2 -22.6" fill="none" stroke={isik} strokeWidth="1.2" /></G>}
   </G>;
 }
 
@@ -103,6 +103,15 @@ export function bacakHesap(p: Poz, coker: number): { a1: number; d1: number; a2:
   const a1 = p[5] - d1 * 0.62, a2 = p[6] - d2 * 0.36;
   const boy = (a: number, d: number) => BUT * Math.cos(a * KAY) + BALDIR * Math.cos((a + d) * KAY);
   return { a1, d1, a2, d2, kalca: Math.max(boy(a1, d1), boy(a2, d2)) };
+}
+
+const SILAH_BOY: Record<ElSilah, number> = { kesici: 47, hizli: 24, ezici: 41, delici: 61, menzilli: 12, asa: 47, sancak: 66, yumruk: 3, pence: 10 };
+/** Verilen pozda silahın değdiği nokta (birim; ayak ucundan öne +x, aşağı +y). `hedef`: rakibin gövdesine olan yatay uzaklık. */
+export function silahNoktasi(p: Poz, egim: number, coker: number, silah: ElSilah, hedef: number): { x: number; y: number; ucX: number; ucY: number; aci: number } {
+  const don = (a: number, x: number, y: number): [number, number] => [x * Math.cos(a * KAY) - y * Math.sin(a * KAY), x * Math.sin(a * KAY) + y * Math.cos(a * KAY)];
+  const a1 = egim + p[0], a2 = a1 + p[1], a3 = a2 + p[2], o = don(egim, -3, 7 - GOVDE), k1 = don(a1, 0, 19), k2 = don(a2, 0, 19), u = don(a3, 0, 1), b = SILAH_BOY[silah];
+  const x = o[0] + k1[0] + k2[0], y = o[1] + k1[1] + k2[1] - bacakHesap(p, coker).kalca, l = u[0] > 0.15 ? Math.max(3, Math.min(b, (hedef - x) / u[0])) : b * 0.7;
+  return { x: x + u[0] * l, y: y + u[1] * l, ucX: x + u[0] * b, ucY: y + u[1] * b, aci: a3 };
 }
 
 interface Props { hal: SharedValue<FigurHali>; u: number; silah: ElSilah; k: Kiyafet; isik: string; kalkan: boolean; kadin?: boolean; hayvan?: Mekan["hayvan"]; ters?: boolean }
