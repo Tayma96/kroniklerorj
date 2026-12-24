@@ -8,6 +8,7 @@ import { hap } from "../../haptics";
 import { playCoin } from "../../sound";
 import { C, F } from "../../theme";
 import { Madalyon, TicaretDugmesi, FiyatYonu, Cip, Tezgah } from "./parcalar";
+import { buyuk } from "../../ad-bicim";
 
 export type Mal = ReturnType<typeof marketGoods>[number];
 
@@ -54,7 +55,7 @@ export function pazarMallari(state: GameState) {
 function MalSatiri({ g, tone, first, state, apply, onHaggle, rtl }: {
   g: Mal & { buy: number; sell: number }; tone: string; first: boolean; state: GameState; apply: (fn: (s: GameState) => GameState) => void; onHaggle: (g: Mal, sell: boolean) => void; rtl: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const p = state.player;
   const have = p.inventory[g.id] || 0;
   const name = t("it." + g.id);
@@ -80,7 +81,7 @@ function MalSatiri({ g, tone, first, state, apply, onHaggle, rtl }: {
             {g.defense ? <Cip icon="shield" text={"+" + g.defense} tone={C.azure} /> : null}
             {g.charisma ? <Cip icon="karizma" text={"+" + g.charisma} tone={C.ember} /> : null}
             {g.prestige ? <Cip icon="orgutler" text={"+" + g.prestige} tone={C.gold} /> : null}
-            {g.wclass ? <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.5, color: C.parchmentDim, textTransform: "uppercase" }}>{t("wc." + g.wclass)}{g.twoHanded ? " · 2E" : ""}</Text> : null}
+            {g.wclass ? <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.5, color: C.parchmentDim }}>{buyuk(t("wc." + g.wclass), lang)}{g.twoHanded ? " · 2E" : ""}</Text> : null}
           </View>
         ) : null}
         <View style={{ flexDirection: row, flexWrap: "wrap", alignItems: "center", gap: 5, marginTop: 4 }}>

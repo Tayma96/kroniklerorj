@@ -9,6 +9,7 @@ import { Portre } from "./ui";
 import { GameIcon } from "./icons";
 import { hap } from "./haptics";
 import { C, F } from "./theme";
+import { buyuk } from "./ad-bicim";
 
 export function HesapModal() {
   const { state, apply } = useGame();
@@ -22,7 +23,7 @@ export function HesapModal() {
       <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.78)", alignItems: "center", justifyContent: "center", padding: 22 }}>
         <View style={{ width: "100%", maxWidth: 380, backgroundColor: C.card, borderWidth: 1, borderColor: "rgba(200,60,60,0.55)", borderRadius: 5, padding: 18, alignItems: "center" }}>
           <GameIcon name="crossed-swords" size={18} color={C.blood} />
-          <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginTop: 6 }}>{t("hesap.baslik").toUpperCase()}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginTop: 6 }}>{buyuk(t("hesap.baslik"), lang)}</Text>
           <View style={{ marginTop: 10 }}><Portre age={pr.npc.age} gender={pr.npc.gender} size={64} ring={false} seed={pr.npc.id} /></View>
           <Text style={{ fontFamily: F.display, fontSize: 16, color: C.parchment, marginTop: 8, textAlign: "center" }}>{pr.npc.name}</Text>
           <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentDim, lineHeight: 22, marginTop: 10, textAlign: "center" }}>{applyParams(t("hesap.metin"), [pr.npc.name.split(" ")[0]])}</Text>

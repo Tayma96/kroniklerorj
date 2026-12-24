@@ -12,6 +12,7 @@ import { yzOran } from "../../lib/yuzlesme";
 import { useI18n, applyParams } from "../../lib/i18n";
 import { hap } from "../../lib/haptics";
 import { BackLabel, PageHeader, ScreenFresk } from "../../lib/ui";
+import { buyuk } from "../../lib/ad-bicim";
 
 
 function Bar({ value, max }: { value: number; max: number }) {
@@ -54,7 +55,7 @@ export default function Orgutler() {
           )}
           {/* Örgütün gücünü kullan (Güvenilir rütbe+) */}
           <View style={{ marginTop: 9, paddingTop: 9, borderTopWidth: 1, borderTopColor: "rgba(201,168,76,0.25)" }}>
-            <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim, marginBottom: 6 }}>{t("fac.power").toUpperCase()}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim, marginBottom: 6 }}>{buyuk(t("fac.power"), lang)}</Text>
             {canUseFactionPower(p) && p.faction_power_turn !== state.turn ? (
               <View style={{ flexDirection: "row", gap: 8 }}>
                 <Pressable accessibilityRole="button" accessibilityLabel={t("fac.himaye")} onPress={() => { hap("success"); apply((s) => useFactionPower(s, "himaye")); }} style={{ flex: 1, paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.5)", backgroundColor: "rgba(201,168,76,0.12)", alignItems: "center" }}>
@@ -123,7 +124,7 @@ export default function Orgutler() {
                     <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>+{courtSalary(p)} {t("court.salary")}</Text>
                   </View>
                   <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 4 }}>
-                    <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.parchmentMuted }}>{t("court.favor").toUpperCase()}</Text>
+                    <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.parchmentMuted }}>{buyuk(t("court.favor"), lang)}</Text>
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: favCol }}>{fav}/100</Text>
                   </View>
                   <View style={{ height: 7, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
@@ -157,7 +158,7 @@ export default function Orgutler() {
         <View style={{ backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 12, marginBottom: 12 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 }}>
             <GameIcon name="castle" size={13} color={C.goldDim} />
-            <Text style={{ flex: 1, fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, textTransform: "uppercase" }}>{t("realm.title")}</Text>
+            <Text style={{ flex: 1, fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim }}>{buyuk(t("realm.title"), lang)}</Text>
             {!!p.faction && (() => { const n = realm.filter((sn) => sn.holder === p.faction).length; return (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>{current?.icon ? <GameIcon name={current.icon} size={11} color={n > 0 ? C.sage : C.parchmentMuted} /> : null}<Text style={{ fontFamily: F.display, fontSize: 13, color: n > 0 ? C.sage : C.parchmentMuted }}>{n}/{realm.length}</Text></View>
             ); })()}
@@ -228,7 +229,7 @@ export default function Orgutler() {
 
               <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
                 <Pressable accessibilityRole="button" accessibilityLabel={taskDone ? t("fac.taskDone") : t("fac."+f.id+".tl")} accessibilityState={{ disabled: !canAct || !!taskDone }} disabled={!canAct || taskDone} onPress={() => { hap("tap"); apply((s) => doFactionTask(s, f.id)); }} style={{ flex: 1, paddingVertical: 10, borderRadius: 5, borderWidth: 1, borderColor: C.borderHi, backgroundColor: C.bg, alignItems: "center", opacity: taskDone ? 0.5 : 1 }}>
-                  <Text style={{ fontFamily: F.display, fontSize: 13, color: (canAct && !taskDone) ? C.parchment : C.parchmentMuted }}>{taskDone ? t("fac.taskDone") : t("fac."+f.id+".tl").toUpperCase()}</Text>
+                  <Text style={{ fontFamily: F.display, fontSize: 13, color: (canAct && !taskDone) ? C.parchment : C.parchmentMuted }}>{taskDone ? t("fac.taskDone") : buyuk(t("fac."+f.id+".tl"), lang)}</Text>
                   <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.goldDim, marginTop: 2 }}>+{f.task.reward}⚜ · +{f.task.standing} {t("fac.repute").toLowerCase()}</Text>
                 </Pressable>
                 {!isMember && banLeft > 0 ? (

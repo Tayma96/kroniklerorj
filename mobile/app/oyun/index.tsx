@@ -44,6 +44,7 @@ import { panelSecimEfekti } from "../../lib/ses-plan";
 import { playEffect } from "../../lib/sound";
 import { MENU_DESTS } from "../../lib/sayfa/menu/menu-data";
 import { IPUCU_BIT, ustaKapisiAcik, niyetBekliyor } from "../../lib/game";
+import { buyuk } from "../../lib/ad-bicim";
 
 const SEASON_KEY: Record<string, string> = { "Kış": "kis", "İlkbahar": "ilkbahar", "Yaz": "yaz", "Sonbahar": "sonbahar" };
 const SEASON_ICON: Record<string, string> = { "Kış": "flame", "İlkbahar": "leaf", "Yaz": "sun", "Sonbahar": "wheat" };
@@ -383,7 +384,7 @@ export default function Dashboard() {
           <Modal visible transparent animationType="fade" onRequestClose={() => setYearReport(null)}>
             <View style={{ flex: 1, backgroundColor: "rgba(4,3,2,0.94)", alignItems: "center", justifyContent: "center", padding: 26 }}>
               <Animated.View entering={FadeInDown.duration(400)} style={{ width: "100%", maxWidth: 400, backgroundColor: C.card, borderWidth: 1.5, borderColor: "rgba(201,168,76,0.5)", borderRadius: 5, padding: 20 }}>
-                <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, textAlign: "center" }}>{t("yr.title").toUpperCase()}</Text>
+                <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, textAlign: "center" }}>{buyuk(t("yr.title"), lang)}</Text>
                 <Text style={{ fontFamily: F.display, fontSize: 22, color: C.gold, textAlign: "center", marginTop: 6 }}>{applyParams(t("yr.age"), [p.age])}</Text>
                 <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, textAlign: "center", lineHeight: 22, marginTop: 10 }}>{renderEvt(yearReport.k, yearReport.text, yearReport.p, lang, t, p.gender === "kadın")}</Text>
                 <View style={{ flexDirection: "row", justifyContent: "center", gap: 14, marginTop: 12 }}>
@@ -397,7 +398,7 @@ export default function Dashboard() {
                   const kalem = ([["m", "akce", "char.money"], ["r", "karakter", "soc.reputation.l"], ["f", "crown", "soc.fame.l"], ["st", "fist", "yr.st"], ["sk", "medal", "yr.sk"]] as const).filter(([k]) => f(k));
                   if (!kalem.length) return null;
                   return <View style={{ marginTop: 12 }}>
-                    <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginBottom: 6, textAlign: rtl ? "right" : "left" }}>{t("yr.fark").toUpperCase()}</Text>
+                    <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginBottom: 6, textAlign: rtl ? "right" : "left" }}>{buyuk(t("yr.fark"), lang)}</Text>
                     <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", gap: 6 }}>
                       {kalem.map(([k, icon, lab]) => { const v = f(k); return <View key={k} accessible accessibilityLabel={`${t(lab)} ${v > 0 ? "+" : "-"}${Math.abs(v)}`} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 4, paddingVertical: 3, paddingHorizontal: 7, borderRadius: 4, borderWidth: 1, borderColor: C.border }}>
                         <GameIcon name={icon} size={12} color={C.gold} />
@@ -411,7 +412,7 @@ export default function Dashboard() {
                 {state.yil_karne?.kalfa && state.yil_karne.t === yearReport.day ? <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.parchmentDim, lineHeight: 20, marginTop: 6, textAlign: rtl ? "right" : "left" }}>{applyParams(t(state.yil_karne.kalfa.para < 0 ? "isl.kalfaOzetEksi" : "isl.kalfaOzet"), [state.yil_karne.kalfa.n, Math.abs(state.yil_karne.kalfa.para)], lang)}</Text> : null}
                 {notMetni ? <Text style={{ fontFamily: F.serifItalic, fontSize: 14, color: C.parchmentDim, lineHeight: 20, marginTop: 10, textAlign: rtl ? "right" : "left" }}><Text style={{ fontFamily: F.display, color: C.goldDim }}>{t("yr.gelecek")}: </Text>{notMetni}</Text> : null}
                 {/* "Yılın izleri" başlığı doğrudan olay listesinin üstünde (fark/not blokları başlığın altına girmesin) */}
-                <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginTop: 14, marginBottom: 6, textAlign: rtl ? "right" : "left" }}>{t("yr.highlights").toUpperCase()}</Text>
+                <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginTop: 14, marginBottom: 6, textAlign: rtl ? "right" : "left" }}>{buyuk(t("yr.highlights"), lang)}</Text>
                 {yrEvents.length === 0 ? (
                   <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, textAlign: rtl ? "right" : "left" }}>{t("yr.none")}</Text>
                 ) : yrEvents.map((ev, i) => (
@@ -525,7 +526,7 @@ export default function Dashboard() {
           <View style={{ marginBottom: 10, padding: 12, borderRadius: 5, borderWidth: 1, borderColor: "rgba(168,52,52,0.5)", backgroundColor: "rgba(168,52,52,0.10)" }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
               <GameIcon name="hood" size={15} color={C.blood} />
-              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.blood, textTransform: "uppercase" }}>{t("jail.title")}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.blood }}>{buyuk(t("jail.title"), lang)}</Text>
               <Text style={{ marginLeft: "auto", fontFamily: F.serif, fontSize: 15, color: C.parchmentDim }}>{applyParams(t("jail.left"), [p.jail!.left])}</Text>
             </View>
             <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 6, lineHeight: 22 }}>{t("jail.hint")}</Text>
@@ -613,7 +614,7 @@ export default function Dashboard() {
         const ah = acikHesaplar(state); if (!ah.length) return null;
         return (
           <View style={{ marginBottom: 10, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 5, borderWidth: 1, borderColor: C.border, backgroundColor: "rgba(255,255,255,0.02)" }}>
-            <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim, textTransform: "uppercase", marginBottom: 4 }}>{t("ah.baslik")}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim, marginBottom: 4 }}>{buyuk(t("ah.baslik"), lang)}</Text>
             {ah.map((x, i) => (
               <Pressable key={i} disabled={!x.git} onPress={() => { if (x.git) { hap("tap"); router.push(x.git as never); } }} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 5, borderTopWidth: i ? 1 : 0, borderTopColor: C.border }}>
                 <GameIcon name={x.ikon} size={13} color={x.agirlik >= 70 ? C.blood : C.parchmentDim} />
@@ -664,7 +665,7 @@ export default function Dashboard() {
           <View style={{ marginBottom: 10, padding: 12, borderRadius: 5, borderWidth: 1.5, borderColor: "rgba(168,52,52,0.6)", backgroundColor: "rgba(168,52,52,0.08)" }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 6 }}>
               <GameIcon name="skull" size={13} color={C.blood} />
-              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.blood, textTransform: "uppercase" }}>{t("bl.title")}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.blood }}>{buyuk(t("bl.title"), lang)}</Text>
             </View>
             <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, lineHeight: 22 }}>{t("bl." + sc + ".x")}</Text>
             <View style={{ gap: 7, marginTop: 10 }}>
@@ -691,7 +692,7 @@ export default function Dashboard() {
           <View style={{ marginBottom: 10, padding: 12, borderRadius: 5, borderWidth: 1.5, borderColor: "rgba(201,168,76,0.65)", backgroundColor: "rgba(201,168,76,0.10)" }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 6 }}>
               <GameIcon name="scroll" size={13} color={C.gold} />
-              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.gold, textTransform: "uppercase" }}>{t("saga.title")}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.gold }}>{buyuk(t("saga.title"), lang)}</Text>
             </View>
             <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, lineHeight: 22 }}>{t("saga." + sc + ".x")}</Text>
             <View style={{ gap: 7, marginTop: 10 }}>
@@ -718,7 +719,7 @@ export default function Dashboard() {
           <View style={{ marginBottom: 10, padding: 11, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.55)", backgroundColor: "rgba(201,168,76,0.10)" }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 5 }}>
               <GameIcon name="crown" size={13} color={C.gold} />
-              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.gold, textTransform: "uppercase" }}>{t("divan.title")}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.gold }}>{buyuk(t("divan.title"), lang)}</Text>
             </View>
             <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchment }}>{t("divan." + d.id + ".x")}</Text>
             <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
@@ -775,7 +776,7 @@ export default function Dashboard() {
         <Pressable onPress={() => { hap("tap"); router.push("/oyun/pazar"); }} style={{ marginBottom: 10, padding: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(224,90,48,0.4)", backgroundColor: "rgba(224,90,48,0.08)" }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             <GameIcon name="camel" size={14} color={C.ember} />
-            <Text style={{ flex: 1, fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.ember, textTransform: "uppercase" }}>{t("dash.caravan")}</Text>
+            <Text style={{ flex: 1, fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.ember }}>{buyuk(t("dash.caravan"), lang)}</Text>
             <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>{(state.caravan.step ?? 0)}/{state.caravan.route.length - 1}</Text>
           </View>
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 2, marginTop: 5 }}>

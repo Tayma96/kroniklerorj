@@ -10,12 +10,13 @@ import { useI18n } from "../../i18n";
 import { useSadeMod } from "../../use-sade-mod";
 import { C, F, T } from "../../theme";
 import { Madalyon } from "./parcalar";
+import { buyuk } from "../../ad-bicim";
 
 const CARSI = require("../../../assets/arka/pazar_yeri.webp");
 export const KENAR = 14; // sayfanın yatay iç boşluğu; sahne ve çubuk ekran kenarına taşar
 
 export function PazarSahnesi({ title, econ, econTone, spec, onBack, rtl }: { title: string; econ: string; econTone: string; spec: string; onBack: () => void; rtl: boolean }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   return <View style={{ height: 184, marginHorizontal: -KENAR, overflow: "hidden", borderBottomWidth: 1, borderColor: C.goldDim + "88" }}>
     <Image accessible={false} source={CARSI} resizeMode="cover" style={{ position: "absolute", width: "100%", height: "100%" }} />
     <LinearGradient pointerEvents="none" colors={["rgba(8,5,2,0.62)", "rgba(8,5,2,0.05)", "rgba(8,5,2,0.25)", C.bg + "F0"]} locations={[0, 0.3, 0.6, 1]} style={StyleSheet.absoluteFill} />
@@ -25,7 +26,7 @@ export function PazarSahnesi({ title, econ, econTone, spec, onBack, rtl }: { tit
     <View style={{ position: "absolute", left: KENAR + 2, right: KENAR + 2, bottom: 12 }}>
       <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 8 }}>
         <Madalyon icon="pazar" size={30} />
-        <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 2, color: C.goldBright, textShadowColor: "rgba(0,0,0,0.9)", textShadowRadius: 6 }}>{t("scr.pazar").toUpperCase()}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 2, color: C.goldBright, textShadowColor: "rgba(0,0,0,0.9)", textShadowRadius: 6 }}>{buyuk(t("scr.pazar"), lang)}</Text>
       </View>
       <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ marginTop: 2, fontFamily: F.display, fontSize: 32, lineHeight: 40, color: C.parchment, textAlign: rtl ? "right" : "left", textShadowColor: "rgba(0,0,0,0.9)", textShadowRadius: 10, textShadowOffset: { width: 0, height: 2 } }}>{title}</Text>
       <Text style={{ fontFamily: F.serif, fontSize: T.body, lineHeight: 20, color: C.parchment, textAlign: rtl ? "right" : "left", textShadowColor: "rgba(0,0,0,0.95)", textShadowRadius: 8 }}>
@@ -37,12 +38,12 @@ export function PazarSahnesi({ title, econ, econTone, spec, onBack, rtl }: { tit
 
 // Tellal: aktif piyasa olayı sahnenin hemen altında bir duyuru şeridi olarak.
 export function TellalSeridi({ text, up, rtl }: { text: string; up: boolean; rtl: boolean }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const tone = up ? C.blood : C.sage;
   return <View accessible accessibilityLabel={`${t("pazar.crier")}: ${text}`} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 10, marginTop: 10, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: tone + "88", backgroundColor: tone + "1C" }}>
     <GameIcon name={up ? "coins" : "wheat"} size={22} color={tone} />
     <View style={{ flex: 1, minWidth: 0 }}>
-      <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1.2, color: tone, textAlign: rtl ? "right" : "left" }}>{t("pazar.crier").toUpperCase()}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1.2, color: tone, textAlign: rtl ? "right" : "left" }}>{buyuk(t("pazar.crier"), lang)}</Text>
       <Text style={{ fontFamily: F.serifItalic, fontSize: 15, lineHeight: 20, color: C.parchment, textAlign: rtl ? "right" : "left" }}>{text}</Text>
     </View>
   </View>;

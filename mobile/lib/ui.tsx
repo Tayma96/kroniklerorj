@@ -20,6 +20,7 @@ import { screenArt, screenDesign } from "./screen-design";
 import { OrnatePanel } from "./ornament-ui";
 import { YasayanSahne } from "./yasayan-sahne";
 import { SAHNE_GORSEL, type SahneTema } from "./sahne-tema";
+import { buyuk } from "./ad-bicim";
 
 // Değişince yumuşakça sayan (count-up/down) sayı — UI thread'de, re-render yok.
 const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
@@ -188,7 +189,7 @@ function IconPulse({ icon, color }: { icon: string; color: string }) {
 
 export function MilestoneModal({ visible, type, text, onClose, kok, etkiler }: { visible: boolean; type: string; text: string; onClose: () => void; kok?: string; etkiler?: { icon: string; text: string; color: string }[] }) {
   const meta = MILESTONE_LABEL[type] || { tag: "Dönüm Noktası", icon: "star" };
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const msTag = (() => { const k = "ms." + type; const v = t(k); return v !== k ? v : t("ms.genel"); })(); // her tip 6 dilde; bilinmeyen tip genel "dönüm noktası"na düşer (Türkçe etiket sızmaz)
   const accent = MS_ACCENT[type] || (KOTU_TUR.has(type) ? C.blood : AGIR_TUR.has(type) ? C.ember : C.gold);
   const celebratory = !AGIR_TUR.has(type); // kötü ve ağır haber kutlanmaz (zindan, hasım, kan davası, hastalık…)
@@ -205,7 +206,7 @@ export function MilestoneModal({ visible, type, text, onClose, kok, etkiler }: {
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", alignSelf: "stretch", gap: 8, marginTop: 10 }}>
             {msTag.length <= 10 && <View style={{ height: 1, width: 24, backgroundColor: accent + "88" }} />}
-            <Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, letterSpacing: msTag.length > 10 ? 1.5 : 3, color: accent, textTransform: "uppercase", textAlign: "center" }}>{msTag}</Text>
+            <Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, letterSpacing: msTag.length > 10 ? 1.5 : 3, color: accent, textAlign: "center" }}>{buyuk(msTag, lang)}</Text>
             {msTag.length <= 10 && <View style={{ height: 1, width: 24, backgroundColor: accent + "88" }} />}
           </View>
           <Text style={{ fontFamily: F.serif, fontSize: 16, color: C.parchment, textAlign: "center", lineHeight: 24, marginTop: 14 }}>{text}</Text>
@@ -262,7 +263,7 @@ export function EulogyModal({ visible, name, epithet, bornYear, diedYear, age, p
   professionLine: string; lines: string[]; close: string; hasHeir: boolean; onChronicle: () => void; onContinue: () => void; onReel?: () => void;
   ozet?: { baslik: string; anlar: string[]; insanlar: string[] }; // hayatın özeti: en büyük anlar (kendi cümleleriyle) + ardında kalan insanlar
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const body = [professionLine, ...lines].filter(Boolean);
   // Paylaşılabilir final kartı (RN yerleşik Share — ekstra paket yok).
   const shareCard = () => {
@@ -285,7 +286,7 @@ export function EulogyModal({ visible, name, epithet, bornYear, diedYear, age, p
           <Animated.Text entering={FadeIn.duration(900).delay(1150)} style={{ fontFamily: F.serif, fontSize: 14.5, color: C.parchmentDim, textAlign: "center", lineHeight: 23 }}>{body.join(" ")}</Animated.Text>
           {ozet && (ozet.anlar.length > 0 || ozet.insanlar.length > 0) && (
             <Animated.View entering={FadeIn.duration(900).delay(1300)} style={{ alignSelf: "stretch", marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.border }}>
-              {ozet.anlar.length > 0 && <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1.5, color: C.goldDim, textAlign: "center", marginBottom: 6 }}>{ozet.baslik.toUpperCase()}</Text>}
+              {ozet.anlar.length > 0 && <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1.5, color: C.goldDim, textAlign: "center", marginBottom: 6 }}>{buyuk(ozet.baslik, lang)}</Text>}
               {ozet.anlar.map((x, i) => (
                 <Text key={i} style={{ fontFamily: F.serifItalic, fontSize: 12.5, color: C.parchment, textAlign: "center", lineHeight: 19, marginBottom: 8 }}>❧ {x}</Text>
               ))}

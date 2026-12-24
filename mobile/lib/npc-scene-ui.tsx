@@ -11,6 +11,7 @@ import { useI18n } from "./i18n";
 import { professionNameL, traitL } from "./locale-data";
 import { GameIcon } from "./icons";
 import { C, F, T } from "./theme";
+import { buyuk } from "./ad-bicim";
 
 const PLACES: Record<string, SahneTema> = {
   farmer: "hasat", smith: "atolye_demirci", ruler: "kadi_divan", merchant: "ev_varlikli",
@@ -46,7 +47,7 @@ export function NpcSceneArt({ state, npc, mood = 0, dead = false, relation = 0, 
       <LinearGradient pointerEvents="none" colors={["rgba(8,5,2,0.45)", "rgba(8,5,2,0)", "rgba(14,10,6,0.25)", C.bg]} locations={[0, 0.25, 0.62, 1]} style={StyleSheet.absoluteFill} />
       <View style={{ position: "absolute", top: 10, [rtl ? "left" : "right"]: 12, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 6, borderWidth: 1, borderColor: relationTone + "B8", backgroundColor: "rgba(14,10,6,0.82)" }}>
         <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: relationTone }} />
-        <Text numberOfLines={1} style={{ maxWidth: 150, fontFamily: F.display, fontSize: T.caption, letterSpacing: 0.5, color: relationTone }}>{relationLabel.toUpperCase()}</Text>
+        <Text numberOfLines={1} style={{ maxWidth: 150, fontFamily: F.display, fontSize: T.caption, letterSpacing: 0.5, color: relationTone }}>{buyuk(relationLabel, lang)}</Text>
       </View>
     </View>
 

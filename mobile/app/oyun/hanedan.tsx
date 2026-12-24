@@ -36,6 +36,7 @@ import { Torunlar } from "../../lib/torun-ui";
 import { useI18n, yuzdeL, applyParams, renderEvt } from "../../lib/i18n";
 import { hap } from "../../lib/haptics";
 import { BackLabel, PageHeader, ScreenFresk } from "../../lib/ui";
+import { buyuk } from "../../lib/ad-bicim";
 
 function attKey(a: number) { return a >= 40 ? "dost" : a >= 10 ? "dostane" : a > -10 ? "tarafsiz" : a > -40 ? "soguk" : "hasim"; }
 function attTone(a: number) { return a >= 10 ? C.sage : a > -10 ? C.parchmentMuted : a > -40 ? C.ember : C.blood; }
@@ -48,7 +49,8 @@ function Akceli({ children, style, son, hiza }: { children: ReactNode; style: Te
   </View>;
 }
 function SecTitle({ children }: { children: string }) {
-  return <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, textTransform: "uppercase", marginTop: 18, marginBottom: 9 }}>{children}</Text>;
+  const { lang } = useI18n();
+  return <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginTop: 18, marginBottom: 9 }}>{buyuk(children, lang)}</Text>;
 }
 
 export default function Hanedan() {
@@ -105,7 +107,7 @@ export default function Hanedan() {
         {/* ── HANEDAN MÜHRÜ ── */}
         <View style={{ backgroundColor: "rgba(201,168,76,0.07)", borderWidth: 1, borderColor: "rgba(201,168,76,0.4)", borderRadius: 5, padding: 18, alignItems: "center", marginBottom: 10 }}>
           <Image source={armaImage(p.surname || p.name)} style={{ width: 72, height: 72, borderRadius: 5, borderWidth: 1.5, borderColor: C.gold, marginBottom: 8 }} resizeMode="cover" />
-          <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, textTransform: "uppercase" }}>{t("dyn.seal")}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim }}>{buyuk(t("dyn.seal"), lang)}</Text>
           <Text style={{ fontFamily: F.display, fontSize: 44, color: C.gold, marginTop: 2 }}>{power}</Text>
           <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, marginTop: 2 }}>{t("seal." + seal.key)}</Text>
           <View style={{ flexDirection: "row", gap: 6, marginTop: 8 }}>
@@ -216,7 +218,7 @@ export default function Hanedan() {
                 <View style={{ marginTop: 10, borderWidth: 1.5, borderColor: "rgba(200,64,64,0.55)", backgroundColor: "rgba(200,64,64,0.07)", borderRadius: 5, padding: 12 }}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
                     <GameIcon name="crossed-swords" size={14} color={C.blood} />
-                    <Text style={{ flex: 1, fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.blood, textTransform: "uppercase" }}>{t("dyn.pret.title")}</Text>
+                    <Text style={{ flex: 1, fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.blood }}>{buyuk(t("dyn.pret.title"), lang)}</Text>
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: C.blood }}>{str}/100</Text>
                   </View>
                   <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, marginTop: 6, lineHeight: 22 }}>
@@ -279,7 +281,7 @@ export default function Hanedan() {
               <View style={{ backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14 }}>
                 {/* Otorite + haraç */}
                 <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 4 }}>
-                  <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.parchmentMuted }}>{t("crown.authority").toUpperCase()}</Text>
+                  <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.parchmentMuted }}>{buyuk(t("crown.authority"), lang)}</Text>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: authCol }}>{auth}/100 · +{crownTribute(state)} {t("crown.tribute")}</Text>
                 </View>
                 <View style={{ height: 7, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
@@ -296,7 +298,7 @@ export default function Hanedan() {
                 </View>
                 <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, lineHeight: 22, marginTop: 6 }}>{t("war.policy.d." + crownPolicyOf(p).id)}</Text>
                 {/* Saray heyeti */}
-                <Text style={sub}>{t("heyet.title").toUpperCase()}{courtWage(state) > 0 ? ` · ${applyParams(t("heyet.wage"), [courtWage(state)])}` : ""}</Text>
+                <Text style={sub}>{buyuk(t("heyet.title"), lang)}{courtWage(state) > 0 ? ` · ${applyParams(t("heyet.wage"), [courtWage(state)])}` : ""}</Text>
                 <View style={{ gap: 6 }}>
                   {COURT_OFFICES.map((o) => {
                     const holder = state.court ? state.court[o] : null;
@@ -322,7 +324,7 @@ export default function Hanedan() {
                   })}
                 </View>
                 {/* Dîvân fermanları */}
-                <Text style={sub}>{t("crown.decrees").toUpperCase()}{cd > 0 ? ` · ${applyParams(t("crown.decreeWait"), [cd], lang)}` : ""}</Text>
+                <Text style={sub}>{buyuk(t("crown.decrees"), lang)}{cd > 0 ? ` · ${applyParams(t("crown.decreeWait"), [cd], lang)}` : ""}</Text>
                 <View style={{ gap: 6 }}>
                   {CROWN_DECREES.map((d) => {
                     const can = canIssueDecree(state, d.id);
@@ -344,7 +346,7 @@ export default function Hanedan() {
                 </Pressable>}
                 {/* Sefer */}
                 <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 4 }}>
-                  <Text style={sub}>{t("crown.campaign").toUpperCase()}{targets.length ? ` · ${t("crown.odds")} ${yuzdeL(Math.round(campaignOdds(state) * 100), lang)} · ${Math.round(CAMPAIGN_COST * inflationFactor(state))}` : ""}</Text>
+                  <Text style={sub}>{buyuk(t("crown.campaign"), lang)}{targets.length ? ` · ${t("crown.odds")} ${yuzdeL(Math.round(campaignOdds(state) * 100), lang)} · ${Math.round(CAMPAIGN_COST * inflationFactor(state))}` : ""}</Text>
                   {targets.length ? <View style={{ marginTop: 8 }}><GameIcon name="coins" size={12} color={C.goldDim} /></View> : null}
                 </View>
                 {state.crownCampaign && (
@@ -393,7 +395,7 @@ export default function Hanedan() {
                 )}
                 {conquests.length > 0 && <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.sage, marginTop: 8 }}>{t("crown.conquests")}: {conquests.map((b) => t("beylik." + b)).join(", ")}</Text>}
                 {/* Vali atama/azil */}
-                <Akceli style={sub}>{t("crown.appointTitle").toUpperCase()} · {APPOINT_FEE}</Akceli>
+                <Akceli style={sub}>{buyuk(t("crown.appointTitle"), lang)} · {APPOINT_FEE}</Akceli>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                   {appointable.map((loc) => {
                     const can = canAppointGovernor(state, loc);
@@ -406,7 +408,7 @@ export default function Hanedan() {
                 </View>
                 {appointed.length > 0 && (
                   <>
-                    <Text style={sub}>{t("crown.appointed").toUpperCase()}</Text>
+                    <Text style={sub}>{buyuk(t("crown.appointed"), lang)}</Text>
                     {appointed.map(([loc, g]) => (
                       <View key={loc} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
                         <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment }}>{localFirstName(g.seed, g.gender, lang)} · {placeName(loc, lang)}</Text>
@@ -540,7 +542,7 @@ export default function Hanedan() {
             <View style={{ backgroundColor: C.card, borderWidth: 1.5, borderColor: "rgba(201,168,76,0.4)", borderRadius: 5, padding: 13, marginBottom: 8 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <GameIcon name="castle" size={15} color={C.gold} />
-                <Text style={{ flex: 1, fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.gold, textTransform: "uppercase" }}>{t("est.title")}</Text>
+                <Text style={{ flex: 1, fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.gold }}>{buyuk(t("est.title"), lang)}</Text>
                 <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchmentMuted }}>{tier}/{ESTATE_TIERS.length}</Text>
               </View>
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, marginTop: 5 }}>
@@ -569,7 +571,7 @@ export default function Hanedan() {
             <View style={{ backgroundColor: C.card, borderWidth: 1, borderColor: "rgba(127,166,106,0.4)", borderRadius: 5, padding: 13, marginBottom: 8 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <GameIcon name="prayer-beads" size={14} color={C.sage} />
-                <Text style={{ flex: 1, fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.sage, textTransform: "uppercase" }}>{t("est.vakif.title")}</Text>
+                <Text style={{ flex: 1, fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.sage }}>{buyuk(t("est.vakif.title"), lang)}</Text>
                 <Akceli style={{ fontFamily: F.display, fontSize: 13, color: C.sage }}>{(p.vakif_fon || 0).toLocaleString()}</Akceli>
               </View>
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 5, lineHeight: 22 }}>{t("est.vakif.hint")}</Text>
@@ -629,7 +631,7 @@ export default function Hanedan() {
             <View style={{ backgroundColor: "rgba(160,48,42,0.08)", borderWidth: 1, borderColor: "rgba(160,48,42,0.5)", borderRadius: 5, padding: 14, marginBottom: 10 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <GameIcon name="crossed-swords" size={16} color={C.blood} />
-                <Text style={{ flex: 1, fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.blood }}>{t("feud.title").toUpperCase()}</Text>
+                <Text style={{ flex: 1, fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.blood }}>{buyuk(t("feud.title"), lang)}</Text>
                 <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchmentDim }}>{t("feud.stage" + f.stage)}</Text>
               </View>
               <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, marginTop: 8 }}>{applyParams(t("feud.body"), [fname])}</Text>
@@ -698,7 +700,7 @@ export default function Hanedan() {
                   <View style={{ backgroundColor: "rgba(168,52,52,0.06)", borderWidth: 1, borderColor: "rgba(168,52,52,0.45)", borderLeftWidth: 3, borderLeftColor: tone, borderRadius: 5, padding: 11, marginBottom: 10 }}>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                       <GameIcon name="skull" size={12} color={C.blood} />
-                      <Text style={{ flex: 1, fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.blood }}>{t("bl.title").toUpperCase()}</Text>
+                      <Text style={{ flex: 1, fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.blood }}>{buyuk(t("bl.title"), lang)}</Text>
                       <Text style={{ fontFamily: F.display, fontSize: 13, color: C.goldDim }}>{applyParams(t("bl.genLine"), [b.gen])}</Text>
                     </View>
                     <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, marginTop: 5, lineHeight: 22 }}>
@@ -714,7 +716,7 @@ export default function Hanedan() {
                 if (ep && ep.known) {
                   return (
                     <View style={{ backgroundColor: "rgba(200,64,64,0.08)", borderWidth: 1, borderColor: "rgba(200,64,64,0.5)", borderLeftWidth: 3, borderLeftColor: C.blood, borderRadius: 5, padding: 12, marginBottom: 10 }}>
-                      <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.blood }}>{t("spy.threat").toUpperCase()}</Text>
+                      <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.blood }}>{buyuk(t("spy.threat"), lang)}</Text>
                       <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, marginTop: 4 }}>{applyParams(t("spy.known"), [rivalHouseName(ep.nameIdx, lang)])}</Text>
                       <Pressable accessibilityRole="button" accessibilityLabel={applyParams(t("spy.cut"), [ccost])} accessibilityState={{ disabled: !!(p.money < ccost) }} disabled={p.money < ccost} onPress={() => { hap("advance"); apply((s) => cutThread(s)); }} style={{ marginTop: 8, paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: "rgba(200,64,64,0.6)", backgroundColor: "rgba(200,64,64,0.12)", alignItems: "center", opacity: p.money < ccost ? 0.4 : 1 }}>
                         <Text style={{ fontFamily: F.display, fontSize: 13, color: C.blood }}>{applyParams(t("spy.cut"), [ccost])}</Text>
@@ -736,7 +738,7 @@ export default function Hanedan() {
                 const canHelp = pl.helpers < 2 && p.money >= hcost;
                 return (
                   <View style={{ backgroundColor: "rgba(123,79,175,0.08)", borderWidth: 1, borderColor: "rgba(123,79,175,0.45)", borderLeftWidth: 3, borderLeftColor: C.ink, borderRadius: 5, padding: 12, marginBottom: 10 }}>
-                    <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim }}>{t("plot.panel").toUpperCase()}</Text>
+                    <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim }}>{buyuk(t("plot.panel"), lang)}</Text>
                     <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, marginTop: 4 }}>{t("plot.kind." + pl.kind)} — {hname}</Text>
                     <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, marginTop: 3 }}>{applyParams(t("plot.stage"), [pl.stage])} · {applyParams(t("plot.heat"), [pl.heat])} · {applyParams(t("plot.helpers"), [pl.helpers])}</Text>
                     <Pressable accessibilityRole="button" accessibilityLabel={applyParams(t("plot.helper"), [hcost])} accessibilityState={{ disabled: !!(!canHelp) }} disabled={!canHelp} onPress={() => { hap("tap"); apply((s) => hirePlotHelper(s)); }} style={{ marginTop: 8, paddingVertical: 8, borderRadius: 5, borderWidth: 1, borderColor: canHelp ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: "rgba(201,168,76,0.08)", alignItems: "center", opacity: canHelp ? 1 : 0.4 }}>

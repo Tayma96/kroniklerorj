@@ -9,6 +9,7 @@ import { hap } from "../../lib/haptics";
 import { BackLabel, PageHeader, ScreenFresk } from "../../lib/ui";
 import { C, F } from "../../lib/theme";
 import { GameIcon } from "../../lib/icons";
+import { buyuk } from "../../lib/ad-bicim";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -38,7 +39,7 @@ export default function SSS() {
           <View key={sec.title} style={{ marginBottom: 16 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 9 }}>
               <GameIcon name={sec.icon} size={15} color={C.gold} />
-              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.gold }}>{sec.title.toUpperCase()}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.gold }}>{buyuk(sec.title, lang)}</Text>
               <View style={{ flex: 1, height: 1, backgroundColor: "rgba(201,168,76,0.25)" }} />
             </View>
 

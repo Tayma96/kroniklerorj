@@ -15,6 +15,7 @@ import { useVideoPlayer, VideoView } from "expo-video";
 import { ANLATIM } from "./anlatim";
 import { hap } from "../haptics";
 import type { Cekim } from "./cekimler";
+import { buyuk } from "../ad-bicim";
 
 const AnimImage = Animated.createAnimatedComponent(Image);
 const GREN = require("../../assets/sinematik/gren.png");
@@ -94,6 +95,7 @@ function GecisOrtusu({ tur }: { tur: "kara" | "parla" }) {
 
 // Yer · yıl satırı daktilo gibi yazılır.
 function Daktilo({ metin, top, rtl }: { metin: string; top: number; rtl: boolean }) {
+  const { lang } = useI18n();
   const [n, setN] = useState(0);
   useEffect(() => {
     setN(0);
@@ -103,7 +105,7 @@ function Daktilo({ metin, top, rtl }: { metin: string; top: number; rtl: boolean
   return (
     <View pointerEvents="none" accessible accessibilityLabel={metin} style={{ position: "absolute", top, left: 22, right: 22, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 10 }}>
       <View style={{ width: 18, height: 1, backgroundColor: C.gold }} />
-      <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: rtl ? 0 : 3, color: C.goldBright, textShadowColor: "#000", textShadowRadius: 6 }}>{metin.slice(0, n).toUpperCase()}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: rtl ? 0 : 3, color: C.goldBright, textShadowColor: "#000", textShadowRadius: 6 }}>{buyuk(metin.slice(0, n), lang)}</Text>
     </View>
   );
 }
@@ -222,11 +224,11 @@ function SinematikIc({ cekimler, onDone, parca, video }: { cekimler: Cekim[]; on
         <View pointerEvents="box-none" style={{ position: "absolute", left: 24, right: 24, top: H * 0.3, alignItems: "center" }}>
           <Animated.Text entering={FadeIn.delay(400).duration(1600)} style={{ fontFamily: F.display, fontSize: 15, letterSpacing: rtl ? 0 : 6, color: C.parchmentDim }}>KRONİKLER</Animated.Text>
           <Animated.View entering={FadeIn.delay(900).duration(1400)} style={{ width: 150, height: 1, backgroundColor: "rgba(201,168,76,0.6)", marginVertical: 14 }} />
-          <Animated.Text entering={reduced ? FadeIn.delay(1200).duration(600) : FadeInUp.delay(1200).duration(1600)} style={{ fontFamily: F.display, fontSize: W < 360 ? 30 : 36, lineHeight: W < 360 ? 38 : 44, letterSpacing: rtl ? 0 : 1.5, color: C.goldBright, textAlign: "center", textShadowColor: "rgba(255,150,40,0.45)", textShadowRadius: 18 }}>{t("sin.baslik").toLocaleUpperCase(lang === "tr" ? "tr-TR" : undefined)}</Animated.Text>
+          <Animated.Text entering={reduced ? FadeIn.delay(1200).duration(600) : FadeInUp.delay(1200).duration(1600)} style={{ fontFamily: F.display, fontSize: W < 360 ? 30 : 36, lineHeight: W < 360 ? 38 : 44, letterSpacing: rtl ? 0 : 1.5, color: C.goldBright, textAlign: "center", textShadowColor: "rgba(255,150,40,0.45)", textShadowRadius: 18 }}>{buyuk(t("sin.baslik"), lang)}</Animated.Text>
           <Animated.View entering={FadeIn.delay(2600).duration(900)} style={{ marginTop: H * 0.16 }}>
             <Pressable accessibilityRole="button" accessibilityLabel={t("new.beginLife")} onPress={() => { if (hazir) kapat(true); }} accessibilityState={{ disabled: !hazir }} style={{ minHeight: 52, minWidth: 220, paddingHorizontal: 26, borderRadius: 6, borderWidth: 1, borderColor: C.gold, backgroundColor: "rgba(201,168,76,0.16)", alignItems: "center", justifyContent: "center" }}>
               <Pulse min={0.55} max={1} dur={1100}>
-                <Text style={{ fontFamily: F.display, fontSize: 15, letterSpacing: rtl ? 0 : 2, color: C.goldBright }}>{t("new.beginLife").toLocaleUpperCase(lang === "tr" ? "tr-TR" : undefined)}</Text>
+                <Text style={{ fontFamily: F.display, fontSize: 15, letterSpacing: rtl ? 0 : 2, color: C.goldBright }}>{buyuk(t("new.beginLife"), lang)}</Text>
               </Pulse>
             </Pressable>
           </Animated.View>
@@ -247,7 +249,7 @@ function SinematikIc({ cekimler, onDone, parca, video }: { cekimler: Cekim[]; on
 
       <Pressable accessibilityRole="button" accessibilityLabel={t("new.skip")} onPress={() => kapat(false)} hitSlop={8}
         style={{ position: "absolute", top: ins.top + Math.max(6, bant / 2 - 18), [rtl ? "left" : "right"]: 16, minHeight: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: "rgba(201,168,76,0.35)", backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center" }}>
-        <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.5, color: C.parchmentDim }}>{t("new.skip").toLocaleUpperCase(lang === "tr" ? "tr-TR" : undefined)}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.5, color: C.parchmentDim }}>{buyuk(t("new.skip"), lang)}</Text>
       </Pressable>
     </View>
   );

@@ -21,6 +21,7 @@ import { useI18n, yuzdeL, applyParams, kucukHarf } from "../../lib/i18n";
 import { hap } from "../../lib/haptics";
 import { FloatingNumber, Slash } from "../../lib/fx";
 import { BackLabel, PageHeader, ProgressBar, ScreenFresk } from "../../lib/ui";
+import { buyuk } from "../../lib/ad-bicim";
 
 
 const ODDS_KARE = 4; // bir karede en çok kaç deneme dövüşü oynanır (düşük telefonda ~20 ms; dokunuş araya girer)
@@ -258,13 +259,13 @@ export default function Savas() {
     return (
       <ScreenFresk style={{ paddingTop: insets.top }}>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 20, paddingBottom: insets.bottom + 100 }}>
-          <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 2, color: C.ember, textAlign: "center", textTransform: "uppercase", textShadowColor: "rgba(0,0,0,0.95)", textShadowRadius: 6 }}>{t("yz.baslik")}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 2, color: C.ember, textAlign: "center", textShadowColor: "rgba(0,0,0,0.95)", textShadowRadius: 6 }}>{buyuk(t("yz.baslik"), lang)}</Text>
           <Text style={{ fontFamily: F.display, fontSize: 22, color: C.parchment, textAlign: "center", marginTop: 6 }}>{yz.e.title}</Text>
           <AnlatimYuvasi />
           <Text style={{ fontFamily: F.serifItalic, fontSize: 17, color: C.parchment, lineHeight: 26, marginTop: 14, marginBottom: 18, textAlign: "center" }}>{t(yzDurKey(yz.e.id, yz.rng))}</Text>
           {!yzC ? (
             <>
-              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.parchmentMuted, marginBottom: 8, textTransform: "uppercase" }}>{t("yz.soru")}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.parchmentMuted, marginBottom: 8 }}>{buyuk(t("yz.soru"), lang)}</Text>
               {YZ_SECIMLER.map((o) => {
                 const oran = yzOran(yzSans(state, yz.e, o.id));
                 return (
@@ -327,7 +328,7 @@ export default function Savas() {
     // Kimlik (huy adı ve sözü) ve kuşam şeridi (silah arketipi · güç · zırh · kalkan bloğu): uzun ekranda başlıkta, kısa ekranda arenanın altında.
     const kimlik = (
           <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.blood, textAlign: "center", marginTop: 3 }}>
-            <Text style={{ fontFamily: F.display, letterSpacing: 0.5, textTransform: "uppercase" }}>{gt("cb.kim." + encId, t("cb.arch." + bs.arch))}</Text> · {gt("cb.kimd." + encId, t("cb.archd." + bs.arch))}
+            <Text style={{ fontFamily: F.display, letterSpacing: 0.5 }}>{buyuk(gt("cb.kim." + encId, t("cb.arch." + bs.arch)), lang)}</Text> · {gt("cb.kimd." + encId, t("cb.archd." + bs.arch))}
           </Text>
     );
     const kusam = (
@@ -335,7 +336,7 @@ export default function Savas() {
           {weaponClass(p) ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
               <GameIcon name="silah" size={11} color={C.ember} />
-              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: C.ember, textTransform: "uppercase" }}>{t("wc." + weaponClass(p))}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: C.ember }}>{buyuk(t("wc." + weaponClass(p)), lang)}</Text>
             </View>
           ) : null}
           <View accessible accessibilityLabel={`${t("cb.yourPower")} ${bs.pp ?? pw}${tekeTek(encId) && (p.retinue || 0) > 0 ? ". " + t("cb.teke") : ""}`} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><GameIcon name="crossed-swords" size={11} color={C.parchmentDim} /><Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchmentDim }}>{bs.pp ?? pw}</Text></View>
@@ -480,7 +481,7 @@ export default function Savas() {
         <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()}><BackLabel /></Pressable>
         <View style={{ width: 40 }} />
         <View style={{ flexDirection: yon, alignItems: "center", gap: 5 }}>
-          {weaponClass(p) ? <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: C.ember, textTransform: "uppercase" }}>{t("wc." + weaponClass(p))}</Text> : null}
+          {weaponClass(p) ? <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: C.ember }}>{buyuk(t("wc." + weaponClass(p)), lang)}</Text> : null}
           <GameIcon name="crossed-swords" size={12} color={C.blood} />
           <Text style={{ fontFamily: F.display, fontSize: 13, color: C.blood }}>{pw}</Text>
         </View>
@@ -594,7 +595,7 @@ export default function Savas() {
           if (!kd.length || p.dead) return null;
           return (
             <View style={{ backgroundColor: "rgba(34,12,10,0.9)", borderWidth: 1, borderColor: "rgba(200,60,60,0.35)", borderRadius: 5, padding: 13, marginBottom: 12 }}>
-              <View style={{ flexDirection: yon, alignItems: "center", gap: 6, marginBottom: 6 }}><GameIcon name="tombstone" size={13} color={C.blood} /><Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.blood }}>{t("kd.baslik").toUpperCase()}</Text></View>
+              <View style={{ flexDirection: yon, alignItems: "center", gap: 6, marginBottom: 6 }}><GameIcon name="tombstone" size={13} color={C.blood} /><Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.blood }}>{buyuk(t("kd.baslik"), lang)}</Text></View>
               {kd.map((x) => {
                 const k = kisiProfil(state, x.id, lang); if (!k) return null;
                 const o = x.olen ? kisiProfil(state, x.olen, lang) : null;
@@ -615,7 +616,7 @@ export default function Savas() {
           const canTrain = p.money >= tcost && p.train_turn !== state.turn && !p.dead;
           return (
             <View style={{ backgroundColor: "rgba(22,16,9,0.9)", borderWidth: 1, borderColor: "rgba(224,188,90,0.3)", borderRadius: 5, padding: 13, marginBottom: 12 }}>
-              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim }}>{t("cb.trainTitle").toUpperCase()}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim }}>{buyuk(t("cb.trainTitle"), lang)}</Text>
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 3 }}>{t("cb.trainDesc")}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel={applyParams(t("cb.train"), [tcost])} accessibilityState={{ disabled: !!(!canTrain) }} disabled={!canTrain} onPress={() => { hap("tap"); apply((s) => trainCombat(s)); }} style={{ alignSelf: "flex-start", marginTop: 9, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 5, borderWidth: 1, borderColor: canTrain ? "rgba(224,188,90,0.5)" : C.border, backgroundColor: canTrain ? "rgba(224,188,90,0.12)" : "transparent", opacity: canTrain ? 1 : 0.4 }}>
                 <Text style={{ fontFamily: F.display, fontSize: 13, color: canTrain ? C.gold : C.parchmentMuted }}>{applyParams(t("cb.train"), [tcost])}</Text>
@@ -630,7 +631,7 @@ export default function Savas() {
           const canHire = n < RETINUE_MAX && p.money >= hcost && !inJail(p);
           return (
             <View style={{ backgroundColor: "rgba(18,20,12,0.9)", borderWidth: 1, borderColor: "rgba(127,166,106,0.35)", borderRadius: 5, padding: 13, marginBottom: 12 }}>
-              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim }}>{t("ret.title").toUpperCase()}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim }}>{buyuk(t("ret.title"), lang)}</Text>
               <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, marginTop: 4 }}>{applyParams(t("ret.status"), [n, RETINUE_MAX])}{n > 0 ? " · " + applyParams(t("ret.wage"), [wage]) : ""}</Text>
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 2 }}>{t("ret.desc")}</Text>
               <View style={{ flexDirection: yon, gap: 8, marginTop: 9 }}>

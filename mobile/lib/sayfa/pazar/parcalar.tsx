@@ -4,6 +4,8 @@ import { View, Text, type ViewStyle } from "react-native";
 import { DesignPressable as Pressable } from "../../design-pressable";
 import { GameIcon } from "../../icons";
 import { C, F } from "../../theme";
+import { buyuk } from "../../ad-bicim";
+import { useI18n } from "../../i18n";
 
 // Madalyon: koyu zemin, tonlu halka, içte ince ikinci halka.
 export function Madalyon({ icon, tone = C.gold, size = 44, dim = false }: { icon: string; tone?: string; size?: number; dim?: boolean }) {
@@ -129,8 +131,9 @@ export function Not({ children, tone = C.parchmentMuted, rtl, mt = 0, mb = 8 }: 
 
 // Alt başlık (bölüm içi küçük başlık).
 export function AltBaslik({ text, right, rtl }: { text: string; right?: ReactNode; rtl: boolean }) {
+  const { lang } = useI18n();
   return <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 6 }}>
-    <Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12.5, letterSpacing: 1, color: C.parchmentDim, textTransform: "uppercase", textAlign: rtl ? "right" : "left" }}>{text}</Text>
+    <Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12.5, letterSpacing: 1, color: C.parchmentDim, textAlign: rtl ? "right" : "left" }}>{buyuk(text, lang)}</Text>
     {right}
   </View>;
 }

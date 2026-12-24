@@ -29,6 +29,7 @@ import { GameIcon } from "../../../lib/icons";
 import { NpcSceneArt } from "../../../lib/npc-scene-ui";
 import { OrnatePanel } from "../../../lib/ornament-ui";
 import { C, F, T, L } from "../../../lib/theme";
+import { buyuk } from "../../../lib/ad-bicim";
 
 const BANDS = [
   { id: "dost", min: 50, tone: C.sage },
@@ -357,7 +358,7 @@ export default function NpcDetail() {
             </View>
           );
         })() : null}
-        <Text style={{ fontFamily: F.serif, fontSize: T.body, color: C.parchmentMuted, marginTop: 6, lineHeight: T.line }}>{(() => { const q = quirkL(npc.quirk, lang); return q[0].toUpperCase() + q.slice(1); })()}.</Text>
+        <Text style={{ fontFamily: F.serif, fontSize: T.body, color: C.parchmentMuted, marginTop: 6, lineHeight: T.line }}>{(() => { const q = quirkL(npc.quirk, lang); return buyuk(q[0], lang) + q.slice(1); })()}.</Text>
         {prof.karar ? <Text style={{ fontFamily: F.serifItalic, fontSize: T.body, color: C.parchmentMuted, marginTop: 2 }}>{(() => { const k = prof.karar!; const mal = kucukHarf(t("it." + k.mal), lang); const eski = kucukHarf(professionNameL(k.eski, lang), lang); return k.eski === "işsiz" ? (k.yilOnce === 0 ? applyParams(t("npc.jobFoundNow"), [mal], lang) : applyParams(t("npc.jobFoundAgo"), [k.yilOnce, mal], lang)) : k.yilOnce === 0 ? applyParams(t("npc.jobSwitchNow"), [eski, mal], lang) : applyParams(t("npc.jobSwitchAgo"), [k.yilOnce, eski, mal], lang); })()}</Text> : null}
         {npc.goal && !prof.olu ? <Text style={{ fontFamily: F.serifItalic, fontSize: T.body, color: C.goldDim, marginTop: 2 }}>{t("npc.dream")} {goalL(npc.goal, lang)}.</Text> : null}
         {/* F6a: gazi, silah arkadaşı, husumette tuttuğun taraf (yalnız oyuncunun bildiği) */}
@@ -372,7 +373,7 @@ export default function NpcDetail() {
         {state.player.affair?.id === npc.id ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8, paddingVertical: 5, paddingHorizontal: 8, borderRadius: 5, borderWidth: 1, borderColor: C.ember + "55", backgroundColor: C.ember + "14" }}>
             <GameIcon name="lyre" size={11} color={C.ember} />
-            <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: C.ember }}>{t("affair.badge").toUpperCase()}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: C.ember }}>{buyuk(t("affair.badge"), lang)}</Text>
             <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: C.ember + "22", overflow: "hidden" }}>
               <View style={{ width: `${Math.max(0, Math.min(100, state.player.affair.heat))}%`, height: "100%", backgroundColor: C.ember }} />
             </View>
@@ -385,7 +386,7 @@ export default function NpcDetail() {
         <View style={{ marginBottom: 4 }}>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: tiesOpen }} onPress={() => setTiesOpen(!tiesOpen)} style={({ pressed }) => gameActionStyle(pressed, C.goldDim, false, rtl)}>
             <NpcActionIcon name="iliskiler" color={C.goldDim} />
-            <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, fontFamily: F.display, fontSize: T.label, letterSpacing: 1, color: C.goldDim, textTransform: "uppercase" }}>{t("npc.ties")} · {bagSayisi}</Text>
+            <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, fontFamily: F.display, fontSize: T.label, letterSpacing: 1, color: C.goldDim }}>{buyuk(t("npc.ties"), lang)} · {bagSayisi}</Text>
             <NpcActionChevron rtl={rtl} expanded={tiesOpen} />
           </Pressable>
           {tiesOpen && senTur ? (() => {
@@ -398,7 +399,7 @@ export default function NpcDetail() {
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 3, paddingHorizontal: 7, borderRadius: 8, borderWidth: 1, borderColor: meta.tone + "55", backgroundColor: meta.tone + "14" }}>
                 <GameIcon name={meta.icon} size={11} color={meta.tone} />
-                <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: meta.tone }}>{t("tie." + senTur).toUpperCase()}</Text>
+                <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: meta.tone }}>{buyuk(t("tie." + senTur), lang)}</Text>
               </View>
             </Pressable>;
           })() : null}
@@ -413,7 +414,7 @@ export default function NpcDetail() {
                 </View>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 3, paddingHorizontal: 7, borderRadius: 8, borderWidth: 1, borderColor: meta.tone + "55", backgroundColor: meta.tone + "14" }}>
                   <GameIcon name={meta.icon} size={11} color={meta.tone} />
-                  <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: meta.tone }}>{t("tie." + tt.kind).toUpperCase()}</Text>
+                  <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: meta.tone }}>{buyuk(t("tie." + tt.kind), lang)}</Text>
                 </View>
               </Pressable>
             );
@@ -429,7 +430,7 @@ export default function NpcDetail() {
           <View style={{ backgroundColor: C.card, borderWidth: 1, borderColor: "rgba(201,168,76,0.3)", borderRadius: 5, padding: 14, marginBottom: 10 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 }}>
               <GameIcon name="scroll" size={13} color={C.goldDim} />
-              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, textTransform: "uppercase" }}>{t("npc.remembers")}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim }}>{buyuk(t("npc.remembers"), lang)}</Text>
             </View>
             {tops.map((m, i) => (
               <View key={i} style={{ flexDirection: "row", gap: 7, marginBottom: 5, alignItems: "flex-start" }}>
@@ -446,7 +447,7 @@ export default function NpcDetail() {
         <View style={{ backgroundColor: C.card, borderWidth: 1, borderColor: "rgba(201,168,76,0.22)", borderRadius: 5, padding: 14 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 }}>
             <GameIcon name="book" size={13} color={C.goldDim} />
-            <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, textTransform: "uppercase" }}>{t("npc.mind")}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim }}>{buyuk(t("npc.mind"), lang)}</Text>
           </View>
           {[...ns.memories].reverse().map((m, i) => (
             <View key={i} style={{ flexDirection: "row", gap: 7, marginBottom: 5 }}>

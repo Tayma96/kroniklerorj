@@ -16,6 +16,7 @@ import { isReduceMotion, setReduceMotion } from "../../lib/perf";
 import { C, F } from "../../lib/theme";
 import { GameIcon } from "../../lib/icons";
 import { oturumOzeti, oturumSil, OturumOzeti } from "../../lib/oturum";
+import { buyuk } from "../../lib/ad-bicim";
 
 // Oturum kaydındaki ekran adı → ekranın kendi başlığı
 const EKRAN_ADI: Record<string, string> = { index: "tab.home", karakter: "tab.character", iliskiler: "tab.relations", menu: "tab.menu", copcatan: "cc.title" };
@@ -76,7 +77,7 @@ export default function Ayarlar() {
           <View style={{ flex: 1, height: 1, backgroundColor: C.goldDim, opacity: 0.6 }} />
         </View>
         <View style={{ backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 18 }}>
-          <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.parchmentMuted, textTransform: "uppercase" }}>{t("settings.generation")}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.parchmentMuted }}>{buyuk(t("settings.generation"), lang)}</Text>
           <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, marginTop: 4 }}>{state?.player.generation || 1}.</Text>
         </View>
 
@@ -110,7 +111,7 @@ export default function Ayarlar() {
         </Pressable>
 
         {/* Dil */}
-        <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.gold, marginBottom: 8, textTransform: "uppercase" }}>{t("menu.language")}</Text>
+        <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.gold, marginBottom: 8 }}>{buyuk(t("menu.language"), lang)}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
           {LANGS.map((l) => {
             const active = l.code === lang;

@@ -11,6 +11,7 @@ import { hap } from "../../lib/haptics";
 import { BackLabel, PageHeader, Portre, ScreenFresk } from "../../lib/ui";
 import { GameIcon } from "../../lib/icons";
 import { C, F } from "../../lib/theme";
+import { buyuk } from "../../lib/ad-bicim";
 
 // Görücü usulü / çöpçatan: yaş ve servet filtreli talip listesi (yakınlık şartı yok).
 export default function Copcatan() {
@@ -56,11 +57,11 @@ export default function Copcatan() {
         ) : (
           <>
             {/* Filtreler */}
-            <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim, marginBottom: 6, marginTop: 4 }}>{t("cc.byAge").toUpperCase()}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim, marginBottom: 6, marginTop: 4 }}>{buyuk(t("cc.byAge"), lang)}</Text>
             <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", gap: 7, marginBottom: 10 }}>
               {ageChips.map((c) => <Chip key={c.k} active={ageF === c.k} label={c.label} onPress={() => setAgeF(c.k)} />)}
             </View>
-            <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim, marginBottom: 6 }}>{t("cc.byWealth").toUpperCase()}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim, marginBottom: 6 }}>{buyuk(t("cc.byWealth"), lang)}</Text>
             <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", gap: 7, marginBottom: 14 }}>
               {wealthChips.map((c) => <Chip key={c.v} active={wealthF === c.v} label={c.label} onPress={() => setWealthF(c.v)} />)}
             </View>

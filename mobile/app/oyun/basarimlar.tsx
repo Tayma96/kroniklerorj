@@ -8,6 +8,7 @@ import { GameIcon } from "../../lib/icons";
 import { C, F } from "../../lib/theme";
 import { useI18n, yuzdeL } from "../../lib/i18n";
 import { BackLabel, PageHeader, Pill, ScreenFresk } from "../../lib/ui";
+import { buyuk } from "../../lib/ad-bicim";
 
 // Sayısal eşikli başarımlar için istemci-yanı ilerleme oranı (0-1) — "az kaldı" hissi.
 // Yalnız görsel: başarım tanımına dokunmaz; listede olmayanlar bar göstermez.
@@ -54,7 +55,7 @@ export default function Basarimlar() {
         {/* En yakın hedefler: "az kaldı" şeridi */}
         {nearest.length > 0 && (
           <View style={{ backgroundColor: "rgba(201,168,76,0.07)", borderWidth: 1, borderColor: "rgba(201,168,76,0.4)", borderRadius: 5, padding: 12, marginBottom: 12 }}>
-            <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginBottom: 8 }}>{t("ach.nearest").toUpperCase()}</Text>
+            <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginBottom: 8 }}>{buyuk(t("ach.nearest"), lang)}</Text>
             {nearest.map(({ a, prog }) => (
               <View key={a.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 6 }}>
                 <GameIcon name={a.icon} size={15} color={C.gold} />

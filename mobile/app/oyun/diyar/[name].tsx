@@ -24,13 +24,15 @@ function goodIcon(g: any): string {
 }
 import { BackLabel, ScreenFresk } from "../../../lib/ui";
 import { playHooves } from "../../../lib/sound";
+import { buyuk } from "../../../lib/ad-bicim";
 
 const KIND_KEY: Record<string, string> = { "şehir": "sehir", "kale": "kale", "köy": "koy" };
 
 function Stat({ label, value }: { label: string; value: string }) {
+  const { lang } = useI18n();
   return (
     <View style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: C.border }}>
-      <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.parchmentMuted, textTransform: "uppercase" }}>{label}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.parchmentMuted }}>{buyuk(label, lang)}</Text>
       <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment }}>{value}</Text>
     </View>
   );
@@ -70,7 +72,7 @@ export default function DiyarDetay() {
       {/* Şehirde olan tipli dünya olayları (Vercel world_events.py) */}
       {locEventsAt(state, name).length > 0 && (
         <View style={{ marginBottom: 16 }}>
-          <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginBottom: 8 }}>{t("lev.head").toUpperCase()}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginBottom: 8 }}>{buyuk(t("lev.head"), lang)}</Text>
           {locEventsAt(state, name).map((ty, idx) => (
             <View key={idx} style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderLeftColor: ty === "panayir" || ty === "bereket" ? C.sage : C.blood, borderLeftWidth: 2.5, borderRadius: 5, padding: 11, marginBottom: 6 }}>
               <GameIcon name={LOC_EVENT_TYPES[ty]?.icon || "scroll"} size={15} color={ty === "panayir" || ty === "bereket" || ty === "dugun" || ty === "maden" ? C.sage : C.blood} />
@@ -81,10 +83,10 @@ export default function DiyarDetay() {
       )}
 
       {/* ── Şehir Yönetimi (Vercel city_governance.py portu) ── */}
-      <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginBottom: 8 }}>{t("gov.title").toUpperCase()}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginBottom: 8 }}>{buyuk(t("gov.title"), lang)}</Text>
       <View style={{ backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 5, padding: 14, marginBottom: 16 }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.parchmentMuted, textTransform: "uppercase" }}>{GOV_TITLE[kind] || t("diyar.governor")}</Text>
+          <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.parchmentMuted }}>{buyuk(GOV_TITLE[kind] || t("diyar.governor"), lang)}</Text>
           <Text style={{ fontFamily: F.serif, fontSize: 15, color: isGovernor(state.player, name) ? C.gold : C.parchment }}>{isGovernor(state.player, name) ? `★ ${state.player.name}` : info.governor}</Text>
         </View>
         {isGovernor(state.player, name) ? (() => {
@@ -94,7 +96,7 @@ export default function DiyarDetay() {
             <View style={{ marginTop: 10 }}>
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.sage }}>★ {t("gov.youGovern")} · +{Math.max(1, Math.round(info.prosperity / 4 * (0.4 + leg / 100 * 0.8)))} {t("gov.taxShare")}</Text>
               <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 10, marginBottom: 4 }}>
-                <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.parchmentMuted }}>{t("gov.legitimacy").toUpperCase()}</Text>
+                <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.parchmentMuted }}>{buyuk(t("gov.legitimacy"), lang)}</Text>
                 <Text style={{ fontFamily: F.display, fontSize: 13, color: legCol }}>{leg}/100</Text>
               </View>
               <View style={{ height: 7, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
@@ -106,7 +108,7 @@ export default function DiyarDetay() {
                 </Pressable>
               )}
               {/* Vergi oranı (tradeoff: gelir/hazine ↔ memnuniyet) */}
-              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.parchmentMuted, marginTop: 14, marginBottom: 5 }}>{t("gov.tax").toUpperCase()} · {yuzdeL(govTaxOf(state.player, name), lang)}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.parchmentMuted, marginTop: 14, marginBottom: 5 }}>{buyuk(t("gov.tax"), lang)} · {yuzdeL(govTaxOf(state.player, name), lang)}</Text>
               <View style={{ flexDirection: "row", gap: 6 }}>
                 {GOV_TAX_PRESETS.map((tp) => {
                   const on = govTaxOf(state.player, name) === tp.rate;
@@ -126,7 +128,7 @@ export default function DiyarDetay() {
                 return (
                   <>
                     <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 12, marginBottom: 4 }}>
-                      <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.parchmentMuted }}>{t("gov.happy").toUpperCase()}</Text>
+                      <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.parchmentMuted }}>{buyuk(t("gov.happy"), lang)}</Text>
                       <Text style={{ fontFamily: F.display, fontSize: 13, color: hpCol }}>{hp}/100</Text>
                     </View>
                     <View style={{ height: 7, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
@@ -138,7 +140,7 @@ export default function DiyarDetay() {
               })()}
               {/* Şehir hazinesi + projeler */}
               <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 12 }}>
-                <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.parchmentMuted }}>{t("gov.treasury").toUpperCase()}</Text>
+                <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.parchmentMuted }}>{buyuk(t("gov.treasury"), lang)}</Text>
                 <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.gold }}>{govTreasuryOf(state.player, name)} ⚜</Text>
               </View>
               {here && (
@@ -159,7 +161,7 @@ export default function DiyarDetay() {
                 const cd = edictCooldownLeft(state.player, name, state.turn);
                 return (
                   <>
-                    <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.parchmentMuted, marginTop: 14, marginBottom: 5 }}>{t("gov.edicts").toUpperCase()}{cd > 0 ? ` · ${applyParams(t("gov.edictWait"), [cd])}` : ""}</Text>
+                    <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.parchmentMuted, marginTop: 14, marginBottom: 5 }}>{buyuk(t("gov.edicts"), lang)}{cd > 0 ? ` · ${applyParams(t("gov.edictWait"), [cd])}` : ""}</Text>
                     <View style={{ gap: 6 }}>
                       {GOV_EDICTS.map((e) => {
                         const can = canIssueEdict(state, name, e.id);
@@ -181,7 +183,7 @@ export default function DiyarDetay() {
               {/* Bayındırlık eseri — kalıcı şehir yatırımı */}
               {here && (
                 <>
-                  <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.parchmentMuted, marginTop: 14, marginBottom: 5 }}>{t("gov.works").toUpperCase()}</Text>
+                  <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.parchmentMuted, marginTop: 14, marginBottom: 5 }}>{buyuk(t("gov.works"), lang)}</Text>
                   <View style={{ gap: 6 }}>
                     {GOV_WORKS.map((w) => {
                       const built = worksOf(state.player, name).includes(w.id);

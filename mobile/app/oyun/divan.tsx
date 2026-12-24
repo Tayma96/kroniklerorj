@@ -14,6 +14,7 @@ import { DIVAN_KEY, DIVAN_LAKAP_ESIK, DIVAN_YOLLAR, DivanKayit, DivanYol, arsivN
 import { C, F } from "../../lib/theme";
 import { BackLabel, PageHeader, Panel, ScreenFresk } from "../../lib/ui";
 import { DivanOyunPanel } from "../../lib/tehlike-ui";
+import { buyuk } from "../../lib/ad-bicim";
 
 const YOL_RENK = ["#7fae8a", "#c9a84c", "#b07a5a"];
 
@@ -59,7 +60,7 @@ export default function Divan() {
               return (
                 <Pressable key={y} accessibilityRole="button" accessibilityLabel={`${yolAdi(y)}. ${t("divan." + id + ".c" + y)}`} accessibilityState={{ disabled: hukum != null, selected: !!sec }} disabled={hukum != null} onPress={() => hukmet(y)}
                   style={{ borderWidth: 1, borderColor: sec ? YOL_RENK[y] : C.border, borderRadius: 5, padding: 10, backgroundColor: sec ? "rgba(201,168,76,0.10)" : "transparent", opacity: hukum != null && !sec ? 0.75 : 1 }}>
-                  <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: YOL_RENK[y] }}>{yolAdi(y).toLocaleUpperCase(lang)}</Text>
+                  <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: YOL_RENK[y] }}>{buyuk(yolAdi(y), lang)}</Text>
                   <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, marginTop: 2 }}>{t("divan." + id + ".c" + y)}</Text>
                   {yuzde ? (
                     <View style={{ marginTop: 6, height: 5, borderRadius: 3, backgroundColor: C.border, overflow: "hidden" }}>

@@ -13,6 +13,7 @@ import { hunerUnvanlari, canWork, inJail, professionById, kariyerXp, healerCost,
 import { C, F } from "../../theme";
 import { Pano, Madalyon, Rozet, Cubuk, Giris, AltBaslik, KR, yon } from "./parca";
 import { TehlikeSayaclari } from "../../tehlike-ui";
+import { buyuk } from "../../ad-bicim";
 
 // Kimlik: üstte arma + hanedan ve ayar; altta portre madalyonu ile ad, meslek ve künye rozetleri.
 export function KarakterKimlik({ onSettings }: { onSettings: () => void }) {
@@ -30,7 +31,7 @@ export function KarakterKimlik({ onSettings }: { onSettings: () => void }) {
       <View style={{ width: 34, height: 34, borderRadius: 7, borderWidth: 1.5, borderColor: KR.frameHi, overflow: "hidden", backgroundColor: "#1A1208" }}>
         <Image accessible={false} source={armaImage(ev)} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
       </View>
-      <Text numberOfLines={1} style={[{ flex: 1, fontFamily: F.display, fontSize: 13, letterSpacing: 1.2, color: "#F1E2C2", textAlign: ta }, golge]}>{t("dyn.houseOf").replace("%s", ev).toUpperCase()}</Text>
+      <Text numberOfLines={1} style={[{ flex: 1, fontFamily: F.display, fontSize: 13, letterSpacing: 1.2, color: "#F1E2C2", textAlign: ta }, golge]}>{buyuk(t("dyn.houseOf").replace("%s", ev), lang)}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={t("scr.ayarlar")} onPress={onSettings} style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(8,5,2,0.45)" }}>
         <GameIcon name="ayarlar" size={21} color={C.goldBright} />
       </Pressable>

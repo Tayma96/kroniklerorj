@@ -8,6 +8,7 @@ import { useI18n } from "../../i18n";
 import { useSadeMod } from "../../use-sade-mod";
 import { C, F } from "../../theme";
 import { Madalyon, dugmeStil } from "./parcalar";
+import { buyuk } from "../../ad-bicim";
 
 export type Pazarlik = { key: string; id: string; icon: string; name: string; base: number; price: number; patience: number; messageKey: string; msg: string; done: boolean; sell?: boolean; round: number };
 
@@ -47,7 +48,7 @@ export function PazarlikPerdesi({ barg, money, persona, favor, sellerSeed, onHag
             <View style={{ flexDirection: row, alignItems: "center", gap: 12 }}>
               <Portre age={44} gender="erkek" size={64} seed={sellerSeed} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={{ fontFamily: F.display, fontSize: 12.5, letterSpacing: 1.4, color: C.goldDim, textAlign: rtl ? "right" : "left" }}>{t(sell ? "paz.sellHaggle" : "paz.bargainWith").toUpperCase()}</Text>
+                <Text style={{ fontFamily: F.display, fontSize: 12.5, letterSpacing: 1.4, color: C.goldDim, textAlign: rtl ? "right" : "left" }}>{buyuk(t(sell ? "paz.sellHaggle" : "paz.bargainWith"), lang)}</Text>
                 <Text style={{ fontFamily: F.serifItalic, fontSize: 15, lineHeight: 20, color: C.parchmentDim, textAlign: rtl ? "right" : "left" }}>{persona}</Text>
                 {favor !== 0 ? <Text style={{ fontFamily: F.serifItalic, fontSize: 14, color: favor > 0 ? C.sage : C.blood, textAlign: rtl ? "right" : "left" }}>{t(favor > 0 ? "fac.terrFriend" : "fac.terrFoe")}</Text> : null}
               </View>
@@ -87,7 +88,7 @@ export function PazarlikPerdesi({ barg, money, persona, favor, sellerSeed, onHag
 
             {/* Pazarcının sabrı: on boncuk */}
             <View accessible accessibilityLabel={`${t("paz.patience")}: ${Math.round(barg.patience)}%`} style={{ flexDirection: row, alignItems: "center", gap: 10, marginTop: 12 }}>
-              <Text style={{ fontFamily: F.display, fontSize: 12.5, letterSpacing: 1, color: C.parchmentMuted }}>{t("paz.patience").toUpperCase()}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 12.5, letterSpacing: 1, color: C.parchmentMuted }}>{buyuk(t("paz.patience"), lang)}</Text>
               <View style={{ flex: 1, flexDirection: row, gap: 4 }}>
                 {Array.from({ length: 10 }, (_, i) => <View key={i} style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: i < pips ? patCol : "transparent", borderWidth: 1, borderColor: i < pips ? patCol : C.border }} />)}
               </View>

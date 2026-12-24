@@ -13,11 +13,13 @@ import { useI18n, renderEvt, applyParams } from "../../lib/i18n";
 import { hap } from "../../lib/haptics";
 import { playTap } from "../../lib/sound";
 import { BackLabel, PageHeader, ScreenFresk } from "../../lib/ui";
+import { buyuk } from "../../lib/ad-bicim";
 
 function Section({ title, sub }: { title: string; sub: string }) {
+  const { lang } = useI18n();
   return (
     <>
-      <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, textTransform: "uppercase", marginTop: 16, marginBottom: 2 }}>{title}</Text>
+      <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, marginTop: 16, marginBottom: 2 }}>{buyuk(title, lang)}</Text>
       <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginBottom: 9 }}>{sub}</Text>
     </>
   );
@@ -124,7 +126,7 @@ export default function Sosyal() {
           const dom = playerDominantNam(p);
           return (
             <View style={{ backgroundColor: dom ? "rgba(201,168,76,0.1)" : C.card, borderWidth: 1, borderColor: dom ? "rgba(201,168,76,0.4)" : C.border, borderLeftWidth: 3, borderLeftColor: dom ? C.gold : C.border, borderRadius: 5, padding: 12, marginBottom: 6 }}>
-              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim, textTransform: "uppercase" }}>{t("nam.dominant")}{dom ? `: ${t("nam." + dom)}` : ""}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim }}>{buyuk(t("nam.dominant"), lang)}{dom ? `: ${buyuk(t("nam." + dom), lang)}` : ""}</Text>
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentDim, lineHeight: 22, marginTop: 4 }}>{t(dom ? "nam.dom." + dom : "nam.dom.none")}</Text>
             </View>
           );
