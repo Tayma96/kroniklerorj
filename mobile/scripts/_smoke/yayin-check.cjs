@@ -147,6 +147,16 @@ adim('Android bildirimi', () => {
   assert.deepEqual(acik.android.permissions, ['android.permission.RECORD_AUDIO', 'android.permission.INTERNET']);
   assert(!(acik.android.blockedPermissions || []).includes('android.permission.RECORD_AUDIO'), 'çevrimiçi derlemede mikrofon engellenmiş');
   assert(oku('plugins/withoutRecordAudio.js').includes('"android:appCategory": "game"'));
+  // Ekran yakalama servisi: iki derlemede de atılır; oyun ekran paylaşmadıkça ve kütüphane servisi seçime bağladıkça güvenlidir.
+  const b = eklenti.ekranServisiniAt({ manifest: { $: {}, application: [{ $: {}, service: [{ $: { 'android:name': eklenti.EKRAN_SERVISI } }, { $: { 'android:name': 'baska' } }] }] } });
+  assert(b.manifest.$['xmlns:tools']);
+  assert.deepEqual(b.manifest.application[0].service.map(s => s.$), [{ 'android:name': 'baska' }, { 'android:name': eklenti.EKRAN_SERVISI, 'tools:node': 'remove' }]);
+  const tara = d => fs.readdirSync(path.join(kok, d), { withFileTypes: true }).flatMap(g => g.isDirectory() ? tara(`${d}/${g.name}`) : /\.(ts|tsx|js)$/.test(g.name) ? [`${d}/${g.name}`] : []);
+  for (const d of [...tara('app'), ...tara('lib')]) assert(!/getDisplayMedia/.test(oku(d)), `${d}: ekran paylaşımı için MediaProjectionService gerekir, bildirimden atılıyor`);
+  const rtc = path.join(path.dirname(require.resolve('react-native-webrtc/package.json', { paths: [kok] })), 'android/src/main');
+  assert(fs.readFileSync(path.join(rtc, 'AndroidManifest.xml'), 'utf8').includes('MediaProjectionService'), 'servis adı kütüphanede değişmiş');
+  const servis = fs.readFileSync(path.join(rtc, 'java/com/oney/WebRTCModule/MediaProjectionService.java'), 'utf8');
+  assert.equal((servis.match(/if \(!WebRTCModuleOptions\.getInstance\(\)\.enableMediaProjectionService\)/g) || []).length, 2, 'kütüphane servisi artık koşulsuz başlatıyor olabilir');
 });
 
 adim('AAB denetleyicisi', () => {
