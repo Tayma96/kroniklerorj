@@ -19,6 +19,7 @@ import { buyuk } from "../ad-bicim";
 
 const AnimImage = Animated.createAnimatedComponent(Image);
 const GREN = require("../../assets/sinematik/gren.png");
+const KAPAK = require("../../assets/sinematik/giris_kapak.jpg");
 const ABS = StyleSheet.absoluteFill;
 
 // Anlatı uzunluğuna göre çekim süresi (okuma hızı ~16 harf/sn, en az 6,2 sn).
@@ -112,12 +113,16 @@ function Daktilo({ metin, top, rtl }: { metin: string; top: number; rtl: boolean
 
 // Tek parça sessiz sinematik video (dil bağımsız); ses ayrı çalar. Yüklenemezse onHata ile sahne görsellerine dönülür.
 function SinemaVideo({ kaynak, onHata }: { kaynak: number; onHata: () => void }) {
+  const [basladi, setBasladi] = useState(false); // ilk kare gelene dek (ya da hiç gelmezse) siyah yerine kapak
   const player = useVideoPlayer(kaynak, (p) => { p.muted = true; p.loop = false; p.audioMixingMode = "mixWithOthers"; p.play(); });
   useEffect(() => {
     const sub = player.addListener("statusChange", ({ status }) => { if (status === "error") onHata(); });
     return () => sub.remove();
   }, [player]);
-  return <VideoView player={player} style={ABS} contentFit="cover" nativeControls={false} pointerEvents="none" />;
+  return <>
+    <VideoView player={player} style={ABS} contentFit="cover" nativeControls={false} pointerEvents="none" onFirstFrameRender={() => setBasladi(true)} />
+    {basladi ? null : <Animated.View pointerEvents="none" exiting={FadeOut.duration(240)} style={ABS}><Image source={KAPAK} resizeMode="cover" style={{ width: "100%", height: "100%" }} /></Animated.View>}
+  </>;
 }
 
 export function Sinematik(props: { cekimler: Cekim[]; onDone: () => void; parca?: string; video?: number }) {
