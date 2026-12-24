@@ -8,6 +8,7 @@ import { EDU_TRACKS, INVESTMENTS, addDowry, eduLevel, favorChild, investInChild,
 import { GameIcon } from "../../lib/icons";
 import { C, F } from "../../lib/theme";
 import { useI18n, applyParams } from "../../lib/i18n";
+import { akce, akceSoz } from "../../lib/para";
 import { hap } from "../../lib/haptics";
 import { BackLabel, PageHeader, Portre, ScreenFresk } from "../../lib/ui";
 import { DevirToreni, adayKisi } from "../../lib/sayfa/toren/toren";
@@ -27,9 +28,10 @@ export default function Nesil() {
   return <Yatirim />;
 }
 
-/** Akçe tutarı: tek simge, dilin yönünde. */
-function Akce({ n, renk, rtl, on = "" }: { n: number; renk: string; rtl: boolean; on?: string }) {
-  return <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 5 }}><Text style={{ fontFamily: F.display, fontSize: 15, lineHeight: 20, color: renk }}>{on}{n}</Text><GameIcon name="akce" size={14} color={renk} /></View>;
+/** Akçe tutarı: tek sikke simgesi ve binlik ayracı (lib/para.ts). */
+function Akce({ n, renk, on = "" }: { n: number; renk: string; on?: string }) {
+  const { lang } = useI18n();
+  return <Text style={{ fontFamily: F.display, fontSize: 15, lineHeight: 20, color: renk }}>{on}{akce(n, lang)}</Text>;
 }
 
 function Yatirim() {
@@ -42,7 +44,7 @@ function Yatirim() {
     <ScreenFresk style={{ paddingTop: insets.top }}>
       <View style={{ flexDirection: row, alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingTop: 8, zIndex: 2 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()} style={{ minHeight: 44, justifyContent: "center" }}><BackLabel /></Pressable>
-        <View accessible accessibilityLabel={`${p.money} ${t("toren.akce")}`} style={{ minHeight: 34, justifyContent: "center", paddingHorizontal: 13, borderRadius: 17, backgroundColor: "rgba(14,10,6,0.84)", borderWidth: 1, borderColor: "rgba(201,162,78,0.6)" }}><Akce n={p.money} renk={C.goldBright} rtl={rtl} /></View>
+        <View accessible accessibilityLabel={akceSoz(p.money, lang)} style={{ minHeight: 34, justifyContent: "center", paddingHorizontal: 13, borderRadius: 17, backgroundColor: "rgba(14,10,6,0.84)", borderWidth: 1, borderColor: "rgba(201,162,78,0.6)" }}><Akce n={p.money} renk={C.goldBright} /></View>
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 80 }}>
         <View style={{ marginTop: -34 }}><PageHeader title={t("scr.nesil")} sub={evlatlar.length ? t("nes.investPrompt") : undefined} /></View>
@@ -51,13 +53,13 @@ function Yatirim() {
             <View style={{ flexDirection: row, alignItems: "center", gap: 10 }}>
               <GameIcon name="ring" size={18} color={C.gold} />
               <Text style={{ flex: 1, fontFamily: F.display, fontSize: 15, lineHeight: 20, color: C.gold, textAlign: ta }}>{t("nes.dowryTitle")}</Text>
-              <Akce n={p.dowry_chest || 0} renk={C.goldBright} rtl={rtl} />
+              <Akce n={p.dowry_chest || 0} renk={C.goldBright} />
             </View>
             <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: C.parchmentMuted, marginTop: 5, textAlign: ta }}>{t("nes.dowryDesc")}</Text>
             <View style={{ flexDirection: row, gap: 8, marginTop: 10 }}>
               {[25, 100].map((amt) => { const can = p.money >= amt; return (
                 <Pressable key={amt} accessibilityRole="button" accessibilityLabel={applyParams(t("dice.btn"), [amt], lang)} accessibilityState={{ disabled: !can }} disabled={!can} onPress={() => { hap("tap"); apply((x) => addDowry(x, amt)); }}
-                  style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 8, borderWidth: 1, borderColor: can ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: can ? "rgba(201,168,76,0.1)" : "transparent", opacity: can ? 1 : 0.45 }}><Akce n={amt} on="+" renk={can ? C.gold : C.parchmentMuted} rtl={rtl} /></Pressable>); })}
+                  style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderRadius: 8, borderWidth: 1, borderColor: can ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: can ? "rgba(201,168,76,0.1)" : "transparent", opacity: can ? 1 : 0.45 }}><Akce n={amt} on="+" renk={can ? C.gold : C.parchmentMuted} /></Pressable>); })}
             </View>
           </View>
           {evlatlar.map((c) => {
@@ -76,14 +78,14 @@ function Yatirim() {
                   : p.age >= 35 && evlatlar.length >= 2 && <Pressable accessibilityRole="button" accessibilityLabel={t("succ.favorBtn")} onPress={() => { hap("tap"); apply((x) => favorChild(x, c)); }} style={{ minHeight: 44, flexDirection: row, gap: 8, alignItems: "center", justifyContent: "center", borderRadius: 8, borderWidth: 1, borderColor: "rgba(201,168,76,0.5)", marginBottom: 6 }}>
                     <GameIcon name="crown" size={15} color={C.gold} /><Text style={{ fontFamily: F.display, fontSize: 14, lineHeight: 19, color: C.gold }}>{t("succ.favorBtn")}</Text></Pressable>}
                 {INVESTMENTS.map((inv) => { const done = invs.includes(inv.id), afford = p.money >= inv.cost; return (
-                  <Pressable key={inv.id} accessibilityRole="button" accessibilityLabel={`${t("inv." + inv.id + ".l")}. ${t("inv." + inv.id + ".d")}${done ? "" : `. ${inv.cost} ${t("toren.akce")}`}`} accessibilityState={{ disabled: done || !afford, checked: done }} disabled={done || !afford} onPress={() => { hap("tap"); apply((x) => investInChild(x, c, inv.id)); }}
+                  <Pressable key={inv.id} accessibilityRole="button" accessibilityLabel={`${t("inv." + inv.id + ".l")}. ${t("inv." + inv.id + ".d")}${done ? "" : `. ${akceSoz(inv.cost, lang)}`}`} accessibilityState={{ disabled: done || !afford, checked: done }} disabled={done || !afford} onPress={() => { hap("tap"); apply((x) => investInChild(x, c, inv.id)); }}
                     style={{ flexDirection: row, alignItems: "center", gap: 10, minHeight: 52, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: C.border, opacity: done || afford ? 1 : 0.5 }}>
                     <GameIcon name={inv.icon} size={18} color={done ? C.gold : C.goldDim} />
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontFamily: F.display, fontSize: 14, lineHeight: 19, color: C.parchment, textAlign: ta }}>{t("inv." + inv.id + ".l")}</Text>
                       <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 18, color: C.parchmentMuted, textAlign: ta }}>{t("inv." + inv.id + ".d")}</Text>
                     </View>
-                    {done ? <GameIcon name="check" size={16} color={C.gold} /> : <Akce n={inv.cost} renk={afford ? C.gold : C.parchmentMuted} rtl={rtl} />}
+                    {done ? <GameIcon name="check" size={16} color={C.gold} /> : <Akce n={inv.cost} renk={afford ? C.gold : C.parchmentMuted} />}
                   </Pressable>); })}
                 {/* Süregelen eğitim yolu: aylık akçeyle birikir, vâris olunca seviyesi kadar bonus verir */}
                 <Text style={{ fontFamily: F.display, fontSize: 14, lineHeight: 19, color: C.goldDim, marginTop: 12, textAlign: ta }}>{t("edu.head")}</Text>

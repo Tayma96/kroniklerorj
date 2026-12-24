@@ -76,6 +76,8 @@ export interface PanelYaniti {
 export interface DevirOnizleme {
   surum: string; isletme: string; sahip: { id: string; ad: string }; kasa: number; emanet: number; borc: number; borcAy: number; iflasEsigi: number;
   maasYuku: number; sozlesmeler: SozlesmeGorunumu[]; sicil: number; itibar: number; seviye: string; bekleyenTransfer: number;
+  /** Alıcının eksik edinim şartları (akçe hariç; eski sunucuda yok). */
+  eksik?: string[];
 }
 export type IsletmeKomutu = "yatir" | "cek" | "emanet" | "ad" | "tezyin" | "fiyat" | "kapi" | "personel" | "devir";
 export type KomutYaniti = Record<string, unknown> & { para?: number };

@@ -18,7 +18,7 @@ function Action({ label, onPress, enabled = true, danger = false }: { label: str
   </Pressable>;
 }
 export default function Diplomasi() {
-  const { state, apply } = useGame(), { t, lang } = useI18n(), router = useRouter(), insets = useSafeAreaInsets();
+  const { state, apply } = useGame(), { t, lang, rtl } = useI18n(), router = useRouter(), insets = useSafeAreaInsets();
   const [selected, setSelected] = useState(""), [kind, setKind] = useState<AccordKind>("ateskes");
   const [message, setMessage] = useState<{ key: string; turn: number; target: string } | null>(null);
   if (!state) return null;
@@ -45,7 +45,7 @@ export default function Diplomasi() {
             <Action label={t("dp.decline")} enabled={canAnswerRealmOffer(state, o.id, false)} onPress={() => apply(s => answerRealmOffer(s, o.id, false))} />
           </View>)}
         </View>}
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 12 }}>
+        <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", gap: 7, marginTop: 12 }}>
           {targets.map(target => <Pressable key={target.id} accessibilityRole="button" accessibilityLabel={realm(target.id)} accessibilityState={{ selected: target.id === id }} onPress={() => setSelected(target.id)} style={{ minHeight: 44, justifyContent: "center", padding: 10, borderWidth: 1, borderColor: target.id === id ? C.gold : C.border, borderRadius: 5, maxWidth: "100%" }}>
             <Text style={{ fontFamily: F.display, fontSize: 13, color: target.id === id ? C.gold : C.parchment }}>{realm(target.id)}</Text>
           </Pressable>)}

@@ -2,7 +2,7 @@
 // yerin kendisini anlatan sayfalarda (yaşam, sokak, mahalle, karakter) kalır; aynı resim her sayfada yinelenmez.
 import type { ImageSourcePropType } from "react-native";
 
-export type SayfaGorselId = "isler" | "meslek" | "lonca" | "siparisler" | "ismarlama" | "mulk" | "pazar" | "kervan" | "goc" | "defter" | "gelen" | "levha" | "cevrem";
+export type SayfaGorselId = "isler" | "meslek" | "lonca" | "siparisler" | "ismarlama" | "mulk" | "pazar" | "kervan" | "goc" | "defter" | "gelen" | "levha" | "cevrem" | "siyaset" | "topluluk" | "hizmet";
 export const SAYFA_GORSEL: Record<SayfaGorselId, ImageSourcePropType> = {
   isler: require("../../assets/arka/is_ambar.webp"),
   meslek: require("../../assets/arka/atolye_demirci.webp"),
@@ -17,6 +17,9 @@ export const SAYFA_GORSEL: Record<SayfaGorselId, ImageSourcePropType> = {
   gelen: require("../../assets/arka/yazi_masasi.webp"),
   levha: require("../../assets/arka/tellal_meydan.webp"),
   cevrem: require("../../assets/arka/komsu_sofra.webp"),
+  siyaset: require("../../assets/arka/kadi_divan.webp"),
+  topluluk: require("../../assets/arka/hayrat_cesme.webp"),
+  hizmet: require("../../assets/arka/lonca_avlu.webp"),
 };
 /** İşletme sayfası: işletmenin türüne göre. */
 export const ISLETME_GORSEL: Record<"han" | "dukkan" | "atolye", ImageSourcePropType> = {

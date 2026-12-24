@@ -8,6 +8,7 @@ import { KAPANIS } from "../src/han/kurallar.ts";
 import { MASA_ATMA } from "../src/han/y1-kayit.ts";
 import type { Env } from "../src/tipler.ts";
 import { hibernasyonlu, sahteAraclar, type SahteWebSoket } from "./han-yardimci.ts";
+import { takmaKimlik } from "../src/takma.ts";
 import { googleYuku, ISTEMCI, jwtImzala, rsaAnahtari, sahteAdAlani, sahteJwks, type TestAnahtari } from "./yardimci.ts";
 
 type Yanit = { durum: number; govde: Record<string, any> };
@@ -45,7 +46,7 @@ async function kur() {
     const oturum = g.govde.oturum as string;
     const p = await cagir("POST", "/v1/profil", { oturum, govde: { ad, cinsiyet: "kadın", yerlesim: "kizilca", istekNo: no() } });
     assert.equal(p.durum, 200, `profil ${ad}`);
-    return { oturum, hesap: p.govde.hesapId as string };
+    return { oturum, hesap: p.govde.hesapId as string, takma: takmaKimlik(p.govde.hesapId as string) };
   };
   /** Bağlanır; yükseltme başarılıysa sunucu ucunu döndürür. */
   const baglan = async (oturum: string, masaNo: number | string = 1) => {
@@ -97,10 +98,10 @@ test("han listesi, yükseltme, otur, sohbet (saklanmaz), eylem (katılım, tekra
   assert.deepEqual(doluluk.govde.menu, Object.entries(IKRAM_MENUSU).map(([id, m]) => ({ id, fiyat: m.fiyat })), "ikram menüsü");
 
   const istekNo = no();
-  const eylem = { masa: 1, tur: "ittifak", hedef: bora.hesap, istekNo };
+  const eylem = { masa: 1, tur: "ittifak", hedef: bora.takma, istekNo };
   const e1 = await cagir("POST", "/v1/han/eylem", { oturum: ayse.oturum, govde: eylem });
   assert.equal(e1.durum, 200, JSON.stringify(e1.govde));
-  assert.deepEqual(e1.govde.olay.katilim, [ayse.hesap, bora.hesap]);
+  assert.deepEqual(e1.govde.olay.katilim, [ayse.takma, bora.takma]);
   assert.equal(e1.govde.olay.durum, "teklif");
   assert.equal(b.soket.son("olay")?.olay.no, e1.govde.olay.no);
   const e2 = await cagir("POST", "/v1/han/eylem", { oturum: ayse.oturum, govde: eylem });
@@ -110,7 +111,7 @@ test("han listesi, yükseltme, otur, sohbet (saklanmaz), eylem (katılım, tekra
   assert.equal(kabul.govde.olay.tur, "kabul");
 
   const paraOnce = (await cagir("GET", "/v1/yerlesim", { oturum: ayse.oturum })).govde.ben.para as number;
-  const ikramGovde = { masa: 1, hedef: bora.hesap, ikram: "serbet", istekNo: no() };
+  const ikramGovde = { masa: 1, hedef: bora.takma, ikram: "serbet", istekNo: no() };
   const ikram = await cagir("POST", "/v1/han/ikram", { oturum: ayse.oturum, govde: ikramGovde });
   assert.equal(ikram.durum, 200, JSON.stringify(ikram.govde));
   assert.deepEqual([ikram.govde.fiyat, ikram.govde.para], [3, paraOnce - 3], "akçe YerlesimDO'da düşer");
@@ -123,7 +124,7 @@ test("han listesi, yükseltme, otur, sohbet (saklanmaz), eylem (katılım, tekra
   assert.equal(profil.durum, 200, JSON.stringify(profil.govde));
   const ayseYerlesim = (await cagir("GET", "/v1/yerlesim", { oturum: ayse.oturum })).govde.ben;
   assert.deepEqual([profil.govde.teveccuh.puan, profil.govde.teveccuh.verenSayisi], [3, 1], "alanın verene teveccühü tutar kadar");
-  const pahali = await cagir("POST", "/v1/han/ikram", { oturum: ayse.oturum, govde: { masa: 1, hedef: bora.hesap, ikram: "gulSuyu", istekNo: no() } });
+  const pahali = await cagir("POST", "/v1/han/ikram", { oturum: ayse.oturum, govde: { masa: 1, hedef: bora.takma, ikram: "gulSuyu", istekNo: no() } });
   assert.equal(pahali.govde.hata, "para_yok");
 
   // Engel: Bora Ayşe'yi engeller → Ayşe'nin iletisi Bora'ya gitmez, ikram reddedilir (masaya bildirildi).
@@ -133,7 +134,7 @@ test("han listesi, yükseltme, otur, sohbet (saklanmaz), eylem (katılım, tekra
   const oncekiIleti = b.soket.giden.filter((g) => g.t === "ileti").length;
   await yolla(a.soket, { t: "yaz", metin: "selam" });
   assert.equal(b.soket.giden.filter((g) => g.t === "ileti").length, oncekiIleti, "engelleyen engellenenin iletisini görmez");
-  const engelli = await cagir("POST", "/v1/han/ikram", { oturum: ayse.oturum, govde: { masa: 1, hedef: bora.hesap, ikram: "ekmek", istekNo: no() } });
+  const engelli = await cagir("POST", "/v1/han/ikram", { oturum: ayse.oturum, govde: { masa: 1, hedef: bora.takma, ikram: "ekmek", istekNo: no() } });
   assert.equal(engelli.govde.hata, "engelli");
   // Yeniden bağlanınca da liste biletle gelir.
   const a2 = await baglan(ayse.oturum);
@@ -184,9 +185,9 @@ test("masa başının çıkarması olay olur, Y1 kaydına düşer ve süre dolan
   await yolla(a, { t: "otur" });
   const b = (await baglan(bora.oturum)).soket!;
   await yolla(b, { t: "otur" });
-  await yolla(a, { t: "at", hedef: bora.hesap });
+  await yolla(a, { t: "at", hedef: bora.takma });
   assert.equal(a.son("olay")?.olay.tur, "atma");
-  assert.deepEqual(a.son("olay")?.olay.katilim, [ayse.hesap, bora.hesap]);
+  assert.deepEqual(a.son("olay")?.olay.katilim, [ayse.takma, bora.takma]);
   assert.deepEqual(b.kapanis, [KAPANIS.atildi, "atildi"]);
   const yonetim = env.YONETIM as unknown as { ornekler: Map<string, { depolama: { veri: Map<string, unknown> } }> };
   const kayitlar = [...yonetim.ornekler.values()].flatMap((o) => [...o.depolama.veri.entries()].filter(([k]) => k.startsWith(MASA_ATMA)));

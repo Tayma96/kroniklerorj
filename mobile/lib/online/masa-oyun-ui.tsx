@@ -150,8 +150,8 @@ const CanakGorunumu = memo(function CanakGorunumu({ o, c, ben, benHesap, siraBen
       {siraBende ? <>
         <Text style={notStil(rtl)}>{t("onl.mo.canak.secNot")}</Text>
         <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-          <View style={{ flex: 1 }}><AltinDugme etiket={t("onl.mo.canak.tut")} icon="amphora" rtl={rtl} bekliyor={bekle} kapali={kapali} onPress={() => onHamle({ tut: true })} /></View>
-          <View style={{ flex: 1 }}><CizgiDugme etiket={applyParams(t("onl.mo.canak.yenile"), [secim.length])} icon="hourglass" rtl={rtl} kapali={kapali || !secim.length}
+          <View style={{ flex: 1 }}><AltinDugme esit etiket={t("onl.mo.canak.tut")} icon="amphora" rtl={rtl} bekliyor={bekle} kapali={kapali} onPress={() => onHamle({ tut: true })} /></View>
+          <View style={{ flex: 1 }}><CizgiDugme esit etiket={applyParams(t("onl.mo.canak.yenile"), [secim.length])} icon="hourglass" rtl={rtl} kapali={kapali || !secim.length}
             onPress={() => onHamle({ yenile: [...secim].sort((a, b) => a - b) })} /></View>
         </View>
       </> : <Text style={notStil(rtl)}>{c.yeniledi[benI] !== null && c.yeniledi[benI] !== undefined ? t("onl.mo.canak.kararVerdin") : t("onl.mo.canak.siraniBekle")}</Text>}
@@ -344,7 +344,10 @@ function Bitis({ o, ben, rtl, t }: { o: OyunGorunumu; ben: string | null; rtl: b
  */
 export function MasaOyunPaneli({ m, ben, oturuyor, acik, mesgul, rtl, t }: { m: Masa; ben: string | null; oturuyor: boolean; acik: boolean; mesgul: boolean; rtl: boolean; t: Ceviri }) {
   const { lang } = useI18n();
-  const o = m.durum.oyun;
+  const ham = m.durum.oyun;
+  // NPC'nin adı oyuncunun dilinde yazılır.
+  const o = useMemo(() => (ham?.oyuncular.some((p) => p.npc) ? { ...ham, oyuncular: ham.oyuncular.map((p) => (p.npc ? { ...p, ad: p.npc[lang] ?? p.ad } : p)) } : ham), [ham, lang]);
+  const npcOyunu = !!o?.oyuncular.some((p) => p.npc);
   useMasaOyunSesi(o, ben);
   const bekle = m.durum.oyunBekle;
   const { oyun: niyet } = useLocalSearchParams<{ oyun?: string }>();
@@ -399,11 +402,15 @@ export function MasaOyunPaneli({ m, ben, oturuyor, acik, mesgul, rtl, t }: { m: 
     onEylem={() => { if (m.durum.oyunHata?.kod === "hamle_no") m.yenidenBaglan(); m.oyunHataTemizle(); }} /> : null;
   const seciciEl = <OyunSecici acik={secici} onKapat={() => setSecici(false)} bekle={bekle} hata={hataBandi} rtl={rtl} t={t} onSec={(tur) => { m.oyunAc(tur); }} />;
 
+  const npc = m.durum.masa?.npc?.[0];
+  const npcDugme = npc && oturuyor ? <CizgiDugme etiket={applyParams(t("onl.mo.npc.oyna"), [npc.adlar[lang as keyof typeof npc.adlar] ?? npc.adlar.tr])} icon="amphora" rtl={rtl} kapali={!acik || mesgul || bekle} onPress={() => m.oyunNpc()} /> : null;
+
   if (!o) {
     if (!oturuyor) return hataBandi;
     return <View style={{ marginTop: 12, gap: 8 }}>
       {hataBandi}
       <CizgiDugme etiket={t("onl.mo.ac")} icon="amphora" rtl={rtl} kapali={!acik || mesgul || bekle} onPress={() => setSecici(true)} />
+      {npcDugme}
       <Text style={notStil(rtl)}>{t(mesgul ? "onl.mo.mesgul" : "onl.mo.acNot")}</Text>
       {seciciEl}
     </View>;
@@ -488,10 +495,13 @@ export function MasaOyunPaneli({ m, ben, oturuyor, acik, mesgul, rtl, t }: { m: 
       {benOyuncu ? <View style={{ gap: 6, marginTop: 4 }}>
         <View style={{ flexDirection: yon(rtl), gap: 8 }}>
           <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.mo.cekil")} icon="walk" rtl={rtl} kucuk kapali={!acik || bekle} onPress={() => m.oyunAyril()} /></View>
-          {!o.dagit.length ? <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.mo.dagitOner")} rtl={rtl} kucuk kapali={!acik || bekle} onPress={() => m.oyunDagit()} /></View> : null}
+          {!o.dagit.length && !npcOyunu ? <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.mo.dagitOner")} rtl={rtl} kucuk kapali={!acik || bekle} onPress={() => m.oyunDagit()} /></View> : null}
         </View>
         <Text style={notStil(rtl)}>{t(o.tur === "canak" && etkinSayi > 2 ? "onl.mo.cekilNotCanak" : "onl.mo.cekilNot")}</Text>
       </View> : null}
+      {/* NPC ile zar masayı kapatmaz: sonradan oturan kendi oyununu açabilir. */}
+      {npcOyunu && !benOyuncu && oturuyor ? <CizgiDugme etiket={t("onl.mo.ac")} icon="amphora" rtl={rtl} kapali={!acik || mesgul || bekle} onPress={() => setSecici(true)} /> : null}
+      {npcOyunu ? seciciEl : null}
     </> : null}
 
     {o.asama === "bitti" ? <>
@@ -499,9 +509,10 @@ export function MasaOyunPaneli({ m, ben, oturuyor, acik, mesgul, rtl, t }: { m: 
       {dokuz ? <DokuzGorunumu o={o} d={dokuz} benHesap={ben} siraBende={false} bekle rtl={rtl} t={t} onHamle={HAMLE_YOK} /> : null}
       <Bitis o={o} ben={ben} rtl={rtl} t={t} />
       {oturuyor ? <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-        <View style={{ flex: 1 }}><AltinDugme etiket={t("onl.mo.son.yeni")} icon="amphora" rtl={rtl} kapali={!acik || bekle || mesgul} onPress={() => setSecici(true)} /></View>
-        <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.mo.son.kaldir")} rtl={rtl} kapali={!acik || bekle} onPress={() => m.oyunKapat()} /></View>
+        <View style={{ flex: 1 }}><AltinDugme esit etiket={t("onl.mo.son.yeni")} icon="amphora" rtl={rtl} kapali={!acik || bekle || mesgul} onPress={() => setSecici(true)} /></View>
+        <View style={{ flex: 1 }}><CizgiDugme esit etiket={t("onl.mo.son.kaldir")} rtl={rtl} kapali={!acik || bekle} onPress={() => m.oyunKapat()} /></View>
       </View> : null}
+      {npcDugme}
       {seciciEl}
     </> : null}
   </Animated.View>;
@@ -526,8 +537,8 @@ function VitrinSatirKarti({ s, hanAdi, sira, rtl, t, onAc }: { s: VitrinSatiri; 
         </View>
       </View>
       <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-        {s.katilabilir ? <View style={{ flex: 1 }}><AltinDugme etiket={t("onl.mo.vitrin.katil")} icon="hood" rtl={rtl} erisim={`${t("onl.mo.vitrin.katil")}: ${t("onl.mo.oyun." + s.oyun)}, ${yerAdi}`} onPress={() => onAc(true)} /></View> : null}
-        <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.mo.vitrin.izle")} icon="walk" rtl={rtl} onPress={() => onAc(false)} /></View>
+        {s.katilabilir ? <View style={{ flex: 1.3 }}><AltinDugme esit etiket={t("onl.mo.vitrin.katil")} icon="hood" rtl={rtl} erisim={`${t("onl.mo.vitrin.katil")}: ${t("onl.mo.oyun." + s.oyun)}, ${yerAdi}`} onPress={() => onAc(true)} /></View> : null}
+        <View style={{ flex: 1 }}><CizgiDugme esit etiket={t("onl.mo.vitrin.izle")} icon="walk" rtl={rtl} onPress={() => onAc(false)} /></View>
       </View>
     </Cerceve>
   </Animated.View>;

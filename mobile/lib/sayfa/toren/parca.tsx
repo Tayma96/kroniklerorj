@@ -10,7 +10,7 @@ import { useI18n } from "../../i18n";
 import { GameIcon } from "../../icons";
 import { C, F, T } from "../../theme";
 import { useSadeMod } from "../../use-sade-mod";
-import { sayi } from "../ana/ay-ozeti";
+import { sayi } from "../../para";
 import { MumSahnesi, useMumResimleri } from "./mum-sahnesi";
 import { seritDuzeni } from "./mum-ciz";
 

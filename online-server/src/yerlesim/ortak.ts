@@ -4,6 +4,10 @@ import { AD_HAVUZLARI, DILLER, soyadCinsli, type Dil } from "../icerik/adlar.ts"
 import { MESLEKLER } from "../icerik/kisilik.ts";
 import type { Kasaba, KisiRef, Npc, OlayParam } from "./tipler.ts";
 
+/** Listelerde portre için yüz bilgisi: [yaş, 1 kadın / 0 erkek]; ikisi de GET /v1/kisi'de zaten herkese açıktır. */
+export type Yuz = [number, 0 | 1];
+export const yuz = (x: { d: number; k: 0 | 1 }, ay: number): Yuz => [yas(x.d, ay), x.k];
+
 export function yas(dogumAyi: number, ay: number): number {
   return Math.floor((ay - dogumAyi) / 12);
 }

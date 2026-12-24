@@ -22,6 +22,7 @@ import { hataAnahtari } from "../../lib/online/hata";
 import { isaretli, ozetYaz } from "../../lib/online/metin";
 import { HAL_IKON, MAL_IKON } from "../../lib/online/meslek-veri";
 import type { OnlineHata, SiparisSatiri, SiparisTeslimYaniti } from "../../lib/online/protokol";
+import { sayi } from "../../lib/para";
 
 type Ceviri = (k: string) => string;
 /** Teslim sonrası görüşü artanlardan adıyla gösterilecek en çok kişi. */
@@ -153,7 +154,7 @@ function SiparislerEkran() {
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 6 }}>
       <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/lonca")} />
       <View style={{ flex: 1 }} />
-      <Hap icon="coins" metin={String(ben.para)} erisim={applyParams(t("onl.ya.paraErisim"), [ben.para])} />
+      <Hap icon="coins" metin={sayi(ben.para, lang)} erisim={applyParams(t("onl.ya.paraErisim"), [ben.para])} />
     </View>
     <View style={{ marginTop: 8 }}>
       <SayfaBasi ust={y.yerlesim.ad} baslik={t("onl.sp.baslik")} alt={t("onl.sp.alt")} rtl={rtl} />
