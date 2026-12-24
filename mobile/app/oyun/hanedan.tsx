@@ -497,7 +497,7 @@ export default function Hanedan() {
             <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, marginBottom: 8 }}>{applyParams(t("set.regionProps"), [propsInLoc(state, p.location_name)], lang)} · {placeName(p.location_name, lang)}</Text>
             <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
               <TextInput
-                value={settleName} onChangeText={setSettleName} placeholder={t("set.name")} placeholderTextColor={C.parchmentMuted} maxLength={24}
+                accessibilityLabel={t("set.name")} value={settleName} onChangeText={setSettleName} placeholder={t("set.name")} placeholderTextColor={C.parchmentMuted} maxLength={24}
                 style={{ flex: 1, fontFamily: F.serif, fontSize: 15, color: C.parchment, backgroundColor: C.bg, borderWidth: 1, borderColor: C.border, borderRadius: 5, paddingHorizontal: 12, paddingVertical: 9 }}
               />
               <Pressable accessibilityRole="button" accessibilityLabel={t("set.found")} accessibilityState={{ disabled: !!(!settleChk.ok || !settleName.trim()) }} onPress={doFound} disabled={!settleChk.ok || !settleName.trim()} style={{ paddingVertical: 11, paddingHorizontal: 16, borderRadius: 5, borderWidth: 1, borderColor: settleChk.ok && settleName.trim() ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: settleChk.ok && settleName.trim() ? "rgba(201,168,76,0.16)" : C.bg }}>

@@ -1,6 +1,6 @@
 # Google Play mağaza metni (pt)
 
-Sayım: ad 28/30 · kısa 76/80 · tam 2090/4000 karakter.
+Sayım: ad 28/30 · kısa 76/80 · tam 2100/4000 karakter.
 
 ## Nome
 Kronikler: Legado das Cinzas
@@ -25,14 +25,14 @@ VIDA E DINASTIA PARA UM JOGADOR
 
 MUNDO ONLINE
 - Sente-se às mesas da estalagem com jogadores reais, converse e jogue jogos de mesa.
-- Chat de voz na mesa: o microfone só funciona quando você o ativa e o áudio não é gravado. O chat de voz tem requisitos de idade e regras, exibidos no aplicativo.
+- Chat de voz na mesa: o microfone só funciona quando você o ativa e o áudio não é gravado. As regras são exibidas no aplicativo.
 - Negocie no bazar e fixe anúncios no quadro.
 - Entre em uma guilda ou zawiya e cresça com sua comunidade.
 - Entre na política: decida com outros jogadores os rumos da sua região e do sultanato.
 - Ferramentas para denunciar, bloquear e excluir a conta ficam dentro do aplicativo.
 
 JOGUE OFFLINE
-A vida para um jogador funciona sem internet e sem conta; seus saves ficam no seu aparelho. O mundo online é opcional.
+A vida para um jogador funciona sem internet e sem conta; seus saves ficam no seu aparelho. O mundo online é opcional e destinado a jogadores a partir de 13 anos.
 
 6 IDIOMAS
 Turco, inglês, espanhol, português, árabe e russo.

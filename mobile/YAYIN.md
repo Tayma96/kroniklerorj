@@ -27,6 +27,18 @@
 - **Kalite kapısı:** APK workflow'undakiyle aynı (`npm ci`, `tsc`, esbuild paketi + 300-hayat smoke, eski kayıt göçü);
   geçmeden `bundleRelease` başlamaz.
 - Çıktı `aab-latest` Release'ine ve `kronikler-aab` artefaktına düşer. İmza secret'ları zorunludur (aşağıda).
+- **Çevrimiçi ayarları** GitHub Actions **Variables** sekmesinden gelir (gizli değil). Hiçbiri yoksa çevrimdışı AAB çıkar
+  (menüde Yakında, mikrofon izni yok); biri eksik ya da hatalıysa `scripts/online-env-kontrol.cjs --magaza` derlemeyi başta durdurur:
+
+  | Değişken | Değer |
+  |---|---|
+  | `EXPO_PUBLIC_ONLINE_GELISTIRME` | `1` = çevrimiçi açık |
+  | `EXPO_PUBLIC_ONLINE_SUNUCU_URL` | üretim Worker adresi (`https://`) |
+  | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Google Web istemci kimliği (mağazada tek giriş yolu) |
+  | `EXPO_PUBLIC_GIZLILIK_URL` | isteğe bağlı; çevrimdışı sürümde de Ayarlar'daki gizlilik satırı bu adresi açar |
+
+- **AAB denetimi** (`scripts/aab-kontrol.cjs`): derlemeden sonra 64 bit kitaplıkların 16 KB bellek sayfası hizasını, istenmeyen
+  izinleri ve yaklaşık indirme boyutunu (sınır 200 MB) ölçer; Play'in geri çevireceği paket yüklenmeden durur.
 
 ## GELECEK: Google Play (EAS ile)
 
@@ -36,29 +48,26 @@
 - **Test APK:** `eas build --platform android --profile preview` (cihaza doğrudan kurulur).
 - Token: EAS hesabına bağlı `EXPO_TOKEN` ya da `eas login`.
 
-## İzinler (temizlendi)
-`plugins/withoutRecordAudio.js` config plugin'i şu izinleri kaldırır:
-`CAMERA`, `SYSTEM_ALERT_WINDOW`, `READ/WRITE_EXTERNAL_STORAGE` (`CAMERA` ayrıca `android.blockedPermissions`te).
-Kalan izinler: `INTERNET`, `VIBRATE`, `MODIFY_AUDIO_SETTINGS`, `FOREGROUND_SERVICE*` (ses çalma) ve
-`RECORD_AUDIO` + ağ/bluetooth izinleri (`react-native-webrtc`, handa sesli sohbet; mikrofon yalnız masada açılınca
-sorulur, ses kaydedilmez). Play Console veri güvenliği formunda "ses: kaydedilmez/paylaşılmaz, gerçek zamanlı" belirtilir.
-- Doğrulama: `npx expo config --type introspect` → manifest izinlerine bak.
+## İzinler
+`plugins/withoutRecordAudio.js` şu izinleri kaldırır: `CAMERA`, `SYSTEM_ALERT_WINDOW`, `READ/WRITE_EXTERNAL_STORAGE`;
+çevrimdışı derlemede ayrıca `RECORD_AUDIO`. Uygulamayı `appCategory="game"` olarak işaretler.
+Kalanlar: `INTERNET`, `ACCESS_NETWORK_STATE`, `VIBRATE`, `MODIFY_AUDIO_SETTINGS`, `WAKE_LOCK`, `BLUETOOTH`; çevrimiçi derlemede
+`RECORD_AUDIO` (handa sesli sohbet; yalnız mikrofon açılınca sorulur, ses kaydedilmez). `expo-notifications` derlemede
+`POST_NOTIFICATIONS` ve `RECEIVE_BOOT_COMPLETED` ekler (yerel hatırlatma). `FOREGROUND_SERVICE*` izni istenmez.
+- Doğrulama: `npx expo config --type introspect` (bir kez de `EXPO_PUBLIC_ONLINE_GELISTIRME=1` ile); kütüphanelerin
+  birleştirme sırasında eklediği izinler yalnız derlenmiş pakette görünür, onu AAB denetimi yakalar.
 
 ## Play Console'a yüklemeden önce gerekenler (repo dışı, senin hazırlaman gereken)
 - [ ] **Google Play Developer hesabı** (tek seferlik 25$).
 - [ ] **Uygulama imzalama:** EAS "Google Play App Signing" ile uyumlu; ilk yüklemede yönergeleri izle.
-- [ ] **Mağaza listesi:** başlık, kısa+uzun açıklama (Türkçe), kategori (Oyun > Rol Yapma / Simülasyon), içerik derecesi anketi.
-- [x] **Görseller:** 512×512 uygulama ikonu → `mobile/store/icon-512.png` (hazır) · 1024×500 öne çıkan görsel → `mobile/store/feature-graphic.png` (hazır) · en az 2 telefon ekran görüntüsü (oyunu çalıştırıp al — sende).
-- [ ] **Gizlilik politikası:** metin hazır (`mobile/store/GIZLILIK.md`, TR+EN) ama **herkese açık bir URL'si yok.**
-  Depo (`Tayma96/kroniklerorj`) **özel**; `https://github.com/Tayma96/kroniklerorj/blob/apk/mobile/store/GIZLILIK.md`
-  yalnız depoya erişimi olana açılır, Play Console'un "Privacy policy" alanı ise girişsiz erişilebilir bir sayfa ister.
-  Yayından önce metni herkese açık bir yere koy: ayrı bir **public** depoda GitHub Pages, itch.io sayfası ya da kendi
-  alan adın. Aynı sebeple GIZLILIK.md'deki "issue açın" iletişim yolu dışarıdan çalışmaz — herkese açık bir
-  e-posta adresi eklenmeli.
-- [ ] **Data safety formu:** "Veri toplanmıyor / paylaşılmıyor" (oyun tamamen offline, AsyncStorage cihazda). MP BETA'ya girenler için "app functionality" amaçlı geçici oyun-içi durum paylaşımı işaretlenebilir — GIZLILIK.md'deki MP maddesiyle uyumlu.
-- [ ] **Hedef API seviyesi:** EAS varsayılanı güncel Play gereksinimini karşılar.
+- [ ] **Mağaza listesi:** metinler `mobile/store/listing/` (çevrimdışı ilk yükleme: `cevrimdisi/`), form cevapları `docs/yayin/play-konsol-cevaplari.md`.
+- [x] **Görseller:** 512×512 simge → `mobile/store/icon-512.png` (`assets/icon.png`den üretildi) · 1024×500 öne çıkan görsel → `mobile/store/feature-graphic.png` · telefon ekran görüntüleri sende.
+- [ ] **Gizlilik politikası adresi:** metin `mobile/store/GIZLILIK.md`; Worker dağıtılınca `https://<worker>/gizlilik` herkese açıktır.
+  Bu depo özel olduğu için GitHub bağlantısı Play'e verilemez. İletişim adresi `online-server/wrangler.toml` → `ILETISIM_EPOSTA`;
+  boşken üretim dağıtımı `online-server/scripts/yayin-kontrol.mjs` denetiminde durur.
+- [ ] **Veri Güvenliği formu:** çevrimdışı sürümde "veri toplanmıyor"; çevrimiçi sürümde `play-konsol-cevaplari.md` §1.
+- [ ] **Hedef API seviyesi:** Expo sürümünün varsayılanı; yüklemede Play Console uyarısına bak.
 
-## Sürüm
 ## Sürüm numarası (tek kaynak)
 - **Kaynak:** `mobile/app.json` → `expo.version` (görünen, ör. `1.0.0`) ve `expo.android.versionCode` (tam sayı).
 - **Okuyanlar:** APK workflow'u, AAB workflow'u (`expo prebuild` değeri `build.gradle`'a yazar; workflow uyuşmazlıkta
@@ -76,8 +85,10 @@ sorulur, ses kaydedilmez). Play Console veri güvenliği formunda "ses: kaydedil
   Sonra APK/AAB workflow'u o commit'ten tetiklenir. Test APK'ları için artırmak gerekmez.
 
 ## Notlar
-- Oyun tamamen **çevrimdışı**; sunucu/hesap gerektirmez, kayıt AsyncStorage'da (`kronikler_save_v1`).
-- Ses efektleri varsayılan **kapalı** (Ayarlar'dan açılır); arka plan müziği varsayılan **açık** (sade modda/düşük RAM cihazda varsayılan kapalı, arka planda otomatik susar).
+- Tek oyunculu hayat **çevrimdışı**; sunucu/hesap gerektirmez, kayıt AsyncStorage'da (`kronikler_save_v1`). Çevrimiçi dünya ayrı ve isteğe bağlıdır. Android otomatik yedekleme açıktır (`allowBackup`): kayıt oyuncunun kendi Google yedeğine girebilir.
+- Ses efektleri varsayılan **kapalı** (Ayarlar'dan açılır); arka plan müziği varsayılan **açık**, arka planda susar.
+- Sade mod: oyuncu seçmediyse telefonda animasyonlar kapalıysa ya da Android 8.1 ve öncesiyse açık başlar (`lib/perf.ts`); eski telefonda müzik de kapalı başlar. Bellek ölçümü yoktur.
+- Yazı ölçeği tavanı %125 derlemede eklenir (`scripts/babel/yazi-tavani.cjs`). Bu dosya ya da `babel.config.js` değişince yerelde `npx expo start -c`.
 
 ## Yayın Günü Kontrol Listesi (son 24 saat)
 
@@ -86,7 +97,7 @@ sorulur, ses kaydedilmez). Play Console veri güvenliği formunda "ses: kaydedil
 3. **Temiz cihaz duman testi:** APK'yı hiç kurulmamış bir telefona kur → yeni oyun → isim/cinsiyet (kadınla da dene) → ilk 12 ay → kayıt/çık/gir → "Devam Et".
 4. **Eski kayıt testi:** Önceki sürüm yüklü cihazda üzerine kur; kayıt açılmalı (göç bekçisi CI'da da koşuyor).
 5. **Paylaşım linki:** `https://github.com/Tayma96/kroniklerorj/releases/download/apk-latest/Kronikler.apk` — kalıcıdır, her build'de en günceli verir.
-6. **MP (opsiyonel):** Sunucu güncellemesi için `cd server && npx wrangler deploy` (canlı v2'de kaldıysa MP BETA eski protokolde çalışır; SP etkilenmez).
+6. **Çevrimiçi (açıksa):** sunucu GitHub Actions "Deploy Online Server" ile dağıtılır (önce test, sonra üretim).
 7. **Kalıcı imza (opsiyonel, Play Store öncesi şart):** bkz. aşağıdaki "İmza ve secret'lar". İmza değişimi mevcut
    kurulumlara "kaldır-yeniden kur" gerektirir; geniş dağıtımdan ÖNCE yapılmalı.
 

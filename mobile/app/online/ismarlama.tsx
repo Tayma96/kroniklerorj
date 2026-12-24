@@ -136,13 +136,13 @@ function IsmarlamaEkran() {
       <Text style={{ fontFamily: F.display, color: C.parchment, fontSize: 13 }}>{t("onl.im.malSec")}</Text>
       <Secenekler secenekler={[...NPC_MALLARI]} secili={mal} onSec={setMal} etiket={(id) => malAdi(t, id)} />
       <Text style={{ fontFamily: F.display, color: C.parchment, fontSize: 13 }}>{t("onl.im.adet")}</Text>
-      <TextInput value={adet} onChangeText={setAdet} keyboardType="number-pad" maxLength={2} placeholder="1" style={{ minHeight: 44, textAlign: hiza(rtl), color: C.parchment, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, padding: 10, fontFamily: F.display }} />
+      <TextInput accessibilityLabel={t("onl.im.adet")} value={adet} onChangeText={setAdet} keyboardType="number-pad" maxLength={2} placeholder="1" style={{ minHeight: 44, textAlign: hiza(rtl), color: C.parchment, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, padding: 10, fontFamily: F.display }} />
       <Text style={{ fontFamily: F.display, color: C.parchment, fontSize: 13 }}>{t("onl.im.kaliteSec")}</Text>
       <Secenekler secenekler={["0", "1", "2", "3"]} secili={kalite} onSec={setKalite} etiket={(v) => kaliteAdi(t, Number(v))} />
       <Text style={{ fontFamily: F.display, color: C.parchment, fontSize: 13 }}>{t("onl.im.sure")}</Text>
-      <TextInput value={sure} onChangeText={setSure} keyboardType="number-pad" maxLength={1} style={{ minHeight: 44, textAlign: hiza(rtl), color: C.parchment, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, padding: 10, fontFamily: F.display }} />
+      <TextInput accessibilityLabel={t("onl.im.sure")} value={sure} onChangeText={setSure} keyboardType="number-pad" maxLength={1} style={{ minHeight: 44, textAlign: hiza(rtl), color: C.parchment, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, padding: 10, fontFamily: F.display }} />
       <Text style={{ fontFamily: F.display, color: C.parchment, fontSize: 13 }}>{t("onl.im.ucret")}</Text>
-      <TextInput value={ucret} onChangeText={setUcret} keyboardType="number-pad" maxLength={6} style={{ minHeight: 44, textAlign: hiza(rtl), color: C.parchment, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, padding: 10, fontFamily: F.display }} />
+      <TextInput accessibilityLabel={t("onl.im.ucret")} value={ucret} onChangeText={setUcret} keyboardType="number-pad" maxLength={6} style={{ minHeight: 44, textAlign: hiza(rtl), color: C.parchment, borderWidth: 1, borderColor: ONL.frameHi, borderRadius: 8, padding: 10, fontFamily: F.display }} />
       {hedef && durum?.kurallar.kisiSerbest !== undefined ? <KisiPayiNotu kisi={{ serbest: durum.kurallar.kisiSerbest, kalan: durum.kisiKalan?.[hedef] ?? durum.kurallar.kisiSerbest, geriSatis: false }} /> : null}
       <CizgiDugme etiket={t("onl.im.gonder")} icon="send" rtl={rtl} kapali={yukleniyor || oyuncular.length === 0} onPress={() => void gonder()} />
       <Text style={{ fontFamily: F.serif, color: C.parchmentMuted, fontSize: 12.5 }}>{t("onl.im.emanetNot")}</Text>

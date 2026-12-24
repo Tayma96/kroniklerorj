@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { View, Text, ScrollView, ActivityIndicator } from "react-native";
 import { useRouter } from "expo-router";
+import { useKokeGit } from "../../lib/online/gezinme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated from "react-native-reanimated";
 import { DesignPressable as Pressable } from "../../lib/design-pressable";
@@ -112,6 +113,7 @@ function BeylikKarti({ b, acik, secili, rtl, t, onAc, onSec, oneri }: { b: Beyli
 
 function YerlesimEkran() {
   const router = useRouter();
+  const kokeGit = useKokeGit();
   const { t, rtl, lang } = useI18n();
   const ins = useSafeAreaInsets();
   const o = useOnline();
@@ -134,7 +136,7 @@ function YerlesimEkran() {
     if (!bulunan) return;
     setGonderHata(null);
     const s = await o.profilOlustur({ yerlesim: bulunan.yerlesim.id });
-    if (s.ok) { router.replace("/online/varis?ilk=1"); return; }
+    if (s.ok) { kokeGit("varis", { ilk: "1" }); return; }
     setGonderHata(s.hata);
     if (s.hata === "yerlesim_dolu") void o.dunyaYukle();
   };

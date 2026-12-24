@@ -6,7 +6,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Defs, RadialGradient, Stop, Circle, Path } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GameIcon } from "./icons";
-import { useSadeMod } from "./use-sade-mod";
+import { useCanli } from "./use-canli";
 import { hap } from "./haptics";
 import { C, F } from "./theme";
 
@@ -24,7 +24,7 @@ export function useHomeSheet(): [HomeSheetId | null, (id: HomeSheetId | null) =>
 // Madalyon düğme: pirinç halka, koyu göbek, kabartma ikon; köşede bildirim rozeti.
 // Düz glif yerine işlenmiş bir "oyun simgesi" gibi okunur.
 export function HudButton({ icon, label, badge, tone = "gold", pulse = false, onPress, size = 60 }: { icon: string; label: string; badge?: number | "!"; tone?: "gold" | "red" | "green"; pulse?: boolean; onPress: () => void; size?: number }) {
-  const reduced = useSadeMod();
+  const reduced = !useCanli();
   const glow = useSharedValue(0);
   useEffect(() => {
     glow.value = 0;

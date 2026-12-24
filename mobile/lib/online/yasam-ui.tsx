@@ -4,6 +4,7 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { View, Text, Image, Modal, ScrollView, ActivityIndicator, StyleSheet, useWindowDimensions, type ImageSourcePropType } from "react-native";
 import { useRouter } from "expo-router";
+import { useKokeGit, useSekmeGerisi, type KokEkran } from "./gezinme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Circle } from "react-native-svg";
@@ -45,18 +46,19 @@ const GOLGE = { textShadowColor: "rgba(0,0,0,0.95)", textShadowRadius: 6, textSh
 
 export type Sekme = "yasam" | "sokak" | "isim" | "cevrem" | "ben";
 /** Beş sekme, her işe tek yol: Yaşam (gündem) · Sokak (mekânlar) · İşim (geçim) · Çevrem (insanlar) · Ben (karakter). */
-const SEKMELER: readonly { id: Sekme; yol: string; icon: string; etiket: string }[] = [
-  { id: "yasam", yol: "/online/yasam", icon: "house", etiket: "onl.nav.yasam" },
-  { id: "sokak", yol: "/online/sokak", icon: "map", etiket: "onl.nav.sokak" },
-  { id: "isim", yol: "/online/isim", icon: "anvil", etiket: "onl.nav.isim" },
-  { id: "cevrem", yol: "/online/cevrem", icon: "family", etiket: "onl.nav.cevrem" },
-  { id: "ben", yol: "/online/karakter", icon: "hood", etiket: "onl.nav.ben" },
+const SEKMELER: readonly { id: Sekme; yol: KokEkran; icon: string; etiket: string }[] = [
+  { id: "yasam", yol: "yasam", icon: "house", etiket: "onl.nav.yasam" },
+  { id: "sokak", yol: "sokak", icon: "map", etiket: "onl.nav.sokak" },
+  { id: "isim", yol: "isim", icon: "anvil", etiket: "onl.nav.isim" },
+  { id: "cevrem", yol: "cevrem", icon: "family", etiket: "onl.nav.cevrem" },
+  { id: "ben", yol: "karakter", icon: "hood", etiket: "onl.nav.ben" },
 ];
 export const MENU_YUKSEKLIK = 62;
 
 /** Çevrimiçi alt menü: oyunun koyu ahşap menüsüyle aynı dil, beş sekme. Sekme değişimi anında (geçiş animasyonu yok, _layout). */
 export function AltMenu({ aktif, rtl, t, rozet }: { aktif: Sekme; rtl: boolean; t: Ceviri; rozet?: Partial<Record<Sekme, boolean>> }) {
-  const router = useRouter();
+  const kokeGit = useKokeGit();
+  useSekmeGerisi();
   const ins = useSafeAreaInsets();
   const dar = useWindowDimensions().width < 360;
   return <View accessibilityRole="tablist" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: MENU_YUKSEKLIK + ins.bottom, paddingBottom: ins.bottom, shadowColor: "#000", shadowOpacity: 0.6, shadowRadius: 10, shadowOffset: { width: 0, height: -4 }, elevation: 16 }}>
@@ -66,7 +68,7 @@ export function AltMenu({ aktif, rtl, t, rozet }: { aktif: Sekme; rtl: boolean; 
       {SEKMELER.map((s, i) => {
         const secili = s.id === aktif;
         return <Pressable key={s.id} accessibilityRole="tab" accessibilityLabel={t(s.etiket)} accessibilityState={{ selected: secili }}
-          onPress={() => { if (!secili) router.replace(s.yol); }}
+          onPress={() => { if (!secili) kokeGit(s.yol); }}
           style={({ pressed }) => ({ flex: 1, minWidth: 44, alignItems: "center", justifyContent: "center", paddingTop: 6, opacity: pressed ? 0.75 : 1 })}>
           {i > 0 ? <View pointerEvents="none" style={[{ position: "absolute", top: 14, bottom: 14, width: 1, backgroundColor: "rgba(205,185,143,0.16)" }, rtl ? { right: 0 } : { left: 0 }]} /> : null}
           {secili ? <View pointerEvents="none" style={{ position: "absolute", top: 0, width: 30, height: 2.5, borderRadius: 2, backgroundColor: C.goldBright }} /> : null}

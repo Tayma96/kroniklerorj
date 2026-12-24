@@ -23,7 +23,7 @@ import { MESLEK_ARMA, PUAN_TAVANI_VARSAYILAN, agacToplam, aynaDugum, kademeAdOf,
 import { AGAC_TEMA, type AgacTema } from "./tema";
 import { ilkDugum, ilkSekme, onizlemeMeslegi, useBeceri, type Bildirim, type Sekme } from "./durum";
 import type { BeceriAgaci, DugumGorunumu, KilitKodu, MeslekiGecmis } from "./beceri-veri";
-import { AG, BeceriIkon, Celenk, Dugum, GizliMuhur, KademeSeridi, type DugumHali } from "./dugum";
+import { AG, BeceriIkon, Celenk, Dugum, DUGUM_YAZI, GizliMuhur, KademeSeridi, type DugumHali } from "./dugum";
 
 type Ceviri = (k: string) => string;
 
@@ -87,11 +87,10 @@ const BOLUMLER: { baslik: string; alt: KademeAd | "gizli"; siralar: number[] }[]
 ];
 const SERIT_BOY = 60;
 
-function yerlesimKur(W: number, olcek: number, rtl: boolean, m: MeslekId): Yerlesim {
+function yerlesimKur(W: number, olcek: number, rtl: boolean, m: MeslekId, yazi: number): Yerlesim {
   const colW = W / 3;
   const w = Math.round(Math.min(colW * 0.8, 106 * olcek));
-  const fs = w < 82 ? 10.5 : 11.5;
-  const h = Math.round(7 + w * 0.44 + 4 + (fs + 2) * 3 + 11);
+  const h = Math.round(7 + w * 0.44 + 4 + (DUGUM_YAZI + 2) * 3 * yazi + 11);
   const satirY: Record<number, number> = {};
   const seritler: Yerlesim["seritler"] = [], bolumler: Yerlesim["bolumler"] = [];
   let y = 6;
@@ -442,7 +441,7 @@ export function BeceriAgaciEkrani() {
   const { t, rtl } = useI18n();
   const router = useRouter();
   const ins = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const prm0 = useLocalSearchParams<{ meslek?: string }>();
   const prm = { meslek: prm0.meslek ?? onizlemeMeslegi() ?? undefined };
   const [aktif] = useState<MeslekId>(() => (meslekMi(prm.meslek) ? prm.meslek : "demirci"));
@@ -453,7 +452,8 @@ export function BeceriAgaciEkrani() {
   const [onay, setOnay] = useState(false);
   const [oi, setOi] = useState(1);
   const avail = width - 32;
-  const L = useMemo(() => yerlesimKur(Math.round(avail * OLCEKLER[oi]), OLCEKLER[oi], rtl, m), [avail, oi, rtl, m]);
+  const yazi = Math.max(1, Math.min(fontScale, 1.25)); // büyük yazıda düğüm kutusu da büyür, ad kesilmez
+  const L = useMemo(() => yerlesimKur(Math.round(avail * OLCEKLER[oi]), OLCEKLER[oi], rtl, m, yazi), [avail, oi, rtl, m, yazi]);
   const tema = AGAC_TEMA[m];
   const agac = b.agac?.meslek === m ? b.agac : null;
   const liste = agac?.dugumler ?? [];

@@ -7,7 +7,7 @@ import { professionById, careerTier, kariyerXp, workForecast } from "../../game"
 import { professionNameL, careerTitleL } from "../../locale-data";
 import { useGame } from "../../store";
 import { useI18n } from "../../i18n";
-import { useSadeMod } from "../../use-sade-mod";
+import { useCanli } from "../../use-canli";
 import { EASE } from "../../motion";
 import { Panel } from "../../ui";
 import { GameIcon } from "../../icons";
@@ -20,7 +20,7 @@ const GOLGE = { textShadowColor: "rgba(0,0,0,0.95)", textShadowRadius: 10, textS
 export function MeslekVitrini({ ust, bosluk = 14, ozel }: { ust: number; bosluk?: number; ozel?: { ad: string; alt: string; icon: string; sahne: string } }) {
   const { state } = useGame();
   const { t, lang } = useI18n();
-  const sade = useSadeMod();
+  const sade = !useCanli();
   const rtl = lang === "ar";
   const zoom = useSharedValue(1);
   useEffect(() => {

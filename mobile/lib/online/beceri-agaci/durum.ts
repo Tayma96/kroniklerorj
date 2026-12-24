@@ -2,6 +2,7 @@
 // yoksa (tasarım önizlemesi) yerel sahte istemci. Ekran yalnız niyet gönderir; sonuç ve kilit nedenleri sunucudandır.
 // Süre: sunucunun kalanMs'i yanıt anına göre yerel saate çevrilir; bitince ağaç yeniden istenir (sunucu tembel açar).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useIsFocused } from "expo-router";
 import type { MeslekId, OnlineHata } from "../protokol";
 import { useOnline } from "../durum";
 import { istekNoUret } from "../depo";
@@ -65,12 +66,14 @@ export function useBeceri(acik: MeslekId, m: MeslekId) {
 
   useEffect(() => { void yukle(); }, [yukle, m]);
 
-  const og = agac?.ogrenme ?? null;
+  const og = agac?.ogrenme ?? null, odak = useIsFocused();
   useEffect(() => {
-    if (!og) return;
-    const z = setInterval(() => setSimdi(Date.now()), 250);
+    if (!og || !odak) return;
+    setSimdi(Date.now());
+    // Üstüne ekran açılınca durur; gerçek dakikada saniyede bir yeter, yalnız hızlandırılmış denemede sıklaşır.
+    const z = setInterval(() => setSimdi(Date.now()), dakikaMs < 60_000 ? 250 : 1000);
     return () => clearInterval(z);
-  }, [og]);
+  }, [og, odak, dakikaMs]);
   useEffect(() => {
     const son = yerelBitis.current;
     if (!og || son === null || simdi < son) return;

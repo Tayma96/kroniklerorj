@@ -1,7 +1,8 @@
 // Skia tabanlı görsel efektler — gerçek grafik motoru (asset'siz, kod-üretimi).
 import { useEffect } from "react";
 import { Canvas, Group, Circle, Blur } from "@shopify/react-native-skia";
-import { useSharedValue, useDerivedValue, withRepeat, withTiming, Easing } from "react-native-reanimated";
+import { useSharedValue, useDerivedValue, withRepeat, withTiming, cancelAnimation, Easing } from "react-native-reanimated";
+import { useCanli } from "./use-canli";
 
 // Sıcak ateş ışığı — hero altında titreşen altın/turuncu parıltı.
 export function Firelight({ width, height }: { width: number; height: number }) {
@@ -27,7 +28,12 @@ export function Firelight({ width, height }: { width: number; height: number }) 
 // Parlayan amblem — dönüm noktası ikonu arkasında nabız atan ışıma.
 export function GlowPulse({ size = 90, color = "#C9A84C" }: { size?: number; color?: string }) {
   const t = useSharedValue(0);
-  useEffect(() => { t.value = withRepeat(withTiming(1, { duration: 1200, easing: Easing.inOut(Easing.sin) }), -1, true); }, []);
+  const canli = useCanli(); // sade modda durağan ışıma
+  useEffect(() => {
+    t.value = 0.5;
+    if (canli) t.value = withRepeat(withTiming(1, { duration: 1200, easing: Easing.inOut(Easing.sin) }), -1, true);
+    return () => cancelAnimation(t);
+  }, [canli]);
   const r = useDerivedValue(() => size * 0.26 + t.value * size * 0.16);
   const op = useDerivedValue(() => 0.3 + t.value * 0.4);
   return (

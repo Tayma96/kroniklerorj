@@ -1,6 +1,6 @@
 # Google Play mağaza metni (tr)
 
-Sayım: ad 26/30 · kısa 69/80 · tam 1885/4000 karakter.
+Sayım: ad 26/30 · kısa 69/80 · tam 1862/4000 karakter.
 
 ## Uygulama adı
 Kronikler: Küllerin Mirası
@@ -25,14 +25,14 @@ TEK OYUNCULU HAYAT VE HANEDAN
 
 ÇEVRİMİÇİ DÜNYA
 - Han masalarında gerçek oyuncularla oturun, sohbet edin, masa oyunları oynayın.
-- Han masasında sesli sohbet: mikrofon yalnız sen açınca çalışır, ses kaydedilmez. Sesli sohbet için yaş ve kural koşulları vardır; kurallar uygulama içinde gösterilir.
+- Han masasında sesli sohbet: mikrofon yalnız sen açınca çalışır, ses kaydedilmez. Kurallar uygulama içinde gösterilir.
 - Çarşıda ticaret yap, ilanlarını panoya as.
 - Lonca ve zaviyeye katıl, topluluğunla birlikte büyü.
 - Siyasetin içine gir: bölgenin ve sultanlığın gidişatını oyuncularla birlikte belirle.
 - Şikâyet, engelleme ve hesap silme araçları uygulama içindedir.
 
 ÇEVRİMDIŞI OYNANABİLİR
-Tek oyunculu hayat internet olmadan oynanır; hesap gerekmez, kayıtların cihazında durur. Çevrimiçi dünya isteğe bağlıdır.
+Tek oyunculu hayat internet olmadan oynanır; hesap gerekmez, kayıtların cihazında durur. Çevrimiçi dünya isteğe bağlıdır ve 13 yaş ve üstü içindir.
 
 6 DİL
 Türkçe, İngilizce, İspanyolca, Portekizce, Arapça ve Rusça.

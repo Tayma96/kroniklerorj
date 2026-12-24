@@ -95,7 +95,7 @@ DUNYA_SURUMU = "1"
 # Play uyumu: en düşük istemci sürümü (Android versionCode). "0" kapalı; yeni APK yayına girince onun versionCode'u
 # yazılır, altındaki (ve sürüm göndermeyen eski) istemciler 426 guncelleme_gerekli alır.
 ISTEMCI_EN_AZ = "0"
-# "1": profil kurarken koşul onayı + yaş beyanı zorunlu, beyanı olmayan hesapta ses kapalı. Onay ekranlı APK
+# "1": profil kurarken koşul onayı zorunlu (yaş sorulmaz). Onay ekranlı APK
 # dağıtılınca (ISTEMCI_EN_AZ ile birlikte) "1" yapılır; şimdi "0" (eski test APK'ları profil kurabilsin).
 ONAY_ZORUNLU = "0"
 # Gizlilik/koşul sayfalarındaki iletişim e-postası (Berkay doldurur; boşken yer tutucu görünür).

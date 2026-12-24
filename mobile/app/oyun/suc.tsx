@@ -3,7 +3,7 @@ import { DesignPressable as Pressable } from "../../lib/design-pressable";
 import { useEffect, useState } from "react";
 import { BackHandler, Platform, View, Text, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useIsFocused, useRouter } from "expo-router";
 import { useGame } from "../../lib/store";
 import { IPUCU_BIT, crimeBlock, crimeHeat, diceBigStake, fenceHotGoods, inJail, karaBorsa, ortakBilgisi, playDice, sabikaLeke, tovbeKalan, underworldStanding, underworldTier, UNDERWORLD_TIERS } from "../../lib/game";
 import { C, F } from "../../lib/theme";
@@ -24,7 +24,8 @@ export default function Suc() {
 function SucEkrani() {
   const insets = useSafeAreaInsets(); const router = useRouter(); const { state, apply, t, P, yz, lang } = useSuc();
   const [acik, setAcik] = useState<Bolum | null>(null); const ac = (b: Bolum) => setAcik((x) => (x === b ? null : b)); const [agac, setAgac] = useState(false);
-  useEffect(() => { if (!agac || Platform.OS === "web") return; const h = BackHandler.addEventListener("hardwareBackPress", () => { setAgac(false); return true; }); return () => h.remove(); }, [agac]);
+  const odak = useIsFocused(); // sekme ekranı kaldırılmaz: arkada açık kalan ağaç başka ekranın geri tuşunu yutmasın
+  useEffect(() => { if (!agac || !odak || Platform.OS === "web") return; const h = BackHandler.addEventListener("hardwareBackPress", () => { setAgac(false); return true; }); return () => h.remove(); }, [agac, odak]);
   const p = state.player; const heat = crimeHeat(p), leke = sabikaLeke(p, state.turn), son = p.suc_son, tier = underworldTier(p); const jailed = inJail(p);
   const sonra = tier < UNDERWORLD_TIERS.length - 1 ? P("uw.next", [UNDERWORLD_TIERS[tier + 1] - underworldStanding(p), t("uw.tier" + (tier + 1))]) : "";
   const taze = !!son && (son.g ?? son.t) === state.turn; const o = ortakBilgisi(state, lang); const blok = crimeBlock(state, "yankesicilik");

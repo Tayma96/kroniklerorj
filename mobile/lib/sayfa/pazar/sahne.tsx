@@ -16,7 +16,8 @@ export const KENAR = 14; // sayfanın yatay iç boşluğu; sahne ve çubuk ekran
 
 export function PazarSahnesi({ title, econ, econTone, spec, onBack, rtl }: { title: string; econ: string; econTone: string; spec: string; onBack: () => void; rtl: boolean }) {
   const { t } = useI18n();
-  return <View style={{ height: 184, marginHorizontal: -KENAR, overflow: "hidden", borderBottomWidth: 1, borderColor: C.goldDim + "88" }}>
+  const buyuk = Math.max(0, Math.min(useWindowDimensions().fontScale, 1.25) - 1); // büyük yazıda başlık "Geri"nin altına girmesin
+  return <View style={{ height: 184 + Math.round(buyuk * 130), marginHorizontal: -KENAR, overflow: "hidden", borderBottomWidth: 1, borderColor: C.goldDim + "88" }}>
     <Image accessible={false} source={CARSI} resizeMode="cover" style={{ position: "absolute", width: "100%", height: "100%" }} />
     <LinearGradient pointerEvents="none" colors={["rgba(8,5,2,0.62)", "rgba(8,5,2,0.05)", "rgba(8,5,2,0.25)", C.bg + "F0"]} locations={[0, 0.3, 0.6, 1]} style={StyleSheet.absoluteFill} />
     <Pressable onPress={onBack} accessibilityLabel={t("common.back")} style={{ position: "absolute", top: 8, left: rtl ? undefined : KENAR - 4, right: rtl ? KENAR - 4 : undefined, minHeight: 44, justifyContent: "center", paddingHorizontal: 10, borderRadius: 8, backgroundColor: "rgba(14,10,6,0.6)" }}>
@@ -72,7 +73,7 @@ export function KeseCubugu({ money, buyReady, sellReady, tab, onTab, dots, rtl }
 }) {
   const { t } = useI18n();
   const sade = useSadeMod();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const prev = useRef(money);
   const [fark, setFark] = useState<{ v: number; k: number } | null>(null);
   useEffect(() => {
@@ -95,7 +96,7 @@ export function KeseCubugu({ money, buyReady, sellReady, tab, onTab, dots, rtl }
         </Animated.View>}
       </View>
       <View style={{ flex: 1, minWidth: 0, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "flex-end", gap: 5 }}>
-        <GameIcon name="scales" size={17} color={C.goldDim} />
+        {width < 360 && fontScale > 1.05 ? null : <GameIcon name="scales" size={17} color={C.goldDim} />}
         {width >= 430 ? <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, letterSpacing: 0.8, color: C.goldDim }}>{t("misc.bargain")}</Text> : null}
         <Jeton label={t("pazar.tok.buy")} ready={buyReady} />
         <Jeton label={t("pazar.tok.sell")} ready={sellReady} />

@@ -1,6 +1,6 @@
 # Google Play mağaza metni (es)
 
-Sayım: ad 28/30 · kısa 80/80 · tam 2148/4000 karakter.
+Sayım: ad 28/30 · kısa 80/80 · tam 2155/4000 karakter.
 
 ## Nombre
 Kronikler: Legado de Cenizas
@@ -25,14 +25,14 @@ VIDA Y DINASTÍA PARA UN JUGADOR
 
 MUNDO EN LÍNEA
 - Siéntate a las mesas de la posada con jugadores reales, charla y juega a juegos de mesa.
-- Chat de voz en la mesa: el micrófono solo funciona cuando lo activas y el audio no se graba. El chat de voz tiene requisitos de edad y normas, que se muestran en la aplicación.
+- Chat de voz en la mesa: el micrófono solo funciona cuando lo activas y el audio no se graba. Las normas se muestran en la aplicación.
 - Comercia en el bazar y publica anuncios en el tablón.
 - Únete a un gremio o a una zawiya y crece con tu comunidad.
 - Entra en la política: decide junto a otros jugadores el rumbo de tu región y del sultanato.
 - Herramientas para denunciar, bloquear y eliminar tu cuenta dentro de la aplicación.
 
 JUEGA SIN CONEXIÓN
-La vida para un jugador funciona sin internet y sin cuenta; tus partidas se guardan en tu dispositivo. El mundo en línea es opcional.
+La vida para un jugador funciona sin internet y sin cuenta; tus partidas se guardan en tu dispositivo. El mundo en línea es opcional y está pensado para jugadores a partir de 13 años.
 
 6 IDIOMAS
 Turco, inglés, español, portugués, árabe y ruso.

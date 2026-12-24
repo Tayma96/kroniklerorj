@@ -34,6 +34,7 @@ jobs:
           node scripts/_smoke/kurtarma-check.cjs
           node scripts/_smoke/ses-check.cjs
           node scripts/_smoke/kayit-check.cjs
+          node scripts/_smoke/yayin-check.cjs
           node scripts/_smoke/rng-yol-ticaret-savas-check.cjs
           node scripts/_smoke/emek-check.cjs
           node scripts/_smoke/hafiza-check.cjs
@@ -62,7 +63,14 @@ jobs:
     needs: [kalite]   # kalite kapisi gecmeden AAB derlenmez
     env:
       GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false"
-    
+      # Cevrimici ayarlar: GitHub -> Settings -> Secrets and variables -> Actions -> Variables (gizli degil).
+      # Hicbiri tanimli degilse cevrimdisi AAB cikar (menude Yakinda, mikrofon izni yok). Bkz. mobile/YAYIN.md
+      EXPO_PUBLIC_ONLINE_GELISTIRME: ${{ vars.EXPO_PUBLIC_ONLINE_GELISTIRME }}
+      EXPO_PUBLIC_ONLINE_SUNUCU_URL: ${{ vars.EXPO_PUBLIC_ONLINE_SUNUCU_URL }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
+      # Istege bagli: cevrimdisi surumde de Ayarlar > Gizlilik politikasi bu adresi acar (bossa gomulu kisa metin).
+      EXPO_PUBLIC_GIZLILIK_URL: ${{ vars.EXPO_PUBLIC_GIZLILIK_URL }}
+
     steps:
       - uses: actions/checkout@v4
 
@@ -124,6 +132,9 @@ jobs:
             -Pandroid.injected.signing.key.password="$KEY_PASSWORD" \
             --no-daemon --stacktrace
           rm -f kronikler.keystore
+
+      - name: AAB denetimi (16 KB bellek sayfasi hizalamasi, izinler, boyut)
+        run: node mobile/scripts/aab-kontrol.cjs mobile/android/app/build/outputs/bundle/release/app-release.aab
 
       - name: AAB'yi yeniden adlandir
         run: cp mobile/android/app/build/outputs/bundle/release/app-release.aab Kronikler.aab

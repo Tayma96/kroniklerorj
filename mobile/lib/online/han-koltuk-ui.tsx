@@ -10,7 +10,7 @@ import { GameIcon } from "../icons";
 import { C, F } from "../theme";
 import { applyParams } from "../i18n";
 import { hap } from "../haptics";
-import { isReduceMotion } from "../perf";
+import { useCanli } from "../use-canli";
 import { DesignPressable as Pressable } from "../design-pressable";
 import { GLOW, HAREKET, buyuyerekBelir, kaybol, yon } from "./ui";
 import { KisiYuzu } from "./yasam-ui";
@@ -35,7 +35,7 @@ export function isaretMetni(i: KoltukIsaretleri, t: Ceviri): string {
 /** Konuşanın portresi çevresinde nabız gibi atan halka (UI iş parçacığında); hareket azaltıldıysa durağan halka. */
 function KonusmaHalkasi({ boyut }: { boyut: number }) {
   const a = useSharedValue(0);
-  const sabit = isReduceMotion();
+  const sabit = !useCanli();
   useEffect(() => {
     if (sabit) return;
     a.value = withRepeat(withTiming(1, { duration: HAREKET.nabiz, easing: Easing.inOut(Easing.quad) }), -1, true);

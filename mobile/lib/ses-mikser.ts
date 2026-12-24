@@ -87,7 +87,8 @@ export class SesMikser {
       }
     }, 50);
   }
-  effect(id: string, durationMs: number, duck = true, kind: Voice['kind'] = 'effect') {
+  // startMs: sesin kaçıncı milisaniyesinden başlanacağı (arka plandan dönen sinematik anlatımı kaldığı yerden sürer).
+  effect(id: string, durationMs: number, duck = true, kind: Voice['kind'] = 'effect', startMs = 0) {
     if (!this.active || !this.allows(kind)) return;
     const now = this.clock.now();
     if (now - (this.last.get(id) ?? -Infinity) < 100) return;
@@ -100,9 +101,9 @@ export class SesMikser {
     const effectPlayer = player;
     const voice: Voice = { player: effectPlayer, duck, kind }; this.voices.set(id, voice);
     try { voice.off = player.onEnd?.(() => { if (this.voices.get(id) === voice) this.end(id); }); } catch {}
-    voice.timer = this.clock.later(() => { if (this.voices.get(id) === voice) this.end(id); }, Math.max(400, durationMs + 700));
+    voice.timer = this.clock.later(() => { if (this.voices.get(id) === voice) this.end(id); }, Math.max(400, durationMs - startMs + 700));
     // seekTo asenkrondur: susturma veya arka plana geçme sırasında geç dönen sonuç sesi yeniden başlatamaz.
-    try { void effectPlayer.seekTo(0).then(() => {
+    try { void effectPlayer.seekTo(startMs / 1000).then(() => {
       if (this.active && this.allows(kind) && this.voices.get(id) === voice) { try { effectPlayer.play(); } catch { this.end(id); } }
     }).catch(() => { if (this.voices.get(id) === voice) this.end(id); }); }
     catch { this.end(id); }

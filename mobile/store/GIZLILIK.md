@@ -1,14 +1,14 @@
 # Gizlilik Politikası — Kronikler: Küllerin Mirası
 
-**Son güncelleme: 17 Aralık 2026 · Sürüm 2**
+**Son güncelleme: 23 Aralık 2026 · Sürüm 2**
 
 ## Kısaca
-- **Çevrimdışı oyun hiçbir kişisel veri toplamaz.** İlerlemeniz yalnız cihazınızda durur.
+- **Çevrimdışı oyun hiçbir kişisel veri toplamaz.** İlerlemeniz cihazınızda durur; bize ulaşmaz.
 - **Çevrimiçi mod isteğe bağlıdır.** Girerseniz oyunun çalışması için gereken en az veri sunucumuzda işlenir. Satılmaz, reklam için kullanılmaz, kimseyle paylaşılmaz.
 - Hesabınızı ve verinizi istediğiniz an **uygulama içinden** ya da **web sayfamızdan** silebilir, verinizin bir kopyasını alabilirsiniz.
 
 ## Çevrimdışı oyun
-Hesap gerekmez. Kayıtlar ve ayarlar cihazınızın uygulama deposundadır; uygulamayı kaldırınca silinir. Çevrimdışı oynarken uygulama hiçbir sunucuya veri göndermez. Analitik, reklam kimliği ya da izleme aracı yoktur.
+Hesap gerekmez. Kayıtlar ve ayarlar cihazınızın uygulama deposundadır; uygulamayı kaldırınca silinir. Telefonunuzda Android yedeklemesi açıksa sistem, oyun kaydınızı kendi Google hesabınızın yedeğine de koyabilir; bu yedeğe biz erişemeyiz, telefon ayarlarından kapatabilirsiniz. Çevrimdışı oynarken uygulama hiçbir sunucuya veri göndermez. Analitik, reklam kimliği ya da izleme aracı yoktur.
 
 ## Çevrimiçi mod: işlenen veriler
 - **Hesap kimliği:** Google ile girişte Google'ın verdiği hesap kimliği (sayısal "sub"). Oyunculara gösterilmez. Google hesabınızın e-postası oyuncu hesapları için saklanmaz (yalnız yönetici girişinde, yetki denetimi için kullanılır).
@@ -57,15 +57,15 @@ Politika değişirse yeni sürüm burada yayımlanır ve uygulama çevrimiçi mo
 
 # Privacy Policy — Kronikler: Küllerin Mirası (English)
 
-**Last updated: December 17, 2026 · Version 2**
+**Last updated: December 23, 2026 · Version 2**
 
 ## In short
-- **The offline game collects no personal data.** Your progress stays on your device.
+- **The offline game collects no personal data.** Your progress stays on your device and never reaches us.
 - **Online mode is optional.** If you join, only the minimum data needed to run the game is processed on our server. It is never sold, never used for ads and never shared.
 - You can delete your account and data at any time **in the app** or **on our website**, and get a copy of your data.
 
 ## Offline game
-No account is needed. Saves and settings live in your device's app storage and are removed when you uninstall. While playing offline the app sends nothing to any server. No analytics, advertising ID or tracking tools.
+No account is needed. Saves and settings live in your device's app storage and are removed when you uninstall. If Android backup is on, the system may also include your save in the backup of your own Google account; we have no access to that backup, and you can turn it off in your phone settings. While playing offline the app sends nothing to any server. No analytics, advertising ID or tracking tools.
 
 ## Online mode: data we process
 - **Account ID:** the account identifier ("sub") Google provides when you sign in with Google. Never shown to players. Your Google e-mail is not stored for player accounts (only used for administrator sign-in, to check permissions).

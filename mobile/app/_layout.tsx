@@ -18,13 +18,7 @@ import { loadReduceMotion } from "../lib/perf";
 import { C } from "../lib/theme";
 
 // Açılış hiçbir koşulda asılı kalmasın: font yüklemesi hata verirse ya da 6 sn'yi aşarsa sistem fontuyla devam edilir.
-// Erişilebilirlik: cihazın "büyük yazı" ayarı oyunda çalışır; %125 tavanı sabit-yükseklikli satırların taşmasını önler.
-// (defaultProps RN 0.7x'te Text için hâlâ geçerli; ileride kalkarsa no-op olur, açılışı etkilemez.)
-try {
-  const T: any = Text;
-  T.defaultProps = T.defaultProps || {};
-  if (T.defaultProps.maxFontSizeMultiplier == null) T.defaultProps.maxFontSizeMultiplier = 1.25;
-} catch {}
+// Erişilebilirlik: cihazın "büyük yazı" ayarı oyunda çalışır; %125 tavanını scripts/babel/yazi-tavani.cjs her yazıya ekler.
 
 export default function RootLayout() {
   // Yazı tipleri ⚜ ✓ ★ gibi sembolleri içerecek biçimde yeniden üretildi (scripts/yazitipi/sembol-gom.py):
@@ -76,8 +70,8 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => voi
   return (
     <View style={{ flex: 1, backgroundColor: "#14100C", alignItems: "center", justifyContent: "center", padding: 24 }}>
       <Text style={{ color: "#E8DCC0", fontSize: 16, textAlign: "center", marginBottom: 6 }}>{tFor(l, "err.title")}</Text>
-      <Text style={{ color: "#8A7E68", fontSize: 11, textAlign: "center", marginBottom: 18 }} numberOfLines={3}>{String(error?.message || error)}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={tFor(l, "err.retry")} onPress={retry} style={{ borderWidth: 1, borderColor: C.gold, borderRadius: 8, paddingVertical: 10, paddingHorizontal: 22 }}>
+      <Text style={{ color: "#8A7E68", fontSize: 12, textAlign: "center", marginBottom: 18 }} numberOfLines={3}>{String(error?.message || error)}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={tFor(l, "err.retry")} onPress={retry} style={{ borderWidth: 1, borderColor: C.gold, borderRadius: 8, minHeight: 44, justifyContent: "center", paddingVertical: 10, paddingHorizontal: 22 }}>
         <Text style={{ color: C.gold, fontSize: 13, letterSpacing: 1 }}>{tFor(l, "err.retry")}</Text>
       </Pressable>
     </View>

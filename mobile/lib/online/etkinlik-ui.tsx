@@ -3,6 +3,7 @@
 // katılım düğmesiyle gelir. Katılmak isteğe bağlıdır: kaçıran bir şey kaybetmez (metin bunu söyler).
 import { useEffect, useState } from "react";
 import { View, Text } from "react-native";
+import { useSimdi } from "../use-simdi";
 import Animated from "react-native-reanimated";
 import { useI18n, applyParams } from "../i18n";
 import { C, F } from "../theme";
@@ -65,17 +66,12 @@ export function EtkinlikBandi() {
   const o = useOnline();
   const ist = useEtkinlikIstemci();
   const fark = useSunucuFarki();
-  const [simdi, setSimdi] = useState(() => Date.now());
   const [bekliyor, setBekliyor] = useState(false);
   const [hata, setHata] = useState<EkHata | null>(null);
   const [bilgi, setBilgi] = useState<string | null>(null);
   const liste = yerlesimEtkinlikleri(o.yerlesim);
   const var_ = liste.length > 0;
-  useEffect(() => {
-    if (!var_) return;
-    const id = setInterval(() => setSimdi(Date.now()), 30_000);
-    return () => clearInterval(id);
-  }, [var_]);
+  const simdi = useSimdi(30_000, var_);
   if (!var_) return null;
 
   const katil = async (e: EtkinlikGorunumu) => {

@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { View, Text, Image, ScrollView, useWindowDimensions } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
+import { useKokeGit } from "../../lib/online/gezinme";
+import { useSimdi } from "../../lib/use-simdi";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated from "react-native-reanimated";
 import { useI18n, applyParams } from "../../lib/i18n";
@@ -73,13 +75,13 @@ function VarisEkran() {
   const { ilk } = useLocalSearchParams<{ ilk?: string }>();
   const p = o.profil;
   const [sinema, setSinema] = useState(ilk === "1" && !!p);
-  const [simdi, setSimdi] = useState(() => Date.now());
+  const simdi = useSimdi(30_000);
+  const kokeGit = useKokeGit();
 
   useEffect(() => { if (!o.dunya && o.oturum) void o.dunyaYukle(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (ilk === "1" && p) void sinematikGoruldu(p.hesapId).then((g) => { if (g) setSinema(false); });
   }, [ilk, p?.hesapId]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const id = setInterval(() => setSimdi(Date.now()), 30_000); return () => clearInterval(id); }, []);
 
   const yer = p ? yerlesimBul(o.dunya, p.yerlesim) : undefined;
   const yerAd = yer?.yerlesim.ad ?? p?.yerlesim ?? "";
@@ -154,7 +156,7 @@ function VarisEkran() {
 
       <Animated.View entering={giris(280)} style={{ marginTop: 14, gap: 10 }}>
         {/* Faz 2: yerleşimdeki yaşam (Dönüş Kartı, takat, öğrenme şeridi) */}
-        <AltinDugme etiket={t("onl.v.basla")} icon="walk" rtl={rtl} onPress={() => { void sinematikIsaretle(p.hesapId); router.replace("/online/yasam"); }} />
+        <AltinDugme etiket={t("onl.v.basla")} icon="walk" rtl={rtl} onPress={() => { void sinematikIsaretle(p.hesapId); kokeGit("yasam"); }} />
         <CizgiDugme etiket={t("onl.v.sinematik")} icon="scroll-open" rtl={rtl} kucuk onPress={() => setSinema(true)} />
       </Animated.View>
     </ScrollView>
