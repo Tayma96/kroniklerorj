@@ -7,7 +7,7 @@ import { LoadingScreen } from "../../lib/fx";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useState, useEffect, useRef, useMemo, useSyncExternalStore } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useIsFocused, useRouter } from "expo-router";
 import { useGame } from "../../lib/store";
 import { rakipYarisi, tezgahKart, tezgahHuner, tezgahHunerStat, tezgahSans, tezgahBasari, resolveTezgah, TEZGAH_HUNER, achievementsOf, GameEvent, resolveMicro, resolveSaga, resolveBloodline, BL_CHOICES, BL_COST, SAGA_CHOICES, SAHNE_CAN, SAGA_COST, resolveDivan, inJail, jailBribeCost, bribeJailer, eulogy, playerWar, beylikName, kariyerXp, kisiProfil, gorus, gorusSebebi, echoWorkBlock, npcTeklifYanit, donumAni, pencereAni, acikHesaplar, ayNotu, onemliMi, kapiMetni, hakemIpucu, araciSansi, hayatOzeti, kisiOf, knParam } from "../../lib/game";
 import { pendingMonthScene, progressMonthOpportunity, resolveMonthOpportunity } from "../../lib/month-scene";
@@ -27,7 +27,7 @@ import { AnaZemin } from "../../lib/sayfa/ana/zemin";
 import { AyOzeti, useAyFarki, sayi } from "../../lib/sayfa/ana/ay-ozeti";
 import { useSadeMod } from "../../lib/use-sade-mod";
 import { heroImage } from "../../lib/assets";
-import { MilestoneModal, DilemmaModal, OpportunityModal, AchievementToast, EulogyModal, GameButton, Portre, TutorialModal } from "../../lib/ui";
+import { MilestoneModal, DilemmaModal, OpportunityModal, AchievementToast, GameButton, Portre, TutorialModal } from "../../lib/ui";
 import { loadOgreticiSetting, ogreticiGoruldu, ogreticiIsaretle, setOgreticiEnabled, isOgreticiEnabled, subscribeOgretici } from "../../lib/ogretici";
 import { GameIcon } from "../../lib/icons";
 import { useI18n, yuzdeL, applyParams, renderEvt, lakapliAd } from "../../lib/i18n";
@@ -122,20 +122,17 @@ export default function Dashboard() {
   const [achQ, setAchQ] = useState<{ id: string; icon: string }[]>([]); // aynı turda açılan başarımlar sırayla gösterilir
   const [showTut, setShowTut] = useState<0 | 1 | 2>(0);
   const seenSeq = useRef<number | null>(state ? state.hseq ?? 0 : null); // görülen son olay sırası (null: kayıt henüz yüklenmedi)
-  const [showEulogy, setShowEulogy] = useState(false);
   const [echoParked, setEchoParked] = useState<string | null>(null);
   const echoDialogKey = state?.npcTeklif?.sebep === "sahit_sadaka" ? `${state.player.generation}:${state.npcTeklif.id}:${state.npcTeklif.turn}` : null;
   const echoDeferred = !!echoDialogKey && echoParked === echoDialogKey;
   const wasDead = useRef<boolean>(state?.player.dead ?? false);
 
-  // Ölüm anı → sinematik mersiye (yalnızca yeni ölümde).
+  // Yeni ölüm → devir töreninin ilk sahnesi (mersiye); ölüm başka ekranda olduysa ana sayfaya dönülünce.
+  const odak = useIsFocused(), olu = !!state?.player.dead;
   useEffect(() => {
-    if (!state) return;
-    const d = state.player.dead;
-    if (d && !wasDead.current) setShowEulogy(true);
-    if (!d) setShowEulogy(false);
-    wasDead.current = d;
-  }, [state?.player.dead]);
+    if (!olu) wasDead.current = false;
+    else if (odak && !wasDead.current) { wasDead.current = true; router.push("/oyun/nesil?mersiye=1"); }
+  }, [olu, odak]);
 
   // Ayın hesabı: ayın başındaki değerlerle karşılaştırıp biten ayın farkını (akçe, sağlık, şöhret, itibar, nitelik) verir.
   // Değişim; o ay yapılan işleri (çalışma, alışveriş) ve ay geçişini birlikte kapsar. Nedenler Son Gelişmeler'de işaretli.
@@ -424,30 +421,6 @@ export default function Dashboard() {
               </Animated.View>
             </View>
           </Modal>
-        );
-      })()}
-
-      {/* Mersiye — hayatın duygusal kapanışı */}
-      {p.dead && (() => {
-        const eul = eulogy(state);
-        const diedYear = cal.year;
-        const profLine = p.profession !== "işsiz" ? applyParams(t("eul.lived"), [careerTitleL(p.profession, kariyerXp(p), lang, p.gender === "kadın")]) : "";
-        // Lakap: ep.<id>, kadınsa dişil varyant (ep.<id>.f) varsa onu kullan.
-        const epLabel = eul.epithet ? (() => { const fk = "ep." + eul.epithet + ".f"; const fv = t(fk); return p.gender === "kadın" && fv !== fk ? fv : t("ep." + eul.epithet); })() : "";
-        // Hayatın özeti: en büyük üç an (kendi cümleleriyle) ve ardında kalan insanlar (ilke 9: doruk ve son)
-        const oz = hayatOzeti(state); const kad = p.gender === "kadın";
-        const kp = (id: string) => { const k = kisiOf(state, id); return k ? knParam(k) : ""; };
-        const hayatAnlari = oz.anlar.map((e) => renderEvt(e.k, e.text, e.p, lang, t, kad));
-        const hayatInsanlari = [
-          ...(oz.ananlar.length === 2 ? [renderEvt("eul.ananlar", "", [kp(oz.ananlar[0]), kp(oz.ananlar[1])], lang, t, kad)] : oz.ananlar.length === 1 ? [renderEvt("eul.anan", "", [kp(oz.ananlar[0])], lang, t, kad)] : []),
-          ...(oz.hasim ? [renderEvt("eul.unutmayan", "", [kp(oz.hasim)], lang, t, kad)] : []),
-        ];
-        return (
-          <EulogyModal visible={showEulogy} name={p.name} epithet={epLabel} bornYear={diedYear - p.age} diedYear={diedYear} age={p.age}
-            professionLine={profLine} lines={eul.lines.map((l) => renderEvt(l.k, "", l.p, lang, t, p.gender === "kadın"))} ozet={{ baslik: t("eul.anlar").replace(/:\s*$/, ""), anlar: hayatAnlari, insanlar: hayatInsanlari }} close={t("dynnote." + eul.close)} hasHeir={varisAdaylari(state).length > 0}
-            onReel={() => { setShowEulogy(false); router.push("/oyun/tarih?cine=1"); }}
-            onChronicle={() => { setShowEulogy(false); router.push("/oyun/roman"); }}
-            onContinue={() => { setShowEulogy(false); if (varisAdaylari(state).length > 0) router.push("/oyun/nesil"); else router.push("/oyun/ocak"); }} />
         );
       })()}
 

@@ -21,7 +21,7 @@ import { gercekRitim } from "./ritim";
 import { IllustratedHeader, OrnatePanel, HeaderIconButton, StatStrip, ListRow } from "./ornament-ui";
 import { MonthDecisionCard } from "./month-decision-ui";
 import { townSeasonImage } from "./assets";
-import { MilestoneModal, DilemmaModal, OpportunityModal, AchievementToast, EulogyModal, GameButton, Portre } from "./ui";
+import { MilestoneModal, DilemmaModal, OpportunityModal, AchievementToast, GameButton, Portre } from "./ui";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { GameIcon } from "./icons";
 import { useI18n, yuzdeL, applyParams, renderEvt, lakapliAd, lakapAdi } from "./i18n";

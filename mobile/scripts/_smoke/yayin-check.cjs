@@ -84,8 +84,8 @@ adim('çevrimiçi geri tuşu', () => {
 });
 
 adim('pencerelerde geri', () => {
-  // Cevabı zorunlu iki pencere dışında geri tuşu her pencereyi kapatır; sinematikte "Atla"dır.
-  const zorunlu = { 'lib/kart3d.tsx': 1, 'lib/ui.tsx': 1 }; let n = 0;
+  // Cevabı zorunlu tek pencere dışında geri tuşu her pencereyi kapatır; sinematikte "Atla"dır.
+  const zorunlu = { 'lib/kart3d.tsx': 1 }; let n = 0;
   const tara = d => { for (const g of fs.readdirSync(path.join(kok, d), { withFileTypes: true })) { const p = `${d}/${g.name}`; if (g.isDirectory()) { tara(p); continue; } if (!p.endsWith('.tsx')) continue;
     const s = oku(p), acik = (s.match(/<Modal\s/g) || []).length; if (!acik) continue; n += acik;
     assert.equal((s.match(/onRequestClose=/g) || []).length, acik, `${p}: geri tuşu bağlanmamış pencere`);
