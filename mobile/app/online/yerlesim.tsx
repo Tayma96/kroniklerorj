@@ -17,43 +17,26 @@ import { onlineEkranAcik } from "../../lib/online/kapi";
 import { adDogrula } from "../../lib/online/ad";
 import { adHatasiMi, hataAnahtari } from "../../lib/online/hata";
 import { yerlesimBul, type BeylikOzeti, type OnlineHata, type YerlesimOzeti } from "../../lib/online/protokol";
+import { onerilenler, yerlesimPuani } from "../../lib/online/yerlesim-oneri";
 import { AltinDugme, Bant, Baslik, Cerceve, Doluluk, giris, geriGit, Madalyon, ONL, Ok, Sahne, TUR_IKON, UstBar, hiza, yon } from "../../lib/online/ui";
 
 const SAHNE = require("../../assets/arka/gurbet_yol.webp");
 const TURLER = ["sehir", "kasaba", "koy"] as const;
 /** [PARAMETRE] Han "canlı" sayılan en az ziyaretçi (son 14 gün). */
 const HAN_CANLI = 2;
-/** [PARAMETRE] En çok kaç yerleşim "önerilen" rozeti alır. */
-const ONERI_EN_COK = 3;
-
-/**
- * Yerleşim önerisi: yeni oyuncular kümelensin (masa, zaviye, seçim komşu ister). Puan: oyuncu sayısı ağır basar, canlı
- * han ve boş meslek yuvası (iş bulma) eklenir; dolu yerleşim önerilmez. Dünya boşsa ilk beyliğin şehri önerilir.
- */
-function yerlesimPuani(y: YerlesimOzeti): number {
-  if (y.nufus >= y.evKapasite) return -1;
-  return y.nufus * 4 + Math.min(y.hanZiyaretci ?? 0, 6) * 2 + Math.min(y.bosMeslek ?? 0, 6) * 0.5;
-}
-function onerilenler(beylikler: readonly BeylikOzeti[]): Set<string> {
-  const hepsi = beylikler.flatMap((b) => b.yerlesimler);
-  const bos = hepsi.filter((y) => y.nufus < y.evKapasite);
-  const canli = bos.filter((y) => y.nufus > 0).sort((a, b) => yerlesimPuani(b) - yerlesimPuani(a) || b.evKapasite - a.evKapasite);
-  if (canli.length) return new Set(canli.slice(0, ONERI_EN_COK).map((y) => y.id));
-  // Yedek öneri de dolu olamaz: önce boş yeri olan ilk şehir, yoksa en geniş boş yerleşim; hepsi doluysa öneri yok.
-  const ilk = bos.find((y) => y.tur === "sehir") ?? [...bos].sort((a, b) => (b.evKapasite - b.nufus) - (a.evKapasite - a.nufus))[0];
-  return new Set(ilk ? [ilk.id] : []);
-}
 
 /** Lejant: tür başına ev kapasitesi (sunucu [PARAMETRE]; liste satırları gerçek değeri gösterir). */
 const EV = { koy: 25, kasaba: 60, sehir: 150 } as const;
 
-function YerlesimSatiri({ y, secili, rtl, t, onSec, onerilen: oneriGeldi = false }: { y: YerlesimOzeti; secili: boolean; rtl: boolean; t: (k: string) => string; onSec: () => void; onerilen?: boolean }) {
-  const dolu = y.nufus >= y.evKapasite;
+function YerlesimSatiri({ y, secili, rtl, t, onSec, onerilen: oneriGeldi = false, davetEden }: { davetEden?: string; y: YerlesimOzeti; secili: boolean; rtl: boolean; t: (k: string) => string; onSec: () => void; onerilen?: boolean }) {
+  // Davetliye ev sınırı esnektir: davet edenin yerleşimi dolu görünse de seçilebilir (son söz sunucuda).
+  const dolu = y.nufus >= y.evKapasite && !davetEden;
   // Dolu yerleşim hiçbir yoldan "önerilen" görünmez (seçilemeyen satıra rozet yanıltıcı olur).
   const onerilen = oneriGeldi && !dolu;
   const tur = t("onl.tur." + y.tur);
   const hanCanli = (y.hanZiyaretci ?? 0) >= HAN_CANLI;
   const ipuclari = [
+    davetEden ? applyParams(t("onl.yer.davetEden"), [davetEden]) : "",
     y.nufus > 0 ? applyParams(t("onl.yer.oyuncuVar"), [y.nufus]) : "",
     hanCanli ? t("onl.yer.hanCanli") : "",
     (y.bosMeslek ?? 0) > 0 ? applyParams(t("onl.yer.bosYuva"), [y.bosMeslek ?? 0]) : "",
@@ -121,19 +104,21 @@ function YerlesimEkran() {
 
   const secili = o.taslak.yerlesim;
   const bulunan = secili ? yerlesimBul(o.dunya, secili) : undefined;
-  const oneri = useMemo(() => onerilenler(o.dunya?.beylikler ?? []), [o.dunya]);
-  // Beylikler: önerilen yerleşimi olan önce, sonra toplam oyuncu; ilk açık kart önerilenin beyliği.
+  const davet = o.davet;
+  const oneriListesi = useMemo(() => onerilenler(o.dunya?.beylikler ?? [], davet?.yerlesim), [o.dunya, davet]);
+  const oneri = useMemo(() => new Set(oneriListesi.map((y) => y.id)), [oneriListesi]);
+  // Beylikler: önerilen yerleşimi olan önce, sonra toplam oyuncu; önerilenler üstte ayrıca durduğu için kart kendiliğinden açılmaz.
   const beylikler = useMemo(() => [...(o.dunya?.beylikler ?? [])].sort((a, b) =>
     Number(b.yerlesimler.some((y) => oneri.has(y.id))) - Number(a.yerlesimler.some((y) => oneri.has(y.id)))
     || b.yerlesimler.reduce((t, y) => t + y.nufus, 0) - a.yerlesimler.reduce((t, y) => t + y.nufus, 0)), [o.dunya, oneri]);
-  const acikId = acik ?? bulunan?.beylik.id ?? beylikler[0]?.id ?? null;
+  const acikId = acik ?? (bulunan && !oneri.has(bulunan.yerlesim.id) ? bulunan.beylik.id : null);
   const taslakTamam = adDogrula(o.taslak.ad).ok && !!o.taslak.cinsiyet;
   const gonderiyor = o.islem === "profil";
 
   const basla = async () => {
     if (!bulunan) return;
     setGonderHata(null);
-    const s = await o.profilOlustur({ yerlesim: bulunan.yerlesim.id });
+    const s = await o.profilOlustur(davet?.yerlesim === bulunan.yerlesim.id ? { davet: davet.kod } : { yerlesim: bulunan.yerlesim.id });
     if (s.ok) { router.replace("/online/varis?ilk=1"); return; }
     setGonderHata(s.hata);
     if (s.hata === "yerlesim_dolu") void o.dunyaYukle();
@@ -192,6 +177,10 @@ function YerlesimEkran() {
       ) : (
         <Animated.View entering={giris(200)} accessibilityRole="radiogroup">
           <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl), marginBottom: 10 }}>{t("onl.yer.oneriNot")}</Text>
+          <View style={{ gap: 7, marginBottom: 16 }}>
+            {oneriListesi.map((y) => <YerlesimSatiri key={y.id} y={y} secili={y.id === secili} rtl={rtl} t={t} onerilen davetEden={davet?.yerlesim === y.id ? davet.davetEden : undefined}
+              onSec={() => { hap("selection"); setGonderHata(null); o.taslakGuncelle({ yerlesim: y.id }); }} />)}
+          </View>
           {beylikler.map((b) => (
             <BeylikKarti key={b.id} b={b} acik={b.id === acikId} secili={secili} rtl={rtl} t={t} oneri={oneri}
               onAc={() => setAcik(b.id === acikId ? "" : b.id)} onSec={(id) => { setGonderHata(null); o.taslakGuncelle({ yerlesim: id }); }} />
