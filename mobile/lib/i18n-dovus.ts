@@ -35,7 +35,7 @@ const rows: Record<string, string[]> = {
   "cb.yener": ["Yener: %1", "Beats: %1", "Vence: %1", "Vence: %1", "يغلب: %1", "Бьёт: %1"],
   "cb.bitiris": ["Bitiriş", "Finisher", "Remate", "Golpe final", "الضربة القاضية", "Добивание"],
   "cb.bitirisD": ["Savunma tutmaz", "No guard holds", "Ninguna guardia aguanta", "Nenhuma guarda aguenta", "لا يصدّها دفاع", "Защита не спасёт"],
-  "cb.toparlanD": ["Nefes toplar", "Regain breath", "Recupera aliento", "Recupera fôlego", "استعادة النَّفَس", "Восстановить дыхание"],
+  "cb.toparlanD": ["Nefes toplar", "Regain breath", "Recupera aliento", "Recupera fôlego", "استعادة النَّفَس", "Вернуть силы"],
   "cb.gunluk": ["Günlük", "Log", "Registro", "Registo", "السجلّ", "Журнал"],
   "cb.bilgi": ["Bilgi", "Info", "Info", "Info", "معلومات", "Сведения"],
   "cb.cip.fent": ["Fent", "Feint", "Finta", "Finta", "خدعة", "Финт"],
@@ -182,5 +182,15 @@ const rows: Record<string, string[]> = {
   "yz.duello.kac.basari": ["Halkadan çıktın; arkandan fısıldadılar.", "You left the ring; whispers follow.", "Dejas el corro; te siguen murmullos.", "Deixas a roda; seguem-te murmúrios.", "خروج من الحلقة وهمسات من الخلف.", "Круг позади; вслед — шёпот."],
   "yz.duello.kac.kismi": ["Çekildin; ardından kahkaha koptu.", "You withdrew; laughter broke out behind.", "Te retiras; estallan risas detrás.", "Retiras-te; rebentam risos atrás.", "انسحاب، وانفجر الضحك من الخلف.", "Отход — и хохот за спиной."],
   "yz.duello.kac.basarisiz": ["Halka kapandı: dövüşmeden çıkış yok.", "The ring closed: no leaving without a fight.", "El corro se cerró: no hay salida sin pelea.", "A roda fechou-se: não há saída sem luta.", "أُغلقت الحلقة: لا خروج بلا قتال.", "Круг сомкнулся: без боя не уйти."],
+  // Yenilgi satırı karşılaşmanın kendi sözüyle biter (enc.*.l)
+  "evj.battleDown2": ["%1: Yere serildin (−%2 can). %3", "%1: You were brought down (−%2 health). %3", "%1: Caíste al suelo (−%2 de salud). %3", "%1: Foste ao chão (−%2 de saúde). %3", "%1: سقوط على الأرض (−%2 صحة). %3", "%1: Поражение, ты на земле (−%2 здоровья). %3"],
+  "evj.battleLoseSport2": ["%1: Kaybettin (−%2 can). %3", "%1: You lost (−%2 health). %3", "%1: Perdiste (−%2 de salud). %3", "%1: Perdeste (−%2 de saúde). %3", "%1: خسارة (−%2 صحة). %3", "%1: Поражение (−%2 здоровья). %3"],
+  // Dövüşünü görenler: hafıza, söz ve söylenti
+  "mem.remember.dovus_tanigi": ["onun dövüşünü izlemiştim", "I watched you fight", "vi cómo peleaba", "vi como lutava", "شهدتُ قتاله", "он бился у меня на глазах"],
+  "mem.remember.dovus_tanigi.f": ["onun dövüşünü izlemiştim", "I watched you fight", "vi cómo peleaba", "vi como lutava", "شهدتُ قتالها", "она билась у меня на глазах"],
+  "rumor.dovus_tanigi.0": ["%1 dövüşte rakibini yere sermiş.", "%1 put a rival on the ground.", "%1 tumbó a su rival en combate.", "%1 derrubou o rival em combate.", "%1 طرح خصمه أرضًا في القتال.", "Говорят, %1 одолел соперника в бою."],
+  "rumor.dovus_tanigi.0.f": ["%1 dövüşte rakibini yere sermiş.", "%1 put a rival on the ground.", "%1 tumbó a su rival en combate.", "%1 derrubou o rival em combate.", "%1 طرحت خصمها أرضًا في القتال.", "Говорят, %1 одолела соперника в бою."],
+  "rumor.dovus_tanigi.1": ["Duydun mu? %1 meydandan dimdik çıkmış.", "Did you hear? %1 walked off the field unbowed.", "¿Te enteraste? %1 salió en pie del combate.", "Ouviste? %1 saiu de pé do combate.", "يُحكى أنّ %1 غادر الساحة مرفوع الرأس.", "Слышно, %1 вышел из боя с поднятой головой."],
+  "rumor.dovus_tanigi.1.f": ["Duydun mu? %1 meydandan dimdik çıkmış.", "Did you hear? %1 walked off the field unbowed.", "¿Te enteraste? %1 salió en pie del combate.", "Ouviste? %1 saiu de pé do combate.", "يُحكى أنّ %1 غادرت الساحة مرفوعة الرأس.", "Слышно, %1 вышла из боя с поднятой головой."],
 };
 export const DOVUS_METIN = Object.fromEntries((["tr", "en", "es", "pt", "ar", "ru"] as Lang[]).map((lang, i) => [lang, Object.fromEntries(Object.entries(rows).map(([key, values]) => [key, values[i]]))])) as Record<Lang, Record<string, string>>;

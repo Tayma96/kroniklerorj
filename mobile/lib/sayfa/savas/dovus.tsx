@@ -101,7 +101,7 @@ export function DovusEkrani({ bs, encId, state, stance, setStance, ad, satir, ki
               onTemas={() => setTemas(no)} onBitti={() => { setTemas(no); setBiten(no); }} />
           </Pressable>
           <View accessible accessibilityLiveRegion="polite" style={{ width: arenaW, alignSelf: "center", marginTop: 6, minHeight: 52, paddingHorizontal: 11, paddingVertical: 5, gap: 4, justifyContent: "center", [rtl ? "borderRightWidth" : "borderLeftWidth"]: 3, borderColor: kenar }}>
-            <Text style={{ fontFamily: F.serif, fontSize: 16, lineHeight: 20, color: C.parchment, textAlign: ta }}>{girdi ? satir(girdi) : ""}</Text>
+            <Text style={{ fontFamily: F.serif, fontSize: 16, lineHeight: 20, color: C.parchment, textAlign: ta }}>{bitti && !bs.lethal ? t(`enc.${encId}.${bs.won ? "w" : "l"}`) : girdi ? satir(girdi) : ""}</Text>
             {cipler.length > 0 && <View style={{ flexDirection: yon, flexWrap: "wrap", gap: 5 }}>{cipler.map((x) => <Cip key={x.metin} {...x} />)}</View>}
           </View>
         </ScrollView>
@@ -116,7 +116,7 @@ export function DovusEkrani({ bs, encId, state, stance, setStance, ad, satir, ki
               ]} />}
           </ScrollView>
         </View>}
-        <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}><AnlatimYuvasi dar /></View>
+        <AnlatimYuvasi gizli />
       </View>
 
       <View style={{ paddingHorizontal: 8, paddingTop: 8, paddingBottom: insets.bottom + 8, borderTopWidth: 1, borderTopColor: C.border }}>
@@ -159,9 +159,9 @@ function Kumanda({ bs, p, stance, setStance, ad, bas, bekle, genis }: { bs: Batt
       <View accessible accessibilityLabel={`${t("cb.huyBas")}: ${huyMetni || (h.dizi || []).map((m) => ad(m, "o")).join(", ")}${h.acik && h.beklenen ? ". " + ad(h.beklenen, "o") : ""}`} style={kutu}>
         <Text style={baslik}>{t("cb.huyBas")}</Text>
         {huyMetni ? <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 18, color: h.caresiz ? C.emberSoft : C.parchmentDim, textAlign: ta }}>{huyMetni}</Text>
-          : <View style={{ flexDirection: "row", justifyContent: rtl ? "flex-end" : "flex-start", alignItems: "center", gap: 3 }}>
-            {h.dizi!.map((m, i) => <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
-              {i > 0 && <Text style={{ fontSize: 12, color: C.goldDim }}>›</Text>}
+          : <View style={{ flexDirection: yon, alignItems: "center", gap: 3 }}>
+            {h.dizi!.map((m, i) => <View key={i} style={{ flexDirection: yon, alignItems: "center", gap: 3 }}>
+              {i > 0 && <Text style={{ fontSize: 12, color: C.goldDim }}>{rtl ? "‹" : "›"}</Text>}
               <View style={{ width: 25, height: 22, borderRadius: 5, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: i === h.yer ? C.goldBright : "transparent", backgroundColor: i === h.yer ? "rgba(243,210,122,0.2)" : "transparent" }}><GameIcon name={hamleIkon(m)} size={14} color={i === h.yer ? C.goldBright : C.goldDim} /></View>
             </View>)}
           </View>}
@@ -227,9 +227,9 @@ function Sonuc({ bs, encId, state, uygulandi, bitir, ad, sade }: { bs: BattleSta
     </View>
     {!bs.won && !olum && h.dizi && <View accessible accessibilityLabel={`${t("cb.huyBas")}: ${h.dizi.map((m) => ad(m, "o")).join(", ")}`} style={{ flexDirection: yon, justifyContent: "center", alignItems: "center", gap: 6 }}>
       <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchmentMuted }}>{t("cb.huyBas")}</Text>
-      {h.dizi.map((m, i) => <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>{i > 0 && <Text style={{ fontSize: 12, color: C.goldDim }}>›</Text>}<GameIcon name={hamleIkon(m)} size={16} color={C.goldBright} /></View>)}
+      {h.dizi.map((m, i) => <View key={i} style={{ flexDirection: yon, alignItems: "center", gap: 6 }}>{i > 0 && <Text style={{ fontSize: 12, color: C.goldDim }}>{rtl ? "‹" : "›"}</Text>}<GameIcon name={hamleIkon(m)} size={16} color={C.goldBright} /></View>)}
     </View>}
     {!olum && (!bs.won || yaraHali(son)) && !(sporKarsilasma(encId) && !yaraHali(son)) && <YaraYolu durum={son} once={bitir} />}
-    <Dugme ton={olum ? "kan" : "altin"} metin={bs.won ? t("cb.claim") : olum ? t("cb.fate") : t("cb.bindWounds")} onPress={bitir} style={{ minHeight: 50 }} />
+    <Dugme ton={olum ? "kan" : "altin"} metin={bs.won ? t("cb.claim") : olum ? t("cb.fate") : t("yz.devam")} onPress={bitir} style={{ minHeight: 50 }} />
   </View>;
 }

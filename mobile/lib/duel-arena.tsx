@@ -167,7 +167,7 @@ export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, me
   const hayvan = mekan.hayvan;
   const kiyS = sol.kiyafet ?? { ...OYUNCU_KIYAFET, zirhli: !!sol.zirhli, baslik: sol.zirhli ? "migfer" as const : OYUNCU_KIYAFET.baslik }, kiyR = sag.kiyafet ?? mekan.rakip;
   const kiySol = useMemo(() => kiyS, [kiyS.zirhli, kiyS.baslik, kiyS.kumas]); // eslint-disable-line react-hooks/exhaustive-deps
-  const FH = Math.min(H * 0.62, W * 0.52), u = FH / 124, zemin = H - Math.max(16, H * 0.085);
+  const FH = Math.min(H * 0.62, W * 0.52), u = FH / 124, zemin = H - Math.max(16, H * 0.085), DUS = FH * 1.04 + 6; // DUS: düşenin ayağı kenardan en az bu kadar içeride; gövde baştan ayağa sahnede kalır
   const xs = W * 0.27, xr = W * 0.73, ara = xr - xs, ATS = Math.max(14, ara - VURUS_MESAFE[sol.silah] * u), ATR = Math.max(14, ara - VURUS_MESAFE[sag.silah] * u);
   const setS = figurSeti(sol.silah, sol), setR = hayvan ? null : figurSeti(sag.silah, { kalkan: sag.agir || sag.kalkan });
   const taraf: FigurTarafi = sol.kadin ? "oyuncu_k" : "oyuncu_e";
@@ -248,7 +248,7 @@ export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, me
     const k = korS.value, t = k ? oyunAni(k.zaman, saat.value) : 1e9, y = yS.value, n = soluk.value;
     const p = k ? tarafPozu(k.sol, t, k.cesit, yayS) : GARD, g = k ? govdeAni(k.solGovde, t) : { ileri: 0, egim: 0, coker: 0 };
     const dus = k && k.olum === "sol" ? dususAni(k.sol, t) : 0, bos = 1 - dus;
-    return { p: [p[0] + (n * 5 - 2 + y * 16) * bos, p[1] + n * 3 * bos, p[2] + y * 14 * bos, p[3] + (n * 4 + y * 12) * bos, p[4] + (y * 9 + n * 2) * bos, p[5], p[6]], egim: g.egim + (y * 9 + n * 1.6) * bos, coker: g.coker + (0.07 + y * 0.14 + n * (0.035 + y * 0.04)) * bos, x: xs + g.ileri * ATS + dus * FH * 0.72, don: dus * -84, y: zemin - dus * 5 * u };
+    return { p: [p[0] + (n * 5 - 2 + y * 16) * bos, p[1] + n * 3 * bos, p[2] + y * 14 * bos, p[3] + (n * 4 + y * 12) * bos, p[4] + (y * 9 + n * 2) * bos, p[5], p[6]], egim: g.egim + (y * 9 + n * 1.6) * bos, coker: g.coker + (0.07 + y * 0.14 + n * (0.035 + y * 0.04)) * bos, x: xs + g.ileri * ATS + dus * Math.max(0, DUS - xs - g.ileri * ATS), don: dus * -84, y: zemin - dus * 5 * u };
   });
   const halR = useDerivedValue<FigurHali>(() => {
     const k = korS.value, t = k ? oyunAni(k.zaman, saat.value) : 1e9, y = yR.value, n = 1 - soluk.value, bit = !k || saat.value >= k.toplam;
@@ -260,7 +260,7 @@ export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, me
     }
     const dus = k && k.olum === "sag" ? dususAni(k.sag, t) : 0, bos = 1 - dus;
     // ters çizilen figürde açılar aynalanır; x ve düşüş yönü burada çevrilir
-    return { p: [p[0] + (n * 5 - 2 + y * 16) * bos, p[1] + n * 3 * bos, p[2] + y * 14 * bos, p[3] + (n * 4 + y * 12) * bos, p[4] + (y * 9 + n * 2) * bos, p[5], p[6]], egim: g.egim + (egik + y * 9 + n * 1.6) * bos, coker: g.coker + (ek + 0.07 + y * 0.14 + n * (0.035 + y * 0.04)) * bos, x: xr - g.ileri * ATR - dus * FH * 0.72, don: dus * 84, y: zemin - dus * 5 * u };
+    return { p: [p[0] + (n * 5 - 2 + y * 16) * bos, p[1] + n * 3 * bos, p[2] + y * 14 * bos, p[3] + (n * 4 + y * 12) * bos, p[4] + (y * 9 + n * 2) * bos, p[5], p[6]], egim: g.egim + (egik + y * 9 + n * 1.6) * bos, coker: g.coker + (ek + 0.07 + y * 0.14 + n * (0.035 + y * 0.04)) * bos, x: xr - g.ileri * ATR - dus * Math.max(0, DUS - W + xr - g.ileri * ATR), don: dus * 84, y: zemin - dus * 5 * u };
   });
   // Kamera: temasta kısa sarsıntı, ağır anda vurulan tarafa yakınlaşma.
   const kamera = useAnimatedStyle(() => {

@@ -1,0 +1,51 @@
+// Dövüş: denge sınırları, seçim anlamı, sonuç ↔ metin ↔ görüntü eşleşmesi. Hayat simülasyonu yok (~15 sn).
+const assert = require("node:assert/strict"), path = require("node:path"), root = path.resolve(__dirname, "../..");
+const box = { exports: {} };
+const built = require("esbuild").buildSync({ stdin: { contents: 'export * as g from "./lib/game"; export * as cb from "./lib/combat"; export * as k from "./lib/dovus-koreografi"; export {DOVUS_METIN} from "./lib/i18n-dovus"; export {tFor} from "./lib/i18n";', resolveDir: root, loader: "ts" },
+  bundle: true, write: false, platform: "node", format: "cjs", logLevel: "error", alias: { "@react-native-async-storage/async-storage": path.join(__dirname, "as-stub.cjs") } });
+new Function("module", "exports", "require", built.outputFiles[0].text)(box, box.exports, require);
+const { g, cb, k, DOVUS_METIN, tFor } = box.exports;
+
+// ── 1. Tek hamleyi tekrarlamak yol değildir; okuyan oyuncu sallayandan belirgin iyidir ──
+const oyuncu = (yas, guc, daya, esya) => { const s = g.newGame("Sınama", "Dövüş", "erkek"); Object.assign(s.player, { age: yas, base_age: yas, health: 100, hunger: 100, energy: 100, fame: 40 }); Object.assign(s.player.stats, { strength: guc, stamina: daya }); Object.assign(s.player.equipped, esya); for (const x of Object.values(esya)) if (x) s.player.inventory[x] = 1; return s.player; };
+const YENEN = { ozel: "hamle", hamle: "savustur", savustur: "ozel" }; // değer anahtarı yener: hamle özeli, savuştur hamleyi, özel savuşturmayı
+const oku = (bs) => { const a = bs.intentShown, b = bs.intentAlt; let m = !b ? YENEN[a] : YENEN[b] === a ? a : YENEN[a] === b ? b : YENEN[a]; return bs.breath < cb.battleMoveCost(m) && bs.breath < bs.breathMax ? "toparlan" : m; };
+const dovus = (p, e, tohum, sec) => { let bs = cb.startBattle(p, e, (tohum * 7919 + 13) >>> 0); while (!bs.over && bs.round < 120) { const y = cb.stepBattle(bs, p, sec(bs)); bs = y === bs ? cb.stepBattle(bs, p, "hamle") : y; } return bs; };
+const N = 80, oran = (p, e, sec) => { let w = 0, t = 0; for (let n = 0; n < N; n++) { const b = dovus(p, e, n, sec); assert(b.over, "Dövüş bitmedi: " + e.id); w += +b.won; t += b.round - 1; } return { w: w / N, t: t / N }; };
+const kur = [["acemi", oyuncu(17, 3, 3, { silah: "bicak" })], ["usta", oyuncu(38, 8, 7, { silah: "kilic", zirh: "zincir_zirh" })]];
+let hucre = 0, turlar = [];
+for (const [ad, p] of kur) for (const id of ["ayi", "duello", "reis", "kusatma"]) {
+  const e = g.ENCOUNTERS.find((x) => x.id === id), iyi = oran(p, e, oku); turlar.push(iyi.t); hucre++;
+  assert(iyi.t >= 2 && iyi.t <= 13, `${ad}/${id}: ${iyi.t.toFixed(1)} tur`);
+  for (const m of ["hamle", "ozel"]) { const tek = oran(p, e, () => m); assert(tek.w <= Math.max(0.45, iyi.w - 0.35), `${ad}/${id}: hep ${m} %${Math.round(tek.w * 100)}, okuyan %${Math.round(iyi.w * 100)}`); }
+}
+// ── 2. Aylık çiftlik yok: aynı ay ikinci dövüş başlamaz ──
+const s = g.newGame("Sınama", "Dövüş", "erkek"); s.player.age = s.player.base_age = 30; s.player.health = 100;
+const bir = g.startBattleAttempt(s, "haydut"); assert.equal(bir.player.battle_turn, s.turn, "İlk dövüş başlamadı"); const iki = g.startBattleAttempt(bir, "ayi"); assert.equal(iki.player.battle_pending.id, "haydut"); assert.equal(iki.rng_state, bir.rng_state, "Aynı ay ikinci dövüş açıldı");
+
+// ── 3. Motorun verdiği her sonucun altı dilde satırı ve görüntüde temas anı vardır; düşen can temaslarla aynıdır ──
+const SONUC = ["isabet", "savusturma", "kirma", "bitiris", "karsilikli", "siyirma", "iska", "savusturuldu", "kirildi", "nefes"];
+for (const x of [...SONUC, "kalkan", "kalkanIki"]) for (const [dil, d] of Object.entries(DOVUS_METIN)) { assert(d["cb.son." + x], `${dil}: cb.son.${x} yok`); assert.equal(tFor(dil, "cb.son." + x), d["cb.son." + x]); }
+const gorulen = new Set(); let tur = 0;
+const HAMLE = ["hamle", "ozel", "savustur", "toparlan"];
+for (const [, p0] of kur) for (const kalkan of [false, true]) { const p = { ...p0, equipped: { ...p0.equipped, ...(kalkan ? { kalkan: "kalkan" } : {}) } };
+  for (const e of g.ENCOUNTERS) for (let n = 0; n < 6; n++) { let bs = cb.startBattle(p, e, n * 104729 + 7), i = n;
+    while (!bs.over && bs.round < 60) { const once = bs, sec = n % 2 ? oku(bs) : HAMLE[(i++ * 7 + n) % 4]; let y = cb.stepBattle(bs, p, sec); if (y === bs) y = cb.stepBattle(bs, p, "hamle"); bs = y; const v = bs.son; tur++;
+      assert(v && SONUC.includes(v.sonuc), "Sonuç adı yok"); gorulen.add(v.blok ? "kalkan" : v.sonuc);
+      assert.equal(bs.log.some((l) => l.k === cb.sonSatiri(v).k), true, "Satır günlükte yok");
+      const c = k.koreografi({ v, no: bs.round, solAzami: bs.playerMax, sagAzami: bs.enemyMax, bitti: bs.over ? (bs.won ? "sag" : "sol") : null });
+      assert(c.temaslar.length && c.toplam > 500 && c.toplam < 3200, `${v.sonuc}: süre ${c.toplam}`);
+      assert.equal(c.temaslar.reduce((a, t) => a + t.sol, 0), v.alinan, v.sonuc + ": oyuncunun canı"); assert.equal(c.temaslar.reduce((a, t) => a + t.sag, 0), v.sonuc === "nefes" ? 0 : v.verilen, v.sonuc + ": rakibin canı");
+      if (v.sonuc !== "nefes") assert.equal(Math.max(0, once.enemyHp - v.verilen), bs.enemyHp, "Verilen vuruş canla uyuşmuyor"); // nefeste `verilen` toplanan nefestir
+    } } }
+for (const x of ["isabet", "savusturma", "kirma", "bitiris", "karsilikli", "siyirma", "iska", "savusturuldu", "kirildi", "nefes", "kalkan"]) assert(gorulen.has(x), "Hiç görülmeyen sonuç: " + x);
+
+// ── 4. Geçişte sıçrama yok: art arda iki karede poz ve gövde sınırlı değişir, zaman geri gitmez ──
+const D = { isabet: ["hamle", "ozel", 18, 0], savusturma: ["savustur", "hamle", 15, 0], kirma: ["ozel", "savustur", 25, 0], bitiris: ["ozel", "hamle", 30, 0], karsilikli: ["hamle", "hamle", 7, 8], siyirma: ["savustur", "savustur", 5, 6], iska: ["ozel", "hamle", 0, 14], savusturuldu: ["hamle", "savustur", 0, 12], kirildi: ["savustur", "ozel", 0, 14], nefes: ["toparlan", "hamle", 26, 8] };
+let enHizli = 0;
+for (const [sonuc, [mv, em, verilen, alinan]] of Object.entries(D)) for (const bitti of [null, ...(verilen && sonuc !== "nefes" ? ["sag"] : []), ...(alinan ? ["sol"] : [])]) for (let no = 1; no < 7; no++) {
+  const c = k.koreografi({ v: { mv, em, sonuc, verilen, alinan }, no, solAzami: 100, sagAzami: 100, bitti });
+  for (const y of ["sol", "sag"]) { let o = null, og = null, ot = -1; for (let r = 0; r <= c.toplam; r += 8) { const t = k.oyunAni(c.zaman, r), p = k.tarafPozu(c[y], t, c.cesit, false), gv = k.govdeAni(c[y + "Govde"], t); assert(t >= ot, "Zaman geri gitti");
+    if (o) { const d = Math.max(...p.map((a, i) => Math.abs(a - o[i]))); enHizli = Math.max(enHizli, d); assert(d < 40 && Math.abs(gv.ileri - og.ileri) < 0.2, `${sonuc}/${y}@${r}: sıçrama ${d.toFixed(0)}`); } o = p; og = gv; ot = t; } }
+}
+console.log(`DÖVÜŞ: TEMİZ · ${hucre} denge hücresi, ort. ${(turlar.reduce((a, b) => a + b, 0) / turlar.length).toFixed(1)} tur · ${tur} tur sonuç=metin=görüntü · ${gorulen.size} ayrı tepki · en hızlı ${enHizli.toFixed(0)}°/kare`);

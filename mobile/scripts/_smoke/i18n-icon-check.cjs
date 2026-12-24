@@ -88,7 +88,6 @@ const usedKeys = new Map(); // key -> ilk kullanım yeri
 // Tür denetleyicisi koşulla daraltmayı göremez: bu değerler o satıra hiç ulaşmaz (neden zorunlu).
 const ULASMAZ = {
   "onl.tp.c.ode": "ödeme düğmesi ayrı çizilir (toplum-ui cevaplar)", "onl.br.sonraki.uyari": "zincirin ilk aşaması 'sonraki' olmaz",
-  "cb.tel.hayvan.toparlan": "", "cb.tel.caresiz.toparlan": "", "cb.tel.asker.toparlan": "", "cb.tel.usta.toparlan": "", "cb.tel.kaba.toparlan": "", "cb.tel.vahsi.toparlan": "",
 };
 const ULASMAZ_KALIP = [
   [/^onl\.eko\.q\.[456]$|^onl\.es\.q\.[0-3]$/, "kademeAdi 0–3 ve 4–6'yı ayrı tablodan okur"],

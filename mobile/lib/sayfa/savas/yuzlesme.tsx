@@ -19,7 +19,7 @@ import { Cip, Dugme, ORAN_RENK } from "./parca";
 export function YuzlesmeEkrani({ state, e, rng, cozum, sec, bitir, red, keseMetni }: { state: GameState; e: Encounter; rng: number; cozum: YzCozum | null; sec: (s: YzSecim) => void; bitir: () => void; red: () => void; keseMetni: string }) {
   const insets = useSafeAreaInsets(); const { width: W, height: H } = useWindowDimensions(); const { t, rtl } = useI18n(); const sade = useSadeMod();
   const yon = rtl ? "row-reverse" as const : "row" as const, ta = rtl ? "right" as const : "left" as const;
-  const tur = yzTuru(e.id) || "eskiya", mekan = dovusMekani(e.id), sahneH = Math.max(210, Math.min(330, H * 0.36));
+  const tur = yzTuru(e.id) || "eskiya", mekan = dovusMekani(e.id), sahneH = Math.max(170, Math.min(420, H - insets.top - insets.bottom - 400));
   const cip: { icon: string; metin: string; renk: string }[] = [];
   if (cozum) {
     const k = cozum.etki || {};
@@ -44,10 +44,10 @@ export function YuzlesmeEkrani({ state, e, rng, cozum, sec, bitir, red, keseMetn
         <View style={{ position: "absolute", top: insets.top + 12, left: 16, right: 16 }}>
           <Text style={{ fontFamily: F.display, fontSize: 22, lineHeight: 28, color: C.parchment, textAlign: "center", textShadowColor: "#000", textShadowRadius: 8 }}>{e.title}</Text>
         </View>
+        <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}><AnlatimYuvasi dar /></View>
       </View>
       <View style={{ width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: 14 }}>
         <Text accessibilityLiveRegion="polite" style={{ fontFamily: F.serifItalic, fontSize: 18, lineHeight: 25, color: C.parchment, textAlign: "center", marginTop: 4, marginBottom: 14 }}>{t(cozum ? cozum.metin : yzDurKey(e.id, rng))}</Text>
-        <AnlatimYuvasi dar />
         {!cozum ? YZ_SECIMLER.map((o, i) => {
           const oran = yzOran(yzSans(state, e, o.id)), ad = t(`yz.${tur}.${o.id}`), alt = t(`yz.${tur}.${o.id}.d`);
           return <Animated.View key={o.id} entering={sade ? undefined : FadeInDown.delay(60 * i).duration(240)}>
