@@ -29,6 +29,9 @@ import { kapanisAnahtari, useMasa, type AkisOgesi } from "../../../lib/online/ha
 import { AnonsSeridi, EYLEM_IKON, HanSayfa, Not, SecimOgesi, hanHataAnahtari, type PlakaSesi } from "../../../lib/online/han-ui";
 import { KoltukDuzeni, KoltukPortresi, isaretler, type Kutlama } from "../../../lib/online/han-koltuk-ui";
 import { ArmaganCekmecesi, type ArmaganSonucu } from "../../../lib/online/han-armagan";
+import { anonsToreni, useToren } from "../../../lib/online/armagan-toreni";
+import { susEkle } from "../../../lib/online/sus-defteri";
+import { BalonZemini, SusluAd, balonStili } from "../../../lib/online/sus-ui";
 import { hanKartAdi } from "../../../lib/online/han-secici";
 import { AtismaPanosu, DurumSeridi, KitaBalonu, KitaKutusu, SahneSeridi } from "../../../lib/online/han-sahne-ui";
 import { oyuncuKimligiMi } from "../../../lib/online/toplum-veri";
@@ -64,12 +67,14 @@ function zamanYaz(ms: number, lang: string) {
 type IletiOgesi = Extract<AkisOgesi, { tur: "ileti" }>;
 /** Sohbet satırı: öğe, `benim`, `rtl`, `t`, `lang` değişmedikçe yeniden çizilmez (yeni satır gelince eskiler dokunulmaz). */
 const IletiSatiri = memo(function IletiSatiri({ a, benim, rtl, t, lang }: { a: IletiOgesi; benim: boolean; rtl: boolean; t: (k: string) => string; lang: string }) {
-  return <View accessible accessibilityLabel={`${a.ad}: ${a.metin}`} style={{ alignSelf: benim ? (rtl ? "flex-start" : "flex-end") : rtl ? "flex-end" : "flex-start", maxWidth: "88%", borderRadius: 10, borderColor: a.balon ? "#F3D27A" : benim ? "rgba(243,210,122,0.6)" : "rgba(201,162,78,0.3)", borderWidth: a.balon ? 1.5 : 1, backgroundColor: a.balon ? "rgba(88,30,40,0.92)" : benim ? "rgba(70,50,22,0.92)" : "rgba(20,14,8,0.88)", paddingHorizontal: 10, paddingVertical: 7, gap: 2 }}>
+  const b = balonStili(a.balon);
+  return <View accessible accessibilityLabel={`${a.ad}: ${a.metin}`} style={{ alignSelf: benim ? (rtl ? "flex-start" : "flex-end") : rtl ? "flex-end" : "flex-start", maxWidth: "88%", borderRadius: 10, borderColor: b ? b.kenar : benim ? "rgba(243,210,122,0.6)" : "rgba(201,162,78,0.3)", borderWidth: b ? 1.5 : 1, backgroundColor: b ? b.zemin[1] : benim ? "rgba(70,50,22,0.92)" : "rgba(20,14,8,0.88)", paddingHorizontal: 10, paddingVertical: 7, gap: 2 }}>
+    {a.balon ? <BalonZemini id={a.balon} /> : null}
     <View style={{ flexDirection: yon(rtl), gap: 8, alignItems: "baseline" }}>
-      <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, color: benim ? C.goldBright : C.gold }}>{benim ? t("onl.han.sen") : a.ad}</Text>
-      <Text style={{ fontFamily: F.serif, fontSize: 12, color: C.parchmentMuted }}>{zamanYaz(a.zaman, lang)}</Text>
+      <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 12, color: b ? b.ad : benim ? C.goldBright : C.gold }}>{benim ? t("onl.han.sen") : a.ad}</Text>
+      <Text style={{ fontFamily: F.serif, fontSize: 12, color: b ? b.ad : C.parchmentMuted }}>{zamanYaz(a.zaman, lang)}</Text>
     </View>
-    <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{a.metin}</Text>
+    <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: b ? b.yazi : C.parchment, textAlign: hiza(rtl) }}>{a.metin}</Text>
   </View>;
 });
 
@@ -217,6 +222,15 @@ function MasaEkran() {
   useEffect(() => {
     if (kisiHesap && masa && !kisi) { setKisiHesap(null); setOnay(null); setBilgi(t("onl.han.kisiAyrildi")); }
   }, [kisiHesap, kisi, masa, t]);
+  // Debdebe armağanı masanın içinde oynar; açık panel varsa kapanınca sırası gelir.
+  const toren = useToren(!!panel || !!kisi);
+  const deneDonusu = useRef(false);
+  useEffect(() => {
+    const a = d.sonAnons, x = a ? anonsToreni(a, adBul, ben) : null;
+    if (x) toren.oynat(x);
+    if (a?.alan && a.sus) susEkle(a.alan.id, a.sus);
+  }, [d.sonAnons?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!toren.dolu && deneDonusu.current) { deneDonusu.current = false; setPanel("armagan"); } }, [toren.dolu]);
   const kartAc = (h: string) => { setOnay(null); setKisiHesap(h); };
   const kartKapat = () => { setOnay(null); setKisiHesap(null); };
 
@@ -266,6 +280,8 @@ function MasaEkran() {
     // Madalyon sofranın üstünde çıkar; sofranın yerinde sahne/atışma varsa bilgi bandı kullanılır.
     const kutla = !!s.kutlama && !isReduceMotion() && !!hedef && !d.sahne && !d.atisma;
     if (s.kutlama) hap("success");
+    const sahne = s.anons ? anonsToreni(s.anons, adBul, ben) : null;
+    if (sahne) { toren.oynat(sahne); if (s.anons?.alan && s.anons.sus) susEkle(s.anons.alan.id, s.anons.sus); void o.yerlesimYukle(true); return; }
     // Tek net geri bildirim: kutlama madalyonu görünüyorsa bilgi bandı çıkmaz (sohbette anons satırı kalır).
     if (kutla && s.kutlama) setKutlama({ id: istekNoUret(), icon: s.kutlama.icon, metin: applyParams(t("onl.han.kutlama"), [s.kutlama.oge, hedefAd]) });
     else setBilgi(s.bilgi);
@@ -392,7 +408,7 @@ function MasaEkran() {
     if (altta.current && yeni) setYeni(0);
   };
 
-  return <HanSayfa alt={serit(alt)} altYukseklik={altYukseklik}>
+  return <HanSayfa alt={<>{serit(alt)}{toren.katman}</>} altYukseklik={altYukseklik}>
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 6 }}>
       <GeriDugme rtl={rtl} etiket={t("onl.han.hanaDon")} onPress={() => geriGit(router, hanYolu)} />
       <View style={{ flex: 1 }} />
@@ -410,7 +426,7 @@ function MasaEkran() {
         eylem={t(d.kapanis === KAPANIS.atildi ? "onl.han.hanaDon" : "onl.han.yenidenBaglan")} onEylem={() => (d.kapanis === KAPANIS.atildi ? geriGit(router, hanYolu) : m.yenidenBaglan())} /> : null}
       {d.hata && d.bag !== "kapandi" && !panel ? <Bant metin={d.hata.kod === "susturuldu" ? (d.hata.bitis ? applyParams(t("onl.han.susturulduBitis"), [new Date(d.hata.bitis).toLocaleString(lang)]) : t("onl.han.susturulduSuresiz")) : hata(d.hata.kod)} rtl={rtl} eylem={t("onl.kapat")} onEylem={m.hataTemizle} /> : null}
       {bilgi ? <Bant tur="bilgi" metin={bilgi} rtl={rtl} eylem={t("onl.kapat")} onEylem={() => setBilgi(null)} /> : null}
-      {d.sonAnons && d.sonAnons.kim !== ben ? <AnonsSeridi key={d.sonAnons.id} anons={d.sonAnons} ad={adBul} rtl={rtl} t={t} buyuk /> : null}
+      {d.sonAnons && d.sonAnons.kim !== ben && !d.sonAnons.olcek ? <AnonsSeridi key={d.sonAnons.id} anons={d.sonAnons} ad={adBul} rtl={rtl} t={t} buyuk /> : null}
     </View>
 
     {!masa ? (d.bag === "kapandi" ? null : <Yukleniyor metin={t("onl.han.baglaniyor")} />) : <>
@@ -562,8 +578,8 @@ function MasaEkran() {
       {kisi && kisiIsaret ? <>
         <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 14, paddingEnd: 36, paddingTop: 6 }}>
           <KoltukPortresi p={kisi} boyut={64} ben={kisiBen} i={kisiIsaret} />
-          <View style={{ flex: 1, gap: 6 }}>
-            <Text accessibilityRole="header" numberOfLines={2} style={{ fontFamily: F.display, fontSize: 17, color: kisiBen ? C.goldBright : C.parchment, textAlign: hiza(rtl) }}>{kisiBen ? `${kisi.ad} · ${t("onl.han.sen")}` : kisi.ad}</Text>
+          <View accessibilityRole="header" style={{ flex: 1, gap: 6 }}>
+            <SusluAd id={kisi.kisi} ad={kisiBen ? `${kisi.ad} · ${t("onl.han.sen")}` : kisi.ad} satir={2} stil={{ fontFamily: F.display, fontSize: 17, color: kisiBen ? C.goldBright : C.parchment, textAlign: hiza(rtl) }} />
             <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 6 }}>
               {typeof kisi.nam === "number" ? <Rozet icon="medal" metin={applyParams(t("onl.han.isaret.nam"), [kisi.nam])} renk={C.goldBright} /> : null}
               {kisiIsaret.bas ? <Rozet icon="crown" metin={t("onl.han.masaBasi")} renk={C.goldBright} /> : null}
@@ -691,7 +707,12 @@ function MasaEkran() {
     {/* armağan çekmecesi: ikram (akçe) ve Debdebe */}
     <ArmaganCekmecesi acik={panel === "armagan"} oturum={panelNo.current} onKapat={() => setPanel(null)} hedef={hedef ? { hesap: hedef, ad: hedefAd } : null} hedefMasada={hedefMasada} masa={no} istemci={istemci}
       menu={menu} onMenu={(s) => setMenu((x) => (x?.some((y) => y.id === s.id) ? x : [...(x ?? []), s]))} para={o.yerlesim?.ben.para} oturuyor={oturuyor} rtl={rtl} t={t}
-      onSonuc={armaganSonucu} />
+      han={hanNo} onSonuc={armaganSonucu}
+      onDene={(urun, not) => {
+        const p = hedef ? plakaBul(hedef) : undefined;
+        deneDonusu.current = true; setPanel(null);
+        toren.oynat({ anahtar: istekNoUret(), urun, alan: { ad: hedefAd, ...(p?.kisi ? { id: p.kisi } : {}) }, veren: d.ben?.ad ?? t("onl.han.sen"), ...(not ? { not } : {}), dene: true });
+      }} />
 
     {/* şikâyet paneli */}
     <AltPanel acik={panel === "rapor"} onKapat={() => { setPanel(null); setRaporBekliyor(false); }} etiket={t("onl.han.sikayet")} rtl={rtl} t={t}>

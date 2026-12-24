@@ -17,8 +17,9 @@ import { onlineEkranAcik } from "../../lib/online/kapi";
 import { Bant, Cerceve, CizgiDugme, GLOW, Madalyon, YatayCipler, hiza, yon } from "../../lib/online/ui";
 import { kisiYolu } from "../../lib/online/toplum-veri";
 import {
-  AltPanel, BosKart, KisiYuzu, Muhur, OnlineSayfa, Rozet, SayfaBasi, TakatHapi, YerlesimBekle, haritaGorseli, sahneGorseli, useYerlesimEkrani, yuzBilgisi,
+  SonucPaneli, BosKart, KisiYuzu, Muhur, OnlineSayfa, Rozet, SayfaBasi, TakatHapi, YerlesimBekle, haritaGorseli, sahneGorseli, useYerlesimEkrani, yuzBilgisi,
 } from "../../lib/online/yasam-ui";
+import { SusluAd } from "../../lib/online/sus-ui";
 import { EylemSonucu } from "../../lib/online/eylem-ui";
 import { MEKAN_IKON } from "../../lib/online/metin";
 import { hataAnahtari, istekTekrarMi } from "../../lib/online/hata";
@@ -84,9 +85,9 @@ function MahalleEkran() {
   };
 
   return <OnlineSayfa gorsel={sahneGorseli(y.yerlesim.tur, y.saat.mevsim)} oran={0.3} sekme="sokak" rtl={rtl} t={t} rozet={{ ben: ben.ozellikPuani > 0 }}
-    alt={<AltPanel acik={!!sonuc} onKapat={() => setSonuc(null)} etiket={t("onl.ey.sonuc")} rtl={rtl} t={t}>
+    alt={<SonucPaneli icerik={sonuc} onKapat={() => setSonuc(null)} etiket={t("onl.ey.sonuc")} rtl={rtl} t={t} menu>
       {sonuc ? <EylemSonucu y={sonuc} rtl={rtl} t={t} lang={lang} onTamam={() => setSonuc(null)} /> : null}
-    </AltPanel>}>
+    </SonucPaneli>}>
     <SayfaBasi ust={t("onl.nav.mahalle")} baslik={y.yerlesim.ad} alt={applyParams(t("onl.mh.alt"), [t("onl.mevsim." + y.saat.mevsim), y.saat.yil])} rtl={rtl}
       sag={<TakatHapi kalan={ben.takat.kalan} tavan={ben.takat.tavan} t={t} />} />
 
@@ -171,7 +172,7 @@ function MahalleEkran() {
             onPress={() => { hap("tap"); router.push(benMi ? "/online/karakter" : kisiYolu(k.id)); }}
             style={({ pressed }) => ({ width: `${100 / sutun}%`, alignItems: "center", gap: 5, paddingHorizontal: 3, opacity: pressed ? 0.75 : 1 })}>
             <KisiYuzu id={k.id} ad={k.ad} boyut={52} oyuncu={!!k.oyuncu && !benMi} ben={benMi} isaret={isaret} {...bilgi} />
-            <Text numberOfLines={2} style={{ fontFamily: benMi ? F.display : F.serif, fontSize: benMi ? 12 : 13.5, lineHeight: 16, color: benMi ? C.goldBright : k.oyuncu ? "#F0D490" : C.parchment, textAlign: "center" }}>{benMi ? t("onl.mh.sen") : k.ad}</Text>
+            <SusluAd id={k.id} ad={benMi ? t("onl.mh.sen") : k.ad} satir={2} orta stil={{ fontFamily: benMi ? F.display : F.serif, fontSize: benMi ? 12 : 13.5, lineHeight: 16, color: benMi ? C.goldBright : k.oyuncu ? "#F0D490" : C.parchment, textAlign: "center" }} />
           </Pressable>;
         })}
       </View> : <BosKart icon="hourglass" metin={t("onl.mh.bos")} rtl={rtl} />}

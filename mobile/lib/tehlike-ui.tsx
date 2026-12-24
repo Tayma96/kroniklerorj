@@ -5,11 +5,9 @@ import { View, Text } from "react-native";
 import { PressableScale, Panel } from "./ui";
 import { useGame } from "./store";
 import { useI18n, applyParams, renderEvt } from "./i18n";
-import { pendingMonthScene, chooseMonthKanca } from "./month-scene";
-import { kancaSecenekleri, kancaSecilebilir, tehlike, TEHLIKE_TIPLER, TEHLIKE_IKON, TEHLIKE_ESIK, TEHLIKE_GUNDEM, zarOrani, divanErisim, divanHizmetinde, divanDavaId, divanDavaci, divanDavaAcik, divanDavaKarar, dilekceHarci, dilekceAcik, dilekceVer, dilekceZar, dilekceYolHedefleri, DILEKCE_ARA, knParam as knParamUi, type DilekceTur, type GameState, type KancaId } from "./game";
+import { tehlike, TEHLIKE_TIPLER, TEHLIKE_IKON, TEHLIKE_ESIK, TEHLIKE_GUNDEM, zarOrani, divanErisim, divanHizmetinde, divanDavaId, divanDavaci, divanDavaAcik, divanDavaKarar, dilekceHarci, dilekceAcik, dilekceVer, dilekceZar, dilekceYolHedefleri, DILEKCE_ARA, knParam as knParamUi, type DilekceTur, type GameState, type KancaId } from "./game";
 import { DIVAN_YOLLAR } from "./divan";
 import type { EvtParam } from "./i18n";
-import { MkPanel, MkPanelHeader } from "./home-mockup-ui";
 import { SansEtiketi } from "./sans-etiketi";
 import { GameIcon } from "./icons";
 import { yon } from "./sayfa/karakter/parca";
@@ -36,59 +34,13 @@ export function TehlikeSayaclari() {
   </View>;
 }
 
-function govdeParam(s: GameState, id: KancaId, h?: string): EvtParam[] {
+export function kancaGovde(s: GameState, id: KancaId, h?: string): EvtParam[] {
   const p = s.player;
   if (id === "borc") return [Math.round(p.debt || 0), tehlike(p, "borc")];
   if (id === "yara") return [Math.round(p.health), tehlike(p, "yara")];
   if (id === "elci") { const hn = (s.rivals || []).find((x) => x.id === h)?.nameIdx; return [hn != null ? { hn } : ""]; }
   if (id === "muhbir") return [];
   return [tehlike(p, id)];
-}
-
-export function MkKanca() {
-  const { state, apply } = useGame(), { t, lang } = useI18n();
-  if (!state || state.player.dead) return null;
-  const { rtl, ta } = yon(lang); const female = state.player.gender === "kadın";
-  const m = pendingMonthScene(state);
-  if (!m?.kan) {
-    const sc = state.monthScene?.turn === state.turn ? state.monthScene.secim : undefined;
-    if (!sc?.id.startsWith("kan.")) return null;
-    const ev = [...state.history].reverse().find((e) => e.day === state.turn && e.k?.startsWith("f6b.k."));
-    if (!ev) return null;
-    return <MkPanel style={{ marginBottom: 10 }}>
-      <MkPanelHeader title={t(`f6b.k.${sc.label}.baslik`)} rtl={rtl} />
-      <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.parchment, paddingHorizontal: 14, paddingBottom: 12, textAlign: ta }}>{renderEvt(ev.k, ev.text, ev.p, lang, t, female)}</Text>
-    </MkPanel>;
-  }
-  const k = m.kan; const baslik = t(`f6b.k.${k.id}.baslik`);
-  if (!kancaSecilebilir(state, k)) return <MkPanel style={{ marginBottom: 10 }}>
-    <MkPanelHeader title={baslik} rtl={rtl} />
-    <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.parchmentDim, paddingHorizontal: 14, textAlign: ta }}>{t("f6b.kapandi")}</Text>
-    <PressableScale haptic="selection" accessibilityLabel={t("f6b.kapat")} onPress={() => apply((s) => chooseMonthKanca(s, m.id, 0))}
-      style={{ minHeight: 44, margin: 10, borderRadius: 4, borderWidth: 1, borderColor: C.borderHi, alignItems: "center", justifyContent: "center" }}>
-      <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{t("f6b.kapat")}</Text>
-    </PressableScale>
-  </MkPanel>;
-  const ops = kancaSecenekleri(state, k);
-  return <MkPanel red style={{ marginBottom: 10 }}>
-    <MkPanelHeader title={baslik} rtl={rtl} right={<Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.goldBright, borderWidth: 1, borderColor: C.goldDim, borderRadius: 3, paddingHorizontal: 6, paddingVertical: 2 }}>{t("flow.secimBekliyor")}</Text>} />
-    <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: C.parchment, paddingHorizontal: 14, paddingBottom: 2, textAlign: ta }}>{renderEvt(`f6b.k.${k.id}.x`, "", govdeParam(state, k.id, k.h), lang, t, female)}</Text>
-    <View style={{ gap: 7, paddingHorizontal: 10, paddingTop: 10, paddingBottom: 10 }}>
-      {ops.map((o, i) => {
-        const etiket = t(`f6b.k.${k.id}.s.${o.key}`);
-        const yol = o.kapali ? t("f6b.kapali") : renderEvt(`f6b.k.${k.id}.s.${o.key}D`, "", o.p ?? (o.bedel != null ? [o.bedel] : []), lang, t, female);
-        return <View key={o.key} style={{ gap: 4 }}>
-          <PressableScale haptic="selection" disabled={o.kapali} accessibilityLabel={`${etiket}. ${yol}`}
-            onPress={() => { playTap(); apply((s) => chooseMonthKanca(s, m.id, i)); }}
-            style={{ minHeight: 56, borderRadius: 4, borderWidth: 1, borderColor: C.borderHi, backgroundColor: C.surface, opacity: o.kapali ? 0.65 : 1, paddingHorizontal: 12, paddingVertical: 8, alignItems: rtl ? "flex-end" : "flex-start" }}>
-            <Text style={{ fontFamily: F.serif, fontSize: 16, lineHeight: 20, color: C.parchment, textAlign: ta }}>{etiket}</Text>
-            <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: C.parchmentDim, textAlign: ta, marginTop: 2 }}>{yol}</Text>
-          </PressableScale>
-          {o.zar && !o.kapali ? <SansEtiketi zar={zarOrani(state, o.zar)} baslik="f6b.zar" /> : null}
-        </View>;
-      })}
-    </View>
-  </MkPanel>;
 }
 
 // Divan ekranı (oyun durumu): hizmetteysen bu ayın davası (ayda en çok bir hüküm), değilsen dilekçe kapısı.

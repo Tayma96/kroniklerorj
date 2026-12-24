@@ -8,6 +8,7 @@ import type { MeslekId } from "../icerik/meslekler.ts";
 import type { BarinmaKaydi } from "./barinma.ts";
 import type { HalKaydi, HalNedeni } from "./hal.ts";
 import type { HanedanKaydi, HanedanKasabasi } from "./hanedan.ts";
+import type { SusOzeti } from "./gosteri.ts";
 import type { KronikSatiri } from "./kronik.ts";
 import type { MeslekKaydi } from "./meslek.ts";
 import type { Siparis } from "./siparis.ts";
@@ -92,6 +93,8 @@ export interface Sakin {
   gi?: number;
   /** Hesap kümesi izi (B3): HesapDO'nun cihaz/IP tuzlu özetleri (ham değer yok); `ayniKume` okur. */
   kk?: string[];
+  /** Görünüş süsleri (gosteri.ts): armağanın süreli süsü, kuşanılmış Debdebe görünüşü, cömert el. Hiçbir hesap okumaz. */
+  gs?: SusOzeti;
 }
 
 export type Isaret = "tanidik" | "dost" | "dusman";

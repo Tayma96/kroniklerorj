@@ -179,9 +179,9 @@ const ALANLAR: readonly TeveccuhAlani[] = ["ilkIzlenim", "siparis", "secim", "sa
 /** Profil görünümü: kademe, puan, sonraki eşik, veren sayısı ve sıfır olmayan etkiler (i18n anahtarı + değer). */
 export function teveccuhGorunumu(k: Karakter, ay: number) {
   const kademe = teveccuhKademesi(k, ay);
-  // Debdebe armağanı kademeyi yükseltir ama yalnız ozanın müdavim eşiğine sayılır; diğer etkiler ekonomik kademeden okunur.
+  // Debdebe armağanı kademeyi yükseltir ama hiçbir etkiye sayılmaz: bütün etkiler ekonomik kademeden okunur.
   const eko = teveccuhEkonomiKademesi(k, ay);
-  const deger = (a: TeveccuhAlani): number => (a === "sahne" ? (k.ms?.a === "ozan" ? teveccuhEtkisi(kademe, a) : 0) : teveccuhEtkisi(eko, a));
+  const deger = (a: TeveccuhAlani): number => (a === "sahne" && k.ms?.a !== "ozan" ? 0 : teveccuhEtkisi(eko, a));
   return {
     kademe,
     puan: Math.floor(teveccuhPuani(k, ay)),

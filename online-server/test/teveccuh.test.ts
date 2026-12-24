@@ -1,5 +1,6 @@
 // Teveccüh (§6.2, Berkay 9 Kasım; 17 Kasım denetimi): hediyenin tutarıyla artar, akçeyle ikram/armağanda veren-alan
 // çifti başına aylık tavan (TEVECCUH_CIFT_AYLIK) vardır, aynı haneden akçe armağanı sayılmaz, Debdebe armağanı aynı haneden de sayılır, sönme çok yavaştır, NPC bakışında görünür kalemdir.
+import { mudavimIndirimi } from "../src/yerlesim/mudavim.ts";
 import test from "node:test";
 import { MALLAR } from "../src/icerik/mallar.ts";
 import assert from "node:assert/strict";
@@ -127,4 +128,8 @@ test("görünen teveccüh etkisi uygulananla aynıdır: tavanlı, Debdebe ekonom
   assert.equal(deger("sahne"), undefined);
   alan.ms = { ...(alan.ms ?? {}), a: "ozan" } as unknown as NonNullable<typeof alan.ms>;
   assert.equal(deger("sahne"), 3);
+  assert.equal(mudavimIndirimi(alan, k.ay), 3);
+  alan.tv = { p: 1500, a: k.ay, v: [], d: 1500 } as unknown as NonNullable<typeof alan.tv>;
+  assert.equal(deger("sahne"), undefined, "Debdebe armağanı ozanın müdavim eşiğini düşürmez");
+  assert.equal(mudavimIndirimi(alan, k.ay), 0);
 });

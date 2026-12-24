@@ -20,8 +20,8 @@ const MENU: MenuSatiri[] = [{ id: "ekmek", fiyat: 2 }, { id: "serbet", fiyat: 3 
 const HAN_ADI: Record<Dil, string> = { tr: "Han", en: "Inn", es: "Posada", pt: "Estalagem", ar: "خان", ru: "Постоялый двор" };
 const AYAR: MasaAyari = { tur: "acik", acik: true, sesli: true, kavgaYasak: false };
 const KISILER: Plaka[] = [
-  { hesap: "oy-kerim", ad: "Kerim Usta", mudavim: true, kisi: "o2", nam: 64 }, { hesap: "oy-ayse", ad: "Ayşe Hatun", ozan: true, kisi: "o3", nam: 118 }, { hesap: "oy-osman", ad: "Osman Kalfa", nam: 12 },
-  { hesap: "oy-zeynep", ad: "Zeynep" }, { hesap: "oy-mehmet", ad: "Mehmet Çelebi", cerceve: "yaldiz" }, { hesap: "oy-hatice", ad: "Hatice Kadın" },
+  { hesap: "oy-kerim", ad: "Kerim Usta", mudavim: true, kisi: "o2", nam: 64 }, { hesap: "oy-ayse", ad: "Ayşe Hatun", ozan: true, kisi: "o1", nam: 118, masaSusu: "masa_mum" }, { hesap: "oy-osman", ad: "Osman Kalfa", nam: 12 },
+  { hesap: "oy-zeynep", ad: "Zeynep" }, { hesap: "oy-mehmet", ad: "Mehmet Çelebi", cerceve: "cerceve_yaldizli", kisi: "o4", masaSusu: "masa_hali" }, { hesap: "oy-hatice", ad: "Hatice Kadın" },
   { hesap: "oy-yakup", ad: "Yakup", ozan: true }, { hesap: "oy-selim", ad: "Selim Ağa" },
 ];
 /** H8 önizleme kıtaları (oyuncu yazısı yerine geçer; çeviri sözlüğü değildir). */
@@ -134,7 +134,15 @@ class SahteSoket implements HamSoket {
       this.sonra(900, () => this.anons({ tur: "ikram", kim: "oy-ayse", hedef: "oy-kerim", oge: "serbet", zaman: Date.now() }));
       this.sonra(2400, () => this.olay({ tur: "ittifak", kim: "oy-kerim", hedef: ben.hesap, durum: "teklif" }));
       this.sonra(7000, () => this.anons({ tur: "armagan", kim: "oy-kerim", hedef: "oy-mehmet", oge: "kilic", zaman: Date.now() }));
-      this.sonra(13000, () => this.anons({ tur: "debdebe", kim: "oy-mehmet", hedef: "oy-ayse", oge: "gulYagmuru", zaman: Date.now() }));
+      // Debdebe armağanları kademe kademe: sahne masada, süsü adın ve portrenin yanında kalır.
+      const gun = 86_400_000, kisi = (p: Plaka) => ({ id: p.kisi ?? "", ad: p.ad }), [kerim, ayse, , , mehmet] = KISILER as [Plaka, Plaka, Plaka, Plaka, Plaka];
+      const ver = (ms: number, urun: string, olcek: 1 | 2 | 3 | 4, v: Plaka, al: Plaka, sus?: Record<string, unknown>, not?: string) => this.sonra(ms, () =>
+        this.anons({ tur: "debdebe", kim: v.hesap, hedef: al.hesap, oge: urun, zaman: Date.now(), olcek, masa: 1, veren: kisi(v), alan: kisi(al), ...(sus ? { sus } : {}), ...(not ? { not } : {}) }));
+      ver(13000, "armagan_gulsuyu", 1, mehmet, ayse, undefined, "Sazına sağlık.");
+      ver(20000, "armagan_gulyagmuru", 2, kerim, ayse, { isik: Date.now() + gun });
+      ver(27000, "armagan_sini", 2, ayse, kerim, { isik: Date.now() + gun }, "Bütün masaya afiyet olsun.");
+      ver(34000, "armagan_sancak", 3, ayse, mehmet, { flama: { bitis: Date.now() + 3 * gun, kimden: ayse.ad } });
+      ver(41000, "armagan_hilat", 4, mehmet, kerim, { hilat: Date.now() + 7 * gun }, "Ustalığına hürmeten.");
     });
     this.dongu = setInterval(() => this.sohbet(), 6500);
     this.zaman.push(setInterval(() => this.sesOyna(), 2300) as unknown as ReturnType<typeof setTimeout>);

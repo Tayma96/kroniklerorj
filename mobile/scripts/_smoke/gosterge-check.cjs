@@ -1,7 +1,7 @@
 // Gösterge denetimi: ekranda yazan aylık gelir ve görev ödemesi motorun keseye koyduğudur; lonca iyiliği itibarı düşürmez.
 // Kullanım: node scripts/_smoke/gosterge-check.cjs
 const assert=require("node:assert/strict"),path=require("node:path"),fs=require("node:fs"),esbuild=require("esbuild"),mobile=path.resolve(__dirname,"../..");
-const kod=esbuild.buildSync({stdin:{contents:'export * from "./lib/game";',resolveDir:mobile,loader:"ts"},bundle:true,write:false,platform:"node",format:"cjs",logLevel:"silent"}).outputFiles[0].text;
+const kod=esbuild.buildSync({stdin:{contents:'export * from "./lib/game"; export { tFor } from "./lib/i18n"; export { generateDynasties } from "./lib/world";',resolveDir:mobile,loader:"ts"},bundle:true,write:false,platform:"node",format:"cjs",logLevel:"silent"}).outputFiles[0].text;
 const box={exports:{}};new Function("module","exports","require",kod)(box,box.exports,require);
 const g=box.exports,asil=Math.random,copy=structuredClone;let grup=0;
 const mulberry=a=>()=>{a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};
@@ -38,6 +38,36 @@ try{
   const h=kisi({inventory:{kilic:2},inv_q:{kilic:{usta_isi:1}}}),npc=g.npcsOf(h)[0];assert.equal(g.giftTo(h,npc,"kilic").player.inv_q.kilic.usta_isi,1);
   const envanter=(n,q)=>({inventory:{kilic:n},inv_q:{kilic:q}});
   assert.equal(g.bestQualityTier(envanter(3,{kusurlu:1}),"kilic"),"siradan");assert.equal(g.bestQualityTier(envanter(1,{kusurlu:1}),"kilic"),"kusurlu");assert.equal(g.bestQualityTier(envanter(3,{kusurlu:1,iyi:1}),"kilic"),"iyi");
+  grup++;
+  // Taht, valilik ve saray giderleri gelirle aynı enflasyonu izler; keseden çıkan, ekranın okuduğu cagBedeli'dir. Bir akçe eksikse iş olmaz.
+  const odenen=(s,yap,bedel,ad)=>{s.turn=5;s.player.money=bedel;assert.equal(yap(copy(s)).player.money,0,ad+" ödenen ≠ yazan");s.player.money=bedel-1;assert.equal(yap(copy(s)).player.money,bedel-1,ad+" eksik keseyle oldu");};
+  for(const enf of [1,1.13,1.4]){
+    const hukumdar=(ek={})=>kisi({crowned:true,crownSeat:g.regionOf(sehir),crownAuthority:70,reputation:80,...ek},enf),b=x=>g.cagBedeli(hukumdar(),x);
+    for(const f of g.CROWN_DECREES){if(f.gold<0)odenen(hukumdar(),s=>g.issueDecree(s,f.id),-b(f.gold),f.id);else{const s=hukumdar({money:0});s.turn=5;assert.equal(g.issueDecree(s,f.id).player.money,b(f.gold),f.id);}}
+    const idd=()=>{const s=hukumdar();s.pretender={houseId:g.generateDynasties(s.seed)[0].id,strength:60};return s;};
+    odenen(idd(),g.suppressPretender,b(g.PRETENDER_SUPPRESS_COST),"bastırma");odenen(idd(),g.reconcilePretender,b(g.PRETENDER_RECONCILE_COST),"uzlaşma");
+    const yer=g.appointableCities(hukumdar())[0];odenen(hukumdar(),s=>g.appointGovernor(s,yer),b(g.APPOINT_FEE),"atama");
+    odenen(kisi({courtRank:1,courtFavor:50},enf),g.curryFavor,b(g.COURT_FAVOR_GIFT_COST),"pîşkeş");
+    const vali=()=>kisi({governorships:[sehir],govLeg:{[sehir]:60},govTreasury:{[sehir]:500}},enf);
+    odenen(vali(),s=>g.shoreUpLegitimacy(s,sehir),b(g.GOV_SHORE_COST),"meşruiyet");
+    for(const e of g.GOV_EDICTS)if(e.costMoney)odenen(vali(),s=>g.issueEdict(s,sehir,e.id),b(e.costMoney),e.id);
+    for(const w of g.GOV_WORKS)odenen(vali(),s=>g.fundWork(s,sehir,w.id),b(w.costMoney),w.id);
+    for(const id of g.DIVAN_IDS){const s=hukumdar();s.divan={id,turn:5};const bedel=g.divanBedeli(s);if(bedel)odenen(s,x=>g.resolveDivan(x,0),bedel,"divan "+id);
+      for(const dil of ["tr","en","es","pt","ar","ru"])assert.equal(/%1/.test(g.tFor(dil,`divan.${id}.c0`)),bedel>0,`divan ${id} ${dil}: düğmede bedel`);}
+    assert.equal(g.throneRequirements(hukumdar()).find(x=>x.key==="gold").need,b(g.THRONE_COST));
+  }
+  grup++;
+  // Yazan başarı şansı gerçek zarın şansıdır (haraç ve iddiacıyı bastırma): 1500'er deneme, ±4 puan.
+  {const t=()=>{const s=kisi({crowned:true,crownSeat:g.regionOf(sehir),crownAuthority:55,money:9999});s.turn=5;return s;},h=t(),hedef=g.campaignTargets(h).find(x=>g.canDemandTribute(h,x.id)).id,i=t();i.pretender={houseId:g.generateDynasties(i.seed)[0].id,strength:90};let a=0,c=0;const N=1500;
+    for(let n=0;n<N;n++){const zar=(n*2654435761)>>>0;if(g.demandTribute({...copy(h),rng_state:zar},hedef).success)a++;if(g.suppressPretender({...copy(i),rng_state:zar}).player.crownAuthority>=55)c++;}
+    assert(Math.abs(a/N-g.haracSansi(h,hedef))<.04,`haraç ${a/N} / ${g.haracSansi(h,hedef)}`);assert(Math.abs(c/N-g.iddiaciBastirmaSansi(i))<.04,`bastırma ${c/N} / ${g.iddiaciBastirmaSansi(i)}`);}
+  grup++;
+  // Siparişte iyi mal ×1,2, usta işi ×1,5 öder; yazan ödenir. Her kademede pazar satışından ucuzdur: sipariş çiftlik olmaz.
+  for(const [q,k] of [[{},"siradan"],[{iyi:1},"iyi"],[{usta_isi:1},"usta_isi"],[{kusurlu:1},"kusurlu"]]){const p=siparis(1,q),beklenen=g.siparisTeslimi({inventory:{kilic:1},inv_q:{kilic:q}},{good:"kilic",pay:50});assert.equal(beklenen.kademe,k);assert.equal(p.money-1000,beklenen.ucret,k);assert(.85*g.SIPARIS_KALITE[k]<=g.QUALITY_MULT[k]||k==="kusurlu",k+" siparişi pazarı geçiyor");}
+  grup++;
+  // Mülk tahmini hazinedarın payını sayar (gelire, gidere değil); vâris taçla birlikte hazinedarı da yitirir. Ocak kesesi enflasyonu izler.
+  {const m=h=>{const s=kisi({crowned:true,properties:[{type:"bag",loc:sehir,cond:100,level:1}]});s.court=h?{hazinedar:"Ali"}:null;return s;},f=g.propAylikTahmin(m(1),m(1).player.properties[0])-g.propAylikTahmin(m(0),m(0).player.properties[0]),brut=g.propAylikTahmin(m(0),m(0).player.properties[0])+3;assert(Math.abs(f-brut*.08)<=1,"hazinedar payı "+f);assert.equal(g.mirasOnizleme(m(1)).net,g.mirasOnizleme(m(0)).net);
+    const kese=enf=>{const s=kisi({faction:"tuccar",faction_standing:{tuccar:99}},enf);s.rng_state=77;return g.useFactionPower(s,"kese").player.money-1000;};assert(kese(1)>=25&&Math.abs(kese(2)-2*kese(1))<=1,"ocak kesesi");}
   grup++;
   console.log(`GÖSTERGE: TEMİZ (${grup} küme)`);
 }catch(e){console.error(e);process.exitCode=1;}finally{Math.random=asil;}

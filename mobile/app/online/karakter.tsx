@@ -17,7 +17,7 @@ import { AltinDugme, Bant, Cerceve, Check, CizgiDugme, GLOW, Madalyon, ONL, giri
 import { KarakterToplumBolumu } from "../../lib/online/toplum-ui";
 import { GirisSatiri } from "../../lib/online/gezinti-ui";
 import {
-  AltPanel, Baslik2, Hap, KisiYuzu, OnlineSayfa, Rozet, SatirOku, SayfaBasi, TakatGostergesi, YerlesimBekle, acilisGunu, gunDurumu, odulYaz, sahneGorseli,
+  AltPanel, SonucPaneli, Baslik2, Hap, KisiYuzu, OnlineSayfa, Rozet, SatirOku, SayfaBasi, TakatGostergesi, YerlesimBekle, acilisGunu, gunDurumu, odulYaz, sahneGorseli,
   useYerlesimEkrani, yuzBilgisi,
 } from "../../lib/online/yasam-ui";
 import { EylemSonucu } from "../../lib/online/eylem-ui";
@@ -102,9 +102,9 @@ function KarakterEkran() {
         <AltinDugme etiket={t("onl.hs.kapatOnay")} icon="shield" rtl={rtl} bekliyor={o.islem === "oturumKapat"} onPress={() => { void oturumlariKapat(); }} />
         <CizgiDugme etiket={t("onl.hs.vazgec")} rtl={rtl} kucuk onPress={() => { setKapatSor(false); setKapatHata(null); }} />
       </AltPanel>
-      <AltPanel acik={!!sonuc} onKapat={() => setSonuc(null)} etiket={t("onl.ey.sonuc")} rtl={rtl} t={t}>
+      <SonucPaneli icerik={sonuc} onKapat={() => setSonuc(null)} etiket={t("onl.ey.sonuc")} rtl={rtl} t={t} menu>
         {sonuc ? <EylemSonucu y={sonuc} rtl={rtl} t={t} lang={lang} onTamam={() => setSonuc(null)} /> : null}
-      </AltPanel>
+      </SonucPaneli>
     </>}>
     <SayfaBasi ust={t("onl.bn.baslik")} baslik={ben.ad} alt={applyParams(t("onl.ka.alt"), [ben.yas, y.yerlesim.ad])} rtl={rtl}
       sol={<KisiYuzu id={ben.id} ad={ben.ad} boyut={64} yas={ben.yas} cinsiyet={ben.cinsiyet} ben />} />

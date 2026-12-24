@@ -94,7 +94,7 @@ export interface OyuncuMeslegi { ana: MeslekId | null; anaKademe: Kademe | null;
 export type OyuncuMeslekSatiri = MeslekiGecmis["meslekler"][number];
 export interface TeveccuhEtkisi { k: string; p: { deger: number } }
 export interface TeveccuhGorunumu { kademe: number; puan: number; sonrakiEsik: number | null; verenSayisi: number; etkiler: TeveccuhEtkisi[] }
-export interface VitrinArmagani { id: string; kimden: KisiAdi; ay: number; akce?: number; mal?: MalId; adet?: number; yapan: KisiAdi | null }
+export interface VitrinArmagani { id: string; kimden: KisiAdi; ay: number; akce?: number; mal?: MalId; adet?: number; yapan: KisiAdi | null; /** Debdebe armağanı: ürün, verildiği an, not ve teşekkür. */ urun?: string; an?: number; not?: string; tesekkur?: boolean }
 /** Oyuncu profilindeki eylem: dostluk (iste|kabul|bekliyor|bitir), teklif.<tür>, husumet (ilan|kaldir), engelle (engelle|kaldir), sikayet. */
 export interface OyuncuEylemi { tur: string; islem?: string; acik: boolean; engel?: string; kalanAy?: number }
 /** Dost satırı: `durum` ölmüş ("oldu") ya da yerleşimden ayrılmış ("gitti") dostta bulunur; bağ yine de silinebilir (dostluk "bitir"). */
@@ -231,7 +231,7 @@ const teveccuhMi = (v: unknown): v is TeveccuhGorunumu =>
   nesne(v) && sayi(v.kademe) && sayi(v.puan) && (v.sonrakiEsik === null || sayi(v.sonrakiEsik)) && sayi(v.verenSayisi)
   && dizi(v.etkiler) && v.etkiler.every((e) => nesne(e) && metin(e.k) && nesne(e.p));
 const vitrinMi = (v: unknown): v is VitrinArmagani[] =>
-  dizi(v) && v.every((a) => nesne(a) && metin(a.id) && kisiMi(a.kimden) && sayi(a.ay) && (a.yapan === null || kisiMi(a.yapan)));
+  dizi(v) && v.every((a) => nesne(a) && metin(a.id) && nesne(a.kimden) && typeof a.kimden.id === "string" && metin(a.kimden.ad) && sayi(a.ay) && (a.yapan === null || kisiMi(a.yapan)));
 
 export function oyuncuProfiliMi(v: unknown): v is OyuncuProfili {
   if (!kisiMi(v) || v.oyuncu !== true) return false;

@@ -34,7 +34,8 @@ export const OLAY_PARAM: Record<string, string[]> = {
   "olay.mudavim.rozet": ["rozet", "ziyaret"],
   "olay.beceri.tamam": ["dugum", "seviye", "meslek"],
   "olay.beceri.yeniden": ["meslek"],
-  "olay.debdebe.armagan": ["urun"], "olay.debdebe.armaganKisi": ["urun", "kim"],
+  "olay.debdebe.armagan": ["urun"], "olay.debdebe.armaganKisi": ["urun", "kim"], "olay.debdebe.verdin": ["urun", "kisi"], "olay.debdebe.tellal": ["urun", "kim", "kisi"], "olay.debdebe.geri": ["urun"], "olay.debdebe.tesekkur": ["kisi", "urun"],
+  "kronik.debdebe.hilat": ["kisi", "kim"],
   "olay.kasaba.kitlik": ["sure", "sebep"], "olay.kasaba.haydut": ["sure", "sebep"],
   "olay.gundem.yeni": ["kisi", "gundem"], "olay.gundem.cozuldu": ["kisi", "gundem"],
   "olay.hizmetGorevTamam": ["oyuncu", "odul"],
@@ -82,7 +83,7 @@ export function olayIkon(k: string): string | undefined {
   if (k.startsWith("olay.gundem.")) return "scroll";
   if (k === "olay.levha" || k === "olay.mudavim.rozet" || k === "olay.hizmetGorevTamam") return "medal";
   if (k.startsWith("olay.suc.")) return k.startsWith("olay.suc.hukum") || k === "olay.suc.celp" || k === "olay.suc.teslim" ? "scales" : "hood";
-  if (k === "olay.debdebe.armagan") return "gems";
+  if (k.startsWith("olay.debdebe.")) return "gems";
   if (k === "olay.kasaba.kitlik") return "wheat";
   if (k === "olay.kasaba.haydut") return "crossed-swords";
   return undefined;
@@ -95,7 +96,7 @@ const YOLLAR: readonly (readonly [string, string])[] = [
   ["olay.zaviye.", "/online/topluluk"], ["olay.hami.", "/online/topluluk"], ["olay.ortakDert.", "/online/topluluk"], ["olay.senlik.", "/online/topluluk"],
   ["olay.kasaba.", "/online/topluluk"], ["olay.hayrat.", "/online/topluluk"], ["olay.mudavim.", "/online/topluluk"],
   ["olay.siparis.", "/online/siparisler"], ["olay.hizmetTalep", "/online/hizmet"], ["olay.hizmetGorev", "/online/hizmet"],
-  ["olay.beceri.", "/online/beceri-agaci"], ["olay.debdebe.", "/online/debdebe"],
+  ["olay.beceri.", "/online/beceri-agaci"],
   ["olay.tezgah.", "/online/mulk"], ["olay.kervan.", "/online/kervan"], ["olay.oda.", "/online/han"], ["olay.han.", "/online/han"],
   ["olay.darbe.", "/online/siyaset"], ["olay.suc.", "/online/yeralti"],
 ];
@@ -106,6 +107,12 @@ export function olayYolu(o: OlayBenzeri): string | null {
   if (k === "olay.ucgen.araciTalebi") {
     const id = (o.ozet.p?.npc as { id?: unknown } | undefined)?.id;
     return typeof id === "string" ? `/online/kisi/${id}` : null;
+  }
+  if (k.startsWith("olay.debdebe.")) {
+    // Alana ve tellalı duyana sahnenin kendisi: vitrindeki kayıt açılınca oynar. Verene alanın, teşekküre verenin sayfası.
+    const p = o.ozet.p ?? {}, id = (p.kisi as { id?: unknown } | undefined)?.id, izle = typeof p.armagan === "string" ? `?izle=${p.armagan}` : "";
+    if (k === "olay.debdebe.armagan") return `/online/oyuncu/ben${izle}`;
+    return typeof id === "string" && id ? `/online/oyuncu/${encodeURIComponent(id)}${k === "olay.debdebe.tellal" ? izle : ""}` : null;
   }
   return YOLLAR.find(([on]) => k.startsWith(on))?.[1] ?? null;
 }

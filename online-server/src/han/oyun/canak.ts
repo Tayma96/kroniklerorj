@@ -154,6 +154,16 @@ function karar(d: CanakDurumu, i: number, yenile: readonly number[], zar: Zar): 
   return ilerle({ ...d, zarlar, yeniledi }, zar, i);
 }
 
+/** NPC'nin kararı: yalnız kendi çanağına bakar. Üçlü/sıralı tutulur, çiftte tek zar, yoksa küçük iki zar yenilenir. */
+export function canakNpcHamlesi(d: CanakDurumu, i: number): Record<string, unknown> {
+  const z = d.zarlar[i]!;
+  const { tur, anahtar } = elDegeri(z);
+  if (tur === "uclu" || tur === "sirali") return { tut: true };
+  if (tur === "cift") return { yenile: [z.findIndex((x) => x !== anahtar[1])] };
+  const buyuk = z.indexOf(anahtar[1]!);
+  return { yenile: [0, 1, 2].filter((k) => k !== buyuk) };
+}
+
 const ZAR_DEGERI = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 6;
 const CANAK_DIZI = (v: unknown): v is number[] => Array.isArray(v) && v.length === CANAK_ZAR && v.every(ZAR_DEGERI);
 const EL_TURU = new Set<unknown>(["uclu", "sirali", "cift", "tek"]);

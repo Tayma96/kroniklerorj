@@ -12,6 +12,7 @@ import { DesignPressable as Pressable } from "../design-pressable";
 import { isReduceMotion } from "../perf";
 import { BASMA_OLCEK, Cerceve, Madalyon, ONL, belir, hiza, yon } from "./ui";
 import { Rozet } from "./yasam-ui";
+import { TabelaAdi } from "./sus-ui";
 import type { HanKarti } from "./han-veri";
 import { YolcuPayiDokumu, yolcuPayiMetni } from "./tezgah-ui";
 
@@ -78,7 +79,7 @@ function HanKartiGorunumu({ k, turAdi, secili, kalabalik, genislik, rtl, t, onSe
     <Cerceve aktif={secili} ic={{ padding: 12, gap: 8, minHeight: 168, opacity: k.acik ? 1 : 0.78 }}>
       <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10 }}>
         <Madalyon icon={k.sahip === "npc" ? "banner" : "beer"} size={36} aktif={secili} />
-        <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.display, fontSize: 15, lineHeight: 19, color: secili ? C.parchment : C.parchmentDim, textAlign: hiza(rtl) }}>{hanKartAdi(k, turAdi, t)}</Text>
+        <View style={{ flex: 1 }}><TabelaAdi sahip={sahipId} rtl={rtl} esne={false}><Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 15, lineHeight: 19, color: secili ? C.parchment : C.parchmentDim, textAlign: hiza(rtl) }}>{hanKartAdi(k, turAdi, t)}</Text></TabelaAdi></View>
         {secili ? <GameIcon name="medal" size={16} color={C.goldBright} /> : null}
       </View>
       {!baglanti ? <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 6, minHeight: 44 }}>

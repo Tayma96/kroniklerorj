@@ -173,8 +173,8 @@ export async function oyuncuSayfasi(b: KunyeBaglami, numaraHam: unknown, dil: st
   }
   const sayfa: Record<string, unknown> = { numara, ben, ayniYerlesim };
   for (const a of KUNYE_ALANLARI) {
-    // Koşullu alan (durum): yalnız yerleşim döndürdüyse ve izleyen aynı yerleşimdeyse (ya da kendisiyse).
-    if (KUNYE_KOSULLU.includes(a) && (gorunum[a] === undefined || !(ben || ayniYerlesim))) continue;
+    // Koşullu alan yalnız yerleşim döndürdüyse gider; `durum` ayrıca yalnız aynı yerleşimdekine (ya da kendisine).
+    if (KUNYE_KOSULLU.includes(a) && (gorunum[a] === undefined || (a === "durum" && !(ben || ayniYerlesim)))) continue;
     sayfa[a] = gorunum[a];
   }
   return basarili(sayfa);

@@ -2,6 +2,7 @@
 // Yerleşim başına tek kayıt (depo anahtarı "tp"; eski kayıtta yok → ilk yazımda kurulur). Yalnız veri biçimleri ve
 // küçük yardımcılar; kurallar teklif.ts, iliski.ts, engel.ts, npc-teklif.ts, duzen.ts ve soylenti.ts'dedir.
 
+import type { SusTuru } from "./gosteri.ts";
 import type { MeslekId } from "../icerik/meslekler.ts";
 import type { Kasaba } from "./tipler.ts";
 
@@ -98,6 +99,15 @@ export interface Armagan {
   mn?: number;
   yp?: string;
   ypa?: string;
+  /** Gösterişli (gerçek parayla alınmış) armağan: ürün, an (ms), tekil kimlik (iade), not, bıraktığı süs ve süresi (ms). */
+  u?: string;
+  z?: number;
+  k?: string;
+  nt?: string;
+  st?: SusTuru;
+  sm?: number;
+  /** Alan teşekkür etti. */
+  ts?: 1;
 }
 
 /** Oyuncu–oyuncu bağı: a < b (sıralı çift). İstekte `g` isteyendir. */

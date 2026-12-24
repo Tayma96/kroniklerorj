@@ -15,6 +15,7 @@ import { DesignPressable as Pressable } from "../design-pressable";
 import { useOnline } from "./durum";
 import { AltinDugme, BASMA_OLCEK, Cerceve, CizgiDugme, Doluluk, Madalyon, ONL, belir, hiza, yon } from "./ui";
 import { AltPanel, BosKart, Hap, Rozet } from "./yasam-ui";
+import { TabelaAdi } from "./sus-ui";
 import { Sayac, Secenekler } from "./toplum-ui";
 import { SecimOgesi } from "./han-ui";
 import { KALITE_RENK, KaliteRozeti, KisiPayiNotu, kaliteAdi, malAdi, malIkonu } from "./ekonomi-ui";
@@ -154,7 +155,7 @@ export function DukkanBasligi({ g, rtl, t, konum }: { g: TezgahGorunumu; rtl: bo
       <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10 }}>
         <Madalyon icon={g.tur === "atolye" ? "anvil" : "scales"} size={46} aktif={!g.kepenk} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Text accessibilityRole="header" numberOfLines={2} style={[{ fontFamily: F.display, fontSize: 19, lineHeight: 24, color: C.parchment, textAlign: hiza(rtl) }, GOLGE]}>{ad}</Text>
+          <TabelaAdi sahip={g.sahip.id} rtl={rtl} esne={false}><Text accessibilityRole="header" numberOfLines={2} style={[{ fontFamily: F.display, fontSize: 19, lineHeight: 24, color: C.parchment, textAlign: hiza(rtl) }, GOLGE]}>{ad}</Text></TabelaAdi>
           <Text numberOfLines={1} style={[{ fontFamily: F.serif, fontSize: 14, color: C.parchmentDim, textAlign: hiza(rtl) }, GOLGE]}>{applyParams(t("onl.isl.sahibi"), [g.sahip.ad || t("onl.hs.sahipBilinmez")])}</Text>
         </View>
       </View>

@@ -71,7 +71,7 @@ export function ogeAdi(a: MasaAnonsu, t: Ceviri): string {
 /** Anons şeridi (sohbet akışında ve masanın üstünde): türüne göre süs, Debdebe'de "yalnız görünüş" notu. */
 export function AnonsSeridi({ anons, ad, rtl, t, buyuk = false }: { anons: MasaAnonsu; ad: (hesap: string) => string; rtl: boolean; t: Ceviri; buyuk?: boolean }) {
   const s = ANONS_SUS[anons.tur];
-  const metin = applyParams(t("onl.han.anons." + anons.tur), [ad(anons.kim), anons.hedef ? ad(anons.hedef) : "", ogeAdi(anons, t)]);
+  const metin = applyParams(t("onl.han.anons." + anons.tur), [anons.veren?.ad ?? ad(anons.kim), anons.alan?.ad ?? (anons.hedef ? ad(anons.hedef) : ""), ogeAdi(anons, t)]);
   return <View accessible accessibilityRole="text" accessibilityLabel={`${t(s.etiket)}. ${metin}`}
     style={[{ borderRadius: 10, borderWidth: anons.tur === "debdebe" ? 2 : 1, borderColor: s.renk, overflow: "hidden" }, buyuk ? { shadowColor: s.renk, shadowOpacity: 0.55, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } } : null]}>
     <LinearGradient pointerEvents="none" colors={s.zemin} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
@@ -83,7 +83,7 @@ export function AnonsSeridi({ anons, ad, rtl, t, buyuk = false }: { anons: MasaA
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={[{ fontFamily: F.display, fontSize: 12, letterSpacing: rtl ? 0 : 1.2, color: s.renk, textAlign: hiza(rtl) }, GOLGE]}>{t(s.etiket)}</Text>
         <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, color: C.parchment, textAlign: hiza(rtl) }}>{metin}</Text>
-        {anons.tur === "debdebe" ? <Text style={{ fontFamily: F.serifItalic, fontSize: 12.5, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.han.anons.yalnizGorunus")}</Text> : null}
+        {anons.not ? <Text style={{ fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: "#F3E3C0", textAlign: hiza(rtl) }}>{`“${anons.not}”`}</Text> : null}
       </View>
     </View>
   </View>;

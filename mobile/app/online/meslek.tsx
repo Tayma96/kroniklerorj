@@ -15,7 +15,7 @@ import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi, type MeslekGirdisi } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { AltinDugme, Bant, Cerceve, Check, CizgiDugme, GLOW, GeriDugme, Madalyon, ONL, geriGit, giris, hiza, yon } from "../../lib/online/ui";
-import { AltPanel, Baslik2, BosKart, Hap, OnlineSayfa, Rozet, SayfaBasi, TakatHapi, YerlesimBekle, useBirKez, useYerlesimEkrani } from "../../lib/online/yasam-ui";
+import { AltPanel, SonucPaneli, Baslik2, BosKart, Hap, OnlineSayfa, Rozet, SayfaBasi, TakatHapi, YerlesimBekle, useBirKez, useYerlesimEkrani } from "../../lib/online/yasam-ui";
 import { SAYFA_GORSEL } from "../../lib/online/sayfa-gorsel";
 import { hataAnahtari } from "../../lib/online/hata";
 import {
@@ -243,9 +243,9 @@ function MeslekEkran() {
         </>;
       })() : null}
     </AltPanel>
-    <AltPanel acik={!!tarifSonuc} onKapat={() => setTarifSonuc(null)} etiket={t("onl.tf.sonuc")} rtl={rtl} t={t}>
+    <SonucPaneli icerik={tarifSonuc} onKapat={() => setTarifSonuc(null)} etiket={t("onl.tf.sonuc")} rtl={rtl} t={t}>
       {tarifSonuc ? <TarifSonucu y={tarifSonuc} rtl={rtl} t={t} lang={lang as Lang} onTamam={() => setTarifSonuc(null)} /> : null}
-    </AltPanel>
+    </SonucPaneli>
   </>;
 
   const ust = <>

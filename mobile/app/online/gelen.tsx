@@ -16,6 +16,7 @@ import { OnlineKapisi } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { Bant, Cerceve, CizgiDugme, GeriDugme, geriGit, YatayCipler, hiza, yon } from "../../lib/online/ui";
 import { Baslik2, BosKart, KisiYuzu, OnlineSayfa, Rozet, SatirOku, TakatHapi, YerlesimBekle, Yukleniyor, useYerlesimEkrani } from "../../lib/online/yasam-ui";
+import { SusluAd } from "../../lib/online/sus-ui";
 import { SAYFA_GORSEL } from "../../lib/online/sayfa-gorsel";
 import { IkiAdim } from "../../lib/online/siyaset-ui";
 import { hataAnahtari } from "../../lib/online/hata";
@@ -33,7 +34,7 @@ function KisiSatiri({ k, alt, rtl, onPress, sag }: { k: KisiAdi; alt: string; rt
     <Pressable disabled={!onPress} accessibilityRole={onPress ? "link" : undefined} accessibilityLabel={`${k.ad}. ${alt}`} onPress={onPress} style={{ minHeight: 44, flexDirection: yon(rtl), alignItems: "center", gap: 10 }}>
       <KisiYuzu id={k.id} ad={k.ad} boyut={38} oyuncu={k.id.startsWith("o")} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 15.5, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{k.ad}</Text>
+        <SusluAd id={k.id} ad={k.ad} satir={2} stil={{ fontFamily: F.serif, fontSize: 15.5, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }} />
         <Text style={{ fontFamily: F.serif, fontSize: 13.5, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{alt}</Text>
       </View>
       {onPress ? <SatirOku rtl={rtl} /> : null}

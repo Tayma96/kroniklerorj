@@ -3,9 +3,9 @@
 // kazanılan en yüksek rozet kalıcıdır (girişe zorlamaz, katılmamak ceza değil). Ziyaret, han masasına oturma biletinin
 // sunucuda kesilmesidir (HesapDO → YerlesimDO; istemci bildirimi kabul edilmez); aynı gerçek gün bir kez sayılır.
 // Teveccüh (§6.2): ozan meslekli oyuncunun eşikleri teveccüh "sahne" etkisi kadar düşer (müdavim hızı; tavanlı,
-// görünümde yazılı). Saf fonksiyonlar.
+// görünümde yazılı; Debdebe armağanı sayılmaz). Saf fonksiyonlar.
 
-import { TEVECCUH_ETKI, teveccuhEtkisi, teveccuhKademesi } from "./teveccuh.ts";
+import { TEVECCUH_ETKI, teveccuhEtkisi, teveccuhEkonomiKademesi } from "./teveccuh.ts";
 import type { Karakter, OlayTaslagi } from "./tipler.ts";
 
 export const GUN_MS = 24 * 60 * 60 * 1000;
@@ -26,7 +26,7 @@ export interface MudavimKaydi {
 
 export function mudavimIndirimi(k: Karakter, ay: number): number {
   if (k.ms?.a !== "ozan") return 0;
-  return Math.min(MUDAVIM_OZAN_INDIRIM_TAVAN, teveccuhEtkisi(teveccuhKademesi(k, ay), "sahne"));
+  return Math.min(MUDAVIM_OZAN_INDIRIM_TAVAN, teveccuhEtkisi(teveccuhEkonomiKademesi(k, ay), "sahne"));
 }
 
 export function mudavimEsikleri(k: Karakter, ay: number): number[] {

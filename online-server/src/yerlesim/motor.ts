@@ -83,6 +83,7 @@ import {
   teklifOlustur,
   teklifTaraflari,
   toplumKimligiTasi,
+  armaganTesekkur,
   vitrinGorunumu,
   vitrinSec,
 } from "./teklif.ts";
@@ -105,6 +106,7 @@ import { devirHesapla, devirUygula, kimlikTasiyiciEkle, planKarmasi, planYaniti 
 import { bosan, npcEvlilikTeklifi, oyuncuEvlilikEngeli, silinenEsiCoz } from "./evlilik.ts";
 import { hanedanKasabasi, hanedanKaydi, olduMu, oyuncuNoAl, type HanedanKasabasi } from "./hanedan.ts";
 import { hanedanGorunumu, hanedanOzeti } from "./hanedan-gorunum.ts";
+import { armaganGocu, gorunusCoz, susDefteri, susTazele, type SusOzeti } from "./gosteri.ts";
 import { KRONIK_SAYFA, KRONIK_YANIT_EN_COK, kronikYaz, type KronikSatiri } from "./kronik.ts";
 import { adiTemizle, anonimAd, kimlikDegistir, silinmisMi } from "../hesap/silme.ts";
 import { vasiyetDogrula } from "./vasiyet.ts";
@@ -546,6 +548,13 @@ export class YerlesimMotoru {
     return o;
   }
 
+  /** Herkese açık armağan duyurusu taraflara yinelenmez (kendi satırları vardır); engelliye hiç görünmez. */
+  #gorur(o: Olay, kar: Karakter): boolean {
+    if (!gorebilir(o, kar)) return false;
+    if (o.t !== "debdebe" || o.g !== "") return true;
+    return o.w !== kar.o && o.h !== kar.o && !engelliMi(this.kasaba.tp, kar.o, o.w) && !engelliMi(this.kasaba.tp, kar.o, o.h);
+  }
+
   /** `sonra`dan sonraki olaylar (süzgeçten geçenler); `son` taranan son sıradır (görünmeyenler dahil). */
   async #oku(sonra: number, enCok: number, suzgec: (o: Olay) => boolean): Promise<{ olaylar: Olay[]; son: number }> {
     const m = this.#meta;
@@ -904,14 +913,14 @@ export class YerlesimMotoru {
     const ay = k.ay;
     // Barınma ve dönüş ekranı (Faz 14): son görülme güncellenmeden önce.
     const donus = donusHazirla(k, kar, simdi);
-    const yeni = (await this.#oku(Math.max(kar.im, this.#meta.sq - KART_TARAMA), Number.POSITIVE_INFINITY, (o) => gorebilir(o, kar))).olaylar;
+    const yeni = (await this.#oku(Math.max(kar.im, this.#meta.sq - KART_TARAMA), Number.POSITIVE_INFINITY, (o) => this.#gorur(o, kar))).olaylar;
     const oturumSurer = simdi - kar.kz < OTURUM_ARASI_MS;
     let kart: Olay[];
     if (yeni.length > 0 || !oturumSurer) {
-      const onceki = oturumSurer ? await this.#siradan(kar.kt) : [];
+      const onceki = oturumSurer ? (await this.#siradan(kar.kt)).filter((o) => this.#gorur(o, kar)) : [];
       kart = donusKartiSec([...onceki, ...yeni], kar);
       kar.kt = kart.map((o) => o.s);
-    } else kart = await this.#siradan(kar.kt);
+    } else kart = (await this.#siradan(kar.kt)).filter((o) => this.#gorur(o, kar));
     if (kar.yd) {
       // Bir kez, gösterildiği oturum boyunca durur.
       kar.yd = kar.yd.filter((x) => x.g === undefined || oturumSurer);
@@ -948,6 +957,8 @@ export class YerlesimMotoru {
       barinma: donus.barinma,
       donusEkrani: donus.donusEkrani,
       etkinlikler: etkinlikGorunumu(k, kar),
+      // Süs defteri: ad ve portre çizen bütün ekranlar buradan okur (süre sunucuda).
+      susler: susDefteri(k.sakin, simdi, (o) => engelliMi(k.tp, kar.o, o)),
     });
   }
 
@@ -962,7 +973,7 @@ export class YerlesimMotoru {
     const r = await this.#oyuncu(hesapId);
     if (!r.ok) return r;
     const { kar } = r.deger;
-    const { olaylar, son } = await this.#oku(Math.min(imlec, this.#meta.sq), OLAY_YANIT_EN_COK, (o) => gorebilir(o, kar));
+    const { olaylar, son } = await this.#oku(Math.min(imlec, this.#meta.sq), OLAY_YANIT_EN_COK, (o) => this.#gorur(o, kar));
     return basarili({
       olaylar: olaylar.map((o) => olayYaz(o, dil)),
       imlec: son,
@@ -1593,7 +1604,7 @@ export class YerlesimMotoru {
       mesleki: mesleki(o, this.#simdi),
       teveccuh: teveccuhGorunumu(o, ay),
       ismarlamaSicili: ismarlamaSicili(o),
-      vitrin: vitrinGorunumu(o),
+      vitrin: vitrinGorunumu(o, this.kasaba, kar),
       ...(o.o === kar.o ? {} : { ortaklik: ortaklikGorunumu(this.kasaba, kar, o) }),
       eylemler: o.o === kar.o ? [] : this.#oyuncuEylemleri(kar, o, ay),
     });
@@ -2191,10 +2202,60 @@ export class YerlesimMotoru {
   /** POST /v1/vitrin {goster: armaganId[], istekNo}: sahibi vitrinde gösterilecek armağanları seçer. */
   async vitrin(hesapId: string, govde: unknown): Promise<Sonuc<unknown>> {
     if (!nesneMi(govde)) return hata("gecersiz_istek");
-    return this.#tekrarGuvenli(hesapId, govde, (kar) => {
-      const r = vitrinSec(kar, govde.goster);
-      return r.ok ? basarili({ vitrin: vitrinGorunumu(kar) }) : r;
+    return this.#tekrarGuvenli(hesapId, govde, (kar, _s, _ay, ek) => {
+      if (govde.tesekkur !== undefined) {
+        const a = armaganTesekkur(kar, govde.tesekkur);
+        if (!a.ok) return a;
+        const veren = this.kasaba.sakin.find((s) => s.o === a.deger.v);
+        if (veren && !engelliMi(this.kasaba.tp, kar.o, veren.o)) ek.olaylar.push({ t: "debdebe", w: kar.o, h: veren.o, g: veren.o, n: 6, k: "olay.debdebe.tesekkur", p: { kisi: oyuncuRef(kar), urun: a.deger.u ?? "" } });
+      } else {
+        const r = vitrinSec(kar, govde.goster);
+        if (!r.ok) return r;
+      }
+      return basarili({ vitrin: vitrinGorunumu(kar, this.kasaba, kar) });
     });
+  }
+
+  /** İade: armağanın yerleşime duyurusu herkesten kalkar, taraflardaki satırları ve kronik satırı silinir. */
+  async armaganDuyurusuSil(armagan: string): Promise<void> {
+    const m = this.#meta;
+    for (let p = Math.floor((m.sq - 1) / OLAY_SAYFA); p >= m.ep; p--) {
+      let bulundu = false;
+      for (const o of await this.#sayfa(p)) {
+        if (o.t !== "debdebe" || o.p.armagan !== armagan) continue;
+        o.g = "-"; // hiçbir oyuncu görmez; sıra (imleç) bozulmaz
+        o.p = {};
+        bulundu = true;
+      }
+      if (bulundu) this.#kirli.add(SAYFA + p);
+    }
+    const kq = this.kasaba.kq;
+    if (kq) this.kasaba.kq = kq.filter((x) => x.p.armagan !== armagan);
+    for (let p = Math.floor(((m.kr ?? 0) - 1) / KRONIK_SAYFA); p >= 0; p--) {
+      const sayfa = await this.#kronikSayfa(p);
+      const j = sayfa.findIndex((x) => x.t === "armagan" && x.p.armagan === armagan);
+      if (j < 0) continue;
+      sayfa.splice(j, 1);
+      this.#kirli.add(KRONIK + p);
+      break;
+    }
+    await this.kaydet();
+  }
+
+  /** HesapDO'nun yazdığı görünüş (kuşanılmış Debdebe, cömert el): yalnız sakin dizinindeki süs özetine girer. */
+  async gorunusYaz(hesapId: string, ham: unknown): Promise<Sonuc<unknown>> {
+    const g = gorunusCoz(ham);
+    if (!g) return hata("gecersiz_istek");
+    const s = this.kasaba.sakin.find((x) => x.h === hesapId);
+    if (!s) return hata("sakin_yok");
+    const yeni: SusOzeti = { ...s.gs };
+    if (Object.keys(g).length) yeni.g = g;
+    else delete yeni.g;
+    if (Object.keys(yeni).length) s.gs = yeni;
+    else delete s.gs;
+    this.#kirli.add(SAKIN);
+    await this.kaydet();
+    return basarili({});
   }
 
   // --- Hanedan (Faz 7): kurallar hanedan.ts, evlilik.ts, yaslilik.ts, vasiyet.ts, devir.ts, kronik.ts ---
@@ -2405,6 +2466,12 @@ export class YerlesimMotoru {
       ...(kar.kk?.length ? { kk: [...kar.kk] } : {}),
     };
     sakinTeveccuhYaz(sakin, kar, ay);
+    if (kar.av?.length) {
+      const tp = toplumAl(k);
+      armaganGocu(kar, () => tp.tn++);
+      susTazele(sakin, kar);
+      this.#kirli.add(TOPLUM);
+    }
     k.sakin.push(sakin);
     k.kar.set(o, kar);
     k.ili.set(o, {});
@@ -2543,6 +2610,7 @@ export class YerlesimMotoru {
       }
       for (const [o, ad] of adlar) adiTemizle(k.kq ?? [], o, ad);
     }
+    for (const [o, ad] of adlar) if (adiTemizle(k.sakin, o, ad) > 0) this.#kirli.add(SAKIN);
     if (sakinler.length) this.#kirli.add(SAKIN);
     await this.kaydet();
     // Arşiv karakterleri bellekte tutulmaz (gocTamam ile aynı).

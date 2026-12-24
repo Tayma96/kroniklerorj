@@ -160,7 +160,7 @@ test("künye görünümü yalnız izin listesindeki alanları döndürür; özel
   kar.pa = 987654;
   kar.ev = { odun: 31337 };
   const g = kunyeGorunumu(k, kar, 1000, "tr");
-  assert.deepEqual(Object.keys(g).sort(), [...KUNYE_ALANLARI].sort());
+  assert.deepEqual(Object.keys(g).sort(), KUNYE_ALANLARI.filter((a) => a !== "sus").sort());
   const metin = JSON.stringify(g);
   for (const yasak of ["987654", "31337", "odun", "hesap-1", "takat", "\"pa\"", "\"ev\"", "beceri"]) assert.ok(!metin.includes(yasak), yasak);
   assert.equal(durumKovasi(0, 5), "uzak");
@@ -263,7 +263,7 @@ test("oyuncu sayfası: alanlar izin listesiyle birebir, özel veri yok, engelde 
   await depo.koy({ [PROFIL_ANAHTARI]: profil("hesap-bakan", "Bakan") });
   const s = await oyuncuSayfasi(b, String(hedef.numara), "tr");
   assert.ok(s.ok);
-  assert.deepEqual(Object.keys(s.deger).sort(), SAYFA_ALANLARI);
+  assert.deepEqual(Object.keys(s.deger).sort(), SAYFA_ALANLARI.filter((x) => x !== "sus"));
   assert.equal(s.deger.numara, hedef.numara);
   assert.equal(s.deger.ben, false);
   assert.equal(s.deger.ayniYerlesim, true);
@@ -320,5 +320,9 @@ test("ad araması günlük sayfa tavanı; çevrimiçi durum koşullu alan", asyn
   const kar = oyuncuEkle(k, 1);
   assert.ok(!("durum" in kunyeGorunumu(k, kar, 1000, "tr", false)));
   assert.ok("durum" in kunyeGorunumu(k, kar, 1000, "tr", true));
-  assert.deepEqual(KUNYE_KOSULLU, ["durum"]);
+  assert.deepEqual(KUNYE_KOSULLU, ["durum", "sus"]);
+  // Süs: yalnız varsa döner; sancağı çekenin adı künyede yazmaz.
+  k.sakin.find((s) => s.o === kar.o)!.gs = { g: { comert: "altin" }, s: { b: 5000, v: { i: "o9", ad: "Kerem" } } };
+  assert.deepEqual(kunyeGorunumu(k, kar, 1000, "tr").sus, { comert: "altin", flama: { bitis: 5000, kimden: "" } });
+  assert.deepEqual(kunyeGorunumu(k, kar, 6000, "tr").sus, { comert: "altin" });
 });

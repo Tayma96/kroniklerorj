@@ -3,7 +3,7 @@ import { View, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useGame } from "../../lib/store";
-import { RECIPES, BECERI_TAVAN, skillXpForLevel, canCraft, craft, inJail, Recipe, workshopOrderOffers, acceptWorkshopOrder, deliverWorkshopOrder, cancelWorkshopOrder, workshopOrderStatus, npcLonca, type GameState, type WorkshopOrderOffer } from "../../lib/game";
+import { RECIPES, BECERI_TAVAN, skillXpForLevel, canCraft, craft, inJail, Recipe, workshopOrderOffers, acceptWorkshopOrder, deliverWorkshopOrder, cancelWorkshopOrder, workshopOrderStatus, siparisTeslimi, npcLonca, type GameState, type WorkshopOrderOffer } from "../../lib/game";
 import { C } from "../../lib/theme";
 import { useI18n, applyParams, renderEvt } from "../../lib/i18n";
 import { professionNameL, placeName, type Lang } from "../../lib/locale-data";
@@ -130,7 +130,7 @@ export default function Atolye() {
           rule: `${t("wsp.hint")} ${t("wsp.gain")}.`,
         }} />
 
-        <OrderBoard rtl={rtl} reduced={reduced} t={t} fmt={fmt} cityLabel={placeName(p.location_name, lang)} order={order} offers={orderOffers} status={orderStatus}
+        <OrderBoard rtl={rtl} reduced={reduced} t={t} fmt={fmt} cityLabel={placeName(p.location_name, lang)} order={order} offers={orderOffers} status={orderStatus} teslim={order && orderStatus === "ready" ? siparisTeslimi(p, order) : null}
           benefit={orderBenefit} inventory={p.inventory} placeLabel={(c) => placeName(c, lang)}
           onAccept={onAccept} onDeliver={onDeliver} onCancel={onCancel} onShowRecipe={showRecipe} />
 

@@ -41,12 +41,12 @@ export function useBeceri(acik: MeslekId, m: MeslekId) {
   meslekRef.current = m;
   // Debdebe süre kısaltması: yalnız mağaza açıkken ve stokta kısaltma varsa görünür (sunucu katalogda da gizler).
   const db = useDebdebeIstemci();
-  const [kisaltmaStok, setKisaltmaStok] = useState<{ urun: string; adet: number } | null>(null);
+  const [kisaltmaStok, setKisaltmaStok] = useState<{ urun: string; adet: number; dk?: number; oran?: number } | null>(null);
   const debdebeYukle = useCallback(async () => {
     if (!o.oturum) { setKisaltmaStok(null); return; }
     const r = await db.oku();
     if (!r.ok || !r.deger.acik) { setKisaltmaStok(null); return; }
-    const urunler = r.deger.katalog.filter((x) => x.tur === "kisaltma").map((x) => ({ urun: x.id, adet: r.deger.ben.stok[x.id] ?? 0 })).filter((x) => x.adet > 0);
+    const urunler = r.deger.katalog.filter((x) => x.tur === "kisaltma").map((x) => ({ urun: x.id, adet: r.deger.ben.stok[x.id] ?? 0, dk: x.kisaltmaDk, oran: x.kisaltmaOran })).filter((x) => x.adet > 0);
     setKisaltmaStok(urunler[0] ? { urun: urunler[0].urun, adet: urunler.reduce((a, x) => a + x.adet, 0) } : null);
   }, [db, o.oturum]);
   useEffect(() => { void debdebeYukle(); }, [debdebeYukle]);

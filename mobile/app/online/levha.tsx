@@ -10,6 +10,8 @@ import { onlineEkranAcik } from "../../lib/online/kapi";
 import { BASMA_OLCEK, Bant, Cerceve, GeriDugme, Madalyon, geriGit, hiza, yon } from "../../lib/online/ui";
 import { ayTarihi } from "../../lib/online/metin";
 import { Baslik2, BosKart, OnlineSayfa, SayfaBasi, Yukleniyor, YerlesimBekle } from "../../lib/online/yasam-ui";
+import { useDebdebeIstemci, type ComertLevhasi } from "../../lib/online/debdebe-veri";
+import { ComertEl } from "../../lib/online/sus-ui";
 import { SAYFA_GORSEL } from "../../lib/online/sayfa-gorsel";
 import { useEkonomiIstemci, type LevhaYaniti } from "../../lib/online/ekonomi-veri";
 import { malAdi } from "../../lib/online/ekonomi-ui";
@@ -25,6 +27,9 @@ function LevhaEkran() {
   const y = useOnline().yerlesim;
   const [veri, setVeri] = useState<LevhaYaniti | null>(null);
   const [hata, setHata] = useState<EkHata | null>(null);
+  const db = useDebdebeIstemci();
+  const [comert, setComert] = useState<ComertLevhasi | null>(null);
+  useEffect(() => { void db.comertler().then((r) => { if (r.ok) setComert(r.deger); }); }, [db]);
   const yukle = useCallback(async () => {
     const r = await ist.levha();
     if (r.ok) { setVeri(r.deger); setHata(null); } else setHata(r.hata);
@@ -71,6 +76,17 @@ function LevhaEkran() {
         </View>
         <Text style={{ fontFamily: F.serif, color: C.parchmentMuted, fontSize: 12 }}>{ayTarihi(t, x.ay)}</Text>
       </Cerceve>)}</View> : <BosKart icon="scroll" metin={t("onl.lv.kayitBos")} rtl={rtl} />}
+      {comert ? <>
+        <Baslik2 metin={t("onl.lv.comert")} rtl={rtl} />
+        {comert.sehrinComertleri.length ? <Cerceve ic={{ padding: 12, gap: 10 }}>
+          <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 8 }}>
+            {comert.sehrinComertleri.map((ad) => <View key={ad} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 7, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 18, borderWidth: 1, borderColor: "#D9A948", backgroundColor: "rgba(70,38,14,0.9)" }}>
+              <ComertEl seviye="altin" boyut={17} /><Text style={{ fontFamily: F.display, fontSize: 14, color: "#F8DFA0" }}>{ad}</Text>
+            </View>)}
+          </View>
+          <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 18, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.lv.comertNot")}</Text>
+        </Cerceve> : <BosKart icon="gems" metin={t("onl.lv.comertBos")} rtl={rtl} />}
+      </> : null}
     </>}
   </OnlineSayfa>;
 }

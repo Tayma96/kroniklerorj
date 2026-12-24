@@ -657,6 +657,8 @@ export type HesapIleti = (
   /** İç: başka HesapDO'dan rozet ekle/sil, görünüş; YonetimDO'dan iade. İstemci ulaşamaz. */
   | { islem: "debdebeRozet"; hesapId: string; rozet: { id: string; u: string; v: string; z: number } }
   | { islem: "debdebeRozetSil"; hesapId: string; id: string }
+  /** İç: iade, göç etmiş alanın güncel yerleşiminde tamamlanır. */
+  | { islem: "debdebeArmaganGeri"; hesapId: string; govde: unknown }
   | { islem: "debdebeGorunum"; hesapId: string }
   | { islem: "debdebeIade"; hesapId: string; islemKimligi: string }
   /** Mülk ve işletme (Faz 12–13): aynen yerleşime gider. */
@@ -898,6 +900,8 @@ export type YerlesimIleti =
   | { islem: "siyasetKimlik"; yerlesim: string; hesapId: string }
   /** B3: HesapDO → YerlesimDO hesap kümesi izi (tuzlu özetler) karaktere ve sakine yazılır. */
   | { islem: "kumeIzi"; yerlesim: string; hesapId: string; kk: string[] }
+  /** Kuşanılmış Debdebe görünüşü ve cömert el kademesi (HesapDO gönderir; yalnız görünüş, istemci ulaşamaz). */
+  | { islem: "gorunus"; yerlesim: string; hesapId: string; gorunus: unknown }
   /** Darbe ganimeti (BolgeDO → YerlesimDO; istemci ulaşamaz): kaybedenin akçe kesintisi ve kazananın payı. */
   | { islem: "ganimetKes" | "ganimetPay"; yerlesim: string; hesapId: string; govde: unknown }
   | (HanedanIletisi & { yerlesim: string })

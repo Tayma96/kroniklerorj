@@ -19,6 +19,7 @@ import {
   Baslik2, BosKart, GorusOlcegi, IsaretRozeti, KisiYuzu, Muhur, OnlineSayfa, SatirOku, SayfaBasi, TakatHapi, YerlesimBekle, gorusRengi,
   useYerlesimEkrani, yuzBilgisi,
 } from "../../lib/online/yasam-ui";
+import { SusluAd } from "../../lib/online/sus-ui";
 import { SAYFA_GORSEL } from "../../lib/online/sayfa-gorsel";
 import { ISARET_IKON, isaretli, ruhAnahtari } from "../../lib/online/metin";
 import type { Tanidik } from "../../lib/online/protokol";
@@ -83,7 +84,7 @@ function TanidiklarEkran() {
           <KisiYuzu id={k.id} ad={k.ad} boyut={48} oyuncu={!!k.oyuncu} isaret={k.isaret} {...yuzBilgisi(o.kisiler, k.id)} />
           <View style={{ flex: 1, gap: 5 }}>
             <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
-              <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 15, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{k.ad}</Text>
+              <SusluAd id={k.id} ad={k.ad} satir={2} stil={{ flexShrink: 1, fontFamily: F.display, fontSize: 15, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }} />
               <IsaretRozeti isaret={k.isaret} t={t} />
             </View>
             {k.gorus !== undefined ? <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>

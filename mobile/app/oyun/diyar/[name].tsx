@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useGame } from "../../../lib/store";
 import { WarWorldCard } from "../../../lib/war-world-ui";
-import { kapiAcik, inJail, travelBy, buyHorse, HORSE_COST, placeKind, TRAVEL_ROUTES, beylikOf, isGovernor, canRunForGovernor, runForGovernor, valiEsigi, govMaxCount, govLegOf, valiPayi, ayliktaGelen, shoreUpLegitimacy, GOV_SHORE_COST, govTaxOf, govHappyOf, govTreasuryOf, GOV_TAX_PRESETS, setGovTax, investTreasury, GOV_INVEST_COST, locEventsAt, LOC_EVENT_TYPES, citySpecialtyIdx, GOV_EDICTS, canIssueEdict, issueEdict, edictCooldownLeft, GOV_WORKS, canFundWork, fundWork, worksOf } from "../../../lib/game";
+import { kapiAcik, inJail, travelBy, buyHorse, HORSE_COST, placeKind, TRAVEL_ROUTES, beylikOf, isGovernor, canRunForGovernor, runForGovernor, valiEsigi, govMaxCount, govLegOf, valiPayi, ayliktaGelen, cagBedeli, shoreUpLegitimacy, GOV_SHORE_COST, govTaxOf, govHappyOf, govTreasuryOf, GOV_TAX_PRESETS, setGovTax, investTreasury, GOV_INVEST_COST, locEventsAt, LOC_EVENT_TYPES, citySpecialtyIdx, GOV_EDICTS, canIssueEdict, issueEdict, edictCooldownLeft, GOV_WORKS, canFundWork, fundWork, worksOf } from "../../../lib/game";
 import { cityInfo, marketGoods, locSeed } from "../../../lib/world";
 import { useI18n, yuzdeL, applyParams, renderEvt } from "../../../lib/i18n";
 import { placeName } from "../../../lib/locale-data";
@@ -104,8 +104,8 @@ export default function DiyarDetay() {
                 <View style={{ width: `${leg}%`, height: 7, borderRadius: 4, backgroundColor: legCol }} />
               </View>
               {here && (
-                <Pressable accessibilityRole="button" accessibilityLabel={t("gov.shoreUp")} accessibilityState={{ disabled: !!(state.player.money < GOV_SHORE_COST) }} disabled={state.player.money < GOV_SHORE_COST} onPress={() => apply((s) => shoreUpLegitimacy(s, name))} style={{ marginTop: 10, paddingVertical: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.5)", backgroundColor: state.player.money < GOV_SHORE_COST ? C.bg : "rgba(201,168,76,0.12)", alignItems: "center" }}>
-                  <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: state.player.money < GOV_SHORE_COST ? C.parchmentMuted : C.gold }}>{t("gov.shoreUp")} (−{akce(GOV_SHORE_COST, lang)})</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={t("gov.shoreUp")} accessibilityState={{ disabled: !!(state.player.money < cagBedeli(state, GOV_SHORE_COST)) }} disabled={state.player.money < cagBedeli(state, GOV_SHORE_COST)} onPress={() => apply((s) => shoreUpLegitimacy(s, name))} style={{ marginTop: 10, paddingVertical: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.5)", backgroundColor: state.player.money < cagBedeli(state, GOV_SHORE_COST) ? C.bg : "rgba(201,168,76,0.12)", alignItems: "center" }}>
+                  <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: state.player.money < cagBedeli(state, GOV_SHORE_COST) ? C.parchmentMuted : C.gold }}>{t("gov.shoreUp")} (−{akce(cagBedeli(state, GOV_SHORE_COST), lang)})</Text>
                 </Pressable>
               )}
               {/* Vergi oranı (tradeoff: gelir/hazine ↔ memnuniyet) */}
@@ -166,7 +166,7 @@ export default function DiyarDetay() {
                     <View style={{ gap: 6 }}>
                       {GOV_EDICTS.map((e) => {
                         const can = canIssueEdict(state, name, e.id);
-                        const cost = e.costMoney ? `−${akce(e.costMoney, lang)}` : e.costTreasury ? `−${e.costTreasury} ${t("gov.treasury")}` : e.treasury ? `+${e.treasury} ${t("gov.treasury")}` : "";
+                        const cost = e.costMoney ? `−${akce(cagBedeli(state, e.costMoney), lang)}` : e.costTreasury ? `−${e.costTreasury} ${t("gov.treasury")}` : e.treasury ? `+${e.treasury} ${t("gov.treasury")}` : "";
                         return (
                           <Pressable accessibilityRole="button" accessibilityLabel={t("gov.edn." + e.id)} accessibilityState={{ disabled: !!(!can) }} key={e.id} disabled={!can} onPress={() => apply((s) => issueEdict(s, name, e.id))} style={{ paddingVertical: 8, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: can ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: can ? "rgba(201,168,76,0.10)" : C.bg, opacity: can ? 1 : 0.5 }}>
                             <View style={{ flexDirection: rtl ? "row-reverse" : "row", justifyContent: "space-between" }}>
@@ -193,7 +193,7 @@ export default function DiyarDetay() {
                         <Pressable accessibilityRole="button" accessibilityLabel={t("gov.wkn." + w.id)} accessibilityState={{ disabled: !!(!can || built) }} key={w.id} disabled={!can || built} onPress={() => apply((s) => fundWork(s, name, w.id))} style={{ paddingVertical: 8, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: built ? "rgba(127,166,106,0.5)" : can ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: built ? "rgba(127,166,106,0.10)" : can ? "rgba(201,168,76,0.10)" : C.bg, opacity: built || can ? 1 : 0.5 }}>
                           <View style={{ flexDirection: rtl ? "row-reverse" : "row", justifyContent: "space-between" }}>
                             <Text style={{ fontFamily: F.display, fontSize: 13, color: built ? C.sage : can ? C.gold : C.parchmentMuted }}>{t("gov.wkn." + w.id)}</Text>
-                            <Text style={{ fontFamily: F.serif, fontSize: 15, color: built ? C.sage : C.parchmentMuted }}>{built ? t("gov.wkBuilt") : `−${akce(w.costMoney, lang)} · −${w.costTreasury} ${t("gov.treasury")}`}</Text>
+                            <Text style={{ fontFamily: F.serif, fontSize: 15, color: built ? C.sage : C.parchmentMuted }}>{built ? t("gov.wkBuilt") : `−${akce(cagBedeli(state, w.costMoney), lang)} · −${w.costTreasury} ${t("gov.treasury")}`}</Text>
                           </View>
                           <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted, marginTop: 2 }}>{t("gov.wkd." + w.id)}</Text>
                         </Pressable>

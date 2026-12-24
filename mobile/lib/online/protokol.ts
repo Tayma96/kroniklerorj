@@ -300,6 +300,8 @@ export interface YerlesimDurumu {
   imlec: number;
   /** Okunmamış makam haberleri (seçildin / makamın düştü / iade); Divan açılınca sunucuda silinir. Eski sunucuda yok. */
   siyasetHaber?: unknown;
+  /** Oyuncuların görünen süsleri (sus-defteri.ts); eski sunucuda yok. */
+  susler?: Record<string, unknown>;
 }
 /** GET /v1/olaylar?imlec= */
 export interface OlaylarYaniti { olaylar: Olay[]; imlec: number; dahaVar: boolean; eksik: boolean }

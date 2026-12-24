@@ -255,6 +255,7 @@ export class YerlesimDO {
     // YonetimDO → YerlesimDO iç çağrıları geri döngü oluşturmamak için parametre/ay dönümü çağırmaz.
     if (ileti.islem === "siyasetKimlik") return motor.siyasetKimlik(ileti.hesapId);
     if (ileti.islem === "kumeIzi") return motor.kumeIzi(ileti.hesapId, ileti.kk);
+    if (ileti.islem === "gorunus") return motor.gorunusYaz(ileti.hesapId, ileti.gorunus);
     if (ileti.islem === "yonetimTelafi") return motor.yonetimTelafi(ileti.hesapId, ileti.govde);
     if (ileti.islem === "yonetimAyrinti") return motor.yonetimAyrinti(ileti.hesapId);
     // MasaDO → YerlesimDO salt okuma: hancı moderasyonu yetkisi ve boş masanın NPC müdavimleri (ay dönümü çağırmaz).

@@ -113,7 +113,8 @@ export function sezonIlerle(sz: SezonKaydi, kaynak: string, iz: string, simdi: n
   return { eklenen, oduller: yeniOduller(once, sezonSeviyesi(sz.p), sz.u !== undefined) };
 }
 
-export function sezonGorunumu(sz: SezonKaydi, simdi: number, sahip: (u: UrunId) => boolean) {
+/** `ucretliIz` false: ücretli iz satışta değilken yalnız bedava iz görünür (izi zaten alan kendi ödüllerini görür). */
+export function sezonGorunumu(sz: SezonKaydi, simdi: number, sahip: (u: UrunId) => boolean, ucretliIz = false) {
   const seviye = sezonSeviyesi(sz.p);
   const gun = trGunu(simdi);
   return {
@@ -127,6 +128,6 @@ export function sezonGorunumu(sz: SezonKaydi, simdi: number, sahip: (u: UrunId) 
     bugun: { kazanilan: sz.g.gun === gun ? sz.g.n : 0, tavan: SEZON_GUNLUK_TAVAN },
     ucretli: sz.u !== undefined,
     kaynaklar: SEZON_KAYNAK_PUANI,
-    oduller: SEZON_ODULLERI.map((o) => ({ ...o, acik: o.seviye <= seviye && (o.iz === "bedava" || sz.u !== undefined), sahip: sahip(o.urun) })),
+    oduller: SEZON_ODULLERI.filter((o) => o.iz === "bedava" || ucretliIz || sz.u !== undefined).map((o) => ({ ...o, acik: o.seviye <= seviye && (o.iz === "bedava" || sz.u !== undefined), sahip: sahip(o.urun) })),
   };
 }

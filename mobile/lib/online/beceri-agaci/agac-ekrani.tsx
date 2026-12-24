@@ -196,11 +196,15 @@ function KucukDugme({ etiket, icon, onPress, rtl, kapali }: { etiket: string; ic
   </Pressable>;
 }
 
+/** Kısaltmadan sonra kalacak süre (sunucu beceri.ts ile aynı hesap; harcanmadan önce görünür). */
+export const kisaltSonraDk = (dk: number, x: { dk?: number; oran?: number }) => Math.max(0, Math.ceil(dk - (x.dk ?? dk * (x.oran ?? 0))));
+const kisaltSonra = (t: Ceviri, dk: number, x: { dk?: number; oran?: number }) => { const s = kisaltSonraDk(dk, x); return s ? sureYaz(t, s) : t("onl.ba.hemen"); };
+
 function Panel({ n, agac, liste, tema, kalan, mesgul, ogren, iptal, kisalt, kisaltmaStok, kisaltDebdebe, rtl, t, genis, bildirim }: {
   n: DugumGorunumu; agac: BeceriAgaci; liste: readonly DugumGorunumu[]; tema: AgacTema; kalan: { oran: number; dk: number } | null; mesgul: boolean;
   ogren: () => void; iptal: () => void; kisalt: () => void; rtl: boolean; t: Ceviri; genis: boolean; bildirim: string | null;
   /** Mağaza açık ve stokta Debdebe kısaltması varsa (yoksa düğme görünmez). */
-  kisaltmaStok: { urun: string; adet: number } | null; kisaltDebdebe: () => void;
+  kisaltmaStok: { urun: string; adet: number; dk?: number; oran?: number } | null; kisaltDebdebe: () => void;
 }) {
   const hali = haliOf(n), gizli = hali === "gizli";
   const s = n.seviye;
@@ -269,6 +273,7 @@ function Panel({ n, agac, liste, tema, kalan, mesgul, ogren, iptal, kisalt, kisa
         <KucukDugme etiket={t("onl.ba.vazgec")} icon="scroll" rtl={rtl} kapali={mesgul} onPress={iptal} />
       </View>
       {kisaltmaStok ? <View style={{ flexDirection: yon(rtl) }}><KucukDugme etiket={applyParams(t("onl.ba.kisaltDebdebeDugme"), [kisaltmaStok.adet])} icon="gems" rtl={rtl} kapali={mesgul} onPress={kisaltDebdebe} /></View> : null}
+      {kisaltmaStok ? <Text style={{ fontFamily: F.serif, fontSize: 13.5, lineHeight: 18, color: C.parchment, textAlign: hiza(rtl) }}>{applyParams(t("onl.ba.kisaltOnce"), [sureYaz(t, kalan.dk), kisaltSonra(t, kalan.dk, kisaltmaStok)])}</Text> : null}
       <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.ba.vazgecNot")}</Text>
     </View>;
   } else if (hali === "tam") {

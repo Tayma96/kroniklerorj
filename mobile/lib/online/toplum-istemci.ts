@@ -23,7 +23,7 @@ export interface ToplumIstemci {
   duzenOku(): Promise<Sonuc<{ duzen: DuzenGorunumu }>>;
   duzen(istek: DuzenIstegi): Promise<Sonuc<{ duzen: DuzenGorunumu }>>;
   yalanla(istek: { soylenti: string; istekNo: string; dil?: Dil }): Promise<Sonuc<{ soylentiler: SoylentiGorunumu[] }>>;
-  vitrin(istek: { goster: string[]; istekNo: string }): Promise<Sonuc<{ vitrin: VitrinArmagani[] }>>;
+  vitrin(istek: ({ goster: string[] } | { tesekkur: string }) & { istekNo: string }): Promise<Sonuc<{ vitrin: VitrinArmagani[] }>>;
   sikayet(istek: SikayetIstegi): Promise<Sonuc<SikayetYaniti>>;
   toplulukOku(): Promise<Sonuc<ToplulukDurumu>>;
   hami(istek: HamiIstegi): Promise<Sonuc<Record<string, unknown>>>;

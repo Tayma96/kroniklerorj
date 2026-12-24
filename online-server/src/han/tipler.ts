@@ -333,6 +333,16 @@ export interface MasaAnonsu {
   /** İkram/armağan/Debdebe öğesinin kimliği (ör. "serbet"). */
   oge: string;
   zaman: number;
+  /**
+   * Gösterişli armağan (`debdebe`): büyüklük (1 masadaki an, 2 bütün masa, 3 bütün han, 4 tören), verildiği masa, not, iki
+   * kişinin yerleşimdeki kimliği ve adı (başka masadakiler plakayı görmez) ve alanda süren süsler.
+   */
+  olcek?: 1 | 2 | 3 | 4;
+  masa?: number;
+  not?: string;
+  veren?: { id: string; ad: string };
+  alan?: { id: string; ad: string };
+  sus?: Record<string, unknown>;
 }
 
 export interface EylemGirdisi {
