@@ -47,7 +47,7 @@ export function ArmyFront() {
     <View style={{ flexDirection: satir, gap: 16, marginTop: 4 }}>
       {(["a", "b"] as const).map(side => { const army = war[side], renk = side === meydanTarafi(state, war) ? "#3E93A3" : C.ember, yarali = (army.wounded || 0) + (army.evacuated || 0);
         return <View key={side} style={{ flex: 1, minWidth: 0 }}>
-          <View style={{ flexDirection: satir, alignItems: "center", gap: 6 }}><GameIcon name="banner" size={16} color={renk} /><Text numberOfLines={1} style={{ flex: 1, fontFamily: F.display, color: renk, fontSize: 13, ...hiza }}>{t("beylik." + (side === "a" ? war.attacker : war.defender))}</Text></View>
+          <View style={{ flexDirection: satir, alignItems: "center", gap: 6 }}><GameIcon name="banner" size={16} color={renk} /><Text style={{ flex: 1, fontFamily: F.display, color: renk, fontSize: 13, lineHeight: 17, ...hiza }}>{t("beylik." + (side === "a" ? war.attacker : war.defender))}</Text></View>
           <View accessible accessibilityLabel={`${t("md.asker")} ${army.troops}${yarali ? `, ${t("md.yarali")} ${yarali}` : ""}`} style={{ flexDirection: satir, alignItems: "baseline", gap: 6, marginTop: 4 }}><Text style={{ fontFamily: F.display, fontSize: 20, color: C.parchment }}>{army.troops}</Text>{!!yarali && <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentMuted }}>{t("md.yarali")} {yarali}</Text>}</View>
           <Cubuk ad={t("md.moral")} deger={Math.round(army.morale)} renk={renk} />
           <Cubuk ad={t("md.ikmal")} deger={Math.round(side === "a" && sefer ? sefer.supplies ?? army.supplies : army.supplies)} renk={C.goldDim} />

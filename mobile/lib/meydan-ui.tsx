@@ -159,7 +159,7 @@ function Sahne_({ onKapat }: { onKapat: () => void }) {
 
   if (!state || !savas || !m || !rol) return <View style={{ flex: 1, backgroundColor: C.bg, justifyContent: "center", padding: 24 }}><GameButton onPress={onKapat}>{t("md.kapat")}</GameButton></View>;
   const basla = () => { gizliIlk.current = gizli.map(k => k + 4); playWarDrum(); hap("heavy"); sis.value = withTiming(0, { duration: sade ? 0 : 700 }); setGor(0); setFaz("bekle"); apply(s => meydanBaslat(s, duzen)); };
-  const biz = m.taraf === "a" ? savas.attacker : savas.defender, on = m.taraf === "a" ? savas.defender : savas.attacker, ordu = savas[m.taraf];
+  const ordu = savas[m.taraf];
   const son = izler.current[gor + (faz === "safha" ? 1 : 0)] ?? { b: m.saf, d: m.dsaf }, once = faz === "safha" ? izler.current[gor] ?? son : son, no = faz === "safha" ? gor : gor - 1;
   const ikmal = meydanIkmal(state, savas), p = state.player, toplam = safhaSayisi(m), secilebilir = basladi && faz === "bekle" && gor === m.gunluk.length && !m.son;
   const goster = faz === "safha" ? (carpti ? m.gunluk[gor] : undefined) : m.gunluk[gor - 1], yurur = faz === "safha" ? m.gunluk[gor] : undefined;
@@ -171,7 +171,7 @@ function Sahne_({ onKapat }: { onKapat: () => void }) {
 
   return <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: pay.top, paddingBottom: pay.bottom }}>
     <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", paddingHorizontal: 12, minHeight: 44, gap: 8 }}>
-      <Text numberOfLines={1} accessibilityRole="header" style={{ flex: 1, fontFamily: F.display, fontSize: 15, color: C.gold, ...hiza }}>{t("md.title")}</Text>
+      <Text accessibilityRole="header" style={{ flex: 1, fontFamily: F.display, fontSize: 15, color: C.gold, ...hiza }}>{t("md.title")}</Text>
       <View accessible accessibilityLabel={yaz("md.safha", [Math.min(gor + 1, toplam), toplam])} style={{ flexDirection: "row", gap: 4 }}>
         {Array.from({ length: toplam }, (_, i) => { const s = i < gor || i === gor && carpti && faz === "safha" ? m.gunluk[i] : undefined, simdi = basladi && i === gor && !m.son;
           return <View key={i} style={{ width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: s ? SONUC_RENK[s.sonuc] : simdi ? C.gold : C.border, backgroundColor: s ? SONUC_RENK[s.sonuc] + "33" : "transparent" }}>{s && <GameIcon name={EMIR_SIMGE[s.emir]} size={12} color={C.parchment} />}</View>; })}
@@ -179,8 +179,8 @@ function Sahne_({ onKapat }: { onKapat: () => void }) {
       <DesignPressable accessibilityLabel={t("md.kapat")} onPress={onKapat} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><GameIcon name="x" size={18} color={C.parchmentDim} /></DesignPressable>
     </View>
     <View style={{ flexDirection: "row", gap: 14, paddingHorizontal: 12, paddingBottom: 6 }}>
-      <SafCubugu ad={t("beylik." + biz)} renk="#3E93A3" duzen={m.duzen} once={once.b} sonra={son.b} no={no} zaman={zaman} />
-      <SafCubugu ad={t("beylik." + on)} renk={C.ember} duzen={m.dusman} once={once.d} sonra={son.d} no={no} zaman={zaman} ters gizli={basladi ? undefined : gizli} />
+      <SafCubugu ad={t("md.biz")} renk="#3E93A3" duzen={m.duzen} once={once.b} sonra={son.b} no={no} zaman={zaman} />
+      <SafCubugu ad={t("md.dusman")} renk={C.ember} duzen={m.dusman} once={once.d} sonra={son.d} no={no} zaman={zaman} ters gizli={basladi ? undefined : gizli} />
     </View>
     <Pressable accessibilityRole={oynuyor ? "button" : undefined} accessibilityLabel={oynuyor ? t("md.gec") : undefined} disabled={!oynuyor} onPress={gec} onLayout={olc} style={{ flex: 1, minHeight: 170, overflow: "hidden", borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.borderHi, backgroundColor: "#2A2417" }}>
       {olcu.en > 0 && sahne && <>
@@ -195,8 +195,8 @@ function Sahne_({ onKapat }: { onKapat: () => void }) {
         </View>
         {yurur && <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 8, alignItems: "center" }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, borderWidth: 1.5, borderColor: carpti ? SONUC_RENK[yurur.sonuc] : C.borderHi, backgroundColor: "rgba(14,10,6,0.86)" }}>
-            <GameIcon name={yurur.er ? ER_SIMGE[yurur.er.hamle] : EMIR_SIMGE[yurur.emir]} size={15} color={C.goldBright} />
-            <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchment }}>{yurur.er ? t("army.move." + yurur.er.hamle) : t("md.emir." + yurur.emir)}</Text>
+            <GameIcon name={EMIR_SIMGE[yurur.emir]} size={15} color={C.goldBright} />
+            <Text style={{ fontFamily: F.display, fontSize: 13, color: C.parchment }}>{t("md.emir." + yurur.emir)}</Text>
             {carpti && <><Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentMuted }}>{yurur.sonuc === "ustun" ? ">" : yurur.sonuc === "zayif" ? "<" : "="}</Text><GameIcon name={NIYET_SIMGE[yurur.niyet]} size={15} color={C.ember} /><Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentDim }}>{t("md.niyet." + yurur.niyet)}</Text></>}
           </View>
         </View>}
@@ -208,7 +208,7 @@ function Sahne_({ onKapat }: { onKapat: () => void }) {
           <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", gap: 6 }}>
             {DUZENLER.map(d => <DesignPressable key={d} accessibilityState={{ selected: d === duzen }} accessibilityLabel={`${t("md.duzen." + d)}. ${yaz("md.karsi", [t("md.duzen." + DUZEN_KARSI[d])])}`} onPress={() => { playTap(); setSecti(true); setDuzen(d); }} style={({ pressed }) => ({ ...kart(pressed, d === duzen, false, false), width: "31.8%", flexGrow: 1, alignItems: "center", gap: 3, paddingHorizontal: 4 })}>
               <DuzenResmi duzen={d} renk={d === duzen ? C.goldBright : C.parchmentMuted} />
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.92} style={{ fontFamily: F.display, fontSize: 13, color: d === duzen ? C.goldBright : C.parchment }}>{t("md.duzen." + d)}</Text>
+              <Text style={{ textAlign: "center", fontFamily: F.display, fontSize: 13, lineHeight: 16, color: d === duzen ? C.goldBright : C.parchment }}>{t("md.duzen." + d)}</Text>
             </DesignPressable>)}
           </View>
           <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.parchmentDim, textAlign: "center" }}>{yaz("md.karsi", [t("md.duzen." + DUZEN_KARSI[duzen])])}</Text>
@@ -227,7 +227,7 @@ function Sahne_({ onKapat }: { onKapat: () => void }) {
         <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: C.parchmentDim, textAlign: "center" }}>{t(`md.son.${m.son.galip}.a`)}{yoldas ? " " + yaz("md.yoldas." + yoldas.hal, [yoldas.ad]) : ""}</Text>
         <GameButton onPress={onKapat}><Text style={{ fontFamily: F.display, fontSize: 15, color: C.inkOnGold, textAlign: "center" }}>{t("md.kapat")}</Text></GameButton>
       </> : <>
-        <View style={{ minHeight: 44, justifyContent: "center", gap: 3 }}>
+        <View style={{ minHeight: 62, justifyContent: "center", gap: 3 }}>
           {goster && <Text accessibilityLiveRegion="polite" style={{ fontFamily: F.serif, fontSize: faz === "safha" ? 15 : 13, lineHeight: faz === "safha" ? 20 : 17, color: faz === "safha" ? C.parchment : C.parchmentMuted, ...hiza }}>{sonucSatiri(goster)}{goster.er ? " " + yaz("md.er.son", [t("army.move." + goster.er.hamle), goster.er.yara]) : ""}</Text>}
           {secilebilir && <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 7 }}>
             {m.isaret.map(n => <GameIcon key={n} name={NIYET_SIMGE[n]} size={17} color={C.ember} />)}

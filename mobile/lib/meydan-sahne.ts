@@ -66,7 +66,7 @@ function kovaYaz(yol: number[], g: number, u: number, cik: number[], o: number, 
 /** Bir kareyi `cik`e yazar: parça başına kaynak x,y,en,boy · scos,ssin,tx,ty · saydamlık. Parça sayısını döndürür. */
 export function kareHesapla(s: Sahne, zaman: number, saat: number, sis: number, en: number, boy: number, cik: number[]): number {
   "worklet";
-  const u = Math.max(0, Math.min(1, zaman - s.no)), pm = Math.min(en / 32, boy / 23.6), py = pm * 0.6947, BUY = 1.42, mx = en / 2, my = boy / 2;
+  const u = Math.max(0, Math.min(1, zaman - s.no)), pm = Math.min(en / 32, boy / 25.2), py = pm * 0.6947, BUY = 1.42, mx = en / 2, my = boy / 2;
   const titre = s.sarsinti > 0 && u > TEMAS && u < 0.6 ? s.sarsinti * (1 - (u - TEMAS) / 0.18) * pm * 0.16 : 0, sx = titre * SIN(u * 190), sy = titre * COS(u * 230);
   let n = 0;
   const yaz = (hx: number, hy: number, hw: number, hh: number, ax: number, ay: number, x: number, y: number, olc: number, c: number, si: number, alfa: number) => {
@@ -158,7 +158,7 @@ function figurler(m: Meydan) {
   for (const t of [0, 1]) for (let k = 0; k < 4; k++) {
     const pay = PAY[t ? m.dusman : m.duzen][k], oran = t ? 1 - m.oran : m.oran, n = Math.max(4, Math.round(ADET * pay / 100 * kis(0.7 + 0.6 * oran, 0.8, 1.2))), S = t ? -1 : 1;
     // kanatlar ve yedek atlıdır; merkezde önde mızrak, arkada ok
-    const atli = k !== 1, sira = atli ? n > 14 ? 3 : 2 : n > 15 ? 4 : 3, en = Math.ceil(n / sira), ar = atli ? 1.55 : 1.3, der = atli ? 2.5 : 1.65;
+    const atli = k !== 1, sira = atli ? n > 14 && k !== 3 ? 3 : 2 : n > 15 ? 4 : 3, en = Math.ceil(n / sira), ar = atli ? 1.55 : 1.3, der = atli ? 2.5 : 1.65;
     for (let i = 0; i < n; i++) {
       const s = Math.floor(i / en), bu = Math.min(en, n - s * en), a = r() * 2 - 1, b = r() * 2 - 1;
       cins.push(atli ? 0 : s >= sira - (sira > 3 ? 2 : 1) ? 2 : 1); grup.push(t * 4 + k);
@@ -269,7 +269,7 @@ export function sahneKur(m: Meydan, no: number, tur: SahneTuru, o: { kis?: boole
     const r = tohum(k * 7717 + Math.round(kup(s.ver) * 97 + kup(s.al) * 31) + 5), yk2: number | null = s.emir === "yedek" ? s.kol : yedekKol, N = duruslar(m, yk2), pl = planla(s, B, N, ayakta), yol = pl.yol;
     // Kırılan kol: çarpışmanın sonunda çözülür, dağılarak meydanı terk eder; sancağı düşer
     const kirik = [...(s.kirB || []), ...(s.kirD || []).map(x => x + 4)], ol = f.cins.map(() => 9), ox = f.cins.map(() => 0), oy = f.cins.map(() => 0);
-    for (const g of kirik) { const S = g < 4 ? 1 : -1, y4 = yol[g][4]; Object.assign(yol[g][4], { dag: Math.max(1.3, y4.dag) }); yol[g][5] = ANI(y4.x * 1.05, y4.y - S * 3.2, { dag: 2.4 }); yol[g][6] = ANI(y4.x * 1.15, -S * 13, { dag: 3 }); yol[g][7] = ANI(y4.x * 1.2, -S * 21, { dag: 3.4 }); }
+    for (const g of kirik) { const S = g < 4 ? 1 : -1, y4 = yol[g][4]; Object.assign(yol[g][4], { dag: Math.max(1.3, y4.dag) }); yol[g][5] = ANI(y4.x * 1.05, y4.y - S * 3.2, { dag: 2.4 }); yol[g][6] = ANI(y4.x * 1.15, -S * 13, { dag: 3 }); yol[g][7] = ANI(y4.x * 1.2, -S * 27, { dag: 3.4, gor: 0 }); }
     const duz = duzYol(yol);
     if (son && o.onceki) for (let g = 0; g < 8; g++) duz[g * 8 * KANAL + 3] = o.onceki.yol[g * 8 * KANAL + 3]; // beklerken sıkışmış ya da gevşemiş saf oradan yürür
     for (let g = 0; g < 8; g++) {
@@ -302,7 +302,7 @@ export function sahneKur(m: Meydan, no: number, tur: SahneTuru, o: { kis?: boole
   if (tur === "son" && m.son) {
     // Akıbet: yenilen dağılıp gider, yenen sancağını kaldırıp ilerler; gece ayırdıysa iki hat da çekilir
     const g_ = m.son.galip, yol = B.map((b, g) => { const S = g < 4 ? 1 : -1, yener = g_ === "yok" ? 0 : (g_ === "biz") === (g < 4) ? 1 : -1;
-      return ANLAR.map((u): An => { const e = u * u * (3 - 2 * u); return yener > 0 ? ANI(b.x * (1 - 0.12 * e), b.y + S * 6 * e, { sav: u > 0.5 ? 0.5 : 0, gor: ayakta[g] ? 1 : 0 }) : yener < 0 ? ANI(b.x * (1 + 0.2 * e), b.y - S * 19 * e, { dag: 3.2 * Math.min(1, u * 2), gor: ayakta[g] ? 1 : 0 }) : ANI(b.x, b.y - S * 3.4 * e, { gor: ayakta[g] ? 1 : 0 }); }); }), duz = duzYol(yol), sh = doldur(bos(duz)), r = tohum(91);
+      return ANLAR.map((u): An => { const e = u * u * (3 - 2 * u); return yener > 0 ? ANI(b.x * (1 - 0.12 * e), b.y + S * 6 * e, { sav: u > 0.5 ? 0.5 : 0, gor: ayakta[g] ? 1 : 0 }) : yener < 0 ? ANI(b.x * (1 + 0.2 * e), b.y - S * 24 * e, { dag: 3.2 * Math.min(1, u * 2), gor: ayakta[g] && u < 0.99 ? 1 : 0 }) : ANI(b.x, b.y - S * 3.4 * e, { gor: ayakta[g] ? 1 : 0 }); }); }), duz = duzYol(yol), sh = doldur(bos(duz)), r = tohum(91);
     if (g_ !== "yok") for (let i = 0; i < 22; i++) { const g = (g_ === "biz" ? 4 : 0) + i % 4; if (!ayakta[g]) continue; const u = 0.06 + i * 0.034, [x, y] = yerAn(duz, g, 1, u, 0, 0, 0, 0); sh.toz.push(x + (r() - 0.5) * 6, y, u, 0.3, 1.5, tozTur); }
     return sh;
   }

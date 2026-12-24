@@ -2,11 +2,11 @@
 const assert = require('node:assert/strict'), path = require('node:path'), fs = require('node:fs'), esbuild = require('esbuild');
 const root = path.resolve(__dirname, '..');
 (async () => {
-  const built = await esbuild.build({ stdin: { contents: 'export * as g from "./lib/game"; export * as a from "./lib/army"; export * as m from "./lib/meydan"; export {MEYDAN_METIN} from "./lib/i18n-meydan"; export {hayatRomani} from "./lib/roman";', resolveDir: root, loader: 'ts' },
+  const built = await esbuild.build({ stdin: { contents: 'export * as g from "./lib/game"; export * as a from "./lib/army"; export * as m from "./lib/meydan"; export * as sh from "./lib/meydan-sahne"; export {MEYDAN_METIN} from "./lib/i18n-meydan"; export {hayatRomani} from "./lib/roman";', resolveDir: root, loader: 'ts' },
     bundle: true, platform: 'node', format: 'cjs', write: false, alias: { '@react-native-async-storage/async-storage': path.join(root, 'scripts/_smoke/as-stub.cjs') },
     plugins: [{ name: 'meydan-check-only', setup(b) { b.onLoad({ filter: /[/\\]lib[/\\]game\.ts$/ }, ({ path: file }) => ({ contents: fs.readFileSync(file, 'utf8') + '\nexport {realmArmyTick, crownCampaignTick, warEconomyTick, completeRealmAccord};', loader: 'ts' })); } }] });
   const box = { exports: {} }; new Function('module', 'exports', 'require', built.outputFiles[0].text)(box, box.exports, require);
-  const { g, a, m, MEYDAN_METIN, hayatRomani } = box.exports, copy = structuredClone, json = (x) => JSON.parse(JSON.stringify(x));
+  const { g, a, m, sh, MEYDAN_METIN, hayatRomani } = box.exports, copy = structuredClone, json = (x) => JSON.parse(JSON.stringify(x));
   const kalem = [];
 
   // ── Denge ──
@@ -39,6 +39,19 @@ const root = path.resolve(__dirname, '..');
   for (const d of m.DUZENLER) assert((duzenIyi[d] || 0) >= 1 && duzenIyi[d] <= 10, `düzen ${d}: ${duzenIyi[d]}`);
   // Kesin işarette her niyetin karşılığı farklı bir emirdir; işaret gerçek niyeti hep içerir.
   for (let i = 1; i < 400; i++) { const d = savas(i).meydan; assert(d.isaret.includes(d.niyet) && d.isaret.length <= 2); }
+
+  // ── Sahne: sonucu değiştirmez, aynı kayıt aynı kareyi verir, safhalar arasında sıçrama ve çizim sınırı aşımı yoktur ──
+  let enCokParca = 0; const kare = (s, u) => { const c = []; const n = sh.kareHesapla(s, s.no + u, 3.2, 0, 390, 440, c); assert(n <= 300 && c.slice(0, n * 9).every(Number.isFinite), 'bozuk kare'); enCokParca = Math.max(enCokParca, n); return c.slice(0, n * 9); };
+  const gorulen = new Set();
+  for (let i = 1; i <= 240; i++) { const w = savas(i), d = w.meydan; let onceki = null;
+    while (!d.son) { const acik = m.EMIRLER.filter(e => !m.emirKilit(d, e, w.a.supplies)); const bekle = sh.sahneKur(d, d.gunluk.length, 'bekle', { onceki }); const s = m.safhaCoz(d, w.a, acik[(i * 13 + d.gunluk.length * 5) % acik.length], USTA), once = JSON.stringify(d), no = d.gunluk.length - 1;
+      const oyun = sh.sahneKur(d, no, 'safha', { onceki: bekle }); assert.equal(JSON.stringify(d), once, 'sahne kaydı değiştirdi'); assert.deepEqual(oyun, sh.sahneKur(copy(d), no, 'safha', { onceki: bekle }), 'sahne kararsız');
+      gorulen.add(s.emir + s.niyet); for (const u of [0, 0.2, 0.42, 0.5, 0.62, 0.8, 1]) kare(oyun, u);
+      // safhanın son karesindeki ayakta figürler bir sonraki sahnenin ilk karesiyle aynı yerde durur (işaret duruşu hariç)
+      const sonra = sh.sahneKur(d, no + 1, 'bekle', { isaretli: false }), diri = oyun.ol.map((x, j) => x >= 9 && !((x) => (x < 4 ? s.kirB || [] : s.kirD || []).includes(x % 4))(oyun.grup[j]) ? j : -1).filter(j => j >= 0); assert.equal(diri.length, sonra.n, 'figür sayısı tutmuyor');
+      for (let g = 0; g < 8; g++) for (const k of [0, 1]) if (sonra.sancak[g * 3] === 1) assert(Math.abs(oyun.yol[(g * 8 + 7) * 7 + k] - sonra.yol[(g * 8) * 7 + k]) < 1e-6, 'sıçrama'); onceki = sonra; }
+    for (const u of [0, 0.5, 1]) kare(sh.sahneKur(d, d.gunluk.length, 'son'), u); }
+  assert.equal(gorulen.size, 30, 'oynanmayan emir × niyet eşi'); kalem.push('sahne 30 eş, en çok ' + enCokParca + ' parça');
 
   // ── Oyuna bağlı akış ──
   const fresh = (o = {}) => {
