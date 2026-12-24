@@ -1,6 +1,6 @@
 {
   "kind": "sentetik-karakterizasyon-gercek-oyuncu-kaydi-degil",
-  "engineSha256": "883c4d8b823606d4ff7c8cacb6b1cfff58d2b25c36f2568a676eddc590228a3c",
+  "engineSha256": "51d95e22246ed1b4f8138af91fd7b1f0d12a0c723f1cc11b812199fd0e1bdbee",
   "flows": {
     "yeni": "a10c541f61bed6637ff10579258648d850bef10cea7d697dbd6b550f1212cb55",
     "ay": "fb30e965c2baa60b03b5633786832e81fa055751bae6d0d0697fe0c0d1f5d8fb",
@@ -23,19 +23,19 @@
     "30": {
       "months": 30,
       "dead": false,
-      "hash": "c7447f15c825f44c1b9685b31c648e473bc79adeaf6cb4a8251014aa8b4f5c85",
-      "saveBytes": 206431
+      "hash": "8bd7f7e0febff94e385b5d9b268e6bad692609bdd16bf2e7b48a38445084ab89",
+      "saveBytes": 206434
     },
     "60": {
       "months": 30,
       "dead": false,
-      "hash": "69b85b670735ba68001cbb85a0b8a37501c74ebe53abb9cd4ebe8d186097be62",
-      "saveBytes": 202623
+      "hash": "e96e5d6b3817b32db92664d2d9453296bb17fa10e55ed1d87c3d9103f2df45b9",
+      "saveBytes": 202626
     }
   },
   "measuredTickMs": {
-    "p50": 2.8,
-    "p95": 38.5,
-    "max": 66.04
+    "p50": 1.85,
+    "p95": 23.41,
+    "max": 62.76
   }
 }
