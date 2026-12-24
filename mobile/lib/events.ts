@@ -1063,7 +1063,7 @@ export const DILEMMAS: Dilemma[] = [
     text: "Komşun avlu duvarını yenilerken iki karış senin tarafına taşırdı. Kadıya gitsen kazanırsın; ama adam kışın çocuğuna kaftanını sermiş biri.",
     when: (p) => p.age >= 30 && p.age < 55 && p.properties.length >= 1,
     choices: [
-      { label: "Tatlı dille konuş, sınırı düzelttir", delta: { reputation: 4, honor: 3 }, result: "Adam kızardı, güldü, duvarı kendi eliyle geri aldı. Kahveniz o akşam onun avlusunda içildi." },
+      { label: "Tatlı dille konuş, sınırı düzelttir", delta: { reputation: 4, honor: 3 }, result: "Adam kızardı, güldü, duvarı kendi eliyle geri aldı. Bozanız o akşam onun avlusunda içildi." },
       { label: "İki karışı hediye say", delta: { money: -15, reputation: 6, nam: { comert: 2 } }, result: "'Duvar senin olsun, gölgesi bize yeter' dedin. Söz mahallede dolaştı; iki karış toprak, iki kat hayır dua getirdi." },
     ],
   },

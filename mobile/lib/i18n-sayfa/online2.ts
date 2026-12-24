@@ -12,7 +12,7 @@ export const rows: Record<string, string[]> = {
   // --- mekânlar
   "onl.mekan.carsi": ["Çarşı", "Bazaar", "Bazar", "Bazar", "السوق", "Базар"],
   "onl.mekan.cami": ["Cami", "Mosque", "Mezquita", "Mesquita", "الجامع", "Мечеть"],
-  "onl.mekan.kahvehane": ["Kahvehane", "Coffeehouse", "Café", "Café", "المقهى", "Кофейня"],
+  "onl.mekan.kahvehane": ["Bozahane", "Boza House", "Casa de boza", "Casa de boza", "دار البوزة", "Бузная"],
   "onl.mekan.meydan": ["Meydan", "Square", "Plaza", "Praça", "الميدان", "Площадь"],
   "onl.mekan.han": ["Han", "Caravanserai", "Caravasar", "Caravançará", "الخان", "Караван-сарай"],
   "onl.mekan.degirmen": ["Değirmen", "Mill", "Molino", "Moinho", "الطاحونة", "Мельница"],
