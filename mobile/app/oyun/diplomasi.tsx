@@ -46,7 +46,7 @@ export default function Diplomasi() {
           </View>)}
         </View>}
         <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", gap: 7, marginTop: 12 }}>
-          {targets.map(target => <Pressable key={target.id} accessibilityRole="button" accessibilityLabel={realm(target.id)} accessibilityState={{ selected: target.id === id }} onPress={() => setSelected(target.id)} style={{ minHeight: 44, justifyContent: "center", padding: 10, borderWidth: 1, borderColor: target.id === id ? C.gold : C.border, borderRadius: 5, flexGrow: 1, flexBasis: "47%" }}>
+          {targets.map(target => <Pressable key={target.id} accessibilityRole="button" accessibilityLabel={realm(target.id)} accessibilityState={{ selected: target.id === id }} onPress={() => setSelected(target.id)} style={{ minHeight: 44, justifyContent: "center", padding: 10, borderWidth: 1, borderColor: target.id === id ? C.gold : C.border, borderRadius: 5, flexGrow: 1, maxWidth: "100%" }}>
             <Text style={{ fontFamily: F.display, fontSize: 13, color: target.id === id ? C.gold : C.parchment }}>{realm(target.id)}</Text>
           </Pressable>)}
         </View>
@@ -65,7 +65,7 @@ export default function Diplomasi() {
           </View>
           <View style={card}>
             <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", gap: 6 }}>
-              {ACCORDS.map(k => <Pressable accessibilityLabel={t("dp.kind." + k)} key={k} accessibilityRole="button" accessibilityState={{ selected: k === kind }} onPress={() => setKind(k)} style={{ minHeight: 44, padding: 10, flexGrow: 1, flexBasis: "47%", justifyContent: "center", borderWidth: 1, borderColor: k === kind ? C.gold : C.border, borderRadius: 5 }}>
+              {ACCORDS.map(k => <Pressable accessibilityLabel={t("dp.kind." + k)} key={k} accessibilityRole="button" accessibilityState={{ selected: k === kind }} onPress={() => setKind(k)} style={{ minHeight: 44, padding: 10, flexGrow: 1, maxWidth: "100%", justifyContent: "center", borderWidth: 1, borderColor: k === kind ? C.gold : C.border, borderRadius: 5 }}>
                 <Text style={{ fontFamily: F.display, fontSize: 13, color: k === kind ? C.gold : C.parchment }}>{t("dp.kind." + k)}</Text>
               </Pressable>)}
             </View>

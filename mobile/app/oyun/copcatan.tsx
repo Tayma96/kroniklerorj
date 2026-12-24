@@ -80,7 +80,7 @@ export default function Copcatan() {
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 19, color: C.parchment }}>{n.name}</Text>
                     <Text numberOfLines={2} style={{ fontFamily: F.serifItalic, fontSize: 15, lineHeight: 19, color: C.parchmentMuted }}>{professionNameL(n.profession, lang, n.gender === "kadın")} · {n.age}</Text>
-                    <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 4, marginTop: 3 }}>
+                    <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", flexWrap: "wrap", gap: 4, marginTop: 3 }}>
                       <GameIcon name="akce" size={13} color={tcol} /><Text style={{ fontFamily: F.display, fontSize: 13, color: tcol }}>{wealthLabel(tier)}</Text>
                       <Text style={{ fontFamily: F.display, fontSize: 13, color: C.goldDim, [rtl ? "marginRight" : "marginLeft"]: 6 }}>{t("sans.toplam")} {yuzdeL(teklifSansi(state, n, "gorucu").yuzde, lang)}</Text>
                     </View>
