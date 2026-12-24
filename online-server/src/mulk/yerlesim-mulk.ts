@@ -13,6 +13,8 @@ import type { PersonelHedefi } from "./isletme.ts";
 import { isletmeCoz } from "./kurallar.ts";
 import {
   baglamYap,
+  calisanKapilari,
+  kumeGeciriSigar,
   devirKabul,
   devirTeklif,
   edin,
@@ -203,13 +205,13 @@ export async function mulkIsle(motor: MulkMotoru, ileti: MulkIletisi, an: number
   if ((TEZGAH_YAZ as readonly string[]).includes(alt)) {
     const no = istekNoCoz(govde);
     if (!no.ok) return no;
-    // Devralmada eski sahip, satın almada satıcı (armağan tavanı) yüklenir; atölyede sahip ve oyuncu çalışanlar
+    // Devralmada eski sahip, satın almada satıcı, depoda sahip (aktarım sayacı) yüklenir; atölyede sahip ve oyuncu çalışanlar
     // (zanaat önerisi, emrin ustası).
     const tapu = k.mk?.t[isletme];
     // Her türde kanca kişileri de (depo kapasitesi, raf eki, indirimler yüklü karakterden okunur).
     const yukle = [
       ...new Set([
-        ...(alt === "devral" || alt === "satinal"
+        ...(alt === "devral" || alt === "satinal" || alt === "depo"
           ? tapu ? [tapu.s] : []
           : c.tur === "atolye" && tapu
             ? [tapu.s, ...(tapu.y?.po ?? [])]
@@ -302,6 +304,12 @@ export async function mulkIsle(motor: MulkMotoru, ileti: MulkIletisi, an: number
     const ph = await motor.mulkIslem(typeof h === "string" && h.startsWith("o") ? [h] : [], () => personelHedefi(k, h));
     if (!ph.ok) return ph;
     hedef = { ...ph.deger, ...(hedef?.hs ? { hs: hedef.hs } : {}) };
+  }
+  if (alt === "personel" && nesneMi(govde)) hedef = { ...hedef, ks: calisanKapilari(k, tapu.sahip.o, kar.o, govde) };
+  // Aynı kümeden vekilin çekimi sayaca yazılır (girisIsle); sınırı aşan istek işletmeye gitmeden döner.
+  if (alt === "cek" && nesneMi(govde) && typeof govde.tutar === "number") {
+    const tutar = govde.tutar;
+    if (!(await motor.mulkIslem([tapu.sahip.o, kar.o], () => kumeGeciriSigar(k, tapu.sahip.o, kar, tutar)))) return hata("aktarim_siniri");
   }
   // B1: tazminatlı çıkarma armağan sayılır: işverenin (sahip) ve oyuncu çalışanların kalan armağan tavanı.
   if (alt === "personel" && nesneMi(govde) && govde.islem === "cikar") {

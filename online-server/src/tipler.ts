@@ -357,6 +357,10 @@ export const HATA_DURUMU = {
   fiyat_degisti: 409,
   devralma_kosulu: 409,
   depo_cekim_tavani: 409,
+  // Karşılıksız geçiş (depo, aynı küme ücreti/çekimi, zaviye kasası) aylık aktarım sayacını aşıyor
+  aktarim_siniri: 409,
+  // İşe alım yaşı: çalışan 13, yönetici ve vekil 16
+  calisan_yasi: 403,
   vekil_han_sahibi: 409,
   kalite_gecersiz: 400,
   adet_gecersiz: 400,

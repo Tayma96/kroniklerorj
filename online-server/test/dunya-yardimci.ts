@@ -8,7 +8,7 @@ import type { Env } from "../src/tipler.ts";
 import { YerlesimMotoru } from "../src/yerlesim/motor.ts";
 import type { Karakter, Kasaba } from "../src/yerlesim/tipler.ts";
 import { hibernasyonlu, sahteAraclar } from "./han-yardimci.ts";
-import { googleYuku, ISTEMCI, jwtImzala, rsaAnahtari, sahteAdAlani, sahteJwks } from "./yardimci.ts";
+import { googleYuku, ISTEMCI, jwtImzala, rsaAnahtari, sahteAdAlani, sahteJwks, type TestAnahtari } from "./yardimci.ts";
 
 export interface Yanit { d: number; g: Record<string, any> }
 
@@ -26,10 +26,11 @@ function butunUstalik(a: string): unknown {
   return { a, y: null, at: 0, s };
 }
 
+let ortakAnahtar: TestAnahtari | undefined;
 const AY_MS = 12 * 3_600_000;
 
 export async function dunyaKur(bas = Date.UTC(2026, 10, 1, 9, 30)) {
-  const anahtar = await rsaAnahtari("kid-dunya");
+  const anahtar = (ortakAnahtar ??= await rsaAnahtari("kid-dunya")); // JWKS önbelleği süreç boyu ortaktır
   let saat = bas;
   Date.now = () => saat;
   globalThis.fetch = sahteJwks([anahtar]).getir;
@@ -80,6 +81,9 @@ export async function dunyaKur(bas = Date.UTC(2026, 10, 1, 9, 30)) {
       /** Kaydı değiştirir (bellek + depo). */
       ayarla: (d: Partial<Karakter>) => {
         Object.assign(kar(), d);
+        const s = kasaba(yer).sakin.find((x) => x.o === id)!;
+        s.d = kar().d;
+        if (d.kk) s.kk = d.kk;
         const depo = [...yerlesim.ornekler.values()].find((x) => (x.depolama.veri.get(`o:${id}`) as Karakter | undefined)?.h === kar().h);
         const { isk: _isk, ...kayit } = structuredClone(kar()) as Karakter & { isk?: unknown };
         depo!.depolama.veri.set(`o:${id}`, kayit);

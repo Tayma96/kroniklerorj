@@ -38,6 +38,8 @@ export interface Tezgah extends Envanterli {
   se?: number;
   /** Çalışanların depodan envantere günlük alışı (adil değer): [TR günü, yerel kimlik → toplam]. */
   cg?: [gun: number, Record<string, number>];
+  /** Çalışanın depodan aldığı ve henüz geri koymadığı malın adil değeri: geri koyduğu armağan sayılmaz. */
+  cb?: Record<string, number>;
   /** Depo defteri: çalışanın her depodan alışı [ay, kim, mal, kalite, adet] (en yeni sonda, sınırlı). */
   dd?: [ay: number, o: string, mal: string, kalite: number, adet: number][];
   /** Dükkân: geçen aydan kalan kullanılmamış NPC tavanı (akçe; DUKKAN_TAVAN_AKTARIM_AY, eski kayıtta yok). */

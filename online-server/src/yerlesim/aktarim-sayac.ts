@@ -54,6 +54,21 @@ export function aktarimYaz(satici: Karakter, alici: Karakter, sapma: number, mal
   if (!y.a?.includes(mal)) (y.a ??= []).push(mal);
 }
 
+/**
+ * Karşılıksız geçiş (işletme deposu, aynı küme ücreti ve kasa çekimi, zaviye kasası): pazarlık payı olmadığı için
+ * armağan tavanına taşmaz; aynı sayaçlara yazılır ve sınırda durur. `alan` bilinen tek taraftaysa yalnız kişi başı
+ * toplam aranır (`veren` yok: ortak kasa).
+ */
+export function karsiliksizSigar(veren: Karakter | undefined, alan: Karakter, deger: number, ay: number): boolean {
+  return deger <= 0 || ((!veren || aktarimSapmasi(veren, alan, ay) + deger <= AKTARIM_SERBEST) && deger <= toplamSerbestKalan(alan, ay));
+}
+
+export function karsiliksizYaz(veren: Karakter | undefined, alan: Karakter, deger: number, ay: number): void {
+  if (deger <= 0) return;
+  if (veren) aktarimYaz(veren, alan, deger, undefined, ay);
+  alan.ss = [ay, AKTARIM_TOPLAM - toplamSerbestKalan(alan, ay) + deger];
+}
+
 export interface KisiAktarimi {
   /** Aynı kişiyle ayda serbest sapma ve kalanı (akçe). */
   serbest: number;
