@@ -238,8 +238,8 @@ export function UstaBaglantisi({ sahip, t, rtl, oyuncu, onKunye, onIsmarla, not 
   const ad = sahip.ad || t("onl.hs.sahipBilinmez");
   return <View style={{ gap: 6 }}>
     <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-      <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.vitrin.usta")} icon="crown" rtl={rtl} kucuk onPress={onKunye} /></View>
-      {oyuncu ? <View style={{ flex: 1 }}><AltinDugme etiket={t("onl.vitrin.ismarla")} erisim={applyParams(t("onl.vitrin.ismarlaErisim"), [ad])} icon="scroll" rtl={rtl} onPress={() => { hap("tap"); onIsmarla(); }} /></View> : null}
+      <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.vitrin.usta")} icon="crown" esit rtl={rtl} onPress={onKunye} /></View>
+      {oyuncu ? <View style={{ flex: 1 }}><AltinDugme esit etiket={t("onl.vitrin.ismarla")} erisim={applyParams(t("onl.vitrin.ismarlaErisim"), [ad])} icon="scroll" rtl={rtl} onPress={() => { hap("tap"); onIsmarla(); }} /></View> : null}
     </View>
     {not && oyuncu ? <Text style={{ fontFamily: F.serifItalic, fontSize: 12.5, lineHeight: 17, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.vitrin.not")}</Text> : null}
   </View>;

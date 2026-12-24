@@ -423,8 +423,8 @@ function IsletmeEkran() {
             {p.teklifim ? <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl) }}>{applyParams(t("onl.isl.teklifim"), [t("onl.isl.rol." + p.teklifim.rol), p.teklifim.maas, p.teklifim.kalanAy])}</Text> : null}
             {p.teklifim && !p.teklifim.emanetVar ? <Not metin={t("onl.hh.isveren_emaneti_bos")} rtl={rtl} /> : null}
             <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-              <View style={{ flex: 1 }}><AltinDugme etiket={t("onl.isl.kabul")} icon="medal" rtl={rtl} bekliyor={bekliyor} kapali={p.teklifim?.emanetVar === false} onPress={() => { void komut("personel", { islem: "kabul" }); }} /></View>
-              <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.isl.red")} rtl={rtl} kapali={bekliyor} onPress={() => { void komut("personel", { islem: "red" }); }} /></View>
+              <View style={{ flex: 1 }}><AltinDugme esit etiket={t("onl.isl.kabul")} icon="medal" rtl={rtl} bekliyor={bekliyor} kapali={p.teklifim?.emanetVar === false} onPress={() => { void komut("personel", { islem: "kabul" }); }} /></View>
+              <View style={{ flex: 1 }}><CizgiDugme esit etiket={t("onl.isl.red")} rtl={rtl} kapali={bekliyor} onPress={() => { void komut("personel", { islem: "red" }); }} /></View>
             </View>
           </Cerceve> : null}
           {prm.devir && dv ? <>

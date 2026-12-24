@@ -511,9 +511,9 @@ export function ArabuluculukKarti({ x, toplum }: { x: OyuncuArabuluculukGorunumu
       <Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentMuted }}>{t("onl.tp.arb.imzaDurum")}: {x.imza.s === x.surum ? "✓" : "—"} / {x.imza.k === x.surum ? "✓" : "—"}</Text>
     </View> : null}
     {x.durum === "davet" ? <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-      <View style={{ flex: 1 }}><AltinDugme etiket={t("onl.tp.c.kabul")} rtl={rtl} bekliyor={toplum.bekliyor("arabuluculuk:" + x.id + ":cevap")} onPress={() => { void gonder("cevap", { cevap: "kabul" }); }} /></View>
-      <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.tp.c.ret")} rtl={rtl} kucuk onPress={() => { void gonder("cevap", { cevap: "ret" }); }} /></View>
-      <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.tp.c.geri")} rtl={rtl} kucuk onPress={() => { void gonder("geri"); }} /></View>
+      <View style={{ flex: 1 }}><AltinDugme esit etiket={t("onl.tp.c.kabul")} rtl={rtl} bekliyor={toplum.bekliyor("arabuluculuk:" + x.id + ":cevap")} onPress={() => { void gonder("cevap", { cevap: "kabul" }); }} /></View>
+      <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.tp.c.ret")} esit rtl={rtl} onPress={() => { void gonder("cevap", { cevap: "ret" }); }} /></View>
+      <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.tp.c.geri")} esit rtl={rtl} onPress={() => { void gonder("geri"); }} /></View>
     </View> : null}
     {(x.durum === "taslak" || x.durum === "imzaBekliyor") && x.rol === "arabulucu" ? <View style={{ gap: 8 }}>
       <Sayac etiket={t("onl.tp.arb.sOder")} deger={sTutari} en={0} cok={100000} onDegis={setSTutari} birim={t("onl.tp.akceBirim")} />

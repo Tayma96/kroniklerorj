@@ -150,8 +150,8 @@ const CanakGorunumu = memo(function CanakGorunumu({ o, c, ben, benHesap, siraBen
       {siraBende ? <>
         <Text style={notStil(rtl)}>{t("onl.mo.canak.secNot")}</Text>
         <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-          <View style={{ flex: 1 }}><AltinDugme etiket={t("onl.mo.canak.tut")} icon="amphora" rtl={rtl} bekliyor={bekle} kapali={kapali} onPress={() => onHamle({ tut: true })} /></View>
-          <View style={{ flex: 1 }}><CizgiDugme etiket={applyParams(t("onl.mo.canak.yenile"), [secim.length])} icon="hourglass" rtl={rtl} kapali={kapali || !secim.length}
+          <View style={{ flex: 1 }}><AltinDugme esit etiket={t("onl.mo.canak.tut")} icon="amphora" rtl={rtl} bekliyor={bekle} kapali={kapali} onPress={() => onHamle({ tut: true })} /></View>
+          <View style={{ flex: 1 }}><CizgiDugme esit etiket={applyParams(t("onl.mo.canak.yenile"), [secim.length])} icon="hourglass" rtl={rtl} kapali={kapali || !secim.length}
             onPress={() => onHamle({ yenile: [...secim].sort((a, b) => a - b) })} /></View>
         </View>
       </> : <Text style={notStil(rtl)}>{c.yeniledi[benI] !== null && c.yeniledi[benI] !== undefined ? t("onl.mo.canak.kararVerdin") : t("onl.mo.canak.siraniBekle")}</Text>}
@@ -499,8 +499,8 @@ export function MasaOyunPaneli({ m, ben, oturuyor, acik, mesgul, rtl, t }: { m: 
       {dokuz ? <DokuzGorunumu o={o} d={dokuz} benHesap={ben} siraBende={false} bekle rtl={rtl} t={t} onHamle={HAMLE_YOK} /> : null}
       <Bitis o={o} ben={ben} rtl={rtl} t={t} />
       {oturuyor ? <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-        <View style={{ flex: 1 }}><AltinDugme etiket={t("onl.mo.son.yeni")} icon="amphora" rtl={rtl} kapali={!acik || bekle || mesgul} onPress={() => setSecici(true)} /></View>
-        <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.mo.son.kaldir")} rtl={rtl} kapali={!acik || bekle} onPress={() => m.oyunKapat()} /></View>
+        <View style={{ flex: 1 }}><AltinDugme esit etiket={t("onl.mo.son.yeni")} icon="amphora" rtl={rtl} kapali={!acik || bekle || mesgul} onPress={() => setSecici(true)} /></View>
+        <View style={{ flex: 1 }}><CizgiDugme esit etiket={t("onl.mo.son.kaldir")} rtl={rtl} kapali={!acik || bekle} onPress={() => m.oyunKapat()} /></View>
       </View> : null}
       {seciciEl}
     </> : null}
@@ -526,8 +526,8 @@ function VitrinSatirKarti({ s, hanAdi, sira, rtl, t, onAc }: { s: VitrinSatiri; 
         </View>
       </View>
       <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-        {s.katilabilir ? <View style={{ flex: 1 }}><AltinDugme etiket={t("onl.mo.vitrin.katil")} icon="hood" rtl={rtl} erisim={`${t("onl.mo.vitrin.katil")}: ${t("onl.mo.oyun." + s.oyun)}, ${yerAdi}`} onPress={() => onAc(true)} /></View> : null}
-        <View style={{ flex: 1 }}><CizgiDugme etiket={t("onl.mo.vitrin.izle")} icon="walk" rtl={rtl} onPress={() => onAc(false)} /></View>
+        {s.katilabilir ? <View style={{ flex: 1 }}><AltinDugme esit etiket={t("onl.mo.vitrin.katil")} icon="hood" rtl={rtl} erisim={`${t("onl.mo.vitrin.katil")}: ${t("onl.mo.oyun." + s.oyun)}, ${yerAdi}`} onPress={() => onAc(true)} /></View> : null}
+        <View style={{ flex: 1 }}><CizgiDugme esit etiket={t("onl.mo.vitrin.izle")} icon="walk" rtl={rtl} onPress={() => onAc(false)} /></View>
       </View>
     </Cerceve>
   </Animated.View>;
