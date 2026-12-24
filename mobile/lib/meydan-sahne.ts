@@ -156,7 +156,7 @@ const ADET = 44; // taraf başına figür
 function figurler(m: Meydan) {
   const r = tohum(m.arazi.length * 7919 + Math.round(m.oran * 1e4) + 17), cins: number[] = [], grup: number[] = [], lx: number[] = [], ly: number[] = [], r1: number[] = [], r2: number[] = [];
   for (const t of [0, 1]) for (let k = 0; k < 4; k++) {
-    const pay = PAY[t ? m.dusman : m.duzen][k], oran = t ? 1 - m.oran : m.oran, n = Math.max(4, Math.round(ADET * pay / 100 * kis(0.7 + 0.6 * oran, 0.8, 1.2))), S = t ? -1 : 1;
+    const pay = PAY[t ? m.dusman : m.duzen][k], oran = t ? 1 - m.oran : m.oran, n = Math.max(4, Math.round(ADET * (k === 1 ? 1.4 : 1) * pay / 100 * kis(0.7 + 0.6 * oran, 0.8, 1.2))), S = t ? -1 : 1;
     // kanatlar ve yedek atlıdır; merkezde önde mızrak, arkada ok
     const atli = k !== 1, sira = atli ? n > 14 && k !== 3 ? 3 : 2 : n > 15 ? 4 : 3, en = Math.ceil(n / sira), ar = atli ? 1.55 : 1.3, der = atli ? 2.5 : 1.65;
     for (let i = 0; i < n; i++) {

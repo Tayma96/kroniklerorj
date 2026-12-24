@@ -3,7 +3,7 @@ import { View, Text, ScrollView} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useGame } from "../../lib/store";
-import { playerWar, pendingPerkCount, nemesisEncounter, familyQuestsOf, varisAdaylari, niyetBekliyor, aktifNiyet } from "../../lib/game";
+import { canMeydan, meydanHali, meydanRol, playerWar, pendingPerkCount, nemesisEncounter, familyQuestsOf, varisAdaylari, niyetBekliyor, aktifNiyet } from "../../lib/game";
 import { arcById } from "../../lib/arcs";
 import { GameIcon } from "../../lib/icons";
 import { C, F } from "../../lib/theme";
@@ -34,6 +34,8 @@ export default function Gorevler() {
     if (state.pendingScene?.kind === "trial") tasks.push({ icon: "scroll", title: t("gv.trial.t"), sub: t("gv.trial.s"), to: "/oyun/suc", urgent: true });
     if (state.bloodline?.scene) tasks.push({ icon: "skull", title: t("gv.blood.t"), sub: t("gv.blood.s"), to: "/oyun/", urgent: true });
     if (state.saga?.scene) tasks.push({ icon: "scroll-open", title: t("gv.saga.t"), sub: t("gv.saga.s"), to: "/oyun/" });
+    const meydan = meydanRol(state) ? meydanHali(state) : null; // askerin ve hükümdarın meydan günü
+    if (meydan === "surer" || canMeydan(state)) tasks.push({ icon: "crossed-swords", title: t("md.title"), sub: t("md.acik"), to: "/oyun/savas", urgent: true });
     if (state.crownCampaign) tasks.push({ icon: "crossed-swords", title: t("gv.cmp.t"), sub: t("gv.cmp.s"), to: "/oyun/hanedan" });
     if (state.divan) tasks.push({ icon: "scales", title: t("gv.divan.t"), sub: t("gv.divan.s"), to: "/oyun/", urgent: true });
     if (state.micro) tasks.push({ icon: "hourglass", title: t("gv.micro.t"), sub: t("gv.micro.s"), to: "/oyun/" });
