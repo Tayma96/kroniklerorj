@@ -80,8 +80,9 @@ test("yerleşim uçları: durum, kişi, eylem (istekNo), tanıdık, olaylar, ala
     assert.deepEqual(e2.govde, e1.govde);
     assert.equal(e1.govde.takat.kalan, 9);
     assert.equal(e1.govde.hedefAd, hedef.ad);
-    const cirak = await cagir("POST", "/v1/eylem", { oturum, govde: { tur: "cirak", hedef: hedef.id, istekNo: "eylem-uc-0002" } });
-    assert.deepEqual([cirak.durum, cirak.govde], [403, { hata: "ogrenme_kapali" }]);
+    // Çıraklık ilk gün açıldı; zarlı ayak işi öğrenmenin 4. gününe dek kapalı.
+    const ayak = await cagir("POST", "/v1/eylem", { oturum, govde: { tur: "ayakIsi", hedef: hedef.id, istekNo: "eylem-uc-0002" } });
+    assert.deepEqual([ayak.durum, ayak.govde], [403, { hata: "ogrenme_kapali" }]);
     assert.deepEqual((await cagir("POST", "/v1/eylem", { oturum, govde: { tur: "uc", istekNo: "eylem-uc-0003" } })).govde, { hata: "eylem_gecersiz" });
     assert.equal((await cagir("GET", "/v1/eylem", { oturum })).durum, 405);
 
