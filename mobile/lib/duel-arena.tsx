@@ -29,6 +29,7 @@ export interface ArenaProps {
   genislik: number; yukseklik: number; mekan: Mekan; sol: ArenaTaraf; sag: ArenaTaraf;
   no: number; vurus?: SonVurus | null; bitti: YonTaraf | null; // `no` değişince `vurus` canlanır; `bitti`: yere düşen taraf
   niyet?: ArenaNiyet | null; // hareket bitince rakibin duruşunda belirir
+  sayisiz?: boolean; // temsili sahne: can ve hasar sayısı yazılmaz (sunucu yalnız kazananı bildirir)
   atla?: number; // değişince oynayan hareket hemen sonuna sarılır
   onTemas?: () => void; onBitti?: () => void; // ilk temasta (metin satırı) ve hareket bitince (düğmeler)
 }
@@ -162,7 +163,7 @@ function canAni(kor: Koreografi | null, anlar: number[], saat: number, son: numb
   return son + kalan;
 }
 
-export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, mekan, sol, sag, no, vurus, bitti, niyet = null, atla = 0, onTemas, onBitti }: ArenaProps) {
+export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, mekan, sol, sag, no, vurus, bitti, niyet = null, sayisiz = false, atla = 0, onTemas, onBitti }: ArenaProps) {
   const sade = useSadeMod(), canli = useCanli();
   const hayvan = mekan.hayvan;
   const kiyS = sol.kiyafet ?? { ...OYUNCU_KIYAFET, zirhli: !!sol.zirhli, baslik: sol.zirhli ? "migfer" as const : OYUNCU_KIYAFET.baslik }, kiyR = sag.kiyafet ?? mekan.rakip;
@@ -314,13 +315,13 @@ export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, me
     </Animated.View>
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "#FFF3D0" }, simsek]} />
     {gosterK && gosterK.k.temaslar.map((t, i) => <View key={`s${gosterK.no}-${i}`} pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {t.sag > 0 && <Sayi n={t.sag} an={gosterK.anlar[i]} omur={Math.min(900, gosterK.k.toplam - gosterK.anlar[i])} saat={saat} x={xr} y={Math.max(48, zemin - FH * 1.2)} kendi={false} sade={sade} />}
-      {t.sol > 0 && <Sayi n={t.sol} an={gosterK.anlar[i]} omur={Math.min(900, gosterK.k.toplam - gosterK.anlar[i])} saat={saat} x={xs} y={Math.max(48, zemin - FH * 1.2)} kendi sade={sade} />}
+      {!sayisiz && t.sag > 0 && <Sayi n={t.sag} an={gosterK.anlar[i]} omur={Math.min(900, gosterK.k.toplam - gosterK.anlar[i])} saat={saat} x={xr} y={Math.max(48, zemin - FH * 1.2)} kendi={false} sade={sade} />}
+      {!sayisiz && t.sol > 0 && <Sayi n={t.sol} an={gosterK.anlar[i]} omur={Math.min(900, gosterK.k.toplam - gosterK.anlar[i])} saat={saat} x={xs} y={Math.max(48, zemin - FH * 1.2)} kendi sade={sade} />}
     </View>)}
     {/* Üst bilgi: solda sen, sağda rakip; can teması karesinde düşer */}
     <View pointerEvents="none" style={{ position: "absolute", top: 8, left: 10, right: 10, flexDirection: "row", gap: 14 }}>
       <View style={{ flex: 1, gap: 4 }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 6 }}><Text numberOfLines={1} style={ust}>{sol.ad}</Text><Text style={[ust, { color: "#FFFFFF" }]}>{Math.max(0, Math.round(yazi.sol))}</Text></View>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 6 }}><Text numberOfLines={1} style={ust}>{sol.ad}</Text>{!sayisiz && <Text style={[ust, { color: "#FFFFFF" }]}>{Math.max(0, Math.round(yazi.sol))}</Text>}</View>
         <Cubuk oran={oranS} gec={gecS} renk="#5DAA6C" boy={9} />
         {sol.nefes !== undefined && <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
           <View style={{ flex: 1 }}><Cubuk oran={nefesS} renk="#7FB2D6" boy={6} /></View>
@@ -328,7 +329,7 @@ export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, me
         </View>}
       </View>
       <View style={{ flex: 1, gap: 4 }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 6 }}><Text style={[ust, { color: "#FFFFFF" }]}>{Math.max(0, Math.round(yazi.sag))}</Text><Text numberOfLines={1} style={[ust, { flexShrink: 1, textAlign: "right" }]}>{sag.ad}</Text></View>
+        <View style={{ flexDirection: "row", justifyContent: sayisiz ? "flex-end" : "space-between", alignItems: "baseline", gap: 6 }}>{!sayisiz && <Text style={[ust, { color: "#FFFFFF" }]}>{Math.max(0, Math.round(yazi.sag))}</Text>}<Text numberOfLines={1} style={[ust, { flexShrink: 1, textAlign: "right" }]}>{sag.ad}</Text></View>
         <Cubuk oran={oranR} gec={gecR} renk="#D0533F" boy={9} ters />
       </View>
     </View>

@@ -1,10 +1,10 @@
 // Dövüş: denge sınırları, seçim anlamı, sonuç ↔ metin ↔ görüntü eşleşmesi. Hayat simülasyonu yok (~15 sn).
 const assert = require("node:assert/strict"), path = require("node:path"), root = path.resolve(__dirname, "../..");
 const box = { exports: {} };
-const built = require("esbuild").buildSync({ stdin: { contents: 'export * as g from "./lib/game"; export * as cb from "./lib/combat"; export * as k from "./lib/dovus-koreografi"; export {DOVUS_METIN} from "./lib/i18n-dovus"; export {tFor} from "./lib/i18n";', resolveDir: root, loader: "ts" },
+const built = require("esbuild").buildSync({ stdin: { contents: 'export * as g from "./lib/game"; export * as cb from "./lib/combat"; export * as k from "./lib/dovus-koreografi"; export {duelloTemsili} from "./lib/online/duello-temsil"; export {DOVUS_METIN} from "./lib/i18n-dovus"; export {tFor} from "./lib/i18n";', resolveDir: root, loader: "ts" },
   bundle: true, write: false, platform: "node", format: "cjs", logLevel: "error", alias: { "@react-native-async-storage/async-storage": path.join(__dirname, "as-stub.cjs") } });
 new Function("module", "exports", "require", built.outputFiles[0].text)(box, box.exports, require);
-const { g, cb, k, DOVUS_METIN, tFor } = box.exports;
+const { g, cb, k, duelloTemsili, DOVUS_METIN, tFor } = box.exports;
 
 // ── 1. Tek hamleyi tekrarlamak yol değildir; okuyan oyuncu sallayandan belirgin iyidir ──
 const oyuncu = (yas, guc, daya, esya) => { const s = g.newGame("Sınama", "Dövüş", "erkek"); Object.assign(s.player, { age: yas, base_age: yas, health: 100, hunger: 100, energy: 100, fame: 40 }); Object.assign(s.player.stats, { strength: guc, stamina: daya }); Object.assign(s.player.equipped, esya); for (const x of Object.values(esya)) if (x) s.player.inventory[x] = 1; return s.player; };
@@ -47,5 +47,11 @@ for (const [sonuc, [mv, em, verilen, alinan]] of Object.entries(D)) for (const b
   const c = k.koreografi({ v: { mv, em, sonuc, verilen, alinan }, no, solAzami: 100, sagAzami: 100, bitti });
   for (const y of ["sol", "sag"]) { let o = null, og = null, ot = -1; for (let r = 0; r <= c.toplam; r += 8) { const t = k.oyunAni(c.zaman, r), p = k.tarafPozu(c[y], t, c.cesit, false), gv = k.govdeAni(c[y + "Govde"], t); assert(t >= ot, "Zaman geri gitti");
     if (o) { const d = Math.max(...p.map((a, i) => Math.abs(a - o[i]))); enHizli = Math.max(enHizli, d); assert(d < 40 && Math.abs(gv.ileri - og.ileri) < 0.2, `${sonuc}/${y}@${r}: sıçrama ${d.toFixed(0)}`); } o = p; og = gv; ot = t; } }
+}
+// ── 5. Çevrimiçi düello: sahne sunucunun kazananını gösterir, aynı olay hep aynı oynar ──
+for (const kazandi of [true, false]) for (const [a, b] of [[40, 40], [41, 40], [60, 22], [22, 60], [0, 0], [99, 87]]) {
+  const d = duelloTemsili(kazandi, a, b), son = d.at(-1); assert.deepEqual(duelloTemsili(kazandi, a, b), d); assert.equal(d.length, 3);
+  assert.equal(kazandi ? son.sag : son.sol, 0, "Kaybeden ayakta"); assert(kazandi ? son.sol > 0 : son.sag > 0, "Kazanan düştü"); assert.equal(son.bitti, kazandi ? "sag" : "sol");
+  for (const x of d.slice(0, 2)) assert(x.sol > 0 && x.sag > 0 && !x.bitti, "Düello erken bitti");
 }
 console.log(`DÖVÜŞ: TEMİZ · ${hucre} denge hücresi, ort. ${(turlar.reduce((a, b) => a + b, 0) / turlar.length).toFixed(1)} tur · ${tur} tur sonuç=metin=görüntü · ${gorulen.size} ayrı tepki · en hızlı ${enHizli.toFixed(0)}°/kare`);
