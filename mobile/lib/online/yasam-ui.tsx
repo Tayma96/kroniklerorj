@@ -20,6 +20,8 @@ import { Bant, GLOW, ONL, Ornament, Check, Ok, Sahne, hiza, yon } from "./ui";
 import { SISTEM_IKON, isaretli } from "./metin";
 import { hataAnahtari } from "./hata";
 import { yuzDefteri } from "./yuz-defteri";
+import { gecerliSus, useSus, type Sus } from "./sus-defteri";
+import { PortreIsigi, PortreSusu } from "./sus-ui";
 import { useOnline } from "./durum";
 import type { Cinsiyet, Isaret, Mevsim, OgrenmeDurumu, Odul, YerlesimTuru } from "./protokol";
 
@@ -127,7 +129,7 @@ function karistir(s: string): number {
   for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return h;
 }
-function basHarfler(ad: string): string {
+export function basHarfler(ad: string): string {
   const p = ad.trim().split(/\s+/).filter(Boolean);
   const h = (x?: string) => (x ? [...x][0] : "");
   return (h(p[0]) + (p.length > 1 ? h(p[p.length - 1]) : "")).toLocaleUpperCase();
@@ -153,9 +155,11 @@ export const ISARET_RENK: Record<Isaret, string> = { tanidik: C.gold, dost: C.sa
  * Kişi yüzü: yaşı ve cinsiyeti biliniyorsa (verilen değer ya da yerleşimin yüz defteri) kalıcı NPC portresi, yoksa ada göre monogram sikke.
  * Oyuncuya mühür, işaretliye renkli kenar.
  */
-export function KisiYuzu({ id, ad, boyut = 52, yas: verilenYas, cinsiyet: verilenCins, oyuncu, ben, isaret }: { id: string; ad: string; boyut?: number; yas?: number; cinsiyet?: Cinsiyet; oyuncu?: boolean; ben?: boolean; isaret?: Isaret | null }) {
+export function KisiYuzu({ id, ad, boyut = 52, yas: verilenYas, cinsiyet: verilenCins, oyuncu, ben, isaret, sus: verilenSus }: { id: string; ad: string; boyut?: number; yas?: number; cinsiyet?: Cinsiyet; oyuncu?: boolean; ben?: boolean; isaret?: Isaret | null; /** Künye gibi yerleşim dışı yerlerde süs elden verilir. */ sus?: Sus | null }) {
   // Künye numarası da "n" ile başlar ama NPC kimliği değildir: oyuncu bayrağıyla gelen "n…" deftere bakmaz.
   const kayit = verilenYas === undefined && !(oyuncu && id.startsWith("n")) ? yuzDefteri(id) : null;
+  const defterdeki = useSus(verilenSus === undefined && !(oyuncu && id.startsWith("n")) ? id : undefined);
+  const sus = verilenSus === undefined ? defterdeki : gecerliSus(verilenSus);
   const yas = verilenYas ?? kayit?.yas, cinsiyet = verilenCins ?? kayit?.cinsiyet;
   const bilinen = yas !== undefined && !!cinsiyet;
   const cerceve = bilinen && !ben ? npcPortreFrame(yas, cinsiyet, id) : null;
@@ -165,6 +169,7 @@ export function KisiYuzu({ id, ad, boyut = 52, yas: verilenYas, cinsiyet: verile
   const ic = boyut - 4;
   const renk = MONOGRAM[karistir(id) % MONOGRAM.length];
   return <View accessible={false} style={{ width: boyut, height: boyut }}>
+    {sus ? <PortreIsigi sus={sus} boyut={boyut} /> : null}
     <View style={[{ width: boyut, height: boyut, borderRadius: boyut / 2, borderWidth: 2, borderColor: halka, overflow: "hidden", backgroundColor: C.cardHi }, ben ? GLOW : null]}>
       {kaynak ? <View style={{ width: ic, height: ic, overflow: "hidden" }}>
         <Image accessible={false} source={kaynak} resizeMode={atlas ? "stretch" : "cover"}
@@ -175,6 +180,7 @@ export function KisiYuzu({ id, ad, boyut = 52, yas: verilenYas, cinsiyet: verile
         <Text style={{ fontFamily: F.display, fontSize: Math.max(12, Math.round(boyut * 0.34)), color: "#F0D490", letterSpacing: 0.5 }}>{basHarfler(ad)}</Text>
       </View>}
     </View>
+    {sus ? <PortreSusu sus={sus} boyut={boyut} /> : null}
     {oyuncu ? <View pointerEvents="none" style={{ position: "absolute", bottom: -2, right: -2 }}><Muhur boyut={Math.max(16, Math.round(boyut * 0.36))} /></View> : null}
   </View>;
 }

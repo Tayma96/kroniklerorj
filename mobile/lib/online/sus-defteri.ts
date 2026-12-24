@@ -2,6 +2,7 @@
 // GET /v1/yerlesim ile gelir; portre ve ad çizen her yer buradan okur (sus-ui.tsx). Süre sunucudadır: istemci yalnız bitişi
 // geçeni göstermez. Masada duyurulan armağanın süsü anonsla anında eklenir. Hiçbiri oyun mantığını etkilemez.
 import { useSyncExternalStore } from "react";
+import { applyParams } from "../i18n";
 import type { YerlesimDurumu } from "./protokol";
 
 /** Sunucu yerlesim/gosteri.ts `Sus`. */
@@ -62,5 +63,8 @@ export function useSus(id: string | undefined): Sus | null {
   useSyncExternalStore(abone, () => defter, () => defter);
   return sus(id);
 }
-/** Kalan süre, saat (yukarı yuvarlanır). */
-export const kalanSaat = (bitis: number): number => Math.max(1, Math.ceil((bitis - Date.now() - fark) / 3_600_000));
+/** Kalan süre: iki günden azsa saat, değilse gün. */
+export function susKalan(t: (k: string) => string, bitis: number): string {
+  const saat = Math.max(1, Math.ceil((bitis - Date.now() - fark) / 3_600_000));
+  return saat < 48 ? applyParams(t("onl.sus.saat"), [saat]) : applyParams(t("onl.sus.gun"), [Math.ceil(saat / 24)]);
+}

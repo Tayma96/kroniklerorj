@@ -19,6 +19,7 @@ import { kisiYolu } from "../../lib/online/toplum-veri";
 import {
   AltPanel, BosKart, KisiYuzu, Muhur, OnlineSayfa, Rozet, SayfaBasi, TakatHapi, YerlesimBekle, haritaGorseli, sahneGorseli, useYerlesimEkrani, yuzBilgisi,
 } from "../../lib/online/yasam-ui";
+import { SusluAd } from "../../lib/online/sus-ui";
 import { EylemSonucu } from "../../lib/online/eylem-ui";
 import { MEKAN_IKON } from "../../lib/online/metin";
 import { hataAnahtari, istekTekrarMi } from "../../lib/online/hata";
@@ -171,7 +172,7 @@ function MahalleEkran() {
             onPress={() => { hap("tap"); router.push(benMi ? "/online/karakter" : kisiYolu(k.id)); }}
             style={({ pressed }) => ({ width: `${100 / sutun}%`, alignItems: "center", gap: 5, paddingHorizontal: 3, opacity: pressed ? 0.75 : 1 })}>
             <KisiYuzu id={k.id} ad={k.ad} boyut={52} oyuncu={!!k.oyuncu && !benMi} ben={benMi} isaret={isaret} {...bilgi} />
-            <Text numberOfLines={2} style={{ fontFamily: benMi ? F.display : F.serif, fontSize: benMi ? 12 : 13.5, lineHeight: 16, color: benMi ? C.goldBright : k.oyuncu ? "#F0D490" : C.parchment, textAlign: "center" }}>{benMi ? t("onl.mh.sen") : k.ad}</Text>
+            <SusluAd id={k.id} ad={benMi ? t("onl.mh.sen") : k.ad} satir={2} orta stil={{ fontFamily: benMi ? F.display : F.serif, fontSize: benMi ? 12 : 13.5, lineHeight: 16, color: benMi ? C.goldBright : k.oyuncu ? "#F0D490" : C.parchment, textAlign: "center" }} />
           </Pressable>;
         })}
       </View> : <BosKart icon="hourglass" metin={t("onl.mh.bos")} rtl={rtl} />}

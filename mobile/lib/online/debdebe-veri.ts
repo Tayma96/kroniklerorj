@@ -10,6 +10,8 @@ export interface DebdebeUrun {
   yuva?: string; yuzey?: string[]; kademe?: string; fiyat?: { usd: number; tl: number };
   magaza?: string; satilik: boolean; teveccuh?: number; kisaltmaDk?: number; kisaltmaOran?: number;
   ayanOzel?: boolean; sezonOdulu?: boolean; bitis?: string;
+  /** Armağanın büyüklüğü ve alanda bıraktığı süreli süs. */
+  gosteri?: { olcek: 1 | 2 | 3 | 4; sus?: "isik" | "sancak" | "hilat"; saat?: number };
 }
 export interface DebdebeGorunumu {
   acik: boolean; katalog: DebdebeUrun[];
@@ -34,14 +36,18 @@ export interface DenePaketi {
 }
 /** POST /v1/debdebe/armagan yanıtı (sunucu debdebe/hesap.ts armaganVer). Armağan stoktan verilir; ödeme burada yok. */
 export interface DebdebeArmaganSonucu { urun: string; hedef: string; teveccuh: number; stok: number; gunluk: { tavan: number; kalan: number }; anons?: unknown }
+/** GET /v1/debdebe/levha */
+export interface ComertLevhasi { sehrinComertleri: string[]; buHaftaAnilanlar: string[] }
 export interface DebdebeIstemci {
   oku(): Promise<EkSonuc<DebdebeGorunumu>>;
   dene(urun: string): Promise<EkSonuc<DenePaketi>>;
   kusan(g: { yuva: string; urun: string; sira?: number; istekNo: string }): Promise<EkSonuc<{ kusanilan: Record<string, string[]> }>>;
   sezon(): Promise<EkSonuc<DebdebeGorunumu["sezon"]>>;
   levhaGorunur(gorunur: boolean): Promise<EkSonuc<{ levhaGorunur: boolean }>>;
+  /** Ayın cömertleri: adlar alfabetik, tutar ve sıra yok; görünmek isteğe bağlıdır. */
+  comertler(): Promise<EkSonuc<ComertLevhasi>>;
   /** Stoktaki bir Debdebe armağanını verir; `masa` verilirse masada anons yayınlanır (sunucu masada olmayı doğrular). */
-  armagan(g: { urun: string; hedef: string; masa?: number; istekNo: string }): Promise<EkSonuc<DebdebeArmaganSonucu>>;
+  armagan(g: { urun: string; hedef: string; masa?: number; han?: number; not?: string; istekNo: string }): Promise<EkSonuc<DebdebeArmaganSonucu>>;
 }
 const nesneMi = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const katalogMi = (v: unknown): v is DebdebeUrun => nesneMi(v) && typeof v.id === "string" && typeof v.tur === "string" && typeof v.satilik === "boolean";
@@ -66,6 +72,8 @@ const deneMi = (v: unknown): v is DenePaketi => nesneMi(v) && typeof v.urun === 
 const sezonMi = (v: unknown): v is DebdebeGorunumu["sezon"] => nesneMi(v) && typeof v.seviye === "number" && Array.isArray(v.oduller);
 const armaganMi = (v: unknown): v is DebdebeArmaganSonucu => nesneMi(v) && typeof v.urun === "string" && typeof v.hedef === "string"
   && typeof v.stok === "number" && nesneMi(v.gunluk) && typeof v.gunluk.kalan === "number";
+const adlarMi = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
+const comertMi = (v: unknown): v is ComertLevhasi => nesneMi(v) && adlarMi(v.sehrinComertleri) && adlarMi(v.buHaftaAnilanlar);
 const post = <T,>(yol: string, govde: unknown, bicim: (v: unknown) => v is T) => ekCagir({ yontem: "POST", yol, govde, tekrar: true }, bicim);
 const httpDebdebe: DebdebeIstemci = {
   oku: () => ekCagir({ yontem: "GET", yol: "/v1/debdebe", tekrar: true }, gorunumMi),
@@ -73,6 +81,7 @@ const httpDebdebe: DebdebeIstemci = {
   kusan: (g) => post("/v1/debdebe/kusan", g, (v): v is { kusanilan: Record<string, string[]> } => nesneMi(v) && nesneMi(v.kusanilan)),
   sezon: () => ekCagir({ yontem: "GET", yol: "/v1/debdebe/sezon", tekrar: true }, sezonMi),
   armagan: (g) => post("/v1/debdebe/armagan", g, armaganMi),
+  comertler: () => ekCagir({ yontem: "GET", yol: "/v1/debdebe/levha", tekrar: true }, comertMi),
   levhaGorunur: (gorunur) => post("/v1/debdebe/levha-gorunur", { gorunur, istekNo: istekNoUret() }, (v): v is { levhaGorunur: boolean } => nesneMi(v) && typeof v.levhaGorunur === "boolean"),
 };
 export function useDebdebeIstemci(): DebdebeIstemci {

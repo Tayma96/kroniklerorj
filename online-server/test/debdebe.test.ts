@@ -342,7 +342,7 @@ test("Güvenlik Y2: mağaza doğrulayıcısı yapılandırılmamışken satın a
   assert.equal(tekrar.govde.hata, "magaza_yapilandirilmamis");
 });
 
-// Oyunda gerçekten çizilen görünüşler (mobile/lib/online/debdebe-susleri.tsx). Yeni satılık görünüş önce orada çizilir.
+// Oyunda gerçekten çizilen görünüşler (mobile/lib/online/sus-ui.tsx). Yeni satılık görünüş önce orada çizilir.
 const CIZILEN = ["cerceve_oymali", "cerceve_yaldizli", "cerceve_muhurlu", "balon_parsomen", "balon_ipek", "masa_hali", "masa_mum", "masa_sini", "sancak_kervan", "han_tabela", "han_fener", "nisan_lale", "sezon_nisan", "sezon_balon", "sezon_masa", "sezon_sancak"];
 
 test("görünmeyen ürün satılmaz: listedeki her görünüş çizilir, gizli ürün listelenmez ve satın alınamaz", () => {

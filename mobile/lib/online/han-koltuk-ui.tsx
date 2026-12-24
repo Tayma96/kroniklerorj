@@ -14,6 +14,8 @@ import { useCanli } from "../use-canli";
 import { DesignPressable as Pressable } from "../design-pressable";
 import { GLOW, HAREKET, buyuyerekBelir, kaybol, yon } from "./ui";
 import { KisiYuzu } from "./yasam-ui";
+import { useSus } from "./sus-defteri";
+import { MasaSusuResmi, SusluAd } from "./sus-ui";
 import type { Plaka } from "./han-veri";
 import type { PlakaSesi } from "./han-ui";
 
@@ -57,13 +59,13 @@ export function IsaretSirasi({ i, boyut = 12 }: { i: KoltukIsaretleri; boyut?: n
   </View>;
 }
 
-/** Portre: Debdebe çerçevesi çift yaldız halka, masa başına taç, konuşana ışık halkası, anlatıcıya kor halkası. */
+/** Portre: Debdebe çerçevesi, armağan ışığı ve hilat (sus-ui.tsx), masa başına taç, konuşana ışık halkası, anlatıcıya kor halkası. */
 export function KoltukPortresi({ p, boyut, ben, i }: { p: Plaka; boyut: number; ben: boolean; i: KoltukIsaretleri }) {
+  const kayit = useSus(p.kisi), sus = p.cerceve ? { ...kayit, cerceve: p.cerceve } : kayit;
   return <View style={{ width: boyut, height: boyut }}>
     {i.ses === "konusuyor" ? <KonusmaHalkasi boyut={boyut} /> : null}
     {i.anlatici ? <View pointerEvents="none" style={{ position: "absolute", top: -5, left: -5, width: boyut + 10, height: boyut + 10, borderRadius: (boyut + 10) / 2, borderWidth: 2, borderColor: C.emberSoft }} /> : null}
-    {p.cerceve ? <View pointerEvents="none" style={{ position: "absolute", top: -3, left: -3, width: boyut + 6, height: boyut + 6, borderRadius: (boyut + 6) / 2, borderWidth: 1.5, borderColor: "#F3D27A" }} /> : null}
-    <View style={{ opacity: i.sessiz ? 0.6 : 1 }}><KisiYuzu id={p.hesap} ad={p.ad} boyut={boyut} ben={ben} /></View>
+    <View style={{ opacity: i.sessiz ? 0.6 : 1 }}><KisiYuzu id={p.kisi ?? p.hesap} ad={p.ad} boyut={boyut} ben={ben} sus={sus} /></View>
     {i.bas ? <View pointerEvents="none" style={{ position: "absolute", top: -8, left: boyut / 2 - 9, width: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(20,12,4,0.92)", borderWidth: 1, borderColor: C.goldBright }}>
       <GameIcon name="crown" size={11} color={C.goldBright} />
     </View> : null}
@@ -94,11 +96,14 @@ function Koltuk({ p, no, genislik, ben, benOturuyor, isaret, t, onPress }: {
     disabled={bosKapali} onPress={() => { hap("tap"); onPress(); }}
     style={({ pressed }) => ({ width: genislik, minHeight: 88, alignItems: "center", gap: 4, paddingTop: 8, paddingBottom: 6, borderRadius: 12, transform: [{ scale: pressed ? 0.95 : 1 }],
       backgroundColor: ben ? "rgba(90,64,24,0.35)" : isaret?.anlatici ? "rgba(110,50,16,0.4)" : "rgba(14,10,6,0.35)" })}>
-    {/* koltuk minderi: portrenin ardındaki yuvarlak keçe */}
-    <View pointerEvents="none" style={{ position: "absolute", top: 4, width: boyut + 12, height: boyut + 12, borderRadius: (boyut + 12) / 2, backgroundColor: p?.masaSusu ? "rgba(122,40,48,0.55)" : "rgba(58,38,18,0.55)", borderWidth: 1, borderColor: p?.masaSusu ? "rgba(243,210,122,0.6)" : "rgba(168,130,63,0.35)" }} />
+    {/* koltuk minderi: portrenin ardındaki yuvarlak keçe; masa halısı kuşanıldıysa halı serilir */}
+    {p?.masaSusu === "masa_hali" ? <View pointerEvents="none" style={{ position: "absolute", top: 2, transform: [{ rotate: "45deg" }, { scale: 0.86 }] }}><MasaSusuResmi id="masa_hali" boyut={boyut + 16} /></View>
+      : <View pointerEvents="none" style={{ position: "absolute", top: 4, width: boyut + 12, height: boyut + 12, borderRadius: (boyut + 12) / 2, backgroundColor: "rgba(58,38,18,0.55)", borderWidth: 1, borderColor: "rgba(168,130,63,0.35)" }} />}
     {p && isaret ? <>
-      <View style={ben ? GLOW : null}><KoltukPortresi p={p} boyut={boyut} ben={ben} i={isaret} /></View>
-      <Text numberOfLines={2} style={[adStil, { color: isaret.sessiz ? C.parchmentMuted : ben ? C.goldBright : C.parchment }]}>{ben ? t("onl.han.sen") : p.ad}</Text>
+      <View style={ben ? GLOW : null}><KoltukPortresi p={p} boyut={boyut} ben={ben} i={isaret} />
+        {p.masaSusu && p.masaSusu !== "masa_hali" ? <View pointerEvents="none" style={{ position: "absolute", bottom: -5, left: -9 }}><MasaSusuResmi id={p.masaSusu} boyut={Math.round(boyut * 0.52)} /></View> : null}
+      </View>
+      <SusluAd id={p.kisi} ad={ben ? t("onl.han.sen") : p.ad} satir={2} orta stil={{ ...adStil, color: isaret.sessiz ? C.parchmentMuted : ben ? C.goldBright : C.parchment }} />
       <IsaretSirasi i={isaret} />
     </> : <>
       <View style={{ width: boyut, height: boyut, borderRadius: boyut / 2, borderWidth: 1.5, borderStyle: "dashed", borderColor: bosKapali ? "rgba(168,130,63,0.45)" : C.gold, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(14,10,6,0.6)" }}>
