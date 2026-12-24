@@ -15,7 +15,7 @@ import { CanliTuval, useDonguSaati } from "./tuval";
 import { muhurBasisi } from "./muhur-basi";
 import { BASIS, DAMLA, VURUS, kagitResmi, muhurDuzeni, muhurKaresi, muhurKaynagi, type MuhurKaynagi } from "./muhur-ciz";
 
-type Ozellik = { w: number; h: number; /** kâğıdın büyük satırı */ soz: string; /** üstündeki küçük satır */ alt?: string; hane: string; onVur: () => void; onBitti: () => void; onVazgec: () => void };
+type Ozellik = { w: number; h: number; /** kâğıdın büyük satırı */ soz: string; /** üstündeki küçük satır */ alt?: string; hane: string; /** alttaki çubuğun payı (tam ekran yuvada) */ pay?: number; onVur: () => void; onBitti: () => void; onVazgec: () => void };
 
 export function MuhurAni(p: Ozellik) {
   const [k] = useState(muhurKaynagi);
@@ -24,8 +24,8 @@ export function MuhurAni(p: Ozellik) {
   useEffect(() => { if (!k) { son.current.onVur(); son.current.onBitti(); } }, [k]);
   return k ? <Sahne k={k} {...p} /> : null;
 }
-function Sahne({ k, w, h, soz, alt, hane, onVur, onBitti, onVazgec }: Ozellik & { k: MuhurKaynagi }) {
-  const { t, rtl } = useI18n(), insets = useSafeAreaInsets(), d = useMemo(() => muhurDuzeni(w, h, insets.bottom), [w, h, insets.bottom]), kagit = useMemo(() => kagitResmi(k, d, Math.min(2, PixelRatio.get())), [k, d]);
+function Sahne({ k, w, h, soz, alt, hane, pay = 0, onVur, onBitti, onVazgec }: Ozellik & { k: MuhurKaynagi }) {
+  const { t, rtl } = useI18n(), insets = useSafeAreaInsets(), d = useMemo(() => muhurDuzeni(w, h, pay + insets.bottom), [w, h, pay, insets.bottom]), kagit = useMemo(() => kagitResmi(k, d, Math.min(2, PixelRatio.get())), [k, d]);
   const arma = useImage(armaImage(hane)), yer = armaYeri(hane);
   const saat = useDonguSaati(true, 0), basi = useSharedValue(0), vurus = useSharedValue(-1), ortu = useSharedValue(0), nabiz = useSharedValue(0);
   const [bitti, setBitti] = useState(false), z = useRef<ReturnType<typeof setTimeout>[]>([]), son = useRef({ onVur, onBitti, onVazgec }); son.current = { onVur, onBitti, onVazgec };
@@ -83,5 +83,5 @@ export function MuhurYuvasi() {
   useEffect(() => { yuvaVar = canli; return () => { yuvaVar = false; istek = null; }; }, [canli]);
   if (!x) return null;
   const kapat = () => { istek = null; duyur(); };
-  return <View style={[StyleSheet.absoluteFill, { zIndex: 990, elevation: 19 }]}><MuhurAni w={w} h={h} soz={x.soz} alt={x.alt} hane={x.hane} onVur={x.is} onBitti={kapat} onVazgec={kapat} /></View>;
+  return <View style={[StyleSheet.absoluteFill, { zIndex: 990, elevation: 19 }]}><MuhurAni w={w} h={h} pay={84} soz={x.soz} alt={x.alt} hane={x.hane} onVur={x.is} onBitti={kapat} onVazgec={kapat} /></View>;
 }
