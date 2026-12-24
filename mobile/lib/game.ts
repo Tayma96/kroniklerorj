@@ -644,6 +644,8 @@ export function setGuard(prev: GameState, index: number, on: boolean): GameState
   else push(s, "mülk", `${pr.loc}'daki mülkün bekçisi bırakıldı; kapı yine kendi başına.`, "kişisel", false, { k: "evj.guardOut", p: [{ pl: pr.loc }] });
   return s;
 }
+// Hazinedar defterleri sıkı tutar: aylık gelire %8. Ay kapanışı, mülk tahmini ve mülk defteri aynı payı okur; giderlere işlemez.
+export function hazinedarPayi(s: GameState): number { return s.court?.hazinedar ? 1.08 : 1; }
 // Mülkün aylık NET getiri tahmini (ekranda gösterilir): ay kapanışındaki formülün zarsız, mevsim-ortalamalı hâli —
 // şehir refahı/güvenliği ve dünya olayı, bakım durumu, kademe, tip davranışı (tarla mevsim ortalaması, kiralık ev,
 // dükkân/han), işçi üretimi ve ücretleri, bekçi, mülk başına hane bakımı (3/ay) ve enflasyon dahil.
@@ -660,7 +662,7 @@ export function propAylikTahmin(s: GameState, pr: Property): number {
   const isl = isletmeMi(pr) ? isletmeHesap(s, pr, base, cpl, prosp, sec) : null; // F5: işletme kartı (talep × kapasite × ayarlar)
   const brut = (isl ? isl.brut : base * cpl * tip * meslekYoluMulkCarpani(s.player, pr.type) * degirmenCarpani(s, pr) + w.gross) * pm; // F4: çiftçi tarla/bağ, hancı han
   const gider = w.wage + (pr.guard ? 4 : 0) + 3 + (isl ? isl.gider : 0);
-  return Math.round((brut * (pr.vakif ? 1 - VAKIF_HAYIR_PAYI : 1) - gider) * inflationFactor(s)); // F5: vakfın hayır payı keseye gelmez
+  return Math.round((brut * (pr.vakif ? 1 - VAKIF_HAYIR_PAYI : 1) * hazinedarPayi(s) - gider) * inflationFactor(s)); // F5: vakfın hayır payı keseye gelmez
 }
 // Henüz alınmamış bir mülkün burada (bakımı tam, 1. kademe, işçisiz) getireceği tahmini net ve kendini ödeme süresi (yıl).
 export function propAlimTahmini(s: GameState, type: string): { aylik: number; yil: number | null } {
@@ -3632,6 +3634,8 @@ export function marketPrice(base: number, econ: number): number { return Math.ma
 // Para yıllar geçtikçe yavaşça değer kaybeder (sikke tağşişi); savaş/kıtlık hızlandırır.
 // Hisse: biriken nakit erir, üretken mülk değerini korur → para hep önemli kalır.
 export function inflationFactor(s: GameState): number { return s.world?.inflation || 1; }
+// Taban bedelin bugünkü karşılığı. Taht, valilik ve saray giderleri de gelirlerle aynı katsayıyı izler; ekran ve motor bunu okur.
+export function cagBedeli(s: GameState, taban: number): number { return Math.round(taban * inflationFactor(s)); }
 // Mevsimsel fiyat çarpanları (Vercel SEASON_PRICE_MULT portu; mobil eşya kimlikleriyle).
 const SEASON_MULT: Record<string, Record<string, number>> = {
   "Kış":      { kereste: 1.25, bugday: 1.15, et: 1.10, ekmek: 1.10, corba: 1.10 },
@@ -5288,7 +5292,7 @@ export function advance(prev: GameState, n = 1): GameState {
       // Mülk defteri: gerçek aylık katkı 12 ay birikir; işçi, bekçi, tapu bakımı ve enflasyon hesaba girer.
       const ledgerYear = Math.ceil(s.turn / 12);
       if (!pr.ledger_accum || pr.ledger_accum.y !== ledgerYear) pr.ledger_accum = { y: ledgerYear, net: 0, months: 0 };
-      pr.ledger_accum.net += ((prBrut - hayir) * pmult - w.wage - (isl ? isl.gider : 0) - (pr.guard ? 4 : 0) - 3) * inflationFactor(s);
+      pr.ledger_accum.net += ((prBrut - hayir) * pmult * hazinedarPayi(s) - w.wage - (isl ? isl.gider : 0) - (pr.guard ? 4 : 0) - 3) * inflationFactor(s);
       pr.ledger_accum.months += 1;
       if (s.turn > 0 && s.turn % 12 === 0) {
         pr.ledger = pr.ledger || [];
@@ -5325,7 +5329,7 @@ export function advance(prev: GameState, n = 1): GameState {
     if (s.player.crowned) inc += 15 + crownTribute(s); // hükümdar hazinesi + ilhak/atanan vali haracı
     inc += governorIncome(s); // valilik vergi payı
     inc += courtSalary(s.player); // saray/divan maaşı (rütbeye göre)
-    if (s.court && s.court.hazinedar) inc = Math.round(inc * 1.08); // hazinedar defterleri sıkı tutar, sızıntıyı keser
+    inc = Math.round(inc * hazinedarPayi(s)); // hazinedar defterleri sıkı tutar, sızıntıyı keser
     // Enflasyon nominal gelirleri de yükseltir (gerçek ekonomi): üretken servet değerini korur, biriken nakit erir.
     const inf = inflationFactor(s);
     inc = Math.round(inc * inf);
@@ -5961,13 +5965,14 @@ export function canDemandTribute(s: GameState, beylikId: string): boolean {
     s.crownCampaign?.beylikId !== beylikId && (s.mpRealm || !realmWarWith(s, beylikId)) &&
     campaignTargets(s).some(t => t.id === beylikId) && (s.mpRealm || (s.diplomacy?.rulers[beylikId]?.treasury ?? 800) >= 1);
 }
+// Kılıçsız korkutmak kılıçtan zordur: sefer şansının 10 puan altı. Ekran da motor da bunu okur.
+export function haracSansi(s: GameState, beylikId: string): number { return Math.max(0.1, Math.min(0.8, campaignOdds(s, beylikId) - 0.1)); }
 export function demandTribute(prev: GameState, beylikId: string): { state: GameState; success: boolean } {
   const s = clone(prev); const p = s.player;
   if (!canDemandTribute(s, beylikId)) return { state: s, success: false };
   if (!s.mpRealm) ensureRealmRulers(s);
   p.crown_action_turn = s.turn;
-  const odds = Math.max(0.1, Math.min(0.8, campaignOdds(s, beylikId) - 0.1)); // kılıçsız korkutmak kılıçtan zordur
-  if (gameRandom(s) < odds) {
+  if (gameRandom(s) < haracSansi(s, beylikId)) {
     const treasury = s.diplomacy?.rulers[beylikId];
     const trib = Math.min(Math.round(150 * inflationFactor(s)), s.mpRealm ? Infinity : Math.floor(treasury?.treasury || 0));
     if (!s.mpRealm && treasury) { treasury.treasury -= trib; treasury.legitimacy = Math.max(15, treasury.legitimacy - 3); changeBond(s.diplomacy!, royalSeat(s), beylikId, -12, 8); }
@@ -11752,7 +11757,7 @@ export function mirasMulkleri(p: Player, willId = "esit", turn = Infinity): Prop
 }
 // Vasiyet ekranı: geçecek/toplam mülk ve vârisin eline geçecek aylık net (atanın mesleği ve hünerleri vârise geçmez).
 export function mirasOnizleme(s: GameState, willId = "esit"): { gecen: number; toplam: number; net: number; yeniVakif: number } {
-  const props = mirasMulkleri(s.player, willId, s.turn), v: GameState = { ...s, player: { ...s.player, properties: props, profession: "işsiz", perks: [] } };
+  const props = mirasMulkleri(s.player, willId, s.turn), v: GameState = { ...s, player: { ...s.player, properties: props, profession: "işsiz", perks: [] }, court: null }; // taç ve hazinedarı vârise geçmez
   return { gecen: props.length, toplam: s.player.properties.length, net: props.reduce((a, pr) => a + propAylikTahmin(v, pr), 0), yeniVakif: yeniVakiflar(s.player, s.turn).length };
 }
 export function continueAsHeir(prev: GameState, willId = "esit", heirName?: string, lastWordsId?: string, soyYetenek?: string): GameState {
@@ -12141,7 +12146,7 @@ export function useFactionPower(prev: GameState, kind: "himaye" | "kese" | "sifa
     const h = 14; p.health = Math.min(100, p.health + h);
     push(s, "örgüt", `${f?.name} ocağın hekimini gönderdi; kaynattığı otlar ve sardığı yara seni ayağa kaldırdı (+${h} sağlık).`, "kişisel", false, { k: "fac.powSifa", p: [{ fc: fid }, h] });
   } else { // örgüt kasası: para desteği
-    const g = 25 + Math.floor(gameRandom(s) * 25); p.money += g;
+    const g = cagBedeli(s, 25 + Math.floor(gameRandom(s) * 25)); p.money += g;
     push(s, "örgüt", `${f?.name} kasasından destek aldın (+${g} akçe).`, "kişisel", false, { k: "fac.powKese", p: [{ fc: fid }, g] });
   }
   return s;
@@ -12953,53 +12958,41 @@ const DIVAN_R_TR: Record<string, [string, string]> = {
   sinir_haraci: ["Kese köye döndü, taş toprağa oturdu; köy o kış senin adına kurban kesti. Sınırda adın taştan sağlam.", "İhtiyar duasız çıktı. O köyün gençleri ertesi yıl komşu beyliğin pazarına gitti; sınır haritada kaldı, gönüllerde kaydı."],
   genc_mucit: ["Dolap ilk kuraklıkta değerini kanıtladı; gıcırtısı köye ninni oldu. Gencin adı ustaya, senin adın 'ileri görüşlü'ye çıktı.", "Genç maketini koltuğuna alıp çıktı; iki yıl sonra aynı dolap komşu beyliğin bostanlarını suluyordu. Bazı fırsatlar bir kez kapı çalar."],
 };
+// Arzuhalin hayırlı yolu keseden ne götürür (taban akçe). Düğmede yazan ve ödenen aynı hesaptır.
+const DIVAN_BEDEL: Record<string, number> = { su_kavgasi: 100, sinir_haraci: 120, genc_mucit: 150, iki_imam: 200, kayip_kervan: 130, sel_bendi: 140, sahte_tanik: 110, kuru_kuyu: 120, mukerrer_bac: 100, yanik_koy: 160, hekim_ucreti: 120, degirmen_kavgasi: 90, veba_soylenti: 130, koprucu_borcu: 110, gece_bekcisi: 100, ac_yil: 180, esir_fidyesi: 150 };
+export function divanBedeli(s: GameState): number { return cagBedeli(s, DIVAN_BEDEL[s.divan?.id || ""] || 0); }
 export function resolveDivan(prev: GameState, choice: 0 | 1): GameState {
   const s = clone(prev); const p = s.player;
   const d = s.divan; if (!d || p.dead || !p.crowned) return s;
   const id = d.id;
-  if (id === "su_kavgasi" && choice === 0 && p.money < 100) return s; // kesede yoksa kanal yaptırılamaz (UI de kapatır)
-  if (id === "sinir_haraci" && choice === 0 && p.money < 120) return s;
-  if (id === "genc_mucit" && choice === 0 && p.money < 150) return s;
-  if (id === "iki_imam" && choice === 0 && p.money < 200) return s;
-  if (id === "kayip_kervan" && choice === 0 && p.money < 130) return s;
-  if (id === "sel_bendi" && choice === 0 && p.money < 140) return s;
-  if (id === "sahte_tanik" && choice === 0 && p.money < 110) return s;
-  if (id === "kuru_kuyu" && choice === 0 && p.money < 120) return s;
-  if (id === "mukerrer_bac" && choice === 0 && p.money < 100) return s;
-  if (id === "yanik_koy" && choice === 0 && p.money < 160) return s;
-  if (id === "hekim_ucreti" && choice === 0 && p.money < 120) return s;
-  if (id === "degirmen_kavgasi" && choice === 0 && p.money < 90) return s;
-  if (id === "veba_soylenti" && choice === 0 && p.money < 130) return s;
-  if (id === "koprucu_borcu" && choice === 0 && p.money < 110) return s;
-  if (id === "gece_bekcisi" && choice === 0 && p.money < 100) return s;
-  if (id === "ac_yil" && choice === 0 && p.money < 180) return s;
-  if (id === "esir_fidyesi" && choice === 0 && p.money < 150) return s;
+  const bedel = choice === 0 ? divanBedeli(s) : 0; if (p.money < bedel) return s; // kesede yoksa hayır işi görülmez (ekran da kapatır)
+  p.money -= bedel;
   s.divan = null;
   p.divan_resolved = (p.divan_resolved || 0) + 1; // adil hükümdar sayacı
   if (id === "su_kavgasi") {
-    if (choice === 0) { p.money -= 100; p.crownAuthority = clamp100(crownAuthorityOf(p) + 6); unEkle(p, "reputation", 4); bumpNam(p, "comert", 2); }
+    if (choice === 0) { p.crownAuthority = clamp100(crownAuthorityOf(p) + 6); unEkle(p, "reputation", 4); bumpNam(p, "comert", 2); }
     else { p.crownAuthority = clamp100(crownAuthorityOf(p) + 2); unEkle(p, "fear", 2); }
   } else if (id === "yetim_arazisi") {
     if (choice === 1) sowSeed(s, { kaynak: "divan_yetim_kirgin", hmin: 60, hmax: 180, agirlik: "buyuk", nesil: true, etki: { reputation: -8 } });
     if (choice === 0) { unEkle(p, "honor", 5); unEkle(p, "reputation", 4); p.crownAuthority = clamp100(crownAuthorityOf(p) + 4); bumpNam(p, "mert", 2); }
-    else { const bag = 120; p.money += bag; p.honor = Math.max(0, p.honor - 5); bumpNam(p, "zalim", 3); }
+    else { p.money += cagBedeli(s, 120); p.honor = Math.max(0, p.honor - 5); bumpNam(p, "zalim", 3); }
   } else if (id === "degirmen_kavgasi") {
-    if (choice === 0) { p.money -= 90; p.crownAuthority = clamp100(crownAuthorityOf(p) + 5); unEkle(p, "reputation", 4); bumpNam(p, "mert", 1); }
+    if (choice === 0) { p.crownAuthority = clamp100(crownAuthorityOf(p) + 5); unEkle(p, "reputation", 4); bumpNam(p, "mert", 1); }
     else { p.crownAuthority = clamp100(crownAuthorityOf(p) + 1); unEkle(p, "fear", 3); p.reputation = Math.max(-100, p.reputation - 3); bumpNam(p, "zalim", 2); }
   } else if (id === "veba_soylenti") {
-    if (choice === 0) { p.money -= 130; unEkle(p, "reputation", 5); unEkle(p, "fame", 2); bumpNam(p, "comert", 2); sowSeed(s, { kaynak: "divan_veba_sukran", hmin: 24, hmax: 96, agirlik: "orta", nesil: false, etki: { reputation: 6 } }); }
+    if (choice === 0) { unEkle(p, "reputation", 5); unEkle(p, "fame", 2); bumpNam(p, "comert", 2); sowSeed(s, { kaynak: "divan_veba_sukran", hmin: 24, hmax: 96, agirlik: "orta", nesil: false, etki: { reputation: 6 } }); }
     else { p.crownAuthority = clamp100(crownAuthorityOf(p) + 4); unEkle(p, "fear", 5); p.reputation = Math.max(-100, p.reputation - 4); bumpNam(p, "zalim", 2); }
   } else if (id === "sinir_haraci") {
-    if (choice === 0) { p.money -= 120; p.crownAuthority = clamp100(crownAuthorityOf(p) + 7); unEkle(p, "reputation", 3); }
+    if (choice === 0) { p.crownAuthority = clamp100(crownAuthorityOf(p) + 7); unEkle(p, "reputation", 3); }
     else { p.reputation = Math.max(-100, p.reputation - 3); p.crownAuthority = clamp100(crownAuthorityOf(p) - 3); bumpNam(p, "zalim", 2); }
   } else if (id === "genc_mucit") {
-    if (choice === 0) { p.money -= 150; unEkle(p, "fame", 5); unEkle(p, "reputation", 3); bumpNam(p, "comert", 3); sowSeed(s, { kaynak: "divan_mucit", hmin: 36, hmax: 96, agirlik: "orta", nesil: false, etki: { money: 250, reputation: 5 } }); }
+    if (choice === 0) { unEkle(p, "fame", 5); unEkle(p, "reputation", 3); bumpNam(p, "comert", 3); sowSeed(s, { kaynak: "divan_mucit", hmin: 36, hmax: 96, agirlik: "orta", nesil: false, etki: { money: 250, reputation: 5 } }); }
     else { p.reputation = Math.max(-100, p.reputation - 2); }
   } else if (id === "kacak_asker") {
     if (choice === 0) { unEkle(p, "honor", 4); unEkle(p, "reputation", 3); bumpNam(p, "mert", 2); sowSeed(s, { kaynak: "divan_affedilen", hmin: 24, hmax: 96, agirlik: "orta", nesil: false, etki: { reputation: 7 } }); }
     else { p.crownAuthority = clamp100(crownAuthorityOf(p) + 4); unEkle(p, "fear", 4); bumpNam(p, "zalim", 2); }
   } else if (id === "iki_imam") {
-    if (choice === 0) { p.money -= 200; unEkle(p, "reputation", 5); bumpNam(p, "dindar", 3); bumpNam(p, "comert", 2); }
+    if (choice === 0) { unEkle(p, "reputation", 5); bumpNam(p, "dindar", 3); bumpNam(p, "comert", 2); }
     else { p.crownAuthority = clamp100(crownAuthorityOf(p) + 2); }
   } else if (id === "leke_surulen") {
     if (choice === 0) { unEkle(p, "honor", 5); unEkle(p, "reputation", 4); bumpNam(p, "mert", 2); sowSeed(s, { kaynak: "divan_aklanan", hmin: 24, hmax: 72, agirlik: "kucuk", nesil: false, etki: { money: 60, reputation: 4 } }); }
@@ -13008,54 +13001,54 @@ export function resolveDivan(prev: GameState, choice: 0 | 1): GameState {
     if (choice === 0) { p.crownAuthority = clamp100(crownAuthorityOf(p) + 5); unEkle(p, "reputation", 2); bumpNam(p, "mert", 2); }
     else { unEkle(p, "honor", 2); p.crownAuthority = clamp100(crownAuthorityOf(p) - 4); }
   } else if (id === "kayip_kervan") {
-    if (choice === 0) { p.money -= 130; p.crownAuthority = clamp100(crownAuthorityOf(p) + 5); unEkle(p, "reputation", 4); bumpNam(p, "comert", 2); sowSeed(s, { kaynak: "divan_kervanci", hmin: 24, hmax: 96, agirlik: "orta", nesil: false, etki: { money: 220, reputation: 4 } }); }
+    if (choice === 0) { p.crownAuthority = clamp100(crownAuthorityOf(p) + 5); unEkle(p, "reputation", 4); bumpNam(p, "comert", 2); sowSeed(s, { kaynak: "divan_kervanci", hmin: 24, hmax: 96, agirlik: "orta", nesil: false, etki: { money: 220, reputation: 4 } }); }
     else { p.reputation = Math.max(-100, p.reputation - 3); p.crownAuthority = clamp100(crownAuthorityOf(p) - 2); }
   } else if (id === "zindan_affi") {
     if (choice === 0) { unEkle(p, "honor", 4); unEkle(p, "reputation", 3); bumpNam(p, "mert", 2); sowSeed(s, { kaynak: "divan_ana_duasi", hmin: 24, hmax: 72, agirlik: "kucuk", nesil: false, etki: { reputation: 5 } }); }
     else { p.crownAuthority = clamp100(crownAuthorityOf(p) + 4); unEkle(p, "fear", 2); bumpNam(p, "zalim", 1); }
   } else if (id === "sel_bendi") {
-    if (choice === 0) { p.money -= 140; p.crownAuthority = clamp100(crownAuthorityOf(p) + 6); unEkle(p, "reputation", 4); bumpNam(p, "comert", 2); }
+    if (choice === 0) { p.crownAuthority = clamp100(crownAuthorityOf(p) + 6); unEkle(p, "reputation", 4); bumpNam(p, "comert", 2); }
     else { p.crownAuthority = clamp100(crownAuthorityOf(p) + 2); p.reputation = Math.max(-100, p.reputation - 1); }
   } else if (id === "sahte_tanik") {
-    if (choice === 0) { p.money -= 110; unEkle(p, "honor", 5); unEkle(p, "reputation", 4); p.crownAuthority = clamp100(crownAuthorityOf(p) + 4); bumpNam(p, "mert", 2); }
-    else { p.money += 130; p.honor = Math.max(0, p.honor - 6); bumpNam(p, "zalim", 3); sowSeed(s, { kaynak: "divan_sahte_kirgin", hmin: 48, hmax: 150, agirlik: "buyuk", nesil: true, etki: { reputation: -8 } }); }
+    if (choice === 0) { unEkle(p, "honor", 5); unEkle(p, "reputation", 4); p.crownAuthority = clamp100(crownAuthorityOf(p) + 4); bumpNam(p, "mert", 2); }
+    else { p.money += cagBedeli(s, 130); p.honor = Math.max(0, p.honor - 6); bumpNam(p, "zalim", 3); sowSeed(s, { kaynak: "divan_sahte_kirgin", hmin: 48, hmax: 150, agirlik: "buyuk", nesil: true, etki: { reputation: -8 } }); }
   } else if (id === "kuru_kuyu") {
-    if (choice === 0) { p.money -= 120; p.crownAuthority = clamp100(crownAuthorityOf(p) + 5); unEkle(p, "reputation", 4); bumpNam(p, "comert", 2); }
+    if (choice === 0) { p.crownAuthority = clamp100(crownAuthorityOf(p) + 5); unEkle(p, "reputation", 4); bumpNam(p, "comert", 2); }
     else { p.reputation = Math.max(-100, p.reputation - 2); unEkle(p, "fear", 1); }
   } else if (id === "mukerrer_bac") {
-    if (choice === 0) { p.money -= 100; unEkle(p, "honor", 4); unEkle(p, "reputation", 3); p.crownAuthority = clamp100(crownAuthorityOf(p) + 3); bumpNam(p, "mert", 2); }
-    else { p.money += 80; p.honor = Math.max(0, p.honor - 4); bumpNam(p, "zalim", 2); p.reputation = Math.max(-100, p.reputation - 4); }
+    if (choice === 0) { unEkle(p, "honor", 4); unEkle(p, "reputation", 3); p.crownAuthority = clamp100(crownAuthorityOf(p) + 3); bumpNam(p, "mert", 2); }
+    else { p.money += cagBedeli(s, 80); p.honor = Math.max(0, p.honor - 4); bumpNam(p, "zalim", 2); p.reputation = Math.max(-100, p.reputation - 4); }
   } else if (id === "yanik_koy") {
-    if (choice === 0) { p.money -= 160; p.crownAuthority = clamp100(crownAuthorityOf(p) + 6); unEkle(p, "reputation", 4); bumpNam(p, "comert", 2); sowSeed(s, { kaynak: "divan_yanik_sukran", hmin: 24, hmax: 96, agirlik: "orta", nesil: false, etki: { reputation: 6 } }); }
+    if (choice === 0) { p.crownAuthority = clamp100(crownAuthorityOf(p) + 6); unEkle(p, "reputation", 4); bumpNam(p, "comert", 2); sowSeed(s, { kaynak: "divan_yanik_sukran", hmin: 24, hmax: 96, agirlik: "orta", nesil: false, etki: { reputation: 6 } }); }
     else { p.reputation = Math.max(-100, p.reputation - 3); p.crownAuthority = clamp100(crownAuthorityOf(p) - 2); bumpNam(p, "zalim", 1); }
   } else if (id === "hekim_ucreti") {
-    if (choice === 0) { p.money -= 120; p.crownAuthority = clamp100(crownAuthorityOf(p) + 4); unEkle(p, "reputation", 4); bumpNam(p, "comert", 2); bumpNam(p, "dindar", 1); sowSeed(s, { kaynak: "divan_hekim_duasi", hmin: 24, hmax: 72, agirlik: "kucuk", nesil: false, etki: { reputation: 5 } }); }
+    if (choice === 0) { p.crownAuthority = clamp100(crownAuthorityOf(p) + 4); unEkle(p, "reputation", 4); bumpNam(p, "comert", 2); bumpNam(p, "dindar", 1); sowSeed(s, { kaynak: "divan_hekim_duasi", hmin: 24, hmax: 72, agirlik: "kucuk", nesil: false, etki: { reputation: 5 } }); }
     else { p.reputation = Math.max(-100, p.reputation - 2); p.honor = Math.max(0, p.honor - 2); }
   } else if (id === "koprucu_borcu") {
-    if (choice === 0) { p.money -= 110; p.crownAuthority = clamp100(crownAuthorityOf(p) + 5); unEkle(p, "reputation", 4); bumpNam(p, "mert", 2); }
-    else { p.money += 90; p.honor = Math.max(0, p.honor - 4); p.reputation = Math.max(-100, p.reputation - 3); bumpNam(p, "zalim", 2); }
+    if (choice === 0) { p.crownAuthority = clamp100(crownAuthorityOf(p) + 5); unEkle(p, "reputation", 4); bumpNam(p, "mert", 2); }
+    else { p.money += cagBedeli(s, 90); p.honor = Math.max(0, p.honor - 4); p.reputation = Math.max(-100, p.reputation - 3); bumpNam(p, "zalim", 2); }
   } else if (id === "gece_bekcisi") {
-    if (choice === 0) { p.money -= 100; p.crownAuthority = clamp100(crownAuthorityOf(p) + 4); unEkle(p, "reputation", 3); bumpNam(p, "comert", 2); sowSeed(s, { kaynak: "divan_bekci_duasi", hmin: 24, hmax: 72, agirlik: "kucuk", nesil: false, etki: { reputation: 5 } }); }
+    if (choice === 0) { p.crownAuthority = clamp100(crownAuthorityOf(p) + 4); unEkle(p, "reputation", 3); bumpNam(p, "comert", 2); sowSeed(s, { kaynak: "divan_bekci_duasi", hmin: 24, hmax: 72, agirlik: "kucuk", nesil: false, etki: { reputation: 5 } }); }
     else { p.crownAuthority = clamp100(crownAuthorityOf(p) + 1); p.reputation = Math.max(-100, p.reputation - 2); }
   } else if (id === "sinir_cevizi") {
     if (choice === 0) { p.crownAuthority = clamp100(crownAuthorityOf(p) + 4); unEkle(p, "reputation", 4); bumpNam(p, "mert", 2); }
-    else { p.money += 60; p.honor = Math.max(0, p.honor - 3); p.reputation = Math.max(-100, p.reputation - 2); bumpNam(p, "zalim", 1); }
+    else { p.money += cagBedeli(s, 60); p.honor = Math.max(0, p.honor - 3); p.reputation = Math.max(-100, p.reputation - 2); bumpNam(p, "zalim", 1); }
   } else if (id === "sahipsiz_sandik") {
     if (choice === 0) { p.crownAuthority = clamp100(crownAuthorityOf(p) + 3); unEkle(p, "reputation", 3); unEkle(p, "honor", 3); bumpNam(p, "mert", 1); sowSeed(s, { kaynak: "divan_sandik_sahibi", hmin: 24, hmax: 96, agirlik: "orta", nesil: false, etki: { money: 150, reputation: 4 } }); }
-    else { p.money += 140; p.honor = Math.max(0, p.honor - 5); bumpNam(p, "zalim", 2); sowSeed(s, { kaynak: "divan_sandik_kirgin", hmin: 48, hmax: 140, agirlik: "buyuk", nesil: true, etki: { reputation: -7 } }); }
+    else { p.money += cagBedeli(s, 140); p.honor = Math.max(0, p.honor - 5); bumpNam(p, "zalim", 2); sowSeed(s, { kaynak: "divan_sandik_kirgin", hmin: 48, hmax: 140, agirlik: "buyuk", nesil: true, etki: { reputation: -7 } }); }
   } else if (id === "iki_dugun") {
     if (choice === 0) { p.crownAuthority = clamp100(crownAuthorityOf(p) + 3); unEkle(p, "reputation", 3); bumpNam(p, "mert", 1); }
-    else { p.money += 50; p.honor = Math.max(0, p.honor - 3); p.reputation = Math.max(-100, p.reputation - 2); bumpNam(p, "zalim", 1); }
+    else { p.money += cagBedeli(s, 50); p.honor = Math.max(0, p.honor - 3); p.reputation = Math.max(-100, p.reputation - 2); bumpNam(p, "zalim", 1); }
   } else if (id === "yanlis_damga") {
     if (choice === 0) { p.crownAuthority = clamp100(crownAuthorityOf(p) + 4); unEkle(p, "reputation", 4); bumpNam(p, "mert", 2); }
     else { p.honor = Math.max(0, p.honor - 5); p.reputation = Math.max(-100, p.reputation - 4); bumpNam(p, "zalim", 2); sowSeed(s, { kaynak: "divan_damga_magduru", hmin: 36, hmax: 120, agirlik: "buyuk", nesil: true, etki: { reputation: -6 } }); }
   }
   else if (id === "ac_yil") {
-    if (choice === 0) { p.money -= 180; p.crownAuthority = clamp100(crownAuthorityOf(p) + 7); unEkle(p, "reputation", 6); bumpNam(p, "comert", 3); unEkle(p, "honor", 3); }
-    else { p.money += 90; p.reputation = Math.max(-100, p.reputation - 5); unEkle(p, "fear", 2); bumpNam(p, "zalim", 1); sowSeed(s, { kaynak: "divan_ac_yil", hmin: 24, hmax: 96, agirlik: "orta", nesil: true, etki: { reputation: -4 } }); }
+    if (choice === 0) { p.crownAuthority = clamp100(crownAuthorityOf(p) + 7); unEkle(p, "reputation", 6); bumpNam(p, "comert", 3); unEkle(p, "honor", 3); }
+    else { p.money += cagBedeli(s, 90); p.reputation = Math.max(-100, p.reputation - 5); unEkle(p, "fear", 2); bumpNam(p, "zalim", 1); sowSeed(s, { kaynak: "divan_ac_yil", hmin: 24, hmax: 96, agirlik: "orta", nesil: true, etki: { reputation: -4 } }); }
   }
   else if (id === "esir_fidyesi") {
-    if (choice === 0) { p.money -= 150; p.crownAuthority = clamp100(crownAuthorityOf(p) + 6); unEkle(p, "reputation", 5); bumpNam(p, "mert", 3); }
+    if (choice === 0) { p.crownAuthority = clamp100(crownAuthorityOf(p) + 6); unEkle(p, "reputation", 5); bumpNam(p, "mert", 3); }
     else { p.crownAuthority = clamp100(crownAuthorityOf(p) - 3); p.reputation = Math.max(-100, p.reputation - 4); unEkle(p, "fear", 2); }
   }
   p.divan_karar = (p.divan_karar || 0) + 1; // Kanuni lakabının yakıtı: karara bağlanan arzuhaller
@@ -14602,7 +14595,7 @@ export function throneRequirements(s: GameState): ThroneReq[] {
     { key: "power", cur: dynastyPower(s),          need: 140 },
     { key: "rep",   cur: Math.round(p.reputation), need: 70 },
     { key: "fame",  cur: Math.round(p.fame),       need: 60 },
-    { key: "gold",  cur: p.money,                  need: THRONE_COST },
+    { key: "gold",  cur: p.money,                  need: cagBedeli(s, THRONE_COST) },
   ].map((r) => ({ ...r, ok: r.cur >= r.need }));
 }
 // Tahta iddia için arka: bir lonca DESTEĞİ ya da sarayda yüksek mevki (Vezir+) — devlet ricalinden güç tabanı.
@@ -14627,7 +14620,7 @@ export function claimThrone(prev: GameState): { state: GameState; success: boole
   const s = clone(prev); const p = s.player;
   if (!canClaimThrone(s)) return { state: s, success: false };
   const odds = throneOdds(s);
-  p.money -= THRONE_COST;
+  p.money -= cagBedeli(s, THRONE_COST);
   const success = gameRandom(s) < odds;
   if (success) {
     p.crowned = true; p.crownSeat = regionOf(p.home_name || p.location_name);
@@ -14918,11 +14911,11 @@ export function runForGovernor(prev: GameState, name: string): GameState {
 export const GOV_SHORE_COST = 30;
 export function shoreUpLegitimacy(prev: GameState, name: string): GameState {
   const s = clone(prev); const p = s.player;
-  if (!p.governorships?.includes(name) || p.money < GOV_SHORE_COST) return s;
+  if (!p.governorships?.includes(name) || p.money < cagBedeli(s, GOV_SHORE_COST)) return s;
   // Tur başına tek valilik tedbiri — yoksa aynı turda meşruiyet/itibar tavana farm'lanır.
   if (p.gov_action_turn === s.turn) { push(s, "yonetim", `Bu ay valilik işlerine yeterince zaman ayırdın; gerisi gelecek aya.`, "kişisel", false, { k: "evj.govWait" }); return s; }
   p.gov_action_turn = s.turn;
-  p.money -= GOV_SHORE_COST;
+  p.money -= cagBedeli(s, GOV_SHORE_COST);
   if (!p.govLeg) p.govLeg = {};
   p.govLeg[name] = Math.min(100, (p.govLeg[name] ?? 60) + 14);
   // (Global itibar bumpı kaldırıldı — akçeyle itibar satın alma farmıydı; meşruiyet şehre özel + zamanla aşınır.)
@@ -14975,12 +14968,12 @@ export function edictReady(p: Player, loc: string, turn: number): boolean { cons
 export function edictCooldownLeft(p: Player, loc: string, turn: number): number { const last = p.govEdict?.[loc]; return last == null ? 0 : Math.max(0, GOV_EDICT_COOLDOWN - (turn - last)); }
 export function canIssueEdict(s: GameState, loc: string, id: string): boolean {
   const p = s.player; const e = edictById(id); if (!e) return false;
-  return !!p.governorships?.includes(loc) && edictReady(p, loc, s.turn) && p.money >= e.costMoney && govTreasuryOf(p, loc) >= e.costTreasury;
+  return !!p.governorships?.includes(loc) && edictReady(p, loc, s.turn) && p.money >= cagBedeli(s, e.costMoney) && govTreasuryOf(p, loc) >= e.costTreasury;
 }
 export function issueEdict(prev: GameState, loc: string, id: string): GameState {
   const s = clone(prev); const p = s.player; const e = edictById(id);
   if (!e || !canIssueEdict(s, loc, id)) return s;
-  p.money -= e.costMoney;
+  p.money -= cagBedeli(s, e.costMoney); // keseden çıkan çağın parasıyla; şehir hazinesi kendi içinde nominal döner
   if (!p.govTreasury) p.govTreasury = {}; if (!p.govHappy) p.govHappy = {}; if (!p.govLeg) p.govLeg = {}; if (!p.govEdict) p.govEdict = {};
   p.govTreasury[loc] = govTreasuryOf(p, loc) - e.costTreasury + e.treasury;
   p.govHappy[loc] = Math.max(0, Math.min(100, govHappyOf(p, loc) + e.happy));
@@ -15017,12 +15010,12 @@ export function workById(id: string): GovWork | undefined { return GOV_WORKS.fin
 export function worksOf(p: Player, loc: string): string[] { return p.govWorks?.[loc] || []; }
 export function canFundWork(s: GameState, loc: string, id: string): boolean {
   const p = s.player; const w = workById(id); if (!w) return false;
-  return !!p.governorships?.includes(loc) && !worksOf(p, loc).includes(id) && p.money >= w.costMoney && govTreasuryOf(p, loc) >= w.costTreasury;
+  return !!p.governorships?.includes(loc) && !worksOf(p, loc).includes(id) && p.money >= cagBedeli(s, w.costMoney) && govTreasuryOf(p, loc) >= w.costTreasury;
 }
 export function fundWork(prev: GameState, loc: string, id: string): GameState {
   const s = clone(prev); const p = s.player; const w = workById(id);
   if (!w || !canFundWork(s, loc, id)) return s;
-  p.money -= w.costMoney;
+  p.money -= cagBedeli(s, w.costMoney);
   if (!p.govTreasury) p.govTreasury = {}; if (!p.govHappy) p.govHappy = {}; if (!p.govLeg) p.govLeg = {}; if (!p.govWorks) p.govWorks = {};
   p.govTreasury[loc] = govTreasuryOf(p, loc) - w.costTreasury;
   p.govHappy[loc] = Math.min(100, govHappyOf(p, loc) + w.happy);
@@ -15107,19 +15100,21 @@ export function valiPayi(s: GameState, loc: string): number {
 }
 export function governorIncome(s: GameState): number { return (s.player.governorships || []).reduce((a, loc) => a + valiPayi(s, loc), 0); }
 // Ekranda yazan aylık gelir (maaş, haraç, vergi payı): ay kapanışı bu kalemlere hazinedar payını ve enflasyonu ekler; ekran da ekler.
-export function ayliktaGelen(s: GameState, ham: number): number { return Math.round(Math.round(s.court?.hazinedar ? ham * 1.08 : ham) * inflationFactor(s)); }
+export function ayliktaGelen(s: GameState, ham: number): number { return Math.round(Math.round(ham * hazinedarPayi(s)) * inflationFactor(s)); }
 
 // ── HÜKÜMDARLIK (taht sonrası oynanış): otorite + dîvân fermanları + sefer + vali atama/azil + saray olayları ──
 export function crownAuthorityOf(p: Player): number { return p.crownAuthority ?? 72; }
 // İddiacıyı BASTIR: sert yol — güç gösterisiyle iddiayı geriletir; başarısızlık otorite yer.
 export const PRETENDER_SUPPRESS_COST = 400;
+// Bastırma şansı: ekran da motor da bunu okur. Müttefikler iddiacıya karşı da yanında.
+export function iddiaciBastirmaSansi(s: GameState): number { return Math.min(0.9, 0.45 + becEtki(s.player, "combat") * 0.03 + crownAuthorityOf(s.player) / 200 + Math.min(0.09, (s.allied_houses?.length || 0) * 0.03)); }
 export function suppressPretender(prev: GameState): GameState {
   const s = clone(prev); const p = s.player;
-  if (!p.crowned || p.dead || !s.pretender || p.money < PRETENDER_SUPPRESS_COST) return s;
+  if (!p.crowned || p.dead || !s.pretender || p.money < cagBedeli(s, PRETENDER_SUPPRESS_COST)) return s;
   if (p.crown_action_turn === s.turn) return s; // ayda tek taht eylemi
-  p.crown_action_turn = s.turn; p.money -= PRETENDER_SUPPRESS_COST;
+  p.crown_action_turn = s.turn; p.money -= cagBedeli(s, PRETENDER_SUPPRESS_COST);
   const h = ensureRivals(s).find((x) => x.id === s.pretender!.houseId); if (!h) { s.pretender = null; return s; }
-  if (gameRandom(s) < Math.min(0.9, 0.45 + becEtki(p, "combat") * 0.03 + crownAuthorityOf(p) / 200 + Math.min(0.09, (s.allied_houses?.length || 0) * 0.03))) { // müttefikler iddiacıya karşı da yanında
+  if (gameRandom(s) < iddiaciBastirmaSansi(s)) {
     s.pretender!.strength = Math.max(0, s.pretender!.strength - 28); h.power = Math.max(20, h.power - 8); p.fear = clamp100(p.fear + 3);
     if (s.pretender!.strength <= 0) { s.pretender = null; p.crownAuthority = clamp100(crownAuthorityOf(p) + 8); push(s, "taht", `${h.name} sindirildi; iddia söndü.`, "kişisel", true, { k: "crown.pretCrushed", p: [{ hn: h.nameIdx }] }); }
     else push(s, "taht", `${h.name} destekçilerine gözdağı verdin; iddia geriledi.`, "kişisel", false, { k: "crown.pretSupWin", p: [{ hn: h.nameIdx }] });
@@ -15134,9 +15129,9 @@ export function suppressPretender(prev: GameState): GameState {
 export const PRETENDER_RECONCILE_COST = 800;
 export function reconcilePretender(prev: GameState): GameState {
   const s = clone(prev); const p = s.player;
-  if (!p.crowned || p.dead || !s.pretender || p.money < PRETENDER_RECONCILE_COST) return s;
+  if (!p.crowned || p.dead || !s.pretender || p.money < cagBedeli(s, PRETENDER_RECONCILE_COST)) return s;
   if (p.crown_action_turn === s.turn) return s;
-  p.crown_action_turn = s.turn; p.money -= PRETENDER_RECONCILE_COST;
+  p.crown_action_turn = s.turn; p.money -= cagBedeli(s, PRETENDER_RECONCILE_COST);
   const h = ensureRivals(s).find((x) => x.id === s.pretender!.houseId); if (!h) { s.pretender = null; return s; }
   h.tutum = Math.min(100, (h.tutum ?? 0) + 25);
   s.pretender!.strength = Math.max(0, s.pretender!.strength - 20);
@@ -15168,12 +15163,12 @@ export function decreeReady(p: Player, turn: number): boolean { const l = p.crow
 export function decreeCooldownLeft(p: Player, turn: number): number { const l = p.crownDecree; return l == null ? 0 : Math.max(0, CROWN_DECREE_COOLDOWN - (turn - l)); }
 export function canIssueDecree(s: GameState, id: string): boolean {
   const p = s.player; const d = decreeById(id); if (!d) return false;
-  return !!p.crowned && !p.dead && decreeReady(p, s.turn) && (d.gold >= 0 || p.money >= -d.gold);
+  return !!p.crowned && !p.dead && decreeReady(p, s.turn) && (d.gold >= 0 || p.money >= -cagBedeli(s, d.gold));
 }
 export function issueDecree(prev: GameState, id: string): GameState {
   const s = clone(prev); const p = s.player; const d = decreeById(id);
   if (!d || !canIssueDecree(s, id)) return s;
-  p.money += d.gold;
+  p.money += cagBedeli(s, d.gold);
   p.crownAuthority = clamp100(crownAuthorityOf(p) + d.authority);
   if (d.fame) p.fame = clamp100(p.fame + d.fame);
   unEkle(p, "reputation", d.rep);
@@ -15349,12 +15344,12 @@ export function appointableCities(s: GameState): string[] {
   return LOCATIONS.filter((loc) => isAppointableKind(loc) && crownControls(s, loc) && !(p.governorships || []).includes(loc) && !(p.appointedGov || {})[loc]);
 }
 export function canAppointGovernor(s: GameState, loc: string): boolean {
-  return !!s.player.crowned && !s.player.dead && !inJail(s.player) && s.player.money >= APPOINT_FEE && appointableCities(s).includes(loc);
+  return !!s.player.crowned && !s.player.dead && !inJail(s.player) && s.player.money >= cagBedeli(s, APPOINT_FEE) && appointableCities(s).includes(loc);
 }
 export function appointGovernor(prev: GameState, loc: string): GameState {
   const s = clone(prev); const p = s.player;
   if (!canAppointGovernor(s, loc)) return s;
-  p.money -= APPOINT_FEE;
+  p.money -= cagBedeli(s, APPOINT_FEE);
   const seed = (locSeed(loc) ^ s.turn ^ Math.floor(gameRandom(s) * 1e6)) >>> 0;
   const gender: "erkek" | "kadın" = gameRandom(s) < 0.5 ? "erkek" : "kadın";
   if (!p.appointedGov) p.appointedGov = {};
@@ -15526,14 +15521,14 @@ export function serveCourt(prev: GameState): GameState {
   return s;
 }
 // Pîşkeş: hediye/ikramla hükümdarın gönlünü al (itibar satın al).
-export function canCurryFavor(s: GameState): boolean { return inCourt(s.player) && !s.player.dead && s.player.money >= COURT_FAVOR_GIFT_COST; }
+export function canCurryFavor(s: GameState): boolean { return inCourt(s.player) && !s.player.dead && s.player.money >= cagBedeli(s, COURT_FAVOR_GIFT_COST); }
 export function curryFavor(prev: GameState): GameState {
   const s = clone(prev); const p = s.player;
   if (!canCurryFavor(s)) return s;
   // Tur başına tek pîşkeş — yoksa aynı turda akçeyle itibar toptan satın alınıp farm'lanır.
   if (p.favor_turn === s.turn) { push(s, "saray", `Hükümdara bu ay zaten pîşkeş sundun; her gün ikram yapmacık kaçar.`, "kişisel", false, { k: "evj.favorWait" }); return s; }
   p.favor_turn = s.turn;
-  p.money -= COURT_FAVOR_GIFT_COST; p.courtFavor = Math.min(100, (p.courtFavor ?? 55) + 12);
+  p.money -= cagBedeli(s, COURT_FAVOR_GIFT_COST); p.courtFavor = Math.min(100, (p.courtFavor ?? 55) + 12);
   push(s, "saray", `Hükümdara pîşkeş sundun; gönlü hoş oldu, itibarın arttı.`, "kişisel", false, { k: "court.curry" });
   checkCourtPromotion(s);
   return s;
@@ -15619,6 +15614,14 @@ export function acceptWorkshopOrder(prev: GameState, recipeId: string): GameStat
   push(s, "zanaat_siparişi", "Kasaba siparişi kabul edildi.", "kişisel", false, { k: "evj.workshopOrderAccepted", p: [{ i: offer.good }, { pl: offer.city }] });
   return s;
 }
+// Teslimde ödenecek: önce sıradan mal gider; ancak iyi ya da usta işi mal giderse ücret artar. Pazar yine daha çok verir (×1,5 / ×2,5).
+export const SIPARIS_KALITE: Record<QualityTier, number> = { kusurlu: 1, siradan: 1, iyi: 1.2, usta_isi: 1.5 };
+export function siparisUcreti(pay: number, kademe: QualityTier): number { return Math.max(1, Math.round(pay * SIPARIS_KALITE[kademe])); }
+export function siparisKademeli(good: string): boolean { return QUALITY_GOODS.has(good); }
+export function siparisTeslimi(p: Player, o: WorkshopOrder): { kademe: QualityTier; ucret: number } {
+  const kademe = QUALITY_GOODS.has(o.good) ? harcanacakKademe(p, o.good) : "siradan";
+  return { kademe, ucret: siparisUcreti(o.pay, kademe) };
+}
 export function workshopOrderStatus(s: GameState): "none" | "confined" | "away" | "craftOther" | "craft" | "stock" | "ready" {
   const o = s.workshopOrder, p = s.player;
   if (!o) return "none";
@@ -15634,10 +15637,10 @@ export function workshopOrderStatus(s: GameState): "none" | "confined" | "away" 
 export function deliverWorkshopOrder(prev: GameState): GameState {
   const s = clone(prev), p = s.player, o = s.workshopOrder;
   if (!o || workshopOrderStatus(s) !== "ready" || p.workshop_order_turn === s.turn) return s;
-  const quality = QUALITY_GOODS.has(o.good) ? takeQualityUnit(p, o.good, harcanacakKademe(p, o.good)) : "siradan";
+  const { kademe: quality, ucret } = siparisTeslimi(p, o); if (QUALITY_GOODS.has(o.good)) takeQualityUnit(p, o.good, quality);
   p.inventory[o.good] -= 1;
   if (p.inventory[o.good] <= 0) delete p.inventory[o.good];
-  p.money += Math.max(1, Math.round(o.pay));
+  p.money += ucret;
   const guild = npcLonca(p.profession);
   // F5: aynı şehre art arda teslimde itibar azalır — 3 ayda bir tam (aradan 2 ay geçtiyse yarım, 1 ayda hiç).
   const sonTam = p.siparis_itibar?.[o.city]; const ara = sonTam == null ? 99 : s.turn - sonTam;
@@ -15649,7 +15652,7 @@ export function deliverWorkshopOrder(prev: GameState): GameState {
   addTradePressure(s, o.city, o.good, -0.045);
   delete s.workshopOrder;
   const q = quality === "siradan" ? "" : ` (${QUALITY_LABEL[quality]})`;
-  push(s, "zanaat_siparişi", `${ITEMS[o.good]?.name || o.good}${q} kasaba siparişine teslim edildi (+${Math.max(1, Math.round(o.pay))} akçe).`, "kişisel", false, { k: "evj.workshopOrderDone", p: [{ i: o.good }, Math.max(1, Math.round(o.pay)), { pl: o.city }] });
+  push(s, "zanaat_siparişi", `${ITEMS[o.good]?.name || o.good}${q} kasaba siparişine teslim edildi (+${ucret} akçe).`, "kişisel", false, { k: "evj.workshopOrderDone", p: [{ i: o.good }, ucret, { pl: o.city }] });
   return s;
 }
 export function cancelWorkshopOrder(prev: GameState): GameState {
@@ -15698,7 +15701,7 @@ export function bestQualityTier(p: Player, id: string): QualityTier {
   return Q_ORDER.find((t) => (t === "siradan" ? siradanVar(p, id) : (q[t] || 0) > 0)) || "siradan"; // kusurlu, sıradan mal varken "en iyi" sayılmaz
 }
 function siradanVar(p: Player, id: string): boolean { return (p.inventory[id] || 0) > Object.values(p.inv_q?.[id] || {}).reduce((a, n) => a + (n || 0), 0); }
-// Karşılığı kaliteye bakmayan yerde (sipariş, hediye, kullanım) önce sıradan mal gider; usta işi ancak başka mal yoksa.
+// Pazar gibi kalite fiyatı vermeyen yerde (sipariş, hediye, kullanım) önce sıradan mal gider; usta işi ancak başka mal yoksa.
 export function harcanacakKademe(p: Player, id: string): QualityTier {
   const q = p.inv_q?.[id] || {}; if (siradanVar(p, id)) return "siradan";
   return (["iyi", "usta_isi", "kusurlu"] as const).find((t) => (q[t] || 0) > 0) || "siradan";
