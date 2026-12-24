@@ -100,6 +100,7 @@ export class HesapDO {
     // Debdebe iç iletileri (başka HesapDO ya da YonetimDO): hız sınırı ve yaptırım uygulanmaz.
     if (ileti.islem === "debdebeRozet") return jsonYanit(await debdebe.rozetAl(this.#depo, ileti.rozet));
     if (ileti.islem === "debdebeRozetSil") return jsonYanit(await debdebe.rozetKaldir(this.#depo, ileti.id));
+    if (ileti.islem === "debdebeArmaganGeri") return jsonYanit(await debdebe.armaganGeriYerel(this.#debdebe(ileti.hesapId, simdi), ileti.govde));
     if (ileti.islem === "debdebeGorunum") return jsonYanit(await debdebe.gorunumVer(this.#depo, simdi));
     if (ileti.islem === "debdebeIade") return jsonYanit(await debdebe.iadeIsle(this.#debdebe(ileti.hesapId, simdi), ileti.islemKimligi));
     // Hız sınırı, YonetimDO'ya gitmeden önce bellekteki son bilinen sınırla uygulanır (reddedilen istek
@@ -163,6 +164,7 @@ export class HesapDO {
     } catch {
       // en iyi çaba
     }
+    await debdebe.gorunusEsitle(this.#debdebe(hesapId, Date.now()));
   }
 
   async #numaraHazirla(hesapId: string, simdi: number, tazele = false): Promise<void> {
@@ -637,7 +639,7 @@ export class HesapDO {
       case "debdebeKusan":
         return debdebe.kusanUc(this.#debdebe(ileti.hesapId, simdi), ileti.govde);
       case "debdebeArmagan":
-        return debdebe.armaganVer(this.#debdebe(ileti.hesapId, simdi), ileti.govde);
+        return debdebe.armaganVer({ ...this.#debdebe(ileti.hesapId, simdi), susturma: (await this.#yaptirimDurumu())?.susturma }, ileti.govde);
       case "debdebeLevhaGorunur":
         return debdebe.levhaGorunurUc(this.#debdebe(ileti.hesapId, simdi), ileti.govde);
       // Hanedan (Faz 7): ileti aynen yerleşime gider.

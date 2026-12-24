@@ -44,6 +44,16 @@ export const YUVA_ADLARI = Object.keys(YUVALAR) as Yuva[];
  */
 export type UrunTuru = "kalici" | "armagan" | "kisaltma" | "ayan" | "sezon";
 
+/**
+ * Gösteri: `olcek` 1 yalnız masadaki iki kişi arasında özel an, 2 bütün masa, 3 bütün han, 4 tam sahne tören ve
+ * yerleşime tellal. `sus` alanda `saat` gerçek saat süren görünüştür (portrede ışık, adda sancak, hilatlı portre).
+ */
+export interface Gosteri {
+  olcek: 1 | 2 | 3 | 4;
+  sus?: "isik" | "sancak" | "hilat";
+  saat?: number;
+}
+
 export interface Urun {
   tur: UrunTuru;
   /** Satılık ürünün kademesi; yoksa satılmaz (Ayan ya da sezon ödülü). */
@@ -51,6 +61,8 @@ export interface Urun {
   yuva?: Yuva;
   /** Armağanın alanda yazdığı teveccüh (tutar; Debdebe armağanı her kaynaktan tam sayılır, §6.2). */
   teveccuh?: number;
+  /** Armağanın büyüklüğü ve bıraktığı süs (gelir kararı madde 8). */
+  gosteri?: Gosteri;
   /** Süre kısaltma: sabit dakika ya da kalan sürenin payı. */
   kisaltmaDk?: number;
   kisaltmaOran?: number;
@@ -112,11 +124,11 @@ export const KATALOG = {
   // Tezyin nişanı (metinsiz rozet; unvan değil)
   nisan_lale: { tur: "kalici", kademe: "kademe_199", yuva: "nisan" },
   // Debdebe armağanları (devredilmez, satılamaz, akçeye dönmez; alana ya da hancıya para payı yok)
-  armagan_gulsuyu: { tur: "armagan", kademe: "kademe_099", teveccuh: 20 },
-  armagan_gulyagmuru: { tur: "armagan", kademe: "kademe_199", teveccuh: 45 },
-  armagan_sini: { tur: "armagan", kademe: "kademe_199", teveccuh: 45 },
-  armagan_sancak: { tur: "armagan", kademe: "kademe_299", teveccuh: 70 },
-  armagan_hilat: { tur: "armagan", kademe: "kademe_499", teveccuh: 120 },
+  armagan_gulsuyu: { tur: "armagan", kademe: "kademe_099", teveccuh: 20, gosteri: { olcek: 1 } },
+  armagan_gulyagmuru: { tur: "armagan", kademe: "kademe_199", teveccuh: 45, gosteri: { olcek: 2, sus: "isik", saat: 24 } },
+  armagan_sini: { tur: "armagan", kademe: "kademe_199", teveccuh: 45, gosteri: { olcek: 2, sus: "isik", saat: 24 } },
+  armagan_sancak: { tur: "armagan", kademe: "kademe_299", teveccuh: 70, gosteri: { olcek: 3, sus: "sancak", saat: 72 } },
+  armagan_hilat: { tur: "armagan", kademe: "kademe_499", teveccuh: 120, gosteri: { olcek: 4, sus: "hilat", saat: 168 } },
   // Süre kısaltma (Berkay'ın 17 Aralık gelir kararı; değerleri aşağıdaki KISALTMA_AYARI'ndan gelir).
   kisaltma_30dk: { tur: "kisaltma", kademe: "kademe_099", kisaltmaDk: 30 },
   kisaltma_yarim: { tur: "kisaltma", kademe: "kademe_299", kisaltmaOran: 0.5 },
@@ -192,6 +204,7 @@ export function katalogGorunumu(acik = true) {
       ...(u.kademe ? { kademe: u.kademe, fiyat: FIYAT_KADEMELERI[u.kademe], magaza: magazaUrunKimligi(id) } : {}),
       satilik: u.kademe !== undefined,
       ...(u.teveccuh ? { teveccuh: u.teveccuh } : {}),
+      ...(u.gosteri ? { gosteri: u.gosteri } : {}),
       ...(u.kisaltmaDk ? { kisaltmaDk: u.kisaltmaDk } : {}),
       ...(u.kisaltmaOran ? { kisaltmaOran: u.kisaltmaOran } : {}),
       ...(u.ayanOzel ? { ayanOzel: true } : {}),

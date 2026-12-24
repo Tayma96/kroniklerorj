@@ -30,6 +30,7 @@ import { mirasPartileri } from "./esya.ts";
 import { esiCoz, oyuncuEvlilikEngeli } from "./evlilik.ts";
 import { engelliMi } from "./engel.ts";
 import { silinmisMi } from "../hesap/silme.ts";
+import { armaganMirasi } from "./gosteri.ts";
 import { kronikEkle, type KronikSatiri } from "./kronik.ts";
 import { kisiCoz, npcAdi, npcKimlik, oyuncuRef, yas } from "./ortak.ts";
 import { dizinSec, karma, tohumlu } from "./rastgele.ts";
@@ -411,6 +412,8 @@ export function devirUygula(kasaba: Kasaba, plan: DevirPlani, ay: number): Sonuc
   // Gece işi sayacı geçer (vârisle ay tavanı aşılmaz); sicil ve suç ağacı geçmez.
   if (olu.sc && olu.sc[0] === ay) kar.sc = [ay, olu.sc[1]];
   if (olu.kk?.length) kar.kk = [...olu.kk];
+  // Aileye verilmiş gösterişli armağanlar ve süren süsleri vârise kalır (sakindeki süs özeti olduğu gibi durur).
+  armaganMirasi(olu, kar);
   const ak = new Set([...(olu.hd!.co ?? []), ...(olu.hd!.ak ?? [])].filter((i) => i !== npcI && kasaba.dizin.has(i)));
   const atalar = [...(olu.hd!.at ?? []), [olu.o, olu.ad, olu.d, plan.ol] as [string, string, number, number]];
   const hd: HanedanKaydi = { h: plan.hanedan, n: plan.nesil, s: hanedanSoyadi(kasaba, olu), at: atalar };

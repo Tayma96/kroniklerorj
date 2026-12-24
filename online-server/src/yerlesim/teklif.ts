@@ -31,8 +31,10 @@ import { kisiAdi, kisiCoz, npcAdi, npcKimlik, oyuncuRef } from "./ortak.ts";
 import { haneTaniklari, soylentiEkle } from "./soylenti.ts";
 import { karsiliksizSigar, karsiliksizYaz } from "./aktarim-sayac.ts";
 import { MESLEK_TAKAT_DEGERI } from "./temel-is.ts";
+import { armaganKaydet, gosterili } from "./gosteri.ts";
+import { silinmisMi } from "../hesap/silme.ts";
 import { ayniKume, sakinTeveccuhYaz, teveccuhEkle } from "./teveccuh.ts";
-import { OYUNCU_TEKLIF_TURLERI, teklifCoz, teklifKimlik, toplumAl, type OyuncuTeklifTuru, type Sartlar, type Teklif } from "./toplum.ts";
+import { OYUNCU_TEKLIF_TURLERI, teklifCoz, teklifKimlik, toplumAl, type Armagan, type OyuncuTeklifTuru, type Sartlar, type Teklif } from "./toplum.ts";
 import type { Karakter, Kasaba, OlayTaslagi } from "./tipler.ts";
 
 /** [PARAMETRE] Genel: yaş kapısı (öğrenme dönemi biter), cevap süresi (ay), açık teklif sınırları, tutulan kapalı. */
@@ -73,7 +75,6 @@ export const GORUCU_YASI = EVLILIK_YASI;
 export const GORUCU_RET_BEKLEME = 3;
 export const GORUCU_GERI_BEKLEME = 1;
 /** [PARAMETRE] Alınan armağanlardan tutulan ve vitrinde gösterilen en çok sayı. */
-export const ARMAGAN_TUTULAN = 20;
 export const VITRIN_EN_COK = 6;
 
 export const CEVAPLAR = ["kabul", "ret", "geri", "bitir", "ode", "teslim"] as const;
@@ -471,13 +472,12 @@ function kabulUygula(k: Kasaba, t: Teklif, ay: number): Sonuc<OlayTaslagi[]> {
       const sakin = k.sakin.find((x) => x.o === alici.o);
       if (sakin) sakinTeveccuhYaz(sakin, alici, ay);
       const yapan = t.s.yp ? k.kar.get(t.s.yp) : undefined;
-      (alici.av ??= []).push({
+      armaganKaydet(alici, {
         i: t.i, v: gon.o, va: gon.ad, ay,
         ...(t.s.tu ? { tu: t.s.tu } : {}),
         ...(t.s.ml ? { ml: t.s.ml, mn: t.s.mn } : {}),
         ...(yapan ? { yp: yapan.o, ypa: yapan.ad } : {}),
-      });
-      if (alici.av.length > ARMAGAN_TUTULAN) alici.av.splice(0, alici.av.length - ARMAGAN_TUTULAN);
+      }, VITRIN_EN_COK);
       t.d = "bitti";
       t.sn = "verildi";
       break;
@@ -906,18 +906,35 @@ export function vitrinSec(kar: Karakter, goster: unknown): Sonuc<number[]> {
   return basarili(secim);
 }
 
-/** Vitrin: seçilenler (hâlâ tutuluyorsa), seçim yoksa son armağanlar; en yeni önce. */
-export function vitrinGorunumu(kar: Karakter) {
-  const av = kar.av ?? [];
-  const secili = kar.vs?.length ? av.filter((a) => kar.vs!.includes(a.i)) : av.slice(-VITRIN_EN_COK);
-  return [...secili].reverse().map((a) => ({
+/**
+ * Vitrin: seçilenler (hâlâ tutuluyorsa), seçim yoksa son armağanlar; gösterişliler önde, sonra en yeni. `izleyen`
+ * (yoksa kendisi) verenle engelliyse o satırı görmez. Verenin adı günceldir (silinen hesabın adı ve notu görünmez).
+ */
+export function vitrinGorunumu(kar: Karakter, k?: Kasaba, izleyen?: Karakter) {
+  const av = (kar.av ?? []).filter((a) => !a.v || !k || !izleyen || !engelliMi(k.tp, izleyen.o, a.v));
+  const sirali = [...av].reverse().sort((a, b) => Number(gosterili(b)) - Number(gosterili(a)));
+  const secili = kar.vs?.length ? sirali.filter((a) => kar.vs!.includes(a.i)) : sirali.slice(0, VITRIN_EN_COK);
+  const veren = (a: Armagan) => (a.v ? k?.sakin.find((s) => s.o === a.v) : undefined);
+  return secili.map((a) => ({
     id: teklifKimlik(a.i),
-    kimden: { id: a.v, ad: a.va },
+    kimden: { id: a.v, ad: veren(a)?.ad ?? a.va },
     ay: a.ay,
+    ...(a.u ? { urun: a.u, an: a.z ?? 0, tesekkur: a.ts === 1 } : {}),
+    ...(a.nt && !silinmisMi(veren(a)?.h ?? "") ? { not: a.nt } : {}),
     ...(a.tu ? { akce: a.tu } : {}),
     ...(a.ml ? { mal: a.ml, adet: a.mn ?? 0 } : {}),
     yapan: a.yp ? { id: a.yp, ad: a.ypa ?? "" } : null,
   }));
+}
+
+/** Gösterişli armağana tek dokunuşla teşekkür (bir kez; verene haber gider, karşılık istenmez). */
+export function armaganTesekkur(kar: Karakter, id: unknown): Sonuc<Armagan> {
+  const i = teklifCoz(id);
+  const a = i === undefined ? undefined : (kar.av ?? []).find((x) => x.i === i && gosterili(x));
+  if (!a) return hata("teklif_yok");
+  if (a.ts) return hata("teklif_kapandi");
+  a.ts = 1;
+  return basarili(a);
 }
 
 export { acikNpcTeklifi };
