@@ -5,9 +5,9 @@
 // backfaceVisibility'ye yaslanmaz. Işık Skia değil düz katmanlardır: 3D dönüşümle birlikte döner.
 // Sade modda (lib/perf) süzülme/ışık kapanır, giriş-çıkış anında olur; kart yine tam çalışır.
 import { useEffect, useRef, useState, ReactNode } from "react";
-import { View, Text, Pressable, Modal, ScrollView, StyleProp, ViewStyle, useWindowDimensions } from "react-native";
+import { View, Text, Pressable, Modal, ScrollView, StyleProp, ViewStyle } from "react-native";
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withSpring, withRepeat, withSequence, Easing, cancelAnimation, SharedValue } from "react-native-reanimated";
-import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { scheduleOnRN } from "react-native-worklets";
 import { C, F } from "./theme";
 import { EASE } from "./motion";
@@ -17,17 +17,15 @@ import { hap } from "./haptics";
 import { playTap, playEffect, pushSoundscape } from "./sound";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ikilemTema, SAHNE_GORSEL, type SahneTema } from "./sahne-tema";
+import { SAHNE_GORSEL, type SahneTema } from "./sahne-tema";
 import { sahneSes } from "./ses-plan";
 import { GameIcon } from "./icons";
 import { useI18n, applyParams } from "./i18n";
-import type { Dilemma, Choice } from "./events";
-import { ikilemCanBedeli, type GameState, type Opportunity } from "./game";
+import type { Choice } from "./events";
+import { ikilemCanBedeli, type GameState } from "./game";
 import { useGame } from "./store";
 import { buyuk } from "./ad-bicim";
-import { akce } from "./para";
 
-const YAY = { damping: 15, stiffness: 170, mass: 0.8 };
 const KART_W = 360;
 // ── Ortak 3D taşıyıcı: giriş, süzülme, eğim, çıkış ──
 interface Kart3D {
@@ -188,225 +186,6 @@ export function EtkiIzi({ c }: { c: Choice }) {
         </View>
       ))}
     </View>
-  );
-}
-
-function KaderKarti({ dilemma, onChoose, female }: { dilemma: Dilemma; onChoose: (c: Choice, i: number) => void; female?: boolean }) {
-  const { t, tg } = useI18n(); const { state } = useGame();
-  const gt = (key: string, fb: string) => { const v = tg(key, !!female); return v === key ? fb : v; }; // kadın oyuncuya .f varyantı
-  // Sonuç metni: kadın oyuncuda dişil varyant (.f) varsa o — günlükteki renderEvt ile aynı kural.
-  const sonuc = (i: number) => { const c = dilemma.choices[i]; const k = c.rk || "dil." + dilemma.id + ".r" + i; if (female) { const fv = t(k + ".f"); if (fv !== k + ".f") return fv; } return gt(k, c.result); };
-  const etiket = (i: number) => gt("dil." + dilemma.id + ".c" + i, dilemma.choices[i].label);
-  const k = useKart3D();
-  const tx = k.tx, ty = k.ty;
-  const { width } = useWindowDimensions();
-  const T = Math.min(110, width * 0.26); // seçim eşiği (px)
-  const ikili = dilemma.choices.length === 2; // kaydırma yalnız iki seçenekte; diğerleri dokunarak
-  const [secim, setSecim] = useState<number | null>(null);
-  const secimRef = useRef<number | null>(null);
-  const cikiyor = useRef(false);
-  const armed = useSharedValue(0);
-
-  const commit = (i: number) => {
-    if (secimRef.current !== null) return;
-    secimRef.current = i; setSecim(i); hap("selection"); playTap();
-    tx.value = withSpring(0, YAY); ty.value = withSpring(0, YAY);
-  };
-  const esik = () => hap("tap");
-  const dokun = (i: number) => {
-    if (secimRef.current !== null) return;
-    if (!ikili || k.reduced) { commit(i); return; }
-    tx.value = withTiming(i === 0 ? -T * 0.8 : T * 0.8, { duration: 160, easing: EASE.decel }, (fin) => { if (fin) scheduleOnRN(commit, i); });
-  };
-  const devam = () => {
-    if (cikiyor.current || secim === null) return;
-    cikiyor.current = true;
-    const i = secim; k.exit(() => { onChoose(dilemma.choices[i], i); playEffect("kalem"); });
-  };
-
-  const pan = Gesture.Pan()
-    .enabled(ikili && secim === null)
-    .activeOffsetX([-10, 10])
-    .onUpdate((e) => {
-      "worklet";
-      tx.value = e.translationX; ty.value = e.translationY;
-      const side = e.translationX > T ? 1 : e.translationX < -T ? -1 : 0;
-      if (side !== armed.value) { armed.value = side; if (side !== 0) scheduleOnRN(esik); }
-    })
-    .onEnd((e) => {
-      "worklet";
-      const proj = tx.value + e.velocityX * 0.12;
-      if (Math.abs(proj) > T) scheduleOnRN(commit, proj < 0 ? 0 : 1);
-      else { tx.value = withSpring(0, YAY); ty.value = withSpring(0, YAY); }
-      armed.value = 0;
-    });
-
-  // Sola eğilince 0. seçenek, sağa eğilince 1. seçenek belirginleşir.
-  const solSt = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, (-tx.value - 12) / (T * 0.7))) }));
-  const sagSt = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, (tx.value - 12) / (T * 0.7))) }));
-  const serit = { position: "absolute" as const, top: 14, maxWidth: "64%" as const, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8, backgroundColor: C.bg + "F0", borderWidth: 1, borderColor: C.goldBright + "88", zIndex: 3 };
-
-  return (
-    <View style={{ width: "100%", maxWidth: KART_W, alignItems: "stretch" }}>
-      <View>
-        {!k.reduced && <Deste />}
-        <GestureDetector gesture={pan}>
-          <Animated.View style={k.style}>
-            <DonenYuz flipKey={secim === null ? "on" : "arka"} reduced={k.reduced}>
-              {secim === null ? (
-                <KartYuz k={k}>
-                  {/* Etiket kartın EKRANDA KALAN yanına oturur: sola sürüklenen kartın sol kenarı ekrandan taşar. */}
-                  {ikili && (
-                    <>
-                      <Animated.View pointerEvents="none" style={[serit, { right: 14 }, solSt]}>
-                        <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 12.5, color: C.goldBright, letterSpacing: 0.4, textAlign: "right" }}>{etiket(0)}</Text>
-                      </Animated.View>
-                      <Animated.View pointerEvents="none" style={[serit, { left: 14 }, sagSt]}>
-                        <Text numberOfLines={2} style={{ fontFamily: F.display, fontSize: 12.5, color: C.goldBright, letterSpacing: 0.4 }}>{etiket(1)}</Text>
-                      </Animated.View>
-                    </>
-                  )}
-                  <View style={{ alignItems: "center", marginTop: 6 }}>
-                    <View style={{ width: 62, height: 62, borderRadius: 31, borderWidth: 1.5, borderColor: C.gold + "88", backgroundColor: C.bg, alignItems: "center", justifyContent: "center" }}>
-                      <GameIcon name={dilemma.icon} size={30} color={C.gold} />
-                    </View>
-                  </View>
-                  <Text style={{ fontFamily: F.display, fontSize: 17, color: C.gold, textAlign: "center", letterSpacing: 0.5, marginTop: 12 }}>{gt("dil." + dilemma.id + ".t", dilemma.title)}</Text>
-                  <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, textAlign: "center", lineHeight: 22, marginTop: 10, marginBottom: ikili ? 12 : 4 }}>{gt("dil." + dilemma.id + ".x", dilemma.text)}</Text>
-                  {!!dilemma.not && <Text style={{ fontFamily: F.serifItalic, fontSize: 12, color: C.goldDim, textAlign: "center", lineHeight: 17, marginBottom: 10 }}>{dilemma.not}</Text>}
-                  {ikili && <Text style={{ fontFamily: F.serifItalic, fontSize: 12, color: C.parchmentMuted, textAlign: "center" }}>‹  {t("kart.swipe")}  ›</Text>}
-                </KartYuz>
-              ) : (
-                <KartYuz k={k}>
-                  <View style={{ alignItems: "center", marginTop: 4 }}><GameIcon name={dilemma.icon} size={22} color={C.goldDim} /></View>
-                  <Text style={{ fontFamily: F.display, fontSize: 12.5, letterSpacing: 1, color: C.goldBright, textAlign: "center", marginTop: 8 }}>{etiket(secim)}</Text>
-                  <View style={{ alignSelf: "center", width: "40%", height: 1, backgroundColor: C.gold + "55", marginVertical: 12 }} />
-                  <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, textAlign: "center", lineHeight: 22 }}>{sonuc(secim)}</Text>
-                  <Pressable accessibilityRole="button" accessibilityLabel={t("frs.ok")} onPress={devam} style={{ marginTop: 18, alignSelf: "center", paddingVertical: 12, paddingHorizontal: 44, borderRadius: 9, borderWidth: 1.5, borderColor: C.gold + "99", backgroundColor: C.gold }}>
-                    <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.inkOnGold }}>{t("frs.ok")}</Text>
-                  </Pressable>
-                </KartYuz>
-              )}
-            </DonenYuz>
-          </Animated.View>
-        </GestureDetector>
-      </View>
-      {secim === null && (
-        <View style={{ flexDirection: ikili ? "row" : "column", direction: "ltr", gap: 10, marginTop: 30 }}>
-          {dilemma.choices.map((c, i) => (
-            <Pressable key={i} accessibilityRole="button" accessibilityLabel={etiket(i) + (canYazi(state, c) ? `. ${t("char.health")} ${canYazi(state, c)}` : "")} onPress={() => dokun(i)} style={{ flex: ikili ? 1 : undefined, paddingVertical: 11, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1, borderColor: C.gold + "66", backgroundColor: C.card, overflow: "hidden" }}>
-              {ikili && <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: C.gold + "2E" }, i === 0 ? solSt : sagSt]} />}
-              <Text style={{ fontFamily: F.display, fontSize: 12.5, color: C.parchment, letterSpacing: 0.4, textAlign: "center" }}>{etiket(i)}</Text>
-              <EtkiIzi c={c} />
-              {c.sans != null && <Text style={{ fontFamily: F.display, fontSize: 12, color: c.sans >= 60 ? C.sage : c.sans >= 40 ? C.ember : C.blood, textAlign: "center", marginTop: 5, letterSpacing: 0.5 }}>{applyParams(t("ahi.odds"), [c.sans])}</Text>}
-            </Pressable>
-          ))}
-        </View>
-      )}
-    </View>
-  );
-}
-
-export function KaderKartiModal({ dilemma, onChoose, female }: { dilemma: Dilemma | null; onChoose: (c: Choice, i: number) => void; female?: boolean }) {
-  return (
-    <Modal visible={!!dilemma} transparent animationType="fade" onRequestClose={() => {}}>
-      {dilemma && <Arka theme={ikilemTema(dilemma.id, dilemma.icon)} festival={dilemma.id.startsWith("fest_")}><KaderKarti key={dilemma.id} dilemma={dilemma} onChoose={onChoose} female={female} /></Arka>}
-    </Modal>
-  );
-}
-
-// ── FIRSAT: aynı 3D kart; beceri sınavı (durdur) korunur — şans değil hüner ──
-type FirsatProgress = { stage?: "intro" | "play" | "result"; success?: boolean };
-type FirsatProgressUpdate = (stage: "play" | "result", success?: boolean) => void;
-function FirsatKarti({ opp, statVal, onResolve, onPass, progress, onProgress }: { opp: Opportunity; statVal: number; onResolve: (success: boolean) => void; onPass: () => void; progress?: FirsatProgress; onProgress?: FirsatProgressUpdate }) {
-  const { t, lang } = useI18n();
-  const gt = (key: string, fb: string) => { const v = t(key); return v === key ? fb : v; };
-  const k = useKart3D();
-  const rk = opp.risk >= 0.55 ? { k: "high", c: C.blood } : opp.risk >= 0.35 ? { k: "mid", c: C.ember } : { k: "low", c: C.sage };
-  const [phase, setPhase] = useState<"intro" | "play" | "result">(progress?.stage || "intro");
-  const [success, setSuccess] = useState(progress?.success ?? false);
-  const stopped = useRef(false);
-  const cikiyor = useRef(false);
-  // Sınav sırasında kart süzülmez: hüner anında el titremesin.
-  useEffect(() => { k.calm(phase === "play"); }, [phase]);
-  // Şans (eski ibre başarı alanının genişliği): hüner büyütür, risk küçültür. Oyuncu kararı bu oranı bilerek verir;
-  // refleks testi yok. "Üstlen"den sonra kısa bir tartı anı, ardından sonuç (bir kez atılır, kayda yazılır).
-  // Şans: hüner (özellik puanı) her puanda +5, risk en çok −30; %15–90 arası (ibrede elin çabukluğu yoktu, ortalama korunur).
-  const sans = Math.max(15, Math.min(90, Math.round(35 + statVal * 5 - opp.risk * 30)));
-  useEffect(() => {
-    if (phase !== "play") return;
-    stopped.current = false;
-    const id = setTimeout(() => {
-      if (stopped.current) return; stopped.current = true;
-      const ok = Math.random() * 100 < sans;
-      onProgress?.("result", ok); setSuccess(ok); setPhase("result"); hap(ok ? "success" : "error"); playEffect(ok ? "cip_kazanc" : "cip_kayip");
-    }, k.reduced ? 200 : 1100);
-    return () => clearTimeout(id);
-  }, [phase]);
-  const kapat = (cb: () => void) => { if (cikiyor.current) return; cikiyor.current = true; k.exit(cb); };
-  const pill = (txt: string, color: string, bg: string = C.bg, bd: string = C.border) => (
-    <View style={{ backgroundColor: bg, borderWidth: 1, borderColor: bd, borderRadius: 20, paddingVertical: 4, paddingHorizontal: 11 }}>
-      <Text style={{ fontFamily: F.display, fontSize: 12, color }}>{txt}</Text>
-    </View>
-  );
-  const tone = phase === "result" ? (success ? C.sage : C.blood) : C.gold;
-  return (
-    <View style={{ width: "100%", maxWidth: KART_W }}>
-      {!k.reduced && <Deste />}
-      <Animated.View style={k.style}>
-        <DonenYuz flipKey={phase} reduced={k.reduced}>
-          <KartYuz k={k} tone={tone}>
-            {phase === "intro" && (
-              <>
-                <View style={{ alignItems: "center", marginBottom: 4, marginTop: 4 }}><GameIcon name="compass" size={28} color={C.gold} /></View>
-                <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 2, color: C.goldDim, textAlign: "center", marginTop: 4 }}>{buyuk(t("frs.popTitle"), lang)}</Text>
-                <Text style={{ fontFamily: F.display, fontSize: 17, color: C.gold, textAlign: "center", letterSpacing: 0.5, marginTop: 4 }}>{gt("opp." + opp.key + ".t", opp.title)}</Text>
-                <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, textAlign: "center", lineHeight: 22, marginTop: 10, marginBottom: 14 }}>{gt("opp." + opp.key + ".d", opp.desc)}</Text>
-                <View style={{ flexDirection: "row", justifyContent: "center", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
-                  {pill(`${t("frs.reward")} ${akce(opp.reward, lang)}`, C.gold)}
-                  {pill(`${t("frs.risk." + rk.k)} ${t("frs.riskLabel")}`, rk.c, rk.c + "1A", rk.c + "66")}
-                  {pill(`${t("frs.needStat")}: ${t("st." + opp.stat)}`, C.parchmentMuted)}
-                  {pill(applyParams(t("ahi.odds"), [sans]), sans >= 55 ? C.sage : sans >= 35 ? C.gold : C.ember, C.bg, C.borderHi)}
-                </View>
-                <View style={{ flexDirection: "row", gap: 10 }}>
-                  <Pressable accessibilityRole="button" accessibilityLabel={t("frs.pass")} onPress={() => kapat(onPass)} style={{ flex: 1, paddingVertical: 13, borderRadius: 9, borderWidth: 1, borderColor: C.borderHi, backgroundColor: C.bg, alignItems: "center" }}>
-                    <Text style={{ fontFamily: F.display, fontSize: 12.5, color: C.parchmentMuted, letterSpacing: 1 }}>{t("frs.pass")}</Text>
-                  </Pressable>
-                  <Pressable accessibilityRole="button" accessibilityLabel={t("frs.take")} onPress={() => { hap("tap"); onProgress?.("play"); setPhase("play"); }} style={{ flex: 2, paddingVertical: 13, borderRadius: 9, borderWidth: 1.5, borderColor: C.gold + "99", backgroundColor: C.gold, alignItems: "center" }}>
-                    <Text style={{ fontFamily: F.display, fontSize: 12.5, color: C.inkOnGold, letterSpacing: 1 }}>{t("frs.take")}</Text>
-                  </Pressable>
-                </View>
-              </>
-            )}
-            {phase === "play" && (
-              <View style={{ alignItems: "center", paddingVertical: 10 }}>
-                <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.gold, textAlign: "center", marginTop: 4 }}>{t("frs.rollTitle")}</Text>
-                <View style={{ marginTop: 18, marginBottom: 12 }}><GameIcon name="scales" size={44} color={C.goldBright} /></View>
-                <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.parchmentMuted, textAlign: "center" }}>{applyParams(t("ahi.odds"), [sans])}</Text>
-              </View>
-            )}
-            {phase === "result" && (
-              <View style={{ alignItems: "center" }}>
-                <GameIcon name={success ? "medal" : "crossed-swords"} size={30} color={success ? C.sage : C.blood} />
-                <Text style={{ fontFamily: F.display, fontSize: 16, letterSpacing: 1, color: success ? C.sage : C.blood, marginTop: 8 }}>{success ? t("frs.win") : t("frs.lose")}</Text>
-                <Text style={{ fontFamily: F.serif, fontSize: 14.5, color: C.parchment, textAlign: "center", marginTop: 8, lineHeight: 21 }}>{success ? gt("opp." + opp.key + ".t", opp.title) + " — " + applyParams(t("frs.gain"), [opp.reward], lang) : t("frs.loseNote")}</Text>
-                <Pressable accessibilityRole="button" accessibilityLabel={t("frs.ok")} onPress={() => kapat(() => onResolve(success))} style={{ marginTop: 18, paddingVertical: 12, paddingHorizontal: 40, borderRadius: 9, borderWidth: 1, borderColor: C.gold + "99", backgroundColor: C.bg, alignItems: "center" }}>
-                  <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.gold }}>{t("frs.ok")}</Text>
-                </Pressable>
-              </View>
-            )}
-          </KartYuz>
-        </DonenYuz>
-      </Animated.View>
-    </View>
-  );
-}
-
-export function FirsatKartiModal({ opp, statVal = 5, onResolve, onPass, progress, onProgress }: { opp: Opportunity | null; statVal?: number; onResolve: (success: boolean) => void; onPass: () => void; progress?: FirsatProgress; onProgress?: FirsatProgressUpdate }) {
-  return (
-    <Modal visible={!!opp} transparent animationType="fade" onRequestClose={onPass}>
-      {opp && <Arka theme={ikilemTema(opp.id, "")}><FirsatKarti key={opp.id} opp={opp} statVal={statVal} onResolve={onResolve} onPass={onPass} progress={progress} onProgress={onProgress} /></Arka>}
-    </Modal>
   );
 }
 

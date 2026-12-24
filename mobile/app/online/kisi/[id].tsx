@@ -16,7 +16,7 @@ import { onizlemeMi, onlineEkranAcik } from "../../../lib/online/kapi";
 import { kisiSec } from "../../../lib/online/onizleme";
 import { AltinDugme, Bant, Cerceve, GeriDugme, Madalyon, ONL, geriGit, giris, hiza, yon } from "../../../lib/online/ui";
 import {
-  AltPanel, Baslik2, BosKart, GorusOlcegi, ISARET_RENK, KisiYuzu, Muhur, OnlineSayfa, Rozet, SansHalkasi, TakatHapi, YerlesimBekle, Yukleniyor,
+  AltPanel, SonucPaneli, Baslik2, BosKart, GorusOlcegi, ISARET_RENK, KisiYuzu, Muhur, OnlineSayfa, Rozet, SansHalkasi, TakatHapi, YerlesimBekle, Yukleniyor,
   gorusRengi, sahneGorseli, useYerlesimEkrani, yuzBilgisi,
 } from "../../../lib/online/yasam-ui";
 import { SusluAd } from "../../../lib/online/sus-ui";
@@ -159,9 +159,9 @@ function KisiEkran() {
       <AltPanel acik={!!panel} onKapat={() => { setPanel(null); setHata(null); }} etiket={panel ? t("onl.ey." + panel.tur) : ""} rtl={rtl} t={t}>
         {panel ? <EylemOnizleme kart={n.eylemler.find((e) => e.tur === panel.tur) ?? panel} hedefAd={n.ad} rtl={rtl} t={t} lang={lang} bekliyor={o.islem === "eylem"} hata={hata} onDene={() => { void dene(); }} /> : null}
       </AltPanel>
-      <AltPanel acik={!!sonuc} onKapat={() => setSonuc(null)} etiket={t("onl.ey.sonuc")} rtl={rtl} t={t}>
+      <SonucPaneli icerik={sonuc} onKapat={() => setSonuc(null)} etiket={t("onl.ey.sonuc")} rtl={rtl} t={t}>
         {sonuc ? <EylemSonucu y={sonuc} rtl={rtl} t={t} lang={lang} onTamam={() => setSonuc(null)} /> : null}
-      </AltPanel>
+      </SonucPaneli>
     </>}>
     {ust}
 
