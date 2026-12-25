@@ -1,7 +1,7 @@
 // Ses ve görüntü aynı anlamsal bağlama bağlanır; çevrilmiş metinden tema çıkarılmaz.
-export type SahneTema = 'kuyu_basi' | 'camur_kese' | 'zar_masasi' | 'mahzen' | 'zindan' | 'dugun' | 'cenaze' | 'mogol_baskin' | 'kitlik' | 'medrese' | 'ahi_tekke' | 'kadi_divan' | 'gurbet_yol' | 'ev_yoksul' | 'ev_varlikli' | 'atolye_demirci' | 'hasat' | 'nehir' | 'dogum' | 'cami_avlu' | 'pazar_yeri' | 'mahalle_sokak' | 'konak_avlu' | 'tellal_meydan' | 'komsu_sofra' | 'yazi_masasi' | 'lonca_avlu' | 'is_ambar' | 'hayrat_cesme' | 'arazi_tapu' | 'han_ici' | 'haydut_pususu' | 'hilat' | 'yangin' | 'yolcu' | 'sefer' | 'ocak_gece' | 'kasaba' | 'kasaba_kis';
+export type SahneTema = 'taskin' | 'kuyu_basi' | 'camur_kese' | 'zar_masasi' | 'mahzen' | 'zindan' | 'dugun' | 'cenaze' | 'mogol_baskin' | 'kitlik' | 'medrese' | 'ahi_tekke' | 'kadi_divan' | 'gurbet_yol' | 'ev_yoksul' | 'ev_varlikli' | 'atolye_demirci' | 'hasat' | 'nehir' | 'dogum' | 'cami_avlu' | 'pazar_yeri' | 'mahalle_sokak' | 'konak_avlu' | 'tellal_meydan' | 'komsu_sofra' | 'yazi_masasi' | 'lonca_avlu' | 'is_ambar' | 'hayrat_cesme' | 'arazi_tapu' | 'han_ici' | 'haydut_pususu' | 'hilat' | 'yangin' | 'yolcu' | 'sefer' | 'ocak_gece' | 'kasaba' | 'kasaba_kis';
 export const SAHNE_GORSEL = {
-  kuyu_basi: require('../assets/arka/kuyu_basi.webp'), camur_kese: require('../assets/arka/camur_kese.webp'), zar_masasi: require('../assets/arka/zar_masasi.webp'),
+  taskin: require('../assets/arka/taskin.webp'), kuyu_basi: require('../assets/arka/kuyu_basi.webp'), camur_kese: require('../assets/arka/camur_kese.webp'), zar_masasi: require('../assets/arka/zar_masasi.webp'),
   dugun: require('../assets/arka/dugun.webp'), cenaze: require('../assets/arka/cenaze.webp'),
   mogol_baskin: require('../assets/arka/mogol_baskin.webp'), kitlik: require('../assets/arka/kitlik.webp'),
   medrese: require('../assets/arka/medrese.webp'), ahi_tekke: require('../assets/arka/ahi_tekke.webp'),
@@ -24,6 +24,7 @@ export const SAHNE_GORSEL = {
 const YERLER: Partial<Record<SahneTema, string>> = {
   zar_masasi: 'kumar yetiskin_kumar',
   camur_kese: 'cocuk_kese kese cocukluk_kese bulunan_kese',
+  taskin: 'sel_baskini',
   kuyu_basi: 'kuyu_sirasi kuyudaki_oglak yetiskin_kuyu',
   yangin: 'yetiskin_yangin orta_yangin_iki_kapi carsi_yangin',
   yolcu: 'ata_hile dervis gece_misafiri fest_kis_3 emanet_kese',
@@ -54,7 +55,7 @@ const YERLER: Partial<Record<SahneTema, string>> = {
   kadi_divan: 'aracilik genc_suclama son_vasiyet vali_vergi mahkeme_sahit',
   kitlik: 'kriz_kitlik yarim_ekmek',
   medrese: 'cocuk_kavga cocuk_kitap orta_mektep muneccim_ciragi',
-  nehir: 'sel_baskini kopru_onarim degirmen_tamiri gece_sali',
+  nehir: 'kopru_onarim degirmen_tamiri gece_sali',
 };
 export const KART_YERI: Record<string, SahneTema> = Object.fromEntries(Object.entries(YERLER).flatMap(([yer, k]) => k.split(' ').map((id) => [id, yer as SahneTema])));
 /** Sevinçli yüzler: dert, yas, yangın ve kavga kartında kullanılmaz. */

@@ -57,6 +57,7 @@ const TARIF = new Map<unknown, Tarif>([
   [SAHNE_GORSEL.sefer, { oran: 0.5625, dikey: 0.42, sis: 0.18 }],
   [SAHNE_GORSEL.ocak_gece, { oran: 0.5625, dikey: 0.5, isik: [{ x: 0.12, y: 0.52, r: 0.3, guc: 0.55 }], tane: [{ tur: "kor", n: 5, alan: [0.05, 0.3, 0.3, 0.6] }] }],
   [SAHNE_GORSEL.kuyu_basi, { oran: 1.5, tane: [{ tur: "toz", n: 7, alan: [0.25, 0.15, 0.8, 0.7] }] }],
+  [SAHNE_GORSEL.taskin, { oran: 1.5, isik: [{ x: 0.715, y: 0.53, r: 0.2, guc: 0.34, renk: GUN }], tane: [{ tur: "toz", n: 6, alan: [0.25, 0.45, 0.8, 0.9] }] }],
   [SAHNE_GORSEL.camur_kese, { oran: 1.5, isik: [{ x: 0.61, y: 0.26, r: 0.24, guc: 0.3, renk: GUN, sakin: true }], tane: [{ tur: "toz", n: 7, alan: [0.28, 0.2, 0.75, 0.7] }] }],
   [SAHNE_GORSEL.zar_masasi, { oran: 1.5, isik: [{ x: 0.3, y: 0.02, r: 0.34, guc: 0.42, renk: KANDIL }, { x: 0.68, y: 0.2, r: 0.12, guc: 0.26, renk: KANDIL }] }],
   [SAHNE_GORSEL.kasaba, { oran: 4 / 3, tane: [{ tur: "toz", n: 6, alan: [0.1, 0.3, 0.9, 0.8] }] }],
