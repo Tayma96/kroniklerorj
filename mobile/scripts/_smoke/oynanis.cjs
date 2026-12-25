@@ -80,11 +80,15 @@ for (let h = 0; h < LIVES; h++) {
     // Ayın sahnesi (index.tsx ile aynı motor işlevi): teklif/hesap ayında kart yok (orta yaş nöbetçisi hariç); büyük an ayında yalnız şenlik
     const ortaYas = s.player.age >= 30 && s.player.age <= 55, hucrede = !!(s.player.jail && s.player.jail.left > 0);
     const sahne = g.ayinSahnesi(s, ayBasi); s = sahne.s; T.sahneTur[sahne.tur] = (T.sahneTur[sahne.tur] || 0) + 1;
-    if (sahne.tur !== "bos") { const sn = SINIF[sahne.tur]; seri = sn === seriSinif ? seri + 1 : 1; seriSinif = sn; if (seri > T.seriMax) { T.seriMax = seri; T.seriSinif = sn; } if (seri > 3 && process.env.OYN_DEBUG) console.log("SERI", sn, s.turn, JSON.stringify(s.sahne_izi), JSON.stringify(sahne.dilemma && sahne.dilemma.id)); }
+    if (sahne.tur !== "bos") { const sn = SINIF[sahne.tur]; seri = !sn ? 0 : sn === seriSinif ? seri + 1 : 1; seriSinif = sn; if (seri > T.seriMax) { T.seriMax = seri; T.seriSinif = sn; } if (seri > 3 && process.env.OYN_DEBUG) console.log("SERI", sn, s.turn, JSON.stringify(s.sahne_izi), JSON.stringify(sahne.dilemma && sahne.dilemma.id)); }
     if (sahne.tur === "orta") { T.ortaKart++; T.ortaAraMax = Math.max(T.ortaAraMax, ortaAra); ortaAra = 0; }
     if (ortaYas && !hucrede) { ortaAra++; if (ortaAra > g.ORTA_ARA + 1) T.ortaAraMax = Math.max(T.ortaAraMax, ortaAra - 1); } // kartsız aşılan boşluk da sayılır (ölçü: son sorudan bu yana geçen ay)
     if (sahne.dilemma) { const d = sahne.dilemma; pencere++; karar++; buyuk++; const i = Math.floor(Math.random() * d.choices.length); s = g.applyDilemma(s, d.choices[i].gercek || d.choices[i].delta, d.choices[i].result, d.id + ":" + i, sahne.tur === "senlik"); }
     else if (sahne.opp) { pencere++; karar++; s = g.resolveOpportunity(s, sahne.opp, Math.random() < 0.5); }
+    else if (sahne.mek || sahne.hus || sahne.kir || sahne.kan) { // takvimli sahneler (mektep, husumet, kırılma, kanca) da ana ekranda karardır: cevaplanmazsa her ay yeniden açılırdı
+      pencere++; karar++; buyuk++; const ilk = Math.floor(Math.random() * 3);
+      for (let i = 0; i < 3; i++) { const c = (ilk + i) % 3, y = sahne.mek ? g.mektepKartSec(s, sahne.mek.id, c) : sahne.hus ? g.husumetSec(s, sahne.hus.a, sahne.hus.b, c) : sahne.kir ? g.kirilmaSec(s, sahne.kir.tip, c, sahne.kir.kisi) : g.kancaSec(s, sahne.kan, c); if (y !== s) { s = y; break; } }
+    }
     else if (sahne.tur === "kapi" && s.npcTeklif && s.npcTeklif.turn === s.turn) T.kapi[s.npcTeklif.tur] = (T.kapi[s.npcTeklif.tur] || 0) + 1;
     if (s.npcTeklif && s.npcTeklif.turn === s.turn) { pencere++; karar++; buyuk++; s = g.npcTeklifYanit(s, Math.random() < 0.75, Math.random() < 0.5 ? 0 : 1); }
     if (s.hesap) { pencere++; karar++; buyuk++; s = g.hesapKarari(s, Math.random() < 0.3); }

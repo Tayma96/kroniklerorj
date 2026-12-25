@@ -25,3 +25,6 @@ lonca_avlu: lonca, bedesten, usta, siparis, bakirci
 is_ambar: is, ambar, cuval, odun, su
 hayrat_cesme: hayrat, cesme, su, topluluk
 arazi_tapu: arazi, mulk, bag, degirmen, tapu
+han_ici: han, kervansaray, masa, meddah, gece
+haydut_pususu: haydut, pusu, yol, savas
+hilat: basarim, odul, hilat, onur

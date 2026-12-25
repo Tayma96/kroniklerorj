@@ -42,8 +42,8 @@ interface Ctx {
   retryPersist: () => Promise<boolean>;
   // ── Hanedan Defteri (kronik_defter): ölümden sağ çıkar, resetGame silmez ──
   defter: Defter;
-  varisleDevam: (willId: string, heirName?: string, lastWordsId?: string, yetenek?: string) => void;
-  yeniOcak: (gender: "erkek" | "kadın", yetenek?: string, ad?: string) => Promise<void>;
+  varisleDevam: (willId: string, heirName?: string, lastWordsId?: string, yetenek?: string) => Promise<boolean>; // true: vâris başa geçti ve kayda yazıldı (ya da yazım hatası kayıt şeridinde)
+  yeniOcak: (gender: "erkek" | "kadın", yetenek?: string, ad?: string) => Promise<GameState | null>;
 }
 
 const GameContext = createContext<Ctx | null>(null);
@@ -173,14 +173,16 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   // Vâris yolu: seçilen soy yeteneği deftere yazılır ve vârise geçer.
   const varisleDevam = useCallback((willId: string, heirName?: string, lastWordsId?: string, yetenek?: string) => {
     const cur = stateRef.current;
-    if (!cur || changing.current) return;
-    if (cur.player.dead) { const d0 = defterIsle(defterRef.current, cur); defterYaz(defterSecim(d0, hayatAnahtari(cur), yetenek)); }
+    // Devir yalnız kapanmış hayattan ve bir kez: çift dokunuş yaşayan vârisi de devretmesin.
+    if (!cur || changing.current || !cur.player.dead) return Promise.resolve(false);
+    const d0 = defterIsle(defterRef.current, cur); defterYaz(defterSecim(d0, hayatAnahtari(cur), yetenek));
     const next = continueAsHeir(cur, willId, heirName, lastWordsId, yetenek);
     setState(next); schedulePersist(next, true);
+    return oyunKaydi.flush().then(() => true); // tören bundan sonra başlar: ortada kapanan uygulama vârisle açılır
   }, [schedulePersist, defterYaz]);
   // Küllerden yeni ocak: vârissiz ölümün ardından aynı soyadla yeni hayat — defter ve tek soy yeteneği taşınır, başka hiçbir şey.
   const yeniOcak = useCallback(async (gender: "erkek" | "kadın", yetenek?: string, ad?: string) => {
-    if (changing.current) return;
+    if (changing.current || (stateRef.current && !stateRef.current.player.dead)) return null; // yaşayan hayatın üstüne ocak yakılmaz
     beginSwitch();
     try {
       let d = defterRef.current; const cur = stateRef.current;
@@ -194,6 +196,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       oyunKaydi.remember(s);
       setState(s);
       await oyunKaydi.replace(s, previous);
+      return s;
     } finally { endSwitch(); }
   }, [defterYaz]);
   const resetGame = useCallback(async () => {

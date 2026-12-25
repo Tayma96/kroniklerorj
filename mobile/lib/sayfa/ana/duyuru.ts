@@ -40,8 +40,8 @@ function donum(s: GameState, e: GameEvent, lang: Lang, t: (k: string) => string,
   return { key: anAnahtari(e), icon: DONUM_IKON[e.type] ?? "star", metin: renderEvt(e.k, e.text, e.p, lang, t, kad), alt: kokSatiri(s, e, t) || undefined, etki, iyi: true, ulak: ulakla(e) };
 }
 /** Ayın satırları ve sığmayan büyük anlar. Mektup yer tuttuğu için o ay iki satır olur; sığmayan an Son Gelişmeler'e yazılır, kaybolmaz. */
-export function ayinDuyurulari(s: GameState, lang: Lang, t: (k: string) => string): { satir: Duyuru[]; sigmayan: Set<string> } {
-  const tum = butunDuyurular(s, lang, t), n = tum[0]?.ulak ? EN_COK - 1 : EN_COK;
+export function ayinDuyurulari(s: GameState, lang: Lang, t: (k: string) => string, /** Kül Anısı bu ay oynayacak: mektup gelmez */ aniVar = false): { satir: Duyuru[]; sigmayan: Set<string> } {
+  const tum = butunDuyurular(s, lang, t).map((d) => (d.ulak && (aniVar || s.ani_gor?.t === s.turn) ? { ...d, ulak: false } : d)), n = tum[0]?.ulak ? EN_COK - 1 : EN_COK;
   return { satir: tum.slice(0, n), sigmayan: new Set(tum.slice(n).map((d) => d.key)) };
 }
 export const anAnahtari = (e: GameEvent) => `an:${e.q ?? e.k ?? e.text}`;
@@ -50,7 +50,8 @@ function butunDuyurular(s: GameState, lang: Lang, t: (k: string) => string): Duy
   const p = s.player; if (p.dead) return [];
   const kad = p.gender === "kadın", ot = oku(s), buAy: GameEvent[] = [];
   for (let i = s.history.length - 1; i >= 0 && s.history[i].day >= s.turn; i--) if (s.history[i].day === s.turn) buAy.push(s.history[i]);
-  const anlar = buAy.filter(pencereAni).map((e) => donum(s, e, lang, t, kad)).filter((d) => sahnede.ay !== ayi(s) || !sahnede.metin.includes(d.metin)), out: Duyuru[] = anlar.slice(0, 1);
+  const once = (e: GameEvent) => Number(e.q != null && e.q === s.ani_gor?.q); // Kül Anısı bu olaya çözüldüyse satırı en üsttedir
+  const anlar = buAy.filter(pencereAni).sort((a, b) => once(b) - once(a)).map((e) => donum(s, e, lang, t, kad)).filter((d) => sahnede.ay !== ayi(s) || !sahnede.metin.includes(d.metin)), out: Duyuru[] = anlar.slice(0, 1);
   const yil = buAy.find((e) => e.type === "yıl_dönümü");
   if (yil) {
     // Yaş günü: en çok üç sayı (geçen yıla göre) ve dokununca bir cümle.

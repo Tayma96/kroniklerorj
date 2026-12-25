@@ -163,7 +163,7 @@ export function KusamSekmesi() {
         {/* Figür ve yuvalar */}
         <View style={{ flexDirection: row, alignItems: "stretch" }}>
           <View style={{ justifyContent: "space-between", height: figH }}>{SOL.map((m) => yuva(m))}</View>
-          <KusamFigur height={figH - 6} label={t("karakter.figur")} />
+          <KusamFigur height={figH - 6} label={t("karakter.figur")} yas={p.age} cinsiyet={p.gender} />
           <View style={{ justifyContent: "space-between", height: figH }}>{SAG.map((m) => yuva(m))}</View>
         </View>
         <View style={{ flexDirection: row, gap: 8, marginTop: 10 }}>{ALT.map((m) => yuva(m, true))}</View>
