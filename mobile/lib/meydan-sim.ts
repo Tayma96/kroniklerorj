@@ -6,8 +6,8 @@ export type Tur = "mizrak" | "azap" | "okcu" | "atliokcu" | "agiratli" | "sancak
 export type Huy = "temkinli" | "atak" | "kurnaz";
 export type Yer = "ova" | "tepe" | "dere" | "orman";
 export type Yan = 0 | 1;
-/** git: yürü · saldir: birliğe yüklen · tut: safı kur · atis: yerinde ok · cekil: yüzü düşmana dönük geri çekil · serbest: subaya bırak */
-export type EmirTur = "git" | "saldir" | "tut" | "atis" | "cekil" | "serbest";
+/** git: yürü · saldir: birliğe yüklen (h yoksa önüne çıkana) · tut: safı kur · atis: yerinde ok · cekil: yüzü düşmana dönük geri çekil · serbest: subaya bırak · manga: erin kendi hamlesi (h: 0 safını tut, 1 ileri atıl, 2 yoldaşını taşı) */
+export type EmirTur = "git" | "saldir" | "tut" | "atis" | "cekil" | "serbest" | "manga";
 export interface Komut { t: number; b: number[]; e: EmirTur; x?: number; y?: number; h?: number }
 export type Rolu = "hat" | "ok" | "kanat" | "akinci" | "yedek" | "sancak";
 export type Hal = "bekle" | "yuru" | "kos" | "vurus" | "atis" | "kac" | "kirik";
@@ -21,6 +21,7 @@ export interface Birlik {
   subay: boolean; // oyuncunun birliği ama şimdilik subayına bırakılmış; ilk emirde oyuncuya döner
   sx: number; // saftaki yanal yeri
   temas: number; // şu an göğüs göğüse olduğu düşman sayısı
+  av: boolean; // hedefi düşünce en yakına geçer (Hücum düğmesi)
   carp: number; // hücum hızının sürdüğü adım
   carpT: number; // son hücum darbesinin adımı
   durdu: number; // kaç adımdır yerinde (mızrak duvarı bunun üstüne kurulur)
@@ -33,12 +34,22 @@ interface Plan { huy: Huy; faz: "bekle" | "ilerle"; hatY: number; yedek: boolean
 export type Olay =
   | { k: "ok"; b: number; h: number; n: number } | { k: "carp"; b: number; h: number; g: number } | { k: "kac" | "topla" | "kirik"; b: number }
   | { k: "boru"; yan: Yan; e: "ilerle" | "yedek" | "cekil" };
-export interface Sonuc { galip: "biz" | "dusman" | "yok"; sebep: "bozgun" | "boru" | "gece"; kayip: number; dkayip: number; enIyi: number; sancak: [boolean, boolean] }
+export interface Sonuc {
+  galip: "biz" | "dusman" | "yok"; sebep: "bozgun" | "boru" | "gece"; kayip: number; dkayip: number; enIyi: number; sancak: [boolean, boolean];
+  /** Beyin emirleri: yerine gelen, toplam; emri dinlemeyip iş gören sipahi inisiyatif almıştır. */
+  bey?: [number, number]; inisiyatif?: boolean; bolukKirik?: boolean;
+  /** Erin günü: doğru anda yaptığı, çağrılan, taşıdığı yoldaş, yarası (0–60). */
+  manga?: [number, number, number, number];
+}
+/** Beyin sipahiye ya da kol komutanına emri. kanat: saf çarpışana dek yanını tut · vur: h birliğine yüklen. durum: 0 sürüyor · 1 yerine geldi · 2 gelmedi */
+export interface BeyEmri { tur: "kanat" | "vur"; h: number; t0: number; ic: number; durum: 0 | 1 | 2 }
+/** Erin mangası. cagri: borunun o an istediği hamle (−1 yok). */
+export interface Manga { b: number; cagri: number; cagriT: number; son: number; hamle: number; uyum: number; toplam: number; kurtar: number; yara: number; erSon: number }
 export interface Kurulus {
   tohum: number; yer: Yer; er: [number, number]; moral: [number, number]; ikmal: [number, number]; huy: [Huy, Huy];
   kesif: number; saldiran: Yan; oyuncu: "ordu" | "kol" | "birlik" | "manga" | "yok";
 }
-export interface Sim { k: Kurulus; t: number; rng_state: number; b: Birlik[]; plan: [Plan, Plan]; olay: Olay[]; olcek: [number, number]; son?: Sonuc }
+export interface Sim { k: Kurulus; t: number; rng_state: number; b: Birlik[]; plan: [Plan, Plan]; olay: Olay[]; olcek: [number, number]; ben: number; bey: BeyEmri[]; manga?: Manga; son?: Sonuc }
 
 export const ADIM = 10; // saniyede benzetim adımı
 /** Hattın başlangıçtaki yeri: ilk çarpışma 15–20. saniyede olsun diye ordular ok menzilinin az dışında kurulur. */
@@ -84,7 +95,7 @@ export function orduKur(er: number, oteki: number): { tur: Tur; rolu: Rolu; pay:
 export function simKur(k: Kurulus): Sim {
   // Meydan dardır: kalabalık ordunun hepsi aynı anda saf tutamaz. Sayı üstünlüğü sıkışarak işler; ekrandaki asker sayısı `olcek` ile gerçektir.
   const pay = Math.sqrt(k.er[0] / Math.max(1, k.er[1])), oran = kis(pay * (0.55 + 0.45 / pay), 0.6, 1.7), kok = Math.sqrt(oran), icEr = [900 * kok, 900 / kok];
-  const s: Sim = { k, olcek: [k.er[0] / icEr[0], k.er[1] / icEr[1]], t: 0, rng_state: (k.tohum >>> 0) || 1, b: [], plan: [] as unknown as Sim["plan"], olay: [] };
+  const s: Sim = { k, olcek: [k.er[0] / icEr[0], k.er[1] / icEr[1]], t: 0, rng_state: (k.tohum >>> 0) || 1, b: [], plan: [] as unknown as Sim["plan"], olay: [], ben: -1, bey: [] };
   for (const yan of [0, 1] as Yan[]) {
     const l = orduKur(k.er[yan], k.er[1 - yan]), top = l.reduce((t, x) => t + x.pay, 0), S = yan ? -1 : 1, taraf: 1 | -1 = nextRandom(s) < 0.5 ? 1 : -1;
     const hat = l.filter(x => x.rolu === "hat"), say: Partial<Record<Rolu, number>> = {};
@@ -93,20 +104,34 @@ export function simKur(k: Kurulus): Sim {
       const j = say[x.rolu] = (say[x.rolu] ?? -1) + 1, n = NITELIK[x.tur];
       // hatta mızrak ortada, azap yanında; atlı kanatlarda, okçu hattın ardında
       const sx = x.rolu === "hat" ? (j - (hat.length - 1) / 2) * 10.6 : x.rolu === "kanat" ? taraf * 23 : x.rolu === "akinci" ? -taraf * 23 : x.rolu === "ok" ? 0 : x.rolu === "yedek" ? (j ? -taraf : taraf) * 9 : 0;
-      const ger = x.rolu === "ok" ? 5.6 : x.rolu === "yedek" ? 11.5 : x.rolu === "sancak" ? 11 : x.rolu === "kanat" || x.rolu === "akinci" ? 1 : 0;
+      const ger = x.rolu === "ok" ? 6 : x.rolu === "yedek" ? 11.5 : x.rolu === "sancak" ? 12.5 : x.rolu === "kanat" || x.rolu === "akinci" ? 1 : 0;
       // Sipahinin bölüğü ordunun küçük bir parçasıdır: iyi yönetmek işe yarar, tek başına günü kazandırmaz (iki tarafta aynı küçülme)
       const kucuk = k.oyuncu === "birlik" && x.rolu === "kanat" ? 0.6 : 1;
       const er = Math.max(6, Math.round(icEr[yan] * kucuk * x.pay / top * (0.96 + nextRandom(s) * 0.08)));
       s.b.push({ i: s.b.length, yan, tur: x.tur, rolu: x.rolu, er, er0: er, moral: kis(34 + k.moral[yan] * 0.5 + n.moral + (k.huy[yan] === "atak" ? 6 : 0), 15, 96), yorgun: k.ikmal[yan] < 25 ? 22 : 0, duzen: 100, ok: n.menzil ? Math.round(8 + k.ikmal[yan] * 0.14) : 0,
-        x: sx, y: S * (-HAT_Y - ger), fx: 0, fy: S, hal: "bekle", emir: "serbest", hx: sx, hy: S * (-HAT_Y - ger), hedef: -1, oyuncu: false, subay: false, sx, temas: 0, carp: 0, carpT: -99, durdu: 30, hiz: 0, kac: 0, topla: 2, nitel: 0.86 + nextRandom(s) * 0.28, vurdu: 0, gorunur: false });
+        x: sx, y: S * (-HAT_Y - ger), fx: 0, fy: S, hal: "bekle", emir: "serbest", hx: sx, hy: S * (-HAT_Y - ger), hedef: -1, oyuncu: false, subay: false, sx, temas: 0, av: false, carp: 0, carpT: -99, durdu: 30, hiz: 0, kac: 0, topla: 2, nitel: 0.86 + nextRandom(s) * 0.28, vurdu: 0, gorunur: false });
     }
   }
   if (k.oyuncu === "ordu") for (const b of s.b) if (b.yan === 0) { b.oyuncu = true; b.emir = "tut"; }
   gorus(s);
   return s;
 }
-/** Oyuncunun bir birliği, kolu ya da ordusu: komuta listesi kuruluştan sonra bağlanır. */
-export function komutaVer(s: Sim, birlikler: number[]) { for (const b of s.b) if (b.yan === 0) { b.oyuncu = birlikler.includes(b.i); if (b.oyuncu && b.emir === "serbest") b.emir = "tut"; } }
+/** Komuta rütbe kadardır: er → hiçbir birlik (yalnız mangası) · sipahi → kendi atlı bölüğü · kol komutanı → bir kanadın 2–3 birliği · hükümdar → ordu. */
+export function komutaBirlikleri(s: Sim): number[] {
+  const biz = s.b.filter(b => b.yan === 0), kendi = biz.find(b => b.rolu === "kanat") || biz.find(b => NITELIK[b.tur].at)!, q = Math.sign(kendi.sx) || 1;
+  if (s.k.oyuncu === "ordu") return biz.map(b => b.i);
+  if (s.k.oyuncu === "birlik") return [kendi.i];
+  if (s.k.oyuncu !== "kol") return [];
+  const hat = biz.filter(b => b.rolu === "hat").sort((a, b) => b.sx * q - a.sx * q)[0], yed = biz.find(b => b.rolu === "yedek" && b.sx * q > 0) || biz.find(b => b.rolu === "ok");
+  return [kendi, hat, yed].filter((b): b is Birlik => !!b).map(b => b.i);
+}
+/** Oyuncunun birlikleri kuruluştan sonra bağlanır; ilk emre kadar kethüdaları yönetir. */
+export function komutaVer(s: Sim, birlikler: number[], kethuda = false) {
+  for (const b of s.b) if (b.yan === 0) { b.oyuncu = birlikler.includes(b.i); b.subay = b.oyuncu && kethuda; if (b.oyuncu && b.emir === "serbest") b.emir = "tut"; }
+  const biz = s.b.filter(b => b.yan === 0);
+  if (s.k.oyuncu === "ordu") s.ben = biz.find(b => b.tur === "sancak")!.i; else if (birlikler.length) s.ben = birlikler[0];
+  if (s.k.oyuncu === "manga") { const m = biz.find(b => b.tur === "mizrak")!; s.ben = m.i; s.manga = { b: m.i, cagri: -1, cagriT: 0, son: -99, hamle: -1, uyum: 0, toplam: 0, kurtar: 0, yara: 0, erSon: m.er }; }
+}
 
 // ── Görüş ── keşif ne kadarsa o kadar; ormandaki birlik ancak yakından seçilir. İki taraf da aynı kuralla görür.
 function gorus(s: Sim) {
@@ -126,6 +151,7 @@ export function vurusYonu(savunan: Birlik, vuran: Birlik): number { const dx = v
 
 // ── Emir ──
 export function emirVer(s: Sim, k: Komut) {
+  if (k.e === "manga") { mangaHamle(s, k.h ?? 0); return; }
   for (const i of k.b) {
     const b = s.b[i]; if (!b || b.yan !== 0 || !b.oyuncu || !sagMi(b)) continue;
     b.subay = k.e === "serbest"; if (!b.subay) uygula(s, b, k.e, k.x, k.y, k.h);
@@ -133,6 +159,8 @@ export function emirVer(s: Sim, k: Komut) {
 }
 function uygula(s: Sim, b: Birlik, e: EmirTur, x?: number, y?: number, h?: number) {
   const S = b.yan ? -1 : 1;
+  b.av = e === "saldir" && h === undefined;
+  if (b.av) { const y = yakin(s, b, q => q.yan !== b.yan && sagMi(q) && q.gorunur); if (!y) { b.emir = "git"; b.hedef = -1; b.hx = b.x; b.hy = kis(b.y + S * 14, -YARI_BOY + 3, YARI_BOY - 3); return; } h = y.i; }
   if (e === "saldir") { const d = h !== undefined ? s.b[h] : undefined; if (!d || d.yan === b.yan || d.hal === "kirik") return; b.emir = "saldir"; b.hedef = h!; return; }
   if (b.emir === e && e !== "git" && e !== "cekil") return;
   b.emir = e; b.hedef = e === "atis" && h !== undefined && s.b[h]?.yan !== b.yan ? h : -1;
@@ -183,7 +211,7 @@ function birSubay(s: Sim, b: Birlik, p: Plan, a: (typeof AYAR)[Huy], ben: Birlik
     return;
   }
   if (b.emir === "cekil" && uz(b.hx - b.x, b.hy - b.y) > 2 && (n.at || u < 14)) return; // çekiliş bitsin
-  if (b.rolu === "sancak") { const h = ben.filter(x => x.rolu === "hat"), g = h.length ? h : ben; ver("git", kis(g.reduce((t, x) => t + x.x, 0) / g.length, -14, 14), S * Math.min(p.hatY * S, g.reduce((t, x) => t + x.y * S, 0) / g.length) - S * 9.5); return; }
+  if (b.rolu === "sancak") { const h = ben.filter(x => x.rolu === "hat"), g = h.length ? h : ben; ver("git", kis(g.reduce((t, x) => t + x.x, 0) / g.length, -14, 14), S * Math.min(p.hatY * S, g.reduce((t, x) => t + x.y * S, 0) / g.length) - S * 11.5); return; }
   if (b.rolu === "ok") {
     const tehdit = dusman && u < 11 && !dusman.temas && !n.at;
     if (tehdit && s.b.some(x => x.yan === b.yan && x.rolu === "hat" && sagMi(x))) { ver("git", b.sx, p.hatY - S * 8); return; }
@@ -264,7 +292,7 @@ export function simAdim(s: Sim) {
     if (dost) { a.duzen = Math.max(35, a.duzen - 0.25); b.duzen = Math.max(35, b.duzen - 0.25); }
   }
   for (const b of s.b) { b.x = kis(b.x, -YARI_EN + 2, YARI_EN - 2); if (!kaciyor(b)) b.y = kis(b.y, -YARI_BOY + 2, YARI_BOY - 2); }
-  dovus(s); oklar(s); ruh(s); bitis(s);
+  dovus(s); oklar(s); ruh(s); if (s.bey.length || s.t === 1) beyBak(s); if (s.manga) mangaBak(s); bitis(s);
 }
 
 /** Hedefin bu yüzünde zaten bir dost dövüşüyorsa sırtına binmez, boş yanına açılır: kaç metre (sağ +). */
@@ -283,6 +311,7 @@ function hareket(s: Sim, b: Birlik) {
   if (b.hal === "kac") { const e = yakin(s, b, x => x.yan !== b.yan && sagMi(x)); hx = b.x + (e && arasi(e, b) < 12 ? kis(b.x - e.x, -4, 4) : 0); hy = b.y - S * 20; kos = true; }
   else if (b.emir === "saldir") {
     const e = s.b[b.hedef];
+    if (b.av && (!e || kaciyor(e))) { const y = yakin(s, b, q => q.yan !== b.yan && sagMi(q) && q.gorunur); if (y && arasi(y, b) < 34) b.hedef = y.i; }
     if (!e || e.hal === "kirik" || e.er <= 0 || Math.abs(e.y) > YARI_BOY) { b.emir = "tut"; b.hedef = -1; b.hx = b.x; b.hy = b.y; dur = true; }
     else { hx = e.x; hy = e.y; const d = arasi(e, b); const y = b.temas ? 0 : doluYan(s, b, e); if (y) { hx += b.fy * y; hy -= b.fx * y; } kos = d < (n.at ? 17 : 9) || kaciyor(e); if (aralik(b, e) < 0.35) { dur = true; } }
   } else if (b.emir === "tut" || b.emir === "atis" || b.emir === "serbest") dur = true;
@@ -347,7 +376,7 @@ function dovus(s: Sim) {
       a.carpT = s.t;
       const g = (na.at ? a.tur === "atliokcu" ? 0.45 : 1 : 0.4) * Math.min(1, a.carp / 14) * (0.6 + 0.4 * a.duzen / 100) * (ormanMi(s.k, a.x) || sudaMi(s.k, a.x, a.y) ? 0.35 : 1);
       if (na.at && duvar && d.durdu > 8) { kayip[a.i] += a.er0 * 0.1; sars[a.i] += 17; s.olay.push({ k: "carp", b: d.i, h: a.i, g: 1 }); }
-      else { kayip[d.i] += Math.min(d.er * 0.16, a.er * 0.14 * g * kanat); sars[d.i] += 8 * g * kanat; a.vurdu += Math.min(d.er * 0.16, a.er * 0.14 * g * kanat); s.olay.push({ k: "carp", b: a.i, h: d.i, g: g * kanat }); }
+      else { kayip[d.i] += Math.min(d.er * 0.16, a.er * 0.14 * g * kanat); sars[d.i] += 8 * g * kanat; a.vurdu += Math.min(d.er * 0.16, a.er * 0.14 * g * kanat); s.olay.push({ k: "carp", b: a.i, h: d.i, g: g * kanat }); const u = arasi(a, d) || 1, it = Math.min(1.2, 1.1 * g * kanat * (d.emir === "tut" ? 0.6 : 1)); d.x += (d.x - a.x) / u * it; d.y += (d.y - a.y) / u * it; }
       a.carp = na.at ? 6 : 0;
     }
     const v = Math.min(d.er, k); kayip[d.i] += v; a.vurdu += v;
@@ -403,6 +432,40 @@ function boz(s: Sim, b: Birlik) {
   }
 }
 
+// ── Beyin emri ── sipahi ve kol komutanı bir emir alır; uymak da kendi bildiğini yapmak da sonuç doğurur, süre sayacı yoktur
+function beyBak(s: Sim) {
+  if (s.k.oyuncu !== "birlik" && s.k.oyuncu !== "kol") return;
+  const b = s.b[s.ben]; if (!b) return; const e = s.bey[s.bey.length - 1];
+  if (!e) { s.bey.push({ tur: "kanat", h: -1, t0: s.t, ic: 0, durum: 0 }); return; }
+  if (e.durum) {
+    if (s.bey.length >= 3 || s.t - e.t0 < 15 || !sagMi(b)) return;
+    let h: Birlik | null = null, p = -1e9; for (const d of s.b) if (d.yan === 1 && sagMi(d) && d.gorunur && d.tur !== "sancak") { const q = -arasi(d, b) - (d.tur === "mizrak" && !d.temas ? 16 : 0) + (d.tur === "okcu" ? 9 : 0) + (d.temas ? 6 : 0); if (q > p) { p = q; h = d; } }
+    if (h) s.bey.push({ tur: "vur", h: h.i, t0: s.t, ic: 0, durum: 0 }); return;
+  }
+  const bitir = (d: 1 | 2) => { e.durum = d; e.t0 = s.t; };
+  if (!sagMi(b)) return bitir(2);
+  if (e.tur === "kanat") {
+    const S = s.plan[0].hatY; if (b.temas > 0 || uz(b.x - b.sx, b.y - S + 2) < 14) e.ic++;
+    if (s.b.filter(x => x.yan === 0 && x.temas > 0 && x.rolu === "hat").length >= 2 || s.t > 400) bitir(e.ic >= (s.t - e.t0) * 0.6 ? 1 : 2);
+  } else { const h = s.b[e.h]; if (aralik(b, h) < 1) bitir(1); else if (!sagMi(h)) bitir(1); else if (s.t - e.t0 > 450) bitir(2); }
+}
+
+// ── Erin mangası ── boru ne isterse; doğru anda yapılan hamle birliğe yarar, yapılmayan hiçbir şey kaybettirmez
+function mangaBak(s: Sim) {
+  const m = s.manga!, b = s.b[m.b]; if (m.cagri >= 0 && s.t - m.cagriT > 120) m.cagri = -1;
+  if (m.cagri >= 0 || !sagMi(b) || s.t - m.cagriT < 90 || s.t % 5) return;
+  const atli = s.b.some(e => e.yan === 1 && sagMi(e) && NITELIK[e.tur].at && e.emir === "saldir" && arasi(e, b) < 15), h = yakin(s, b, e => e.yan === 1 && sagMi(e));
+  const c = m.erSon - b.er > b.er0 * 0.1 ? 2 : atli && !b.temas ? 0 : b.temas && h && h.moral < 46 ? 1 : b.temas && b.moral < 45 ? 0 : b.temas && s.t - m.cagriT > 160 ? 1 : -1;
+  if (c >= 0) { m.cagri = c; m.cagriT = s.t; m.toplam++; }
+}
+function mangaHamle(s: Sim, h: number) {
+  const m = s.manga, b = m && s.b[m.b]; if (!m || !b || !sagMi(b) || s.t - m.son < 30 || m.yara >= 60) return;
+  const uygun = m.cagri === h, k = uygun ? 1 : 0.35, d = yakin(s, b, e => e.yan === 1 && sagMi(e)); m.son = s.t; m.hamle = h; if (uygun) { m.uyum++; m.cagri = -1; m.cagriT = s.t; }
+  if (h === 0) { b.duzen = Math.min(100, b.duzen + 14 * k); b.moral = Math.min(98, b.moral + 4 * k); m.yara += b.temas ? 3 * nextRandom(s) : 0; }
+  else if (h === 1) { if (b.temas && d) { dusur(d, d.er0 * 0.02 * k); b.vurdu += d.er0 * 0.02 * k; d.moral -= 3 * k; } b.moral = Math.min(98, b.moral + 3 * k); m.yara += (b.temas ? 5 + 9 * nextRandom(s) : 1) * (uygun ? 0.7 : 1.2); }
+  else { m.erSon = b.er; if (uygun) { m.kurtar++; b.moral = Math.min(98, b.moral + 5); } m.yara += b.temas ? 6 * nextRandom(s) : 0; }
+}
+
 const kalanGuc = (s: Sim, yan: Yan) => { let g = 0, t = 0; for (const b of s.b) if (b.yan === yan && b.tur !== "sancak") { t += b.er0; if (sagMi(b)) g += b.er; } return g / Math.max(1, t); };
 function bitis(s: Sim) {
   const ayakta = [0, 1].map(y => s.b.filter(b => b.yan === y && sagMi(b) && b.tur !== "sancak").length), g = [kalanGuc(s, 0), kalanGuc(s, 1)];
@@ -416,12 +479,15 @@ function kapat(s: Sim, galip: Sonuc["galip"], sebep: Sonuc["sebep"]) {
   const pay = (yan: Yan) => { let d = 0, t = 0; for (const b of s.b) if (b.yan === yan) { t += b.er0; d += b.er0 - b.er; } return d / Math.max(1, t); };
   const biz = s.b.filter(b => b.yan === 0), en = biz.reduce((m, b) => b.vurdu > m.vurdu ? b : m, biz[0]);
   const yuv = (x: number) => Math.round(kis(x, 0, 0.6) * 1000) / 1000, sancak = ([0, 1] as Yan[]).map(y => sagMi(s.b.find(b => b.yan === y && b.tur === "sancak")!)) as [boolean, boolean];
-  s.son = { galip, sebep, kayip: yuv(pay(0)), dkayip: yuv(pay(1)), enIyi: en.i, sancak };
+  const beyli = s.bey.filter(e => e.durum), ben = s.b[s.ben], uyan = beyli.filter(e => e.durum === 1).length;
+  const ek: Partial<Sonuc> = {}; if (beyli.length) { ek.bey = [uyan, beyli.length]; ek.inisiyatif = uyan < beyli.length && ben.vurdu > ben.er0 * 0.45 && sagMi(ben); ek.bolukKirik = !sagMi(ben); }
+  if (s.manga) ek.manga = [s.manga.uyum, s.manga.toplam, s.manga.kurtar, Math.round(Math.min(60, s.manga.yara))];
+  s.son = { ...ek, galip, sebep, kayip: yuv(pay(0)), dkayip: yuv(pay(1)), enIyi: en.i, sancak };
 }
 
 /** Günlükten baştan yürütür; `hedef` adımına ya da sona kadar. */
-export function simOyna(k: Kurulus, gunluk: Komut[], hedef = GECE + 1, komuta?: number[]): Sim {
-  const s = simKur(k); if (komuta) komutaVer(s, komuta);
+export function simOyna(k: Kurulus, gunluk: Komut[], hedef = GECE + 1, komuta?: number[], kethuda = false): Sim {
+  const s = simKur(k); if (komuta) komutaVer(s, komuta, kethuda);
   let j = 0;
   while (!s.son && s.t < hedef) { while (j < gunluk.length && gunluk[j].t <= s.t) emirVer(s, gunluk[j++]); simAdim(s); }
   return s;

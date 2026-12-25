@@ -6846,6 +6846,12 @@ export function meydanRol(s: GameState): MeydanRol | null {
   if (p.profession !== "asker" || !w.service || w.service.generation !== (p.generation || 1)) return null;
   return kademeOf(p) >= 3 ? "komutan" : "er";
 }
+/** Canlı meydanda komuta rütbe kadardır: er mangasını, sipahi kendi bölüğünü, beyin güvendiği sipahi bir kolu, hükümdar orduyu yönetir. */
+export function meydanKomuta(s: GameState): "manga" | "birlik" | "kol" | "ordu" | null {
+  const p = s.player, rol = meydanRol(s); if (!rol) return null;
+  if (p.crowned) return "ordu"; if (rol === "er") return "manga";
+  return (p.reputation || 0) >= 55 || (p.capstones || []).includes("asker") ? "kol" : "birlik";
+}
 export type MeydanHal = "yakin" | "acik" | "surer" | "bitti";
 /** Oyuncunun savaşında meydan gününün hâli; savaş yoksa ya da gün uzaksa null. */
 export function meydanHali(s: GameState): MeydanHal | null {
