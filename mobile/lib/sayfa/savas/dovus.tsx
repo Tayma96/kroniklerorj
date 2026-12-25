@@ -31,7 +31,7 @@ const YENER: Record<"hamle" | "savustur" | "ozel", Move> = { hamle: "ozel", savu
 const DUZEN: Move[] = ["hamle", "ozel", "savustur", "toparlan"];
 
 export function DovusEkrani({ bs, encId, state, stance, setStance, ad, satir, kim, oyna, bitir, uygulandi, cekilSor, setCekilSor, cekil, cekilBedeli }: Props) {
-  const insets = useSafeAreaInsets(); const { width: W } = useWindowDimensions(); const { t, lang, rtl } = useI18n(); const sade = useSadeMod();
+  const insets = useSafeAreaInsets(); const { width: W, height: EH } = useWindowDimensions(); const { t, lang, rtl } = useI18n(); const sade = useSadeMod();
   const p = state.player, yon = rtl ? "row-reverse" as const : "row" as const, ta = rtl ? "right" as const : "left" as const;
   const mekan = dovusMekani(encId), wc = weaponClass(p), silah = wc ?? (eliBos(p) ? "yumruk" as const : "hizli" as const);
   const [bolge, setBolge] = useState(0), [panel, setPanel] = useState<"gunluk" | "bilgi" | null>(null);
@@ -53,7 +53,7 @@ export function DovusEkrani({ bs, encId, state, stance, setStance, ad, satir, ki
     const a = bs.intentShown ?? bs.enemyIntent;
     return bs.over || a === "toparlan" ? null : { gorunen: a, oteki: bs.intentAlt && bs.intentAlt !== "toparlan" ? bs.intentAlt : null };
   }, [bs]);
-  const arenaW = Math.min(W - 16, 560), arenaH = Math.max(196, Math.min(620, (bolge || 300) - 4));
+  const arenaW = Math.min(W - 16, 560), arenaH = Math.max(196, Math.min(620, (bolge || EH - insets.top - insets.bottom - 193) - 4));
 
   // Tur satırı: temas anında değişir. Açılışta günlüğün son satırı durur.
   const okunan = temas === no ? bs : eski.current;

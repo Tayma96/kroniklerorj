@@ -123,8 +123,8 @@ const Atlas = memo(function Atlas({ kayit, yuk, zemin, kor, saat, soluk, taraf, 
   const o = yuk / 124 / (kayit.ayakY / 134); // tasvirle aynı boyda dursun
   const G_ = kayit.kareG * o, Y_ = kayit.kareY * o, k = kayit.klipler, sutun = kayit.sutun;
   const son = Math.max(...Object.values(k).map((x) => (x ? x.ilk + x.adet : 0)));
-  // Klibi olmayan hareket gövdenin eğimi ve düşüşüyle anlatılır (yarım set de sahneye çıkar).
-  const dususVar = !!k.dusus, kok = useAnimatedStyle(() => { const h = hal.value; return { transform: [{ translateX: h.x }, { translateY: dususVar ? 0 : h.y - zemin - Math.abs(h.don) * yuk * 0.0011 }, { rotate: `${dususVar ? 0 : h.don}deg` }] }; });
+  // Klibi olmayan düşüş gövdeyle anlatılır (yarım set de sahneye çıkar); bekleyen figür soluk alır, donmaz.
+  const dususVar = !!k.dusus, kok = useAnimatedStyle(() => { const h = hal.value, nefes = Math.sin(soluk.value * Math.PI); return { transform: [{ translateX: h.x }, { translateY: dususVar ? 0 : h.y - zemin - Math.abs(h.don) * yuk * 0.0011 }, { rotate: `${(dususVar ? 0 : h.don) + (h.don ? 0 : (taraf === "sol" ? 0.7 : -0.7) * nefes)}deg` }, { scaleY: h.don ? 1 : 1 + 0.012 * nefes }] }; });
   const secim = useDerivedValue(() => {
     const kr = kor.value, t = kr ? oyunAni(kr.zaman, saat.value) : 1e9;
     let kare = -1, ad = "";
@@ -198,7 +198,7 @@ export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, me
   const hayvan = mekan.hayvan;
   const kiyS = sol.kiyafet ?? { ...OYUNCU_KIYAFET, zirhli: !!sol.zirhli, baslik: sol.zirhli ? "migfer" as const : OYUNCU_KIYAFET.baslik }, kiyR = sag.kiyafet ?? mekan.rakip;
   const kiySol = useMemo(() => kiyS, [kiyS.zirhli, kiyS.baslik, kiyS.kumas]); // eslint-disable-line react-hooks/exhaustive-deps
-  const FH = Math.min(H * 0.6, W * 0.64), u = FH / 124, zemin = H - Math.max(16, H * 0.15), DUS = FH * 1.04 + 6; // DUS: düşenin ayağı kenardan en az bu kadar içeride; gövde baştan ayağa sahnede kalır
+  const FH = Math.min(H * 0.55, W * 0.64), u = FH / 124, zemin = H - Math.max(16, H * 0.15), DUS = FH * 1.04 + 6; // DUS: düşenin ayağı kenardan en az bu kadar içeride; gövde baştan ayağa sahnede kalır
   // Meydan ekrandan geniştir; yer turdan tura taşınır (vuran ilerler, vurulan geriler), kamera ikisini izler.
   const mesS = VURUS_MESAFE[sol.silah] * u, mesR = VURUS_MESAFE[sag.silah] * u, dunya = W * DUNYA;
   const meydan = useRef<Meydan>(ilkMeydan(W, mesS, mesR, DUS));
