@@ -5,7 +5,7 @@ import { View, Text, ScrollView, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useGame } from "../../../lib/store";
-import { kisiProfil, kisiCevresi, heardRumor, gorus, teklifSansi, helalUygun, helalBedeli, helalSansi, helallikIste, talkWith, giftTo, proposeMarriage, canCourt, helpNpcGoal, exploitNpcGoal, oyuncuAkrabasi, GOAL_HELP_COST, relWith, insultNpc, flirtWith, gossipAbout, giveMoneyTo, canFlirt, flirtIsForbidden, npcSeededMarried, GIVE_MONEY_AMT, martialLoad, canTakeApprentice, takeApprentice, mentorApprentice, bestSkillOf, APPRENTICE_MONTHS } from "../../../lib/game";
+import { kisiProfil, kisiCevresi, heardRumor, gorus, teklifSansi, helalUygun, helalBedeli, helalSansi, helallikIste, talkWith, giftTo, hediyeAni, proposeMarriage, canCourt, helpNpcGoal, exploitNpcGoal, oyuncuAkrabasi, GOAL_HELP_COST, relWith, insultNpc, flirtWith, gossipAbout, giveMoneyTo, canFlirt, flirtIsForbidden, npcSeededMarried, martialLoad, canTakeApprentice, takeApprentice, mentorApprentice, bestSkillOf, APPRENTICE_MONTHS } from "../../../lib/game";
 import { useI18n, yuzdeL, kucukHarf, applyParams, renderEvt } from "../../../lib/i18n";
 import { hap } from "../../../lib/haptics";
 import { INTENTS } from "../../../lib/dialogue";
@@ -187,8 +187,9 @@ export default function NpcDetail() {
     eylemler.push({ id: "gift", icon: "gems", tile: t("npcx.t.gift"), title: t("npcx.t.gift"), desc: t("npcx.gift.d"),
       blocked: usedAct("gift") ? done : giftables.length === 0 ? t("npc.noGift") : undefined,
       custom: <View style={{ gap: 8 }}>{giftables.map((k) => <SheetChoice key={k} icon={giftIcon(ITEMS[k])} label={t("it." + k)} tag={"×" + state.player.inventory[k]} onPress={() => doAct((s) => giftTo(s, npc, k))} />)}</View> });
-    eylemler.push({ id: "money", icon: "akce", tile: t("npcx.t.money"), title: t("npca.moneyBtn"), tag: akce(GIVE_MONEY_AMT, lang), desc: applyParams(t("npcx.money.d"), [GIVE_MONEY_AMT], lang),
-      blocked: usedAct("money") ? done : money < GIVE_MONEY_AMT ? t("sohbet.lowMoney") : undefined, run: () => doAct((s) => giveMoneyTo(s, npc)) });
+    const an = hediyeAni(state, npc.id); // doğum, düğün, yas ya da yara varken: o ana ait tek hediye
+    if (an) eylemler.push({ id: "money", icon: ({ dogum: "baby", dugun: "ring", yas: "wheat", yara: "healing" } as const)[an.tur], tile: t(`hed.${an.tur}`), title: t("hed.ver"), tag: akce(an.bedel, lang), desc: t(`hed.${an.tur}.d`),
+      blocked: money < an.bedel ? t("sohbet.lowMoney") : undefined, run: () => doAct((s) => giveMoneyTo(s, npc)) });
     if (canGoal) eylemler.push({ id: "help", icon: "leaf", tone: C.sage, tile: t("npcx.t.help"), title: t("npc.helpGoal"), tag: akce(GOAL_HELP_COST, lang), desc: applyParams(t("npcx.help.d"), [GOAL_HELP_COST], lang), note: goalL(npc.goal, lang),
       blocked: usedAct("help") ? done : money < GOAL_HELP_COST ? t("sohbet.lowMoney") : undefined, run: () => doAct((s) => helpNpcGoal(s, npc)) });
     if (canGoal && v > -25 && !(state.player.married && state.player.spouse_id === npc.id) && !oyuncuAkrabasi(state.player, npc.id)) eylemler.push({ id: "exploit", icon: "hood", tone: C.ember, tile: t("npcx.t.exploit"), title: t("npc.exploitGoal"), desc: t("npcx.exploit.d"), note: goalL(npc.goal, lang),

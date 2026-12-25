@@ -37,7 +37,7 @@ export default function Divan() {
     setKayit(n); AsyncStorage.setItem(DIVAN_KEY, JSON.stringify(n)).catch(() => {});
   };
   const kartRef = useRef<View>(null);
-  const mesaj = () => hukum == null || !yuzde ? "" : applyParams(t("divan.paylas"), [no, t("divan." + id + ".t"), yuzdeL(yuzde[hukum], lang)]) + "\n\nKronikler: Küllerin Mirası";
+  const mesaj = () => hukum == null ? "" : applyParams(t("divan.paylas"), [no, t("divan." + id + ".t"), yolAdi(hukum)]) + "\n\nKronikler: Küllerin Mirası";
   // Görsel kart (dava paneli, Skia ile PNG) — olmazsa metne düşer.
   const paylas = () => { const m = mesaj(); if (m) kartPaylas(kartRef, m, "kronikler-divan-" + no, t("divan.share")); };
   const paylasMetin = () => { const m = mesaj(); if (m) metinPaylas(m); };

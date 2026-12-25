@@ -27,7 +27,7 @@ try{
   grup++;
   // Fırsat: kasabanın yetişkin işi çocuğa sunulmaz; her ay en az bir çocuk işi vardır.
   for(let t=0;t<400;t++){const s=yasinda(7+t%6);s.turn=t;const l=g.opportunitiesFor(s).map(o=>o.key);assert(l.length);for(const k of ["yetime_kanat","haber_gotur","hesap_tut"])assert(!l.includes(k),k);}
-  for(let t=0;t<40;t++){const c=yasinda(12),b=yasinda(20);c.turn=b.turn=t;const tam=Object.fromEntries(Array.from({length:60},(_,i)=>g.opportunitiesFor({...b,turn:i})).flat().map(o=>[o.key,o.reward]));for(const o of g.opportunitiesFor(c))assert.equal(o.reward,Math.round(tam[o.key]*g.COCUK_GUNDELIK));}
+  for(let t=0;t<40;t++){const c=yasinda(12),b=yasinda(20);c.turn=b.turn=t;const tam=Object.fromEntries([1,2].flatMap(k=>Array.from({length:60},(_,i)=>g.opportunitiesFor({...b,player:{...b.player,generation:k},turn:i})).flat()).map(o=>[o.key,o.reward]));/* iki kuşağın destesi birlikte bütün işleri kapsar */for(const o of g.opportunitiesFor(c))assert.equal(o.reward,Math.round(tam[o.key]*g.COCUK_GUNDELIK));}
   grup++;
   // Kan davası 16'dan önce başlamaz; çocuk vârise kalan dava silinmez, büyüyene dek işlemez.
   const dava=(yas,feud)=>{let s=yasinda(yas);for(let i=0;i<4;i++)s=g.advance(s,1);const h=s.rivals[0];s.rivals.forEach(x=>{x.tutum=-90;});s.feud=feud?{houseId:h.id,nameIdx:h.nameIdx,stage:3,heat:70}:undefined;for(let i=0;i<30&&!s.player.dead;i++){s.rivals.forEach(x=>{x.tutum=-90;});s.player.hunger=100;s=g.advance(s,1);}return s;};
@@ -54,6 +54,12 @@ try{
   // "Bu huyunu biliyorlar" satırı yalnız aynı yöndeki izler zıtlarından fazlaysa düşer.
   const huy=(durust,hile)=>{let n=0;for(let t=0;t<30;t++){const s=yasinda(20);s.turn=20;s.hafiza=[...Array(durust).fill("durust"),...Array(hile).fill("hile")].map((et,i)=>iz(i+1,{et,ref:1}));s.hafiza_seq=20;if(g.applyDilemma(s,{honor:5},"","cocuk_yalan:0").history.some(v=>v.k==="yanki.tutarli.durust"))n++;}return n;};
   assert(huy(3,0)>0);assert(huy(3,2)>0);assert.equal(huy(2,2),0);assert.equal(huy(2,5),0);assert.equal(huy(1,0),0);
+  grup++;
+  // Cevapsız usta kapısı kimseyi aç bırakmaz: ay geçer, iki ay sonra ırgatlık başlar, kapı açık kalır; düzen kapalı ve eski kayıtta da.
+  for(let i=0;i<9;i++){Math.random=mulberry(9000+i*7919);let s=ms.onUcundenBasla(g.newGame("Gec","Deneme",i%2?"kadın":"erkek")),n=0;assert(g.ustaKapisiAcik(s));if(i%3===1)s=g.duzenAyarla(s,{kapali:true});
+    if(i%3===2){delete s.player.usta_kapisi.ac;s=g.migrate(copy(s));}
+    while(!s.player.dead&&s.player.age<16&&n++<40){const m=ms.pendingMonthScene(s);if(m&&m.mek?.id!=="usta")s={...s,monthScene:{...m,done:true}};s={...s,npcTeklif:undefined,hesap:undefined,micro:null};const t=s.turn;s=ms.advanceWithMonthScene(s,1);assert.equal(s.turn,t+1,"kapı ayı kilitledi");if(n===3){assert(g.irgatMi(s));assert(g.ustaKapisiAcik(s));}}
+    assert(!s.history.some(v=>v.k==="evj.dieStarve"),"cevapsız kapıda açlık");}
   grup++;
   console.log("ÇOCUKLUK: TEMİZ · "+grup+" küme");
 }finally{Math.random=asil;}

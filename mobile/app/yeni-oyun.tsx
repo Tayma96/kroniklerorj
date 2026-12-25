@@ -10,7 +10,7 @@ import Animated, { FadeIn, FadeInUp, FadeOut, useSharedValue, useAnimatedStyle, 
 import { useGame } from "../lib/store";
 import { useI18n, applyParams } from "../lib/i18n";
 import { applyTemperament, TEMPERAMENTS, applyBirthHouse, BIRTH_HOUSES, newGame, type GameState } from "../lib/game";
-import { ilkAySahnesi } from "../lib/month-scene";
+import { ilkAySahnesi, onUcundenBasla } from "../lib/month-scene";
 import { C, F } from "../lib/theme";
 import { Ambiance, ParticleBurst, Pulse } from "../lib/fx";
 import { Sinematik } from "../lib/sinematik/oynatici";
@@ -259,6 +259,7 @@ export default function YeniOyun() {
   const [gender, setGender] = useState<"erkek" | "kadın" | "">("");
   const [temp, setTemp] = useState<string>("");
   const [house, setHouse] = useState<string>("");
+  const [onuc, setOnuc] = useState(false); // 13 yaşından başla: çocukluğu motor yaşar
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [step, setStep] = useState<Step>(1);
@@ -289,7 +290,7 @@ export default function YeniOyun() {
     try {
       if (soydan && son) await yeniOcak(g, son.secilen, first);
       else await startGame(first, surname, g);
-      apply((s) => ilkAySahnesi(applyBirthHouse(applyTemperament(s, temp), house))); // ilk ay boş açılmaz: çocukluk anı hazır gelir
+      apply((s) => { const k = ilkAySahnesi(applyBirthHouse(applyTemperament(s, temp), house)); return onuc ? onUcundenBasla(k) : k; }); // ilk ay boş açılmaz: çocukluk anı hazır gelir
       setCinematic(girisCekimleri(lang, t));
     } catch {
       startingRef.current = false;
@@ -432,6 +433,12 @@ export default function YeniOyun() {
             {BIRTH_HOUSES.map((id) => (
               <HouseCard key={id} id={id} name={t("house." + id + ".l")} perks={t("house." + id + ".d")} active={house === id} rtl={rtl} narrow={narrow} cips={ciplerMap["h:" + id]} onPress={() => pick(() => setHouse(id))} />
             ))}
+            <Pressable onPress={() => pick(() => setOnuc((v) => !v))} disabled={busy} accessibilityRole="switch" accessibilityLabel={t("yo.onuc")} accessibilityState={{ checked: onuc, disabled: busy }} style={{ minHeight: 48, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 10, paddingHorizontal: 12 }}>
+              <View style={{ width: 20, height: 20, borderRadius: 5, borderWidth: 1.5, borderColor: onuc ? C.goldBright : "rgba(168,130,63,0.7)", alignItems: "center", justifyContent: "center" }}>
+                {onuc ? <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: C.gold }} /> : null}
+              </View>
+              <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 16, lineHeight: 21, textAlign: rtl ? "right" : "left", color: onuc ? C.goldBright : C.parchmentDim }}>{t("yo.onuc")}</Text>
+            </Pressable>
           </View>}
         </ScrollView>
       </Animated.View>

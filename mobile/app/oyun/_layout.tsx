@@ -1,7 +1,7 @@
 import { Tabs, useRouter, usePathname } from "expo-router";
 import { View, Pressable, Text, StyleSheet, useWindowDimensions } from "react-native";
 import Svg, { Defs, RadialGradient, Stop, Rect, Polygon, Circle } from "react-native-svg";
-import { useEffect, type ComponentProps } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withSequence, withTiming, Easing, cancelAnimation } from "react-native-reanimated";
 import { useTamEkranMi } from "../../lib/tam-ekran";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -10,7 +10,7 @@ import { C, F } from "../../lib/theme";
 import { GameIcon } from "../../lib/icons";
 import { useI18n } from "../../lib/i18n";
 import { useGame } from "../../lib/store";
-import { advanceWithMonthScene } from "../../lib/month-scene";
+import { ayKilitli, advanceWithMonthScene } from "../../lib/month-scene";
 import { durt, siradakiKarar, useKararSurumu, useSahnede } from "../../lib/sayfa/ana/karar-sirasi";
 import { geriYolu } from "../../lib/geri-yolu";
 import { oturumEkran } from "../../lib/oturum";
@@ -105,6 +105,7 @@ const sonrakiKarede = (is: () => void) => { requestAnimationFrame(is); };
 // Nav ortasında yükseltilmiş yuvarlak "Ayı İlerle" düğmesi (Karakter ↔ İlişkiler arası).
 function AdvanceFab({ bottom }: { bottom: number }) {
   const { state, doAdvance, apply } = useGame();
+  const kapiUyari = useRef(-1), [, uyar] = useState(0);
   const router = useRouter();
   const { t } = useI18n(); useKararSurumu();
   const reduced = !useCanli();
@@ -121,8 +122,9 @@ function AdvanceFab({ bottom }: { bottom: number }) {
   }, [reduced]);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
   if (!state || state.player.dead) return null;
-  const waiting = !!siradakiKarar(state);
-  const kararaDon = () => { hap("tap"); durt(); router.push("/oyun"); }; // sahne zaten açıksa şıklar parlar
+  const bekler = siradakiKarar(state), kapi = bekler?.tur === "ay" && !ayKilitli(state); // usta kapısı: ilk basış şıkları parlatır, ikincisi cevapsız geçer
+  const waiting = !!bekler && !(kapi && kapiUyari.current === state.turn);
+  const kararaDon = () => { hap("tap"); kapiUyari.current = state.turn; uyar((n) => n + 1); durt(); router.push("/oyun"); }; // sahne zaten açıksa şıklar parlar
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: bottom + 14, alignItems: "center" }}>
       <View style={{ width: 100, minHeight: 84, alignItems: "center", justifyContent: "flex-end" }}>
