@@ -91,7 +91,7 @@ function Meydan({ sim, ilk, state, apply, en, boy, sade, liste, mevsim }: { sim:
   const bitir = useCallback(() => {
     if (!sim.son || yazildi.current) return; yazildi.current = true; const g = gunluk.current; apply(s => meydanBitir(s, sim, g)); setSecili([]); setDuruyor(false); setBitiyor(false);
     if (sim.son.galip === "biz") { playVictory(); hap("success"); } else playDefeat();
-    izle.current = false; cerceve(sim, 3000, true); setTimeout(() => setEvre("son"), sade ? 0 : 1700);
+    izle.current = false; cerceve(sim, 3000, true); setTimeout(() => setEvre("son"), sade ? 0 : 2800);
   }, [sim, apply, cerceve, sade]);
   const ipucuNo = useRef(0), ses = useRef({ ok: -99, carp: -99, at: -99 });
   useEffect(() => { if (evre === "hazir") cerceve(sim, 0, true); else if (sim.t && !sim.son) cerceve(sim, 0); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -166,6 +166,7 @@ function Meydan({ sim, ilk, state, apply, en, boy, sade, liste, mevsim }: { sim:
   const menu = duruyor && evre === "cenk" && !bitiyor && !sim.son, sahnede = evre === "cenk" && !sim.son && !bitiyor, on = sim.b.filter(b => b.yan === 1 && b.gorunur && sagMi(b));
   return <View style={StyleSheet.absoluteFill}>
     <MeydanTuvali sahne={sahne} akis={akis} kamera={kamera} yan={yan} komuta={komuta} en={en} boy={boy} odak={odak} bitti={!!sim.son} />
+    {!!sim.son && evre === "cenk" && <Pressable style={StyleSheet.absoluteFill} onPress={() => setEvre("son")} accessible={false} />}
     <View style={StyleSheet.absoluteFill} pointerEvents={sahnede ? "auto" : "none"} onStartShouldSetResponder={() => true} onMoveShouldSetResponder={() => true} onResponderGrant={dokun} onResponderMove={oynat} onResponderRelease={birak} onResponderTerminate={() => { el.current = null; akis.taslak.value = [0, 0, 0, 0]; }} importantForAccessibility="no" />
     {/* Üst: rütbe ve yetki, iki ordunun gücü, dur/hız */}
     <View pointerEvents="box-none" style={{ position: "absolute", top: pay.top + 8, left: 10, right: 10 }}>
