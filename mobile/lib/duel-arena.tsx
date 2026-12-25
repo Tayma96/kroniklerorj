@@ -9,7 +9,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path, Circle, Defs, Ellipse, G, RadialGradient, Stop } from "react-native-svg";
 import type { SonVurus } from "./combat";
 import { adimAni, adimBul, DUNYA, dusukAni, evre, GARD, gercekAni, govdeAni, ilkMeydan, kapidanCik, kapiyaGit, karistir, klipKaresi, koreografi, niyetKaresi, niyetPozu, oyunAni, pozAni, tarafPozu, type Koreografi, type Meydan, type Temas, type TemasTuru, type YonTaraf } from "./dovus-koreografi";
-import { figurBul, figurSeti, type FigurKaydi, type FigurKlibi, type FigurTarafi } from "./dovus-figur";
+import { vurusKlibi, figurBul, figurSeti, type FigurKaydi, type FigurKlibi, type FigurTarafi } from "./dovus-figur";
 import { kapiYeri, klipBul, turKlibi, type KlipKaydi } from "./dovus-klip";
 import { DovusKlip } from "./dovus-klip-ui";
 import { silahNoktasi, Tasvir, VURUS_MESAFE, type ElSilah, type FigurHali } from "./dovus-tasvir";
@@ -33,6 +33,7 @@ export interface ArenaProps {
   no: number; vurus?: SonVurus | null; bitti: YonTaraf | null; // `no` değişince `vurus` canlanır; `bitti`: yere düşen taraf
   niyet?: ArenaNiyet | null; // hareket bitince rakibin duruşunda belirir
   sayisiz?: boolean; // temsili sahne: can ve hasar sayısı yazılmaz (sunucu yalnız kazananı bildirir)
+  sonCan?: number | null; onHazir?: () => void; // sonCan: kayda geçen can (dövüş bitince) · onHazir: ilk kare çizilebilir
   atla?: number; // değişince oynayan hareket hemen sonuna sarılır
   onTemas?: () => void; onBitti?: () => void; // ilk temasta (metin satırı) ve hareket bitince (düğmeler)
 }
@@ -117,9 +118,9 @@ function Sayi({ n, an, omur, saat, x, y, kendi, sade }: { n: number; an: number;
   </Animated.View>;
 }
 
-interface KareProps { kayit: FigurKaydi; yuk: number; zemin: number; kor: SharedValue<Koreografi | null>; saat: SharedValue<number>; soluk: SharedValue<number>; taraf: YonTaraf; hal: SharedValue<FigurHali>; niyet: SharedValue<typeof BOS_NIYET>; niyetAc: SharedValue<number>; sade: boolean }
+interface KareProps { kayit: FigurKaydi; yuk: number; zemin: number; kor: SharedValue<Koreografi | null>; saat: SharedValue<number>; soluk: SharedValue<number>; taraf: YonTaraf; hal: SharedValue<FigurHali>; niyet: SharedValue<typeof BOS_NIYET>; niyetAc: SharedValue<number>; sade: boolean; yuklendi: () => void }
 /** Atlas figürü: klip karesi saatten seçilir; gard döngüsü solukla akar, niyet rakibin hazırlanma karesinde durur. */
-const Atlas = memo(function Atlas({ kayit, yuk, zemin, kor, saat, soluk, taraf, hal, niyet, niyetAc, sade }: KareProps) {
+const Atlas = memo(function Atlas({ kayit, yuk, zemin, kor, saat, soluk, taraf, hal, niyet, niyetAc, sade, yuklendi }: KareProps) {
   const o = yuk / 124 / (kayit.ayakY / 134); // tasvirle aynı boyda dursun
   const G_ = kayit.kareG * o, Y_ = kayit.kareY * o, k = kayit.klipler, sutun = kayit.sutun;
   const son = Math.max(...Object.values(k).map((x) => (x ? x.ilk + x.adet : 0)));
@@ -131,7 +132,7 @@ const Atlas = memo(function Atlas({ kayit, yuk, zemin, kor, saat, soluk, taraf, 
     if (kr) {
       const a = taraf === "sol" ? kr.sol : kr.sag, i = adimBul(a, t);
       if (i >= 0) {
-        const x = a[i], klip = k[x.klip] ?? (x.klip === "darbe_agir" ? k.darbe_hafif : x.klip === "ozel" ? k.hamle : undefined);
+        const x = a[i], klip = vurusKlibi(k, x.klip, kr.cesit);
         if (klip) ad = x.klip + i;
         if (klip) kare = x.temas === undefined ? klip.ilk + Math.min(klip.adet - 1, Math.floor((evre(x, t) / 2) * klip.adet)) : klipKaresi(klip, evre(x, t));
       }
@@ -149,7 +150,7 @@ const Atlas = memo(function Atlas({ kayit, yuk, zemin, kor, saat, soluk, taraf, 
   return <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, top: 0, width: 0, height: 0 }, kok]}>
     <View style={{ width: 0, height: 0, transform: taraf === "sag" ? [{ scaleX: -1 }] : [] }}>
       <View style={{ position: "absolute", left: -kayit.ayakX * o, top: -kayit.ayakY * o, width: G_, height: Y_, overflow: "hidden" }}>
-        {[st, eskiSt].map((x, i) => <Animated.View key={i} style={[sayfa, x]}><Image accessible={false} source={kayit.kaynak} style={{ width: "100%", height: "100%" }} resizeMode="stretch" /></Animated.View>)}
+        {[st, eskiSt].map((x, i) => <Animated.View key={i} style={[sayfa, x]}><Image accessible={false} onLoadEnd={i ? undefined : yuklendi} source={kayit.kaynak} style={{ width: "100%", height: "100%" }} resizeMode="stretch" /></Animated.View>)}
       </View>
     </View>
   </Animated.View>;
@@ -193,7 +194,7 @@ const Zemin = memo(function Zemin({ W, u, y, isik }: { W: number; u: number; y: 
   return <View pointerEvents="none" style={{ position: "absolute", left: 0, top: y - 24 * u }}><Svg width={W} height={42 * u} viewBox={`0 ${-24 * u} ${W} ${42 * u}`}>{o}</Svg></View>;
 });
 
-export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, mekan, sol, sag, no, vurus, bitti, niyet = null, sayisiz = false, atla = 0, onTemas, onBitti }: ArenaProps) {
+export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, mekan, sol, sag, no, vurus, bitti, niyet = null, sayisiz = false, atla = 0, sonCan = null, onHazir, onTemas, onBitti }: ArenaProps) {
   const sade = useSadeMod(), canli = useCanli();
   const hayvan = mekan.hayvan;
   const kiyS = sol.kiyafet ?? { ...OYUNCU_KIYAFET, zirhli: !!sol.zirhli, baslik: sol.zirhli ? "migfer" as const : OYUNCU_KIYAFET.baslik }, kiyR = sag.kiyafet ?? mekan.rakip;
@@ -292,6 +293,20 @@ export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, me
   }, [kor, sade, temasOldu]);
   useAnimatedReaction(() => { let n = 0; for (const a of anlarS.value) if (saat.value >= a) n++; return n; }, (n, once) => { if (n && n !== once) scheduleOnRN(temasBildir, n); }, [temasBildir]);
 
+  // Sonuç yazılınca çubuk ve sayı kayda geçen cana birlikte yürür (yere serilen canının dörtte biriyle kalkar).
+  const doluyor = useSharedValue(false), solYaz = useCallback((n: number) => setYazi((y) => (y.sol === n ? y : { ...y, sol: n })), []);
+  useEffect(() => {
+    if (sonCan === null || sonCan === geri.current.sol) return;
+    if (sade) { canS.value = sonCan; solYaz(sonCan); return; }
+    doluyor.value = true; canS.value = withDelay(350, withTiming(sonCan, { duration: 800, easing: Easing.linear }));
+  }, [sonCan, sade]); // eslint-disable-line react-hooks/exhaustive-deps
+  useAnimatedReaction(() => (doluyor.value ? Math.round(canS.value) : -1), (n, once) => { if (n >= 0 && n !== once) scheduleOnRN(solYaz, n); }, [solYaz]);
+  // Sahne hazır: arka plan ve figür kareleri yüklendi (gelmezse 1,5 sn sonra yine açılır).
+  const bekleyen = useRef(1 + (atlasS ? 1 : 0) + (atlasR ? 1 : 0)), [hazir, setHazir] = useState(false), hazirBildir = useRef(onHazir); hazirBildir.current = onHazir;
+  const yuklendi = useCallback(() => { if (--bekleyen.current === 0) setHazir(true); }, []);
+  useEffect(() => { const z = setTimeout(() => setHazir(true), 1500); return () => clearTimeout(z); }, []);
+  useEffect(() => { if (hazir) hazirBildir.current?.(); }, [hazir]);
+
   const oranS = useDerivedValue(() => canAni(korS.value, anlarS.value, saat.value, canS.value, "sol", 0, 90) / Math.max(1, azS));
   const oranR = useDerivedValue(() => canAni(korS.value, anlarS.value, saat.value, canR.value, "sag", 0, 90) / Math.max(1, azR));
   const gecS = useDerivedValue(() => canAni(korS.value, anlarS.value, saat.value, canS.value, "sol", 200, 260) / Math.max(1, azS));
@@ -346,7 +361,7 @@ export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, me
     const at = kim === "sol" ? atlasS : atlasR; if (!at && (kim === "sol" ? yayS : yayR)) return sabit;
     const a = kim === "sol" ? k.sol : k.sag, ga = govdeAni(kim === "sol" ? k.solGovde : k.sagGovde, t.ms), gb = govdeAni(kim === "sol" ? k.sagGovde : k.solGovde, t.ms), i = a.findIndex((x) => x.temas === t.ms);
     const S = (g: { ileri: number }) => k.once.sol + g.ileri * k.olc.sol, R = (g: { ileri: number }) => k.once.sag - g.ileri * k.olc.sag, x0 = kim === "sol" ? S(ga) : R(ga), x1 = kim === "sol" ? R(gb) : S(gb), us = kim === "sag" && hayvan ? u * 1.12 : u, ara1 = Math.abs(x1 - x0) / us;
-    if (at) { const uc = i < 0 ? undefined : at.klipler[a[i].klip]?.uc, o = FH / 124 / (at.ayakY / 134); if (!uc) return sabit; const x = x0 + yon * (uc[0] - at.ayakX) * o, y = zemin + (uc[1] - at.ayakY) * o; return { x: x - yon * 6 * u, y, ucX: x, ucY: y, aci: uc[2] ?? 0, iz: true }; }
+    if (at) { const uc = i < 0 ? undefined : vurusKlibi(at.klipler, a[i].klip, k.cesit)?.uc, o = FH / 124 / (at.ayakY / 134); if (!uc) return sabit; const x = x0 + yon * (uc[0] - at.ayakX) * o, y = zemin + (uc[1] - at.ayakY) * o; return { x: x - yon * 6 * u, y, ucX: x, ucY: y, aci: uc[2] ?? 0, iz: true }; }
     const poz = i < 0 ? tarafPozu(a, t.ms, k.cesit, false) : pozAni(a[i].klip, 1, k.cesit, a[i].guc, false, false);
     const n = silahNoktasi(poz, ga.egim, ga.coker + 0.07, kim === "sol" ? sol.silah : sag.silah, t.kim === "iki" ? ara1 / 2 : ara1 - (t.tur === "celik" || t.tur === "kalkan" ? 20 : 8));
     return { x: x0 + yon * n.x * us, y: zemin + n.y * us, ucX: x0 + yon * n.ucX * us, ucY: zemin + n.ucY * us, aci: n.aci, iz: true };
@@ -355,7 +370,7 @@ export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, me
   const dolu = "#DDB45A";
   return <View style={{ width: W, height: H, alignSelf: "center", borderRadius: 12, overflow: "hidden", borderWidth: 1, borderColor: C.borderHi, backgroundColor: "#0B0805" }}>
     <Animated.View style={[StyleSheet.absoluteFill, kamera]}>
-      <Animated.View style={[{ position: "absolute", left: -32, top: -20, width: W + (dunya - W) * 0.55 + 64, height: H + 40 }, artSt]}><Image accessible={false} source={mekan.gorsel} blurRadius={3} resizeMode="cover" style={{ width: "100%", height: "100%" }} /></Animated.View>
+      <Animated.View style={[{ position: "absolute", left: -32, top: -20, width: W + (dunya - W) * 0.55 + 64, height: H + 40 }, artSt]}><Image accessible={false} source={mekan.gorsel} onLoadEnd={yuklendi} blurRadius={3} resizeMode="cover" style={{ width: "100%", height: "100%" }} /></Animated.View>
       <View style={[StyleSheet.absoluteFill, { left: -32, right: -32, top: -20, bottom: -20, backgroundColor: mekan.ton }]} />
       <LinearGradient colors={["rgba(6,4,2,0.55)", "rgba(6,4,2,0)", "rgba(10,6,3,0.25)", "rgba(10,6,3,0.92)"]} locations={[0, 0.34, 0.66, 1]} style={[StyleSheet.absoluteFill, { left: -32, right: -32, bottom: -20 }]} />
       {/* figürlerin ardından gelen ışık ve yerden kalkan sis: gövde arka plandan ayrılır */}
@@ -363,9 +378,9 @@ export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, me
       <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: dunya, height: H }, dunyaSt]}>
       <Zemin W={dunya} u={u} y={zemin} isik={mekan.isik} />
       {[golgeS, golgeR].map((g, i) => <Animated.View key={i} style={[{ position: "absolute", left: 0, top: zemin - 6 * u }, g]}><Svg width={80 * u} height={12 * u} viewBox="0 0 80 12" style={{ marginLeft: -40 * u }}><Ellipse cx="40" cy="6" rx="38" ry="5.4" fill="#000" opacity={0.28} /><Ellipse cx="40" cy="6" rx="26" ry="3.6" fill="#000" opacity={0.45} /></Svg></Animated.View>)}
-      {atlasS ? <View style={{ position: "absolute", left: 0, top: zemin }}><Atlas kayit={atlasS} yuk={FH} zemin={zemin} kor={korS} saat={saat} soluk={soluk} taraf="sol" hal={halS} niyet={niyetS} niyetAc={niyetAc} sade={sade} /></View>
+      {atlasS ? <View style={{ position: "absolute", left: 0, top: zemin }}><Atlas kayit={atlasS} yuk={FH} zemin={zemin} kor={korS} saat={saat} soluk={soluk} taraf="sol" hal={halS} niyet={niyetS} niyetAc={niyetAc} sade={sade} yuklendi={yuklendi} /></View>
         : <Tasvir hal={halS} u={u} silah={sol.silah} k={kiySol} isik={mekan.isik} kalkan={!!sol.kalkan} kadin={sol.kadin} />}
-      {atlasR ? <View style={{ position: "absolute", left: 0, top: zemin }}><Atlas kayit={atlasR} yuk={FH} zemin={zemin} kor={korS} saat={saat} soluk={soluk} taraf="sag" hal={halR} niyet={niyetS} niyetAc={niyetAc} sade={sade} /></View>
+      {atlasR ? <View style={{ position: "absolute", left: 0, top: zemin }}><Atlas kayit={atlasR} yuk={FH} zemin={zemin} kor={korS} saat={saat} soluk={soluk} taraf="sag" hal={halR} niyet={niyetS} niyetAc={niyetAc} sade={sade} yuklendi={yuklendi} /></View>
         : <Tasvir hal={halR} u={u * (hayvan ? 1.12 : sag.agir ? 1.06 : 1)} silah={sag.silah} k={kiyR} isik={mekan.isik} kalkan={!hayvan && !!sag.kalkan} hayvan={hayvan} ters />}
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { left: -W, right: -W, backgroundColor: "#000" }, karart]} />
       {gosterK && !sade && gosterK.k.temaslar.map((t, i) => {
@@ -382,7 +397,7 @@ export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, me
       <OnSis W={W} dunya={dunya} y={zemin} u={u} isik={mekan.isik} kam={kam} />
     </Animated.View>
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "#FFF3D0" }, simsek]} />
-    {klip && <DovusKlip key={klip.no} k={klip.k} kapida={kapida} atla={atla} onTemas={klipTemas} onYok={klipYok} onBitti={klipBitti} />}
+    {klip && hazir && <DovusKlip key={klip.no} k={klip.k} kapida={kapida} atla={atla} onTemas={klipTemas} onYok={klipYok} onBitti={klipBitti} />}
     {gosterK && !klip && gosterK.k.temaslar.map((t, i) => <View key={`s${gosterK.no}-${i}`} pointerEvents="none" style={StyleSheet.absoluteFill}>
       {!sayisiz && t.sag > 0 && <Sayi n={t.sag} an={gosterK.anlar[i]} omur={Math.min(900, gosterK.k.toplam - gosterK.anlar[i])} saat={saat} x={gosterK.k.once.sag - gosterK.k.kam[0]} y={Math.max(48, zemin - FH * 1.2)} kendi={false} sade={sade} />}
       {!sayisiz && t.sol > 0 && <Sayi n={t.sol} an={gosterK.anlar[i]} omur={Math.min(900, gosterK.k.toplam - gosterK.anlar[i])} saat={saat} x={gosterK.k.once.sol - gosterK.k.kam[0]} y={Math.max(48, zemin - FH * 1.2)} kendi sade={sade} />}

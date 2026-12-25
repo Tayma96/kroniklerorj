@@ -68,7 +68,7 @@ export interface CbLogEntry { k: string; p?: CbLogParam[]; }
 export type VurusSonuc = "isabet" | "savusturma" | "kirma" | "bitiris" | "karsilikli" | "siyirma" | "iska" | "savusturuldu" | "kirildi" | "nefes";
 export interface SonVurus {
   mv: Move; em: Move; sonuc: VurusSonuc; verilen: number; alinan: number;
-  fent?: boolean; blok?: boolean; nefessiz?: boolean; ustun?: boolean; pay?: boolean; // ustun: üstünlük kazanıldı · pay: silahın kimliği bu vuruşa katıldı
+  fent?: boolean; blok?: boolean; nefessiz?: boolean; ustun?: boolean; pay?: boolean; kez?: number; // kez: bu sonuç dövüşte daha önce kaç kez çıktı (cümle ve hareket ona göre değişir) · ustun: üstünlük kazanıldı · pay: silahın kimliği bu vuruşa katıldı
 }
 
 export interface BattleState {
@@ -250,7 +250,7 @@ const TEKRAR_KARSI = (n: number) => (n >= 3 ? 0.9 : 0.6);
 // Tek satır: cb.son.<sonuc>[.kalkan]. Karşılıklı ve toparlanma satırı iki sayı taşır (rakip, sen).
 export function sonSatiri(v: SonVurus): CbLogEntry {
   const iki = v.sonuc === "karsilikli" || v.sonuc === "siyirma" || v.sonuc === "nefes";
-  return { k: v.blok ? (iki ? "cb.son.kalkanIki" : "cb.son.kalkan") : "cb.son." + v.sonuc, p: [...(iki ? [v.verilen, v.alinan] : [v.verilen || v.alinan]), v.fent ? { lk: "cb.log.feint" } : ""] };
+  return { k: (v.blok ? (iki ? "cb.son.kalkanIki" : "cb.son.kalkan") : "cb.son." + v.sonuc) + (v.kez && v.kez % 3 ? "." + ((v.kez % 3) + 1) : ""), p: [...(iki ? [v.verilen, v.alinan] : [v.verilen || v.alinan]), v.fent ? { lk: "cb.log.feint" } : ""] };
 }
 
 export function stepBattle(prev: BattleState, p: Player, mv: Move, stance: Stance = "dengeli"): BattleState {
@@ -313,6 +313,8 @@ export function stepBattle(prev: BattleState, p: Player, mv: Move, stance: Stanc
   }
   const pay = verilen > 0 && sonuc !== "nefes" && classAtkMult(wc, bs.round, mv === em ? "tie" : "win", mv) > 1.05;
   bs.son = { mv, em, sonuc, verilen, alinan, ...(feint ? { fent: true } : {}), ...(blok ? { blok: true } : {}), ...(exhausted ? { nefessiz: true } : {}), ...((bs.momentum || 0) > once ? { ustun: true } : {}), ...(pay ? { pay: true } : {}) };
+  const satir = sonSatiri(bs.son).k, kez = bs.log.filter((l) => l.k === satir || l.k.startsWith(satir + ".")).length;
+  if (kez) bs.son.kez = kez;
   bs.log.push(sonSatiri(bs.son));
   bs.iz = [...(bs.iz || []), em].slice(-4);
   bs.repetition = mv !== "toparlan" && bs.lastMove === mv ? (bs.repetition || 1) + 1 : 1;
