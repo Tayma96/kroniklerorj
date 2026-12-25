@@ -12,7 +12,7 @@ export type DurusKlibi = "yarali" | "diz";
 export interface FigurKlipKaydi { ilk: number; adet: number; fps: number; temas?: number; dongu?: boolean; uc?: readonly [number, number, number?] } // uc: temas karesinde silahın ucu (kare içinde piksel) ve iz açısı
 export interface FigurKaydi {
   kaynak: ImageSourcePropType; // assets/dovus/<taraf>-<set>.webp
-  kareG: number; kareY: number; sutun: number; // bir karenin genişliği ve yüksekliği, satırdaki kare sayısı
+  kareG: number; kareY: number; sutun: number; satir?: number; // karenin ölçüsü, satırdaki kare ve (kliplerde geçmeyen kare varsa) satır sayısı
   ayakX: number; ayakY: number; // ayakların bastığı nokta (kare içinde piksel)
   klipler: Partial<Record<FigurKlibi | DurusKlibi, FigurKlipKaydi>> & { gard: FigurKlipKaydi };
 }

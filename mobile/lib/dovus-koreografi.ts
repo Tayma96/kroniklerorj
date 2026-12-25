@@ -20,7 +20,10 @@ export const DUNYA = 1.9; // meydanın eni (ekran eni katı)
 export const KENAR = 0.13; // figür meydanın ucuna en çok bu kadar (ekran payı) yanaşır
 export const ilkMeydan = (W: number, mesSol: number, mesSag: number, dus: number): Meydan => ({ W, dunya: W * DUNYA, sol: W * (DUNYA / 2 - 0.275), sag: W * (DUNYA / 2 + 0.275), mesSol, mesSag, dus, kam: (W * (DUNYA - 1)) / 2, dSol: DINC, dSag: DINC });
 /** Kamera ortalamaz: ikisi de karede kaldıkça bekler, biri kenara yaklaşınca o kadar kayar; itilen itildiği yerde görünür. */
-export const kameraYeri = (m: Meydan, sol: number, sag: number, pay = 0.15) => Math.max(0, Math.min(m.dunya - m.W, Math.max(sag - m.W * (1 - pay), Math.min(sol - m.W * pay, m.kam))));
+export const kameraYeri = (m: Meydan, sol: number, sag: number, pay = 0.2) => {
+  const lo = sag - m.W * (1 - pay), hi = sol - m.W * pay;
+  return Math.max(0, Math.min(m.dunya - m.W, lo <= hi ? Math.max(lo, Math.min(hi, m.kam)) : (lo + hi) / 2));
+};
 export interface Koreografi {
   once: Meydan; sonra: Meydan; olc: { sol: number; sag: number }; kam: [number, number]; // turun başı ve sonu; `ileri` 1 = olc piksel; kamera
   sol: Adim[]; sag: Adim[]; solGovde: GovdeKare[]; sagGovde: GovdeKare[]; temaslar: Temas[];
