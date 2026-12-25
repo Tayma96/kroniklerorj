@@ -72,7 +72,7 @@ function DebdebeEkran() {
     // Armağan bu sayfada, bir han figüranına verilir gibi oynar; gerçek oyuncu sahneye alınmaz.
     if (torenliMi(id)) {
       const f = r.deger.sahneler.flatMap((x) => x.figuranlar)[0];
-      toren.oynat({ anahtar: istekNoUret(), urun: id, alan: { id: f?.id ?? "figuran", ad: f?.ad ?? "", yas: 28, cinsiyet: f?.kadin ? "kadın" : "erkek" }, veren: y?.ben.ad ?? "", dene: true });
+      toren.oynat({ anahtar: istekNoUret(), urun: id, alan: { id: f?.id ?? "figuran", ad: f?.ad ?? "", yas: 28, cinsiyet: f?.kadin ? "kadın" : "erkek" }, veren: y ? { id: y.ben.id, ad: y.ben.ad, ben: true, yas: y.ben.yas, cinsiyet: y.ben.cinsiyet } : { ad: "" }, dene: true });
       return;
     }
     setDene(r.deger); hap("success");
