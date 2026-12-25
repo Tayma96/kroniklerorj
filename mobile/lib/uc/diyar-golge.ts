@@ -269,7 +269,7 @@ void main() {
   float r = length(vQ); if (r > 1.0) discard;
   if (vT > 3.5 && vT < 4.5) { float g = texture2D(tDoku, vQ * 0.13 + vec2(vF * 0.2, vF * 0.4)).r, a = gec(1.0, 0.1, r + (g - 0.5) * 0.9) * vO * 0.42; gl_FragColor = vec4(ton(mix(GOK_R * 0.55 + AY_R * uGece * 0.5 + OCAK * uGece * 0.5 * gec(0.5, 0.0, vF), GUN_R * vec3(0.85, 1.0, 1.2), 0.55 * (1.0 - uGece) + 0.2)) * a, a); }
   else if (vT < 0.5 || vT > 4.5) { float a = pow(1.0 - r, 2.6) + 0.55 * gec(0.16, 0.0, r); gl_FragColor = vec4(vR * vec3(1.0, 0.86, 0.66) * a * vO * 0.8, 0.0); }
-  else if (vT < 1.5) { float g = texture2D(tDoku, vQ * 0.16 + vec2(vF * 0.10, vF * 0.55)).r; float a = gec(1.0, 0.25, r + (g - 0.5) * 1.3) * vO * 0.5; vec3 c = mix(vec3(0.075, 0.060, 0.055), vec3(0.34, 0.26, 0.21), clamp(-vQ.x * 0.5 - vQ.y * -0.4 + 0.35 + (g - 0.5), 0.0, 1.0)); c = mix(vec3(0.95, 0.36, 0.08), c, gec(0.0, 0.16, vF)); gl_FragColor = vec4(c * a, a); }
+  else if (vT < 1.5) { float g = texture2D(tDoku, vQ * 0.16 + vec2(vF * 0.10, vF * 0.55)).r; float a = gec(1.0, 0.25, r + (g - 0.5) * 1.6) * vO * 0.40; vec3 c = mix(vec3(0.115, 0.095, 0.088), vec3(0.42, 0.33, 0.27) * (0.45 + 0.55 * GUN_R.r), clamp(-vQ.x * 0.5 - vQ.y * -0.4 + 0.35 + (g - 0.5), 0.0, 1.0)); c = mix(vec3(0.95, 0.36, 0.08), c, gec(0.0, 0.16, vF)); gl_FragColor = vec4(c * a, a); }
   else if (vT < 2.5) { float a = gec(1.0, 0.0, r); gl_FragColor = vec4(vec3(1.0, 0.45, 0.12) * a * a * vO * 1.6, 0.0); }
   else { float a = gec(0.10, 0.0, abs(r - 0.84)) + 0.16 * gec(0.9, 0.2, r); gl_FragColor = vec4(vR * a * vO * 0.55, 0.0); }
 }`;

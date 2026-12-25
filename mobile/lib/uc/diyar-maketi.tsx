@@ -75,7 +75,7 @@ export function DiyarMaketi({ state, en, boy, sel, onSel, onYer, onTut }: { stat
       <Pressable onPress={() => { if (canli) sec(i); else onSel(b.id); }} accessibilityState={{ selected: b.id === sel }} accessibilityLabel={i === evNo ? `${t("beylik." + b.id)} · ${t("diyar.hereNow")}` : t("beylik." + b.id)} style={{ alignItems: "center", paddingTop: 13, minWidth: 96 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(12,8,4,0.62)", borderRadius: 4, borderWidth: 1, borderColor: b.id === sel ? C.gold : "rgba(221,180,90,0.28)", paddingHorizontal: 7, paddingVertical: 1.5 }}>
           {i === evNo ? <GameIcon name="banner" size={12} color={C.goldBright} /> : <View style={{ width: 7, height: 7, backgroundColor: b.tone, transform: [{ rotate: "45deg" }] }} />}
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.4, color: b.id === sel || i === evNo ? C.goldBright : C.parchment }}>{buyuk(b.id === "karahisar" ? t("beylik.karahisar.ad") : placeName(MERKEZ[i], lang), lang)}</Text>
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.4, color: b.id === sel || i === evNo ? C.goldBright : C.parchment }}>{buyuk(t(`beylik.${b.id}.ad`), lang)}</Text>
         </View>
       </Pressable>
     </Etiket>)}
