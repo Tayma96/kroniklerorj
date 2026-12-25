@@ -154,7 +154,7 @@ export function MkRecent({ title, seeAll, empty, more = "", rows, rtl, onSeeAll,
     for (const r of rows) if (m[r.key] != null) n[r.key] = m[r.key];
     n[key] = h; return n;
   });
-  return <MkPanel style={{ marginBottom: 8, flex: fill ? 1 : undefined, minHeight: fill ? 104 : undefined }}>
+  return <MkPanel style={{ marginBottom: 8, flex: fill ? 1 : undefined, minHeight: fill ? 140 : undefined }}>
     <MkPanelHeader title={title} rtl={rtl} right={<Pressable accessibilityRole="button" accessibilityLabel={seeAll} onPress={() => { playTap(); onSeeAll(); }} hitSlop={6} style={({ pressed }) => ({ minHeight: 44, minWidth: 44, justifyContent: "center", paddingHorizontal: 4, opacity: pressed ? 0.7 : 1 })}>
       <Text style={{ fontFamily: F.serif, fontSize: 13.5, color: "#E9DDC4" }}>{seeAll}  {rtl ? "‹" : "›"}</Text>
     </Pressable>} />

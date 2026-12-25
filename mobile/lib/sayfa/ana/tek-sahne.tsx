@@ -26,7 +26,7 @@ import type { SahneKisi, SahneModel, SahneSik, SahneSonuc } from "./sahne-model"
 const Z = (a: number) => `rgba(21,16,10,${a})`; // ZEMIN'in saydam hâli
 const BEYAZ = "#F6EBD5", GOVDE = "#EADDC4", GOLGE = { textShadowColor: "rgba(0,0,0,0.75)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } } as const;
 /** Sahne ile sayfanın yer değiştirme eğrisi: iki yönde de kenar çizgisi göstermeden erir. */
-const erime = (v: number) => { "worklet"; const x = Math.min(1, Math.max(0, (v - 0.12) / 0.55)); return x * x * (3 - 2 * x); };
+const erime = (v: number) => { "worklet"; const x = Math.min(1, Math.max(0, (v - 0.04) / 0.84)); return x * x * (3 - 2 * x); };
 const ACIL = 560, KAPAN = 460, SOLUS = 170;
 type OlcuRef = RefObject<View | null>;
 /** Uçan değerin iniş yeri: kimlik panelindeki gösterge; kendi göstergesi olmayan değerler portreye gider. */
@@ -159,7 +159,7 @@ function SoruIcerik({ m, rtl, lang, t, sade, ust, secilen, kacis, gizli, parla, 
   return <ScrollView style={StyleSheet.absoluteFill} bounces={false} overScrollMode="never" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: "flex-end", paddingTop: ust + 64 }}
     accessibilityElementsHidden={secilen != null} importantForAccessibility={secilen != null ? "no-hide-descendants" : "auto"}>
     <View style={{ width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: 20, paddingBottom: 46 }}>
-      <Perde />
+      <Perde g={g} />
       <Animated.View style={ustYazi}>
         {m.kisi ? <Belir g={g} i={0}><KisiBasligi k={m.kisi} rtl={rtl} /></Belir> : m.baslik ? <Belir g={g} i={0}><Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 21, lineHeight: 27, color: MK.gold, textAlign: ta, marginBottom: 5, ...GOLGE }}>{m.baslik}</Text></Belir> : null}
         <Belir g={g} i={1}><Text ref={metinRef} style={{ fontFamily: F.serif, fontSize: 17.5, lineHeight: 24, color: GOVDE, textAlign: ta, ...GOLGE }}>{m.metin}</Text></Belir>
@@ -171,10 +171,11 @@ function SoruIcerik({ m, rtl, lang, t, sade, ust, secilen, kacis, gizli, parla, 
   </ScrollView>;
 }
 // Yazının altındaki yumuşak perde: içerik ne kadar uzarsa uzasın resmin üstünde okunur; kutu gibi görünmez.
-function Perde() {
-  return <View pointerEvents="none" style={{ position: "absolute", left: -40, right: -40, top: -90, bottom: 0 }}>
+function Perde({ g }: { g?: SharedValue<number> }) {
+  const st = useAnimatedStyle(() => ({ opacity: g ? Math.min(1, g.value * SIRA_MS / 240) : 1 })); // yazıyla birlikte belirir, sayfayı tek karede karartmaz
+  return <Animated.View pointerEvents="none" style={[{ position: "absolute", left: -40, right: -40, top: -90, bottom: 0 }, st]}>
     <LinearGradient colors={[Z(0), Z(0.62)]} style={{ height: 110 }} /><LinearGradient colors={[Z(0.62), Z(0.9)]} style={{ height: 90 }} /><View style={{ flex: 1, backgroundColor: Z(0.9) }} />
-  </View>;
+  </Animated.View>;
 }
 
 // Tartı: şanslı yolda ibre, görünen yüzde kadar aydınlık yolun üstünde salınır ve motorun verdiği yerde durur. Oyuncudan beceri istemez.
@@ -282,7 +283,7 @@ export function TekSahne({ model, gece, ay, p, yukseklik, heroH, ust, tarih, rtl
   const ac = (m: SahneModel) => {
     iptal("kapat", "oku", "gec"); const kapaliydi = p.value < 0.02; if (kapaliydi) setGoruntu([]);
     goster(m); onAcik(true);
-    p.value = sade ? 1 : withTiming(1, { duration: ACIL, easing: Easing.bezier(0.3, 0, 0.1, 1) });
+    p.value = sade ? 1 : withTiming(1, { duration: ACIL, easing: Easing.bezier(0.33, 0, 0.35, 1) });
   };
   const gecis = (m: SahneModel) => { iptal("oku", "gec"); simdi.current = { model: m, sonuc: null }; cikis.value = withTiming(0, { duration: sade ? 0 : SOLUS }); kur("gecis", () => goster(son.current ?? m), SOLUS + 20); };
   const kapat = async () => {
@@ -298,7 +299,7 @@ export function TekSahne({ model, gece, ay, p, yukseklik, heroH, ust, tarih, rtl
     }
     if (simdi.current) return; // ölçüm sürerken yeni sahne açıldı
     if (uc.length) setUcanlar(uc); else setTutulan(null);
-    cikis.value = withTiming(0, { duration: sade ? 0 : SOLUS }); p.value = sade ? 0 : withTiming(0, { duration: KAPAN, easing: EASE.standard });
+    cikis.value = withTiming(0, { duration: sade ? 0 : SOLUS }); p.value = sade ? 0 : withTiming(0, { duration: KAPAN, easing: Easing.bezier(0.33, 0, 0.35, 1) });
     onAcik(false);
     kur("kapat", () => { setIcerik(null); setGoruntu([]); }, KAPAN + 20);
   };

@@ -1,6 +1,6 @@
 // Ayın hesabı: biten ayda kese, sağlık, şöhret, itibar ve niteliklerin ne kadar değiştiği; yanında
 // yeni gelişme sayısı (nedenleri Son Gelişmeler'de işaretli) ve sıradaki ayın notu (ayNotu). Yalnız arayüz.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { startTransition, useEffect, useRef, useState, type ReactNode } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
@@ -94,10 +94,16 @@ function Mektup({ d, parlasin, rtl, lang, t }: { d: Duyuru; parlasin: boolean; r
   </View> : undefined;
   return <UlakMektubu kimlik={d.key} metin={d.metin} etki={alt} a11y={[d.metin, ...(d.etki || []).map((e) => `${e.ad} ${deger(e)}`), d.alt].filter(Boolean).join(". ")} parlasin={parlasin} rtl={rtl} t={t} />;
 }
-/** Sahne açıkken arkadaki sayfa ekran okuyucuya kapalıdır; yalnız bu kutu yeniden çizilir. */
-export function SayfaGovdesi({ stil, children }: { stil: object; children: ReactNode }) {
-  const acik = useSahnede();
-  return <Animated.View style={[{ flexGrow: 1, marginTop: -40, paddingTop: 40 }, stil]} accessibilityElementsHidden={acik} importantForAccessibility={acik ? "no-hide-descendants" : "auto"}>{children}</Animated.View>;
+/** Sahne açıkken arkadaki sayfa ekran okuyucuya kapalıdır. `karar` geldiyse sayfa eski hâliyle söner, yeni ayın sayıları sahnenin ardında yazılır:
+ *  açılışta bir an görünüp kaybolan satır olmaz, dokunuş anında çizilecek iş de azalır. */
+export function SayfaGovdesi({ stil, karar, children }: { stil: object; karar: boolean; children: ReactNode }) {
+  const acik = useSahnede(), [ortulu, setOrtulu] = useState(false), son = useRef(children);
+  useEffect(() => {
+    if (!karar) { setOrtulu(false); return; }
+    const z = setTimeout(() => startTransition(() => setOrtulu(true)), 700); return () => clearTimeout(z);
+  }, [karar]);
+  if (!karar || ortulu) son.current = children;
+  return <Animated.View style={[{ flexGrow: 1, marginTop: -40, paddingTop: 40 }, stil]} accessibilityElementsHidden={acik} importantForAccessibility={acik ? "no-hide-descendants" : "auto"}>{son.current}</Animated.View>;
 }
 export function AyOzeti({ bekle, fark, not, duyurular, rtl, lang, t }: { /** sırada karar var: ışıltı ve mektup sahneden sonrasını bekler */ bekle: boolean; fark: AyFarki; not?: string; duyurular: Duyuru[]; rtl: boolean; lang: string; t: (k: string) => string }) {
   const kalem = SIRA.filter((k) => fark[k]), sahnede = useSahnede(), parlasin = !sahnede && !bekle;

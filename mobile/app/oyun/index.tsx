@@ -18,7 +18,7 @@ import { MkHal } from "../../lib/kirilma-ui";
 import { TekSahne, type Tutulan } from "../../lib/sayfa/ana/tek-sahne";
 import { sahneModeli } from "../../lib/sayfa/ana/sahne-model";
 import { ertelendiMi, geriAl, sahneBildir, siradakiKarar, useKararSurumu } from "../../lib/sayfa/ana/karar-sirasi";
-import { ayDuyurulari, useDuyuruSurumu, yeniBasarimlar } from "../../lib/sayfa/ana/duyuru";
+import { anAnahtari, ayinDuyurulari, useDuyuruSurumu, yeniBasarimlar } from "../../lib/sayfa/ana/duyuru";
 import { AnaZemin } from "../../lib/sayfa/ana/zemin";
 import { AyIzle, HeroGok, useAyGecisi, ZeminGecisi } from "../../lib/sayfa/ana/gok";
 import { HeroTarih } from "../../lib/sayfa/ana/paneller";
@@ -147,6 +147,8 @@ const Pano = memo(function Pano({ state, apply, doEat, resetGame }: Pick<Oyun, "
   const sofraGerek = !!state && !state.player.dead && state.player.age >= 13 && state.player.hunger < 40;
   useEffect(() => { if (sheet === "sofra" && !sofraGerek) setSheet(null); }, [sheet, sofraGerek]);
 
+  const duyuruSurumu = useDuyuruSurumu();
+  const { satir: duyurular, sigmayan } = useMemo(() => (state ? ayinDuyurulari(state, lang, t) : { satir: [], sigmayan: new Set<string>() }), [state, lang, duyuruSurumu]);
   // Son gelişmeler: yalnız önemli olaylar, en yeniden; her çizimde bütün geçmiş yeniden süzülmesin diye ezberlenir.
   // Pano bir "bakış" görünümüdür: en çok DASH_EVENTS × 3 satır (tam geçmiş "Tümünü gör" → Tarih ekranında).
   const recentRows = useMemo(() => {
@@ -162,12 +164,12 @@ const Pano = memo(function Pano({ state, apply, doEat, resetGame }: Pick<Oyun, "
     const out: { key: string; icon: string; text: string; when: string; fresh: boolean; landmark: boolean }[] = [];
     for (let i = state.history.length - 1; i >= 0 && out.length < DASH_EVENTS * 3; i--) {
       const e = state.history[i];
-      if (!onemliMi(e) || e.day === turn && pencereAni(e)) continue; // bu ayın büyük anı Ayın Hesabı'nda durur, iki kez yazılmaz
+      if (!onemliMi(e) || e.day === turn && pencereAni(e) && !sigmayan.has(anAnahtari(e))) continue; // bu ayın büyük anı Ayın Hesabı'nda durur, iki kez yazılmaz
       const cfg = EVT[e.type] || DEFAULT_EVT;
       out.push({ key: String(e.q ?? e.day + e.text), icon: cfg.gi, when: ago(e.day), text: renderEvt(e.k, e.text, e.p, lang, t, kad), fresh: !!freshMark && (e.q ?? 0) > freshMark.from, landmark: !!e.landmark });
     }
     return out;
-  }, [state?.history, state?.turn, state?.player.gender, freshMark, lang, t]);
+  }, [state?.history, state?.turn, state?.player.gender, freshMark, sigmayan, lang, t]);
 
   // Başarım: görülenler kayıtta (ach_gor) kalıcı; aynı başarım bir daha duyurulmaz. Eski kayıtta ilk açılışta sessizce işaretlenir.
   useEffect(() => {
@@ -195,15 +197,13 @@ const Pano = memo(function Pano({ state, apply, doEat, resetGame }: Pick<Oyun, "
     }
   }, [savedMonth?.id]);
 
-  const duyuruSurumu = useDuyuruSurumu();
-  const duyurular = useMemo(() => (state ? ayDuyurulari(state, lang, t) : []), [state, lang, duyuruSurumu]);
   // Tek Sahne: bekleyen karar üst görselin yerinde oynanır (lib/sayfa/ana/tek-sahne.tsx); sıra ve aylık sınır karar-sirasi'nda.
   const karar = useMemo(() => siradakiKarar(state), [state, kararSurumu]);
   const model = useMemo(() => (state && karar ? sahneModeli(state, karar, apply, { t, tg, lang }) : null), [state, karar?.key, lang]);
   const sahneP = useSharedValue(0), [tutulan, setTutulan] = useState<Tutulan>(null);
   const portreYer = useRef<View>(null), canYer = useRef<View>(null), akceYer = useRef<View>(null);
   const hedefler = { portre: portreYer, health: canYer, money: akceYer };
-  const sayfaSt = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - sahneP.value * 1.9) }));
+  const sayfaSt = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - sahneP.value * 1.5) }));
   const sahneAc = (acik: boolean) => { sahneBildir(acik); if (acik) scrollRef.current?.scrollTo({ y: 0, animated: false }); };
 
   useEffect(() => () => sahneBildir(false), []);
@@ -275,7 +275,7 @@ const Pano = memo(function Pano({ state, apply, doEat, resetGame }: Pick<Oyun, "
           seasonIcon={<AyIzle g={gecis}>{(n) => <GameIcon name={SEASON_ICON[currentCalendar(n).season] || "sun"} size={22} color="#FBF1DC" />}</AyIzle>} sub={<AyIzle g={gecis} tikla>{(n) => <HeroTarih>{tarihL(n)}</HeroTarih>}</AyIzle>}
           onBook={() => router.push("/oyun/tarih")} onSettings={() => router.push("/oyun/ayarlar")} bookLabel={t("flow.lifeBook")} settingsLabel={t("scr.ayarlar")} />
         {/* Sahne açılınca sayfanın geri kalanı yerini ona bırakır; hero kalır, çünkü sahne ondan büyür. */}
-        <SayfaGovdesi stil={sayfaSt}>
+        <SayfaGovdesi stil={sayfaSt} karar={!!model}>
         <Animated.View entering={gir(0)}>
           <MkIdentity yer={hedefler.portre} age={p.age} gender={p.gender} rtl={rtl} portraitLabel={t("tab.character")} onPortrait={() => router.push("/oyun/karakter")}
             name={lakapliAd(p.name, p.lakap, kad, t)}
@@ -287,7 +287,7 @@ const Pano = memo(function Pano({ state, apply, doEat, resetGame }: Pick<Oyun, "
               { icon: "akce", label: t("char.money"), value: sayi(tutulan?.money ?? Math.round(p.money), lang), yer: hedefler.money },
             ]} />
         </Animated.View>
-        {!p.dead && <Animated.View entering={gir(1)}><AyOzeti bekle={!!model} fark={fark} not={notMetni} duyurular={duyurular} rtl={rtl} lang={lang} t={t} /></Animated.View>}
+        {!p.dead && <Animated.View entering={gir(1)}><AyOzeti bekle={!!model} fark={fark} not={duyurular[0]?.ulak ? undefined : notMetni} duyurular={duyurular} rtl={rtl} lang={lang} t={t} /></Animated.View>}
         {ipucu && <IpucuSerit ipucu={ipucu} rtl={rtl} t={t} onClose={ipucuKapat} />}
         {!p.dead && <SiradakiAdim items={adimlar} rtl={rtl} t={t} onGo={(to) => { hap("tap"); playTap(); router.push(to as never); }} />}
         <View style={{ paddingHorizontal: MK.side }}>
