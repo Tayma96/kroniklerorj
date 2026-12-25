@@ -27,7 +27,7 @@ const YOL: Record<string, string> = {
   atis: "M3 21L19 5l-5-1 7-3 2 1-3 7-1-5L5 22zM3 16l5 5-4 2-3-3z",
   cekil: "M10 5L2 12l8 7v-5h4c4 0 6 2 6 6 4-7 0-12-6-12h-4z",
   tasi: "M9 3h6v6h6v6h-6v6H9v-6H3V9h6z",
-  dur: "M6 4h4v16H6zM14 4h4v16h-4z", oynat: "M6 3l15 9-15 9z", hiz: "M2 4l9 8-9 8zM12 4l10 8-10 8z", birak: "M7 6c0-6 10-6 10 0v2c0 6-10 6-10 0zM2 22c0-6 4-9 10-9s10 3 10 9z", bey: "M4 20h16v2H4zM5 18l-3-12 6 4 4-8 4 8 6-4-3 12z",
+  dur: "M6 4h4v16H6zM14 4h4v16h-4z", oynat: "M6 3l15 9-15 9z", don: "M5 2h2v20H5zM8 3h12l-4 5 4 5H8z", hiz: "M2 4l9 8-9 8zM12 4l10 8-10 8z", birak: "M7 6c0-6 10-6 10 0v2c0 6-10 6-10 0zM2 22c0-6 4-9 10-9s10 3 10 9z", bey: "M4 20h16v2H4zM5 18l-3-12 6 4 4-8 4 8 6-4-3 12z",
 };
 const OYUN_IKON: Record<string, string> = { okcu: "bow", agiratli: "horse-head" };
 const Im = ({ ad, boy = 20, renk = C.parchment }: { ad: string; boy?: number; renk?: string }) => OYUN_IKON[ad] ? <GameIcon name={OYUN_IKON[ad]} size={boy} color={renk} /> : ad === "atliokcu" ? <View style={{ width: boy, height: boy }}><View style={{ position: "absolute", left: 0, bottom: 0 }}><GameIcon name="horse-head" size={boy * 0.72} color={renk} /></View><View style={{ position: "absolute", right: 0, top: 0 }}><GameIcon name="bow" size={boy * 0.52} color={renk} /></View></View> : <Svg width={boy} height={boy} viewBox="0 0 24 24"><Path d={YOL[ad]} fill={renk} /></Svg>;
@@ -48,12 +48,13 @@ export default function MeydanSayfasi() {
   return <View onLayout={olc} style={{ flex: 1, backgroundColor: C.bg }}>{sim && olcu.en > 0 && <Meydan sim={sim} en={olcu.en} boy={olcu.boy} sade={sade} mevsim={m === "Kış" ? "kis" : m === "İlkbahar" ? "bahar" : "yaz"} />}</View>;
 }
 
-type El = { tur: "emir" | "kay" | "cimdik" | "bos"; x: number; y: number; oynadi: boolean; b: number; kx: number; ky: number; kz: number; ara: number };
+/** Parmağın altında kalan emir: uca yaklaşınca harita kayar, uzağa da emir verilir. */
+type El = { px: number; py: number; tur: "emir" | "kay" | "cimdik" | "bos"; x: number; y: number; oynadi: boolean; b: number; kx: number; ky: number; kz: number; ara: number };
 function Meydan({ sim, en, boy, sade, mevsim }: { sim: Sim; en: number; boy: number; sade: boolean; mevsim: Mevsim }) {
   const { t, rtl } = useI18n(), tp = (k: string, p: string[]) => applyParams(t(k), p), pay = useSafeAreaInsets(), rol = sim.k.oyuncu, tek = rol === "birlik" || rol === "manga";
   const komuta = useMemo(() => sim.b.filter(b => b.oyuncu).map(b => b.i), [sim]), yan = useMemo(() => sim.b.map(b => b.yan === 1 ? 1 : b.i === sim.ben ? 2 : 0), [sim]), yn = YER_NO[sim.k.yer];
   const [duruyor, setDuruyor] = useState(false), [hiz, setHiz] = useState(1), [secili, setSecili] = useState<number[]>(rol === "birlik" ? komuta : []), [, tikla] = useState(0), [ipucu, setIpucu] = useState(ipucuGoruldu || rol === "yok" ? 3 : 0);
-  const gunluk = useRef<Komut[]>([]), izle = useRef(true), el = useRef<El | null>(null), odak = pay.top + 64 + (boy - pay.top - pay.bottom - 64 - 150) * 0.6;
+  const gunluk = useRef<Komut[]>([]), izle = useRef(true), ipBas = useRef(0), el = useRef<El | null>(null), odak = pay.top + 64 + (boy - pay.top - pay.bottom - 64 - 150) * 0.6;
   const ben = Math.max(0, sim.ben), x = useSharedValue(sim.b[ben].x * 0.5), y = useSharedValue(8), z = useSharedValue(en / 96), kamera = useMemo<Kamera>(() => ({ x, y, z }), [x, y, z]), sonKam = useRef("");
   const kam = useRef({ x: sim.b[ben].x * 0.5, y: 8, z: en / 96 }); // JS'teki hedef; dokunma hesabı buna bakar
   const git = useCallback((hx: number, hy: number, hz: number, ms: number) => {
@@ -64,23 +65,24 @@ function Meydan({ sim, en, boy, sade, mevsim }: { sim: Sim; en: number; boy: num
   const cerceve = useCallback((s: Sim, ms = 1500) => {
     const biz = s.b.filter(b => b.yan === 0 && sagMi(b)), on = s.b.filter(b => b.yan === 1 && sagMi(b) && b.gorunur), kendi = tek ? biz.filter(b => b.i === s.ben) : rol === "kol" ? biz.filter(b => komuta.includes(b.i)) : biz.filter(b => b.temas > 0 || b.rolu === "hat"); let l: Birlik[] = kendi.length ? [...kendi] : biz.filter(b => b.temas > 0);
     if (!l.length) l = biz.length ? biz : on; if (!l.length) return; const ox = l.reduce((a, b) => a + b.x, 0) / l.length, oy = l.reduce((a, b) => a + b.y, 0) / l.length, u = (b: Birlik) => Math.hypot(b.x - ox, b.y - oy);
-    l = [...l, ...[...on].sort((a, b) => u(a) - u(b)).slice(0, tek ? 2 : 4).filter(b => u(b) < 34), ...(tek ? [...biz].sort((a, b) => u(a) - u(b)).slice(0, 2) : [])];
-    const xs = l.map(b => b.x), ys = l.map(b => b.y), gen = Math.max(...xs) - Math.min(...xs) + (tek ? 17 : 13), der = Math.max(...ys) - Math.min(...ys) + 11, hx = (Math.min(...xs) + Math.max(...xs)) / 2 * (tek ? 0.55 : 1) + (tek ? ox * 0.45 : 0), hy = (Math.min(...ys) + Math.max(...ys)) / 2, hz = Math.min(en / gen, (boy - 300) * 0.92 / (der * EGIK), tek ? 17 : 14.5);
+    l = [...l, ...[...on].sort((a, b) => u(a) - u(b)).slice(0, rol === "manga" ? 1 : tek ? 2 : 4).filter(b => u(b) < 34), ...(tek ? [...biz].sort((a, b) => u(a) - u(b)).slice(0, rol === "manga" ? 0 : 2) : [])];
+    const xs = l.map(b => b.x), ys = l.map(b => b.y), gen = Math.max(...xs) - Math.min(...xs) + (rol === "manga" ? 9 : tek ? 17 : 13), der = Math.max(...ys) - Math.min(...ys) + 11, hx = (Math.min(...xs) + Math.max(...xs)) / 2 * (tek ? 0.55 : 1) + (tek ? ox * 0.45 : 0), hy = (Math.min(...ys) + Math.max(...ys)) / 2, hz = Math.min(en / gen, (boy - 300) * 0.92 / (der * EGIK), rol === "manga" ? 24 : tek ? 17 : 14.5);
     const an = [hx, hy, hz * 2].map(v => Math.round(v / 1.5)).join(); if (an === sonKam.current && ms) return; sonKam.current = an; git(hx, hy, Math.max(hz, en / 58), ms);
   }, [en, boy, tek, rol, komuta, git]);
-  const ses = useRef({ ok: -99, carp: -99, at: -99 });
+  const ipucuNo = useRef(0), ses = useRef({ ok: -99, carp: -99, at: -99 });
   const adim = useCallback((s: Sim) => {
     if (izle.current && (s.t === 1 || s.t % 14 === 0)) cerceve(s, s.t === 1 ? 3400 : 1700);
     for (const o of s.olay) {
       if (o.k === "carp" && o.g > 0.5 && s.t - ses.current.carp > 12) { ses.current.carp = s.t; playThud(); playClash(); if (o.b === s.ben || o.h === s.ben) hap("heavy"); }
       else if (o.k === "boru" && o.yan === 0) playWarDrum(); else if (o.k === "kac" && s.b[o.b].oyuncu) hap("warning");
     }
+    if (s.t - ipBas.current > 90 && ipucuNo.current > 0) setIpucu(3); // okunan ipucu kendiliğinden çekilir
     if (s.t % 40 === 0 && s.b.some(b => NITELIK[b.tur].at && b.hal === "kos")) playHooves();
     if (s.t % 5 === 0 || s.son) tikla(n => n + 1);
   }, [cerceve]);
   const { akis, sahne, tazele } = useMuharebe(sim, { hiz, duruyor: duruyor || sade, sade, mevsim, ben: rol === "manga" ? -1 : sim.ben, adim });
   useEffect(() => { akis.secili.value = rol === "manga" ? [sim.ben] : secili; }, [secili, akis, rol, sim]);
-  useEffect(() => { if (ipucu === 3) ipucuGoruldu = true; }, [ipucu]);
+  useEffect(() => { ipBas.current = sim.t; ipucuNo.current = ipucu === 3 ? 0 : ipucu; if (ipucu === 3) ipucuGoruldu = true; }, [ipucu, sim]);
 
   const ver = (k: Omit<Komut, "t">) => { if (!k.b.length && k.e !== "manga" || sim.son) return; const km: Komut = { t: sim.t, ...k }; gunluk.current.push(km); emirVer(sim, km); tazele(); playTap(); hap("selection"); tikla(n => n + 1); if (k.e !== "serbest" && ipucu === 0) setIpucu(1); };
   const canli = (l: number[]) => l.filter(i => sagMi(sim.b[i]));
@@ -90,16 +92,24 @@ function Meydan({ sim, en, boy, sade, mevsim }: { sim: Sim; en: number; boy: num
   const emirUcu = (px: number, py: number) => { const h = bul(px, py, b => b.yan === 1 && sagMi(b) && b.gorunur); if (h) return { h: h.i, x: h.x, y: h.y }; const [gx, gy] = toprakta(px, py, kam.current.x, kam.current.y, kam.current.z, en, odak); return { h: -1, x: Math.max(-YARI_EN + 3, Math.min(YARI_EN - 3, gx)), y: Math.max(-YARI_BOY + 3, Math.min(YARI_BOY - 3, gy)) }; };
   const nokta = (e: GestureResponderEvent) => { const l = e.nativeEvent.touches || []; return l.length ? l.map(p => [p.pageX, p.pageY]) : [[e.nativeEvent.pageX, e.nativeEvent.pageY]]; };
   const basla = (e: GestureResponderEvent) => {
-    const p = nokta(e), k = kam.current; if (p.length > 1) { el.current = { tur: "cimdik", x: (p[0][0] + p[1][0]) / 2, y: (p[0][1] + p[1][1]) / 2, oynadi: true, b: -1, kx: k.x, ky: k.y, kz: k.z, ara: Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) || 1 }; akis.taslak.value = [0, 0, 0, 0]; izle.current = false; return; }
-    const b = komuta.length ? bul(p[0][0], p[0][1], q => q.oyuncu && sagMi(q)) : null; el.current = { tur: b ? "emir" : "kay", x: p[0][0], y: p[0][1], oynadi: false, b: b ? b.i : -1, kx: k.x, ky: k.y, kz: k.z, ara: 0 };
+    const p = nokta(e), k = kam.current; if (p.length > 1) { el.current = { px: 0, py: 0, tur: "cimdik", x: (p[0][0] + p[1][0]) / 2, y: (p[0][1] + p[1][1]) / 2, oynadi: true, b: -1, kx: k.x, ky: k.y, kz: k.z, ara: Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) || 1 }; akis.taslak.value = [0, 0, 0, 0]; izle.current = false; return; }
+    const b = komuta.length ? bul(p[0][0], p[0][1], q => q.oyuncu && sagMi(q)) : null; el.current = { px: p[0][0], py: p[0][1], tur: b ? "emir" : "kay", x: p[0][0], y: p[0][1], oynadi: false, b: b ? b.i : -1, kx: k.x, ky: k.y, kz: k.z, ara: 0 };
   };
+  const taslakYaz = (q: El) => { const u = emirUcu(q.px, q.py); akis.taslak.value = [1, u.x, u.y, u.h >= 0 ? 1 : 0]; };
+  const kenar = useRef(taslakYaz); kenar.current = taslakYaz;
+  useEffect(() => {
+    const iv = setInterval(() => {
+      const q = el.current; if (!q || q.tur !== "emir" || !q.oynadi) return; const ust = pay.top + 118, sx = q.px < 34 ? -1 : q.px > en - 34 ? 1 : 0, sy = q.py < ust ? 1 : q.py > boy - pay.bottom - 90 ? -1 : 0; if (!sx && !sy) return;
+      const k = kam.current; izle.current = false; git(k.x + sx * 0.45, k.y + sy * 0.45, k.z, 0); kenar.current(q);
+    }, 33); return () => clearInterval(iv);
+  }, [en, boy, pay.top, pay.bottom, git]);
   const oynat = (e: GestureResponderEvent) => {
     const p = nokta(e), q = el.current; if (!q) return; if (p.length > 1 && q.tur !== "cimdik") { basla(e); return; }
     if (q.tur === "cimdik") { if (p.length < 2) return; const ort = [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2], kz = q.kz * Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) / q.ara; git(q.kx - (ort[0] - q.x) / kz, q.ky + (ort[1] - q.y) / kz / EGIK, kz, 0); return; }
     const dx = p[0][0] - q.x, dy = p[0][1] - q.y; if (!q.oynadi && dx * dx + dy * dy < 100) return;
     if (!q.oynadi) { q.oynadi = true; if (q.tur === "emir" && !secili.includes(q.b)) { setSecili([q.b]); akis.secili.value = [q.b]; } }
     if (q.tur === "kay") { izle.current = false; git(q.kx - dx / q.kz, q.ky + dy / q.kz / EGIK, q.kz, 0); return; }
-    const u = emirUcu(p[0][0], p[0][1]); akis.taslak.value = [1, u.x, u.y, u.h >= 0 ? 1 : 0];
+    q.px = p[0][0]; q.py = p[0][1]; taslakYaz(q);
   };
   const birak = (e: GestureResponderEvent) => {
     const q = el.current; el.current = null; akis.taslak.value = [0, 0, 0, 0]; if (!q || q.tur === "cimdik") return; const [px, py] = [e.nativeEvent.pageX, e.nativeEvent.pageY];
@@ -137,10 +147,11 @@ function Meydan({ sim, en, boy, sade, mevsim }: { sim: Sim; en: number; boy: num
     </View>
     {/* Alt: ipucu, birlik şeridi, dört emir */}
     <View pointerEvents="box-none" style={{ position: "absolute", left: 10, right: 10, bottom: pay.bottom + 10, gap: 8 }}>
+      {!izle.current && !sim.son && <Pressable onPress={() => { playTap(); izle.current = true; sonKam.current = ""; cerceve(sim, 700); tikla(n => n + 1); }} accessibilityRole="button" accessibilityLabel={t("cm.don")} style={[S.kutu, { alignSelf: rtl ? "flex-start" : "flex-end", width: 48, height: 48, alignItems: "center", justifyContent: "center" }]}><Im ad="don" boy={22} renk={C.goldBright} /></Pressable>}
       {!!ip && <Text style={S.ipucu}>{ip}</Text>}
       {!tek && komuta.length > 0 && <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 5, justifyContent: "center" }}>{kollar.map(l => { const dir = canli(l), tur = sim.b[l[0]].tur, se = dir.length > 0 && dir.every(i => secili.includes(i)), kac = !dir.length, er = l.reduce((a, i) => a + (kaciyor(sim.b[i]) ? 0 : sim.b[i].er), 0), moral = Math.min(100, ...dir.map(i => sim.b[i].moral)); return <Pressable key={tur} disabled={kac} onPress={() => { playTap(); setSecili(s => se ? s.filter(q => !l.includes(q)) : [...new Set([...s, ...dir])]); }} accessibilityRole="button" accessibilityState={{ selected: se, disabled: kac }} accessibilityLabel={tp("cm.kart", [t("cm.t." + tur), String(Math.round(er * sim.olcek[0])), String(Math.round(moral))])} style={[S.kart, se && { borderColor: C.goldBright, backgroundColor: "rgba(92,66,22,0.94)" }, kac && { opacity: 0.4 }]}>
         <View style={{ flexDirection: "row", gap: 2 }}>{l.map(i => <Im key={i} ad={tur} boy={l.length > 1 ? 17 : 20} renk={kaciyor(sim.b[i]) ? C.border : se ? C.goldBright : C.parchment} />)}</View><View style={S.can}><View style={{ width: `${100 * er / l.reduce((a, i) => a + sim.b[i].er0, 0)}%`, height: 3, backgroundColor: moral < 26 ? C.blood : "#4FA9BC" }} /></View>{dir.some(i => !sim.b[i].subay) && <View style={S.benim} />}</Pressable>; })}</View>}
-      {rol === "manga" ? <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 8 }}>{HAMLE.map((ad, i) => <Emir key={ad} ad={ad} yazi={t("cm.m." + i)} acik={mg?.cagri === i} kapali={!mg || mg.yara >= 60 || !sagMi(sim.b[mg.b]) || !!sim.son} bas={() => ver({ b: [], e: "manga", h: i })} />)}</View>
+      {rol === "manga" ? <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 8 }}>{HAMLE.map((ad, i) => <Emir key={ad} ad={ad} yazi={t("cm.m." + i)} acik={mg?.cagri === i} kapali={!mg || mg.yara >= 60 || sim.t - mg.son < 30 || !sagMi(sim.b[mg.b]) || !!sim.son} bas={() => ver({ b: [], e: "manga", h: i })} />)}</View>
         : komuta.length > 0 && (tek || sag.length > 0 || !birakildi) && <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 6, justifyContent: "center" }}>
           {(tek || sag.length > 0) && EMIRLER.map(q => <Emir key={q.e} ad={q.ad} yazi={t("cm.e." + q.ad)} kapali={!sag.length || q.e === "atis" && !okcu || !!sim.son} acik={sag.length > 0 && sag.every(i => !sim.b[i].subay && sim.b[i].emir === q.e)} bas={() => ver({ b: sag, e: q.e })} />)}
           <Pressable onPress={() => ver({ b: canli(komuta), e: "serbest" })} disabled={birakildi} accessibilityRole="button" accessibilityLabel={t("cm.birak")} accessibilityState={{ disabled: birakildi }} style={[S.emir, sag.length || tek ? { flex: 0.8 } : { flex: 0, paddingHorizontal: 18, minHeight: 48 }, birakildi && { opacity: 0.45 }]}><Im ad="birak" boy={18} renk={C.parchmentDim} /><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[S.emirYazi, { color: C.parchmentDim }]}>{t(sag.length || tek ? "cm.birakKisa" : "cm.birak")}</Text></Pressable>

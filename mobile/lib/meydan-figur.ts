@@ -4,11 +4,11 @@ import { ADIM, dereY, kaciyor, NITELIK, sudaMi, type Birlik, type Sim, type Tur,
 import { GOLGE_OLCEK, YAPRAK, YAPRAK_BAS as B0 } from "./meydan-yaprak";
 
 interface Figur { b: number; yuva: number; x: number; y: number; vx: number; vy: number; dusman: number; diri: boolean; r1: number; r2: number; alfa: number; bak: number }
-export interface Kare { t: number; f: number[]; sira: number[]; s: number[] }
+export interface Kare { t: number; f: number[]; sira: number[]; s: number[]; /** Oyuncunun kendisi (er; −1 yok) ve sırtında yaralı var mı. */ er: number; tasi: boolean }
 export const F_BOY = 5, S_BOY = 13; // figür: x,y,yön,durum,saydamlık · birlik: x,y,moral,er oranı,saydamlık,durum,bakış x,bakış y,emir türü,emir x,emir y,emir hedefi,sancak (0 dik · 0–1 devriliyor · 2 yok)
 export type Mevsim = "bahar" | "yaz" | "kis";
 export interface Sahnem {
-  sim: Sim; mevsim: Mevsim; fig: Figur[]; cins: number[]; tur: number[]; doga: number[]; etki: number[]; yerde: number[]; sars: [number, number, number, number]; sancak: number[]; tohum: number; gor: number[]; ben: number; coskun: number[];
+  sim: Sim; mevsim: Mevsim; fig: Figur[]; cins: number[]; tur: number[]; doga: number[]; etki: number[]; yerde: number[]; sars: [number, number, number, number]; sancak: number[]; tohum: number; gor: number[]; ben: number; coskun: number[]; er: number;
 }
 export const E_BOY = 8; // etki: tür,x0,y0,x1,y1,başlangıç adımı,ömür,boy
 export const Y_BOY = 7; // iz: hücre,x,y,adım,savrulma x,savrulma y,tür (0 düşen · 1 kırık sancak · 2 saplı ok · 3 çiğnenmiş toprak)
@@ -67,12 +67,13 @@ function dogaKur(sim: Sim, mevsim: Mevsim): number[] {
 }
 
 export function sahneAc(sim: Sim, mevsim: Mevsim = "yaz", ben = -1): Sahnem {
-  const s: Sahnem = { sim, mevsim, fig: [], cins: [], tur: sim.b.map(b => TUR_NO[b.tur]), doga: dogaKur(sim, mevsim), etki: [], yerde: [], sars: [-999, 0, 0, 0], sancak: sim.b.map(() => 1), tohum: sim.k.tohum | 1, gor: sim.b.map(b => b.yan === 0 || b.gorunur ? 1 : 0), ben, coskun: sim.b.map(() => -99) };
+  const s: Sahnem = { sim, mevsim, fig: [], cins: [], tur: sim.b.map(b => TUR_NO[b.tur]), doga: dogaKur(sim, mevsim), etki: [], yerde: [], sars: [-999, 0, 0, 0], sancak: sim.b.map(() => 1), tohum: sim.k.tohum | 1, gor: sim.b.map(b => b.yan === 0 || b.gorunur ? 1 : 0), ben, coskun: sim.b.map(() => -99), er: -1 };
   for (const b of sim.b) {
     const n = kis(Math.round(b.er0 / 8.5), NITELIK[b.tur].at ? 8 : 10, 21);
     for (let i = 0; i < n; i++) { const [a, g] = yuvaYeri(b, i, n); s.fig.push({ b: b.i, yuva: i, x: b.x + b.fy * a - b.fx * g, y: b.y - b.fx * a - b.fy * g, vx: 0, vy: 0, dusman: -1, diri: true, r1: zar(s) * 2 - 1, r2: zar(s) * 2 - 1, alfa: 1, bak: b.yan ? 4 : 0 });
       s.cins.push((b.yan ? 8 : 0) + (b.i === ben && i === Math.floor(Math.ceil(n / SIRA[b.tur]) / 2) && NITELIK[b.tur].at ? 5 : CINS[b.tur])); }
   }
+  if (sim.manga) { const l = s.fig.filter(f => f.b === sim.manga!.b), en = Math.ceil(l.length / SIRA[sim.b[sim.manga.b].tur]); s.er = s.fig.indexOf(l[en >> 1]); }
   return s;
 }
 const etkiKoy = (s: Sahnem, ...e: number[]) => { if (s.etki.length < E_BOY * 190) s.etki.push(...e); };
@@ -88,9 +89,9 @@ export function sahneAdim(s: Sahnem) {
     const uye = s.fig.filter(f => f.b === b.i && f.diri), hedef = b.er <= 0 ? 0 : Math.ceil(b.er / b.er0 * s.fig.filter(f => f.b === b.i).length), it = itis[b.i];
     s.gor[b.i] += kis((b.yan === 0 || b.gorunur || sim.son ? 1 : 0) - s.gor[b.i], -0.12, 0.12);
     for (let k = uye.length - hedef; k > 0 && uye.length; k--) {
-      const on = uye.filter(f => f.dusman >= 0 && s.cins[s.fig.indexOf(f)] % 8 !== 5), aday = on.length ? on : uye, o = aday[Math.floor(zar(s) * aday.length)]; uye.splice(uye.indexOf(o), 1); o.diri = false; say[b.i]--;
+      const ol = uye.length > 1 && s.er >= 0 ? uye.filter(f => f !== s.fig[s.er]) : uye, on = ol.filter(f => f.dusman >= 0 && s.cins[s.fig.indexOf(f)] % 8 !== 5), aday = on.length ? on : ol, o = aday[Math.floor(zar(s) * aday.length)]; uye.splice(uye.indexOf(o), 1); o.diri = false; say[b.i]--;
       if (s.gor[b.i] > 0.3) { const sv = it ? 1.6 + zar(s) * 1.6 : 0.5; const dx = it ? it[0] * sv : -b.fx * sv, dy = it ? it[1] * sv : -b.fy * sv; izKoy(s, B0.yer + b.yan * 4 + (NITELIK[b.tur].at && zar(s) < 0.75 ? 3 : b.tur === "okcu" || b.tur === "atliokcu" ? 2 : b.tur === "azap" ? 1 : 0), o.x + dx, o.y + dy, t, dx, dy, 0); }
-      const son = uye.reduce((m, f) => f.yuva > m.yuva ? f : m, uye[0]); if (son && son.yuva > o.yuva) son.yuva = o.yuva;
+      const son = uye.reduce((m, f) => f.yuva > m.yuva ? f : m, uye[0]); if (son && son.yuva > o.yuva) { if (s.er >= 0 && son === s.fig[s.er]) continue; son.yuva = o.yuva; }
     }
     if (it) for (const f of uye) if (onSaf(b, f.yuva, uye.length)) { const g = it[2] * (0.1 + zar(s) * 0.16); f.vx += it[0] * g; f.vy += it[1] * g; }
   }
@@ -122,6 +123,9 @@ export function sahneAdim(s: Sahnem) {
       if (f.dusman >= 0) { const e = s.fig[f.dusman], dx = f.x - e.x, dy = f.y - e.y, d = Math.hypot(dx, dy) || 1, r = (at ? 2 : 1.45) + 0.4 * Math.sin(t * 0.55 + f.r1 * 9); hx = hx * 0.45 + (e.x + dx / d * r) * 0.55; hy = hy * 0.45 + (e.y + dy / d * r) * 0.55; }
       else { hx += b.fx * 0.9; hy += b.fy * 0.9; }
     } else f.dusman = -1;
+    const el = manga(s, i); if (el) { // erin mangası kendi hamlesini yapar: öne atılır, yarayı geriye taşır
+      const [h, q] = el, ileri = h === 1 ? 3.4 * Math.sin(Math.min(1, q / 20) * 3.14) : h === 2 && i === s.er ? -9 * Math.min(1, (q < 24 ? q : 48 - q) / 16) : h === 3 && i === s.er ? -11 : 0; hx += b.fx * ileri; hy += b.fy * ileri; if (ileri < 0) f.dusman = -1;
+    }
     const enCok = (b.hal === "kirik" ? 7 : b.hiz * 1.3 + (at ? 2.8 : 1.9)) / ADIM;
     if (b.hal === "kirik") { hy = f.y - (b.yan ? -1 : 1) * 6; hx = f.x + f.r1 * 2; f.alfa = Math.max(0, f.alfa - 0.05); }
     let vx = (hx - f.x) * 0.34, vy = (hy - f.y) * 0.34; const v = Math.hypot(vx, vy); if (v > enCok) { vx *= enCok / v; vy *= enCok / v; }
@@ -144,6 +148,11 @@ export function sahneAdim(s: Sahnem) {
   } s.etki.length = j;
   for (const [tur, cok] of [[2, 130], [3, 70], [0, 150]]) { let n = 0; for (let i = 6; i < s.yerde.length; i += Y_BOY) if (s.yerde[i] === tur) n++; for (let i = 0; n > cok && i < s.yerde.length;) if (s.yerde[i + 6] === tur) { s.yerde.splice(i, Y_BOY); n--; } else i += Y_BOY; }
 }
+/** Bu asker oyuncunun mangasındaysa sürmekte olan hamle ve kaçıncı adımı (3: sedyede). */
+function manga(s: Sahnem, i: number): [number, number] | null {
+  const m = s.sim.manga; if (!m || s.er < 0 || i < s.er - 1 || i > s.er + 2 || kaciyor(s.sim.b[m.b])) return null; if (m.yara >= 60) return [3, 0];
+  const q = s.sim.t - m.son, h = m.hamle; return h >= 0 && q < (h === 2 ? 48 : h === 1 ? 20 : 30) ? [h, q] : null;
+}
 function toz(s: Sahnem, x: number, y: number, boy: number, omur: number) { const su = sudaMi(s.sim.k, x, y); if (su && zar(s) < 0.6) return; etkiKoy(s, su ? 3 : zar(s) < 0.5 ? 0 : 1, x, y, 0, 0, s.sim.t, omur, boy); }
 
 const HAL = { bekle: 0, yuru: 1, kos: 2, vurus: 3, atis: 4, kac: 5, kirik: 6 } as const, EMIR = { git: 1, saldir: 2, tut: 3, atis: 4, cekil: 5, serbest: 0, manga: 0 } as const;
@@ -156,18 +165,19 @@ export function kareAl(s: Sahnem): Kare {
     const dx = hiz > 1.1 && !e ? x.vx : e ? e.x - x.x : b.fx, dy = hiz > 1.1 && !e ? x.vy : e ? e.y - x.y : b.fy, yon = (Math.round(Math.atan2(dx, dy) / 0.785398) + 8) % 8;
     if (yon !== x.bak) { const fark = (yon - x.bak + 8) % 8; x.bak = fark > 1 && fark < 7 && !kac ? (x.bak + (fark < 4 ? 1 : 7)) % 8 : yon; } // atlar ve adamlar yerinde takla atmaz, döner
     const hucum = b.emir === "saldir" && b.hal === "kos" && !kac, ev = (sim.t + b.i * 7) % (at ? 28 : 32), ger = at ? 17 : 13;
-    const durum = e ? 3 : hiz > 0.9 ? hucum || b.tur === "mizrak" && b.emir === "saldir" ? 6 : hiz > 3.4 || kac ? 2 : 1 : b.hal === "atis" ? ev < 4 ? 7 : ev > ger ? 4 : 0 : sim.t - s.coskun[b.i] < 22 && (x.yuva + (sim.t >> 3)) % 3 ? 8 : b.tur === "mizrak" && (b.durdu > 12 && b.emir === "tut" || b.temas > 0) ? 5 : 0;
+    const mh = s.er >= 0 ? manga(s, i) : null, durum = mh && mh[0] === 0 ? 5 : mh && mh[0] === 1 && mh[1] < 8 ? 6 : e ? 3 : hiz > 0.9 ? hucum || b.tur === "mizrak" && b.emir === "saldir" ? 6 : hiz > 3.4 || kac ? 2 : 1 : b.hal === "atis" ? ev < 4 ? 7 : ev > ger ? 4 : 0 : sim.t - s.coskun[b.i] < 22 && (x.yuva + (sim.t >> 3)) % 3 ? 8 : b.tur === "mizrak" && (b.durdu > 12 && b.emir === "tut" || b.temas > 0) ? 5 : 0;
     f.push(yv(x.x), yv(x.y), x.bak, durum, x.diri ? x.alfa * s.gor[x.b] : 0);
     if (x.diri && x.alfa > 0 && s.gor[x.b] > 0) say.push(i);
   });
   for (let i = 0; i < s.doga.length / D_BOY; i++) say.push(2000 + i);
   const y = (i: number) => i >= 2000 ? s.doga[(i - 2000) * D_BOY + 3] : f[i * F_BOY + 1]; say.sort((a, b) => y(b) - y(a));
-  return { t: sim.t, f, sira: say, s: sim.b.flatMap(b => { const h = b.emir === "saldir" && b.hedef >= 0 ? sim.b[b.hedef] : null; return [b.x, b.y, b.moral, b.er / b.er0, s.gor[b.i] * (b.er > 0 && b.hal !== "kirik" ? 1 : 0), HAL[b.hal], b.fx, b.fy, b.oyuncu && !b.subay && !kaciyor(b) ? EMIR[b.emir] : 0, h ? h.x : b.hx, h ? h.y : b.hy, h ? h.i : -1, s.sancak[b.i] === 1 ? 0 : s.sancak[b.i] < 0 ? Math.min(1, (sim.t + s.sancak[b.i]) / 8) : 2]; }) };
+  const tm = s.er >= 0 ? manga(s, s.er) : null;
+  return { t: sim.t, f, sira: say, er: s.er, tasi: !!tm && tm[0] === 2 && tm[1] < 26, s: sim.b.flatMap(b => { const h = b.emir === "saldir" && b.hedef >= 0 ? sim.b[b.hedef] : null; return [b.x, b.y, b.moral, b.er / b.er0, s.gor[b.i] * (b.er > 0 && b.hal !== "kirik" ? 1 : 0), HAL[b.hal], b.fx, b.fy, b.oyuncu && !b.subay && !kaciyor(b) ? EMIR[b.emir] : 0, h ? h.x : b.hx, h ? h.y : b.hy, h ? h.i : -1, s.sancak[b.i] === 1 ? 0 : s.sancak[b.i] < 0 ? Math.min(1, (sim.t + s.sancak[b.i]) / 8) : 2]; }) };
 }
 
 const EN_COK = 1100, BUY = 1.34, K_BOY = 10;
 const FIG_BAS = [B0["0.at.agir"], B0["0.at.okcu"], B0["0.ya.mizrak"], B0["0.ya.azap"], B0["0.ya.okcu"], B0.bey, 0, 0, B0["1.at.agir"], B0["1.at.okcu"], B0["1.ya.mizrak"], B0["1.ya.azap"], B0["1.ya.okcu"], B0.bey];
-const G_KAY = B0["g.0.at.agir"] - B0["0.at.agir"], ETKI = B0.etki, SANCAK = B0.sancak, IM = B0.im;
+const G_KAY = B0["g.0.at.agir"] - B0["0.at.agir"], ETKI = B0.etki, YARALI = B0.yer + 1, SANCAK = B0.sancak, IM = B0.im;
 /** Figürün o anki duruş karesi. */
 function poz(c: number, d: number, k: number, faz: number): number {
   "worklet";
@@ -219,7 +229,8 @@ export function kareCiz(a: Kare, b: Kare, g: Bakis, cins: number[], tur: number[
     const i = sira[j];
     if (i >= 2000) { const q = (i - 2000) * 6, sal = 0.02 * Math.sin(saat * 1.4 + doga[q + 2]); yaz(doga[q], doga[q + 2], doga[q + 3], 0, doga[q + 4], 1, sal, 1, doga[q + 5]); continue; }
     const o = i * 5, d = f2[o + 3], kos = d === 2 || d === 6, zip = kos && cins[i] % 8 < 2 ? 0.14 * Math.abs(Math.sin(adimSaat * 11 + i)) : d === 8 ? 0.25 * Math.abs(Math.sin(saat * 6 + i)) : 0;
-    yaz(hz[i], f1[o] + (f2[o] - f1[o]) * u, f1[o + 1] + (f2[o + 1] - f1[o + 1]) * u, zip, cins[i] % 8 === 5 ? BUY * 1.12 : BUY, 1, 0, f1[o + 4] + (f2[o + 4] - f1[o + 4]) * u, i % 3);
+    yaz(hz[i], f1[o] + (f2[o] - f1[o]) * u, f1[o + 1] + (f2[o + 1] - f1[o + 1]) * u, zip, cins[i] % 8 === 5 ? BUY * 1.12 : i === b.er ? BUY * 1.08 : BUY, 1, 0, f1[o + 4] + (f2[o + 4] - f1[o + 4]) * u, i === b.er ? 0 : i % 3);
+    if (i === b.er && b.tasi) yaz(YARALI, f1[o] + (f2[o] - f1[o]) * u + 0.5, f1[o + 1] + (f2[o + 1] - f1[o + 1]) * u - 0.3, 1.1, BUY * 0.95, 0.97, 0.24, 1, 0);
   }
   // 4) Ok, çakım, toprak, su, toz
   for (let i = 0; i < etki.length; i += 8) {
@@ -237,7 +248,7 @@ export function kareCiz(a: Kare, b: Kare, g: Bakis, cins: number[], tur: number[
   const m = yan.length, uz = Math.max(0.8, Math.min(1.15, kz / 11));
   for (let i = 0; i < m; i++) {
     const o = i * 13, x = a.s[o] + (b.s[o] - a.s[o]) * u, y = a.s[o + 1] + (b.s[o + 1] - a.s[o + 1]) * u, e = ekranda(x - b.s[o + 6] * 0.6, y - b.s[o + 7] * 0.6, yukseklik(yer, x, y), kx, ky, kz, en, oy);
-    isaret[i * 4] = e[0]; isaret[i * 4 + 1] = e[1] - e[2] * 0.9 * (1 - Math.min(1, b.s[o + 12])); isaret[i * 4 + 2] = b.s[o + 12] > 1 ? 0 : b.s[o + 4]; isaret[i * 4 + 3] = (secili.indexOf(i) >= 0 ? 0.62 : 0.5) * uz;
+    isaret[i * 4] = e[0] + (b.er >= 0 && yan[i] === 2 ? e[2] * 2.6 : 0); isaret[i * 4 + 1] = e[1] - e[2] * 0.9 * (1 - Math.min(1, b.s[o + 12])); isaret[i * 4 + 2] = b.s[o + 12] > 1 ? 0 : b.s[o + 4]; isaret[i * 4 + 3] = (secili.indexOf(i) >= 0 ? 0.62 : 0.5) * uz;
   }
   for (let tur2 = 0; tur2 < 3; tur2++) for (let i = 0; i < m; i++) for (let j = i + 1; j < m; j++) {
     const p = i * 4, q = j * 4; if (isaret[p + 2] < 0.2 || isaret[q + 2] < 0.2) continue; const dx = isaret[q] - isaret[p], dy = isaret[q + 1] - isaret[p + 1], gx = 37 * uz - Math.abs(dx), gy = 31 * uz - Math.abs(dy); if (gx <= 0 || gy <= 0) continue;

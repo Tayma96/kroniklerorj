@@ -10,6 +10,9 @@ def kirp(im, ax, ay, pay=1):
     x0, y0, x1, y1 = max(0, b[0] - pay), max(0, b[1] - pay), min(im.width, b[2] + pay), min(im.height, b[3] + pay); return im.crop((x0, y0, x1, y1)), ax - x0, ay - y0
 def boya(im): # ölçülü renk: doygunluk biraz iner, orta tonlar açılır
     r = ImageEnhance.Color(im.convert("RGB")).enhance(.9); a = np.asarray(r, float) / 255; a = np.clip(a ** .84 * 1.04, 0, 1); o = Image.fromarray((a * 255).astype("u1")).convert("RGBA"); o.putalpha(im.getchannel("A")); return o
+def altin(im): # oyuncunun kendisi: kızıl çul ve kaftan altına döner, düşman kızılıyla karışmaz
+    h = np.asarray(im.convert("RGB").convert("HSV")).copy().astype(int); k = ((h[..., 0] < 20) | (h[..., 0] > 225)) & (h[..., 1] > 60); h[..., 0] = np.where(k, 29, h[..., 0]); h[..., 2] = np.where(k, np.clip(h[..., 2] * 1.32, 0, 255), h[..., 2])
+    o = Image.fromarray(h.astype("u1"), "HSV").convert("RGBA"); o.putalpha(im.getchannel("A")); return o
 def kucult(im, k): # saydam kenar kirlenmesin: önceden çarpılmış küçültme
     return im.convert("RGBa").resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS).convert("RGBA")
 for bol in ("bizat", "dusat", "bizya", "dusya", "diger"):
@@ -23,6 +26,7 @@ for bol in ("bizat", "dusat", "bizya", "dusya", "diger"):
                 fc = fig.crop(kutu); ax, ay = cx * B - kutu[0], cy * B - kutu[1]; ky, kx = .14 / .72, 1.25 / .72; g = fc.getchannel("A").transform((int(fc.width * 2.2), fc.height), Image.AFFINE, (1, kx / ky, -kx / ky * ay, 0, 1 / ky, ay - ay / ky), Image.BICUBIC); c = Image.new("RGBA", g.size, (0, 0, 0, 0)); c.putalpha(g)
             elif kat: c.paste((0, 0, 0, 0), (0, 0, max(0, int((cx - 1.4 * 27) * B) - kutu[0]), c.height)) # yandaki hücrenin taşan gölgesi
             if kat: c = c.filter(ImageFilter.GaussianBlur(1.8))
+            if not kat and ad.startswith("2.at.bey"): c = altin(c)
             hucre[kat + ad] = kirp(kucult(c, k), (cx * B - kutu[0]) * k, (cy * B - kutu[1]) * k)
 # ── Sancak ── kendi çizimimiz: dalgalı çatal uçlu bez, birliğin türü üstündeki işaretten okunur
 S = 4; rg = np.random.default_rng(7)

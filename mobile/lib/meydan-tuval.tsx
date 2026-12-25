@@ -109,7 +109,7 @@ export const MeydanTuvali = memo(function MeydanTuvali({ sahne, akis, kamera, ya
       }
       t.drawVertices(h.ag.ver, BlendMode.Modulate, h.ag.boya);
       // ── Birliklerin yerdeki sınırı ve emirleri ── yalnız oyuncunun yönettikleri
-      const u = B.t > A.t ? Math.max(0, Math.min(1, (a - A.t) / (B.t - A.t))) : 1, sc = secili.value, ta = taslak.value;
+      const u = B.t > A.t ? Math.max(0, Math.min(1, (a - A.t) / (B.t - A.t))) : 1, sc = secili.value, ta = taslak.value; let er: number[] = [];
       const kon = (i: number): [number, number, number, number] => { "worklet"; const o = i * S_BOY; return [A.s[o] + (B.s[o] - A.s[o]) * u, A.s[o + 1] + (B.s[o + 1] - A.s[o + 1]) * u, B.s[o + 6], B.s[o + 7]]; };
       const nk = (x: number, y: number) => { "worklet"; return ekranda(x, y, yukseklik(yn, x, y), kx, ky, kz, en, oy); };
       const cerceve = (i: number, r: number, al: number, dolu: number, kal: number) => {
@@ -123,10 +123,9 @@ export const MeydanTuvali = memo(function MeydanTuvali({ sahne, akis, kamera, ya
         p.setStyle(PaintStyle.Stroke); p.setStrokeWidth(se ? 3 : 2); p.setStrokeCap(StrokeCap.Round); p.setAlphaf(se ? 0.9 : 0.4); kesik(t, p, p0[0], p0[1], p1[0], p1[1], bayrak.value * 1.4); if (e !== 2) t.drawCircle(p1[0], p1[1], 5, p); p.setStyle(PaintStyle.Fill); p.setAlphaf(1);
         if (e === 2 && B.s[o + 11] >= 0 && se) cerceve(B.s[o + 11], 6, 0.8, 0.1, 2);
       }
-      if (ta[0] > 0) for (const i of sc) { // parmağın çizdiği emir
-        const [x, y] = kon(i), p0 = nk(x, y), p1 = nk(ta[1], ta[2]), p = h.boya[ta[3] ? 6 : 3], dx = p1[0] - p0[0], dy = p1[1] - p0[1], uz = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / uz, uy = dy / uz, yol = Skia.Path.Make();
-        p.setStyle(PaintStyle.Stroke); p.setStrokeCap(StrokeCap.Round); p.setStrokeWidth(9); p.setAlphaf(0.25); t.drawLine(p0[0], p0[1], p1[0], p1[1], p); p.setStrokeWidth(4); p.setAlphaf(1); t.drawLine(p0[0], p0[1], p1[0] - ux * 12, p1[1] - uy * 12, p); p.setStyle(PaintStyle.Fill);
-        yol.moveTo(p1[0], p1[1]); yol.lineTo(p1[0] - ux * 18 - uy * 10, p1[1] - uy * 18 + ux * 10); yol.lineTo(p1[0] - ux * 18 + uy * 10, p1[1] - uy * 18 - ux * 10); yol.close(); t.drawPath(yol, p);
+      if (B.er >= 0) { // erin kendisi: ayağının altında altın halka
+        const q = B.er * 5, x = A.f[q] + (B.f[q] - A.f[q]) * u, y = A.f[q + 1] + (B.f[q + 1] - A.f[q + 1]) * u, e = nk(x, y), r = e[2] * (1 + 0.06 * Math.sin(bayrak.value * 4)), p = h.boya[3]; er = [e[0], e[1], e[2]];
+        p.setAlphaf(0.3); t.drawOval(Skia.XYWHRect(e[0] - r, e[1] - r * 0.62, r * 2, r * 1.24), p); p.setStyle(PaintStyle.Stroke); p.setStrokeWidth(2.4); p.setAlphaf(1); t.drawOval(Skia.XYWHRect(e[0] - r, e[1] - r * 0.62, r * 2, r * 1.24), p); p.setStyle(PaintStyle.Fill);
       }
       // ── Askerler, doğa, izler ──
       const [n, tum] = kareCiz(A, B, { kx, ky, kz, en, boy, oy, yer: yn, an: a, saat: bayrak.value, golge }, cins, tur, yan, sc, doga, etki.value, yerde.value, h.dus, h.kare, h.isaret), k = h.kare;
@@ -139,6 +138,13 @@ export const MeydanTuvali = memo(function MeydanTuvali({ sahne, akis, kamera, ya
       if (dem > 0) { const p = h.boya[5]; p.setColor(Skia.Color(`rgb(${Math.round(255 - 62 * dem)},${Math.round(255 - 112 * dem)},${Math.round(255 - 96 * dem)})`)); p.setBlendMode(BlendMode.Modulate); t.drawRect(Skia.XYWHRect(0, 0, en, boy), p); p.setBlendMode(BlendMode.SrcOver); p.setColor(Skia.Color("white")); }
       t.drawRect(Skia.XYWHRect(0, 0, en, boy), h.gok.kose);
       if (tum > n) t.drawAtlas(yaprak, h.src.slice(n, tum), h.dst.slice(n, tum), h.boya[5], BlendMode.Modulate, renk.slice(n, tum), { filter: FilterMode.Linear, mipmap: MipmapMode.Linear });
+      // Kalabalığın üstünde: parmağın çizdiği emir ve erin baş işareti
+      if (ta[0] > 0) for (const i of sc) {
+        const [x, y] = kon(i), p0 = nk(x, y), p1 = nk(ta[1], ta[2]), p = h.boya[ta[3] ? 6 : 3], dx = p1[0] - p0[0], dy = p1[1] - p0[1], uz = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / uz, uy = dy / uz, yol = Skia.Path.Make();
+        p.setStyle(PaintStyle.Stroke); p.setStrokeCap(StrokeCap.Round); p.setStrokeWidth(9); p.setAlphaf(0.25); t.drawLine(p0[0], p0[1], p1[0], p1[1], p); p.setStrokeWidth(4); p.setAlphaf(1); t.drawLine(p0[0], p0[1], p1[0] - ux * 12, p1[1] - uy * 12, p); p.setStyle(PaintStyle.Fill);
+        yol.moveTo(p1[0], p1[1]); yol.lineTo(p1[0] - ux * 18 - uy * 10, p1[1] - uy * 18 + ux * 10); yol.lineTo(p1[0] - ux * 18 + uy * 10, p1[1] - uy * 18 - ux * 10); yol.close(); t.drawPath(yol, p);
+      }
+      if (er.length) { const X = er[0], Y = er[1] - er[2] * 2.15 - 2 * Math.sin(bayrak.value * 4), yol = Skia.Path.Make(); yol.moveTo(X, Y); yol.lineTo(X - 7, Y - 10); yol.lineTo(X + 7, Y - 10); yol.close(); const p = h.boya[0]; p.setStyle(PaintStyle.Stroke); p.setStrokeWidth(3); t.drawPath(yol, p); p.setStyle(PaintStyle.Fill); t.drawPath(yol, h.boya[3]); }
       // Moral çubuğu yalnız gerektiğinde: seçili, sarsılan ya da dövüşen oyuncu birliği
       for (let i = 0; i < yan.length; i++) {
         const o = i * S_BOY, m = Math.max(0, Math.min(1, B.s[o + 2] / 90)); if (B.s[o + 4] < 0.6 || B.s[o + 12] > 0 || !(sc.indexOf(i) >= 0 || m < 0.42)) continue; const kk = h.isaret[i * 4 + 3], x = h.isaret[i * 4] + 3 * kk, y = h.isaret[i * 4 + 1] - 109 * kk, w = 60 * kk;

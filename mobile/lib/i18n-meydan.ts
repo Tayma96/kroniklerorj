@@ -30,6 +30,7 @@ const rows: Record<string, string[]> = {
   "cm.bey.oldu": ["Emir yerine geldi", "The bey's order is done", "Orden del bey cumplida", "Ordem do bei cumprida", "نُفِّذ أمر البك", "Приказ бея исполнен"],
   "cm.bey.olmadi": ["Emri dinlemedin; şimdi iş göster", "You ignored the order; now prove it", "Ignoraste la orden; ahora demuéstralo", "Ignoraste a ordem; agora prova-o", "تجاهلتَ الأمر؛ أثبت نفسك", "Приказ нарушен; докажи делом"],
   "cm.dagildi": ["Bölüğün dağıldı; toparlanabilir", "Your troop broke; it may yet rally", "Tu compañía se rompió; puede rehacerse", "A tua companhia quebrou; pode refazer-se", "تفرّقت سريّتك؛ قد تتجمع ثانية", "Отряд рассеян, но может собраться"],
+  "cm.don": ["Sancağına dön", "Back to your banner", "Volver a tu estandarte", "Voltar ao teu estandarte", "العودة إلى رايتك", "К своему знамени"],
   "cm.t.mizrak": ["mızraklılar", "spearmen", "lanceros a pie", "lanceiros a pé", "الرمّاحة", "копейщики"],
   "cm.t.azap": ["azaplar", "azab infantry", "infantería azab", "infantaria azab", "مشاة العزب", "азапы"],
   "cm.t.okcu": ["okçular", "archers", "arqueros", "arqueiros", "الرماة", "лучники"],
