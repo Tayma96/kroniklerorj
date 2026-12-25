@@ -13,7 +13,7 @@ import { C, F } from "../theme";
 import { useCanli } from "../use-canli";
 import { CanliTuval, useDonguSaati } from "./tuval";
 import { muhurBasisi } from "./muhur-basi";
-import { BASIS, DAMLA, VURUS, kagitResmi, muhurDuzeni, muhurKaresi, muhurKaynagi, type MuhurKaynagi } from "./muhur-ciz";
+import { BASIS, BASIS_KISA, DAMLA, VURUS, kagitResmi, muhurDuzeni, muhurKaresi, muhurKaynagi, type MuhurKaynagi } from "./muhur-ciz";
 
 type Ozellik = { w: number; h: number; /** kâğıdın büyük satırı */ soz: string; /** üstündeki küçük satır */ alt?: string; hane: string; /** alttaki çubuğun payı (tam ekran yuvada) */ pay?: number; onVur: () => void; onBitti: () => void; onVazgec: () => void };
 
@@ -24,18 +24,20 @@ export function MuhurAni(p: Ozellik) {
   useEffect(() => { if (!k) { son.current.onVur(); son.current.onBitti(); } }, [k]);
   return k ? <Sahne k={k} {...p} /> : null;
 }
+let basilan = 0; // bu oturumda basılan mühür
 function Sahne({ k, w, h, soz, alt, hane, pay = 0, onVur, onBitti, onVazgec }: Ozellik & { k: MuhurKaynagi }) {
   const { t, rtl } = useI18n(), insets = useSafeAreaInsets(), d = useMemo(() => muhurDuzeni(w, h, pay + insets.bottom), [w, h, pay, insets.bottom]), kagit = useMemo(() => kagitResmi(k, d, Math.min(2, PixelRatio.get())), [k, d]);
   const arma = useImage(armaImage(hane)), yer = armaYeri(hane);
-  const saat = useDonguSaati(true, 0), basi = useSharedValue(0), vurus = useSharedValue(-1), ortu = useSharedValue(0), nabiz = useSharedValue(0);
+  const [kisa] = useState(() => basilan > 0), sure = kisa ? BASIS_KISA : BASIS;
+  const bas = kisa ? DAMLA[3] - 60 : 0, saat = useDonguSaati(true, bas), basi = useSharedValue(0), vurus = useSharedValue(-1), ortu = useSharedValue(0), nabiz = useSharedValue(0);
   const [bitti, setBitti] = useState(false), z = useRef<ReturnType<typeof setTimeout>[]>([]), son = useRef({ onVur, onBitti, onVazgec }); son.current = { onVur, onBitti, onVazgec };
   const kur = (f: () => void, ms: number) => { z.current.push(setTimeout(f, ms)); };
-  const [m1] = useState(() => muhurBasisi({ simdi: Date.now, kur: setTimeout, iptal: (x) => clearTimeout(x as ReturnType<typeof setTimeout>) }, BASIS, {
-    bastir: () => { hap("selection"); basi.value = withTiming(1, { duration: BASIS, easing: Easing.in(Easing.quad) }); },
+  const [m1] = useState(() => muhurBasisi({ simdi: Date.now, kur: setTimeout, iptal: (x) => clearTimeout(x as ReturnType<typeof setTimeout>) }, sure, {
+    bastir: () => { hap("selection"); basi.value = withTiming(1, { duration: sure, easing: Easing.in(Easing.quad) }); },
     gevset: () => { basi.value = withTiming(0, { duration: 180 }); },
     vazgec: () => { hap("tap"); basi.value = withTiming(0, { duration: 160 }); ortu.value = withTiming(0, { duration: 200 }); kur(() => son.current.onVazgec(), 210); },
     vur: () => {
-      son.current.onVur(); // söz önce kayda geçer; gerisi gösteri
+      basilan++; son.current.onVur(); // söz önce kayda geçer; gerisi gösteri
       setBitti(true); hap("heavy"); playEffect("muhur"); basi.value = 1; cancelAnimation(nabiz); nabiz.value = withTiming(0, { duration: 90 });
       vurus.value = 0; vurus.value = withTiming(VURUS.toplam, { duration: VURUS.toplam, easing: Easing.linear });
       kur(() => { ortu.value = withTiming(0, { duration: VURUS.toplam - VURUS.cozul }); }, VURUS.cozul); kur(() => son.current.onBitti(), VURUS.toplam + 20);
@@ -44,12 +46,12 @@ function Sahne({ k, w, h, soz, alt, hane, pay = 0, onVur, onBitti, onVazgec }: O
   useEffect(() => {
     ortu.value = withTiming(1, { duration: 240 });
     nabiz.value = withDelay(700, withRepeat(withTiming(1, { duration: 900, easing: Easing.inOut(Easing.sin) }), -1, true));
-    kur(() => playEffect("ui_dokun_2"), DAMLA[0]); kur(() => hap("tap"), DAMLA[3]);
+    if (!kisa) { kur(() => playEffect("ui_dokun_2"), DAMLA[0]); kur(() => hap("tap"), DAMLA[3]); }
     const b = Platform.OS === "web" ? null : BackHandler.addEventListener("hardwareBackPress", () => { m1.vazgec(); return true; });
     const a = AppState.addEventListener("change", (s) => { if (s !== "active") m1.kes(); }); // arka plana geçerken parmak basılı kalmış sayılmaz
     return () => { b?.remove(); a.remove(); m1.bitir(); z.current.forEach(clearTimeout); cancelAnimation(basi); cancelAnimation(vurus); cancelAnimation(nabiz); };
   }, []);
-  const ciz = useCallback((c: SkCanvas, ms: number) => { "worklet"; muhurKaresi(c, k, kagit, arma, yer, d, ms, basi.value, vurus.value); }, [k, kagit, arma, d, basi, vurus]);
+  const ciz = useCallback((c: SkCanvas, ms: number) => { "worklet"; muhurKaresi(c, k, kagit, arma, yer, d, ms, basi.value, vurus.value, bas); }, [k, kagit, arma, d, basi, vurus, bas]);
   const ortuSt = useAnimatedStyle(() => ({ opacity: ortu.value })), ipucu = useAnimatedStyle(() => ({ opacity: ortu.value * (0.55 + 0.45 * nabiz.value) }));
   const halka = useAnimatedStyle(() => ({ opacity: ortu.value * nabiz.value * 0.55 * (1 - basi.value), transform: [{ scale: 1 + 0.16 * nabiz.value }] }));
   const uzun = Array.from(soz).length > 40;

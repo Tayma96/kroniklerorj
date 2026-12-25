@@ -5,7 +5,7 @@ import { derle, GURULTU, hale, sac, yum } from "./cizim";
 /** Vuruştan sonraki akış (ms): bekler, kalkar, mühür görünür, sahne çözülür. */
 export const VURUS = { kalk: 130, acik: 430, cozul: 780, toplam: 1040 } as const;
 export const DAMLA = [230, 360, 500, 640] as const; // damlaların kâğıda değdiği anlar
-export const BASIS = 620; // basılı tutma süresi
+export const BASIS = 620, BASIS_KISA = 380; // basılı tutma süresi; oturumun ilk mühründen sonra kısalır, mum da hazır dökülü gelir
 
 // Balmumu: yükseklik alanından ışıklanır. Vuruşla (`iz`) çukurda hanenin arması belirir (lib/assets armaImage; madalyon da sol üstten ışıklı); `sicak` yeni dökülmüş mumun parlaklığıdır.
 const MUM = `uniform shader arma;uniform float2 orta;uniform float r;uniform float ez;uniform float iz;uniform float sicak;uniform float a0;uniform float3 yer;uniform float egik;${GURULTU}
@@ -83,9 +83,9 @@ export function kagitResmi(k: MuhurKaynagi, d: MuhurDuzeni, kat: number): SkImag
 }
 
 /** `basi` 0..1 parmağın basışı; `v` vuruştan beri ms (vurmadıysa −1). */
-export function muhurKaresi(c: SkCanvas, k: MuhurKaynagi, kagit: SkImage | null, arma: SkImage | null, yer: readonly number[], d: MuhurDuzeni, ms: number, basi: number, v: number) {
+export function muhurKaresi(c: SkCanvas, k: MuhurKaynagi, kagit: SkImage | null, arma: SkImage | null, yer: readonly number[], d: MuhurDuzeni, ms: number, basi: number, v: number, bas = 0) {
   "worklet";
-  const gir = yum(0, 260, ms), cik = v < 0 ? 0 : yum(VURUS.cozul, VURUS.toplam, v);
+  const gir = yum(bas, bas + 260, ms), cik = v < 0 ? 0 : yum(VURUS.cozul, VURUS.toplam, v);
   const kay = (1 - gir) * 34;
   c.save(); c.translate(0, kay);
   // kâğıt ve gölgesi

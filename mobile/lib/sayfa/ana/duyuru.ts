@@ -41,7 +41,8 @@ export function ayDuyurulari(s: GameState, lang: Lang, t: (k: string) => string)
   const p = s.player; if (p.dead) return [];
   const kad = p.gender === "kadın", ot = oku(s), buAy: GameEvent[] = [];
   for (let i = s.history.length - 1; i >= 0 && s.history[i].day >= s.turn; i--) if (s.history[i].day === s.turn) buAy.push(s.history[i]);
-  const anlar = buAy.filter(pencereAni).map((e) => donum(s, e, lang, t, kad)).filter((d) => sahnede.ay !== ayi(s) || !sahnede.metin.includes(d.metin)), out: Duyuru[] = anlar.slice(0, 1);
+  const once = (e: GameEvent) => Number(e.q != null && e.q === s.ani_gor?.q); // Kül Anısı bu olaya çözüldüyse satırı en üsttedir
+  const anlar = buAy.filter(pencereAni).sort((a, b) => once(b) - once(a)).map((e) => donum(s, e, lang, t, kad)).filter((d) => sahnede.ay !== ayi(s) || !sahnede.metin.includes(d.metin)), out: Duyuru[] = anlar.slice(0, 1);
   const yil = buAy.find((e) => e.type === "yıl_dönümü");
   if (yil) {
     // Yaş günü: en çok üç sayı (geçen yıla göre) ve dokununca bir cümle.

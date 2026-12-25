@@ -36,7 +36,7 @@ const VEKIL = `const f=function(){return v};const v=new Proxy(f,{getPrototypeOf:
   dene("ekran kapandı", ["bas", 300, "bitir", 2000], "bastir");
   dene("erişilebilir tek eylem", ["vur", "vur", 1000], "vur");
   const mk = oku("lib/canli/muhur.tsx"), ts = oku("lib/sayfa/ana/tek-sahne.tsx");
-  if (!/vur: \(\) => \{\s*son\.current\.onVur\(\);/.test(mk)) hata.add("mühür: söz gösteriden önce kayda geçmiyor");
+  if (!/vur: \(\) => \{\s*basilan\+\+; son\.current\.onVur\(\);/.test(mk)) hata.add("mühür: söz gösteriden önce kayda geçmiyor");
   if (!/onayAni && !sade && !okuyucu/.test(ts)) hata.add("Tek Sahne: sade modda ve ekran okuyucuda onay tek dokunuş olmalı");
   if (/\bapply\(/.test(mk + oku("lib/canli/ani.tsx"))) hata.add("lib/canli kayda kendisi yazıyor");
 
@@ -69,8 +69,8 @@ const VEKIL = `const f=function(){return v};const v=new Proxy(f,{getPrototypeOf:
         const e = s.history.find((y) => y.q === x.q), iz = s.hafiza.find((y) => y.n === e.kok);
         if (s.turn - sonAni < 12) hata.add(`iki anı arasında ${s.turn - sonAni} ay`); if (s.turn - iz.t < 24) hata.add("iz iki yıldan genç"); sonAni = s.turn;
         if (/%\d|undefined|NaN|^ani\.|^(dil|arc|kir)\./.test(x.ust + x.ad)) hata.add(`${D.lang}: "${x.ust}" / "${x.ad}"`);
-        if (!duyuru.ayDuyurulari(s, D.lang, D.t).some((d) => d.key === x.olay)) hata.add("anının çözüleceği duyuru satırı yok: " + e.k);
         const y = ani.aniGoruldu(s, x.q), { ani_gor, ...kalan } = y, { ani_gor: _, ...once } = s;
+        if (duyuru.ayDuyurulari(y, D.lang, D.t)[0]?.key !== x.olay) hata.add("anının çözüleceği duyuru satırı yok: " + e.k);
         if (JSON.stringify(kalan) !== JSON.stringify(once)) hata.add("anı kaydı başka alanı değiştirdi");
         if (ani.aniGoruldu(y, x.q) !== y) hata.add("anı kaydı yinelendi");
         const geri = g.migrate(JSON.parse(JSON.stringify(y))); if (ani.kulAnisi(geri, D.lang, D.t)) hata.add("kapanıp açılınca anı yineledi");
