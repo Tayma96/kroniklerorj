@@ -66,6 +66,20 @@ for (const [sonuc, [mv, em, verilen, alinan]] of Object.entries(D)) for (const b
 for (const [sonuc, [mv, em, verilen, alinan]] of Object.entries(D)) { if (sonuc === "bitiris" || sonuc === "nefes") continue;
   const yol = [0, 1, 2].map((kez) => { const c = k.koreografi({ v: { mv, em, sonuc, verilen, alinan, kez }, no: 3, solAzami: 100, sagAzami: 100, bitti: null }); return Array.from({ length: 40 }, (_, i) => { const t = k.oyunAni(c.zaman, (c.toplam * i) / 39); return [...k.tarafPozu(c.sol, t, c.cesit, false), ...k.tarafPozu(c.sag, t, c.cesit, false), k.govdeAni(c.solGovde, t).ileri * 60, k.govdeAni(c.sagGovde, t).ileri * 60]; }); });
   for (const [a, b] of [[0, 1], [1, 2], [0, 2]]) { const fark = Math.max(...yol[a].map((x, i) => Math.max(...x.map((v, j) => Math.abs(v - yol[b][i][j]))))); assert(fark > 12, `${sonuc}: ${a + 1}. ve ${b + 1}. vuruş aynı görünüyor (${fark.toFixed(1)})`); } }
+// ── 4c. Sonuç canı: çubuk, sayı ve satır kayda geçen candır; zafer ve yenilgi aynı tabanda, ölüm yalnız hasımda ve sıfırda ──
+{ const p0 = kur[1][1], giris = Math.round(p0.health), durum = (id) => { const x = g.newGame("Sınama", "Dövüş", "erkek"); Object.assign(x.player, JSON.parse(JSON.stringify(p0))); return g.startBattleAttempt(x, id); };
+  for (const id of ["haydut", "ayi", "turnuva", "gures", "duello"].filter((x) => g.ENCOUNTERS.some((e) => e.id === x))) for (const kazandi of [true, false]) for (const hp of kazandi ? [1, 20, 60, giris] : [0]) {
+    const st = durum(id), a = g.applyBattleOutcome(st, id, kazandi, hp).player, taban = g.dovusTabani(st.player, id, giris);
+    assert(!a.dead && a.health >= 1 && a.health <= giris, `${id}: sonuç canı ${a.health}`); if (kazandi) assert(a.health >= Math.min(taban, giris), `${id}: zafer canı ${a.health} < taban ${taban}`);
+    assert.equal(g.applyBattleOutcome(st, id, kazandi, hp).player.health, a.health, "Önizleme ile kayıt ayrı can veriyor"); }
+  const hasim = () => { const x = durum("haydut"); delete x.player.battle_pending; delete x.player.battle_turn; x.story = { ...(x.story || {}), nemesis: { name: "Hasım", power: 40 } }; return x; };
+  const nz = g.applyNemesisOutcome(hasim(), true, 1).player, no = g.applyNemesisOutcome(hasim(), false, 0).player, nk = g.applyNemesisOutcome(hasim(), false, 12).player;
+  assert(!nz.dead && nz.health >= 1, "Hasım zaferi"); assert(no.dead && no.health <= 0, "Hasım ölümünde can sıfır değil"); assert(!nk.dead && nk.health > 0, "Hasım yenilgisi");
+  const fs = require("node:fs"), ekran = fs.readFileSync(path.join(root, "lib/sayfa/savas/dovus.tsx"), "utf8"), giris_ = fs.readFileSync(path.join(root, "app/oyun/savas.tsx"), "utf8");
+  assert.equal((ekran.match(/applyBattleOutcome\(state/g) || []).length, 1, "Sonuç ekranda birden çok yerde hesaplanıyor"); assert(ekran.includes("sonCan = bitti && son ? Math.round(son.player.health) : null") && ekran.includes("sonCan={sonCan}"), "Çubuk kayda geçen cana dolmuyor");
+  assert(ekran.includes('applyParams(t("cb.can"), [Math.round(q.health)])') && !/Math\.round\(p\.health\)\} →/.test(ekran), "Sonuç satırında iki can yazıyor");
+  assert(giris_.includes("setPerde(null)") && (giris_.match(/setPerde\(\{/g) || []).length >= 3, "Arena yüklenmeden önceki kare kalkıyor");
+}
 // ── 4b. Klip kapısı: figürler klibin ilk karesindeki yere gelir, bitince son karesindeki yerde bekler; klip yoksa figürler oynar ──
 { const kl = { video: 1, oran: 0.75, sure: 2600, temas: 900, bas: { sol: 0.24, sag: 0.76 }, bit: { sol: 0.2, sag: 0.35 } }, W = 374, H = 520;
   const m0 = { ...k.ilkMeydan(W, 150, 150, 250), sol: 150, sag: 350, kam: 90, dSol: { egim: 9, coker: 0.6, dusuk: 0.85 } }, b = klip.kapiYeri(kl, kl.bas, W, H), kp = k.kapiyaGit(m0, b);

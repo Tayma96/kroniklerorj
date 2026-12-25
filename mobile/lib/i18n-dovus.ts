@@ -51,6 +51,7 @@ const rows: Record<string, string[]> = {
   "war.log.exhausted": ["Nefesin yetmedi: vuruş zayıf, savunma açık", "Out of breath: weak blow, open guard", "Sin aliento: golpe débil, guardia abierta", "Sem fôlego: golpe fraco, guarda aberta", "نفدَ النَّفَس: ضربة ضعيفة ودفاع مكشوف", "Нет дыхания: удар слаб, защита открыта"],
   "war.predictable": ["Tekrar ettin, karşılığı hazır", "Repeated: the answer is ready", "Repetido: ya tiene la respuesta", "Repetido: já tem a resposta", "تكرار: الردّ جاهز", "Повтор: ответ уже готов"],
   // ── Dövüş ekranı ──
+  "cb.can": ["Can %1", "Health %1", "Salud %1", "Vida %1", "الصحّة %1", "Здоровье %1"],
   "cb.gorunen": ["Niyeti", "Intent", "Intención", "Intenção", "نيّته", "Замысел"],
   "cb.huyBas": ["Huyu", "Habit", "Costumbre", "Hábito", "طبعه", "Повадка"],
   "cb.huyBekle": ["İzle %1/2", "Watch %1/2", "Observa %1/2", "Observa %1/2", "مراقبة %1/2", "Наблюдай %1/2"],
