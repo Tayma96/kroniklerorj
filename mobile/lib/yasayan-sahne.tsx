@@ -52,6 +52,10 @@ const TARIF = new Map<unknown, Tarif>([
   [SAHNE_GORSEL.hayrat_cesme, { oran: GENIS, isik: [{ x: 0.516, y: 0.273, r: 0.09, guc: 0.45, renk: KANDIL }] }],
   [SAHNE_GORSEL.arazi_tapu, { oran: GENIS, odak: 0.25, isik: [{ x: 0.676, y: 0.045, r: 0.18, guc: 0.3, renk: GUN, sakin: true }], sis: 0.08 }],
   [require("../assets/mulk/dukkan.webp"), { oran: 1, tane: [{ tur: "toz", n: 6, alan: [0.2, 0.3, 0.8, 0.7] }] }],
+  [require("../assets/giris/kasaba.webp"), { oran: 9 / 16, odak: 0.4, isik: [
+    { x: 0.95, y: 0.285, r: 0.34, guc: 0.42, renk: GUN, sakin: true }, { x: 0.8, y: 0.66, r: 0.2, guc: 0.3, renk: KANDIL, sakin: true },
+    { x: 0.19, y: 0.523, r: 0.05, guc: 0.6 }, { x: 0.3, y: 0.52, r: 0.07, guc: 0.42 }, { x: 0.94, y: 0.485, r: 0.06, guc: 0.6 }, { x: 0.52, y: 0.46, r: 0.06, guc: 0.36, renk: KANDIL }],
+    tane: [{ tur: "kor", n: 7, alan: [0.12, 0.34, 0.6, 0.56] }, { tur: "kar", n: 8, alan: [0.05, 0.1, 0.95, 0.75] }] }],
   [require("../assets/tasarim/v4/town-kis.webp"), { oran: 1.5, tane: [{ tur: "kar", n: 14, alan: [0.05, 0, 0.95, 1] }] }],
 ]);
 

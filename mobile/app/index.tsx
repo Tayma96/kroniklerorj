@@ -1,11 +1,11 @@
-// Giriş ekranı — mevsime göre aydınlık kasaba resmi, ortada logo, altta altın çerçeveli menü (claude-paket mockup dili).
+// Giriş ekranı — altın saatte dikey kasaba karesi, ortada logo, altta altın çerçeveli menü (claude-paket mockup dili).
 import { useEffect, useRef, useState } from "react";
-import { View, Text, Image, Modal, Switch, StyleSheet, Pressable as RNPressable, useWindowDimensions } from "react-native";
-import Animated, { FadeIn, FadeInUp, useSharedValue, useAnimatedStyle, withRepeat, withTiming, Easing, cancelAnimation } from "react-native-reanimated";
+import { View, Text, Modal, Switch, StyleSheet, Pressable as RNPressable, useWindowDimensions } from "react-native";
+import Animated, { FadeIn, FadeInUp } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path, Defs, LinearGradient as SvgGradient, RadialGradient, Stop, Rect, Ellipse } from "react-native-svg";
 import Constants from "expo-constants";
-import { useRouter, useIsFocused } from "expo-router";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DesignPressable as Pressable } from "../lib/design-pressable";
 import { PressableScale } from "../lib/ui";
@@ -15,45 +15,25 @@ import { LANGS } from "../lib/locale-data";
 import { isSoundEnabled, setSoundEnabled, playTap } from "../lib/sound";
 import { isHapticsEnabled, setHapticsEnabled, hap } from "../lib/haptics";
 import { GameIcon } from "../lib/icons";
-import { Ambiance } from "../lib/fx";
 import { acilisHazir, useAcildi } from "../lib/acilis";
 import { DilSecimi } from "../lib/dil-secimi";
-import { townSeasonImage } from "../lib/assets";
-import { currentCalendar } from "../lib/calendar";
+import { YasayanSahne } from "../lib/yasayan-sahne";
 import { useSadeMod } from "../lib/use-sade-mod";
 import { onlineEkranAcik } from "../lib/online/kapi";
 import { MK, Ornament } from "../lib/home-mockup-ui";
 import { C, F, T, L } from "../lib/theme";
 import { buyuk } from "../lib/ad-bicim";
 
-const ART_RATIO = 1.5;   // town-*.webp 1152×768
-const ART_FOCUS = 0.5;   // kale + minare yatayda bu noktada
+const SAHNE = require("../assets/giris/kasaba.webp"); // dikey vitrin karesi; mevsimden bağımsız
+const GOK = "#1D4384";   // karenin en üst satırı: durum çubuğunun ardında gök sürer
 const SHADE = "14,10,6"; // C.bg rgb — geçişlerde saydamlık için
 
-// Kayıt yoksa gerçek takvimin mevsimi; kayıt varsa oyundaki ay.
-function seasonNow(): string {
-  const m = new Date().getMonth() + 1;
-  return m === 12 || m <= 2 ? "Kış" : m <= 5 ? "İlkbahar" : m <= 8 ? "Yaz" : "Sonbahar";
-}
-
-// Sahne: resim kale/minare odaklı yerleşir, yavaşça yakınlaşır (sade modda durağan).
-function TitleScene({ season, width, height, top, paused = false }: { season: string; width: number; height: number; top: number; paused?: boolean }) {
-  const sade = useSadeMod();
-  const reduced = sade || paused; // başka ekran öndeyken (router.push) yineleyen yakınlaşma durur
-  const z = useSharedValue(1);
-  useEffect(() => {
-    z.value = 1;
-    if (reduced) return;
-    z.value = withRepeat(withTiming(1.08, { duration: 26000, easing: Easing.inOut(Easing.sin) }), -1, true);
-    return () => cancelAnimation(z);
-  }, [reduced, season]);
-  const st = useAnimatedStyle(() => ({ transform: [{ scale: z.value }] }));
-  const imgH = Math.max(height - top + 24, width / ART_RATIO);
-  const imgW = imgH * ART_RATIO;
-  const left = Math.min(0, Math.max(width - imgW, width / 2 - imgW * ART_FOCUS));
-  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, st]}>
-    <Image accessible={false} source={townSeasonImage(season)} resizeMode="cover" style={{ position: "absolute", top, left, width: imgW, height: imgH }} />
-  </Animated.View>;
+// Sahne: ocak ışıkları ve nehir kıpırdar, kare çok yavaş nefes alır (sade modda ve ekran arkadayken durağan).
+function TitleScene({ width, height, top }: { width: number; height: number; top: number }) {
+  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: GOK }]}>
+    <View style={{ position: "absolute", top, left: 0 }}><YasayanSahne source={SAHNE} width={width} height={height} /></View>
+    <LinearGradient colors={[GOK, "rgba(29,67,132,0)"]} style={{ position: "absolute", top, left: 0, right: 0, height: 60 }} />
+  </View>;
 }
 
 // Yatay ince altın hat: içten dışa söner (ayraç ve göz başlığı yanları).
@@ -135,7 +115,6 @@ export default function MainMenu() {
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
   const reduced = useSadeMod();
-  const focused = useIsFocused(); // /oyun üstteyken index bağlı kalır; arka plan animasyonları dursun
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [sound, setSound] = useState(isSoundEnabled());
@@ -151,10 +130,9 @@ export default function MainMenu() {
   if (!langChosen) return <DilSecimi />;
 
   const hasSave = !!state;
-  const season = state ? currentCalendar(state.turn).season : seasonNow();
   const narrow = W < 360;
-  const titleSize = narrow ? 38 : 46;
-  const artTop = insets.top + Math.round(H * 0.06);
+  const titleSize = narrow ? 36 : 46;
+  const artTop = Math.round(Math.max(H * 0.045, 236 - H * 0.262)); // kısa ekranda kale ve minare sloganın altında kalsın
   const version = Constants.expoConfig?.version;
   const enter = (delay: number, dur = 520) => (reduced ? undefined : FadeInUp.delay(delay).duration(dur));
 
@@ -165,15 +143,13 @@ export default function MainMenu() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, overflow: "hidden" }}>
-      <TitleScene season={season} width={W} height={H} top={artTop} paused={!focused} />
-      {/* Okunurluk: üst koyu bant resmin kenarını örter, alt geçiş menüyü taşır. */}
-      <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: artTop + 2, backgroundColor: C.bg }} />
-      <LinearGradient pointerEvents="none" colors={[C.bg, `rgba(${SHADE},0.86)`, `rgba(${SHADE},0.62)`, `rgba(${SHADE},0.28)`, `rgba(${SHADE},0)`]} style={{ position: "absolute", top: artTop, left: 0, right: 0, height: Math.round(H * 0.4) }} />
+      <TitleScene width={W} height={H} top={artTop} />
+      {/* Okunurluk: üstte hafif gece mavisi, altta menüyü taşıyan koyu geçiş. */}
+      <LinearGradient pointerEvents="none" colors={["rgba(8,10,24,0.62)", "rgba(8,10,24,0.44)", "rgba(8,10,24,0)"]} locations={[0, 0.62, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, height: Math.round(H * 0.36) }} />
       <LinearGradient pointerEvents="none" colors={[`rgba(${SHADE},0)`, `rgba(${SHADE},0.3)`, `rgba(${SHADE},0.72)`, `rgba(${SHADE},0.92)`, C.bg]} style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: Math.round(H * 0.52) }} />
-      {focused && <Ambiance season={season} width={W} height={H} count={10} />}
 
       {/* Ayarlar madalyonu */}
-      <View style={{ position: "absolute", top: insets.top + 8, [rtl ? "left" : "right"]: 12, zIndex: 2 }}>
+      <View style={{ position: "absolute", top: insets.top + 8, [rtl ? "left" : "right"]: narrow ? 8 : 12, zIndex: 2 }}>
         <Pressable accessibilityLabel={t("settings.title")} onPress={() => { hap("tap"); playTap(); setSettingsOpen(true); }}
           style={{ width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: MK.frameHi, backgroundColor: `rgba(${SHADE},0.72)` }}>
           <View pointerEvents="none" style={{ position: "absolute", top: 3, left: 3, right: 3, bottom: 3, borderRadius: 18, borderWidth: 1, borderColor: "rgba(201,162,78,0.25)" }} />
@@ -191,9 +167,9 @@ export default function MainMenu() {
             <Ellipse cx={W / 2} cy={titleSize * 2.7} rx={W * 0.52} ry={titleSize * 2.7} fill="url(#girHalo)" />
           </Svg>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <FadeLine id="girEyeL" width={34} flip />
+            <FadeLine id="girEyeL" width={narrow ? 18 : 34} flip />
             <Text style={{ fontFamily: F.display, fontSize: T.label, letterSpacing: 5, color: C.parchmentDim, textShadowColor: "rgba(0,0,0,0.9)", textShadowRadius: 6 }}>KRONİKLER</Text>
-            <FadeLine id="girEyeR" width={34} />
+            <FadeLine id="girEyeR" width={narrow ? 18 : 34} />
           </View>
           <Text accessibilityRole="header" numberOfLines={2} adjustsFontSizeToFit
             style={{ marginTop: 6, fontFamily: F.display, fontSize: titleSize, lineHeight: Math.round(titleSize * 1.1), letterSpacing: 1.5, color: C.goldBright, textAlign: "center",

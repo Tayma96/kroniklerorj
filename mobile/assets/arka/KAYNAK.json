@@ -147,33 +147,37 @@
    "dosya": "assets/tasarim/v4/town-yaz.webp",
    "model": "gpt-image-2.5-sunburst",
    "akis": "LquCl82GKVycrrJftNve",
-   "uretim": "uhd9EOP8mpSP6Csh97DR",
-   "dugum": "zKCquVCL9TqJC2BYIWi1",
-   "istem_ozeti": "Seljuk town on a river, late summer morning; thick brick minaret with turquoise tile, conical tomb, flat earth roofs, citadel, caravanserai behind the bridge."
+   "uretim": "4UHYkzXd17Aw05DcVA7o",
+   "dugum": "td0e2VJxzG2fQR4B9i9S",
+   "istem_ozeti": "Relight of the first town image, identical framing: summer golden evening, golden grass, deep blue river.",
+   "ilk_uretim": "uhd9EOP8mpSP6Csh97DR"
   },
   {
    "dosya": "assets/tasarim/v4/town-kis.webp",
    "model": "gpt-image-2.5-sunburst",
    "akis": "LquCl82GKVycrrJftNve",
-   "uretim": "uC03QZ1TiFI0QgVCYi5f",
-   "dugum": "PRqulSUZGcFe1zoPVia2",
-   "istem_ozeti": "Same view (summer image as reference), deep winter snow."
+   "uretim": "UklUbGeJGMR8TptmEq0M",
+   "dugum": "C1gt7E5ZBt5uThXAPvSC",
+   "istem_ozeti": "Relight of the first town image, identical framing: winter golden hour, low sun, blue shadows, hearth-lit windows, backlit smoke.",
+   "ilk_uretim": "uC03QZ1TiFI0QgVCYi5f"
   },
   {
    "dosya": "assets/tasarim/v4/town-ilkbahar.webp",
    "model": "gpt-image-2.5-sunburst",
    "akis": "LquCl82GKVycrrJftNve",
-   "uretim": "UlxXuFtFNvC958APkhDP",
-   "dugum": "zln6XXkeoFwzc9sIz8uV",
-   "istem_ozeti": "Same view (summer image as reference), early spring, almond blossom, snowmelt river."
+   "uretim": "N7VhNFf8Oq03AFTdicCz",
+   "dugum": "wEN8ekMotdEKQ5mNht0N",
+   "istem_ozeti": "Relight of the first town image, identical framing: spring sunrise, almond blossom, turquoise river, mist.",
+   "ilk_uretim": "UlxXuFtFNvC958APkhDP"
   },
   {
    "dosya": "assets/tasarim/v4/town-sonbahar.webp",
    "model": "gpt-image-2.5-sunburst",
    "akis": "LquCl82GKVycrrJftNve",
-   "uretim": "aITsm1HehLtCfQ1wXDnC",
-   "dugum": "05VsGUj4KNBC1EEFyN7k",
-   "istem_ozeti": "Same view (summer image as reference), mid autumn, amber shrubs."
+   "uretim": "WdHK6XSyrH7Q2t3ukyhz",
+   "dugum": "nW7JSDNN7Aw33PwVNJMl",
+   "istem_ozeti": "Relight of the first town image, identical framing: autumn late sun, copper and crimson foliage, amber clouds.",
+   "ilk_uretim": "aITsm1HehLtCfQ1wXDnC"
   },
   {
    "dosya": "assets/figur/oglan.webp",
@@ -190,6 +194,14 @@
    "uretim": "l26N7xWOCqnQSAXUw2Wh",
    "dugum": "YLBnSUrtj8hUL9hg7YNw",
    "istem_ozeti": "Full length village girl in madder wool kaftan and headscarf, head turned away, near-black ground. Edges faded locally."
+  },
+  {
+   "dosya": "assets/giris/kasaba.webp",
+   "model": "gpt-image-2.5-sunburst",
+   "akis": "LquCl82GKVycrrJftNve",
+   "uretim": "Y8il21nWQlA4ck4jS1Ey",
+   "dugum": "xd2QzOO0FHNaVNpDxOQm",
+   "istem_ozeti": "Vertical title key art of the same town at golden hour (winter image as reference); open sky on top, hearth-lit windows, golden river, traveller with donkey seen from behind, small campfire."
   }
  ]
 }
