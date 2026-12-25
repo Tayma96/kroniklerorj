@@ -1,5 +1,5 @@
 {
-  "style": "Belgesel fotoğraf gerçekliğinde Selçuklu kasabası; dört mevsim aynı kadraj. Yazı ve arayüz öğeleri görüntüye gömülü değil.",
+  "style": "Altın saatte Selçuklu kasabası; dört mevsim aynı kadraj, doygun ve sıcak ışık. Yazı ve arayüz öğeleri görüntüye gömülü değil.",
   "seasonalSource": "../../arka/KAYNAK.json",
   "venueSource": "../v3/hero-town-clean.png",
   "seasons": [
@@ -10,7 +10,7 @@
         1152,
         768
       ],
-      "sha256": "8cba251debbb2550df99b1e3a88a76b841b7f3f7dc6e9b4150deeeb719889a40"
+      "sha256": "9edde82a85c326f75292fa58150277eb02b025889a6d0246607e506e0a00e1ae"
     },
     {
       "file": "town-yaz.webp",
@@ -19,7 +19,7 @@
         1152,
         768
       ],
-      "sha256": "114afe0b331736ec54608c2c2eff4dded15fbc06d9c20ff14fe25c22a49e8804"
+      "sha256": "b2a5463adaf3f4f7b3a16740e9b600a29170589408e970a2d2425530c204818e"
     },
     {
       "file": "town-sonbahar.webp",
@@ -28,7 +28,7 @@
         1152,
         768
       ],
-      "sha256": "f61f9da5a9cc88705f0bdca3c228fe0bda057c7f64648508a9bc97edbd321409"
+      "sha256": "9766794595de0fb9502630f890369262fbcecaf97e5354151de66c0867c6b6ad"
     },
     {
       "file": "town-kis.webp",
@@ -37,7 +37,7 @@
         1152,
         768
       ],
-      "sha256": "92a1b9f03e792ee966e80b69904de7ffaf90971af394dba74bc02add0d28fb4d"
+      "sha256": "9b63257d0e328ae9ed7aa8726af423405d7b625516bb4209568e78780eb0b580"
     }
   ],
   "venues": [
