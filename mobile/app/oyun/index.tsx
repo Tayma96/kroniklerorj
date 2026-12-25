@@ -17,7 +17,7 @@ import { MK, MkHero, MkIdentity, MkUyariSatiri, MkRecent } from "../../lib/home-
 import { MkHal } from "../../lib/kirilma-ui";
 import { TekSahne, useEkranOkuyucu, type Tutulan } from "../../lib/sayfa/ana/tek-sahne";
 import { sahneModeli } from "../../lib/sayfa/ana/sahne-model";
-import { durtuDinle, ertelendiMi, geriAl, sahneBildir, sahneGelecek, useSahnede, siradakiKarar, useKararSurumu } from "../../lib/sayfa/ana/karar-sirasi";
+import { durtuDinle, ertelendiMi, geriAl, sahnedeMi, sahneBildir, sahneGelecek, siradakiKarar, useKararSurumu } from "../../lib/sayfa/ana/karar-sirasi";
 import { anAnahtari, ayinDuyurulari, useDuyuruSurumu, yeniBasarimlar } from "../../lib/sayfa/ana/duyuru";
 import { ANI_OKUMA, aniGoruldu, kulAnisi, type KulAni } from "../../lib/sayfa/ana/kul-anisi";
 import { KulAnisi } from "../../lib/canli/ani";
@@ -147,7 +147,9 @@ const Pano = memo(function Pano({ state, apply, doEat, resetGame }: Pick<Oyun, "
   useEffect(() => { if (sheet === "sofra" && !sofraGerek) setSheet(null); }, [sheet, sofraGerek]);
 
   const duyuruSurumu = useDuyuruSurumu();
-  const { satir: duyurular, sigmayan } = useMemo(() => (state ? ayinDuyurulari(state, lang, t) : { satir: [], sigmayan: new Set<string>() }), [state, lang, duyuruSurumu]);
+  // Kül Anısı: geçmişten dönen ağır karar, sıradaki sahneden önce bir kez oynar (seçim: lib/sayfa/ana/kul-anisi.ts). O ay mektup gelmez: dönüşü anının kendisi anlatır.
+  const okuyucu = useEkranOkuyucu(), bekleyenAni = useMemo(() => (sade || okuyucu ? null : kulAnisi(state, lang, t)), [state, lang, sade, okuyucu]);
+  const { satir: duyurular, sigmayan } = useMemo(() => (state ? ayinDuyurulari(state, lang, t, !!bekleyenAni) : { satir: [], sigmayan: new Set<string>() }), [state, lang, duyuruSurumu, !!bekleyenAni]);
   // Son gelişmeler: yalnız önemli olaylar, en yeniden; her çizimde bütün geçmiş yeniden süzülmesin diye ezberlenir.
   // Pano bir "bakış" görünümüdür: en çok DASH_EVENTS × 3 satır (tam geçmiş "Tümünü gör" → Tarih ekranında).
   const recentRows = useMemo(() => {
@@ -208,18 +210,16 @@ const Pano = memo(function Pano({ state, apply, doEat, resetGame }: Pick<Oyun, "
   useEffect(() => () => sahneBildir(false), []);
   const gecis = useAyGecisi(state?.turn ?? 0, state?.player.age ?? 0, state ? `${state.seed}:${state.player.generation || 1}` : "");
 
-  // Kül Anısı: geçmişten dönen ağır karar, sıradaki sahneden önce bir kez oynar (seçim: lib/sayfa/ana/kul-anisi.ts).
-  const okuyucu = useEkranOkuyucu(), [ani, setAni] = useState<(KulAni & { ay: number; bitti?: boolean; okundu?: boolean }) | null>(null);
-  const bekleyenAni = useMemo(() => (sade || okuyucu ? null : kulAnisi(state, lang, t)), [state, lang, sade, okuyucu]);
-  const sahneAcik = useSahnede(!!bekleyenAni);
+  const [ani, setAni] = useState<(KulAni & { ay: number; bitti?: boolean; okundu?: boolean }) | null>(null), [aniTik, setAniTik] = useState(0);
   const aniOynar = !!ani && !ani.bitti && ani.ay === state?.turn, aniOkunur = !!ani?.bitti && !ani.okundu && ani.ay === state?.turn; // çözülen satır okunsun diye sıradaki sahne kısa bir süre bekler
-  const model = bekleyenAni || aniOynar || aniOkunur ? null : hazirModel;
+  const aniBekler = !!bekleyenAni || aniOynar, model = aniBekler || aniOkunur ? null : hazirModel;
   useEffect(() => { sahneGelecek(odak && !!(model || bekleyenAni)); return () => sahneGelecek(false); }, [odak, !!(model || bekleyenAni)]);
   useEffect(() => {
-    if (!bekleyenAni || !state || !odak || !viewH || gecis.acik || sahneAcik) return;
+    if (!bekleyenAni || !state || !odak || !viewH || gecis.acik) return;
+    if (sahnedeMi()) { const z = setTimeout(() => setAniTik((n) => n + 1), 250); return () => clearTimeout(z); } // açık sahne kapansın
     setAni({ ...bekleyenAni, ay: state.turn }); apply((s) => aniGoruldu(s, bekleyenAni.q)); // görüldü kaydı gösteriden önce
     scrollRef.current?.scrollTo({ y: 0, animated: false });
-  }, [bekleyenAni?.q, odak, gecis.acik, viewH > 0, sahneAcik]);
+  }, [bekleyenAni?.q, odak, gecis.acik, viewH > 0, aniTik]);
 
   useEffect(() => {
     if (!aniOynar && !aniOkunur) return;
@@ -270,7 +270,7 @@ const Pano = memo(function Pano({ state, apply, doEat, resetGame }: Pick<Oyun, "
           seasonIcon={<AyIzle g={gecis}>{(n) => <GameIcon name={SEASON_ICON[currentCalendar(n).season] || "sun"} size={22} color="#FBF1DC" />}</AyIzle>} sub={<AyIzle g={gecis} tikla>{(n) => <HeroTarih>{tarihL(n)}</HeroTarih>}</AyIzle>}
           onBook={() => router.push("/oyun/tarih")} onSettings={() => router.push("/oyun/ayarlar")} bookLabel={t("flow.lifeBook")} settingsLabel={t("scr.ayarlar")} />
         {/* Sahne açılınca sayfanın geri kalanı yerini ona bırakır; hero kalır, çünkü sahne ondan büyür. */}
-        <SayfaGovdesi stil={sayfaSt} karar={!!model}>
+        <SayfaGovdesi stil={sayfaSt} karar={!!model || aniBekler}>
         <Animated.View entering={gir(0)}>
           <MkIdentity yer={hedefler.portre} age={p.age} gender={p.gender} rtl={rtl} portraitLabel={t("tab.character")} onPortrait={() => router.push("/oyun/karakter")}
             name={lakapliAd(p.name, p.lakap, kad, t)}
@@ -282,7 +282,7 @@ const Pano = memo(function Pano({ state, apply, doEat, resetGame }: Pick<Oyun, "
               { icon: "akce", label: t("char.money"), value: sayi(tutulan?.money ?? Math.round(p.money), lang), yer: hedefler.money },
             ]} />
         </Animated.View>
-        {!p.dead && <Animated.View entering={gir(1)}><AyOzeti bekle={!!model || !!bekleyenAni || aniOynar} fark={fark} not={duyurular[0]?.ulak ? undefined : notMetni} acilan={ani?.bitti && ani.ay === turn ? ani.olay : undefined} duyurular={duyurular} rtl={rtl} lang={lang} t={t} /></Animated.View>}
+        {!p.dead && <Animated.View entering={gir(1)}><AyOzeti bekle={!!model || aniBekler} fark={fark} not={duyurular[0]?.ulak ? undefined : notMetni} duyurular={duyurular} acilan={ani?.bitti && ani.ay === turn ? ani.olay : undefined} rtl={rtl} lang={lang} t={t} /></Animated.View>}
         {ipucu && <IpucuSerit ipucu={ipucu} rtl={rtl} t={t} onClose={ipucuKapat} />}
         {!p.dead && <SiradakiAdim items={adimlar} rtl={rtl} t={t} onGo={(to) => { hap("tap"); playTap(); router.push(to as never); }} />}
         <View style={{ paddingHorizontal: MK.side }}>

@@ -1,4 +1,4 @@
-// Kül Anısı anı: ağır bir seçim yıllar sonra dönerken o günün sahnesi dumanın içinde belirir. Süre ~3,3 sn; dokunuş atlar.
+// Kül Anısı anı: ağır bir seçim yıllar sonra dönerken o günün sahnesi dumanın içinde belirir. Süre ~4 sn; dokunuş atlar.
 // Ana sayfada, sıradaki sahneden önce oynar (sade modda ve ekran okuyucuda hiç kurulmaz; aynı bilgi duyuru satırındadır).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, BackHandler, Platform, Pressable, StyleSheet, View } from "react-native";

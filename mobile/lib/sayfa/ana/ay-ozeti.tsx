@@ -106,7 +106,7 @@ export function SayfaGovdesi({ stil, karar, children }: { stil: object; karar: b
   if (!karar || ortulu) son.current = children;
   return <Animated.View style={[{ flexGrow: 1, marginTop: -40, paddingTop: 40 }, stil]} accessibilityElementsHidden={acik} importantForAccessibility={acik ? "no-hide-descendants" : "auto"}>{son.current}</Animated.View>;
 }
-export function AyOzeti({ bekle, fark, not, duyurular, acilan, rtl, lang, t }: { /** sırada karar var: ışıltı ve mektup sahneden sonrasını bekler */ bekle: boolean; fark: AyFarki; not?: string; duyurular: Duyuru[]; /** kendiliğinden açık gelecek satırın anahtarı */ acilan?: string; rtl: boolean; lang: string; t: (k: string) => string }) {
+export function AyOzeti({ bekle, fark, not, duyurular, acilan, rtl, lang, t }: { /** sırada karar var: ışıltı ve mektup sahneden sonrasını bekler */ bekle: boolean; fark: AyFarki; not?: string; duyurular: Duyuru[]; /** kendiliğinden açık gelecek satırın anahtarı (Kül Anısı) */ acilan?: string; rtl: boolean; lang: string; t: (k: string) => string }) {
   const kalem = SIRA.filter((k) => fark[k]), sahnede = useSahnede(), parlasin = !sahnede && !bekle;
   if (!kalem.length && !not && !duyurular.length) return null;
   const row = rtl ? "row-reverse" as const : "row" as const;

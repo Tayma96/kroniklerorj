@@ -314,7 +314,9 @@ export function TekSahne({ model, gece, ay, p, yukseklik, heroH, ust, tarih, rtl
     const once = { ...degerler }, s = v.model.sec(i);
     if (!s) { kilit.current = false; return; }
     // geç / sonra: okunacak bir sonuç yok; yeni durum gelince (aşağıdaki etki) sıradaki sahneye ya da sayfaya akar. Durum hiç değişmezse sahne kapanır.
-    if (s.sessiz) { if (anRef.current) return; kilit.current = false; acilis.current = Date.now(); clearTimeout(saat.current.gec); saat.current.gec = setTimeout(gec, 700); return; }
+    // Mühür oynuyorsa an bitince akar (anBitti).
+    if (s.sessiz && anRef.current) return;
+    if (s.sessiz) { kilit.current = false; acilis.current = Date.now(); clearTimeout(saat.current.gec); saat.current.gec = setTimeout(gec, 700); return; }
     const y0 = yer ? yer.y + (yer.h - 38) / 2 : null, yeni: Icerik = { model: v.model, sonuc: { s, i, y0 } };
     simdi.current = yeni; acilis.current = Date.now(); setTutulan(once); setIcerik(yeni);
     kacis.value = withTiming(1, { duration: sade ? 0 : 240, easing: EASE.accel });
