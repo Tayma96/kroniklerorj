@@ -339,10 +339,10 @@ function Bitis({ o, ben, rtl, t }: { o: OyunGorunumu; ben: string | null; rtl: b
 // ---------------------------------------------------------------- masa paneli
 
 /**
- * Masa ekranındaki oyun paneli. `oturuyor`/`acik`/`mesgul` masa ekranından gelir. Vitrinden "katıl" ile gelinmişse
+ * Masa ekranındaki oyun paneli. `oturuyor`/`acik` masa ekranından gelir. Vitrinden "katıl" ile gelinmişse
  * (`?oyun=katil`) masaya oturulur ve bekleyen oyuna katılınır (bir kez).
  */
-export function MasaOyunPaneli({ m, ben, oturuyor, acik, mesgul, rtl, t }: { m: Masa; ben: string | null; oturuyor: boolean; acik: boolean; mesgul: boolean; rtl: boolean; t: Ceviri }) {
+export function MasaOyunPaneli({ m, ben, oturuyor, acik, rtl, t }: { m: Masa; ben: string | null; oturuyor: boolean; acik: boolean; rtl: boolean; t: Ceviri }) {
   const { lang } = useI18n();
   const ham = m.durum.oyun;
   // NPC'nin adı oyuncunun dilinde yazılır.
@@ -403,15 +403,15 @@ export function MasaOyunPaneli({ m, ben, oturuyor, acik, mesgul, rtl, t }: { m: 
   const seciciEl = <OyunSecici acik={secici} onKapat={() => setSecici(false)} bekle={bekle} hata={hataBandi} rtl={rtl} t={t} onSec={(tur) => { m.oyunAc(tur); }} />;
 
   const npc = m.durum.masa?.npc?.[0];
-  const npcDugme = npc && oturuyor ? <CizgiDugme etiket={applyParams(t("onl.mo.npc.oyna"), [npc.adlar[lang as keyof typeof npc.adlar] ?? npc.adlar.tr])} icon="amphora" rtl={rtl} kapali={!acik || mesgul || bekle} onPress={() => m.oyunNpc()} /> : null;
+  const npcDugme = npc && oturuyor ? <CizgiDugme etiket={applyParams(t("onl.mo.npc.oyna"), [npc.adlar[lang as keyof typeof npc.adlar] ?? npc.adlar.tr])} icon="amphora" rtl={rtl} kapali={!acik || bekle} onPress={() => m.oyunNpc()} /> : null;
 
   if (!o) {
     if (!oturuyor) return hataBandi;
     return <View style={{ marginTop: 12, gap: 8 }}>
       {hataBandi}
-      <CizgiDugme etiket={t("onl.mo.ac")} icon="amphora" rtl={rtl} kapali={!acik || mesgul || bekle} onPress={() => setSecici(true)} />
+      <CizgiDugme etiket={t("onl.mo.ac")} icon="amphora" rtl={rtl} kapali={!acik || bekle} onPress={() => setSecici(true)} />
       {npcDugme}
-      <Text style={notStil(rtl)}>{t(mesgul ? "onl.mo.mesgul" : "onl.mo.acNot")}</Text>
+      <Text style={notStil(rtl)}>{t("onl.mo.acNot")}</Text>
       {seciciEl}
     </View>;
   }
@@ -500,7 +500,7 @@ export function MasaOyunPaneli({ m, ben, oturuyor, acik, mesgul, rtl, t }: { m: 
         <Text style={notStil(rtl)}>{t(o.tur === "canak" && etkinSayi > 2 ? "onl.mo.cekilNotCanak" : "onl.mo.cekilNot")}</Text>
       </View> : null}
       {/* NPC ile zar masayı kapatmaz: sonradan oturan kendi oyununu açabilir. */}
-      {npcOyunu && !benOyuncu && oturuyor ? <CizgiDugme etiket={t("onl.mo.ac")} icon="amphora" rtl={rtl} kapali={!acik || mesgul || bekle} onPress={() => setSecici(true)} /> : null}
+      {npcOyunu && !benOyuncu && oturuyor ? <CizgiDugme etiket={t("onl.mo.ac")} icon="amphora" rtl={rtl} kapali={!acik || bekle} onPress={() => setSecici(true)} /> : null}
       {npcOyunu ? seciciEl : null}
     </> : null}
 
@@ -509,7 +509,7 @@ export function MasaOyunPaneli({ m, ben, oturuyor, acik, mesgul, rtl, t }: { m: 
       {dokuz ? <DokuzGorunumu o={o} d={dokuz} benHesap={ben} siraBende={false} bekle rtl={rtl} t={t} onHamle={HAMLE_YOK} /> : null}
       <Bitis o={o} ben={ben} rtl={rtl} t={t} />
       {oturuyor ? <View style={{ flexDirection: yon(rtl), gap: 8 }}>
-        <View style={{ flex: 1 }}><AltinDugme esit etiket={t("onl.mo.son.yeni")} icon="amphora" rtl={rtl} kapali={!acik || bekle || mesgul} onPress={() => setSecici(true)} /></View>
+        <View style={{ flex: 1 }}><AltinDugme esit etiket={t("onl.mo.son.yeni")} icon="amphora" rtl={rtl} kapali={!acik || bekle} onPress={() => setSecici(true)} /></View>
         <View style={{ flex: 1 }}><CizgiDugme esit etiket={t("onl.mo.son.kaldir")} rtl={rtl} kapali={!acik || bekle} onPress={() => m.oyunKapat()} /></View>
       </View> : null}
       {npcDugme}

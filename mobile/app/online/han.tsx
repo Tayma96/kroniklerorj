@@ -1,80 +1,55 @@
-// Han (Faz 10, GET /v1/han?han=N): yerleşimin hanları (4.9: şehirde 5, kasabada 2 yuva, köyde yalnız NPC hanı),
-// seçili hanın atmosferi ve masaları: doluluk, ayakta dinleyici, sıra. Birden çok han varsa üstte han seçici; seçim
-// yerleşim başına cihazda hatırlanır ve masa, pano, ikram, ziyafet ve ses çağrılarının hepsine `han` olarak gider.
+// Hanın salonu (GET /v1/han?han=N + oda 90): handa oturunca görülen ilk ve tek ekran. Üstte hanın yaşayan içi ve konuşma
+// yerleri (baş köşe + 8), altında dinleyenler, akan sohbet ve beş düğme. Yana kaydırınca öteki han; özel masa, pano ve
+// hancı araçları alttan açılır. Seçilen han yerleşim başına cihazda hatırlanır, bütün çağrılar `han` ile gider.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { View, Text, useWindowDimensions } from "react-native";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { PanResponder, StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated from "react-native-reanimated";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useI18n, applyParams } from "../../lib/i18n";
-import { C, F } from "../../lib/theme";
-import { GameIcon } from "../../lib/icons";
 import { hap } from "../../lib/haptics";
-import { DesignPressable as Pressable } from "../../lib/design-pressable";
+import { playSaz } from "../../lib/sound";
 import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi, useOnline } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
-import { BASMA_OLCEK, Bant, Cerceve, CizgiDugme, GeriDugme, Madalyon, belir, geriGit, giris, hiza, yon } from "../../lib/online/ui";
-import { Baslik2, Rozet, SatirOku, SayfaBasi, Yukleniyor } from "../../lib/online/yasam-ui";
-import { ekHataAnahtari, type EkHata } from "../../lib/online/ek-istemci";
-import { HanPanosu } from "../../lib/online/han-pano";
-import { useHanIstemci, IKRAMLAR, hanMenusu, hanNoCoz, type HanKarti, type HanOzeti, type MasaOzeti } from "../../lib/online/han-veri";
-import { HanSayfa, IKRAM_IKON, Not } from "../../lib/online/han-ui";
-import { HanSecici, MasaIskeleti, hanKartAdi, hanSirala } from "../../lib/online/han-secici";
+import { parametre } from "../../lib/online/onizleme";
 import { hanSecimiOku, hanSecimiYaz } from "../../lib/online/depo";
+import { ekHataAnahtari, type EkHata } from "../../lib/online/ek-istemci";
+import { belir, geriGit } from "../../lib/online/ui";
+import { SALON_NO, hanNoCoz, useHanIstemci, type HanKarti, type HanOzeti } from "../../lib/online/han-veri";
+import { useVitrin } from "../../lib/online/masa-oyun-veri";
+import { hanKartAdi, hanSirala } from "../../lib/online/han-secici";
+import { hanHavasi, icOlcusu } from "../../lib/online/han-ic";
+import { HanMekani } from "../../lib/online/han-mekan";
+import { DinleyenSirasi, SalonDuzeni, SazIsigi, salonAlti, salonYerNoktasi, yerleriDiz } from "../../lib/online/han-yer-ui";
+import { useHanOda } from "../../lib/online/han-oda";
+import { GirisGosterisi, IkramUcusu, OdaAlti, Serit, mikDugmesi } from "../../lib/online/han-sohbet";
+import { DurumSatiri, OdaBasi } from "../../lib/online/han-bas";
+import { OrtakPaneller, SalonPanelleri } from "../../lib/online/han-panel";
 import type { Dil } from "../../lib/online/protokol";
-import { CanliMasalar } from "../../lib/online/masa-oyun-ui";
-
-function MasaKarti({ m, koltuk, rtl, t, sira, onAc }: { m: MasaOzeti; koltuk: number; rtl: boolean; t: (k: string) => string; sira: number; onAc: () => void }) {
-  const dolu = m.oturan >= koltuk;
-  const kapali = !m.ayar.acik;
-  const durum = kapali ? t("onl.han.masaKapali") : dolu ? t("onl.han.masaDolu") : m.oturan ? t("onl.han.masaYerVar") : t("onl.han.masaBos");
-  const alt = [...(m.tanidik ? [applyParams(t("onl.han.tanidikVar"), [m.tanidik])] : []), applyParams(t("onl.han.oturan"), [m.oturan, koltuk]), applyParams(t("onl.han.ayakta"), [m.ayakta]), ...(m.sira ? [applyParams(t("onl.han.sirada"), [m.sira])] : [])].join(" · ");
-  return <Animated.View entering={giris(Math.min(sira, 8) * 40)}>
-    <Pressable accessibilityRole="button" accessibilityLabel={`${applyParams(t("onl.han.masaNo"), [m.no])}. ${durum}. ${alt}`} accessibilityState={{ disabled: kapali }} disabled={kapali}
-      onPress={() => { hap("tap"); onAc(); }} style={({ pressed }) => ({ transform: [{ scale: pressed ? BASMA_OLCEK : 1 }], opacity: kapali ? 0.55 : 1 })}>
-      <Cerceve aktif={!dolu && m.oturan > 0 && !kapali} ic={{ flexDirection: yon(rtl), alignItems: "center", gap: 12, paddingVertical: 12, paddingHorizontal: 12, minHeight: 76 }}>
-        <Madalyon icon="flame" size={42} aktif={!dolu && m.oturan > 0 && !kapali} />
-        <View style={{ flex: 1, gap: 5, minWidth: 0 }}>
-          <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <Text style={{ fontFamily: F.display, fontSize: 15, color: C.parchment }}>{applyParams(t("onl.han.masaNo"), [m.no])}</Text>
-            <Rozet metin={durum} renk={kapali ? C.parchmentMuted : dolu ? C.ember : m.oturan ? C.goldBright : C.sage} dolu={dolu && !kapali} />
-            {m.tanidik ? <Rozet icon="family" metin={applyParams(t("onl.han.tanidikVar"), [m.tanidik])} renk={C.sage} /> : null}
-            {m.ayar.kilitli ? <Rozet icon="shield" metin={t("onl.han.kilitli")} renk={C.parchmentMuted} /> : null}
-          </View>
-          <View accessible={false} style={{ flexDirection: yon(rtl), gap: 5 }}>
-            {Array.from({ length: koltuk }, (_, i) => <View key={i} style={{ width: 12, height: 12, borderRadius: 6, borderWidth: 1, borderColor: C.gold, backgroundColor: i < m.oturan ? C.goldBright : "transparent" }} />)}
-          </View>
-          <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 13.5, lineHeight: 18, color: C.parchmentDim, textAlign: hiza(rtl) }}>{alt}</Text>
-        </View>
-        <SatirOku rtl={rtl} />
-      </Cerceve>
-    </Pressable>
-  </Animated.View>;
-}
 
 /** Seçili han yoksa (sunucu han_yok/han_gecersiz: sahibi bıraktı, yuva boşaldı) 1. hana dönülür. */
 const HAN_GITTI: ReadonlySet<string> = new Set(["han_yok", "han_gecersiz"]);
+/** Hanın gecesi cihazın saatinden: pencereler gündüz aydınlık, akşam lacivert. */
+export const handaGece = () => { const p = parametre("saat"); if (p) return p === "gece"; const s = new Date().getHours(); return s < 7 || s >= 18; };
 
 function HanEkran() {
   const router = useRouter();
-  const { t, rtl, lang } = useI18n();
-  const dar = useWindowDimensions().width < 360;
+  const { t, lang } = useI18n();
   const o = useOnline();
   const { han: hanParam } = useLocalSearchParams<{ han?: string }>();
   const paramHan = hanParam === undefined ? null : hanNoCoz(Array.isArray(hanParam) ? hanParam[0] : hanParam);
   const yerId = o.yerlesim?.yerlesim.id ?? null;
-  // null: cihazdaki son seçim okunuyor (o sürede hiçbir han istenmez; yanlış hanın masaları görünmez).
+  // null: cihazdaki son seçim okunuyor (o sürede hiçbir han istenmez; yanlış hana girilmez).
   const [secili, setSecili] = useState<number | null>(paramHan);
   const istemci = useHanIstemci(secili ?? 1);
   const [ozet, setOzet] = useState<HanOzeti | null>(null);
   const [hanlar, setHanlar] = useState<HanKarti[]>([]);
   const [turAdi, setTurAdi] = useState<string | null>(null);
   const [hata, setHata] = useState<EkHata | null>(null);
-  const [bilgi, setBilgi] = useState<string | null>(null);
-  const [yukleniyor, setYukleniyor] = useState(false);
+  const [gitti, setGitti] = useState(false);
   const sira = useRef(0);
 
-  // Parametre yoksa yerleşimin son seçili hanı (yoksa 1).
   useEffect(() => {
     if (secili !== null) return;
     let iptal = false;
@@ -89,104 +64,108 @@ function HanEkran() {
   }, [yerId, o.hazir, !!o.profil]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (paramHan !== null && paramHan !== secili) sec(paramHan); }, [paramHan]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // `sessiz`: ekrana dönüşte yenileme; iskelet/yükleniyor göstermez, hata olursa eski veri kalır.
-  const yukle = useCallback(async (sessiz = false) => {
+  const yukle = useCallback(async () => {
     if (secili === null) return;
     const n = ++sira.current;
-    if (!sessiz) setYukleniyor(true);
     const s = await istemci.han(lang as Dil);
     if (n !== sira.current) return; // başka han seçildi: eski yanıt atılır
-    if (!sessiz) setYukleniyor(false);
-    if (s.ok) {
-      setOzet(s.deger); setHata(null); setTurAdi(s.deger.han.ad);
-      setHanlar(s.deger.hanlar ?? []);
-    } else if (sessiz) return;
-    else if (HAN_GITTI.has(s.hata) && istemci.hanNo !== 1) {
-      setBilgi(t("onl.hs.hanGitti"));
-      if (yerId) void hanSecimiYaz(yerId, 1);
-      setSecili(1);
-    } else setHata(s.hata);
+    if (s.ok) { setOzet(s.deger); setHata(null); setTurAdi(s.deger.han.ad); setHanlar(s.deger.hanlar ?? []); }
+    else if (HAN_GITTI.has(s.hata) && istemci.hanNo !== 1) { setGitti(true); if (yerId) void hanSecimiYaz(yerId, 1); setSecili(1); }
+    else setHata(s.hata);
   }, [istemci, lang, secili]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (o.profil) void yukle(); }, [o.profil?.hesapId, yukle]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Ekrana odak dönüşünde sessiz yenile (ilk odakta ilk yükleme zaten çalışır).
-  const yukleRef = useRef(yukle);
-  yukleRef.current = yukle;
-  const ilkOdak = useRef(true);
-  const ozetVar = useRef(false);
-  ozetVar.current = !!ozet;
-  useFocusEffect(useCallback(() => {
-    if (ilkOdak.current) { ilkOdak.current = false; return; }
-    if (ozetVar.current) void yukleRef.current(true);
-  }, []));
 
   const sec = (no: number) => {
     if (no === secili) return;
     if (yerId) void hanSecimiYaz(yerId, no);
     sira.current++; // yoldaki yanıt yok sayılır
-    setOzet(null); setHata(null); setBilgi(null); setYukleniyor(false);
-    setSecili(no);
+    setOzet(null); setHata(null); setGitti(false); setSecili(no);
   };
-
-  // Kart sırası ilk yüklemede hesaplanır; han kümesi değişmedikçe sabit kalır (sayılar güncellenir, kartlar parmağın altında yer değiştirmez).
   const kume = hanlar.map((k) => k.no).sort((x, y) => x - y).join(",");
   const kartSirasi = useMemo(() => hanSirala(hanlar).map((k) => k.no), [kume]); // eslint-disable-line react-hooks/exhaustive-deps
-  const kart = hanlar.find((k) => k.no === secili);
-  const coklu = hanlar.length > 1;
-  const tur = ozet?.han.tur ?? "han";
-  const atmosfer = t("onl.han.atmosfer." + tur);
-  const baslik = kart && turAdi ? hanKartAdi(kart, turAdi, t) : ozet ? ozet.han.ad : t("onl.han.baslik");
-  const menu = hanMenusu(ozet);
-  return <HanSayfa>
-    <View style={{ flexDirection: yon(rtl), alignItems: "center" }}>
-      <GeriDugme rtl={rtl} etiket={t("onl.geri")} onPress={() => geriGit(router, "/online/sokak")} />
+
+  // Salon her handa ayrı bir odadır: han değişince ekran baştan kurulur (eski hanın sohbeti görünmez).
+  return <Salon key={secili ?? 0} hanNo={secili} ozet={ozet} hanlar={hanlar} kartSirasi={kartSirasi} turAdi={turAdi} yukHata={hata && !ozet ? t(ekHataAnahtari(hata)) : null} gitti={gitti} onHan={sec} onYukle={() => { void yukle(); }} onGeri={() => geriGit(router, "/online/sokak")} />;
+}
+
+function Salon({ hanNo: seciliHan, ozet, hanlar, kartSirasi, turAdi, yukHata, gitti, onHan, onYukle, onGeri }: {
+  hanNo: number | null; ozet: HanOzeti | null; hanlar: HanKarti[]; kartSirasi: number[]; turAdi: string | null; yukHata: string | null; gitti: boolean; onHan: (no: number) => void; onYukle: () => void; onGeri: () => void;
+}) {
+  const router = useRouter(), ins = useSafeAreaInsets(), { width: en, height: boy } = useWindowDimensions();
+  const hanNo = seciliHan ?? 1;
+  // Aynı anda tek odada olunur: masaya geçince salonun bağlantısı bırakılır, dönünce yeniden kurulur.
+  const [masada, setMasada] = useState(false);
+  const oda = useHanOda({ no: SALON_NO, hanNo, salon: true, etkin: seciliHan !== null && !masada, ozet });
+  const { t, rtl, d, m, masa, ben } = oda;
+  const vitrin = useVitrin(!!oda.o.profil);
+  const yenile = useRef(onYukle); yenile.current = onYukle;
+  const ilk = useRef(true);
+  useFocusEffect(useCallback(() => { setMasada(false); if (ilk.current) ilk.current = false; else yenile.current(); }, []));
+  useEffect(() => { if (gitti) oda.setBilgi(t("onl.hs.hanGitti")); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const olcu = icOlcusu(en, boy), ust = Math.max(olcu.ocakY, ins.top + 146), alti = salonAlti(en, boy, ust), hava = hanHavasi(hanNo);
+  const kart = hanlar.find((k) => k.no === hanNo), baslik = kart && turAdi ? hanKartAdi(kart, turAdi, t) : ozet?.han.ad ?? t("onl.han.baslik");
+  const yerler = useMemo(() => yerleriDiz(masa?.koltuklar ?? Array.from({ length: 9 }, () => null), masa?.npc), [masa]);
+  const nokta = (h: string) => {
+    const i = masa?.koltuklar.findIndex((p) => p?.hesap === h) ?? -1;
+    if (i >= 0) return salonYerNoktasi(i, en, boy, ust, rtl);
+    const k = oda.dinleyenler.findIndex((p) => p.hesap === h);
+    return k < 0 ? null : { x: rtl ? en - 32 - Math.min(k, 5) * 44 : 32 + Math.min(k, 5) * 44, y: alti + 22 };
+  };
+  // Ozanın sazı: ezgi ve yerinden yükselen ışık.
+  const [saz, setSaz] = useState<{ id: string; x: number; y: number } | null>(null);
+  useEffect(() => {
+    if (!d.sonSaz) return;
+    playSaz();
+    const n = nokta(d.sonSaz.hesap);
+    if (n) setSaz({ id: d.sonSaz.id, ...n });
+    const z = setTimeout(() => setSaz(null), 6200);
+    return () => clearTimeout(z);
+  }, [d.sonSaz?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Yana kaydırma: öteki han.
+  const yanHan = (yon: 1 | -1) => { const i = kartSirasi.indexOf(hanNo), n = kartSirasi[(i + yon + kartSirasi.length) % kartSirasi.length]; if (kartSirasi.length > 1 && n !== undefined) { hap("tap"); onHan(n); } };
+  const yanRef = useRef(yanHan); yanRef.current = yanHan;
+  const kaydir = useRef(PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) > 22 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
+    onPanResponderRelease: (_, g) => { if (Math.abs(g.dx) > 56) yanRef.current((g.dx < 0) !== rtl ? 1 : -1); },
+  })).current;
+
+  const masayaGit = (no: number, ek = "") => { setMasada(true); router.push(`/online/han/${no}?han=${hanNo}${ek}` as never); };
+  const oyunlar = vitrin.liste?.filter((v) => v.han === hanNo) ?? [], oyun = oyunlar.find((v) => v.katilabilir) ?? oyunlar[0];
+  const cagri = d.davet;
+  const kalan = yukHata ? <Serit metin={yukHata} rtl={rtl} renk="#F3B49A" eylem={t("onl.yenidenDene")} onEylem={onYukle} />
+    : cagri ? <Serit simge="masa" rtl={rtl} metin={applyParams(t("onl.sl.cagri"), [cagri.ad])} eylem={t("onl.sl.git")} onEylem={() => { m.davetKapat(); masayaGit(cagri.masa, "&otur=1"); }} eylem2={t("onl.sl.sonra")} onEylem2={m.davetKapat} />
+    : kart && !kart.acik ? <Serit ikon="house" metin={t("onl.hs.kapaliBant")} rtl={rtl} />
+    : oyun ? <Serit simge="masa" rtl={rtl} metin={applyParams(t("onl.sl.zarMasasi"), [t("onl.mo.oyun." + oyun.oyun), oyun.oyuncu, oyun.enCok])} onPress={() => masayaGit(oyun.masa, oyun.katilabilir ? "&oyun=katil" : "")} /> : null;
+
+  return <View style={{ flex: 1, backgroundColor: "#0E0906" }}>
+    <Animated.View entering={belir()} style={StyleSheet.absoluteFill}><HanMekani en={en} boy={boy} hanNo={hanNo} gece={handaGece()} mevsim={oda.o.yerlesim?.saat.mevsim} sessiz={!d.akis.some((a) => a.tur === "ileti")} /></Animated.View>
+    <OdaAlti oda={oda} ust={alti} bos={d.bag === "acik" ? t("onl.sl.bosHan") : t("onl.han.baglaniyor")}
+      orta={<>
+        <DinleyenSirasi kisiler={oda.dinleyenler} toplam={oda.toplam} ben={ben} rtl={rtl} t={t} onKisi={(p) => oda.kartAc(p.hesap)} onHepsi={() => oda.panelAc("kisiler")} />
+        <DurumSatiri oda={oda} onCik={onGeri} kalan={kalan} />
+      </>}
+      dugmeler={(yazAc) => [
+        mikDugmesi(oda),
+        { id: "ikram", simge: "ikram", ad: t("onl.sl.ikram"), kapali: !oda.acik, onPress: () => oda.armaganAc("ikram") },
+        { id: "armagan", simge: "armagan", ad: t("onl.sl.armagan"), kapali: !oda.acik, onPress: () => oda.armaganAc("debdebe") },
+        { id: "yaz", simge: "yaz", ad: t("onl.sl.yaz"), kapali: !oda.acik, onPress: yazAc },
+        { id: "masa", simge: "masa", ad: t("onl.sl.masaKisa"), erisim: t("onl.sl.ozelMasa"), kapali: !oda.acik, onPress: () => { onYukle(); void vitrin.yukle(); oda.panelAc("masa"); } },
+      ]} />
+    <View {...kaydir.panHandlers} style={{ position: "absolute", left: 0, right: 0, top: 0, height: alti }}>
+      <SalonDuzeni yerler={yerler} en={en} boy={boy} ust={ust} ben={ben} oturuyor={oda.oturuyor} isaretBul={oda.isaretBul} vurgu={hava.vurgu} rtl={rtl} lang={oda.lang as Dil} t={t} dinle={oda.ses.duzeyDinle}
+        onYer={(i, y) => { if (y.p) oda.kartAc(y.p.hesap); else if (!oda.oturuyor) m.otur(i); }} />
+      {saz ? <SazIsigi key={saz.id} x={saz.x} y={saz.y} /> : null}
+      <OdaBasi ust={ins.top + 2} baslik={baslik} alt={ozet?.yerlesim.ad ?? oda.o.yerlesim?.yerlesim.ad ?? ""} sahip={kart?.sahipKisi?.id} vurgu={hava.vurgu} rtl={rtl} geriEtiket={t("onl.geri")} dahaEtiket={t("onl.sl.daha")}
+        onGeri={onGeri} onDaha={() => oda.panelAc("daha")} onBaslik={hanlar.length > 1 ? () => oda.panelAc("hanlar") : undefined} noktalar={{ sayi: kartSirasi.length, secili: Math.max(0, kartSirasi.indexOf(hanNo)) }} />
     </View>
-    <View style={{ marginTop: 8 }}>
-      <SayfaBasi ust={ozet?.yerlesim.ad ?? o.yerlesim?.yerlesim.ad ?? t("onl.han.ust")} baslik={baslik} alt={atmosfer} rtl={rtl} />
-    </View>
-
-    {!o.profil && o.hazir ? <View style={{ marginTop: 16 }}><Bant tur="bilgi" metin={t("onl.v.profilYok")} rtl={rtl} eylem={t("onl.p.giriseDon")} onEylem={() => router.replace("/online")} /></View> : null}
-    {bilgi ? <View style={{ marginTop: 12 }}><Bant tur="bilgi" metin={bilgi} rtl={rtl} eylem={t("onl.kapat")} onEylem={() => setBilgi(null)} /></View> : null}
-
-    {coklu && secili !== null && turAdi ? <HanSecici hanlar={hanlar} sira={kartSirasi} secili={secili} turAdi={turAdi} rtl={rtl} t={t} onSec={sec}
-      onSahip={(id) => router.push(`/online/oyuncu/${encodeURIComponent(id)}`)} /> : null}
-    {kart && !kart.acik ? <Animated.View entering={belir()} style={{ marginTop: 10 }}><Bant tur="bilgi" metin={t("onl.hs.kapaliBant")} rtl={rtl} /></Animated.View> : null}
-
-    <Baslik2 metin={t("onl.han.masalar")} rtl={rtl} sag={ozet ? <Text style={{ fontFamily: F.display, fontSize: 12, color: C.gold }}>{ozet.masalar.length}</Text> : undefined} />
-    {hata && !ozet ? <Bant metin={t(ekHataAnahtari(hata))} rtl={rtl} eylem={t("onl.yenidenDene")} onEylem={() => { void yukle(); }} />
-      : !ozet ? (coklu ? <MasaIskeleti rtl={rtl} etiket={t("onl.han.yukleniyor")} /> : <Yukleniyor metin={t("onl.han.yukleniyor")} />)
-      : <View key={secili ?? 1} style={{ gap: 10 }}>
-        {ozet.masalar.map((m, i) => <MasaKarti key={m.no} m={m} koltuk={ozet.koltuk} rtl={rtl} t={t} sira={i} onAc={() => router.push(`/online/han/${m.no}?han=${secili ?? 1}`)} />)}
-      </View>}
-    {ozet ? <View style={{ marginTop: 10 }}><CizgiDugme etiket={t("onl.han.yenile")} icon="hourglass" rtl={rtl} kucuk kapali={yukleniyor} onPress={() => { void yukle(); }} /></View> : null}
-
-    {/* canlı masa oyunları: yerleşimdeki bütün hanlarda bekleyen ve süren masalar */}
-    {o.profil ? <CanliMasalar hanlar={hanlar} turAdi={turAdi} etkin={!!o.profil} rtl={rtl} t={t}
-      onAc={(h, masa, katil) => router.push(`/online/han/${masa}?han=${h}${katil ? "&oyun=katil" : ""}`)} /> : null}
-
-    {o.profil && secili !== null ? <HanPanosu key={secili} istemci={istemci} /> : null}
-
-    <Baslik2 metin={t("onl.han.menu")} rtl={rtl} />
-    <Cerceve ic={{ padding: 12, gap: 10 }}>
-      <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 8 }}>
-        {IKRAMLAR.map((id) => {
-          const fiyat = menu?.find((x) => x.id === id)?.fiyat;
-          return <View key={id} accessible accessibilityLabel={`${t("onl.han.ikram." + id)}${fiyat !== undefined ? ", " + applyParams(t("onl.han.akce"), [fiyat]) : ""}`}
-            style={{ flexDirection: yon(rtl), alignItems: "center", gap: 6, paddingHorizontal: 10, minHeight: 36, borderRadius: 18, borderWidth: 1, borderColor: "rgba(201,162,78,0.55)", backgroundColor: "rgba(14,10,6,0.6)", flexBasis: dar ? "100%" : "47%", flexGrow: 1 }}>
-            <GameIcon name={IKRAM_IKON[id]} size={15} color={C.goldBright} />
-            <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.serif, fontSize: 14.5, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.han.ikram." + id)}</Text>
-            {fiyat !== undefined ? <Text style={{ fontFamily: F.display, fontSize: 12.5, color: C.goldBright }}>{applyParams(t("onl.han.akce"), [fiyat])}</Text> : null}
-          </View>;
-        })}
-      </View>
-      <Text style={{ fontFamily: F.serif, fontSize: 13.5, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t(kart?.sahip === "oyuncu" ? "onl.hs.menuNotOyuncu" : "onl.han.menuNot")}</Text>
-    </Cerceve>
-
-    <View style={{ marginTop: 16, gap: 8 }}>
-      <Not metin={t("onl.han.notSohbet")} rtl={rtl} icon="speaker" />
-      <Not metin={t("onl.han.notKayit")} rtl={rtl} icon="scroll-open" />
-    </View>
-  </HanSayfa>;
+    <IkramUcusu oda={oda} nokta={nokta} />
+    <GirisGosterisi oda={oda} ust={alti - 10} />
+    <SalonPanelleri oda={oda} ozet={ozet} hanlar={hanlar} kartSirasi={kartSirasi} turAdi={turAdi} vitrin={oyunlar} onHan={onHan} onMasa={masayaGit} onSaz={oda.sazCal} onSahip={(id) => router.push(`/online/oyuncu/${encodeURIComponent(id)}` as never)} />
+    <OrtakPaneller oda={oda} />
+    {oda.toren.katman}
+  </View>;
 }
 
 export default function OnlineHan() {

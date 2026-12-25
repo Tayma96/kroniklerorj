@@ -21,7 +21,6 @@ interface Oyun {
 export interface SahteOyunOrtami {
   ben: { hesap: string; ad: string };
   oturan: () => { hesap: string; ad: string }[];
-  mesgul: () => boolean;
   yolla: (o: OyunGorunumu | null) => void;
   hata: (kod: string, istek: string) => void;
 }
@@ -276,8 +275,6 @@ function beklemedenCik(anahtar: string, o: Oyun, h: string) {
   if (!o.oyuncular.length) oyunlar.delete(anahtar);
   else if (o.kurucu === h) o.kurucu = o.oyuncular[0]!.hesap;
 }
-/** Sahte soketten gelen bir oyun iletisini işler. Oyun meşgulken sahne açılmaz: `sahteOyunSuruyor`. */
-export const sahteOyunSuruyor = (anahtar: string) => { const o = oyunlar.get(anahtar); return !!o && o.asama !== "bitti"; };
 
 export function sahteOyunIsle(anahtar: string, ileti: OyunIletisi) {
   const r = ortamlar.get(anahtar);
@@ -289,7 +286,6 @@ export function sahteOyunIsle(anahtar: string, ileti: OyunIletisi) {
   switch (ileti.t) {
     case "oyunAc": {
       if (!oturuyor) return hata("oturmuyor");
-      if (r.mesgul()) return hata("masa_mesgul");
       if (ileti.oyun !== "canak" && ileti.oyun !== "dokuztas") return hata("oyun_turu_gecersiz");
       if (o && o.asama !== "bitti") return hata("oyun_var");
       const y = yeniOyun(ileti.oyun, r.ben);

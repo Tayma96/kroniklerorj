@@ -17,13 +17,12 @@ type Ceviri = (k: string) => string;
 
 export const HAN_GORSEL = require("../../assets/mulk/han.webp");
 export const IKRAM_IKON: Record<IkramId, string> = { ekmek: "bread", serbet: "amphora", yemek: "herbs", gulSuyu: "potion" };
-export const EYLEM_IKON: Record<string, string> = { yemin: "prayer-beads", sozlesme: "scales", ittifak: "family", ihbar: "hood", meydanOku: "crossed-swords", kabul: "ring", atma: "walk", atisma: "lyre", atismaSonuc: "lyre" };
+export const EYLEM_IKON: Record<string, string> = { yemin: "prayer-beads", sozlesme: "scales", ittifak: "family", ihbar: "hood", meydanOku: "crossed-swords", kabul: "ring", atma: "walk" };
 /** Debdebe armağanlarının ikonları (tek harita; "armagan_" öneki atılır, bilinmeyen kimlik "gems"). */
 const DEBDEBE_IKON: Record<string, string> = { gulsuyu: "potion", gulyagmuru: "leaf", sini: "bread", sancak: "banner", hilat: "wool" };
 export const debdebeIkon = (id: string) => DEBDEBE_IKON[id.replace(/^armagan_/, "").toLowerCase()] ?? "gems";
 /** Han ekranlarının hata anahtarı: han bağlamında anlamı başka olan ortak kodlar burada özelleşir. */
 export function hanHataAnahtari(kod: EkHata): string {
-  if (kod === "taraf_degil") return "onl.han.atisma.tarafDegil";
   if (kod === "stok_yok") return "onl.han.ag.stokYok";
   if (kod === "yetki_yok") return "onl.han.h.yetkiYok";
   return ekHataAnahtari(kod);
