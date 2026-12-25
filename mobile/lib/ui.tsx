@@ -1,6 +1,6 @@
-import { useWindowDimensions, View, Image, Modal, Text, Pressable, TextInput, ViewStyle, StyleProp, TextStyle, Share, ScrollView } from "react-native";
+import { useWindowDimensions, View, Image, Text, Pressable, TextInput, ViewStyle, StyleProp, TextStyle } from "react-native";
 import { useEffect } from "react";
-import Animated, { useSharedValue, useAnimatedStyle, useAnimatedProps, useDerivedValue, withTiming, withSpring, withRepeat, withSequence, cancelAnimation, FadeIn, FadeInUp, FadeInDown } from "react-native-reanimated";
+import Animated, { useSharedValue, useAnimatedStyle, useAnimatedProps, useDerivedValue, withTiming, withSpring, withRepeat, withSequence, cancelAnimation, FadeInDown } from "react-native-reanimated";
 import { portreImage } from "./assets";
 import { npcPortreFrame } from "./npc-portre";
 import { GameIcon } from "./icons";
@@ -15,7 +15,6 @@ import { screenArt, screenDesign } from "./screen-design";
 import { OrnatePanel } from "./ornament-ui";
 import { YasayanSahne } from "./yasayan-sahne";
 import { SAHNE_GORSEL, type SahneTema } from "./sahne-tema";
-import { buyuk } from "./ad-bicim";
 
 // Değişince yumuşakça sayan (count-up/down) sayı — UI thread'de, re-render yok.
 const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
@@ -132,73 +131,6 @@ export function Portre({ age, gender, size = 44, ring = true, seed }: { age: num
 // Kötü ve ağır haber (plan aşama 0, Task 1): kutlama efekti yok; kötü olanda kan kırmızısı, ağır olanda köz rengi vurgu.
 export const KOTU_TUR = new Set(["ölüm", "pabuc", "suç", "suç_yakalandı", "taht_basarisiz", "iflas"]);
 export const AGIR_TUR = new Set([...KOTU_TUR, "nemesis", "kan_davası", "kan_defteri", "entrika", "ocak_savasi", "saglik", "alacakli"]);
-
-// Sinematik mersiye / vefat ekranı — bir hayatın duygusal kapanışı.
-export function EulogyModal({ visible, name, epithet, bornYear, diedYear, age, professionLine, lines, close, hasHeir, onChronicle, onContinue, onReel, ozet }: {
-  visible: boolean; name: string; epithet: string; bornYear: number; diedYear: number; age: number;
-  professionLine: string; lines: string[]; close: string; hasHeir: boolean; onChronicle: () => void; onContinue: () => void; onReel?: () => void;
-  ozet?: { baslik: string; anlar: string[]; insanlar: string[] }; // hayatın özeti: en büyük anlar (kendi cümleleriyle) + ardında kalan insanlar
-}) {
-  const { t, lang, rtl } = useI18n();
-  const body = [professionLine, ...lines].filter(Boolean);
-  // Paylaşılabilir final kartı (RN yerleşik Share — ekstra paket yok).
-  const shareCard = () => {
-    const card = `⚜ ${name} ⚜\n${epithet ? `"${epithet}"\n` : ""}${bornYear} – ${diedYear} · ${age} ${t("eul.years")}\n\n${body.join(" ")}\n${close}\n\n— Kronikler`;
-    Share.share({ message: card }).catch(() => {});
-  };
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={() => {}}>
-      <View style={{ flex: 1, backgroundColor: "rgba(4,3,2,0.975)" }}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 28, paddingVertical: 40 }}>
-        <Animated.View entering={FadeIn.duration(700)} style={{ alignItems: "center", width: "100%", maxWidth: 400 }}>
-          <Animated.View entering={FadeInDown.duration(600).delay(150)}><GameIcon name="tombstone" size={32} color={C.parchmentMuted} /></Animated.View>
-          <Animated.Text entering={FadeInDown.duration(600).delay(300)} style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 3, color: C.goldDim, marginTop: 12 }}>{t("eul.eyebrow")}</Animated.Text>
-          {!!epithet && <Animated.Text entering={FadeInDown.duration(600).delay(450)} style={{ fontFamily: F.serifItalic, fontSize: 14, color: C.gold, marginTop: 10 }}>“{epithet}”</Animated.Text>}
-          <Animated.Text entering={FadeInDown.duration(700).delay(600)} style={{ fontFamily: F.display, fontSize: 26, letterSpacing: 1, color: C.parchment, textAlign: "center", marginTop: 4 }}>{name}</Animated.Text>
-          <Animated.Text entering={FadeInDown.duration(600).delay(800)} style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1.5, color: C.parchmentMuted, marginTop: 8 }}>{bornYear} – {diedYear} · {age} {t("eul.years")}</Animated.Text>
-
-          <Animated.Text entering={FadeIn.duration(800).delay(1000)} style={{ color: C.gold, marginVertical: 16 }}>❧ ⚜ ❧</Animated.Text>
-
-          <Animated.Text entering={FadeIn.duration(900).delay(1150)} style={{ fontFamily: F.serif, fontSize: 14.5, color: C.parchmentDim, textAlign: "center", lineHeight: 23 }}>{body.join(" ")}</Animated.Text>
-          {ozet && (ozet.anlar.length > 0 || ozet.insanlar.length > 0) && (
-            <Animated.View entering={FadeIn.duration(900).delay(1300)} style={{ alignSelf: "stretch", marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.border }}>
-              {ozet.anlar.length > 0 && <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1.5, color: C.goldDim, textAlign: "center", marginBottom: 6 }}>{buyuk(ozet.baslik, lang)}</Text>}
-              {ozet.anlar.map((x, i) => (
-                <Text key={i} style={{ fontFamily: F.serifItalic, fontSize: 12.5, color: C.parchment, textAlign: "center", lineHeight: 19, marginBottom: 8 }}>❧ {x}</Text>
-              ))}
-              {ozet.insanlar.map((x, i) => (
-                <Text key={"i" + i} style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentDim, textAlign: "center", lineHeight: 20, marginTop: i ? 2 : 4 }}>{x}</Text>
-              ))}
-            </Animated.View>
-          )}
-          <Animated.Text entering={FadeIn.duration(900).delay(1500)} style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.gold, textAlign: "center", lineHeight: 23, marginTop: 14 }}>{close}</Animated.Text>
-
-          <Animated.View entering={FadeIn.duration(700).delay(1800)} style={{ marginTop: 18 }}>
-            <Pressable accessibilityRole="button" onPress={shareCard} style={{ minHeight: 44, justifyContent: "center", paddingVertical: 8, paddingHorizontal: 18, borderRadius: 8, borderWidth: 1, borderColor: "rgba(201,168,76,0.45)", alignItems: "center" }}>
-              <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.gold }}>↗ {t("eul.share")}</Text>
-            </Pressable>
-          </Animated.View>
-          {onReel && (
-            <Animated.View entering={FadeIn.duration(700).delay(1850)} style={{ marginTop: 10 }}>
-              <Pressable accessibilityRole="button" onPress={onReel} style={{ minHeight: 44, justifyContent: "center", paddingVertical: 8, paddingHorizontal: 18, borderRadius: 8, borderWidth: 1, borderColor: "rgba(201,168,76,0.45)", alignItems: "center" }}>
-                <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.gold }}>❧ {t("eul.reel")}</Text>
-              </Pressable>
-            </Animated.View>
-          )}
-          <Animated.View entering={FadeInUp.duration(700).delay(1900)} style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 10, marginTop: 14, alignSelf: "stretch" }}>
-            <Pressable accessibilityRole="button" onPress={onChronicle} style={{ flex: 1, paddingVertical: 13, borderRadius: 9, borderWidth: 1, borderColor: C.borderHi, alignItems: "center" }}>
-              <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.parchment, textAlign: "center" }}>{t("eul.chronicle")}</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" onPress={onContinue} style={{ flex: 1.3, paddingVertical: 13, borderRadius: 9, borderWidth: 1.5, borderColor: "rgba(201,168,76,0.6)", backgroundColor: C.gold, alignItems: "center" }}>
-              <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 1, color: C.inkOnGold, textAlign: "center" }}>{hasHeir ? t("eul.continue") : t("eul.newLife")}</Text>
-            </Pressable>
-          </Animated.View>
-        </Animated.View>
-        </ScrollView>
-      </View>
-    </Modal>
-  );
-}
 
 // ── Ortak tasarım bileşenleri (Vercel hizası) ──
 // Altın çizgi + elmas ayraç.

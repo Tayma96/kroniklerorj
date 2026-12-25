@@ -1,4 +1,5 @@
 import { DesignPressable as Pressable } from "../../lib/design-pressable";
+import { muhurle } from "../../lib/canli/muhur";
 import { useState, useMemo, type ReactNode } from "react";
 import { View, Text, ScrollView, TextInput, Image, type TextStyle } from "react-native";
 import { armaImage } from "../../lib/assets";
@@ -675,7 +676,7 @@ export default function Hanedan() {
               <View key={o.id} style={{ backgroundColor: "rgba(201,168,76,0.08)", borderWidth: 1, borderColor: "rgba(201,168,76,0.45)", borderRadius: 5, padding: 12, marginBottom: 8 }}>
                 <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchment }}>{rivalHouseName(o.nameIdx, lang)} {o.type === "evlilik" ? t("dyn.offerMarry") : t("dyn.offerAlly")}.</Text>
                 <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 8, marginTop: 9 }}>
-                  <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.accept")} onPress={() => apply((s) => acceptDynastyOffer(s, o.id))} style={{ flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 5, borderWidth: 1, borderColor: "rgba(124,160,90,0.5)", backgroundColor: "rgba(124,160,90,0.12)" }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.accept")} onPress={() => muhurle({ soz: `${p.surname} · ${rivalHouseName(o.nameIdx, lang)}`, alt: t(o.type === "evlilik" ? "muhur.nikah" : "muhur.ittifak"), hane: p.surname, is: () => apply((s) => acceptDynastyOffer(s, o.id)) })} style={{ flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 5, borderWidth: 1, borderColor: "rgba(124,160,90,0.5)", backgroundColor: "rgba(124,160,90,0.12)" }}>
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: C.sage }}>{t("dyn.accept")}</Text>
                   </Pressable>
                   <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.decline")} onPress={() => apply((s) => declineDynastyOffer(s, o.id))} style={{ flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 5, borderWidth: 1, borderColor: C.border, backgroundColor: C.bg }}>
@@ -772,12 +773,12 @@ export default function Hanedan() {
                           <Text style={{ fontFamily: F.display, fontSize: 13, color: envoyOff ? C.parchmentMuted : C.sage }}>{applyParams(t("dyn.envoy"), [envoyFee])}</Text>
                         </Pressable>
                         {h.attitude > -10 && (
-                        <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.propose.ally")} accessibilityState={{ disabled: !!(acted) }} disabled={acted} onPress={() => { hap("tap"); apply((s) => proposeToHouse(s, h.id, "ittifak")); }} style={{ paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, borderWidth: 1, borderColor: acted ? C.border : "rgba(111,160,192,0.5)", opacity: acted ? 0.4 : 1 }}>
+                        <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.propose.ally")} accessibilityState={{ disabled: !!(acted) }} disabled={acted} onPress={() => { hap("tap"); muhurle({ soz: `${p.surname} · ${h.name}`, alt: t("muhur.ittifak"), hane: p.surname, is: () => apply((s) => proposeToHouse(s, h.id, "ittifak")) }); }} style={{ paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, borderWidth: 1, borderColor: acted ? C.border : "rgba(111,160,192,0.5)", opacity: acted ? 0.4 : 1 }}>
                           <Text style={{ fontFamily: F.display, fontSize: 13, color: acted ? C.parchmentMuted : C.frost }}>{t("dyn.propose.ally")}</Text>
                         </Pressable>
                         )}
                         {!p.married && h.attitude > -10 && (
-                          <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.propose.marry")} accessibilityState={{ disabled: !!(acted) }} disabled={acted} onPress={() => { hap("tap"); apply((s) => proposeToHouse(s, h.id, "evlilik")); }} style={{ paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, borderWidth: 1, borderColor: acted ? C.border : "rgba(201,168,76,0.5)", opacity: acted ? 0.4 : 1 }}>
+                          <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.propose.marry")} accessibilityState={{ disabled: !!(acted) }} disabled={acted} onPress={() => { hap("tap"); muhurle({ soz: `${p.surname} · ${h.name}`, alt: t("muhur.nikah"), hane: p.surname, is: () => apply((s) => proposeToHouse(s, h.id, "evlilik")) }); }} style={{ paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, borderWidth: 1, borderColor: acted ? C.border : "rgba(201,168,76,0.5)", opacity: acted ? 0.4 : 1 }}>
                             <Text style={{ fontFamily: F.display, fontSize: 13, color: acted ? C.parchmentMuted : C.gold }}>{t("dyn.propose.marry")}</Text>
                           </Pressable>
                         )}

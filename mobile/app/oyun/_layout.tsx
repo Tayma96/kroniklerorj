@@ -1,4 +1,5 @@
 import { Tabs, useRouter, usePathname } from "expo-router";
+import { MuhurYuvasi } from "../../lib/canli/muhur";
 import { View, Pressable, Text, StyleSheet, useWindowDimensions } from "react-native";
 import Svg, { Defs, RadialGradient, Stop, Rect, Polygon, Circle } from "react-native-svg";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
@@ -213,7 +214,8 @@ export default function OyunLayout() {
   const insets = useSafeAreaInsets();
   const { state } = useGame();
   const yol = usePathname(), sahnede = useSahnede();
-  const tamEkran = useTamEkranMi() && yol.endsWith("/savas"); // süren dövüşte alt çubuk gizli; başka ekranda her koşulda görünür
+  const tamEkran = useTamEkranMi() && /\/(savas|nesil|ocak)$/.test(yol); // süren dövüşte ve devir töreninde alt çubuk gizli; başka ekranda her koşulda görünür
+  const toren = tamEkran && !yol.endsWith("/savas"); // mum sahnesinin karanlığına ışık örtüsü binmez
   const { width } = useWindowDimensions();
   // Bu ay emek henüz verilmediyse Karakter sekmesinde rozet (çalışma ana sayfadan Karakter ekranına taşındı)
   const workDue = !!state && !state.player.dead && state.player.age >= 13 && state.player.profession !== "işsiz" && canWork(state) && !!state.player.duzen?.kapali; // düzen açıkken ay geçişi çalışır, rozet gereksiz
@@ -261,10 +263,11 @@ export default function OyunLayout() {
         <Tabs.Screen name="copcatan" options={{ href: null }} />
         <Tabs.Screen name="mahalle" options={{ href: null }} />
       </Tabs>
-      <GlobalBackdrop bottom={tamEkran ? 0 : 70 + insets.bottom} gizli={sahnede && yol === "/oyun"} />
+      {!toren && <GlobalBackdrop bottom={tamEkran ? 0 : 70 + insets.bottom} gizli={sahnede && yol === "/oyun"} />}
       {(state && !state.player.dead && !tamEkran) && <NavOrnament bottom={80 + insets.bottom} />}
       {!tamEkran && <AdvanceFab bottom={insets.bottom} />}
       <StatDeltaOverlay />
+      <MuhurYuvasi />
       <AnlarKatmani />
     </View>
   );

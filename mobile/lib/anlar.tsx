@@ -1,6 +1,7 @@
 // Hayatın kilit anlarında anlatıcı (Kronks): kısa sinematik cümle + altyazı. Plan: docs/ANLATI_ANLAR.md.
 // Durumdaki geçişleri izler (evlilik, ilk evlat, ebeveyn ölümü, 13 yaş, ilk meslek, ustalık, şöhret, yerleşim, taç,
 // ölüm, vâris); savaş gibi ekran anları anlat() ile gelir. Her an hayat başına bir kez (cihazda kayıtlı).
+import { sahnedeMi } from "./sayfa/ana/karar-sirasi";
 import { useEffect, useRef, useState } from "react";
 import { Text } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
@@ -43,6 +44,19 @@ export function AnlatimYuvasi({ dar, yalin, gizli }: { dar?: boolean; yalin?: bo
   return <Animated.View key={altyazi.tick} entering={FadeIn.duration(500)} exiting={FadeOut.duration(400)} style={{ marginHorizontal: 12, marginVertical: 6, alignItems: "center" }}>{yalin ? <Text accessibilityLiveRegion="polite" style={{ maxWidth: 460, fontFamily: F.serifItalic, fontSize: 17, lineHeight: 24, color: "#E6D8BC", textAlign: "center" }}>{altyazi.metin}</Text> : <Serit dar={dar} metin={altyazi.metin} />}</Animated.View>;
 }
 
+/** Altyazıyı kendi cümle satırında gösteren ekran için: yuva sayılır, metin varsa onu verir. */
+export function useAnlatimMetni(): string | null {
+  const altyazi = useAltyazi();
+  useEffect(() => { yuvaSayisi++; duyur(); return () => { yuvaSayisi--; duyur(); }; }, []);
+  return altyazi?.metin ?? null;
+}
+// Devir töreni sözünü sönen mumdan sonraya bırakır: sıradaki an bu süre dolmadan başlamaz.
+let enErken = 0;
+export function anlarBeklet(ms: number) { enErken = Date.now() + ms; }
+/** Tam ekran canlı an oynarken anlatıcı bekler; `acik` false olunca (düğüm bağlandı, el tutuldu) söz başlar. */
+let susan = 0;
+export function useAnlatimBeklet(acik: boolean) { useEffect(() => { if (!acik) return; susan++; return () => { susan--; }; }, [acik]); }
+
 let calinan: Set<string> | null = null;
 async function calindiMi(k: string): Promise<boolean> {
   if (!calinan) { try { calinan = new Set(JSON.parse((await AsyncStorage.getItem(KEY)) || "[]")); } catch { calinan = new Set(); } }
@@ -68,13 +82,15 @@ export function AnlarKatmani() {
   const siradaki = () => {
     const id = kuyruk.current.shift(); if (!id) { caliyor.current = false; return; }
     caliyor.current = true;
-    setTimeout(() => {
+    const oku = () => {
+      if (sahnedeMi() || susan > 0) { setTimeout(oku, 300); return; } // karar sahnesinin sonucu okunurken üstüne konuşmaz
       const L = ["tr", "en", "es", "pt", "ar", "ru"].includes(dil.current) ? dil.current : "tr"; // dil çalma anında okunur
       const parca = `an.${id}.${L}`; const ms = ANLATIM[parca]?.ms ?? 4000;
       playNarration(parca);
       setAltyazi({ metin: METIN[id]?.[L] ?? "", tick: Date.now() });
       setTimeout(() => { setAltyazi(null); stopNarration(parca); setTimeout(siradaki, ARA); }, ms + 400);
-    }, GECIKME);
+    };
+    setTimeout(oku, Math.max(GECIKME, enErken - Date.now()));
   };
   const tetikle = async (id: AnId, ek = "") => {
     if (await calindiMi(`${kimlik.current}:${id}${ek}`)) return;

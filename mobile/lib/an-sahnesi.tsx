@@ -6,24 +6,41 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTimi
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AnlatimYuvasi, useAltyazi } from "./anlar";
+import { atesKaynagi } from "./canli/cizim";
+import { DugunAni } from "./canli/dugun";
+import { dugunKaynagi } from "./canli/dugun-ciz";
+import { EvlatAni } from "./canli/evlat";
+import { hap } from "./haptics";
 import { GameIcon } from "./icons";
+import { playLullaby, playWedding } from "./sound";
+import type { Kisi } from "./sayfa/toren/mum-sahnesi";
 import { YasayanSahne } from "./yasayan-sahne";
 import { SAHNE_GORSEL, type SahneTema } from "./sahne-tema";
+import { useCanli } from "./use-canli";
 import { useSadeMod } from "./use-sade-mod";
 import { Belir, odakla, useEkranOkuyucu } from "./sayfa/ana/tek-sahne";
 import { MK } from "./mk-sus";
 import { C, F } from "./theme";
 import { EASE } from "./motion";
 
-export type An = { key: string; gorsel: SahneTema; ikon: string; baslik: string; ad?: string };
+/** Düğün ve ilk evlat canlı an olarak oynar (lib/canli); sade modda, ekran okuyucuda ve çizim motoru yokken aşağıdaki resim. */
+export type An = { key: string; gorsel: SahneTema; ikon: string; baslik: string; ad?: string; kisiler?: { ben: Kisi; es: Kisi } };
 const EN_AZ = 5200, EN_COK = 14000;
 
-export function AnSahnesi({ an, onBitti }: { an: An; onBitti: () => void }) {
+export function AnSahnesi(p: { an: An; onBitti: () => void }) {
+  const canli = useCanli(), okuyucu = useEkranOkuyucu(), { an, onBitti } = p;
+  const [canliMi] = useState(canli), [dk] = useState(() => (canliMi && an.key === "dugun" && an.kisiler ? dugunKaynagi() : null)), [ek] = useState(() => (canliMi && an.key === "evlat" && an.ad ? atesKaynagi() : null)); // an ortasında ayar değişse de sahne değişmez
+  const ic = okuyucu ? null : dk && an.kisiler ? <DugunAni k={dk} {...an.kisiler} baslik={an.baslik} onBitti={onBitti} /> : ek && an.ad ? <EvlatAni k={ek} ad={an.ad} baslik={an.baslik} onBitti={onBitti} /> : null;
+  if (ic) return <View style={[StyleSheet.absoluteFill, { zIndex: 998, elevation: 20 }]}>{ic}</View>;
+  return <ResimAni {...p} />;
+}
+function ResimAni({ an, onBitti }: { an: An; onBitti: () => void }) {
   const { width: w, height: h } = useWindowDimensions(), ust = useSafeAreaInsets(), sade = useSadeMod(), okuyucu = useEkranOkuyucu(), altyazi = useAltyazi();
   const p = useSharedValue(sade ? 1 : 0), kamera = useSharedValue(0), g = useSharedValue(sade ? 1 : 0), bitti = useRef(false), acilis = useRef(Date.now()), baslik = useRef<Text>(null);
   const [asgari, setAsgari] = useState(false), H = Math.round(h * 0.78);
   const kapat = () => { if (bitti.current) return; bitti.current = true; p.value = withTiming(0, { duration: sade ? 0 : 420, easing: EASE.standard }); setTimeout(onBitti, sade ? 0 : 430); };
   useEffect(() => {
+    if (an.key === "dugun") { hap("success"); playWedding(); } else if (an.key === "evlat") { hap("success"); playLullaby(); }
     if (!sade) {
       p.value = withTiming(1, { duration: 520, easing: EASE.standard });
       g.value = withDelay(420, withTiming(1, { duration: 720, easing: Easing.linear }));

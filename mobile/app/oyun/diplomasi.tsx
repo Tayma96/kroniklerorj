@@ -1,4 +1,5 @@
 import { DesignPressable as Pressable } from "../../lib/design-pressable";
+import { muhurle } from "../../lib/canli/muhur";
 import { useState } from "react";
 import { View, Text, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
@@ -41,7 +42,7 @@ export default function Diplomasi() {
             <Text style={body}>{text("dp.offerTerms", realm(o.from), t("dp.kind." + o.kind), o.payment, o.until - state.turn)}</Text>
             <Text style={body}>{t("dp.term." + o.kind)}</Text>
             {o.kind === "yardim" && <Text style={body}>{text("dp.recipient", realm(o.counter ? own : o.from), realm(o.counter ? o.from : own))}</Text>}
-            <Action label={t("dp.accept")} enabled={canAnswerRealmOffer(state, o.id, true)} onPress={() => apply(s => answerRealmOffer(s, o.id, true))} />
+            <Action label={t("dp.accept")} enabled={canAnswerRealmOffer(state, o.id, true)} onPress={() => muhurle({ soz: `${realm(o.from)} · ${realm(own)}`, alt: t("dp.kind." + o.kind), hane: p.surname, is: () => apply(s => answerRealmOffer(s, o.id, true)) })} />
             <Action label={t("dp.decline")} enabled={canAnswerRealmOffer(state, o.id, false)} onPress={() => apply(s => answerRealmOffer(s, o.id, false))} />
           </View>)}
         </View>}
@@ -74,7 +75,7 @@ export default function Diplomasi() {
             <Text style={{ ...body, color: C.parchment }}>{text("dp.quote", quote.payment, yuzdeL(Math.round(quote.odds * 100), lang), quote.duration)}</Text>
             <Text style={body}>{text("dp.factors", ...[quote.factors.trust, quote.factors.honor, quote.factors.fatigue, quote.factors.balance, quote.factors.temperament, quote.personal].map(v => `${v > 0 ? "+" : ""}${Math.round(v * 100)}`))}</Text>
             <Text style={body}>{t("dp.costWarning")}</Text>
-            <Action label={t("dp.send")} enabled={canProposeRealmAccord(state, id, kind)} onPress={() => apply(s => { const r = proposeRealmAccord(s, id, kind); setMessage({ key: "dp.result." + r.status, turn: s.turn, target: id }); return r.state; })} />
+            <Action label={t("dp.send")} enabled={canProposeRealmAccord(state, id, kind)} onPress={() => muhurle({ soz: `${realm(own)} · ${realm(id)}`, alt: t("dp.kind." + kind), hane: p.surname, is: () => apply(s => { const r = proposeRealmAccord(s, id, kind); setMessage({ key: "dp.result." + r.status, turn: s.turn, target: id }); return r.state; }) })} />
             {!canProposeRealmAccord(state, id, kind) && <Text style={body}>{t("dp.unavailable")}</Text>}
             {message?.turn === state.turn && message.target === id && <Text accessibilityLiveRegion="polite" style={{ ...body, color: C.gold }}>{t(message.key)}</Text>}
           </View>

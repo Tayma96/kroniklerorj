@@ -3620,6 +3620,7 @@ export interface GameState {
   ogretici?: number; // öğretici görüldü bit alanı (1: ilk ay b1–b3, 2: 13 yaş b4–b6); vârise geçer, yoksa hiç görülmedi
   ipucu?: number; // bağlamsal ipucu şeritleri görüldü bit alanı (IPUCU_BIT); vârise geçer, yoksa hiç görülmedi
   yil_karne?: { t: number; simdi: YilAnlik; once?: YilAnlik; gider?: number; kalfa?: { n: number; para: number } }; // yıl karnesi: bu yıl dönümünde ve bir öncekinde alınan anlık görüntü (fark için)
+  ani_gor?: { q: number; t: number }; // Kül Anısı: en son oynayan anının olayı ve ayı (yılda en çok bir)
   ach_gor?: string[]; // bildirimi gösterilmiş başarımlar (aynı başarım iki kez bildirilmez); vârise geçer
   yeni_kart?: string[]; // 13 yaşında açılan menü kartlarına bir kerelik "yeni" rozeti (ziyaret edilince düşer)
 }
@@ -16213,6 +16214,7 @@ export function migrate(s: GameState): GameState {
   if (s.ipucu != null && !(Number.isInteger(s.ipucu) && s.ipucu >= 0 && s.ipucu <= 31)) delete s.ipucu; // ipucu şeridi bit alanı
   { const an = (x: unknown): x is YilAnlik => !!x && typeof x === "object" && ["m", "r", "f", "h", "st", "sk"].every((k) => Number.isFinite((x as Record<string, unknown>)[k]));
     const yk = s.yil_karne; if (yk != null && !(typeof yk === "object" && Number.isFinite(yk.t) && an(yk.simdi) && (yk.once == null || an(yk.once)) && (yk.gider == null || Number.isFinite(yk.gider)) && (yk.kalfa == null || (Number.isFinite(yk.kalfa.n) && Number.isFinite(yk.kalfa.para))))) delete s.yil_karne; }
+  if (s.ani_gor != null && !(typeof s.ani_gor === "object" && Number.isFinite(s.ani_gor.q) && Number.isFinite(s.ani_gor.t) && s.ani_gor.t <= s.turn)) delete s.ani_gor;
   if (s.ach_gor != null) { if (Array.isArray(s.ach_gor)) s.ach_gor = s.ach_gor.filter((x) => typeof x === "string" && x.length <= 64).slice(0, 400); else delete s.ach_gor; }
   if (s.yeni_kart != null) { if (Array.isArray(s.yeni_kart)) s.yeni_kart = s.yeni_kart.filter((x) => typeof x === "string" && x.length <= 32).slice(0, 12); else delete s.yeni_kart; }
   if (s.asabiye != null && !Number.isFinite(s.asabiye)) s.asabiye = undefined; else if (s.asabiye != null) s.asabiye = Math.max(0, Math.min(100, s.asabiye));
