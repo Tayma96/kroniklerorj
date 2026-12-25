@@ -222,7 +222,7 @@ function OyuncuEkran() {
   const toren = useToren(vitrin);
   const izlet = (a: VitrinArmagani, anahtar: string) => {
     if (!p || !torenliMi(a.urun)) return;
-    toren.oynat({ anahtar, urun: a.urun!, alan: { id: p.id, ad: p.ad, ben: p.ben, yas: p.yas, cinsiyet: p.cinsiyet }, veren: a.kimden.ad, ...(a.not ? { not: a.not } : {}) });
+    toren.oynat({ anahtar, urun: a.urun!, alan: { id: p.id, ad: p.ad, ben: p.ben, yas: p.yas, cinsiyet: p.cinsiyet }, veren: { ad: a.kimden.ad, ...(a.kimden.id ? { id: a.kimden.id, ben: a.kimden.id === y?.ben.id } : {}) }, ...(a.not ? { not: a.not } : {}) });
   };
   const izlenecek = izle && p ? p.vitrin.find((a) => a.id === izle) : undefined;
   useEffect(() => { if (izlenecek) izlet(izlenecek, "izle:" + izlenecek.id); }, [izlenecek?.id]); // eslint-disable-line react-hooks/exhaustive-deps
