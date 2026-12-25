@@ -82,7 +82,10 @@ async function bundle(entry, context) {
   const beforeFailure=native.length; ctx.audio.setAudioModeAsync=async()=>{throw new Error('mode');}; ctx.storage.multiGet=async()=>[['kronikler_music_v1','1'],['kronikler_sound_v1','1']];
   const failedAudio=await bundle('lib/sound.ts',ctx), stopFailed=failedAudio.initializeAudio(); await flush(); failedAudio.playTap(); await flush(); assert.equal(native.length,beforeFailure); stopFailed(); assert.equal(stateListeners.size,0);
   ctx.perf.sesKapaliBaslar=()=>true; ctx.audio.setAudioModeAsync=async()=>{}; ctx.storage.multiGet=async()=>[];
-  const low=await bundle('lib/sound.ts',ctx), stopLow=low.initializeAudio(); await flush(); assert.equal(low.isMusicEnabled(),false); assert.equal(low.isAmbianceEnabled(),false); assert.equal(native.length,beforeFailure); assert(writes.some(([k,v])=>k==='kronikler_music_v1' && v==='0')); await low.setMusicEnabled(true); await flush(); assert.equal(low.isMusicEnabled(),true); stopLow(); assert(native.every(p=>p.removed===1));
+  const low=await bundle('lib/sound.ts',ctx), stopLow=low.initializeAudio(); await flush(); assert.equal(low.isMusicEnabled(),false); assert.equal(low.isAmbianceEnabled(),false); assert.equal(low.isSoundEnabled(),false); assert.equal(native.length,beforeFailure); assert(writes.some(([k,v])=>k==='kronikler_music_v1' && v==='0')); await low.setMusicEnabled(true); await flush(); assert.equal(low.isMusicEnabled(),true); stopLow(); assert(native.every(p=>p.removed===1));
+  // Yeni oyuncuda (kayıtlı tercih yok) efektler açık; kapatılmış tercih aynen kalır.
+  ctx.perf.sesKapaliBaslar=()=>false; const yeni=await bundle('lib/sound.ts',ctx); assert.equal(await yeni.loadSoundSetting(),true); assert.equal(yeni.isMusicEnabled(),true);
+  ctx.storage.multiGet=async()=>[['kronikler_sound_v1','0']]; const kapali=await bundle('lib/sound.ts',ctx); assert.equal(await kapali.loadSoundSetting(),false);
   const plans=await bundle('lib/ses-plan.ts',{}), bctx={path:'/oyun',age:30,season:'Kış'};
   assert.equal(plans.ekranSes(bctx).ambiance,'kis_ruzgar'); assert.equal(plans.ekranSes({...bctx,dead:true,path:'/oyun/pazar'}).music,'cenaze');
   assert.equal(plans.ekranSes({...bctx,path:'/oyun/pazar'}).music,'carsi');

@@ -719,12 +719,12 @@ const BOLUMLER: readonly Bolum[] = [
       {
         q: ["Müziği ve sesleri nereden açarım?", "Where do I turn on music and sounds?", "¿Dónde activo la música y los sonidos?", "Onde ligo a música e os sons?", "من أين تُشغَّل الموسيقى والأصوات؟", "Где включить музыку и звуки?"],
         a: [
-          "Ayarlar'da ayrı ayrı açılır. Müzik açık, efektler kapalı başlar.",
-          "Each has its own switch in Settings. Music starts on, effects start off.",
-          "Cada uno tiene su interruptor en Ajustes. La música empieza activada y los efectos, desactivados.",
-          "Cada um tem o seu interruptor nas Definições. A música começa ligada e os efeitos, desligados.",
-          "لكل منها مفتاح في الإعدادات. تبدأ الموسيقى مفعّلة والمؤثرات متوقفة.",
-          "У каждого свой переключатель в настройках. Музыка сначала включена, эффекты выключены.",
+          "Ayarlar'da ayrı ayrı açılır. İkisi de açık başlar.",
+          "Each has its own switch in Settings. Both start on.",
+          "Cada uno tiene su interruptor en Ajustes. Ambos empiezan activados.",
+          "Cada um tem o seu interruptor nas Definições. Ambos começam ligados.",
+          "لكل منها مفتاح في الإعدادات. ويبدآن مفعّلين.",
+          "У каждого свой переключатель в настройках. Сначала всё включено.",
         ],
       },
       {

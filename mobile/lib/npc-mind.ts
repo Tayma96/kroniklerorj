@@ -24,7 +24,7 @@ export const RUMOR_VARIANTS: Record<string, number> = {
   kara_cal: 2, hakaret: 2, tehdit: 2, saldiri: 2, kacirma: 1, hirsizlik_tanigi: 1, suc_tanigi: 1,
   dolandiricilik: 2, somuru: 2, iftira: 2, alay: 2, yakinima_zarar: 2, flort_tanigi: 2,
   reddedilme: 2, comert_hediye: 2, sadaka: 2, yardim: 2, borc_kurtarma: 2,
-  hayat_kurtarma: 2, savunma: 2, ibadet_tanigi: 2, ihanet: 1, yuz_cevirme: 2, miras_kavgasi: 2, soyulma: 2, ucret_odenmedi: 1, angarya: 1, vergi_zulmu: 1,
+  hayat_kurtarma: 2, savunma: 2, dovus_tanigi: 2, ibadet_tanigi: 2, ihanet: 1, yuz_cevirme: 2, miras_kavgasi: 2, soyulma: 2, ucret_odenmedi: 1, angarya: 1, vergi_zulmu: 1,
   kan: 2, can_bagisi: 2,
 };
 
@@ -47,6 +47,7 @@ export const MEMORY_TYPES: Record<string, MemSpec> = {
   soz_tutma:      { yuk:  +8, unutma: 0.97, skandal: 0.0, nam: "mert" },
   dugun:          { yuk: +20, unutma: 0.995, skandal: 0.2, nam: null },
   ibadet_tanigi:  { yuk:  +3, unutma: 0.95, skandal: 0.2, nam: "dindar" },
+  dovus_tanigi:   { yuk:  +5, unutma: 0.97, skandal: 0.5, nam: "mert" },
   ortak_kazanc:   { yuk:  +7, unutma: 0.96, skandal: 0.0, nam: null },
   ise_alinma:     { yuk:  +6, unutma: 0.96, skandal: 0.0, nam: null },    // mülkünde işe aldı (ekmeğine kapı açtı)
   // olumsuz
