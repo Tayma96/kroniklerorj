@@ -17,6 +17,11 @@ import { onlineEkranAcik } from "../../../lib/online/kapi";
 import { oyuncuSec } from "../../../lib/online/onizleme";
 import { AltinDugme, Bant, Cerceve, CizgiDugme, GeriDugme, Madalyon, ONL, geriGit, giris, hiza, yon } from "../../../lib/online/ui";
 import { AltPanel, Baslik2, BosKart, KisiYuzu, OnlineSayfa, Rozet, SatirOku, TakatHapi, YerlesimBekle, Yukleniyor, sahneGorseli, useYerlesimEkrani } from "../../../lib/online/yasam-ui";
+import { SusSatiri, SusluAd } from "../../../lib/online/sus-ui";
+import { susKalan, useSus } from "../../../lib/online/sus-defteri";
+import { torenliMi, useToren } from "../../../lib/online/armagan-toreni";
+import { debdebeAdi } from "../../../lib/online/han-armagan";
+import { debdebeIkon } from "../../../lib/online/han-ui";
 import { MEKAN_IKON, etkiYaz } from "../../../lib/online/metin";
 import { hataAnahtari } from "../../../lib/online/hata";
 import { NAMLAR, type OnlineHata } from "../../../lib/online/protokol";
@@ -89,10 +94,10 @@ function MeslekiGecmis({ p, rtl, t, onMeslek }: { p: OyuncuProfili; rtl: boolean
 }
 
 function VitrinSatiri({ a, ay, rtl, t, lang, secim }: { a: VitrinArmagani; ay: number; rtl: boolean; t: Ceviri; lang: ReturnType<typeof useI18n>["lang"]; secim?: { secili: boolean; onSec: () => void; kilit: boolean } }) {
-  const icerik = armaganYaz(t, a);
+  const icerik = a.urun ? debdebeAdi(t, a.urun) : armaganYaz(t, a);
   const etiket = `${applyParams(t("onl.tp.vt.kimden"), [a.kimden.ad], lang)}: ${icerik}`;
   const govde = <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 9, minHeight: 44 }}>
-    <Madalyon icon={a.mal ? "gems" : "coins"} size={36} aktif={!!a.yapan} />
+    <Madalyon icon={a.urun ? debdebeIkon(a.urun) : a.mal ? "gems" : "coins"} size={36} aktif={!!a.yapan || !!a.urun} />
     <View style={{ flex: 1, gap: 2 }}>
       <Text style={{ fontFamily: F.serif, fontSize: 15.5, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{icerik}</Text>
       <Text style={{ fontFamily: F.serif, fontSize: 13.5, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{`${applyParams(t("onl.tp.vt.kimden"), [a.kimden.ad], lang)} · ${ayFarki(t, a.ay, ay)}`}</Text>
@@ -103,6 +108,24 @@ function VitrinSatiri({ a, ay, rtl, t, lang, secim }: { a: VitrinArmagani; ay: n
   </View>;
   if (!secim) return <View accessible accessibilityLabel={etiket}>{govde}</View>;
   return <Pressable accessibilityRole="checkbox" accessibilityLabel={etiket} accessibilityState={{ checked: secim.secili, disabled: secim.kilit }} disabled={secim.kilit} onPress={() => { hap("selection"); secim.onSec(); }}>{govde}</Pressable>;
+}
+
+/** Gösterişli armağan: yaldızlı kayıt; dokununca sahnesi yeniden izlenir. */
+function GosterisliSatir({ a, ay, rtl, t, lang, onIzle, tesekkur }: { a: VitrinArmagani; ay: number; rtl: boolean; t: Ceviri; lang: ReturnType<typeof useI18n>["lang"]; onIzle: () => void; tesekkur?: { bekliyor: boolean; onPress: () => void } }) {
+  const ad = debdebeAdi(t, a.urun!), alt = `${applyParams(t("onl.tp.vt.kimden"), [a.kimden.ad], lang)} · ${ayFarki(t, a.ay, ay)}`;
+  return <View style={{ margin: 6, borderRadius: 9, borderWidth: 1.5, borderColor: "#D9A948", overflow: "hidden", backgroundColor: "rgba(70,38,14,0.92)" }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={[ad, alt, a.not ?? ""].filter(Boolean).join(". ")} accessibilityHint={t("onl.armg.yenidenIzle")} onPress={() => { hap("tap"); onIzle(); }}
+      style={({ pressed }) => ({ flexDirection: yon(rtl), alignItems: "center", gap: 10, padding: 10, minHeight: 56, backgroundColor: pressed ? "rgba(243,210,122,0.12)" : "transparent" })}>
+      <Madalyon icon={debdebeIkon(a.urun!)} size={42} aktif />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ fontFamily: F.display, fontSize: 15, lineHeight: 20, color: "#F8DFA0", textAlign: hiza(rtl) }}>{ad}</Text>
+        <Text style={{ fontFamily: F.serif, fontSize: 13.5, lineHeight: 18, color: C.parchment, textAlign: hiza(rtl) }}>{alt}</Text>
+        {a.not ? <Text style={{ fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: "#F3E3C0", textAlign: hiza(rtl) }}>{`“${a.not}”`}</Text> : null}
+      </View>
+      <GameIcon name="eye" size={18} color="#F3D27A" />
+    </Pressable>
+    {tesekkur ? <View style={{ paddingHorizontal: 10, paddingBottom: 10 }}><CizgiDugme etiket={t("onl.armg.tesekkur")} icon="ring" rtl={rtl} kucuk kapali={tesekkur.bekliyor} onPress={tesekkur.onPress} /></View> : null}
+  </View>;
 }
 
 /** Kendi vitrinini düzenle: gösterilen + gelen kutusundaki kabul edilmiş armağanlar; en çok 6 seçilir. */
@@ -187,16 +210,25 @@ function EylemDugmesi({ icon, baslik, alt, onPress, kapali, bekliyor, tehlike, r
 function OyuncuEkran() {
   const router = useRouter();
   const { t, rtl, lang } = useI18n();
-  const { id: param } = useLocalSearchParams<{ id?: string }>();
+  const { id: param, izle } = useLocalSearchParams<{ id?: string; izle?: string }>();
   const o = useYerlesimEkrani();
   const toplum = useToplum();
   const y = o.yerlesim;
   const id = oyuncuSec(typeof param === "string" ? param : undefined, y?.ben.id);
   const p = toplum.profil(id);
+  const susum = useSus(id);
+  const [vitrin, setVitrin] = useState(false);
+  // Armağan sahnesi bu sayfanın içinde oynar: vitrindeki yaldızlı kayda dokununca ya da haberden `izle` ile gelince.
+  const toren = useToren(vitrin);
+  const izlet = (a: VitrinArmagani, anahtar: string) => {
+    if (!p || !torenliMi(a.urun)) return;
+    toren.oynat({ anahtar, urun: a.urun!, alan: { id: p.id, ad: p.ad, ben: p.ben, yas: p.yas, cinsiyet: p.cinsiyet }, veren: { ad: a.kimden.ad, ...(a.kimden.id ? { id: a.kimden.id, ben: a.kimden.id === y?.ben.id } : {}) }, ...(a.not ? { not: a.not } : {}) });
+  };
+  const izlenecek = izle && p ? p.vitrin.find((a) => a.id === izle) : undefined;
+  useEffect(() => { if (izlenecek) izlet(izlenecek, "izle:" + izlenecek.id); }, [izlenecek?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [form, setForm] = useState<OyuncuTeklifTuru | null>(null);
   const [onay, setOnay] = useState<Onay | null>(null);
   const [sikayet, setSikayet] = useState(false);
-  const [vitrin, setVitrin] = useState(false);
   const [arabulucuAcik, setArabulucuAcik] = useState(false);
   const [arabulucuId, setArabulucuId] = useState<string | null>(null);
   const [hata, setHata] = useState<OnlineHata | null>(null);
@@ -283,6 +315,7 @@ function OyuncuEkran() {
 
   return <OnlineSayfa gorsel={gorsel} oran={0.34} rtl={rtl} t={t}
     alt={<>
+      {toren.katman}
       <AltPanel acik={!!form} onKapat={() => setForm(null)} etiket={t("onl.tp.f.panel")} rtl={rtl} t={t}>
         {form ? <TeklifFormu p={p} baslangic={form} onBitti={() => setForm(null)} /> : null}
       </AltPanel>
@@ -295,7 +328,7 @@ function OyuncuEkran() {
               onPress={() => { hap("selection"); setArabulucuId(k.id); }}
               style={({ pressed }) => ({ minHeight: 52, flexDirection: yon(rtl), alignItems: "center", gap: 10, padding: 8, borderRadius: 8, borderWidth: secili ? 2 : 1, borderColor: secili ? C.goldBright : "rgba(201,162,78,0.35)", backgroundColor: pressed || secili ? "rgba(201,162,78,0.12)" : "rgba(14,10,6,0.55)" })}>
               <KisiYuzu id={k.id} ad={k.ad} boyut={36} oyuncu />
-              <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 15, color: C.parchment, textAlign: hiza(rtl) }}>{k.ad}</Text>
+              <View style={{ flex: 1 }}><SusluAd id={k.id} ad={k.ad} stil={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, textAlign: hiza(rtl) }} /></View>
               {secili ? <GameIcon name="medal" size={18} color={C.goldBright} /> : null}
             </Pressable>;
           }) : <Text style={{ fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{t("onl.tp.arb.arabulucuYok")}</Text>}
@@ -334,7 +367,7 @@ function OyuncuEkran() {
         <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 14 }}>
           <KisiYuzu id={p.id} ad={p.ad} boyut={84} yas={p.yas} cinsiyet={p.cinsiyet} oyuncu ben={p.ben} />
           <View style={{ flex: 1, gap: 4 }}>
-            <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 21, lineHeight: 27, color: C.parchment, textAlign: hiza(rtl) }}>{p.ad}</Text>
+            <SusluAd id={p.id} ad={p.ad} satir={2} stil={{ fontFamily: F.display, fontSize: 21, lineHeight: 27, color: C.parchment, textAlign: hiza(rtl) }} />
             <Text style={{ fontFamily: F.serif, fontSize: 16, color: "#F0D490", textAlign: hiza(rtl) }}>{applyParams(t("onl.ki.oyuncuYas"), [p.yas])}</Text>
             <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 6, marginTop: 2 }}>
               {ana ? <Rozet icon="anvil" metin={`${t("onl.mes." + ana)} · ${kademeAdi(t, p.meslek.anaKademe)}`} renk={C.goldBright} /> : <Rozet icon="anvil" metin={t("onl.tp.meslekYok")} renk={C.parchmentMuted} />}
@@ -349,6 +382,7 @@ function OyuncuEkran() {
           {p.mekan ? <View style={{ minHeight: 44, justifyContent: "center" }}><Rozet icon={MEKAN_IKON[p.mekan] ?? "house"} metin={applyParams(t("onl.ki.buAy"), [t("onl.mekan." + p.mekan)])} /></View> : null}
           <View style={{ minHeight: 44, justifyContent: "center" }}><Rozet icon="family" metin={applyParams(t("onl.tp.dostSayisi"), [p.dostSayisi])} /></View>
         </View>
+        <SusSatiri sus={susum} rtl={rtl} kalan={(b) => susKalan(t, b)} stil={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: "#F0D490", textAlign: hiza(rtl) }} />
         {durumlar.length ? <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", gap: 6 }}>
           {durumlar.map((d) => <Rozet key={d.metin} icon={d.icon} metin={d.metin} renk={d.renk} />)}
         </View> : null}
@@ -396,7 +430,9 @@ function OyuncuEkran() {
       <Text style={{ fontFamily: F.display, fontSize: 12, color: C.goldBright, textDecorationLine: "underline" }}>{t("onl.tp.vt.duzenleKisa")}</Text>
     </Pressable> : undefined} />
     {p.vitrin.length ? <Cerceve ic={{ paddingVertical: 2 }}>
-      {p.vitrin.map((a, i) => <View key={a.id} style={{ borderTopWidth: i ? 1 : 0, borderColor: "rgba(201,162,78,0.12)" }}><VitrinSatiri lang={lang} a={a} ay={ay} rtl={rtl} t={t} /></View>)}
+      {p.vitrin.map((a, i) => <View key={a.id} style={{ borderTopWidth: i ? 1 : 0, borderColor: "rgba(201,162,78,0.12)" }}>{torenliMi(a.urun)
+        ? <GosterisliSatir a={a} ay={ay} rtl={rtl} t={t} lang={lang} onIzle={() => izlet(a, istekNoUret())} tesekkur={p.ben && a.tesekkur === false && a.kimden.id ? { bekliyor: toplum.bekliyor("tesekkur:" + a.id), onPress: () => { void toplum.tesekkurEt(p.id, a.id).then((s) => { if (s.ok) hap("success"); else setHata(s.hata); }); } } : undefined} />
+        : <VitrinSatiri lang={lang} a={a} ay={ay} rtl={rtl} t={t} />}</View>)}
     </Cerceve> : <BosKart icon="gems" metin={t(p.ben ? "onl.tp.vt.bosBen" : "onl.tp.vt.bos")} rtl={rtl} />}
 
     {/* Mesleki geçmiş */}
@@ -420,7 +456,7 @@ function OyuncuEkran() {
         {p.ortakTanidiklar.map((k) => <Pressable key={k.id} accessibilityRole="link" accessibilityLabel={k.ad} onPress={() => kisiyeGit(k.id)}
           style={({ pressed }) => ({ minHeight: 44, flexDirection: yon(rtl), alignItems: "center", gap: 8, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 24, borderWidth: 1, borderColor: "rgba(201,162,78,0.45)", backgroundColor: pressed ? "rgba(201,162,78,0.18)" : "rgba(14,10,6,0.72)" })}>
           <KisiYuzu id={k.id} ad={k.ad} boyut={32} oyuncu={k.id.startsWith("o")} />
-          <Text numberOfLines={1} style={{ maxWidth: 150, fontFamily: F.serif, fontSize: 14.5, color: C.parchment }}>{k.ad}</Text>
+          <SusluAd id={k.id} ad={k.ad} stil={{ maxWidth: 150, fontFamily: F.serif, fontSize: 14.5, color: C.parchment }} />
         </Pressable>)}
       </View> : <BosKart icon="family" metin={t("onl.tp.ortakYok")} rtl={rtl} />}
     </> : null}

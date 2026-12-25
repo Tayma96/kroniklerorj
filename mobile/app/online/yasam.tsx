@@ -24,9 +24,10 @@ import { kisiYolu } from "../../lib/online/toplum-veri";
 import { GelenKutusuKarti } from "../../lib/online/toplum-ui";
 import { BekleyenlerKarti } from "../../lib/online/bekleyen-ui";
 import {
-  AltMenu, AltPanel, GorusOlcegi, KisiYuzu, MENU_YUKSEKLIK, OgrenmeSeridi, Rozet, SatirOku, TakatGostergesi, YerlesimBekle,
+  AltMenu, SonucPaneli, GorusOlcegi, KisiYuzu, MENU_YUKSEKLIK, OgrenmeSeridi, Rozet, SatirOku, TakatGostergesi, YerlesimBekle,
   acilisGunu, gorusRengi, gunDurumu, siradakiHedef, ISARET_RENK, odulYaz, sahneGorseli, useYerlesimEkrani, yuzBilgisi,
 } from "../../lib/online/yasam-ui";
+import { SusluAd } from "../../lib/online/sus-ui";
 import { EylemSonucu } from "../../lib/online/eylem-ui";
 import { AnaZemin, ZEMIN } from "../../lib/sayfa/ana/zemin";
 import { MkBookRow, MkHero, MkIdentity, MkPanel, MkPanelHeader } from "../../lib/sayfa/ana/paneller";
@@ -270,7 +271,7 @@ function YasamEkran() {
                 <KisiYuzu id={g.id} ad={g.ad} boyut={46} isaret={g.isaret} oyuncu={g.oyuncu} {...yuzBilgisi(o.kisiler, g.id)} />
                 <View style={{ flex: 1, gap: 5 }}>
                   <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
-                    <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: F.display, fontSize: 15, color: C.parchment, textAlign: hiza(rtl) }}>{g.ad}</Text>
+                    <SusluAd id={g.id} ad={g.ad} satir={2} stil={{ flexShrink: 1, fontFamily: F.display, fontSize: 15, color: C.parchment, textAlign: hiza(rtl) }} />
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: gorusRengi(g.gorus) }}>{isaretli(g.gorus)}</Text>
                   </View>
                   <GorusOlcegi deger={g.gorus} rtl={rtl} />
@@ -333,9 +334,9 @@ function YasamEkran() {
         <MkBookRow title={t("onl.kr.baslik")} sub={t("onl.ana.kronikAlt")} rtl={rtl} onPress={() => router.push("/online/kronik")} />
       </View>
     </ScrollView>
-    <AltPanel acik={!!sonuc} onKapat={() => setSonuc(null)} etiket={t("onl.ey.sonuc")} rtl={rtl} t={t}>
+    <SonucPaneli icerik={sonuc} onKapat={() => setSonuc(null)} etiket={t("onl.ey.sonuc")} rtl={rtl} t={t} menu>
       {sonuc ? <EylemSonucu y={sonuc} rtl={rtl} t={t} lang={lang} onTamam={() => setSonuc(null)} /> : null}
-    </AltPanel>
+    </SonucPaneli>
     <AltMenu aktif="yasam" rtl={rtl} t={t} rozet={{ ben: ben.ozellikPuani > 0 }} />
   </View>;
 }

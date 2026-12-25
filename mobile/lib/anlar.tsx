@@ -29,17 +29,18 @@ type Altyazi = null | { metin: string; tick: number };
 let sonAltyazi: Altyazi = null; let yuvaSayisi = 0;
 const dinleyen = new Set<() => void>();
 const duyur = () => dinleyen.forEach((f) => f());
-function useAltyazi(): Altyazi { const [, yenile] = useState(0); useEffect(() => { const f = () => yenile((x) => x + 1); dinleyen.add(f); return () => { dinleyen.delete(f); }; }, []); return sonAltyazi; }
+export function useAltyazi(): Altyazi { const [, yenile] = useState(0); useEffect(() => { const f = () => yenile((x) => x + 1); dinleyen.add(f); return () => { dinleyen.delete(f); }; }, []); return sonAltyazi; }
 function Serit({ metin, dar = false }: { metin: string; dar?: boolean }) {
   const { lang } = useI18n();
   return <Text accessibilityLiveRegion="polite" style={{ maxWidth: 520, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, overflow: "hidden", backgroundColor: dar ? "rgba(12,8,4,0.96)" : "rgba(12,8,4,0.86)", borderWidth: 1, borderColor: "rgba(201,162,78,0.45)",
     fontFamily: F.serifItalic, fontSize: dar ? 15 : 17, lineHeight: dar ? 20 : 24, color: C.parchment, textAlign: "center", writingDirection: lang === "ar" ? "rtl" : "ltr" }}>{metin}</Text>;
 }
-export function AnlatimYuvasi({ dar, gizli }: { dar?: boolean; gizli?: boolean } = {}) { // gizli: ses sürer, yazı sahneyi örtmez
+/** `yalin`: tam ekran anlarda çerçevesiz altyazı. `gizli`: ses sürer, yazı sahneyi örtmez. */
+export function AnlatimYuvasi({ dar, yalin, gizli }: { dar?: boolean; yalin?: boolean; gizli?: boolean } = {}) {
   const altyazi = useAltyazi();
   useEffect(() => { yuvaSayisi++; duyur(); return () => { yuvaSayisi--; duyur(); }; }, []);
   if (!altyazi || gizli) return null;
-  return <Animated.View key={altyazi.tick} entering={FadeIn.duration(500)} exiting={FadeOut.duration(400)} style={{ marginHorizontal: 12, marginVertical: 6, alignItems: "center" }}><Serit dar={dar} metin={altyazi.metin} /></Animated.View>;
+  return <Animated.View key={altyazi.tick} entering={FadeIn.duration(500)} exiting={FadeOut.duration(400)} style={{ marginHorizontal: 12, marginVertical: 6, alignItems: "center" }}>{yalin ? <Text accessibilityLiveRegion="polite" style={{ maxWidth: 460, fontFamily: F.serifItalic, fontSize: 17, lineHeight: 24, color: "#E6D8BC", textAlign: "center" }}>{altyazi.metin}</Text> : <Serit dar={dar} metin={altyazi.metin} />}</Animated.View>;
 }
 
 let calinan: Set<string> | null = null;

@@ -10,6 +10,7 @@ const MEKAN = ["carsi", "cami", "kahvehane", "meydan", "han", "degirmen", "mekte
 const SISTEM = { kos: async (S) => (await S("yerlesim/ogrenme.ts")).OGRENME_GUNLERI.map((x) => x.sistem) };
 const DUGUM = { kos: async (S) => (await S("icerik/agaclar/index.ts")).TUM_DUGUMLER.map((x) => x.id) };
 const HUNER_KANAL = "mulk/tezgah-kurallar.ts:KANCA_TAVAN";
+const SATISTA = (k) => Object.entries(k.KATALOG).filter(([, u]) => !u.gizli); // satışta görünen Debdebe ürünleri
 const EVET_HAYIR = ["evet", "hayir"];
 const HIZMET = async (S) => (await S("yerlesim/hizmet-tarif.ts")).HIZMET_TARIFLERI;
 // Arka Sokak (suc-ui.tsx `ad(t, küme, değer)`): iki değişkenli anahtarlar sunucu sabitlerinden tam açılır.
@@ -98,6 +99,9 @@ module.exports = {
   "onl.isl.tz.*": { kos: async (S) => Object.values((await S("mulk/kurallar.ts")).TEZYIN).flatMap((x) => Object.keys(x)) },
   "onl.isl.df.*": { cagri: ["mulk/isletme.ts:defterYaz", 2] },
   "onl.atl.kk.*": ["kademe", "zanaat", "beceri", "arac", "zar", "atolye", "npcEmegi"], "onl.atl.neden.*": "mulk/uretim-emri.ts:BeklemeNedeni",
+  "onl.sus.el.*": "debdebe/katalog.ts:SeviyeAdi",
+  "onl.armg.ne.*": { kos: async (S) => SATISTA(await S("debdebe/katalog.ts")).filter(([, u]) => u.tur === "armagan").map(([id]) => id) },
+  "onl.db.nerede.*": { kos: async (S) => [...new Set(SATISTA(await S("debdebe/katalog.ts")).map(([, u]) => u.yuva).filter(Boolean))] },
   "onl.db.urun.*": "debdebe/katalog.ts:KATALOG", "onl.db.sahne.*": "debdebe/dene.ts:DENE_SAHNELERI", "onl.db.seviye.*": "debdebe/katalog.ts:SeviyeAdi", "onl.db.yuva.*": "debdebe/katalog.ts:YUVALAR",
   "onl.df.k.*": "yerlesim/defter.ts:DEFTER_KALEMLERI",
   "onl.goc.kapi.*": "yerlesim/goc.ts:GOC_KAPI_SIRASI", "onl.goc.tasinan.*": "goc-hesap.ts:GOC_TASINANLAR", "onl.goc.kalan.*": "goc-hesap.ts:GOC_KALANLAR",

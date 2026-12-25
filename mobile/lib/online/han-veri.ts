@@ -7,7 +7,7 @@ import { useOnline } from "./durum";
 import { ekCagir, soketAdresi, metinMi, nesneMi, sayiMi, type EkSonuc } from "./ek-istemci";
 import { oturumOku } from "./depo";
 import { sahteHanIstemci } from "./sahte-han";
-import type { Dil } from "./protokol";
+import type { Dil, KisiAdi } from "./protokol";
 import { oyunGorunumuMu, type OyunGorunumu, type OyunIletisi } from "./masa-oyun-veri";
 
 /** [sunucu kurallar.ts] Varsayılan koltuk sayısı (GET /v1/han `koltuk` alanı esastır). */
@@ -81,7 +81,12 @@ export const KITA_SATIR = 4;
 export const KITA_EN_UZUN = 400;
 export type AnonsTuru = "ikram" | "armagan" | "debdebe" | "ziyafet";
 /** Ziyafet anonsu hedefsizdir (bütün masaya). */
-export interface MasaAnonsu { tur: AnonsTuru; kim: string; hedef?: string; oge: string; zaman: number }
+export interface MasaAnonsu {
+  tur: AnonsTuru; kim: string; hedef?: string; oge: string; zaman: number;
+  /** Debdebe armağanı: büyüklük (1 masadaki an, 2 bütün masa, 3 bütün han, 4 tören), verildiği masa, not, iki kişi (yerleşim
+   *  kimliği ve adı; başka masadakiler plakayı görmez) ve alanda süren süsler. */
+  olcek?: 1 | 2 | 3 | 4; masa?: number; not?: string; veren?: KisiAdi; alan?: KisiAdi; sus?: Record<string, unknown>;
+}
 
 /** İstemci → sunucu (WebSocket metin çerçevesi). */
 export type IstemciIletisi =
@@ -216,8 +221,10 @@ export const masaGorunumuMu = (v: unknown): v is MasaGorunumu =>
   && (v.npc === undefined || (Array.isArray(v.npc) && v.npc.every(npcMudavimMi)));
 export const masaOlayiMi = (v: unknown): v is MasaOlayi =>
   nesneMi(v) && sayiMi(v.no) && metinMi(v.tur) && metinMi(v.kim) && sayiMi(v.zaman) && Array.isArray(v.katilim);
+const anonsKisisiMi = (v: unknown) => v === undefined || (nesneMi(v) && typeof v.id === "string" && metinMi(v.ad));
 export const anonsMu = (v: unknown): v is MasaAnonsu =>
-  nesneMi(v) && metinMi(v.kim) && metinMi(v.oge)
+  nesneMi(v) && metinMi(v.kim) && metinMi(v.oge) && sayiMi(v.zaman) && (v.olcek === undefined || sayiMi(v.olcek)) && (v.not === undefined || typeof v.not === "string")
+  && anonsKisisiMi(v.veren) && anonsKisisiMi(v.alan) && (v.sus === undefined || nesneMi(v.sus))
   && ((v.tur === "ikram" || v.tur === "armagan" || v.tur === "debdebe") ? metinMi(v.hedef) : v.tur === "ziyafet" && (v.hedef === undefined || metinMi(v.hedef)));
 const masaOzetiMi = (v: unknown): v is MasaOzeti => nesneMi(v) && sayiMi(v.no) && sayiMi(v.oturan) && sayiMi(v.ayakta) && sayiMi(v.sira) && ayarMi(v.ayar);
 const hanKartiMi = (v: unknown): v is HanKarti =>

@@ -16,7 +16,7 @@ import { OnlineKapisi } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { AltinDugme, Bant, Cerceve, CizgiDugme, GLOW, GeriDugme, Madalyon, geriGit, giris, hiza, yon } from "../../lib/online/ui";
 import { kisiYolu } from "../../lib/online/toplum-veri";
-import { AltPanel, Baslik2, BosKart, Degisim, Hap, OnlineSayfa, Rozet, SayfaBasi, YerlesimBekle, Yukleniyor, useBirKez, useYerlesimEkrani } from "../../lib/online/yasam-ui";
+import { SonucPaneli, Baslik2, BosKart, Degisim, Hap, OnlineSayfa, Rozet, SayfaBasi, YerlesimBekle, Yukleniyor, useBirKez, useYerlesimEkrani } from "../../lib/online/yasam-ui";
 import { SAYFA_GORSEL } from "../../lib/online/sayfa-gorsel";
 import { hataAnahtari } from "../../lib/online/hata";
 import { isaretli, ozetYaz } from "../../lib/online/metin";
@@ -119,7 +119,7 @@ function SiparislerEkran() {
   const adli = gorusler.filter(([id]) => adlar.has(id)).slice(0, GORUS_EN_COK);
   const digerSayisi = gorusler.length - adli.length;
 
-  const panel = <AltPanel acik={!!sonuc} onKapat={() => setSonuc(null)} etiket={t("onl.sp.sonuc")} rtl={rtl} t={t}>
+  const panel = <SonucPaneli icerik={sonuc} onKapat={() => setSonuc(null)} etiket={t("onl.sp.sonuc")} rtl={rtl} t={t}>
     {sonuc ? <>
       <View style={{ alignItems: "center", gap: 8, paddingTop: 6 }}>
         <View style={GLOW}><Madalyon icon="medal" size={68} aktif /></View>
@@ -148,7 +148,7 @@ function SiparislerEkran() {
       </View> : null}
       <AltinDugme etiket={t("onl.is.tamam")} rtl={rtl} onPress={() => setSonuc(null)} />
     </> : null}
-  </AltPanel>;
+  </SonucPaneli>;
 
   return <OnlineSayfa gorsel={SAYFA_GORSEL.siparisler} oran={0.3} rtl={rtl} t={t} alt={panel}>
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 6 }}>

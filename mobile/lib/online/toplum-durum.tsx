@@ -152,6 +152,13 @@ export function useToplum() {
         if (s.ok && hal.profiller[benId]) yay({ profiller: { ...hal.profiller, [benId]: { ...hal.profiller[benId]!, vitrin: s.deger.vitrin } } });
         return s;
       }),
+    /** Gösterişli armağana tek dokunuşla teşekkür: verene haber gider, bir kez. */
+    tesekkurEt: (benId: string, armagan: string) =>
+      calis("tesekkur:" + armagan, async (istekNo): Promise<Sonuc<{ vitrin: VitrinArmagani[] }>> => {
+        const s = await k().vitrin({ tesekkur: armagan, istekNo });
+        if (s.ok && hal.profiller[benId]) yay({ profiller: { ...hal.profiller, [benId]: { ...hal.profiller[benId]!, vitrin: s.deger.vitrin } } });
+        return s;
+      }),
     sikayet: (hedef: string, neden: SikayetNedeni, aciklama?: string) =>
       calis(`sikayet:${hedef}:${neden}:${aciklama ?? ""}`, (istekNo): Promise<Sonuc<SikayetYaniti>> =>
         k().sikayet({ hedef, neden, ...(aciklama ? { aciklama } : {}), istekNo })),

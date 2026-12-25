@@ -8,7 +8,7 @@ import { GameButton, PressableScale } from "../../ui";
 import { DesignPressable } from "../../design-pressable";
 import { hap } from "../../haptics";
 import { playTap } from "../../sound";
-import { RECIPES, type WorkshopOrder, type WorkshopOrderOffer } from "../../game";
+import { RECIPES, siparisKademeli, siparisUcreti, type QualityTier, type WorkshopOrder, type WorkshopOrderOffer } from "../../game";
 import { C, F } from "../../theme";
 import { PARS, ItemDisc, InputChip, SectionTitle, Tag, itemIcon, dir, align } from "./parcalar";
 
@@ -66,7 +66,7 @@ const Rule = () => <LinearGradient pointerEvents="none" start={{ x: 0, y: 0 }} e
 
 type Props = {
   rtl: boolean; reduced: boolean; t: (k: string) => string; fmt: (k: string, p: (string | number)[]) => string;
-  cityLabel: string; order?: WorkshopOrder; offers: WorkshopOrderOffer[]; status: OrderStatus; benefit: string;
+  cityLabel: string; order?: WorkshopOrder; offers: WorkshopOrderOffer[]; status: OrderStatus; benefit: string; teslim?: { kademe: QualityTier; ucret: number } | null;
   inventory: Record<string, number>; placeLabel: (city: string) => string;
   onAccept: (offer: WorkshopOrderOffer) => void; onDeliver: () => void; onCancel: () => void; onShowRecipe?: () => void;
 };
@@ -94,6 +94,11 @@ export function OrderBoard(props: Props) {
       </Parchment>
     </Animated.View>
   </View>;
+}
+
+// Kademeli malda usta elinin karşılığı: yazan akçe teslimde ödenendir.
+function QualityPay({ good, pay, fmt, rtl }: { good: string; pay: number; fmt: Props["fmt"]; rtl: boolean }) {
+  return siparisKademeli(good) ? <Text style={{ fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: PARS.inkSoft, textAlign: align(rtl) }}>{fmt("cra.order.quality", [siparisUcreti(pay, "iyi"), siparisUcreti(pay, "usta_isi")])}</Text> : null;
 }
 
 // Açık teklifler: üstte seçim jetonları, altta seçilen ilanın ayrıntısı ve kabul damgası.
@@ -124,6 +129,7 @@ function Offers({ rtl, reduced, t, fmt, offers, benefit, inventory, onAccept }: 
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={{ fontFamily: F.display, fontSize: 19, lineHeight: 24, color: PARS.ink, textAlign: align(rtl) }}>{name}</Text>
           <Text style={{ fontFamily: F.serif, fontSize: 16, lineHeight: 21, color: PARS.seal, textAlign: align(rtl) }}>{fmt("cra.order.pay", [offer.pay])}</Text>
+          <QualityPay good={offer.good} pay={offer.pay} fmt={fmt} rtl={rtl} />
           <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: PARS.green, textAlign: align(rtl) }}>{t(benefit)}</Text>
         </View>
         <Seal icon="coins" size={44} tilt={rtl ? 8 : -8} />
@@ -136,7 +142,7 @@ function Offers({ rtl, reduced, t, fmt, offers, benefit, inventory, onAccept }: 
   </View>;
 }
 
-function Contract({ rtl, t, fmt, order, status, benefit, inventory, placeLabel, onDeliver, onCancel, onShowRecipe }: Props & { order: WorkshopOrder }) {
+function Contract({ rtl, t, fmt, order, teslim, status, benefit, inventory, placeLabel, onDeliver, onCancel, onShowRecipe }: Props & { order: WorkshopOrder }) {
   const name = t("it." + order.good);
   let statusText = t("cra.order.needCraft");
   if (status === "away") statusText = fmt("cra.order.returnToCity", [placeLabel(order.city)]);
@@ -157,7 +163,8 @@ function Contract({ rtl, t, fmt, order, status, benefit, inventory, placeLabel, 
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={{ fontFamily: F.display, fontSize: 20, lineHeight: 25, color: PARS.ink, textAlign: align(rtl) }}>{name}</Text>
         <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: PARS.inkSoft, textAlign: align(rtl) }}>{placeLabel(order.city)}</Text>
-        <Text style={{ fontFamily: F.serif, fontSize: 16, lineHeight: 21, color: PARS.seal, marginTop: 2, textAlign: align(rtl) }}>{fmt("cra.order.pay", [order.pay])}</Text>
+        <Text style={{ fontFamily: F.serif, fontSize: 16, lineHeight: 21, color: PARS.seal, marginTop: 2, textAlign: align(rtl) }}>{fmt("cra.order.pay", [teslim ? teslim.ucret : order.pay])}{teslim && teslim.kademe !== "siradan" ? ` · ${t("q." + teslim.kademe)}` : ""}</Text>
+        {teslim ? null : <QualityPay good={order.good} pay={order.pay} fmt={fmt} rtl={rtl} />}
         <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: PARS.green, textAlign: align(rtl) }}>{t(benefit)}</Text>
       </View>
     </View>

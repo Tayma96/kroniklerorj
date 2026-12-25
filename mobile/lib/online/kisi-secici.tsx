@@ -9,6 +9,7 @@ import { hap } from "../haptics";
 import { Bant, CizgiDugme, hiza, yon } from "./ui";
 import { hataAnahtari } from "./hata";
 import { KisiYuzu } from "./yasam-ui";
+import { SusluAd } from "./sus-ui";
 import { ucgenOyunculari } from "./ucgen-veri";
 import { useToplum } from "./toplum-durum";
 import { useOnline } from "./durum";
@@ -87,7 +88,7 @@ export function KisiSecici({ kisiler, secili, onSec, kilit, ipucu = true, daha =
           style={({ pressed }) => ({ minHeight: 48, flexDirection: yon(rtl), alignItems: "center", gap: 10, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 8, borderWidth: sec ? 2 : 1, borderColor: sec ? C.goldBright : C.border, backgroundColor: pressed || sec ? "rgba(201,162,78,0.12)" : "rgba(14,10,6,0.55)", opacity: neden ? 0.6 : 1 })}>
           <KisiYuzu id={k.id} ad={k.ad} boyut={34} oyuncu />
           <View style={{ flex: 1 }}>
-            <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{k.dost ? applyParams(t("onl.ks.dost"), [k.ad]) : k.ad}</Text>
+            <SusluAd id={k.id} ad={k.dost ? applyParams(t("onl.ks.dost"), [k.ad]) : k.ad} satir={2} stil={{ fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }} />
             {k.meslek ? <Text numberOfLines={1} style={{ ...not, fontSize: 12.5 }}>{meslekYaz(k.meslek, lang)}</Text> : null}
             {neden ? <Text style={{ ...not, fontSize: 12.5 }}>{neden}</Text> : null}
           </View>

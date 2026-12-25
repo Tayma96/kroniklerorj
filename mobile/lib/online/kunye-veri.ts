@@ -2,6 +2,7 @@
 // Biçimler online-server/src/kunye/{hesap,gorunum}.ts ile birebir (brief: docs/superpowers/specs/2026-11-17-oyuncu-no-istemci-brief.md).
 // Sunucu numarayı sayı olarak döndürür; istemci 8 haneli metne çevirir. Arama ve sayfa sunucuda sınırlanır; istemci yalnız
 // gereksiz isteği önler (3 harften önce ad, 8 haneden önce numara araması yok) ve hız sınırında kendiliğinden yeniden denemez.
+import { susCoz, type Sus } from "./sus-defteri";
 import { useMemo } from "react";
 import { useOnline } from "./durum";
 import { ekBasarili, ekCagir, metinMi, nesneMi, sayiMi, type EkSonuc } from "./ek-istemci";
@@ -37,6 +38,8 @@ export interface Kunye {
   isletmeler: { tur: string; no: number; ad: string }[];
   /** Yalnız kişinin kendisine ve onu tanıdık/dost işaretlediği aynı yerleşimdekine gelir; yoksa durum gösterilmez. */
   durum?: CevrimiciDurum;
+  /** Görünen süsler ve cömert el (yalnız varsa). */
+  sus?: Sus;
   olu: boolean;
   /** Sosyal eylemler için yerel kimlik (`/v1/oyuncu/:id`). */
   kisi: { yerlesim: string; id: string };
@@ -124,7 +127,7 @@ function kunyeOku(v: unknown): Kunye | null {
     teveccuh: Math.max(0, Math.min(5, Math.trunc(v.teveccuh))),
     isletmeler: v.isletmeler.filter((x): x is { tur: string; no: number; ad: unknown } => nesneMi(x) && metinMi(x.tur) && sayiMi(x.no))
       .map((x) => ({ tur: x.tur, no: x.no, ad: metinMi(x.ad) ? x.ad : "" })),
-    ...(v.durum !== undefined ? { durum: v.durum } : {}), olu: v.olu, kisi: { yerlesim: ks.yerlesim, id: ks.id },
+    ...(v.durum !== undefined ? { durum: v.durum } : {}), ...(susCoz(v.sus) ? { sus: susCoz(v.sus)! } : {}), olu: v.olu, kisi: { yerlesim: ks.yerlesim, id: ks.id },
   };
 }
 
