@@ -157,7 +157,7 @@ function Meydan({ sim, ilk, state, apply, en, boy, sade, liste, mevsim }: { sim:
   const dagildi = sim.ben >= 0 && kaciyor(sim.b[ben]) && !sim.son;
   const beyYazi = dagildi ? t("cm.dagildi") : !bey || bey.durum && sim.t - bey.t0 > 35 ? "" : bey.durum ? t(bey.durum === 1 ? "cm.bey.oldu" : "cm.bey.olmadi") : bey.tur === "kanat" ? t(sim.b[ben].sx < 0 ? "cm.bey.sol" : "cm.bey.sag") : tp("cm.bey.vur", [t("cm.t." + sim.b[bey.h].tur)]);
   const ust = rol === "manga" ? mg && mg.yara >= 60 ? t("cm.sedye") : mg && mg.cagri >= 0 ? tp("cm.boru", [t("cm.m." + mg.cagri)]) : t("cm.bekle") : beyYazi;
-  const ip = sim.son || liste && rol !== "manga" ? "" : ipucu === 0 ? t(rol === "manga" ? "cm.ip.manga" : rol === "birlik" ? "cm.ip.birlik" : "cm.ip.sec") : ipucu === 1 ? t("cm.ip.dur") : ipucu === 2 && rol !== "manga" && !dagildi ? t("cm.ip.kethuda") : "";
+  const ip = sim.son || liste && rol !== "manga" ? "" : ipucu === 0 ? t(rol === "manga" ? "cm.ip.manga" : rol === "birlik" ? "cm.ip.birlik" : "cm.ip.sec") : ipucu === 1 ? t("cm.ip.dur") : ipucu === 2 && !tek && !dagildi ? t("cm.ip.kethuda") : "";
   const kollar = (Object.keys(NITELIK) as Tur[]).map(q => komuta.filter(i => sim.b[i].tur === q)).filter(l => l.length); // her tür bir kol: tek dokunuşla hepsi seçilir
   const durT = () => { playTap(); setEmin(false); if (sade) { atla(100); tikla(n => n + 1); return; } setDuruyor(d => { if (!d) kaydet(); return !d; }); if (ipucu === 1) setIpucu(2); };
   const basla = () => { playWarDrum(); hap("heavy"); setEvre("cenk"); if (sade) atla(100); };
