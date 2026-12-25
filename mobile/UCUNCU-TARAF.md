@@ -61,7 +61,7 @@ Oyun içindeki Emeği Geçenler ekranı kaynak adını, yazarı, kaynak/lisans a
 Eski `assets/sfx/` dosyaları korunur; mevcut ses oynatıcısı yeni kayıtları kullanır.
 
 ## Yazılım (uygulamaya giren doğrudan bağımlılıklar)
-Tümü MIT: expo, expo-router, expo-audio, expo-constants, expo-font, expo-haptics, expo-linking, expo-navigation-bar,
+Tümü MIT: expo, expo-router, expo-asset, expo-audio, expo-constants, expo-font, expo-gl, expo-haptics, expo-linking, expo-navigation-bar,
 expo-splash-screen, expo-status-bar, react, react-native, react-native-reanimated, react-native-worklets,
 react-native-gesture-handler, react-native-screens, react-native-safe-area-context, react-native-svg,
 @shopify/react-native-skia, @react-native-async-storage/async-storage.
@@ -75,3 +75,6 @@ Proje iskeleti Expo şablonuyla başlatıldı; şablonun MIT bildirimi `mobile/L
   sesi, gerçek kişi sesi kopyalanmadı. Çıktıda duyulmayan Perth filigranı vardır.
 - **Yeni sahne görselleri:** `assets/sinematik/` — FLUX.1 [schnell] (Black Forest Labs, Apache 2.0), stable-diffusion.cpp
   (MIT) ile bu projede yerelde üretildi. Çıktılar üzerinde kısıt yoktur. İstemler `assets/sinematik/KAYNAK.md`de.
+
+## Diyar maketi (üç boyutlu harita)
+- **three.js** 0.180 (MIT) ve **expo-gl** 56 (MIT). Arazi, doku ve ışık bu projede hesaplandı; bkz. `assets/diyar/KAYNAK.txt`.

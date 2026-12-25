@@ -28,39 +28,68 @@ let zayif = false, kademe = 0;
 type Ozellik<S extends UcSahne> = {
   en: number; boy: number; dokular: Record<string, UcDoku>; kur: (d: Record<string, Texture>) => S; kol: UcKol<S>;
   /** Her çizilen kareden sonra (etiketleri kaydırmak için). */ kare?: (s: S) => void;
-  /** Kısa dokunuş: görünümün kesri olarak yer. */ dokun?: (x: number, y: number) => void;
   /** Sahne açıldı (true) ya da durağan resme dönüldü (false). */ durum?: (canli: boolean) => void;
 };
 
+// Dokunma: yana sürükleme haritayı kaydırır, dikey sürükleme sayfayı kaydırmaya devam eder; iki parmak yakınlaştırır, döndürür ve eğer.
+// Üst katmanda durur: parmak bir etiketin üstünde başlasa da sürükleme ve iki parmak haritaya geçer, kısa dokunuş etikette kalır.
+function useDokunma(kol: UcKol<any>, en: number, boy: number, dokun?: (x: number, y: number) => void, tut?: (v: boolean) => void) {
+  const g0 = useRef({ en, boy, dokun, tut }).current; Object.assign(g0, { en, boy, dokun, tut });
+  const p = useRef({ iki: false, tasindi: false, d: 0, a: 0, y: 0, dx: 0, dy: 0, x0: 0, y0: 0, t0: 0, tuttu: false }).current;
+  return useRef((() => {
+    const olc = (e: GestureResponderEvent) => { const [a, b] = e.nativeEvent.touches; const dx = b.pageX - a.pageX, dy = b.pageY - a.pageY; return { d: Math.hypot(dx, dy) || 1, a: Math.atan2(dy, dx), y: (a.pageY + b.pageY) / 2 }; };
+    // Hareket haritanınsa sayfanın kaydırması parmak kalkana dek kilitlenir (yoksa iki parmakta sayfa kayar).
+    const tuttur = (v: boolean) => { if (p.tuttu !== v) { p.tuttu = v; g0.tut?.(v); } };
+    const benim = (e: GestureResponderEvent, dx: number, dy: number) => !!kol.sahne && (e.nativeEvent.touches.length > 1 || Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2);
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponderCapture: (e, g) => benim(e, g.dx, g.dy),
+      onPanResponderGrant: (e, g) => { p.iki = false; p.tasindi = Math.abs(g.dx) + Math.abs(g.dy) > 5 || e.nativeEvent.touches.length > 1; p.dx = g.dx; p.dy = g.dy; p.x0 = e.nativeEvent.locationX; p.y0 = e.nativeEvent.locationY; p.t0 = performance.now(); if (p.tasindi) tuttur(true); },
+      onPanResponderMove: (e, g) => {
+        const s = kol.sahne as UcSahne | null; if (!s) return;
+        if (!p.tuttu) { if (!benim(e, g.dx, g.dy)) { if (Math.abs(g.dy) > 7) p.tasindi = true; return; } tuttur(true); p.tasindi = true; }
+        kol.uyandir();
+        if (e.nativeEvent.touches.length > 1) { const o = olc(e); if (p.iki) { let a = o.a - p.a; if (a > Math.PI) a -= Math.PI * 2; if (a < -Math.PI) a += Math.PI * 2; s.cevir(-a, (o.y - p.y) * 0.004, o.d / p.d); } p.iki = true; p.d = o.d; p.a = o.a; p.y = o.y; p.dx = g.dx; p.dy = g.dy; return; }
+        if (p.iki) { p.iki = false; p.dx = g.dx; p.dy = g.dy; return; }
+        s.surukle(g.dx - p.dx, g.dy - p.dy, g0.en); p.dx = g.dx; p.dy = g.dy;
+      },
+      onPanResponderRelease: () => { tuttur(false); if (!p.tasindi && performance.now() - p.t0 < 500) g0.dokun?.(p.x0 / g0.en, p.y0 / g0.boy); },
+      onPanResponderTerminate: () => tuttur(false),
+      onPanResponderTerminationRequest: () => !p.tuttu,
+      onShouldBlockNativeResponder: () => p.tuttu,
+    }).panHandlers;
+  })()).current;
+}
+
 /** Sekme ekranları arkada bağlı kalır: bağlam yalnız sayfa öndeyken yaşar, çıkınca sökülür ve belleği boşalır. */
-export function UcGorunum<S extends UcSahne>({ yedek, etiket, children, ...o }: Ozellik<S> & { yedek: ImageSourcePropType; etiket: string; children?: ReactNode }) {
+export function UcGorunum<S extends UcSahne>({ yedek, etiket, anahtar, children, dokun, tut, ...o }: Ozellik<S> & { /** Kısa dokunuş: görünümün kesri olarak yer. */ dokun?: (x: number, y: number) => void; /** Harita parmağı tutuyor: sayfa kaydırması kilitlensin. */ tut?: (v: boolean) => void; yedek: ImageSourcePropType; etiket: string; anahtar: string; children?: ReactNode }) { // anahtar: oyun durumu değişince sahne yeniden kurulur
   const onde = useCanli(); // sade modda ve ekran arkadayken false
-  const [kapali, setKapali] = useState(zayif); const { en, boy } = o;
-  return <View style={{ width: en, height: boy, overflow: "hidden", backgroundColor: "#0E0A06" }}>
+  const [kapali, setKapali] = useState(zayif); const { en, boy } = o, el = useDokunma(o.kol, en, boy, dokun, tut);
+  return <View {...el} style={{ width: en, height: boy, overflow: "hidden", backgroundColor: "#0E0A06" }}>
     <Image source={yedek} resizeMode="cover" accessible accessibilityRole="image" accessibilityLabel={etiket} style={{ position: "absolute", width: en, height: boy }} />
-    {onde && !kapali ? <Canli {...o} vazgec={() => { zayif = true; setKapali(true); }} /> : null}
+    {onde && !kapali ? <Canli key={`${anahtar}|${en}x${boy}`} {...o} vazgec={() => { zayif = true; setKapali(true); }} /> : null}
     {children}
   </View>;
 }
 
-function Canli<S extends UcSahne>({ en, boy, dokular, kur, kol, kare, dokun, durum, vazgec: kapat }: Ozellik<S> & { vazgec: () => void }) {
+function Canli<S extends UcSahne>({ en, boy, dokular, kur, kol, kare, durum, vazgec: kapat }: Ozellik<S> & { vazgec: () => void }) {
   const acik = useRef(new Animated.Value(0)).current;
-  const iz = useRef({ gl: null as GL | null, cizer: null as Cizici | null, kare, dokun, durum, etkin: AppState.currentState !== "background", rid: 0, son: 0, sonDokunus: 0, t: 0, n: 0, toplam: 0, atla: false, oldu: false, cizildi: false }).current;
-  iz.kare = kare; iz.dokun = dokun; iz.durum = durum;
+  const iz = useRef({ gl: null as GL | null, cizer: null as Cizici | null, kare, durum, etkin: AppState.currentState !== "background", rid: 0, son: 0, sonDokunus: 0, t: 0, n: 0, toplam: 0, atla: false, oldu: false, cizildi: false }).current;
+  iz.kare = kare; iz.durum = durum;
 
   const vazgec = () => { iz.oldu = true; iz.durum?.(false); kapat(); };
   const adim = (simdi: number) => {
     iz.rid = 0; const s = kol.sahne, c = iz.cizer, gl = iz.gl; if (!s || !c || !gl || iz.oldu || !iz.etkin) return;
     const bos = simdi - iz.sonDokunus, hiz = Math.max(0, Math.min(1, 1 - (bos - DINLENME) / DURULMA));
-    // Kendi hâlindeyken saniyede 30 kare yeter; dokunurken ve kamera giderken her kare çizilir.
-    if (iz.atla) { iz.atla = false; iz.rid = requestAnimationFrame(adim); return; }
+    // Kendi hâlindeyken saniyede 30, dokunurken ve kamera giderken en çok 60 kare (120 Hz ekranda da).
+    if (iz.son && simdi - iz.son < (iz.atla ? 30 : 14)) { iz.rid = requestAnimationFrame(adim); return; }
     const ham = iz.son ? simdi - iz.son : 16, dt = Math.min(0.05, ham / 1000); iz.son = simdi; iz.t += dt;
     let suruyor = false;
     try { gl.getError(); suruyor = s.adim(dt, hiz); c.ciz(s.sahne, s.kamera, s.son, iz.t); } catch { vazgec(); return; }
     iz.kare?.(s);
     if (!iz.cizildi) { iz.cizildi = true; iz.durum?.(true); Animated.timing(acik, { toValue: 1, duration: 420, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(); }
     // Hız ölçümü: ilk kareler (derleme) sayılmaz; 40 karede bir karar verilir.
-    if (ham < 400 && ++iz.n > 12) { iz.toplam += ham / (suruyor ? 1 : 2); if (iz.n >= 52) { const ort = iz.toplam / 40; iz.n = 12; iz.toplam = 0; if (ort > 40 && !__DEV__ && !ONIZLEME) { if (kademe < KADEME.length - 1) { kademe++; c.olcekle(olcekAl(gl)); } else if (ort > 62) { vazgec(); return; } } } }
+    if (ham < 400 && ++iz.n > 12) { iz.toplam += ham; if (iz.n >= 52) { const ort = iz.toplam / 40; iz.n = 12; iz.toplam = 0; if (ort > 42 && !__DEV__ && !ONIZLEME) { if (kademe < KADEME.length - 1) { kademe++; c.olcekle(olcekAl(gl)); } else if (ort > 62) { vazgec(); return; } } } }
     iz.atla = !suruyor; if (suruyor || hiz > 0) iz.rid = requestAnimationFrame(adim); else iz.son = 0;
   };
   const surdur = () => { if (!iz.rid && !iz.oldu) { iz.son = 0; iz.atla = false; iz.rid = requestAnimationFrame(adim); } };
@@ -79,26 +108,7 @@ function Canli<S extends UcSahne>({ en, boy, dokular, kur, kol, kare, dokun, dur
   useEffect(() => { iz.oldu = false; const a = AppState.addEventListener("change", (d) => { iz.etkin = d === "active"; if (iz.etkin) kol.uyandir(); });
     return () => { a.remove(); iz.oldu = true; if (iz.rid) cancelAnimationFrame(iz.rid); iz.rid = 0; try { kol.sahne?.birak(); iz.cizer?.birak(); } catch {} kol.sahne = null; kol.uyandir = () => {}; iz.cizer = null; iz.gl = null; iz.durum?.(false); }; }, []);
 
-  // Dokunma: yana sürükleme haritayı kaydırır, dikey sürükleme sayfayı kaydırmaya devam eder; iki parmak yakınlaştırır, döndürür ve eğer.
-  const p = useRef({ iki: false, d: 0, a: 0, y: 0, dx: 0, dy: 0, x0: 0, y0: 0, t0: 0 }).current;
-  const olc = (e: GestureResponderEvent) => { const [a, b] = e.nativeEvent.touches; const dx = b.pageX - a.pageX, dy = b.pageY - a.pageY; return { d: Math.hypot(dx, dy) || 1, a: Math.atan2(dy, dx), y: (a.pageY + b.pageY) / 2 }; };
-  const pan = useRef(PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: (e, g) => e.nativeEvent.touches.length > 1 || Math.abs(g.dx) > 6 && Math.abs(g.dx) > Math.abs(g.dy),
-    onPanResponderGrant: (e) => { p.iki = false; p.dx = p.dy = 0; p.x0 = e.nativeEvent.locationX; p.y0 = e.nativeEvent.locationY; p.t0 = performance.now(); },
-    onPanResponderMove: (e, g) => {
-      const s = kol.sahne; if (!s) return; kol.uyandir();
-      if (e.nativeEvent.touches.length > 1) { const o = olc(e); if (p.iki) { let a = o.a - p.a; if (a > Math.PI) a -= Math.PI * 2; if (a < -Math.PI) a += Math.PI * 2; s.cevir(-a, (o.y - p.y) * 0.004, o.d / p.d); } p.iki = true; p.d = o.d; p.a = o.a; p.y = o.y; p.dx = g.dx; p.dy = g.dy; return; }
-      if (p.iki) { p.iki = false; p.dx = g.dx; p.dy = g.dy; return; }
-      s.surukle(g.dx - p.dx, g.dy - p.dy, en); p.dx = g.dx; p.dy = g.dy;
-    },
-    onPanResponderRelease: (_e, g) => { if (!p.iki && Math.abs(g.dx) < 7 && Math.abs(g.dy) < 7 && performance.now() - p.t0 < 500) iz.dokun?.(p.x0 / en, p.y0 / boy); },
-    // Yatay sürükleme ya da iki parmak başladıysa hareket haritanındır; değilse sayfa kaydırması alabilir.
-    onPanResponderTerminationRequest: (_e, g) => !p.iki && Math.abs(g.dx) < 10,
-    onShouldBlockNativeResponder: () => false,
-  })).current;
-
-  return <Animated.View {...pan.panHandlers} style={{ position: "absolute", width: en, height: boy, opacity: acik }}><GLView style={{ width: en, height: boy }} onContextCreate={(gl) => { void acildi(gl); }} /></Animated.View>;
+  return <Animated.View style={{ position: "absolute", width: en, height: boy, opacity: acik }}><GLView style={{ width: en, height: boy }} onContextCreate={(gl) => { void acildi(gl); }} /></Animated.View>;
 }
 const ONIZLEME = typeof document !== "undefined";
 function olcekAl(gl: GL): number { return Math.min(1, AZAMI_PIKSEL / gl.drawingBufferWidth, 2.2 / PixelRatio.get()) * KADEME[kademe]; }

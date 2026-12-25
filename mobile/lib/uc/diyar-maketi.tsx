@@ -22,8 +22,10 @@ const DURGUN = [require("../../assets/diyar/durgun-0.webp"), require("../../asse
 const ARMA = [require("../../assets/diyar/arma-kurt.jpg"), require("../../assets/diyar/arma-tac.jpg"), require("../../assets/diyar/arma-hancer.jpg"), require("../../assets/diyar/arma-hilal.jpg"), require("../../assets/diyar/arma-kilic.jpg"), require("../../assets/diyar/arma-bugday.jpg")];
 const DOKU = { isik: { kaynak: require("../../assets/diyar/isik.jpg") }, zemin: { kaynak: require("../../assets/diyar/zemin.jpg") }, ortu: { kaynak: require("../../assets/diyar/ortu.jpg") }, sinir: { kaynak: require("../../assets/diyar/sinir.png") }, doku: { kaynak: require("../../assets/diyar/doku.png"), tekrar: true } };
 /** Durağan resmin en-boy oranı; canlı görünüm de bu orandadır (geniş ekranda alttan üstten kırpılır). */
-export const DIYAR_ORAN = 1.114;
+export const DIYAR_ORAN = 1.25;
 const ONEM: Record<string, number> = { "şehir": 0, "kale": 1, "köy": 2 }; const TUR = new Map(PLACES.map((p) => [p.name, p.kind])); const ONEM_BUYUK = (ad: string) => TUR.get(ad) !== "köy";
+/** Yan yana iki ad çakışmasın diye etiketin merkezine göre dikey kayması (Yenişehir adı şehrin üstünde durur). */
+const KAY = [0, -40, 0, 0, 24] as const;
 const N = BEYLIKS.length, YAKIN_N = Math.max(...BEYLIKS.map((b) => PLACES.filter((p) => p.region === b.id).length));
 const ADLAR = BEYLIKS.map((b) => PLACES.filter((p) => p.region === b.id).sort((a, z) => ONEM[a.kind] - ONEM[z.kind]).map((p) => p.name));
 let izlendi = false; // uzun açılış oturumda bir kez
@@ -31,24 +33,30 @@ let izlendi = false; // uzun açılış oturumda bir kez
 /** Bir beyliği çerçeveleyen bakış. */
 function beylikBakis(no: number) {
   const n = ADLAR[no]; let x = 0, z = 0; for (const ad of n) { x += YER[ad][0] / n.length; z += YER[ad][1] / n.length; }
-  return { x: x * 0.94, z: z + 0.1, uzak: 10.4, egim: 0.72, yon: x < -1.5 ? 0.16 : x > 1.5 ? -0.16 : 0 };
+  return { x: x * 0.94, z: z + 0.1, uzak: 9.6, egim: 0.72, yon: x < -1.5 ? 0.16 : x > 1.5 ? -0.16 : 0 };
 }
 
-export function DiyarMaketi({ state, en, boy, sel, onSel, onYer }: { state: GameState; en: number; boy: number; sel: string; onSel: (id: string) => void; onYer: (ad: string) => void }) {
+export function DiyarMaketi({ state, en, boy, sel, onSel, onYer, onTut }: { state: GameState; en: number; boy: number; sel: string; onSel: (id: string) => void; onYer: (ad: string) => void; onTut: (v: boolean) => void }) {
   const { lang, t } = useI18n(); const kol = useRef<UcKol<DiyarSahne>>({ sahne: null, uyandir() {} }).current;
   const durum = diyarDurumu(state), evNo = bolgeNo(durum.ev), selNo = BEYLIKS.findIndex((b) => b.id === sel); const [yakin, setYakin] = useState(-1); // yaklaşılmış beylik
   const [canli, setCanli] = useState(false); const son = useRef({ yakin: -1, sel, ilk: true }).current; son.yakin = yakin;
   // [x, y, görünürlük] × (beylik adları, sonra yakındaki yerleşim adları)
-  const yer = useSharedValue<number[]>(durgunYerler(en, boy)); const ham = useRef(new Array<number>((N + YAKIN_N) * 3).fill(0)).current;
+  const yer = useSharedValue<number[]>(durgunYerler(en, boy)); const ham = useRef(new Array<number>((N + YAKIN_N) * 3).fill(0)).current, ustte = useRef<number[]>([]).current;
 
   const git = (no: number) => { setYakin(no); const s = kol.sahne; if (!s) return; s.sec(no); s.git(no < 0 ? GENEL : beylikBakis(no)); kol.uyandir(); };
   useEffect(() => { if (son.ilk) { son.ilk = false; return; } if (son.sel !== sel) git(selNo); son.sel = sel; }, [sel]);
 
   const kare = (s: DiyarSahne) => {
     const u = s.bak().uzak, y0 = Math.min(1, Math.max(0, (14.5 - u) / 3)); const dolu: number[][] = [];
-    for (let i = 0; i < N; i++) { const [x, z, y] = YER[MERKEZ[i]], [a, b] = s.izdusum(x, y + 0.05, z); ham[i * 3] = a * en; ham[i * 3 + 1] = b * boy; ham[i * 3 + 2] = s.canli(x, z) * (1 - y0); }
+    // Kenara gelen beylik adı yarım kesilmeden söner.
+    for (let i = 0; i < N; i++) { const [x, z, y] = YER[MERKEZ[i]], [a, b] = s.izdusum(x, y + 0.05, z); ham[i * 3] = a * en; ham[i * 3 + 1] = b * boy + KAY[i]; ham[i * 3 + 2] = s.canli(x, z) * (1 - y0) * Math.min(1, Math.max(0, (Math.min(a, 1 - a) * en - 30) / 16)); }
     const ad = son.yakin >= 0 ? ADLAR[son.yakin] : null;
-    for (let i = 0; i < YAKIN_N; i++) { const j = (N + i) * 3; ham[j + 2] = 0; if (!ad || i >= ad.length || y0 < 0.05) continue; const [x, z, y] = YER[ad[i]], [a, b] = s.izdusum(x, y, z), X = a * en, Y = b * boy + 7; const g = 22 + placeName(ad[i], lang).length * 3.7; if (X < g || X > en - g || Y < 8 || Y > boy - 34 || dolu.some(([p, q, r]) => Math.abs(p - X) < g + r && Math.abs(q - Y) < 21)) continue; dolu.push([X, Y, g]); ham[j] = X; ham[j + 1] = Y; ham[j + 2] = y0; }
+    // Ad yerleşimin altında durur; orası doluysa üstüne çıkar, o da doluysa yaklaşılana dek gizlenir. Son yeri önceliklidir (titremesin).
+    for (let i = 0; i < YAKIN_N; i++) {
+      const j = (N + i) * 3; ham[j + 2] = 0; if (!ad || i >= ad.length || y0 < 0.05) continue;
+      const [x, z, y] = YER[ad[i]], [a, b] = s.izdusum(x, y, z), X = a * en, g = 12 + placeName(ad[i], lang).length * 3.9; if (X < g || X > en - g) continue;
+      for (const ust of ustte[i] ? [1, 0] : [0, 1]) { const Y = b * boy + (ust ? -44 : 7); if (Y < 2 || Y > boy - 34 || dolu.some(([p, q, r]) => Math.abs(p - X) < g + r && Math.abs(q - Y) < 22)) continue; ustte[i] = ust; dolu.push([X, Y, g]); ham[j] = X; ham[j + 1] = Y; ham[j + 2] = y0; break; }
+    }
     yer.value = ham.slice();
   };
   // Haritaya dokunuş: en yakın yerleşim. Uzaktayken beyliğine yaklaşır; yakındayken künyesini açar; boşluğa dokununca geri çekilir.
@@ -61,12 +69,13 @@ export function DiyarMaketi({ state, en, boy, sel, onSel, onYer }: { state: Game
 
   return <UcGorunum<DiyarSahne> en={en} boy={boy} kol={kol} yedek={DURGUN[mevsimNo(state.turn)]} etiket={`${t("scr.harita")} · ${t("diyar.hereNow")}: ${placeName(durum.ev, lang)}`} dokular={{ ...DOKU, arma: { kaynak: ARMA[armaNo(state.player.surname || state.player.name)] } }}
     kur={(d) => { const s = diyarKur(d as unknown as DiyarDoku, durum); s.girisYap(izlendi); if (!izlendi) playEffect("ney_nefes"); izlendi = true; if (son.yakin >= 0) { s.sec(son.yakin); s.git(beylikBakis(son.yakin)); } return s; }}
-    kare={kare} dokun={dokun} durum={(v) => { setCanli(v); if (!v) { setYakin(-1); yer.value = durgunYerler(en, boy); } }}>
+   
+    anahtar={`${durum.mevsim}|${durum.ev}|${durum.kervan?.adim ?? ""}|${durum.cephe.join()}`} kare={kare} dokun={dokun} tut={onTut} durum={(v) => { setCanli(v); if (!v) { setYakin(-1); yer.value = durgunYerler(en, boy); } }}>
     {BEYLIKS.map((b, i) => <Etiket key={b.id} yer={yer} i={i} en={150}>
       <Pressable onPress={() => { if (canli) sec(i); else onSel(b.id); }} accessibilityState={{ selected: b.id === sel }} accessibilityLabel={i === evNo ? `${t("beylik." + b.id)} · ${t("diyar.hereNow")}` : t("beylik." + b.id)} style={{ alignItems: "center", paddingTop: 13, minWidth: 96 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(12,8,4,0.62)", borderRadius: 4, borderWidth: 1, borderColor: b.id === sel ? C.gold : "rgba(221,180,90,0.28)", paddingHorizontal: 7, paddingVertical: 1.5 }}>
           {i === evNo ? <GameIcon name="banner" size={12} color={C.goldBright} /> : <View style={{ width: 7, height: 7, backgroundColor: b.tone, transform: [{ rotate: "45deg" }] }} />}
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.4, color: b.id === sel || i === evNo ? C.goldBright : C.parchment }}>{buyuk(b.name.split(" ")[0], lang)}</Text>
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.4, color: b.id === sel || i === evNo ? C.goldBright : C.parchment }}>{buyuk(b.id === "karahisar" ? t("beylik.karahisar.ad") : placeName(MERKEZ[i], lang), lang)}</Text>
         </View>
       </Pressable>
     </Etiket>)}
@@ -82,4 +91,4 @@ function Etiket({ yer, i, en, children }: { yer: SharedValue<number[]>; i: numbe
   const st = useAnimatedStyle(() => { const v = yer.value, g = v[i * 3 + 2] ?? 0; return { opacity: g, transform: [{ translateX: g > 0.03 ? (v[i * 3] ?? 0) - en / 2 : -9999 }, { translateY: v[i * 3 + 1] ?? 0 }] }; });
   return <Animated.View pointerEvents="box-none" style={[{ position: "absolute", left: 0, top: 0, width: en, alignItems: "center" }, st]}>{children}</Animated.View>;
 }
-function durgunYerler(en: number, boy: number): number[] { const h = en / DIYAR_ORAN, o: number[] = []; for (const [x, y] of DURGUN_YER) o.push(x * en, (y - 0.5) * h + boy / 2, 1); return o; }
+function durgunYerler(en: number, boy: number): number[] { const h = en / DIYAR_ORAN, o: number[] = []; DURGUN_YER.forEach(([x, y], i) => o.push(x * en, (y - 0.5) * h + boy / 2 + KAY[i], 1)); return o; }

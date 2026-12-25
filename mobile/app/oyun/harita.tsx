@@ -31,6 +31,7 @@ export default function Harita() {
   const { state } = useGame();
   const { lang, t, rtl } = useI18n();
   const here = state?.player.location_name || "";
+  const [tutuk, setTutuk] = useState(false); // harita çevrilirken sayfa kaymasın
   const { width, height: yuk } = useWindowDimensions(), en = width - 31; // sayfa payı 14+14, çerçeve 1,5+1,5
   const [sel, setSel] = useState<string>(regionOf(here) || BEYLIKS[0].id);
 
@@ -81,12 +82,12 @@ export default function Harita() {
         <Pressable onPress={() => router.back()}><BackLabel /></Pressable>
         <UstRozet icon="akce" metin={sayi(state.player.money, lang)} />
       </View>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: insets.bottom + 100 }}>
+      <ScrollView scrollEnabled={!tutuk} contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: insets.bottom + 100 }}>
         <PageHeader title={t("scr.harita")} />
 
         {/* Yaşayan diyar maketi: mevsim, savaş, kervan, mülk ve bulunulan yer oyunun kendisinden gelir */}
         <View style={{ borderRadius: 5, overflow: "hidden", borderWidth: 1.5, borderColor: C.borderHi, marginBottom: 8 }}>
-          <DiyarMaketi state={state} en={en} boy={Math.min(Math.round(en / DIYAR_ORAN), Math.round(yuk * 0.52))} sel={sel} onSel={setSel} onYer={(ad) => router.push(`/oyun/diyar/${encodeURIComponent(ad)}`)} />
+          <DiyarMaketi state={state} en={en} boy={Math.min(Math.round(en / DIYAR_ORAN), Math.round(yuk * 0.52))} sel={sel} onSel={setSel} onYer={(ad) => router.push(`/oyun/diyar/${encodeURIComponent(ad)}`)} onTut={setTutuk} />
         </View>
         <Text style={{ fontFamily: F.serifItalic, fontSize: 12, color: C.parchmentMuted, textAlign: "center", marginBottom: 4 }}>{t("map.hint")}</Text>
 

@@ -22,7 +22,7 @@ export interface Bakis { x: number; z: number; uzak: number; egim: number; yon: 
 type Yolcu = { ag: Mesh; yol: number[][]; boy: number; bas: number; son: number; hiz: number };
 
 const M_ADLAR = Object.keys(YER);
-export const GENEL: Bakis = { x: 0, z: 0.25, uzak: 25.6, egim: 0.80, yon: 0 };
+export const GENEL: Bakis = { x: 0, z: 0.25, uzak: 24.6, egim: 1.02, yon: 0 };
 const kis = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 let _yuk: Uint16Array | null = null;
@@ -159,7 +159,7 @@ export function diyarKur(doku: DiyarDoku, d: DiyarDurum) {
 
   return {
     sahne, kamera, son: { uOdak: 0.5, uBulanik: 0.8 },
-    boyut(en: number, boy: number) { oran = en / boy; kamera.aspect = oran; uzCarp = 1.114 / oran; yerlestir(); },
+    boyut(en: number, boy: number) { oran = en / boy; kamera.aspect = oran; uzCarp = 1.25 / oran; yerlestir(); },
     /** Açılış: ev ovasında alçaktan başlar, parşömen dışa doğru canlanır, kamera bütün diyara yükselir. */
     girisYap(kisa: boolean) { if (kisa) { giris = -1; ort.uYar.value = 24; Object.assign(bak, hedef); } else { giris = 0; ort.uYar.value = 0; Object.assign(bak, { x: evYer[0], z: evYer[1] + 0.15, uzak: 5.4, egim: 0.52, yon: 0.42 }); } yerlestir(); },
     sec(no: number) { secHedef = no; uSecili.value = no >= 0 ? no : uSecili.value; },
@@ -184,4 +184,4 @@ export function diyarKur(doku: DiyarDoku, d: DiyarDurum) {
 export type DiyarSahne = ReturnType<typeof diyarKur>;
 
 /** Durağan resimde beş beylik merkezinin yeri (kesir); scripts/onizleme/diyar-durgun.cjs yazdırır. */
-export const DURGUN_YER: readonly (readonly [number, number])[] = [[0.329, 0.542], [0.507, 0.39], [0.734, 0.391], [0.238, 0.374], [0.681, 0.562]];
+export const DURGUN_YER: readonly (readonly [number, number])[] = [[0.342, 0.556], [0.506, 0.364], [0.72, 0.365], [0.254, 0.344], [0.666, 0.579]];
