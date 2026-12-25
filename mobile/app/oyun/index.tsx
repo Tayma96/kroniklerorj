@@ -5,7 +5,7 @@ import { SAHNE_GORSEL } from "../../lib/sahne-tema";
 import { View, Text, ScrollView, Alert, useWindowDimensions } from "react-native";
 import { LoadingScreen } from "../../lib/fx";
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
-import { useState, useEffect, useRef, useMemo, useSyncExternalStore } from "react";
+import { memo, useDeferredValue, useState, useEffect, useRef, useMemo, useSyncExternalStore } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useGame } from "../../lib/store";
@@ -22,7 +22,7 @@ import { ayDuyurulari, useDuyuruSurumu, yeniBasarimlar } from "../../lib/sayfa/a
 import { AnaZemin } from "../../lib/sayfa/ana/zemin";
 import { AyIzle, HeroGok, useAyGecisi, ZeminGecisi } from "../../lib/sayfa/ana/gok";
 import { HeroTarih } from "../../lib/sayfa/ana/paneller";
-import { AyOzeti, useAyFarki, sayi } from "../../lib/sayfa/ana/ay-ozeti";
+import { AyOzeti, SayfaGovdesi, useAyFarki, sayi } from "../../lib/sayfa/ana/ay-ozeti";
 import { useSadeMod } from "../../lib/use-sade-mod";
 import { heroImage } from "../../lib/assets";
 import { EulogyModal, GameButton } from "../../lib/ui";
@@ -90,16 +90,30 @@ const DEFAULT_EVT = { c: "olay", col: C.gold, gi: "star" };
 // Panoda gösterilecek en yeni olay sayısı (tam geçmiş Tarih ekranında). Geç-oyun render kasması önlenir.
 const DASH_EVENTS = 3;
 
+// Dokunuş takılmasın: kayıt değişince ana sayfa ertelenmiş kayıtla, kare aralarında dilim dilim çizilir; düğme ve gök o sırada akmayı sürdürür.
+// Eylemler her zaman en güncel kayda uygulanır (apply güncelleyici alır).
 export default function Dashboard() {
+  const oyun = useGame(), son = useRef(oyun); son.current = oyun;
+  const is = useMemo(() => ({ apply: ((f) => son.current.apply(f)) as Oyun["apply"], doEat: (() => son.current.doEat()) as Oyun["doEat"], resetGame: () => son.current.resetGame() }), []);
+  return <Pano state={useDeferredValue(oyun.state)} {...is} />;
+}
+type Oyun = ReturnType<typeof useGame>;
+const Pano = memo(function Pano({ state, apply, doEat, resetGame }: Pick<Oyun, "state" | "apply" | "doEat" | "resetGame">) {
   const insets = useSafeAreaInsets(), { width: ekranW } = useWindowDimensions();
   const router = useRouter();
-  const { state, doEat, resetGame, apply } = useGame();
   const { t, tg, lang } = useI18n();
   const sade = useSadeMod();
   const [sheet, setSheet] = useHomeSheet();
   const [viewH, setViewH] = useState(0); // kaydırma alanı yüksekliği: madalyonlar ekranın altına otursun
   const [ilkKapandi, setIlkKapandi] = useState(false);
-  const [freshMark, setFreshMark] = useState<null | { from: number; n: number }>(null); // "bu ay" özeti: son ilerlemede düşen olay sayısı + olay sırası eşiği (q > from)
+  // "bu ay" izi: son ilerlemede düşen olayların sırası (q > from). Çizimde hesaplanır; ayrı bir çizim turu açmaz.
+  const iz = useRef<{ q: number | null; fresh: null | { from: number } }>({ q: null, fresh: null });
+  if (state) {
+    const q = state.hseq ?? 0, once = iz.current.q;
+    if (once === null || q < once) iz.current = { q, fresh: null }; // kayıt yeni yüklendi ya da yeni oyun
+    else if (q > once) { let n = 0; for (let i = state.history.length - 1; i >= 0 && n < 2; i--) if ((state.history[i].q ?? 0) > once) n++; iz.current = { q, fresh: n >= 2 ? { from: once } : null }; }
+  }
+  const freshMark = iz.current.fresh;
   // Ana ekran türevleri: her çizimde değil, yalnız kayıt/dil/öğretici ayarı değişince hesaplanır.
   const ogreticiAcik = useSyncExternalStore(subscribeOgretici, isOgreticiEnabled);
   const ana = useMemo(() => {
@@ -109,7 +123,6 @@ export default function Dashboard() {
   }, [state, lang, ogreticiAcik, ilkKapandi]); // t dile bağlı
   const savedMonth = ana?.savedMonth;
   const scrollRef = useRef<ScrollView>(null);
-  const seenSeq = useRef<number | null>(state ? state.hseq ?? 0 : null); // görülen son olay sırası (null: kayıt henüz yüklenmedi)
   const [showEulogy, setShowEulogy] = useState(false);
   // Şahit işi "sonra" denince kararı gündemde bekler (karar-sirasi).
   const kararSurumu = useKararSurumu();
@@ -182,28 +195,16 @@ export default function Dashboard() {
     }
   }, [savedMonth?.id]);
 
-  useEffect(() => {
-    if (!state) return;
-    const h = state.history; const q = state.hseq ?? 0; const seen = seenSeq.current;
-    if (seen === null || q < seen) { seenSeq.current = q; return; } // kayıt yeni yüklendi ya da yeni oyun: eski olaylar yeniden açılmaz
-    if (q > seen) {
-      const fresh = h.filter((e) => (e.q ?? 0) > seen);
-      // 2+ gelişme varsa "bu ay" şeridi: çok olaylı aylarda hiçbir şey sessizce kaybolmasın.
-      setFreshMark(fresh.length >= 2 ? { from: seen, n: fresh.length } : null);
-    }
-    seenSeq.current = q;
-  }, [state?.hseq]);
-
   const duyuruSurumu = useDuyuruSurumu();
   const duyurular = useMemo(() => (state ? ayDuyurulari(state, lang, t) : []), [state, lang, duyuruSurumu]);
   // Tek Sahne: bekleyen karar üst görselin yerinde oynanır (lib/sayfa/ana/tek-sahne.tsx); sıra ve aylık sınır karar-sirasi'nda.
   const karar = useMemo(() => siradakiKarar(state), [state, kararSurumu]);
   const model = useMemo(() => (state && karar ? sahneModeli(state, karar, apply, { t, tg, lang }) : null), [state, karar?.key, lang]);
-  const sahneP = useSharedValue(0), [sahneAcik, setSahneAcik] = useState(false), [tutulan, setTutulan] = useState<Tutulan>(null);
+  const sahneP = useSharedValue(0), [tutulan, setTutulan] = useState<Tutulan>(null);
   const portreYer = useRef<View>(null), canYer = useRef<View>(null), akceYer = useRef<View>(null);
   const hedefler = { portre: portreYer, health: canYer, money: akceYer };
   const sayfaSt = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - sahneP.value * 1.9) }));
-  const sahneAc = (acik: boolean) => { setSahneAcik(acik); sahneBildir(acik); if (acik) scrollRef.current?.scrollTo({ y: 0, animated: false }); };
+  const sahneAc = (acik: boolean) => { sahneBildir(acik); if (acik) scrollRef.current?.scrollTo({ y: 0, animated: false }); };
 
   useEffect(() => () => sahneBildir(false), []);
   const gecis = useAyGecisi(state?.turn ?? 0, state?.player.age ?? 0, state ? `${state.seed}:${state.player.generation || 1}` : "");
@@ -274,7 +275,7 @@ export default function Dashboard() {
           seasonIcon={<AyIzle g={gecis}>{(n) => <GameIcon name={SEASON_ICON[currentCalendar(n).season] || "sun"} size={22} color="#FBF1DC" />}</AyIzle>} sub={<AyIzle g={gecis} tikla>{(n) => <HeroTarih>{tarihL(n)}</HeroTarih>}</AyIzle>}
           onBook={() => router.push("/oyun/tarih")} onSettings={() => router.push("/oyun/ayarlar")} bookLabel={t("flow.lifeBook")} settingsLabel={t("scr.ayarlar")} />
         {/* Sahne açılınca sayfanın geri kalanı yerini ona bırakır; hero kalır, çünkü sahne ondan büyür. */}
-        <Animated.View style={[{ flexGrow: 1, marginTop: -40, paddingTop: 40 }, sayfaSt]} accessibilityElementsHidden={sahneAcik} importantForAccessibility={sahneAcik ? "no-hide-descendants" : "auto"}>
+        <SayfaGovdesi stil={sayfaSt}>
         <Animated.View entering={gir(0)}>
           <MkIdentity yer={hedefler.portre} age={p.age} gender={p.gender} rtl={rtl} portraitLabel={t("tab.character")} onPortrait={() => router.push("/oyun/karakter")}
             name={lakapliAd(p.name, p.lakap, kad, t)}
@@ -286,7 +287,7 @@ export default function Dashboard() {
               { icon: "akce", label: t("char.money"), value: sayi(tutulan?.money ?? Math.round(p.money), lang), yer: hedefler.money },
             ]} />
         </Animated.View>
-        {!p.dead && <Animated.View entering={gir(1)}><AyOzeti fark={fark} not={notMetni} duyurular={duyurular} parlasin={!sahneAcik} rtl={rtl} lang={lang} t={t} /></Animated.View>}
+        {!p.dead && <Animated.View entering={gir(1)}><AyOzeti bekle={!!model} fark={fark} not={notMetni} duyurular={duyurular} rtl={rtl} lang={lang} t={t} /></Animated.View>}
         {ipucu && <IpucuSerit ipucu={ipucu} rtl={rtl} t={t} onClose={ipucuKapat} />}
         {!p.dead && <SiradakiAdim items={adimlar} rtl={rtl} t={t} onGo={(to) => { hap("tap"); playTap(); router.push(to as never); }} />}
         <View style={{ paddingHorizontal: MK.side }}>
@@ -326,7 +327,7 @@ export default function Dashboard() {
         <Animated.View entering={gir(4)} style={{ flex: 1 }}>
           <MkRecent fill title={t("flow.recent")} seeAll={t("dash.seeAllShort")} empty={t("dash.empty")} more={t("home.recentMore")} rtl={rtl} onSeeAll={() => router.push("/oyun/tarih")} rows={recentRows} />
         </Animated.View>
-        </Animated.View>
+        </SayfaGovdesi>
       </ScrollView>
       <TekSahne gece={gecis.safak} model={model} ay={turn} p={sahneP} yukseklik={viewH + 20} heroH={MK.heroH + insets.top} ust={insets.top} tarih={tarih} rtl={rtl} lang={lang} t={t}
         hedefler={hedefler} degerler={{ health: Math.round(p.health), money: Math.round(p.money) }} setTutulan={setTutulan} onAcik={sahneAc} />
@@ -621,4 +622,4 @@ export default function Dashboard() {
       </GameSheet>
     </View>
   );
-}
+});

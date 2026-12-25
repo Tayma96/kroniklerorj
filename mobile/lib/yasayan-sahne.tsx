@@ -1,9 +1,9 @@
 // Yaşayan sahne: sayfa resminin içindeki gerçek ışık kaynakları (ocak, kandil, örs) titreşir; tozlu ışık, sis ve kar
 // ağır ağır kıpırdar. Etki resme aittir: yerler resmin kesirleriyle yazılıdır, kırpma ve kaydırma ile birlikte gider.
 // Bütün hareket TEK saatten türetilir (24 sn, kesintisiz döner); sade modda ve sayfa arkadayken durur.
-import { useEffect, useId } from "react";
+import { startTransition, useEffect, useId, useState } from "react";
 import { Image, View, type ImageSourcePropType } from "react-native";
-import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
+import Animated, { cancelAnimation, Easing, FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
 import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 import { LinearGradient } from "expo-linear-gradient";
 import { useIsFocused } from "expo-router";
@@ -120,6 +120,9 @@ export function YasayanSahne({ source, width, height, gerilim = 0, onHazir }: { 
     c.value = withRepeat(withTiming(1, { duration: TUR, easing: Easing.linear }), -1, false);
     return () => cancelAnimation(c);
   }, [canli, c]);
+  // Işık ve tanecikler resim yerine oturduktan sonra, kare aralarında kurulur ve usulca belirir: sahnenin açılışı takılmaz.
+  const [isiklar, setIsiklar] = useState(false);
+  useEffect(() => { if (!canli || isiklar) return; const z = setTimeout(() => startTransition(() => setIsiklar(true)), 420); return () => clearTimeout(z); }, [canli, isiklar]);
   const kay = useAnimatedStyle(() => ({ transform: [{ scale: 1.025 + 0.025 * Math.sin(c.value * PI2 - Math.PI / 2) }] }));
   if (!tarif) return <Image accessible={false} source={source} resizeMode="cover" fadeDuration={onHazir ? 0 : undefined} onLoad={onHazir} style={{ width, height }} />;
   const w = Math.max(width, height * tarif.oran), h = w / tarif.oran;
@@ -127,11 +130,11 @@ export function YasayanSahne({ source, width, height, gerilim = 0, onHazir }: { 
     <Animated.View style={[{ position: "absolute", left: (width - w) * (tarif.odak ?? 0.5), top: (height - h) * (tarif.dikey ?? 0.5), width: w, height: h }, canli ? kay : null]}>
       <Image accessible={false} source={source} resizeMode="cover" fadeDuration={onHazir ? 0 : undefined} onLoad={onHazir} style={{ width: w, height: h }} />
       {g > 0 ? <View style={{ position: "absolute", left: 0, top: 0, width: w, height: h, backgroundColor: "#050302", opacity: 0.55 * g }} /> : null}
-      {canli ? <>
+      {canli && isiklar ? <Animated.View entering={FadeIn.duration(700)} style={{ position: "absolute", left: 0, top: 0, width: w, height: h }}>
         {tarif.sis ? [0, 1].map((i) => <Sis key={"s" + i} c={c} i={i} w={w} h={h} guc={tarif.sis!} />) : null}
         {tarif.isik?.map((isik, i) => <Parilti key={"i" + i} c={c} i={i} isik={isik} w={w} h={h} g={g} />)}
         {tarif.tane?.map((tane, k) => Array.from({ length: tane.n }, (_, i) => <Tanecik key={`t${k}.${i}`} c={c} i={i + k * 17} tane={tane} w={w} h={h} />))}
-      </> : null}
+      </Animated.View> : null}
     </Animated.View>
   </View>;
 }

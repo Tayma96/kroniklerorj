@@ -58,6 +58,7 @@ function step(id, command, args, env = {}) {
 
 step("tsc", process.execPath, [path.join(root, "node_modules/typescript/bin/tsc"), "--noEmit"]);
 if (mode === "quick" || mode === "full") step("söz-resim", process.execPath, [path.join(__dirname, "resim-soz-check.cjs")]);
+if (mode === "quick" || mode === "full") step("tek-sahne", process.execPath, [path.join(__dirname, "tek-sahne-check.cjs")], { TS_HAYAT: wide ? "4" : "2" });
 const bundle = path.join(cache, `game-${digest.slice(0, 16)}.cjs`);
 if (!fs.existsSync(bundle)) {
   require("esbuild").buildSync({ entryPoints: [path.join(root, "lib/game.ts")], bundle: true,

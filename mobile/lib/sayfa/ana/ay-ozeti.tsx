@@ -1,6 +1,6 @@
 // Ayın hesabı: biten ayda kese, sağlık, şöhret, itibar ve niteliklerin ne kadar değiştiği; yanında
 // yeni gelişme sayısı (nedenleri Son Gelişmeler'de işaretli) ve sıradaki ayın notu (ayNotu). Yalnız arayüz.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
@@ -8,6 +8,7 @@ import { DesignPressable as Pressable } from "../../design-pressable";
 import { useSadeMod } from "../../use-sade-mod";
 import { hap } from "../../haptics";
 import type { Duyuru } from "./duyuru";
+import { useSahnede } from "./karar-sirasi";
 import { UlakMektubu } from "./ulak";
 import { GameIcon } from "../../icons";
 import { effStat, type GameState } from "../../game";
@@ -22,6 +23,7 @@ export type AyFarki = Partial<Record<AyKalem, number>>;
 const SIRA: AyKalem[] = ["money", "health", "fame", "rep", "str", "int"];
 const ICON: Record<AyKalem, string> = { money: "akce", health: "saglik", fame: "crown", rep: "karakter", str: "fist", int: "graduate-cap" };
 const LABEL: Record<AyKalem, string> = { money: "char.money", health: "char.health", fame: "soc.fame.l", rep: "soc.reputation.l", str: "st.strength", int: "st.intelligence" };
+const BOS: AyFarki = {};
 const ARTI = "#8FD07A", EKSI = "#E8796A";
 
 function olc(s: GameState): Record<AyKalem, number> {
@@ -31,19 +33,14 @@ function olc(s: GameState): Record<AyKalem, number> {
 
 // Ayın başındaki değerleri tutar; ay ilerleyince farkı verir. Yeni nesil ya da geri sarılan kayıt sıfırlar.
 export function useAyFarki(state: GameState | null): AyFarki {
-  const ref = useRef<{ turn: number; gen: number; v: Record<AyKalem, number> } | null>(null);
-  const [fark, setFark] = useState<AyFarki>({});
-  useEffect(() => {
-    if (!state) return;
-    const v = olc(state), gen = state.player.generation, cur = ref.current;
-    if (!cur || cur.gen !== gen || state.turn < cur.turn) { ref.current = { turn: state.turn, gen, v }; setFark({}); return; }
-    if (state.turn > cur.turn) {
-      const d: AyFarki = {};
-      for (const k of SIRA) { const x = v[k] - cur.v[k]; if (x) d[k] = x; }
-      setFark(d); ref.current = { turn: state.turn, gen, v };
-    }
-  }, [state?.turn, state?.player.generation]);
-  return fark;
+  const ref = useRef<{ turn: number; gen: number; v: Record<AyKalem, number>; fark: AyFarki } | null>(null);
+  // Çizim sırasında hesaplanır: ay geçişi ikinci bir çizim turu açmaz.
+  if (state) {
+    const gen = state.player.generation, cur = ref.current;
+    if (!cur || cur.gen !== gen || state.turn < cur.turn) ref.current = { turn: state.turn, gen, v: olc(state), fark: {} };
+    else if (state.turn > cur.turn) { const v = olc(state), fark: AyFarki = {}; for (const k of SIRA) { const x = v[k] - cur.v[k]; if (x) fark[k] = x; } ref.current = { turn: state.turn, gen, v, fark }; }
+  }
+  return ref.current?.fark ?? BOS;
 }
 
 export function sayi(n: number, lang: string) {
@@ -97,8 +94,13 @@ function Mektup({ d, parlasin, rtl, lang, t }: { d: Duyuru; parlasin: boolean; r
   </View> : undefined;
   return <UlakMektubu kimlik={d.key} metin={d.metin} etki={alt} a11y={[d.metin, ...(d.etki || []).map((e) => `${e.ad} ${deger(e)}`), d.alt].filter(Boolean).join(". ")} parlasin={parlasin} rtl={rtl} t={t} />;
 }
-export function AyOzeti({ fark, not, duyurular, parlasin, rtl, lang, t }: { fark: AyFarki; not?: string; duyurular: Duyuru[]; parlasin: boolean; rtl: boolean; lang: string; t: (k: string) => string }) {
-  const kalem = SIRA.filter((k) => fark[k]);
+/** Sahne açıkken arkadaki sayfa ekran okuyucuya kapalıdır; yalnız bu kutu yeniden çizilir. */
+export function SayfaGovdesi({ stil, children }: { stil: object; children: ReactNode }) {
+  const acik = useSahnede();
+  return <Animated.View style={[{ flexGrow: 1, marginTop: -40, paddingTop: 40 }, stil]} accessibilityElementsHidden={acik} importantForAccessibility={acik ? "no-hide-descendants" : "auto"}>{children}</Animated.View>;
+}
+export function AyOzeti({ bekle, fark, not, duyurular, rtl, lang, t }: { /** sırada karar var: ışıltı ve mektup sahneden sonrasını bekler */ bekle: boolean; fark: AyFarki; not?: string; duyurular: Duyuru[]; rtl: boolean; lang: string; t: (k: string) => string }) {
+  const kalem = SIRA.filter((k) => fark[k]), sahnede = useSahnede(), parlasin = !sahnede && !bekle;
   if (!kalem.length && !not && !duyurular.length) return null;
   const row = rtl ? "row-reverse" as const : "row" as const;
   return <MkPanel style={{ marginBottom: 10 }}>
