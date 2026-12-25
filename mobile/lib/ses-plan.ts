@@ -36,6 +36,8 @@ export function ekranSes(b: SesBaglam): OrtamPlan {
 }
 export function sahneSes(theme: SahneTema, festival = false): OrtamPlan {
   const map: Record<SahneTema, OrtamPlan> = {
+    yangin: { music: 'akin', ambiance: 'guz_ruzgar' }, sefer: { music: 'akin', ambiance: 'bozkir' }, yolcu: { music: 'kitlik', ambiance: 'kis_ruzgar' }, ocak_gece: { music: 'gunluk', ambiance: 'ocak' },
+    kasaba: { music: 'gunluk', ambiance: 'avlu' }, kasaba_kis: { music: 'gunluk', ambiance: 'kis_ruzgar' },
     dugun: { music: festival ? 'senlik' : 'dugun', ambiance: 'carsi' }, cenaze: { music: 'cenaze', ambiance: 'guz_ruzgar' },
     mogol_baskin: { music: 'akin', ambiance: 'bozkir' }, kitlik: { music: 'kitlik', ambiance: 'kis_ruzgar' },
     medrese: { music: 'genclik', ambiance: 'avlu' }, ahi_tekke: { music: 'ciraklik', ambiance: 'dokuma' },

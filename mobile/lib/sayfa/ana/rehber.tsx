@@ -1,9 +1,11 @@
 // Ana ekran rehberi (yayın öncesi oynanabilirlik): tek seferlik bağlamsal ipucu şeridi ve "Sıradaki adım" önerileri.
 // Yalnız arayüz; görüldü bilgisi kayıtta (GameState.ipucu bit alanı, vârise geçer). Uyarı/çip ve ay notuyla tekrar etmez.
+import { useEffect, useState } from "react";
 import { View, Text } from "react-native";
 import { DesignPressable as Pressable } from "../../design-pressable";
 import { GameIcon } from "../../icons";
 import { MK, MkPanel } from "../../home-mockup-ui";
+import { hap } from "../../haptics";
 import { applyParams } from "../../i18n";
 import { F } from "../../theme";
 import { pendingMonthScene } from "../../month-scene-state";
@@ -52,19 +54,20 @@ export function siradakiAdimlar(s: GameState, t: (k: string) => string, notKey?:
 }
 
 export function SiradakiAdim({ items, rtl, t, onGo }: { items: Adim[]; rtl: boolean; t: (k: string) => string; onGo: (to: string) => void }) {
+  const [acik, setAcik] = useState(false), ilk = items[0]?.key;
+  useEffect(() => setAcik(false), [ilk]); // iş bitince satır yine tek kalır
   if (!items.length) return null;
-  const row = rtl ? "row-reverse" as const : "row" as const;
+  const row = rtl ? "row-reverse" as const : "row" as const, gizli = items.length - 1;
   return <MkPanel style={{ marginBottom: 10 }}>
-    <View style={{ flexDirection: row, alignItems: "center", gap: 8, paddingHorizontal: 12, paddingTop: 8 }}>
-      <GameIcon name="compass" size={15} color={MK.gold} />
-      <Text accessibilityRole="header" style={{ flex: 1, fontFamily: F.serif, fontSize: 15, lineHeight: 19, color: MK.gold, textAlign: rtl ? "right" : "left" }}>{t("sira.baslik")}</Text>
-    </View>
-    <View style={{ paddingHorizontal: 6, paddingBottom: 4 }}>
-      {items.map((a) => <Pressable key={a.key} accessibilityRole="button" accessibilityLabel={a.text} onPress={() => onGo(a.to)} style={{ minHeight: 44, flexDirection: row, alignItems: "center", gap: 9, paddingHorizontal: 6 }}>
-        <GameIcon name={a.icon} size={16} color={MK.gold} />
-        <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, color: MK.ink, textAlign: rtl ? "right" : "left" }}>{a.text}</Text>
-        <Text style={{ fontFamily: F.serif, fontSize: 20, lineHeight: 22, color: MK.gold }}>{rtl ? "‹" : "›"}</Text>
-      </Pressable>)}
-    </View>
+    {(acik ? items : items.slice(0, 1)).map((a, i) => <View key={a.key} style={{ flexDirection: row, alignItems: "stretch" }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={i ? a.text : `${t("sira.baslik")}: ${a.text}`} onPress={() => onGo(a.to)} style={{ flex: 1, minWidth: 0, minHeight: 44, flexDirection: row, alignItems: "center", gap: 8, paddingHorizontal: 12 }}>
+        <GameIcon name={i ? a.icon : "compass"} size={16} color={MK.gold} />
+        <Text numberOfLines={acik ? 2 : 1} style={{ flex: 1, minWidth: 0, fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, color: MK.ink, textAlign: rtl ? "right" : "left" }}>{a.text}</Text>
+        {i || !gizli ? <Text style={{ fontFamily: F.serif, fontSize: 20, lineHeight: 22, color: MK.gold }}>{rtl ? "‹" : "›"}</Text> : null}
+      </Pressable>
+      {!i && gizli ? <Pressable accessibilityRole="button" accessibilityLabel={applyParams(t("ana.adim.diger"), [gizli])} accessibilityState={{ expanded: acik }} onPress={() => { hap("tap"); setAcik(!acik); }} style={{ minWidth: 48, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+        <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, color: MK.gold }}>{acik ? "−" : `+${gizli}`}</Text>
+      </Pressable> : null}
+    </View>)}
   </MkPanel>;
 }
