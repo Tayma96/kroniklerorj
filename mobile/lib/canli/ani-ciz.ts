@@ -2,8 +2,8 @@
 import { BlendMode, FilterMode, MipmapMode, Skia, TileMode, type SkCanvas, type SkImage, type SkRuntimeEffect } from "@shopify/react-native-skia";
 import { derle, GURULTU, hale, sac, suzulenKoz, yum } from "./cizim";
 
-/** Zaman çizelgesi (ms). Görünen anı `ac`tan `yan`a dek ~1,5 sn. */
-export const A = { topla: 620, ac: 640, acik: 1180, yas: 900, ad: 1080, yan: 2520, toplam: 3300 } as const;
+/** Zaman çizelgesi (ms). Görünen anı `ac`tan `yan`a dek ~2 sn: yüzler seçilsin. */
+export const A = { topla: 620, ac: 640, acik: 1180, yas: 900, ad: 1080, yan: 3200, toplam: 3980 } as const;
 
 // Geçmişin karesi: gürültülü bir ağızdan açılır, köz kenarlıdır; sonunda dıştan içe yanar. Duman ve ısı görüntüyü dalgalandırır.
 const ANI = `uniform shader resim;uniform shader doku;uniform float2 boy;uniform float t;uniform float ac;uniform float yan;uniform float yakin;
