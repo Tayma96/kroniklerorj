@@ -77,6 +77,7 @@ if (mode === "rng" || mode === "rng-full") {
   step(wide ? "300-hayat" : "3-kısa-senaryo", process.execPath,
     [path.join(__dirname, wide ? "run-parallel.cjs" : "run.cjs")],
     { SMOKE_BUNDLE: bundle, SMOKE_LIVES: wide ? "300" : "3", SMOKE_TURNS: wide ? "1100" : "120", SMOKE_JSON: "" });
+  step("dövüş", process.execPath, [path.join(__dirname, "dovus-check.cjs")]);
   step("eski-kayıt", process.execPath, [path.join(__dirname, "migrate-check.cjs")], { SMOKE_BUNDLE: bundle });
 }
 console.log(`${wide ? "GENİŞ" : "KISA"} KONTROL · ${((Date.now() - started) / 1000).toFixed(1)} sn · ${reused} önceki başarılı adım kullanıldı`);

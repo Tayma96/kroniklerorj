@@ -148,14 +148,13 @@ const quick = process.env.SMOKE_PROFILE === "quick"; // doğrudan/CI çağrısı
       bs = same(bs, (x) => cb.stepBattle(x, player, move, stance), "Taktik savaş"); rounds++;
       bs.log.forEach((e) => {
         combatKeys.add(e.k);
-        if (e.p?.some((p) => p?.lk === "cb.log.tieBlock")) combatKeys.add("cb.log.tieBlock");
       });
     }
     assert(bs.over, "Dövüş sonuçlanmadı");
     assert.equal(cb.stepBattle(bs, base.player, "hamle"), bs, "Biten dövüş tekrar zar attı");
     battles++;
   }
-  for (const key of ["cb.log.tie", "cb.log.win", "cb.log.loseOpen", "cb.log.loseBlock", "cb.log.tieBlock", "cb.log.volley", "cb.log.desperate", "cb.log.victory", "cb.log.defeat"])
+  for (const key of ["cb.son.isabet", "cb.son.savusturma", "cb.son.kirma", "cb.son.karsilikli", "cb.son.siyirma", "cb.son.iska", "cb.son.savusturuldu", "cb.son.kirildi", "cb.son.nefes", "cb.son.kalkan", "cb.log.volley", "cb.log.desperate", "cb.log.victory", "cb.log.defeat"])
     assert(combatKeys.has(key), "Savaş dalı kapsanmadı: " + key);
   const migrated = g.migrate(copy(locked));
   assert.equal(migrated.rng_state, locked.rng_state);
