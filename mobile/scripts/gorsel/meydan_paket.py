@@ -15,9 +15,10 @@ def altin(im): # oyuncunun kendisi: kızıl çul ve kaftan altına döner, düş
     o = Image.fromarray(h.astype("u1"), "HSV").convert("RGBA"); o.putalpha(im.getchannel("A")); return o
 def kucult(im, k): # saydam kenar kirlenmesin: önceden çarpılmış küçültme
     return im.convert("RGBa").resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS).convert("RGBA")
-for bol in ("bizat", "dusat", "bizya", "dusya", "diger"):
+for bol in ("bizat", "dusat", "bizya", "dusya", "diger", "cadir"):
     t = json.load(open(f"{IN}/{bol}.json")); B = t["olcek"]; fig = boya(Image.open(f"{IN}/{bol}.png").convert("RGBA")); gol = Image.open(f"{IN}/{bol}-golge.png").convert("RGBA")
     for ad, x, y, w, h, cx, cy in t["hucre"]:
+        if ad in ("cadir.0", "cadir.1"): continue
         kutu = [round(v * B) for v in (x, y, x + w, y + h)]
         for kat, kay, k in (("", fig, HED), ("g.", gol, HED * GOL)):
             if kat and ad.split(".")[-2] == "ot": continue
@@ -92,7 +93,7 @@ for kat in ("", "g."):
 koy("yer", [f"yer.{t}.{i}" for t in (0, 1) for i in range(4)])
 DOGA = [("agac", 2), ("servi", 1), ("cali", 2), ("kaya", 2)]
 for m in ("bahar", "yaz", "kis"): koy(f"doga.{m}", [f"doga.{m}.{a}.{i}" for a, n in DOGA for i in range(n)] + [f"g.doga.{m}.{a}.{i}" for a, n in DOGA for i in range(n)] + [f"doga.{m}.ot.{i}" for i in range(3)])
-koy("cadir", ["cadir.0", "cadir.1"]); koy("sancak", [f"sancak.{a}.{k}" for a in ("alt", "biz", "dus") for k in range(4)]); koy("kirik", ["kirik.biz", "kirik.dus"]); koy("im", [f"im.{a}.{i}" for a in "ak" for i in range(6)])
+koy("cadir", [f"{g}cadir.{t}.{o}" for g in ("", "g.") for t in (0, 1) for o in (0, 1)]); koy("sancak", [f"sancak.{a}.{k}" for a in ("alt", "biz", "dus") for k in range(4)]); koy("kirik", ["kirik.biz", "kirik.dus"]); koy("im", [f"im.{a}.{i}" for a in "ak" for i in range(6)])
 koy("etki", ["toz.0", "toz.1", "kar", "sis", "su", "ok", "sapli", "toprak", "cakim", "ez", "kan", "leke"])
 open(f"{MOB}/lib/meydan-yaprak.ts", "w").write("// Üretilir: scripts/gorsel/meydan_paket.py. Hücre: x, y, en, boy, çapa x, çapa y (36 px = 1 metre; gölgeler GOLGE_OLCEK ölçeğinde).\nexport const YAPRAK_PX = 36, GOLGE_OLCEK = " + str(GOL) + ";\nexport const YAPRAK_BAS = " + json.dumps(bas) + " as const;\n// prettier-ignore\nexport const YAPRAK: number[] = [" + ",".join(f"{v:g}" for v in dizi) + "];\n")
 import os; print("ORDU", im.size, os.path.getsize(f"{MOB}/assets/meydan/ordu.webp"), "hücre", len(dizi) // 6)

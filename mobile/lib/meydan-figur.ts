@@ -62,7 +62,8 @@ function dogaKur(sim: Sim, mevsim: Mevsim): number[] {
   if (yer === "tepe") for (let i = 0; i < 13; i++) koy(5 + Math.floor(zar(z) * 2), yan() * 36, yan() * 3, 1.35);
   if (yer === "dere") for (let i = 0; i < 60; i++) { const x = yan() * 42, s = zar(z) < 0.5 ? 1 : -1; koy(7 + Math.floor(zar(z) * 3), x, dereY(x) + s * (3.5 + zar(z) * 1.3), 1.5); }
   for (let i = 0; i < 40; i++) { const x = yan() * 80, y = 56 + zar(z) * 90; koy(zar(z) < 0.45 ? 2 : Math.floor(zar(z) * 2), x, y, 1.15); } // köyün ağaçları
-  for (const s of [0, 1]) for (let i = 0; i < 7; i++) l.push(B0.cadir + s, -1, (i - 3) * 5.6 + yan() * 1.4, s ? 47 + zar(z) * 6 : -44 - zar(z) * 4, 1.35, 0);
+  // Ordugâhlar: ortada otağ, iki yanında iki sıra çadır
+  for (const s of [0, 1]) for (let i = 0; i < 10; i++) { const o = i ? 0 : 1, sg = i % 2 ? -1 : 1, k = Math.ceil(i / 2), c = B0.cadir + s * 2 + o, geri = 4 * (k > 3 ? 1 : 0) + zar(z) * 1.6 + (o ? 2 : 0); l.push(c, c + 4, (o ? 0 : sg * (k > 3 ? (k - 3) * 6.2 + 1.5 : 1.8 + k * 5.4)) + yan() * 0.7, s ? 48 + geri : -45 - geri, o ? 1.4 : 1.25, 0); }
   return l;
 }
 
@@ -153,7 +154,7 @@ function manga(s: Sahnem, i: number): [number, number] | null {
   const m = s.sim.manga; if (!m || s.er < 0 || i < s.er - 1 || i > s.er + 2 || kaciyor(s.sim.b[m.b])) return null; if (m.yara >= 60) return [3, 0];
   const q = s.sim.t - m.son, h = m.hamle; return h >= 0 && q < (h === 2 ? 48 : h === 1 ? 20 : 30) ? [h, q] : null;
 }
-function toz(s: Sahnem, x: number, y: number, boy: number, omur: number) { const su = sudaMi(s.sim.k, x, y); if (su && zar(s) < 0.6) return; etkiKoy(s, su ? 3 : zar(s) < 0.5 ? 0 : 1, x, y, 0, 0, s.sim.t, omur, boy); }
+function toz(s: Sahnem, x: number, y: number, boy: number, omur: number) { const su = sudaMi(s.sim.k, x, y); if (su && zar(s) < 0.6) return; etkiKoy(s, su ? 3 : s.mevsim === "kis" ? 2 : zar(s) < 0.5 ? 0 : 1, x, y, 0, 0, s.sim.t, omur, boy); }
 
 const HAL = { bekle: 0, yuru: 1, kos: 2, vurus: 3, atis: 4, kac: 5, kirik: 6 } as const, EMIR = { git: 1, saldir: 2, tut: 3, atis: 4, cekil: 5, serbest: 0, manga: 0 } as const;
 /** Arayüze giden kare: düz sayılar. Kimlik sırası sabittir ki iki kare arası doldurulabilsin.

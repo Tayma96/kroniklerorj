@@ -224,12 +224,33 @@ else:
     for m in ("bahar", "yaz", "kis"):
         for ad, fn, n in (("agac", agac, 2), ("servi", servi, 1), ("cali", cali, 2), ("kaya", kaya, 2), ("ot", ot, 3)):
             for i in range(n): IS.append((f"doga.{m}.{ad}.{i}", (lambda fn=fn, m=m, i=i: fn(m, i)), 0, None, (0, 0, 0)))
-    def cadir(t): # ufuktaki ordugâh
-        f = Fig(); f.boru((0, 0, 0), (0, 0, 1.1), 1.25, 1.2, (TARAF[t]["ortu"] if t == 0 else "#8C7A66", .9), 14, False); f.boru((0, 0, 1.1), (0, 0, 2.2), 1.35, .06, (TARAF[t]["kaftan"], .9), 14, False); f.boru((0, 0, 2.1), (0, 0, 2.9), .035, .03, AHSAP, 5); f.levha([(0, 0, 2.9), (0, 0, 2.6), (.6, -.1, 2.55), (.65, -.1, 2.8)], (TARAF[t]["flama"], .8)); return f
-    for t in (0, 1): IS.append((f"cadir.{t}", (lambda t=t: cadir(t)), 0, None, (0, 0, 0)))
+if BOLUM == "cadir":   # ordugâh: dilimli bezden yuvarlak çadır ve iki direkli otağ
+    IS = []; H = 250; KOL = 4
+    def cadir(t, otag):
+        f = Fig(); ana = ("#246C7E" if t == 0 else "#8E2E1E", .85); koyu = ("#1D5767" if t == 0 else "#742317", .85); ak = ("#D8C8A6", .9); ham = ("#C7B48E", .9); sirma = ("#D9A441", .5, .3); N = 28 if otag else 16
+        rx, ry, tepe, yk = (2.35, 1.45, 3.15, 1.25) if otag else (1.3, 1.3, 2.75, 1.0); m = 1.15 if otag else 0
+        def yer(a, r, z): return Vector((math.cos(a) * rx * r, math.sin(a) * ry * r, z))
+        def dam(a, u): # saçaktan tepeye içbükey inen örtü
+            e = yer(a, 1.14, yk); px = max(-m, min(m, e.x * 1.1)); q = 1 - u; tz = tepe - (.42 * (1 - (px / m) ** 2) if m else 0); return Vector((px + (e.x - px) * q, e.y * q, yk + (tz - yk) * (1 - q ** .6)))
+        for k in range(N):
+            a, b = 2 * math.pi * k / N, 2 * math.pi * (k + 1) / N; o = (a + b) / 2; r = ana if k % 2 else koyu; on = math.sin(o) < -.93
+            f.levha([yer(a, 1.02, 0), yer(b, 1.02, 0), yer(b, .97, yk), yer(a, .97, yk)], ("#1E1510", .95) if on else (ak if k % 2 else ham))
+            U = (0, .1, .16, .3, .5, .7, .86, 1)
+            for q in range(7): f.levha([dam(a, U[q]), dam(b, U[q]), dam(b, U[q + 1]), dam(a, U[q + 1])], ak if q == 1 else r)   # saçak üstünde açık kuşak
+            f.levha([dam(a, 0), dam(b, 0), yer(b, 1.13, yk - .16), yer(o, 1.14, yk - .32), yer(a, 1.13, yk - .16)], sirma)   # dilimli saçak
+            if k % (4 if otag else 4) == 1: f.boru(dam(o, 0), yer(o, 1.62, 0), .018, .018, ("#B9A27C", .9), 4, False)
+        for x in ((-m, m) if otag else (0,)):
+            f.boru((x, 0, tepe - .15), (x, 0, tepe + .75), .04, .03, AHSAP, 6); f.kure((x, 0, tepe + .1), .12, sirma, 9, 6); f.kure((x, 0, tepe + .78), .07, sirma, 8, 5)
+            f.levha([(x, 0, tepe + .72), (x, 0, tepe + .38), (x + .75, -.12, tepe + .5), (x + .52, -.1, tepe + .58), (x + .78, -.14, tepe + .74)], ana)
+        if otag: # öne açılan gölgelik ve iki mızrak direği
+            f.levha([(-.8, -ry * 1.05, yk + .12), (.8, -ry * 1.05, yk + .12), (.95, -ry - 1.15, yk - .1), (-.95, -ry - 1.15, yk - .1)], ana); f.levha([(-.95, -ry - 1.15, yk - .1), (.95, -ry - 1.15, yk - .1), (.95, -ry - 1.17, yk - .28), (-.95, -ry - 1.17, yk - .28)], sirma)
+            for x in (-.92, .92): f.boru((x, -ry - 1.13, 0), (x, -ry - 1.13, yk + .1), .035, .035, AHSAP, 6)
+        return f
+    for t in (0, 1):
+        for o in (0, 1): IS.append((f"cadir.{t}.{o}", (lambda t=t, o=o: cadir(t, o)), 0 if o else .15, None, (0, 0, 0)))
 SAT = -(-len(IS) // KOL); hucre = []
 for n, (ad, kur, d, eg, kay) in enumerate(IS):
-    cx, cy = (n % KOL + .33) * H, (n // KOL + (.72 if BOLUM != "diger" else .8)) * H; kur().koy(cx, cy, d, eg, kay); hucre.append([ad, n % KOL * H, n // KOL * H, H, H, cx, cy])
+    cx, cy = (n % KOL + .33) * H, (n // KOL + (.72 if BOLUM[3:] in ("at", "ya") else .8)) * H; kur().koy(cx, cy, d, eg, kay); hucre.append([ad, n % KOL * H, n // KOL * H, H, H, cx, cy])
 W, HH = KOL * H, SAT * H; json.dump({"olcek": BUYUT, "hucre": hucre}, open(f"{OUT}/{BOLUM}.json", "w"))
 cam = bpy.data.cameras.new("c"); cam.type = "ORTHO"; cam.ortho_scale = max(W, HH) / PPM; cam.clip_end = 400; co = bpy.data.objects.new("c", cam); col.objects.link(co); sc.camera = co
 co.rotation_euler = Euler((math.pi / 2 - EL, 0, 0)); co.location = SAG * (W / 2 / PPM) - YUKARI * (HH / 2 / PPM) - BAK * 100

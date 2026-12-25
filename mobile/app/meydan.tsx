@@ -60,17 +60,24 @@ function Meydan({ sim, ilk, state, apply, en, boy, sade, liste, mevsim }: { sim:
   const ben = Math.max(0, sim.ben), x = useSharedValue(sim.b[ben].x * 0.5), y = useSharedValue(8), z = useSharedValue(en / 96), kamera = useMemo<Kamera>(() => ({ x, y, z }), [x, y, z]), sonKam = useRef("");
   const kam = useRef({ x: sim.b[ben].x * 0.5, y: 8, z: en / 96 }); // JS'teki hedef; dokunma hesabı buna bakar
   const git = useCallback((hx: number, hy: number, hz: number, ms: number) => {
-    hz = Math.max(en / 74, Math.min(26, hz)); hx = Math.max(-26, Math.min(26, hx)); hy = Math.max(-34, Math.min(30, hy)); kam.current = { x: hx, y: hy, z: hz }; const o = { duration: ms, easing: Easing.inOut(Easing.quad) };
+    hz = Math.max(en / 88, Math.min(26, hz)); hx = Math.max(-26, Math.min(26, hx)); hy = Math.max(-34, Math.min(30, hy)); kam.current = { x: hx, y: hy, z: hz }; const o = { duration: ms, easing: Easing.inOut(Easing.quad) };
     if (ms) { x.value = withTiming(hx, o); y.value = withTiming(hy, o); z.value = withTiming(hz, o); } else { x.value = hx; y.value = hy; z.value = hz; }
   }, [en, x, y, z]);
-  /** Kamera yönetilen birliği ve önündeki düşmanı çerçeveler; oyuncu haritayı kaydırınca bırakır. */
-  const cerceve = useCallback((s: Sim, ms = 1500) => {
+  /** Kamera yönetilen birliği ve önündeki düşmanı ekranın boş alanına oturtur; oyuncu haritayı kaydırınca bırakır. */
+  const cerceve = useCallback((s: Sim, ms = 1500, hepsi = false) => {
     const biz = s.b.filter(b => b.yan === 0 && sagMi(b)), on = s.b.filter(b => b.yan === 1 && sagMi(b) && b.gorunur), kendi = tek ? biz.filter(b => b.i === s.ben) : rol === "kol" ? biz.filter(b => komuta.includes(b.i)) : biz.filter(b => b.temas > 0 || b.rolu === "hat"); let l: Birlik[] = kendi.length ? [...kendi] : biz.filter(b => b.temas > 0);
-    if (!l.length) l = biz.length ? biz : on; if (!l.length) return; const ox = l.reduce((a, b) => a + b.x, 0) / l.length, oy = l.reduce((a, b) => a + b.y, 0) / l.length, u = (b: Birlik) => Math.hypot(b.x - ox, b.y - oy);
-    l = [...l, ...[...on].sort((a, b) => u(a) - u(b)).slice(0, rol === "manga" ? 1 : tek ? 2 : 4).filter(b => u(b) < 34), ...(tek ? [...biz].sort((a, b) => u(a) - u(b)).slice(0, rol === "manga" ? 0 : 2) : [])];
-    const xs = l.map(b => b.x), ys = l.map(b => b.y), gen = Math.max(...xs) - Math.min(...xs) + (rol === "manga" ? 9 : tek ? 17 : 13), der = Math.max(...ys) - Math.min(...ys) + 11, hx = (Math.min(...xs) + Math.max(...xs)) / 2 * (tek ? 0.55 : 1) + (tek ? ox * 0.45 : 0), hy = (Math.min(...ys) + Math.max(...ys)) / 2, hz = Math.min(en / gen, (boy - 300) * 0.92 / (der * EGIK), rol === "manga" ? 24 : tek ? 17 : 14.5);
-    const an = [hx, hy, hz * 2].map(v => Math.round(v / 1.5)).join(); if (an === sonKam.current && ms) return; sonKam.current = an; git(hx, hy, Math.max(hz, en / 58), ms);
-  }, [en, boy, tek, rol, komuta, git]);
+    if (!l.length) l = biz.length ? biz : on; if (hepsi) l = [...biz, ...on]; if (!l.length) return; const ox = l.reduce((a, b) => a + b.x, 0) / l.length, oy = l.reduce((a, b) => a + b.y, 0) / l.length, u = (b: Birlik) => Math.hypot(b.x - ox, b.y - oy), bak = [...on].sort((a, b) => u(a) - u(b));
+    if (!hepsi) l = [...l, ...bak.slice(0, rol === "manga" ? 1 : tek ? 2 : 4).filter(b => u(b) < 34), ...(tek ? [...biz].sort((a, b) => u(a) - u(b)).slice(0, rol === "manga" ? 0 : 2) : [])];
+    // Birliklerin sancağı ve kenar payıyla ekrandaki kutusu, düğmelerle üst çubuk arasındaki alanın ortasına gelene dek yaklaşılır
+    const p: [number, number, number][] = l.flatMap(b => { const g = NITELIK[b.tur].en + 2.2; return [[b.x - g, b.y - 2.4, 0], [b.x + g, b.y - 2.4, 0], [b.x, b.y + 1, 4.4]] as [number, number, number][]; });
+    if (!hepsi && !bak.some(b => u(b) < 34)) p.push([ox, oy + 17, 0]); // düşman henüz görünmüyor: önünü göster
+    const ust = pay.top + 112, alt = boy - pay.bottom - (hepsi ? 330 : tek ? 138 : 176); let k = { x: ox, y: oy, z: 9 };
+    for (let i = 0; i < 9; i++) {
+      const e = p.map(([x, y, h]) => ekranda(x, y, yukseklik(yn, x, y) + h, k.x, k.y, k.z, en, odak)), xs = e.map(q => q[0]), ys = e.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const z = Math.max(en / 88, Math.min(rol === "manga" ? 24 : tek ? 17 : 14.5, k.z * Math.min((en - 20) / (x1 - x0), (alt - ust) / (y1 - y0)))); k = { x: k.x + ((x0 + x1) / 2 - en / 2) / k.z, y: k.y - ((y0 + y1) / 2 - (ust + alt) / 2) / k.z / EGIK, z: k.z + (z - k.z) * 0.8 };
+    }
+    const an = [k.x, k.y, k.z * 2].map(v => Math.round(v / 1.2)).join(); if (an === sonKam.current && ms) return; sonKam.current = an; git(k.x, k.y, k.z, ms);
+  }, [en, boy, odak, tek, rol, komuta, git, yn, pay.top, pay.bottom]);
   // ── Kayıt ── emirden az sonra, durunca, arka plana geçince ve arada bir; biten gün bir kez yazılır
   const yazildi = useRef(!!sim.son), bekle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const kaydet = useCallback(() => { if (bekle.current) { clearTimeout(bekle.current); bekle.current = null; } if (!sim.son) { const t = sim.t, g = gunluk.current.slice(); apply(s => meydanKaydet(s, g, t)); } }, [sim, apply]);
@@ -83,12 +90,13 @@ function Meydan({ sim, ilk, state, apply, en, boy, sade, liste, mevsim }: { sim:
   const bitir = useCallback(() => {
     if (!sim.son || yazildi.current) return; yazildi.current = true; const g = gunluk.current; apply(s => meydanBitir(s, sim, g)); setSecili([]); setDuruyor(false); setBitiyor(false);
     if (sim.son.galip === "biz") { playVictory(); hap("success"); } else playDefeat();
-    izle.current = false; const sag = sim.b.filter(b => sagMi(b)); git(0, sag.length ? sag.reduce((n, b) => n + b.y, 0) / sag.length : 0, en / 58, 3000); setTimeout(() => setEvre("son"), sade ? 0 : 1700);
-  }, [sim, apply, git, en, sade]);
+    izle.current = false; cerceve(sim, 3000, true); setTimeout(() => setEvre("son"), sade ? 0 : 1700);
+  }, [sim, apply, cerceve, sade]);
   const ipucuNo = useRef(0), ses = useRef({ ok: -99, carp: -99, at: -99 });
+  useEffect(() => { if (evre === "hazir") cerceve(sim, 0, true); else if (sim.t && !sim.son) cerceve(sim, 0); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const birazdanRef = useRef(birazdan); birazdanRef.current = birazdan;
   const adim = useCallback((s: Sim) => {
-    if (izle.current && (s.t === 1 || s.t % 14 === 0)) cerceve(s, s.t === 1 ? 3400 : 1700);
+    if (izle.current && (s.t === 1 || s.t % 14 === 0)) cerceve(s, s.t === 1 ? 2600 : 1700);
     for (const o of s.olay) {
       if (o.k === "carp" && o.g > 0.5 && s.t - ses.current.carp > 12) { ses.current.carp = s.t; playThud(); playClash(); if (o.b === s.ben || o.h === s.ben) hap("heavy"); }
       else if (o.k === "boru" && o.yan === 0) playWarDrum(); else if (o.k === "kac" && s.b[o.b].oyuncu) hap("warning");
@@ -168,7 +176,7 @@ function Meydan({ sim, ilk, state, apply, en, boy, sade, liste, mevsim }: { sim:
         {sahnede && <Dugme ad={sade || duruyor ? "oynat" : "dur"} etiket={t(sade ? "cm.on" : duruyor ? "cm.surdur" : "cm.dur")} bas={durT} acik={duruyor} />}
       </View>
       {sahnede && !!ust && <View style={[S.kutu, S.bey, { alignSelf: "center" }, bey?.durum === 1 && { borderColor: C.sage }]} accessibilityLiveRegion="polite"><Im ad={rol === "manga" ? "sancak" : "bey"} boy={14} renk={C.goldBright} /><Text style={{ color: C.parchment, fontFamily: F.serif, fontSize: T.body, flexShrink: 1 }}>{ust}</Text></View>}
-      {menu && <View style={{ alignSelf: "center", alignItems: "center", gap: 8, marginTop: 10 }}>
+      {menu && <View style={[S.kutu, { alignSelf: "stretch", alignItems: "center", gap: 10, marginTop: 8, paddingVertical: 11, paddingHorizontal: 8, backgroundColor: "rgba(20,13,7,0.92)" }]}>
         <Text style={S.durdu}>{t(komuta.length ? "cm.durdu" : "cm.durduEr")}</Text>
         <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", justifyContent: "center", gap: 7 }}>
           <Hap yazi={t("cm.menu.bitir")} bas={birakT} />
@@ -206,7 +214,7 @@ function Akibet({ sim, kayit, rol, t, rtl }: { sim: Sim; kayit?: MeydanSon; rol:
     <Text accessibilityRole="header" style={[S.baslik, { fontSize: 26, lineHeight: 34, color: g === "biz" ? C.goldBright : g === "dusman" ? C.ember : C.parchment }]}>{t("md.son." + g)}</Text>
     <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 8 }}>{uc.map(([n, k]) => <View key={k} accessible accessibilityLabel={`${t(k)} ${n}`} style={{ flex: 1, alignItems: "center" }}><Text style={{ fontFamily: F.display, fontSize: 24, lineHeight: 30, color: C.parchment }}>{n}</Text><Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: C.parchmentMuted, textAlign: "center" }}>{t(k)}</Text></View>)}</View>
     <Text style={S.satir}>{cumle}</Text>
-    <Text style={[S.satir, { color: C.gold, fontSize: 15 }]}>{m && m[3] ? applyParams(t("cm.s.yara"), [m[3]]) : applyParams(t("cm.eniyi"), [t("cm.t." + sim.b[son.enIyi].tur)])}</Text>
+    <Text style={[S.satir, { color: C.gold, fontSize: 15 }]}>{m && m[3] ? applyParams(t("cm.s.yara"), [m[3]]) : sim.b[son.enIyi].vurdu > 1 ? applyParams(t("cm.eniyi"), [t("cm.t." + sim.b[son.enIyi].tur)]) : ""}</Text>
     <GameButton icon="banner" rtl={rtl} onPress={() => { playTap(); cik(); }}><Text style={S.dugme}>{t("cm.don2")}</Text></GameButton>
   </View>;
 }

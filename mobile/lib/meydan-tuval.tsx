@@ -1,6 +1,6 @@
 // Canlı meydanın tuvali ve oynatma döngüsü. Benzetim JS'te saniyede 10 adım yürür; çizim arayüz iş parçacığında akar.
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
-import { BlendMode, Canvas, FilterMode, MipmapMode, PaintStyle, Picture, Skia, StrokeCap, TileMode, useImage, VertexMode, type SkCanvas, type SkHostRect, type SkImage, type SkPaint, type SkRSXform, type SkVertices } from "@shopify/react-native-skia";
+import { BlendMode, Canvas, FilterMode, MipmapMode, PaintStyle, Picture, Skia, StrokeCap, TileMode, useImage, VertexMode, type SkCanvas, type SkHostRect, type SkImage, type SkPaint, type SkPath, type SkRSXform, type SkVertices } from "@shopify/react-native-skia";
 import { Easing, useDerivedValue, useSharedValue, withRepeat, withTiming, cancelAnimation, type SharedValue } from "react-native-reanimated";
 import { ADIM, GECE, NITELIK, simAdim, type Sim } from "./meydan-sim";
 import { EGIK, ekranda, kareAl, kareCiz, PER, sahneAc, sahneAdim, S_BOY, YER_NO, yukseklik, type Kare, type Mevsim, type Sahnem } from "./meydan-figur";
@@ -49,9 +49,9 @@ export function useMuharebe(sim: Sim, { hiz, duruyor, sade, mevsim, ben, adim }:
 }
 
 // ── Arazi ağı ── satırlar uzaklaştıkça seyrekleşir; renk yamaç ışığını taşır (alçak güneş soldan)
-const SATIR = [-64, -46, -34, -25, -18, -13, -9.5, -7, -5, -3, -1, 1, 3, 5, 7, 9.5, 13, 18, 25, 34, 44, 54, 66, 82, 104, 134, 176], SUTUN = [-120, -78, -56, -44, -34, -25, -17, -8.5, 0, 8.5, 17, 25, 34, 44, 56, 78, 120];
+const SATIR = [-140, -112, -92, -76, -64, -46, -34, -25, -18, -13, -9.5, -7, -5, -3, -1, 1, 3, 5, 7, 9.5, 13, 18, 25, 34, 44, 54, 66, 82, 104, 134, 176], SUTUN = [-120, -78, -56, -44, -34, -25, -17, -8.5, 0, 8.5, 17, 25, 34, 44, 56, 78, 120];
 interface Ag { doku: { x: number; y: number }[]; renk: Float32Array[]; dizin: number[]; boya: SkPaint }
-interface Havuz { kare: number[]; dus: number[]; isaret: number[]; src: SkHostRect[]; dst: SkRSXform[]; ton: Float32Array[][]; boya: SkPaint[]; ag?: Ag & { anahtar: string; ver?: SkVertices; kam: number[] }; gok?: { anahtar: string; gok: SkPaint; pus: SkPaint; gunes: SkPaint; kose: SkPaint } }
+interface Havuz { kare: number[]; dus: number[]; isaret: number[]; src: SkHostRect[]; dst: SkRSXform[]; ton: Float32Array[][]; boya: SkPaint[]; ag?: Ag & { anahtar: string; ver?: SkVertices; kam: number[] }; gok?: { anahtar: string; gok: SkPaint; pus: SkPaint; gunes: SkPaint; kose: SkPaint; sirt: SkPath[] } }
 function havuz(): Havuz {
   "worklet";
   const g = globalThis as unknown as { __meydanHavuz3?: Havuz };
@@ -77,6 +77,16 @@ function agKur(yer: number, zemin: SkImage, dose: SkImage, kar: boolean): Ag {
   const m2 = Skia.Matrix(); m2.rotate(0.5); m2.scale(47 / dose.width(), 53 / dose.height()); const ot2 = dose.makeShaderOptions(TileMode.Repeat, TileMode.Repeat, FilterMode.Linear, MipmapMode.Linear, m2);
   const boya = Skia.Paint(); boya.setShader(Skia.Shader.MakeBlend(BlendMode.SoftLight, Skia.Shader.MakeBlend(BlendMode.Overlay, buyuk, ot), ot2)); return { doku, renk, dizin, boya };
 }
+/** Arazi ile sıradağ arasındaki uzak sırt: ağaç kümeleri ve (öndekinde) ufukta bekleyen ordunun mızrakları, sancakları. */
+function sirtKur(tohum: number, ordu: boolean): SkPath {
+  "worklet";
+  const p = Skia.Path.Make(), W = 1500, tepe = (x: number) => { "worklet"; return 7 * Math.sin(x * 0.011 + tohum) + 4 * Math.sin(x * 0.027 + tohum * 2.1) + 1.6 * Math.sin(x * 0.083 + tohum * 5); }; let z = tohum * 7919;
+  const zr = () => { "worklet"; z = (z * 1103515245 + 12345) % 2147483648; return z / 2147483648; };
+  p.moveTo(-W / 2, 260); for (let x = -W / 2; x <= W / 2; x += 10) p.lineTo(x, tepe(x)); p.lineTo(W / 2, 260); p.close();
+  for (let i = 0; i < 90; i++) { const o = (zr() - 0.5) * W, n = 1 + Math.floor(zr() * 4); for (let k = 0; k < n; k++) { const x = o + k * 4.5, b = 2.2 + zr() * 2.6, y = tepe(x); if (zr() < 0.3) p.addOval(Skia.XYWHRect(x - 1.1, y - b * 2.4, 2.2, b * 2.6)); else p.addOval(Skia.XYWHRect(x - b, y - b * 1.5, b * 2, b * 1.8)); } }
+  if (ordu) for (let g = -2; g <= 2; g++) { const o = g * 92 + 26 * Math.sin(g * 3 + tohum); for (let i = 0; i < 17; i++) { const x = o + i * 2.6, y = tepe(x); p.addRect(Skia.XYWHRect(x - 0.35, y - 7.5 - zr() * 2.5, 0.7, 9)); p.addOval(Skia.XYWHRect(x - 1.2, y - 3.6, 2.4, 4.4)); } const x = o + 22, y = tepe(x); p.addRect(Skia.XYWHRect(x, y - 15, 0.9, 15)); p.addRect(Skia.XYWHRect(x, y - 15, 7, 4)); }
+  return p;
+}
 const kesik = (t: SkCanvas, p: SkPaint, x0: number, y0: number, x1: number, y1: number, faz: number) => {
   "worklet";
   const dx = x1 - x0, dy = y1 - y0, l = Math.sqrt(dx * dx + dy * dy); if (l < 4) return; const ux = dx / l, uy = dy / l;
@@ -99,9 +109,12 @@ export const MeydanTuvali = memo(function MeydanTuvali({ sahne, akis, kamera, ya
         const cz = (y0: number, y1: number, rk: string[], dr: number[]) => { "worklet"; const p = Skia.Paint(); p.setShader(Skia.Shader.MakeLinearGradient({ x: 0, y: y0 }, { x: 0, y: y1 }, rk.map(c => Skia.Color(c)), dr, TileMode.Clamp)); return p; };
         const gun = Skia.Paint(); gun.setShader(Skia.Shader.MakeRadialGradient({ x: en * 0.2, y: -10 }, en * 0.75, ["rgba(255,226,160,0.95)", "rgba(255,190,110,0.42)", "rgba(255,160,90,0)"].map(c => Skia.Color(c)), [0, 0.22, 1], TileMode.Clamp));
         const ks = Skia.Paint(); ks.setShader(Skia.Shader.MakeRadialGradient({ x: en / 2, y: boy * 0.5 }, boy * 0.62, ["rgba(0,0,0,0)", "rgba(0,0,0,0)", "rgba(14,7,3,0.5)"].map(c => Skia.Color(c)), [0, 0.62, 1], TileMode.Clamp));
-        h.gok = { anahtar: gokAn, gok: cz(-260, 30, kar ? ["#5E6E86", "#A9A9AE", "#EAC9A0"] : ["#4C6480", "#B49A8A", "#F3C98C"], [0, 0.6, 1]), pus: cz(-14, 230, kar ? ["rgba(232,214,196,0.95)", "rgba(216,206,200,0.4)", "rgba(210,200,196,0)"] : ["rgba(240,204,150,0.92)", "rgba(226,184,128,0.34)", "rgba(214,170,116,0)"], [0, 0.42, 1]), gunes: gun, kose: ks };
+        h.gok = { anahtar: gokAn, gok: cz(-260, 30, kar ? ["#5E6E86", "#A9A9AE", "#EAC9A0"] : ["#4C6480", "#B49A8A", "#F3C98C"], [0, 0.6, 1]), pus: cz(-90, 250, kar ? ["rgba(236,216,196,0)", "rgba(232,214,198,0.5)", "rgba(222,210,202,0.55)", "rgba(214,204,200,0.22)", "rgba(210,200,196,0)"] : ["rgba(244,208,154,0)", "rgba(240,204,150,0.5)", "rgba(230,190,136,0.5)", "rgba(222,180,126,0.2)", "rgba(214,170,116,0)"], [0, 0.27, 0.42, 0.66, 1]), sirt: kar ? [sirtKur(3, false), sirtKur(8, true)] : [sirtKur(5, false), sirtKur(11, true)], gunes: gun, kose: ks };
       }
       if (ufY > -20) { t.save(); t.translate(0, ufY); t.drawRect(Skia.XYWHRect(0, -ufY - 2, en, ufY + 40), h.gok.gok); t.drawRect(Skia.XYWHRect(0, -ufY - 2, en, ufY + 60), h.gok.gunes); const uw = Math.max(en * 1.5, 760), uh = uw * 0.136; t.drawImageRectOptions(ufuk, Skia.XYWHRect(0, 0, ufuk.width(), ufuk.height()), Skia.XYWHRect((en - uw) / 2 - kx * 1.6, -uh * 0.78, uw, uh), FilterMode.Linear, MipmapMode.None, h.boya[5]); t.restore(); }
+      if (ufY > -160) for (let i = 0; i < 2; i++) { // uzak sırtlar pusun içinde erir
+        const k = d0 / 205, p = h.boya[5]; t.save(); t.translate(en / 2 - kx * (i ? 2.4 : 1.9), ufY + d0 * (i ? 0.088 : 0.03)); t.scale(k, k); p.setColor(Skia.Color(kar ? i ? "#A9A3A6" : "#C3B4AE" : i ? "#9A8358" : "#BE9A70")); t.drawPath(h.gok.sirt[i], p); p.setColor(Skia.Color("white")); t.restore();
+      }
       // ── Arazi ── ağ yalnız kamera oynayınca yeniden dizilir
       const agAn = `${yn}|${kar}|${zemin.width()}`; if (!h.ag || h.ag.anahtar !== agAn) h.ag = { ...agKur(yn, zemin, dose, kar), anahtar: agAn, kam: [] };
       const kam = h.ag.kam; if (!h.ag.ver || kam[0] !== kx || kam[1] !== ky || kam[2] !== kz || kam[3] !== oy || kam[4] !== en) {
@@ -135,7 +148,7 @@ export const MeydanTuvali = memo(function MeydanTuvali({ sahne, akis, kamera, ya
       for (let i = 0; i < tum; i++) { const o = i * 10; h.src[i].setXYWH(k[o], k[o + 1], k[o + 2], k[o + 3]); h.dst[i].set(k[o + 4], k[o + 5], k[o + 6], k[o + 7]); renk.push(h.ton[k[o + 9]][Math.max(0, Math.min(20, Math.round(k[o + 8] * 20)))]); }
       if (n) t.drawAtlas(yaprak, h.src.slice(0, n), h.dst.slice(0, n), h.boya[5], BlendMode.Modulate, renk.slice(0, n), { filter: FilterMode.Linear, mipmap: MipmapMode.Linear });
       // ── Hava ── ufka doğru pus; gün ilerledikçe ışık kızarır ve söner
-      t.save(); t.translate(0, ufY); t.drawRect(Skia.XYWHRect(0, -14, en, 250), h.gok.pus); t.restore();
+      t.save(); t.translate(0, ufY); t.drawRect(Skia.XYWHRect(0, -90, en, 340), h.gok.pus); t.restore();
       if (dem > 0) { const p = h.boya[5]; p.setColor(Skia.Color(`rgb(${Math.round(255 - 62 * dem)},${Math.round(255 - 112 * dem)},${Math.round(255 - 96 * dem)})`)); p.setBlendMode(BlendMode.Modulate); t.drawRect(Skia.XYWHRect(0, 0, en, boy), p); p.setBlendMode(BlendMode.SrcOver); p.setColor(Skia.Color("white")); }
       t.drawRect(Skia.XYWHRect(0, 0, en, boy), h.gok.kose);
       if (tum > n) t.drawAtlas(yaprak, h.src.slice(n, tum), h.dst.slice(n, tum), h.boya[5], BlendMode.Modulate, renk.slice(n, tum), { filter: FilterMode.Linear, mipmap: MipmapMode.Linear });
