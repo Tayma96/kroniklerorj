@@ -1,5 +1,5 @@
 // Ses ve görüntü aynı anlamsal bağlama bağlanır; çevrilmiş metinden tema çıkarılmaz.
-export type SahneTema = 'mahzen' | 'zindan' | 'dugun' | 'cenaze' | 'mogol_baskin' | 'kitlik' | 'medrese' | 'ahi_tekke' | 'kadi_divan' | 'gurbet_yol' | 'ev_yoksul' | 'ev_varlikli' | 'atolye_demirci' | 'hasat' | 'nehir' | 'dogum' | 'cami_avlu' | 'pazar_yeri' | 'mahalle_sokak' | 'konak_avlu' | 'tellal_meydan' | 'komsu_sofra' | 'yazi_masasi' | 'lonca_avlu' | 'is_ambar' | 'hayrat_cesme' | 'arazi_tapu';
+export type SahneTema = 'mahzen' | 'zindan' | 'dugun' | 'cenaze' | 'mogol_baskin' | 'kitlik' | 'medrese' | 'ahi_tekke' | 'kadi_divan' | 'gurbet_yol' | 'ev_yoksul' | 'ev_varlikli' | 'atolye_demirci' | 'hasat' | 'nehir' | 'dogum' | 'cami_avlu' | 'pazar_yeri' | 'mahalle_sokak' | 'konak_avlu' | 'tellal_meydan' | 'komsu_sofra' | 'yazi_masasi' | 'lonca_avlu' | 'is_ambar' | 'hayrat_cesme' | 'arazi_tapu' | 'yangin' | 'yolcu' | 'sefer' | 'ocak_gece' | 'kasaba' | 'kasaba_kis';
 export const SAHNE_GORSEL = {
   dugun: require('../assets/arka/dugun.webp'), cenaze: require('../assets/arka/cenaze.webp'),
   mogol_baskin: require('../assets/arka/mogol_baskin.webp'), kitlik: require('../assets/arka/kitlik.webp'),
@@ -14,47 +14,49 @@ export const SAHNE_GORSEL = {
   komsu_sofra: require('../assets/arka/komsu_sofra.webp'), yazi_masasi: require('../assets/arka/yazi_masasi.webp'),
   lonca_avlu: require('../assets/arka/lonca_avlu.webp'), is_ambar: require('../assets/arka/is_ambar.webp'),
   hayrat_cesme: require('../assets/arka/hayrat_cesme.webp'), arazi_tapu: require('../assets/arka/arazi_tapu.webp'),
+  yangin: require('../assets/sinematik/yangin.jpg'), yolcu: require('../assets/sinematik/yolcu.jpg'), sefer: require('../assets/sinematik/giris_sahneler/bolum1.jpg'), ocak_gece: require('../assets/sinematik/giris_sahneler/bolum3.jpg'),
+  kasaba: require('../assets/tasarim/v4/venue-mahalle.webp'), kasaba_kis: require('../assets/tasarim/v4/town-kis.webp'),
 } as const;
-export function ikilemTema(id: string, icon: string): SahneTema | null {
-  if (/kitlik|aclik|scarcity/.test(id)) return 'kitlik';
-  if (/mogol|baskin|savas|sefer/.test(id)) return 'mogol_baskin';
-  if (/dogum|bebek|besik/.test(id) || icon === 'baby') return 'dogum';
-  if (/dugun|evlilik|fest_/.test(id) || icon === 'ring') return 'dugun';
-  if (/cenaze|son_soz|olmeden|olum/.test(id) || icon === 'tombstone') return 'cenaze';
-  if (/kadi|mahkeme|dava|hukum/.test(id)) return 'kadi_divan';
-  if (/medrese|ilim|mektep/.test(id) || icon === 'graduate-cap') return 'medrese';
-  if (/ahi|cirak|usta|pestamal/.test(id)) return 'ahi_tekke';
-  if (/demir|tezgah|atolye/.test(id) || icon === 'anvil') return 'atolye_demirci';
-  if (/hasat|tarla|bag_|ekin/.test(id) || icon === 'wheat') return 'hasat';
-  if (/nehir|kuyu|su_|balik/.test(id) || icon === 'fishing') return 'nehir';
-  if (/ibadet|tekke|cami|sadaka/.test(id) || icon === 'prayer-beads') return 'cami_avlu';
-  if (/yol|gurbet|kervan|goc/.test(id) || icon === 'walk' || icon === 'camel') return 'gurbet_yol';
-  if (/miras|servet|konak/.test(id)) return 'ev_varlikli';
-  if (/pazar|carsi|fiyat|tuccar/.test(id)) return 'pazar_yeri';
-  if (/komsu|sofra|misafir/.test(id)) return 'komsu_sofra';
-  return null;
-}
-
-// Tek Sahne: her kararın bir yeri vardır. Önce karta özel yer, sonra genel eşleme, sonra ikonun çağrıştırdığı yer.
-const KART_YERI: Record<string, SahneTema> = {
-  kayip_cocuk: 'pazar_yeri', gec_cesme: 'hayrat_cesme', yasli_cesme: 'hayrat_cesme', dervis: 'cami_avlu', orta_vergi: 'tellal_meydan', vali_vergi: 'kadi_divan', vali_dilek: 'konak_avlu',
-  kumar: 'mahzen', yetiskin_kumar: 'mahzen', orta_tefeci: 'mahzen', golge_davet: 'mahzen', orta_sirdas: 'mahzen', haydut: 'gurbet_yol', haydut_teklif: 'gurbet_yol', hasta: 'gurbet_yol',
-  frak_gorev: 'ahi_tekke', frak_cekisme: 'lonca_avlu', frak_dedikodu: 'ahi_tekke', lonca_oy: 'lonca_avlu', isci_zammi: 'is_ambar', yetiskin_ortaklik: 'lonca_avlu', eski_rakip: 'lonca_avlu',
-  iki_yetim: 'mahalle_sokak', yarim_ekmek: 'kitlik', emanet_kese: 'mahalle_sokak', dusen_kese: 'mahalle_sokak', kese: 'mahalle_sokak', cocuk_kese: 'mahalle_sokak', cocukluk_kese: 'mahalle_sokak', bulunan_kese: 'cami_avlu',
-  cocuk_kavga: 'medrese', cocuk_kitap: 'medrese', cocuk_oyun: 'mahalle_sokak', cocuk_kabadayi: 'mahalle_sokak', cocuk_yalan: 'ev_yoksul', kavga: 'tellal_meydan', genc_meydan: 'tellal_meydan', harac: 'tellal_meydan',
-  cocuk_kus: 'arazi_tapu', cocukluk_kus: 'arazi_tapu', cocuk_kus_kuscu: 'pazar_yeri', cocuk_firtina: 'ev_yoksul', yasli_cinar: 'tellal_meydan', genc_at_yarisi: 'arazi_tapu',
-  yetiskin_yangin: 'mahalle_sokak', orta_yangin_iki_kapi: 'mahalle_sokak', genc_suclama: 'kadi_divan', aracilik: 'kadi_divan', orta_terazi: 'pazar_yeri', nami_satan: 'pazar_yeri', genc_seyyar: 'pazar_yeri', spekulasyon: 'pazar_yeri',
-  gures_1: 'tellal_meydan', gures_2a: 'tellal_meydan', gures_2b: 'tellal_meydan', gures_3: 'tellal_meydan', es_yabanci: 'ev_yoksul', es_dargin: 'ev_yoksul', ata_comert: 'mahalle_sokak', ata_hirs: 'pazar_yeri', ata_durust: 'yazi_masasi', ata_hile: 'mahalle_sokak', ata_cesur: 'tellal_meydan', ata_temkin: 'ev_yoksul', es_hastalik: 'ev_yoksul', es_kusluk: 'ev_yoksul', es_hediye: 'ev_varlikli', cocuk_hayal: 'ev_yoksul', yasli_ocakbasi: 'komsu_sofra', yasli_torun: 'komsu_sofra', yasli_hekim: 'ev_yoksul', dost_rakip: 'komsu_sofra', adini_tasiyan: 'dogum',
-  borc: 'komsu_sofra', comert_yuku: 'komsu_sofra', kaside: 'konak_avlu', kefil_imzasi: 'yazi_masasi', iki_evin_kedisi: 'mahalle_sokak', mulk_kiraci_dert: 'mahalle_sokak', sifa_otu: 'arazi_tapu',
-  // ay fırsatları (anahtar)
-  pazar_duzen: 'pazar_yeri', kervan_muhafiz: 'gurbet_yol', sifa_ot: 'arazi_tapu', hesap_tut: 'yazi_masasi', kurt_avi: 'kitlik', alacak_tahsil: 'pazar_yeri', haber_gotur: 'gurbet_yol', kopru_onarim: 'nehir', sinir_devriye: 'gurbet_yol',
-  dugun_kahya: 'konak_avlu', mahkeme_sahit: 'kadi_divan', maden_kesfi: 'arazi_tapu', miras_katibi: 'yazi_masasi', dugun_sazi: 'dugun', yetime_kanat: 'mahalle_sokak', hasat_imece: 'hasat', esnaf_arasi: 'lonca_avlu', degirmen_tamiri: 'nehir',
-  muneccim_ciragi: 'medrese', can_dokumu: 'atolye_demirci', gece_sali: 'nehir', harman_bekcisi: 'hasat', kitabe_yazisi: 'cami_avlu', buz_kesimi: 'kitlik', panayir_tellali: 'tellal_meydan',
+// Tek Sahne: her kartın yeri elle seçilir; söz ile resim ters düşmesin (yangında gülen komşu, ölüm döşeğinde düğün olmaz).
+// Yeni kart eklenince buraya da yazılır; eksik ya da ters düşen kartı scripts/_smoke/resim-soz-check.cjs yakalar.
+const YERLER: Partial<Record<SahneTema, string>> = {
+  yangin: 'yetiskin_yangin orta_yangin_iki_kapi carsi_yangin',
+  yolcu: 'dervis gece_misafiri fest_kis_3',
+  sefer: 'son_sefer yol_asker sinir_devriye',
+  ocak_gece: 'yetim',
+  kasaba: 'ata_comert ata_hile tavuk_davasi eski_rakip cocuk_kabadayi cocuk_kese cocuk_oyun emanet_kese kese orta_komsu_duvar orta_hayal comert_yuku yetime_kanat',
+  kasaba_kis: 'kurt_avi buz_kesimi fest_kis_5 fest_kis_c',
+  mahalle_sokak: 'iki_evin_kedisi',
+  atolye_demirci: 'cirak_hata cocuk_cirak usta_teklif yetim_cirak orta_kalfa can_dokumu',
+  ahi_tekke: 'frak_dedikodu frak_gorev lonca_sadakat',
+  lonca_avlu: 'orta_cirak_hata orta_usta usta_siparis kusurlu_sikayet frak_cekisme lonca_oy yetiskin_ortaklik esnaf_arasi',
+  mahzen: 'genc_usta_sirri yalanci_sahit lekeli_ad dost_rakip dusen_kese golge_davet kumar orta_sirdas orta_tefeci orta_borc yasli_sandik yetiskin_kumar',
+  arazi_tapu: 'cocuk_kus cocukluk_kus genc_at_yarisi sifa_otu bag_cocugu son_kardes kuyu_sirasi kuyudaki_oglak yetiskin_kuyu tuz_yolu sifa_ot maden_kesfi',
+  konak_avlu: 'beylik_sadakat evlat_dugun kaside son_rahat vali_dilek dugun_kahya',
+  cami_avlu: 'bulunan_kese dilenci vaiz kitabe_yazisi',
+  gurbet_yol: 'hac_daveti yasli_hac yol_dervis at_nal hasta haydut haydut_teklif kervan_ortak orta_goc son_dost yetiskin_gurbetci yol_haydut yol_kacak kervan_muhafiz haber_gotur fest_hasat_5',
+  komsu_sofra: 'yasli_nasihat son_meclis yasli_ocakbasi yasli_torun yasli_eskidost fest_kis_c2 fest_kis fest_kis_2 fest_kis_4 fest_hasat_4',
+  hayrat_cesme: 'yasli_vakif son_vakif gec_cesme yasli_cesme',
+  ev_yoksul: 'es_yabanci ata_temkin cocuk_firtina usta_sirri_d493 son_soz evlat_dert evlat_yalan es_dargin cocuk_hayal cocuk_yalan es_hastalik es_kusluk orta_beden yasli_hekim borc orta_ana orta_dost orta_evlat mulk_kiraci_dert son_kumar',
+  ev_varlikli: 'son_gelin es_hediye',
+  dogum: 'adini_tasiyan',
+  yazi_masasi: 'ata_durust son_olmeden orta_miras yasli_miras iki_yetim son_iltizam orta_vergi gec_hesap genc_muhurlu_mektup kefil_imzasi orta_sir son_kahya yasli_vasiyet hesap_tut miras_katibi',
+  pazar_yeri: 'ata_hirs genc_ilkask cocukluk_kese orta_dukkan at_pazari cocuk_kus_kuscu genc_seyyar kayip_cocuk nami_satan orta_terazi spekulasyon tuccar harac alacak_tahsil fest_hasat_2',
+  tellal_meydan: 'gures_1 gures_2a gures_2b gures_3 ata_cesur gec_kutuk genc_meydan kavga yasli_cinar pazar_duzen panayir_tellali fest_nevruz_2 fest_hasat',
+  dugun: 'dugun_sazi fest_nevruz_c fest_nevruz_c2 fest_nevruz fest_nevruz_3 fest_nevruz_4 fest_nevruz_5',
+  hasat: 'fest_hasat_c fest_hasat_c2 fest_hasat_3 hasat_imece harman_bekcisi',
+  is_ambar: 'isci_zammi',
+  kadi_divan: 'aracilik genc_suclama son_vasiyet vali_vergi mahkeme_sahit',
+  kitlik: 'kriz_kitlik yarim_ekmek',
+  medrese: 'cocuk_kavga cocuk_kitap orta_mektep muneccim_ciragi',
+  nehir: 'sel_baskini kopru_onarim degirmen_tamiri gece_sali',
 };
+export const KART_YERI: Record<string, SahneTema> = Object.fromEntries(Object.entries(YERLER).flatMap(([yer, k]) => k.split(' ').map((id) => [id, yer as SahneTema])));
+/** Sevinçli yüzler: dert, yas, yangın ve kavga kartında kullanılmaz. */
+export const SEVINCLI: readonly SahneTema[] = ['dugun', 'dogum', 'komsu_sofra', 'mahalle_sokak', 'hayrat_cesme', 'ev_varlikli'];
 const IKON_YERI: Record<string, SahneTema> = {
-  coins: 'pazar_yeri', akce: 'pazar_yeri', gems: 'ev_varlikli', scales: 'kadi_divan', scroll: 'yazi_masasi', 'scroll-open': 'yazi_masasi', book: 'medrese', house: 'mahalle_sokak', family: 'komsu_sofra', healing: 'ev_yoksul', herbs: 'arazi_tapu',
-  'crossed-swords': 'tellal_meydan', fist: 'mahalle_sokak', skull: 'mahzen', hood: 'mahzen', prisoner: 'zindan', crown: 'konak_avlu', star: 'ev_yoksul', leaf: 'arazi_tapu', sheep: 'arazi_tapu', flame: 'atolye_demirci', speaker: 'tellal_meydan', lyre: 'dugun', amphora: 'mahzen', compass: 'gurbet_yol', bread: 'komsu_sofra',
+  coins: 'pazar_yeri', akce: 'pazar_yeri', gems: 'ev_varlikli', scales: 'kadi_divan', scroll: 'yazi_masasi', 'scroll-open': 'yazi_masasi', book: 'medrese', house: 'kasaba', family: 'ev_yoksul', healing: 'ev_yoksul', herbs: 'arazi_tapu',
+  'crossed-swords': 'tellal_meydan', fist: 'kasaba', skull: 'mahzen', hood: 'mahzen', prisoner: 'zindan', crown: 'konak_avlu', star: 'ev_yoksul', leaf: 'arazi_tapu', sheep: 'arazi_tapu', flame: 'ocak_gece', speaker: 'tellal_meydan', lyre: 'konak_avlu', amphora: 'mahzen', compass: 'gurbet_yol', bread: 'ev_yoksul',
 };
-export function sahneYeri(id: string, icon = ''): SahneTema {
-  return KART_YERI[id] ?? ikilemTema(id, icon) ?? IKON_YERI[icon] ?? 'mahalle_sokak';
-}
+/** Bilinmeyen kart insansız, yansız bir yerde oynar. */
+export function sahneYeri(id: string, icon = ''): SahneTema { return KART_YERI[id] ?? IKON_YERI[icon] ?? 'kasaba'; }

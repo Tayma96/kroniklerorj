@@ -9,12 +9,14 @@ export type FigurTarafi = "oyuncu_e" | "oyuncu_k" | "rakip" | "rakip_agir";
 export type FigurKlibi = "gard" | "hamle" | "ozel" | "savustur" | "darbe_hafif" | "darbe_agir" | "toparlan" | "dusus" | "zafer";
 /** Turlar arasında tutulan duruşlar (isteğe bağlı döngü): ağır darbe yiyen, dizinin üstünde kalan. Yoksa gard döner. */
 export type DurusKlibi = "yarali" | "diz";
+/** İsteğe bağlı ikinci vuruş: aynı sonuç yinelenince oynar (temas karesi `hamle` ile aynı kurala uyar). Yoksa `hamle` oynar. */
+export type EkKlip = "hamle2";
 export interface FigurKlipKaydi { ilk: number; adet: number; fps: number; temas?: number; dongu?: boolean; uc?: readonly [number, number, number?] } // uc: temas karesinde silahın ucu (kare içinde piksel) ve iz açısı
 export interface FigurKaydi {
   kaynak: ImageSourcePropType; // assets/dovus/<taraf>-<set>.webp
   kareG: number; kareY: number; sutun: number; satir?: number; // karenin ölçüsü, satırdaki kare ve (kliplerde geçmeyen kare varsa) satır sayısı
   ayakX: number; ayakY: number; // ayakların bastığı nokta (kare içinde piksel)
-  klipler: Partial<Record<FigurKlibi | DurusKlibi, FigurKlipKaydi>> & { gard: FigurKlipKaydi };
+  klipler: Partial<Record<FigurKlibi | DurusKlibi | EkKlip, FigurKlipKaydi>> & { gard: FigurKlipKaydi };
 }
 
 /** Teslim edilen atlaslar. Anahtar: `<taraf>-<set>`. */
@@ -33,6 +35,11 @@ export function figurBul(taraf: FigurTarafi, set: FigurSeti, setler: typeof FIGU
   return null;
 }
 
+/** Vuruşun klibi: yinelenen hamlede varsa ikinci vuruş; eksik klipte en yakını. */
+export function vurusKlibi(k: FigurKaydi["klipler"], ad: FigurKlibi, cesit: number): FigurKlipKaydi | undefined {
+  "worklet";
+  return (ad === "hamle" && cesit ? k.hamle2 : undefined) ?? k[ad] ?? (ad === "darbe_agir" ? k.darbe_hafif : ad === "ozel" ? k.hamle : undefined);
+}
 /** Elindekine göre set. Hayvan (pençe) için atlas yoktur. */
 export function figurSeti(silah: RakipSilah | "yumruk", o: { kalkan?: boolean; ikiElli?: boolean } = {}): FigurSeti | null {
   switch (silah) {

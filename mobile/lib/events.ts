@@ -1448,7 +1448,7 @@ function cocuklukSec(s: GameState, ay: string[], random: () => number): Dilemma 
   return havuz.length ? riskiCoz(s.player, havuz[Math.floor(random() * havuz.length)], random) : null;
 }
 // Akran güreşinin kartı: her hamlenin şansı ortak zardan; zar kart açılırken atılır, tutmayan hamle `rk` taşır.
-const GURES_YAZI: Record<string, { x: string; c: string[] }> = {
+export const GURES_YAZI: Record<string, { x: string; c: string[] }> = {
   gures_1: { x: "Meydanda bir akranın önüne dikildi. İki hamleyi alan kazanır.", c: ["Belinden kavra", "Çelme tak", "Güldür, gardı düşsün"] },
   gures_2a: { x: "Sendeledi ama düşmedi. Üstünlük sende.", c: ["Kündeye al", "Bekle, yorulsun", "Sağa bak, soldan dal"] },
   gures_2b: { x: "Dizin tozlandı, akranlar gülüyor.", c: ["Kündeye al", "Bekle, yorulsun", "Sağa bak, soldan dal"] },

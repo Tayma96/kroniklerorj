@@ -1,6 +1,7 @@
 // Çatışma ekranı: dövüşün durum makinesi (giriş kilidi, yüzleşme, tur, sonuç, çekilme). Görüntüler lib/sayfa/savas/ altında.
 import { useState, useRef, useEffect } from "react";
-import { View, BackHandler, AppState, InteractionManager } from "react-native";
+import { View, StyleSheet, BackHandler, AppState, InteractionManager } from "react-native";
+import Animated, { FadeOut } from "react-native-reanimated";
 import { useGame } from "../../lib/store";
 import { ENCOUNTERS, efsaneAcik, applyBattleOutcome, guncelRakip, rakipTanima, nemesisEncounter, applyNemesisOutcome, kisiProfil, startBattleAttempt, Encounter, applyYuzlesme, yuzlesmeKese, YUZLESME_YARA, settleBattlePending, noteBattleHp, sporKarsilasma } from "../../lib/game";
 import { YzCozum, YzSecim, yzTuru, yzCoz, yzUygula, yzHaracRed } from "../../lib/yuzlesme";
@@ -11,6 +12,7 @@ import { useTamEkran } from "../../lib/tam-ekran";
 import { C } from "../../lib/theme";
 import { useI18n, applyParams } from "../../lib/i18n";
 import { hap } from "../../lib/haptics";
+import { useSadeMod } from "../../lib/use-sade-mod";
 import { DovusEkrani } from "../../lib/sayfa/savas/dovus";
 import { YuzlesmeEkrani } from "../../lib/sayfa/savas/yuzlesme";
 import { CatismaListesi } from "../../lib/sayfa/savas/liste";
@@ -20,7 +22,7 @@ const ODDS_CACHE = new Map<string, Record<string, number>>(); // oyuncu-dövüş
 
 export default function Savas() {
   const { state, apply } = useGame();
-  const { t, lang } = useI18n();
+  const { t, lang } = useI18n(); const sade = useSadeMod();
   // i18n anahtarı yoksa encounter'ın kendi (TR) verisini kullan.
   const gt = (key: string, fb: string) => { const v = t(key); return v === key ? fb : v; };
   // Savaş log'u (combat.ts'ten dile bağımsız {k,p}) render anında çevrilir: { mv } → hamle adı, { lk } → alt-anahtar.
@@ -38,6 +40,7 @@ export default function Savas() {
   // Yüzleşme: dövüşten önce 4 seçenek (ay hakkı girişte yandı; sonuç kavga ya da kavgasız kapanış)
   const [yz, setYz] = useState<{ e: Encounter; rng: number } | null>(null);
   const [yzC, setYzC] = useState<YzCozum | null>(null);
+  const [perde, setPerde] = useState<{ yz: { e: Encounter; rng: number } | null; c: YzCozum | null } | null>(null); // arena yüklenene dek önceki kare ekranda kalır
   useTamEkran(!!bs || !!yz);
   const [fleeAsk, setFleeAsk] = useState(false); // dövüş ortasında "meydandan çekil" onayı (geri tuşu da buraya düşer)
   const [fledNotice, setFledNotice] = useState(false); // yarım kalmış dövüş çekilme sayıldı
@@ -143,7 +146,7 @@ export default function Savas() {
       const rng = s.rng_state ?? s.seed;
       setEncId(id); playWarDrum(); anlat("savas"); // hayat başına bir kez anlatıcı
       if (id !== "nemesis" && yzTuru(id)) { setYz({ e: enc, rng }); setYzC(null); } // önce yüzleşme
-      else setBs(startBattle(s.player, enc, rng));
+      else { setPerde({ yz: null, c: null }); setBs(startBattle(s.player, enc, rng)); }
       setApplied(false); setFleeAsk(false); setFledNotice(false);
       return next;
     });
@@ -158,12 +161,12 @@ export default function Savas() {
   };
   const yzBitir = () => {
     if (!yz || !yzC) return;
-    if (yzC.kavga) setBs(yzUygula(startBattle(p, yz.e, yz.rng), yzC));
+    if (yzC.kavga) { setPerde({ yz, c: yzC }); setBs(yzUygula(startBattle(p, yz.e, yz.rng), yzC)); }
     else if (yzC.kapanis) { const k = yzC.kapanis; const id = encId; apply((s) => applyYuzlesme(s, id, k)); setApplied(true); }
     setYz(null); setYzC(null);
   };
   // Haracı geri çevir: konuşma kavgaya döner, dövüş düz başlar.
-  const yzRed = () => { if (!yz || !yzC) return; hap("advance"); playClash(); setBs(yzUygula(startBattle(p, yz.e, yz.rng), yzHaracRed(yzC))); setYz(null); setYzC(null); };
+  const yzRed = () => { if (!yz || !yzC) return; hap("advance"); playClash(); setPerde({ yz, c: yzC }); setBs(yzUygula(startBattle(p, yz.e, yz.rng), yzHaracRed(yzC))); setYz(null); setYzC(null); };
   // Ses, titreşim ve sarsıntı temas anında arenadan gelir (lib/duel-arena.tsx); burada yalnız sonuç hesaplanır.
   const play = (mv: Move) => { if (bs && !bs.over) setBs(stepBattle(bs, p, mv, stance)); };
   const finish = () => {
@@ -187,8 +190,14 @@ export default function Savas() {
     return t(encId === "nemesis" ? "cb.fleeCost.nemesis" : sporKarsilasma(encId) ? "cb.fleeCost.spor" : "cb.fleeCost.meydan");
   };
 
-  if (yz && !bs) return <YuzlesmeEkrani state={state} e={yz.e} rng={yz.rng} cozum={yzC} sec={yzSec} bitir={yzBitir} red={yzRed} keseMetni={keseMetni(yz.e.id)} />;
-  if (bs) return <DovusEkrani key={`${encId}-${state.turn}`} bs={bs} encId={encId} state={state} stance={stance} setStance={setStance} ad={mvAd} satir={renderCb} kim={gt("cb.kim." + encId, t("cb.arch." + bs.arch))}
-    oyna={play} bitir={finish} uygulandi={applied} cekilSor={fleeAsk} setCekilSor={setFleeAsk} cekil={flee} cekilBedeli={fleeCost()} />;
-  return <CatismaListesi state={state} apply={apply} odds={odds} basla={begin} hasimAdi={nemAdi} hasimBaslik={nemTitle} yarimKaldi={fledNotice} />;
+  // Tek ağaç: liste ya da yüzleşme, arena yüklenene dek yerinde kalır (kaydırması ve canlandırması bozulmaz), sonra söner.
+  const kare = bs ? perde : { yz, c: yzC };
+  return <View style={{ flex: 1 }}>
+    {bs && <DovusEkrani key={`${encId}-${state.turn}`} bs={bs} encId={encId} state={state} stance={stance} setStance={setStance} ad={mvAd} satir={renderCb} kim={gt("cb.kim." + encId, t("cb.arch." + bs.arch))}
+      oyna={play} bitir={finish} uygulandi={applied} cekilSor={fleeAsk} setCekilSor={setFleeAsk} cekil={flee} cekilBedeli={fleeCost()} onHazir={() => setPerde(null)} />}
+    {kare && <Animated.View key={kare.yz ? "yuzlesme" : "liste"} exiting={bs && !sade ? FadeOut.duration(200) : undefined} pointerEvents={bs ? "none" : "auto"} accessibilityElementsHidden={!!bs} importantForAccessibility={bs ? "no-hide-descendants" : "auto"} style={StyleSheet.absoluteFill}>
+      {kare.yz ? <YuzlesmeEkrani state={state} e={kare.yz.e} rng={kare.yz.rng} cozum={kare.c} sec={yzSec} bitir={yzBitir} red={yzRed} keseMetni={keseMetni(kare.yz.e.id)} />
+        : <CatismaListesi state={state} apply={apply} odds={odds} basla={begin} hasimAdi={nemAdi} hasimBaslik={nemTitle} yarimKaldi={fledNotice} />}
+    </Animated.View>}
+  </View>;
 }
