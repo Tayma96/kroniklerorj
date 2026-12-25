@@ -50,7 +50,7 @@ export function sayi(n: number, lang: string) {
 
 // Duyuru satırı: tek satır; dokununca devamı yerinde açılır. İlk göründüğünde üzerinden bir kez ışık geçer.
 const isiyan = new Set<string>();
-function DuyuruSatiri({ d, sira, parlasin, rtl, lang }: { d: Duyuru; sira: number; parlasin: boolean; rtl: boolean; lang: string }) {
+function DuyuruSatiri({ d, sira, ac, parlasin, rtl, lang }: { d: Duyuru; sira: number; ac?: boolean; parlasin: boolean; rtl: boolean; lang: string }) {
   const [acik, setAcik] = useState(false), [en, setEn] = useState(0), sade = useSadeMod(), x = useSharedValue(0);
   const row = rtl ? "row-reverse" as const : "row" as const, ta = rtl ? "right" as const : "left" as const;
   useEffect(() => {
@@ -59,6 +59,7 @@ function DuyuruSatiri({ d, sira, parlasin, rtl, lang }: { d: Duyuru; sira: numbe
     if (sira === 0) hap(d.iyi ? "success" : "tap");
     if (!sade) x.value = withDelay(320 + sira * 170, withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) }));
   }, [parlasin, d.key]);
+  useEffect(() => { if (ac) setAcik(true); }, [ac]); // Kül Anısı bu satıra çözüldü: devamı açık gelir
   const isik = useAnimatedStyle(() => ({ opacity: Math.sin(x.value * Math.PI), transform: [{ translateX: ((rtl ? 1 - x.value : x.value) * 1.4 - 0.45) * en }] }));
   const renk = d.iyi ? MK.gold : EKSI, dokunulur = !!d.alt || d.metin.length > 34;
   const etki = d.etki?.length ? <View style={{ flexDirection: row, flexWrap: "wrap", columnGap: 10, rowGap: 2 }}>{d.etki.map((e, i) => <View key={i} style={{ flexDirection: row, alignItems: "center", gap: 4 }}>
@@ -105,7 +106,7 @@ export function SayfaGovdesi({ stil, karar, children }: { stil: object; karar: b
   if (!karar || ortulu) son.current = children;
   return <Animated.View style={[{ flexGrow: 1, marginTop: -40, paddingTop: 40 }, stil]} accessibilityElementsHidden={acik} importantForAccessibility={acik ? "no-hide-descendants" : "auto"}>{son.current}</Animated.View>;
 }
-export function AyOzeti({ bekle, fark, not, duyurular, rtl, lang, t }: { /** sırada karar var: ışıltı ve mektup sahneden sonrasını bekler */ bekle: boolean; fark: AyFarki; not?: string; duyurular: Duyuru[]; rtl: boolean; lang: string; t: (k: string) => string }) {
+export function AyOzeti({ bekle, fark, not, duyurular, acilan, rtl, lang, t }: { /** sırada karar var: ışıltı ve mektup sahneden sonrasını bekler */ bekle: boolean; fark: AyFarki; not?: string; duyurular: Duyuru[]; /** kendiliğinden açık gelecek satırın anahtarı (Kül Anısı) */ acilan?: string; rtl: boolean; lang: string; t: (k: string) => string }) {
   const kalem = SIRA.filter((k) => fark[k]), sahnede = useSahnede(), parlasin = !sahnede && !bekle;
   if (!kalem.length && !not && !duyurular.length) return null;
   const row = rtl ? "row-reverse" as const : "row" as const;
@@ -123,7 +124,7 @@ export function AyOzeti({ bekle, fark, not, duyurular, rtl, lang, t }: { /** sı
         })}
       </View>
     </View>}
-    {duyurular.length > 0 && <View style={{ paddingTop: kalem.length ? 3 : 2 }}>{duyurular.map((d, i) => d.ulak ? <Mektup key={d.key} d={d} parlasin={parlasin} rtl={rtl} lang={lang} t={t} /> : <DuyuruSatiri key={d.key} d={d} sira={i} parlasin={parlasin} rtl={rtl} lang={lang} />)}</View>}
+    {duyurular.length > 0 && <View style={{ paddingTop: kalem.length ? 3 : 2 }}>{duyurular.map((d, i) => d.ulak ? <Mektup key={d.key} d={d} parlasin={parlasin} rtl={rtl} lang={lang} t={t} /> : <DuyuruSatiri key={d.key} ac={d.key === acilan} d={d} sira={i} parlasin={parlasin} rtl={rtl} lang={lang} />)}</View>}
     {!!not && <View style={{ flexDirection: row, alignItems: "center", gap: 8, paddingHorizontal: 12, paddingTop: duyurular.length ? 2 : kalem.length ? 7 : 10, paddingBottom: 10 }}>
       <GameIcon name={kalem.length ? "scroll" : "hourglass"} size={15} color={MK.gold} />
       <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: MK.ink, textAlign: rtl ? "right" : "left" }}>{not}</Text>

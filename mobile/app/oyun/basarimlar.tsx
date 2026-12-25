@@ -7,7 +7,7 @@ import { achievementsOf } from "../../lib/game";
 import { GameIcon } from "../../lib/icons";
 import { C, F } from "../../lib/theme";
 import { useI18n, yuzdeL } from "../../lib/i18n";
-import { BackLabel, PageHeader, Pill, ScreenFresk } from "../../lib/ui";
+import { BackLabel, PageHeader, UstRozet, ScreenFresk } from "../../lib/ui";
 import { buyuk } from "../../lib/ad-bicim";
 
 // Sayısal eşikli başarımlar için istemci-yanı ilerleme oranı (0-1) — "az kaldı" hissi.
@@ -48,7 +48,7 @@ export default function Basarimlar() {
     <ScreenFresk style={{ paddingTop: insets.top }}>
       <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12 }}>
         <Pressable onPress={() => router.back()}><BackLabel /></Pressable>
-        <Pill text={`${done}/${list.length}`} />
+        <UstRozet icon="medal" metin={`${done}/${list.length}`} />
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: insets.bottom + 90 }}>
         <PageHeader kicker={t("scr.basarimlar")} title={t("scr.basarimlar")} sub={t("ach.subtitle")} />
