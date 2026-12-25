@@ -117,9 +117,9 @@ function Sayi({ n, an, omur, saat, x, y, kendi, sade }: { n: number; an: number;
   </Animated.View>;
 }
 
-interface KareProps { kayit: FigurKaydi; yuk: number; zemin: number; kor: SharedValue<Koreografi | null>; saat: SharedValue<number>; soluk: SharedValue<number>; taraf: YonTaraf; hal: SharedValue<FigurHali>; niyet: SharedValue<typeof BOS_NIYET>; niyetAc: SharedValue<number> }
+interface KareProps { kayit: FigurKaydi; yuk: number; zemin: number; kor: SharedValue<Koreografi | null>; saat: SharedValue<number>; soluk: SharedValue<number>; taraf: YonTaraf; hal: SharedValue<FigurHali>; niyet: SharedValue<typeof BOS_NIYET>; niyetAc: SharedValue<number>; sade: boolean }
 /** Atlas figürü: klip karesi saatten seçilir; gard döngüsü solukla akar, niyet rakibin hazırlanma karesinde durur. */
-const Atlas = memo(function Atlas({ kayit, yuk, zemin, kor, saat, soluk, taraf, hal, niyet, niyetAc }: KareProps) {
+const Atlas = memo(function Atlas({ kayit, yuk, zemin, kor, saat, soluk, taraf, hal, niyet, niyetAc, sade }: KareProps) {
   const o = yuk / 124 / (kayit.ayakY / 134); // tasvirle aynı boyda dursun
   const G_ = kayit.kareG * o, Y_ = kayit.kareY * o, k = kayit.klipler, sutun = kayit.sutun;
   const son = Math.max(...Object.values(k).map((x) => (x ? x.ilk + x.adet : 0)));
@@ -142,7 +142,7 @@ const Atlas = memo(function Atlas({ kayit, yuk, zemin, kor, saat, soluk, taraf, 
   });
   // Klip değişince eski kare kısa sürede erir: hareketler birbirine sıçramadan bağlanır.
   const eski = useSharedValue(0), eri = useSharedValue(0);
-  useAnimatedReaction(() => secim.value, (y, o) => { if (o && o.ad !== y.ad && Math.abs(o.kare - y.kare) > 1) { eski.value = o.kare; eri.value = 1; eri.value = withTiming(0, { duration: y.ad.startsWith("darbe") ? 50 : 110 }); } });
+  useAnimatedReaction(() => secim.value, (y, o) => { if (!sade && o && o.ad !== y.ad && Math.abs(o.kare - y.kare) > 1) { eski.value = o.kare; eri.value = 1; eri.value = withTiming(0, { duration: y.ad.startsWith("darbe") ? 50 : 110 }); } });
   const st = useAnimatedStyle(() => { const n = secim.value.kare; return { transform: [{ translateX: -(n % sutun) * G_ }, { translateY: -Math.floor(n / sutun) * Y_ }] }; });
   const eskiSt = useAnimatedStyle(() => { const n = eski.value; return { opacity: eri.value, transform: [{ translateX: -(n % sutun) * G_ }, { translateY: -Math.floor(n / sutun) * Y_ }] }; });
   const sayfa = { position: "absolute" as const, left: 0, top: 0, width: G_ * sutun, height: Y_ * (kayit.satir ?? Math.ceil(son / sutun)) };
@@ -363,9 +363,9 @@ export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, me
       <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: dunya, height: H }, dunyaSt]}>
       <Zemin W={dunya} u={u} y={zemin} isik={mekan.isik} />
       {[golgeS, golgeR].map((g, i) => <Animated.View key={i} style={[{ position: "absolute", left: 0, top: zemin - 6 * u }, g]}><Svg width={80 * u} height={12 * u} viewBox="0 0 80 12" style={{ marginLeft: -40 * u }}><Ellipse cx="40" cy="6" rx="38" ry="5.4" fill="#000" opacity={0.28} /><Ellipse cx="40" cy="6" rx="26" ry="3.6" fill="#000" opacity={0.45} /></Svg></Animated.View>)}
-      {atlasS ? <View style={{ position: "absolute", left: 0, top: zemin }}><Atlas kayit={atlasS} yuk={FH} zemin={zemin} kor={korS} saat={saat} soluk={soluk} taraf="sol" hal={halS} niyet={niyetS} niyetAc={niyetAc} /></View>
+      {atlasS ? <View style={{ position: "absolute", left: 0, top: zemin }}><Atlas kayit={atlasS} yuk={FH} zemin={zemin} kor={korS} saat={saat} soluk={soluk} taraf="sol" hal={halS} niyet={niyetS} niyetAc={niyetAc} sade={sade} /></View>
         : <Tasvir hal={halS} u={u} silah={sol.silah} k={kiySol} isik={mekan.isik} kalkan={!!sol.kalkan} kadin={sol.kadin} />}
-      {atlasR ? <View style={{ position: "absolute", left: 0, top: zemin }}><Atlas kayit={atlasR} yuk={FH} zemin={zemin} kor={korS} saat={saat} soluk={soluk} taraf="sag" hal={halR} niyet={niyetS} niyetAc={niyetAc} /></View>
+      {atlasR ? <View style={{ position: "absolute", left: 0, top: zemin }}><Atlas kayit={atlasR} yuk={FH} zemin={zemin} kor={korS} saat={saat} soluk={soluk} taraf="sag" hal={halR} niyet={niyetS} niyetAc={niyetAc} sade={sade} /></View>
         : <Tasvir hal={halR} u={u * (hayvan ? 1.12 : sag.agir ? 1.06 : 1)} silah={sag.silah} k={kiyR} isik={mekan.isik} kalkan={!hayvan && !!sag.kalkan} hayvan={hayvan} ters />}
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { left: -W, right: -W, backgroundColor: "#000" }, karart]} />
       {gosterK && !sade && gosterK.k.temaslar.map((t, i) => {
