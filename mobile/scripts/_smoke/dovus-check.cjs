@@ -25,15 +25,17 @@ const bir = g.startBattleAttempt(s, "haydut"); assert.equal(bir.player.battle_tu
 
 // ── 3. Motorun verdiği her sonucun altı dilde satırı ve görüntüde temas anı vardır; düşen can temaslarla aynıdır ──
 const SONUC = ["isabet", "savusturma", "kirma", "bitiris", "karsilikli", "siyirma", "iska", "savusturuldu", "kirildi", "nefes"];
-for (const x of [...SONUC, "kalkan", "kalkanIki"]) for (const [dil, d] of Object.entries(DOVUS_METIN)) { assert(d["cb.son." + x], `${dil}: cb.son.${x} yok`); assert.equal(tFor(dil, "cb.son." + x), d["cb.son." + x]); }
+for (const x of [...SONUC, "kalkan", "kalkanIki"]) for (const [dil, d] of Object.entries(DOVUS_METIN)) { assert(d["cb.son." + x], `${dil}: cb.son.${x} yok`); assert.equal(tFor(dil, "cb.son." + x), d["cb.son." + x]);
+  const uc = ["", ".2", ".3"].map((c) => d["cb.son." + x + c]), delik = (m) => (m.match(/%\d/g) || []).sort().join(); assert.equal(new Set(uc).size, 3, `${dil}: cb.son.${x} çeşitleri aynı ya da eksik`); for (const m of uc) assert.equal(delik(m), delik(uc[0]), `${dil}: cb.son.${x} çeşidinde sayı eksik`); }
 const gorulen = new Set(); let tur = 0;
 const HAMLE = ["hamle", "ozel", "savustur", "toparlan"];
-let yerKaz = 0, sikis = 0, diz = 0;
+let yerKaz = 0, sikis = 0, diz = 0, ustUste = 0;
 for (const [, p0] of kur) for (const kalkan of [false, true]) { const p = { ...p0, equipped: { ...p0.equipped, ...(kalkan ? { kalkan: "kalkan" } : {}) } };
   for (const e of g.ENCOUNTERS) for (let n = 0; n < 6; n++) { let bs = cb.startBattle(p, e, n * 104729 + 7), i = n, m = k.ilkMeydan(1, 0.42, 0.42, 0.68);
     while (!bs.over && bs.round < 60) { const once = bs, sec = n % 2 ? oku(bs) : HAMLE[(i++ * 7 + n) % 4]; let y = cb.stepBattle(bs, p, sec); if (y === bs) y = cb.stepBattle(bs, p, "hamle"); bs = y; const v = bs.son; tur++;
       assert(v && SONUC.includes(v.sonuc), "Sonuç adı yok"); gorulen.add(v.blok ? "kalkan" : v.sonuc);
       assert.equal(bs.log.some((l) => l.k === cb.sonSatiri(v).k), true, "Satır günlükte yok");
+      if (once.son && once.son.sonuc === v.sonuc && !!once.son.blok === !!v.blok) { ustUste++; assert.notEqual(cb.sonSatiri(once.son).k, cb.sonSatiri(v).k, v.sonuc + ": aynı cümle üst üste"); }
       const c = k.koreografi({ v, no: bs.round, solAzami: bs.playerMax, sagAzami: bs.enemyMax, bitti: bs.over ? (bs.won ? "sag" : "sol") : null, meydan: m });
       { // süreklilik: tur kalınan yerden başlar, yazılan yerde biter; vurulan yer kaybeder, kimse meydandan taşmaz
         const S = (t) => c.once.sol + k.govdeAni(c.solGovde, t).ileri * c.olc.sol, R = (t) => c.once.sag - k.govdeAni(c.sagGovde, t).ileri * c.olc.sag, son = c.zaman.at(-1).o, yakin = (a, b) => Math.abs(a - b) < 1e-6;
@@ -49,16 +51,21 @@ for (const [, p0] of kur) for (const kalkan of [false, true]) { const p = { ...p
       if (v.sonuc !== "nefes") assert.equal(Math.max(0, once.enemyHp - v.verilen), bs.enemyHp, "Verilen vuruş canla uyuşmuyor"); // nefeste `verilen` toplanan nefestir
     } } }
 for (const x of ["isabet", "savusturma", "kirma", "bitiris", "karsilikli", "siyirma", "iska", "savusturuldu", "kirildi", "nefes", "kalkan"]) assert(gorulen.has(x), "Hiç görülmeyen sonuç: " + x);
+assert(ustUste > 50, "Üst üste aynı sonuç hiç sınanmadı");
 assert(yerKaz > tur * 0.5 && sikis > 0 && diz > 0, `Meydan durgun: ${yerKaz}/${sikis}/${diz}`);
 
 // ── 4. Geçişte sıçrama yok: art arda iki karede poz ve gövde sınırlı değişir, zaman geri gitmez ──
 const D = { isabet: ["hamle", "ozel", 18, 0], savusturma: ["savustur", "hamle", 15, 0], kirma: ["ozel", "savustur", 25, 0], bitiris: ["ozel", "hamle", 30, 0], karsilikli: ["hamle", "hamle", 7, 8], siyirma: ["savustur", "savustur", 5, 6], iska: ["ozel", "hamle", 0, 14], savusturuldu: ["hamle", "savustur", 0, 12], kirildi: ["savustur", "ozel", 0, 14], nefes: ["toparlan", "hamle", 26, 8] };
 let enHizli = 0;
-for (const [sonuc, [mv, em, verilen, alinan]] of Object.entries(D)) for (const bitti of [null, ...(verilen && sonuc !== "nefes" ? ["sag"] : []), ...(alinan ? ["sol"] : [])]) for (let no = 1; no < 7; no++) {
-  const c = k.koreografi({ v: { mv, em, sonuc, verilen, alinan }, no, solAzami: 100, sagAzami: 100, bitti });
+for (const [sonuc, [mv, em, verilen, alinan]] of Object.entries(D)) for (const bitti of [null, ...(verilen && sonuc !== "nefes" ? ["sag"] : []), ...(alinan ? ["sol"] : [])]) for (const kez of [undefined, 0, 1, 2]) for (let no = 1; no < 7; no++) {
+  const c = k.koreografi({ v: { mv, em, sonuc, verilen, alinan, ...(kez === undefined ? {} : { kez }) }, no, solAzami: 100, sagAzami: 100, bitti });
   for (const y of ["sol", "sag"]) { let o = null, og = null, ot = -1; for (let r = 0; r <= c.toplam; r += 8) { const t = k.oyunAni(c.zaman, r), p = k.tarafPozu(c[y], t, c.cesit, false), gv = k.govdeAni(c[y + "Govde"], t); assert(t >= ot, "Zaman geri gitti");
     if (o) { const d = Math.max(...p.map((a, i) => Math.abs(a - o[i]))); enHizli = Math.max(enHizli, d); assert(d < 40 && Math.abs(gv.ileri - og.ileri) * c.olc[y] < 0.045, `${sonuc}/${y}@${r}: sıçrama ${d.toFixed(0)}`); } o = p; og = gv; ot = t; } }
 }
+// Aynı sonuç üst üste gelince görüntü de değişir: üç çeşidin gövde yolu birbirinden ayrıdır.
+for (const [sonuc, [mv, em, verilen, alinan]] of Object.entries(D)) { if (sonuc === "bitiris" || sonuc === "nefes") continue;
+  const yol = [0, 1, 2].map((kez) => { const c = k.koreografi({ v: { mv, em, sonuc, verilen, alinan, kez }, no: 3, solAzami: 100, sagAzami: 100, bitti: null }); return Array.from({ length: 40 }, (_, i) => { const t = k.oyunAni(c.zaman, (c.toplam * i) / 39); return [...k.tarafPozu(c.sol, t, c.cesit, false), ...k.tarafPozu(c.sag, t, c.cesit, false), k.govdeAni(c.solGovde, t).ileri * 60, k.govdeAni(c.sagGovde, t).ileri * 60]; }); });
+  for (const [a, b] of [[0, 1], [1, 2], [0, 2]]) { const fark = Math.max(...yol[a].map((x, i) => Math.max(...x.map((v, j) => Math.abs(v - yol[b][i][j]))))); assert(fark > 12, `${sonuc}: ${a + 1}. ve ${b + 1}. vuruş aynı görünüyor (${fark.toFixed(1)})`); } }
 // ── 4b. Klip kapısı: figürler klibin ilk karesindeki yere gelir, bitince son karesindeki yerde bekler; klip yoksa figürler oynar ──
 { const kl = { video: 1, oran: 0.75, sure: 2600, temas: 900, bas: { sol: 0.24, sag: 0.76 }, bit: { sol: 0.2, sag: 0.35 } }, W = 374, H = 520;
   const m0 = { ...k.ilkMeydan(W, 150, 150, 250), sol: 150, sag: 350, kam: 90, dSol: { egim: 9, coker: 0.6, dusuk: 0.85 } }, b = klip.kapiYeri(kl, kl.bas, W, H), kp = k.kapiyaGit(m0, b);

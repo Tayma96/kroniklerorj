@@ -9,7 +9,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Path, Circle, Defs, Ellipse, G, RadialGradient, Stop } from "react-native-svg";
 import type { SonVurus } from "./combat";
 import { adimAni, adimBul, DUNYA, dusukAni, evre, GARD, gercekAni, govdeAni, ilkMeydan, kapidanCik, kapiyaGit, karistir, klipKaresi, koreografi, niyetKaresi, niyetPozu, oyunAni, pozAni, tarafPozu, type Koreografi, type Meydan, type Temas, type TemasTuru, type YonTaraf } from "./dovus-koreografi";
-import { figurBul, figurSeti, type FigurKaydi, type FigurKlibi, type FigurTarafi } from "./dovus-figur";
+import { vurusKlibi, figurBul, figurSeti, type FigurKaydi, type FigurKlibi, type FigurTarafi } from "./dovus-figur";
 import { kapiYeri, klipBul, turKlibi, type KlipKaydi } from "./dovus-klip";
 import { DovusKlip } from "./dovus-klip-ui";
 import { silahNoktasi, Tasvir, VURUS_MESAFE, type ElSilah, type FigurHali } from "./dovus-tasvir";
@@ -131,7 +131,7 @@ const Atlas = memo(function Atlas({ kayit, yuk, zemin, kor, saat, soluk, taraf, 
     if (kr) {
       const a = taraf === "sol" ? kr.sol : kr.sag, i = adimBul(a, t);
       if (i >= 0) {
-        const x = a[i], klip = k[x.klip] ?? (x.klip === "darbe_agir" ? k.darbe_hafif : x.klip === "ozel" ? k.hamle : undefined);
+        const x = a[i], klip = vurusKlibi(k, x.klip, kr.cesit);
         if (klip) ad = x.klip + i;
         if (klip) kare = x.temas === undefined ? klip.ilk + Math.min(klip.adet - 1, Math.floor((evre(x, t) / 2) * klip.adet)) : klipKaresi(klip, evre(x, t));
       }
@@ -346,7 +346,7 @@ export const DuelArena = memo(function DuelArena({ genislik: W, yukseklik: H, me
     const at = kim === "sol" ? atlasS : atlasR; if (!at && (kim === "sol" ? yayS : yayR)) return sabit;
     const a = kim === "sol" ? k.sol : k.sag, ga = govdeAni(kim === "sol" ? k.solGovde : k.sagGovde, t.ms), gb = govdeAni(kim === "sol" ? k.sagGovde : k.solGovde, t.ms), i = a.findIndex((x) => x.temas === t.ms);
     const S = (g: { ileri: number }) => k.once.sol + g.ileri * k.olc.sol, R = (g: { ileri: number }) => k.once.sag - g.ileri * k.olc.sag, x0 = kim === "sol" ? S(ga) : R(ga), x1 = kim === "sol" ? R(gb) : S(gb), us = kim === "sag" && hayvan ? u * 1.12 : u, ara1 = Math.abs(x1 - x0) / us;
-    if (at) { const uc = i < 0 ? undefined : at.klipler[a[i].klip]?.uc, o = FH / 124 / (at.ayakY / 134); if (!uc) return sabit; const x = x0 + yon * (uc[0] - at.ayakX) * o, y = zemin + (uc[1] - at.ayakY) * o; return { x: x - yon * 6 * u, y, ucX: x, ucY: y, aci: uc[2] ?? 0, iz: true }; }
+    if (at) { const uc = i < 0 ? undefined : vurusKlibi(at.klipler, a[i].klip, k.cesit)?.uc, o = FH / 124 / (at.ayakY / 134); if (!uc) return sabit; const x = x0 + yon * (uc[0] - at.ayakX) * o, y = zemin + (uc[1] - at.ayakY) * o; return { x: x - yon * 6 * u, y, ucX: x, ucY: y, aci: uc[2] ?? 0, iz: true }; }
     const poz = i < 0 ? tarafPozu(a, t.ms, k.cesit, false) : pozAni(a[i].klip, 1, k.cesit, a[i].guc, false, false);
     const n = silahNoktasi(poz, ga.egim, ga.coker + 0.07, kim === "sol" ? sol.silah : sag.silah, t.kim === "iki" ? ara1 / 2 : ara1 - (t.tur === "celik" || t.tur === "kalkan" ? 20 : 8));
     return { x: x0 + yon * n.x * us, y: zemin + n.y * us, ucX: x0 + yon * n.ucX * us, ucY: zemin + n.ucY * us, aci: n.aci, iz: true };
