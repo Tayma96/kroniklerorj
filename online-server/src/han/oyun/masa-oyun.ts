@@ -19,7 +19,6 @@ import {
   oyunHamle,
   oyunKatil,
   oyunPas,
-  oyunMesgul,
   oyunSuruyor,
   taahhutHesapla,
   type MasaOyunu,
@@ -39,17 +38,6 @@ function yaz(b: MasaBaglami, tum: readonly Kayit[], o: MasaOyunu | undefined): v
   b.oyun = o;
   b.oyunYaz?.(o);
   oyunYayinla(b, tum);
-}
-
-/**
- * Sahne/atışma açılmadan önce: terk edilmiş oyun ya da bayat bekleme masayı kilitlemez, masadan kalkar (kimse bir şey
- * kaybetmez; akçe/ödül yoktur). Masa hâlâ meşgulse true.
- */
-export function bayatOyunuKaldir(b: MasaBaglami, tum: readonly Kayit[]): boolean {
-  if (!oyunSuruyor(b.oyun)) return false;
-  if (oyunMesgul(b.oyun, b.simdi)) return true;
-  yaz(b, tum, undefined);
-  return false;
 }
 
 /** Oturuş/bağlantı değişince: bekleme listesi ve "yok" işaretleri güncellenir. */
@@ -75,7 +63,6 @@ export async function oyunKomutu(
   switch (ileti.t) {
     case "oyunAc": {
       if (ek.k === null) return hata("oturmuyor");
-      if (b.etkinlik) return hata("masa_mesgul");
       const r = oyunAc(o, ileti.oyun, ek.h, ek.a, b.simdi);
       if (!r.ok) return r;
       yaz(b, tum, r.deger);
@@ -84,7 +71,6 @@ export async function oyunKomutu(
     case "oyunNpc": {
       // Masada başka oyuncu yokken görünen NPC müdavimle zar: ödül, akçe, nam yoktur.
       if (ek.k === null) return hata("oturmuyor");
-      if (b.etkinlik) return hata("masa_mesgul");
       // Çift dokunuş: süren oyun baştan başlamaz, güncel görünüm döner.
       if (o?.npc && o.asama === "oyun" && o.kurucu === ek.h) {
         kaynak.gonder({ t: "oyun", oyun: oyunGorunumu(o, ek.h, b.simdi) });
@@ -116,8 +102,6 @@ export async function oyunKomutu(
     }
     case "oyunBaslat": {
       if (!o || o.asama !== "bekleme") return hata(o && o.asama === "oyun" ? "oyun_basladi" : "oyun_yok");
-      // Bayat beklemenin üstüne sahne açılmış olabilir: sahne sürerken oyun başlamaz.
-      if (b.etkinlik) return hata("masa_mesgul");
       const tohum = (b.tohumUret ?? varsayilanTohum)();
       // Yetki çatıda: kurucu ya da (bekleme bayatsa) bekleyen herhangi bir oturan.
       const r = oyunBaslat(o, ek.h, tohum, await taahhutHesapla(tohum), await adimZari(tohum, o.id, 0), b.simdi);

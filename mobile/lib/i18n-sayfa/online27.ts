@@ -39,7 +39,6 @@ export const rows: Record<string, string[]> = {
   "onl.han.npc.y.hanAnlasma": v("%1 burada bir anlaşmaya el sıkışmış, derler.", "They say %1 shook hands on a deal right here.", "Dicen que %1 cerró un trato aquí mismo.", "Dizem que %1 fechou um acordo aqui mesmo.", "يتحدثون عن اتفاق %1 الذي عُقد هنا.", "Говорят о сделке %1, заключённой прямо здесь."),
   "onl.han.npc.y.hanIhbar": v("%1 birini ihbar etmiş diye fısıldaşıyorlar.", "People whisper that %1 informed on someone.", "Se murmura que %1 denunció a alguien.", "Murmura-se que %1 denunciou alguém.", "يتهامسون عن وشاية %1.", "Шепчутся о доносе %1."),
   "onl.han.npc.y.hanDuello": v("%1 bir düelloyu kazanmış; herkes ondan söz ediyor.", "%1 won a duel; everyone is talking about it.", "%1 ganó un duelo; todos hablan de ello.", "%1 venceu um duelo; toda a gente fala disso.", "الجميع يذكر انتصار %1 في المبارزة.", "Все вспоминают победу %1 в поединке."),
-  "onl.han.npc.y.hanAtisma": v("%1 atışmada sözüyle bütün masayı susturmuş.", "In a verse duel, %1's words silenced the whole table.", "En un duelo de versos, las palabras de %1 callaron a toda la mesa.", "Num duelo de versos, as palavras de %1 calaram a mesa inteira.", "في المساجلة أسكتت أبيات %1 المائدة كلها.", "В поэтическом поединке стихи %1 заставили замолчать весь стол."),
 
   // vitrinden ustaya
   "onl.vitrin.usta": v("Ustanın künyesi", "The maker's profile", "Perfil del artesano", "Perfil do artesão", "صفحة الصانع", "Страница мастера"),

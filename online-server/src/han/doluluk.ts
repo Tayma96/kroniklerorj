@@ -4,10 +4,12 @@
 // canlı okuması da kayda yazılır (bildirim kaybolduysa düzelir). Boş ve açık masa kaydı silinir: ölü kayıt birikmez.
 // Saf fonksiyonlar; YerlesimDO depo anahtarı DOLULUK.
 
+import { SALON_NO } from "./kurallar.ts";
+
 /** YerlesimDO depo anahtarı. */
 export const DOLULUK = "hd";
-/** [PARAMETRE] Kayıttaki en çok masa (9 han × 8 masa; aşarsa en eski düşer). */
-export const DOLULUK_EN_COK = 72;
+/** [PARAMETRE] Kayıttaki en çok masa (9 han × 8 masa + 9 salon; aşarsa en eski düşer). */
+export const DOLULUK_EN_COK = 81;
 
 /** Bildirim: mutlak değer ve anı (ms). */
 export interface DolulukBildirimi {
@@ -65,8 +67,8 @@ export function dolulukUygula(kayit: DolulukKaydi, hamlar: unknown): boolean {
   return degisti;
 }
 
-/** Hanın masa özeti: masa sayısı, açık masa (kayıtta kapalı görünmeyen) ve oturan toplamı. */
-export function hanMasaOzeti(kayit: DolulukKaydi | undefined, han: number, sayi: number): { sayi: number; acik: number; oturan: number } {
+/** Hanın masa özeti: masa sayısı, açık masa (kayıtta kapalı görünmeyen), oturan toplamı; salonda biri varsa salondaki kişi sayısı. */
+export function hanMasaOzeti(kayit: DolulukKaydi | undefined, han: number, sayi: number): { sayi: number; acik: number; oturan: number; salon?: number } {
   let kapali = 0;
   let oturan = 0;
   for (let no = 1; no <= sayi; no++) {
@@ -75,5 +77,6 @@ export function hanMasaOzeti(kayit: DolulukKaydi | undefined, han: number, sayi:
     oturan += x[0];
     if (x[1] === 0) kapali++;
   }
-  return { sayi, acik: sayi - kapali, oturan };
+  const salon = kayit?.[`${han}:${SALON_NO}`]?.[0] ?? 0;
+  return { sayi, acik: sayi - kapali, oturan, ...(salon ? { salon } : {}) };
 }

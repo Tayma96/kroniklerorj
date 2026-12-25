@@ -72,6 +72,9 @@
 //        4.9: han seçen uçlar `?han=N` (GET, baglan, ses) ya da gövdede `han` (POST); yoksa 1. han (eski istemci).
 //   GET  /v1/han/masa/:no/baglan         → WebSocket yükseltmesi (Upgrade: websocket + oturum); iletiler src/han/tipler.ts
 //   GET  /v1/han/masalar                 → {masalar:[{han, masa, oyun, asama, oyuncu, enCok, bos, seyirci, katilabilir}]} (canlı masa oyunları)
+//   (:no 90 hanın salonudur: 9 konuşma yeri, 60 dinleyen, herkes yazar)
+//   POST /v1/han/masa/kur {davet?, istekNo, han?} → {masa, davetli}  (boş masayı özel açar, salondakileri çağırır)
+//   POST /v1/han/masa/davet {masa, davet, istekNo, han?} → {masa, davetli}  (oturduğu masaya salondan çağırır)
 //   POST /v1/han/eylem {masa, tur, hedef?, olay?, sart?, istekNo} → {olay} (katılım listesiyle)
 //   POST /v1/han/masa/:no/ses/oturum {}            → {ice}  (Faz 16 ses; Realtime yoksa 503 ses_kapali)
 //   POST /v1/han/masa/:no/ses/yayin {sdp, mid}     → {sdp, yeniden, iz}  (yalnız oturan, susturulmamış, sesi kesilmemiş)
@@ -542,7 +545,7 @@ async function masaBaglan(istek: Request, env: Env, no: string, han: string | nu
 }
 
 /** Gövdeli han POST iletisi. */
-function hanGovdeli(istek: Request, env: Env, islem: "hanEylem" | "hanIkram" | "hanZiyafet" | "hanPanoYaz" | "hanPanoSil"): Promise<Response> {
+function hanGovdeli(istek: Request, env: Env, islem: "hanEylem" | "hanIkram" | "hanZiyafet" | "hanPanoYaz" | "hanPanoSil" | "hanMasaKur" | "hanMasaDavet"): Promise<Response> {
   return hesaba(istek, env, async (hesapId) => {
     const govde = await govdeOku(istek);
     return govde.ok ? basarili({ islem, hesapId, govde: govde.deger }) : govde;
@@ -865,6 +868,10 @@ async function yonlendir(istek: Request, env: Env): Promise<Response> {
       return yontem === "POST" ? hanGovdeli(istek, env, "hanPanoYaz") : hataYaniti("yontem_yok");
     case "/v1/han/pano/sil":
       return yontem === "POST" ? hanGovdeli(istek, env, "hanPanoSil") : hataYaniti("yontem_yok");
+    case "/v1/han/masa/kur":
+      return yontem === "POST" ? hanGovdeli(istek, env, "hanMasaKur") : hataYaniti("yontem_yok");
+    case "/v1/han/masa/davet":
+      return yontem === "POST" ? hanGovdeli(istek, env, "hanMasaDavet") : hataYaniti("yontem_yok");
     case "/v1/han/ziyafet":
       return yontem === "POST" ? hanGovdeli(istek, env, "hanZiyafet") : hataYaniti("yontem_yok");
     case "/v1/debdebe":
