@@ -50,7 +50,7 @@ export const yerlesimSus = (d) => (q.get("sus") && d?.yerlesim ? { ...d, susler:
 const armaganlar = (ay) => [
   { id: "t91", kimden: { id: "o2", ad: "Kerem" }, ay, yapan: null, urun: "armagan_hilat", an: Date.now(), not: "Ustalığına hürmeten.", tesekkur: false },
   { id: "t90", kimden: { id: "o1", ad: "Ayşe" }, ay: ay - 1, yapan: null, urun: "armagan_gulsuyu", an: Date.now(), tesekkur: true }];
-const oyuncuSus = (d) => (q.get("sus") && d?.vitrin ? { ...d, vitrin: [...armaganlar((d.vitrin[0]?.ay ?? AY) + 2), ...d.vitrin].slice(0, 5) } : d);
+const oyuncuSus = (d) => (q.get("sus") && d?.vitrin && !d.ben ? { ...d, vitrin: [...armaganlar((d.vitrin[0]?.ay ?? AY) + 2), ...d.vitrin].slice(0, 5) } : d);
 const dolgu = { toplulukOku: topluluk, panel: isletme, oyuncu: oyuncuSus };
 
 /** İstemciyi sarar: hata, boş ve dolu hâller. Yanıt kopyası üzerinde çalışır. */

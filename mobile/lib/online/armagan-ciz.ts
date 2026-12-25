@@ -7,11 +7,11 @@ export type SahneTuru = "gulsuyu" | "gulyagmuru" | "sini" | "sancak" | "hilat";
 export type Olcek = 1 | 2 | 3 | 4;
 /** Sahne süreleri (ms); hepsi 3-5 sn. `dolu`: sade modda ve küçük resimde gösterilen kare. */
 export const SURE: Record<SahneTuru, { toplam: number; yazi: number; dolu: number }> = {
-  gulsuyu: { toplam: 3300, yazi: 500, dolu: 1700 },
-  gulyagmuru: { toplam: 4000, yazi: 700, dolu: 2300 },
-  sini: { toplam: 4000, yazi: 900, dolu: 2500 },
-  sancak: { toplam: 4500, yazi: 1200, dolu: 2700 },
-  hilat: { toplam: 5000, yazi: 1700, dolu: 3100 },
+  gulsuyu: { toplam: 3700, yazi: 500, dolu: 1700 },
+  gulyagmuru: { toplam: 4400, yazi: 700, dolu: 2300 },
+  sini: { toplam: 4500, yazi: 900, dolu: 2500 },
+  sancak: { toplam: 4900, yazi: 1200, dolu: 2700 },
+  hilat: { toplam: 5000, yazi: 1500, dolu: 3100 },
 };
 const CIKIS = 420;
 
@@ -132,7 +132,7 @@ half4 main(float2 p){
 
 export interface Kaynak {
   buhar: SkRuntimeEffect; kumas: SkRuntimeEffect; sirma: SkRuntimeEffect; huzme: SkRuntimeEffect;
-  yaprak: SkPath; damar: SkPath; sise: SkPath; kapak: SkPath; onYuz: SkPath;
+  yaprak: SkPath; damar: SkPath; onYuz: SkPath;
 }
 let kaynak: Kaynak | null | undefined;
 /** Gölgelendiriciler ve biçimler bir kez kurulur; aygıt derleyemezse null döner, sahne durağan yedeğe iner. */
@@ -145,10 +145,6 @@ export function armaganKaynagi(): Kaynak | null {
       // Gül yaprağı (birim kare içinde), ortasındaki kıvrım
       yaprak: y("M0 .52C-.34 .40 -.54 .06 -.44 -.24C-.37 -.45 -.16 -.52 0 -.38C.16 -.52 .37 -.45 .44 -.24C.54 .06 .34 .40 0 .52Z"),
       damar: y("M0 .44C-.10 .18 -.10 -.10 0 -.34"),
-      // Gülabdan: boğumlu ince boyun, armudi gövde, ayak (boy 1, ağzı 0,0)
-      sise: y("M-.018 0L.018 0L.022 .02L.016 .05C.03 .06 .03 .085 .016 .095L.022 .30C.024 .34 .05 .35 .05 .375C.05 .40 .026 .405 .028 .43C.034 .50 .165 .55 .175 .70C.18 .80 .12 .87 .06 .895L.055 .925C.10 .94 .125 .96 .13 1L-.13 1C-.125 .96 -.10 .94 -.055 .925L-.06 .895C-.12 .87 -.18 .80 -.175 .70C-.165 .55 -.034 .50 -.028 .43C-.026 .405 -.05 .40 -.05 .375C-.05 .35 -.024 .34 -.022 .30L-.016 .095C-.03 .085 -.03 .06 -.016 .05L-.022 .02Z"),
-      // Sini kapağı (sahan): tabanı y=0, tepesi topuzlu
-      kapak: y("M-1 0C-.98 -.10 -.92 -.18 -.86 -.26C-.70 -.62 -.34 -.80 -.10 -.84C-.08 -.90 -.12 -.94 -.10 -1C-.08 -1.08 .08 -1.08 .10 -1C.12 -.94 .08 -.90 .10 -.84C.34 -.80 .70 -.62 .86 -.26C.92 -.18 .98 -.10 1 0C.70 .16 -.70 .16 -1 0Z"),
       // Hilatın bir yanı: boyundan omuza, kola, eteğe; öbür yanı aynası (birim: omuz yarısı)
       onYuz: y("M.17 -.09C.30 -.09 .38 -.03 .47 .01C.60 .06 .76 .09 .91 .16C1.09 .25 1.19 .44 1.27 .70C1.36 1.02 1.42 1.40 1.46 2.2L0 2.2L0 .46C.07 .30 .14 .12 .17 -.09Z"),
     };
@@ -163,7 +159,7 @@ export interface Duzen { tur: SahneTuru; W: number; H: number; ust: number; px: 
 
 /** Kademe büyüdükçe sahne büyür: masada şerit, bütün masa, neredeyse bütün ekran, tam ekran. `yazi`: yazıya ayrılan boy. */
 export function sahneDuzeni(tur: SahneTuru, W: number, ekran: number, ust: number, alt: number, yazi: number): Duzen {
-  const pay = tur === "gulsuyu" ? 0.40 : tur === "sancak" ? 0.86 : tur === "hilat" ? 1 : 0.64;
+  const pay = tur === "gulsuyu" ? 0.40 : tur === "sancak" ? 0.86 : tur === "hilat" ? 1 : tur === "sini" ? 0.72 : 0.64;
   const H = Math.round(tur === "hilat" ? ekran : Math.min(ekran, Math.max(ekran * pay, ust + yazi + (tur === "sancak" ? 300 : tur === "gulsuyu" ? 150 : 230))));
   const y = H - yazi - (tur === "hilat" ? alt + 26 : 22), bos = y - ust;
   if (tur === "hilat") {
@@ -279,27 +275,26 @@ function buhar(c: SkCanvas, k: Kaynak, x: number, y: number, en: number, boy: nu
 
 // ---------------------------------------------------------------- gül suyu
 
-function gulsuyu(c: SkCanvas, k: Kaynak, d: Duzen, yuz: Yuz | null, ms: number, a: number) {
+/** 3B modelden alınmış görsellerin ölçüsü (piksel): kaynak pencere ve tutma noktaları (scripts/blender/armagan-sofra.py). */
+export const GULABDAN = { w: 244, h: 669, x: 122, y: 3, boy: 663 };
+export const SINI = { w: 1062, h: 558, x: 531, y: 267, R: 528, kw: 472, kh: 378, ky: 562, kx: 236, kt: 240, kR: 233 };
+
+function gulsuyu(c: SkCanvas, k: Kaynak, d: Duzen, yuz: Yuz | null, ms: number, a: number, nesne: SkImage | null) {
   "worklet";
   const gel = yum(80, 720, ms), eg = yum(480, 1050, ms) * (1 - yum(2350, 2900, ms)), sallan = Math.sin(Math.max(0, ms - 1000) / 105) * 0.055 * eg;
   const t = ms / 1000, r = d.pr;
   portre(c, d, yuz, a, yum(1000, 1900, ms));
   buhar(c, k, d.px, d.py + r * 1.5, r * 2.5, r * 2.9, t, 0.62 * a * yum(1100, 2000, ms), [0.98, 0.72, 0.74]);
-  // şişe sağ üstten gelir, portreye eğilir
-  const boy = r * 2.75, aci = -0.35 - 1.72 * eg + sallan;
-  const ax = d.px + r * 1.12 + (1 - gel) * r * 1.6, ay = d.py - r * 0.74;
-  c.save(); c.translate(ax, ay); c.rotate(aci * 57.3, 0, 0);
-  const p = Skia.Paint(); p.setAntiAlias(true); p.setAlphaf(a * gel);
-  c.save(); c.scale(boy, boy);
-  p.setShader(Skia.Shader.MakeLinearGradient({ x: -0.18, y: 0 }, { x: 0.18, y: 0 }, [rk(0.30, 0.20, 0.09), rk(0.98, 0.88, 0.62), rk(0.72, 0.52, 0.22), rk(0.36, 0.22, 0.09), rk(0.92, 0.74, 0.40), rk(0.22, 0.13, 0.05)], [0, 0.24, 0.44, 0.70, 0.90, 1], TileMode.Clamp));
-  c.drawPath(k.sise, p);
-  // gövdedeki kazıma kuşaklar
-  c.clipPath(k.sise, ClipOp.Intersect, true);
-  const z = Skia.Paint(); z.setAntiAlias(true); z.setStyle(PaintStyle.Stroke); z.setColor(rk(0.20, 0.10, 0.03, 0.6 * a * gel)); z.setStrokeWidth(0.007);
-  for (const y of [0.60, 0.625, 0.775, 0.80]) c.drawOval(Skia.XYWHRect(-0.2, y - 0.018, 0.4, 0.036), z);
-  z.setStrokeWidth(0.009);
-  for (let i = -3; i <= 3; i++) { const x = Math.sin(i * 0.42) * 0.17; c.drawOval(Skia.XYWHRect(x - 0.022 * Math.cos(i * 0.42), 0.665, 0.044 * Math.cos(i * 0.42), 0.075), z); }
-  c.restore(); c.restore();
+  // gülabdan sağ üstten savrularak gelir, serperken sallanır (görsel: 3B model; ağzı 0,0, ekseni aşağı)
+  const boy = r * 2.9, aci = -1.02 - 1.06 * eg + sallan;
+  const ax = d.px + r * 1.12 + (1 - gel) * r * 2.1, ay = d.py - r * 0.74 - Math.sin(gel * 3.1416) * r * 0.22;
+  if (nesne) {
+    const p = Skia.Paint(); p.setAntiAlias(true); p.setAlphaf(a * yum(0, 0.55, gel));
+    const g = GULABDAN, o = boy / g.boy;
+    c.save(); c.translate(ax, ay); c.rotate(aci * 57.3, 0, 0);
+    c.drawImageRectOptions(nesne, Skia.XYWHRect(0, 0, g.w, g.h), Skia.XYWHRect(-g.x * o, -g.y * o, g.w * o, g.h * o), FilterMode.Linear, MipmapMode.Linear, p);
+    c.restore();
+  }
   // damlalar: ağızdan yay çizip dağılır
   const dm = Skia.Paint(); dm.setAntiAlias(true);
   for (let i = 0; i < 46; i++) {
@@ -326,67 +321,35 @@ function kure(c: SkCanvas, x: number, y: number, r: number, n: [number, number, 
   p.setShader(Skia.Shader.MakeRadialGradient({ x: x - r * 0.35, y: y - r * 0.42 }, r * 1.55, [rk(Math.min(1, n[0] * 1.5 + 0.18), Math.min(1, n[1] * 1.5 + 0.14), Math.min(1, n[2] * 1.4 + 0.10), a), rk(n[0], n[1], n[2], a), rk(n[0] * 0.28, n[1] * 0.24, n[2] * 0.22, a)], [0, 0.42, 1], TileMode.Clamp));
   c.drawCircle(x, y, r, p);
 }
-function kase(c: SkCanvas, x: number, y: number, r: number, dolu: [number, number, number], a: number) {
-  "worklet";
-  const p = Skia.Paint(); p.setAntiAlias(true);
-  p.setShader(Skia.Shader.MakeLinearGradient({ x: x - r, y: 0 }, { x: x + r, y: 0 }, [rk(0.24, 0.10, 0.04, a), rk(0.95, 0.60, 0.34, a), rk(0.55, 0.27, 0.12, a), rk(0.80, 0.46, 0.24, a), rk(0.20, 0.08, 0.03, a)], [0, 0.26, 0.52, 0.80, 1], TileMode.Clamp));
-  c.drawOval(Skia.XYWHRect(x - r * 0.72, y - r * 0.05, r * 1.44, r * 0.62), p);
-  c.drawOval(Skia.XYWHRect(x - r, y - r * 0.40, r * 2, r * 0.80), p);
-  const q = Skia.Paint(); q.setAntiAlias(true);
-  q.setShader(Skia.Shader.MakeRadialGradient({ x: x - r * 0.25, y: y - r * 0.2 }, r * 1.1, [rk(Math.min(1, dolu[0] * 1.35), Math.min(1, dolu[1] * 1.35), Math.min(1, dolu[2] * 1.3), a), rk(dolu[0] * 0.55, dolu[1] * 0.5, dolu[2] * 0.45, a)], [0, 1], TileMode.Clamp));
-  c.drawOval(Skia.XYWHRect(x - r * 0.88, y - r * 0.34, r * 1.76, r * 0.66), q);
-}
-function sini(c: SkCanvas, k: Kaynak, d: Duzen, yuz: Yuz | null, ms: number, a: number) {
+function sini(c: SkCanvas, k: Kaynak, d: Duzen, yuz: Yuz | null, ms: number, a: number, nesne: SkImage | null) {
   "worklet";
   const gel = yum(100, 900, ms), t = ms / 1000;
-  const E = Math.min(d.W * 0.43, 210), y0 = d.yazi - E * 0.52, y = y0 + (1 - gel) * E * 0.7, x = d.px, al = a * yum(0, 0.6, gel);
-  const kalk = yum(1050, 1950, ms);
-  hale(c, x, y, E * 1.7, [0.70, 0.34, 0.10], al * 0.5);
+  const E = Math.min(d.W * 0.445, 215, (d.yazi - d.py - d.pr) / 1.125), y = d.yazi - E * 0.62 + (1 - gel) * E * 0.6, x = d.px, al = a * yum(0, 0.6, gel);
+  const kalk = yum(1050, 1950, ms), o = E / SINI.R;
+  hale(c, x, y - E * 0.1, E * 1.7, [0.70, 0.34, 0.10], al * 0.55);
   portre(c, d, yuz, a, yum(1300, 2200, ms));
-  // tepsi
+  // tepsinin yere düşen gölgesi
   const gl = Skia.Paint(); gl.setAntiAlias(true);
-  gl.setShader(Skia.Shader.MakeRadialGradient({ x, y: y + E * 0.16 }, E * 1.15, [rk(0, 0, 0, 0.75 * al), rk(0, 0, 0, 0)], [0.55, 1], TileMode.Clamp));
-  c.drawOval(Skia.XYWHRect(x - E * 1.15, y - E * 0.30, E * 2.3, E * 0.86), gl);
-  const p = Skia.Paint(); p.setAntiAlias(true);
-  const bakir = (m: number) => [rk(0.25 * m, 0.10 * m, 0.04 * m, al), rk(Math.min(1, 1.0 * m), 0.66 * m, 0.38 * m, al), rk(0.60 * m, 0.30 * m, 0.13 * m, al), rk(0.88 * m, 0.52 * m, 0.27 * m, al), rk(0.22 * m, 0.09 * m, 0.03 * m, al)];
-  const yatay = (m: number) => Skia.Shader.MakeLinearGradient({ x: x - E, y: y - E * 0.2 }, { x: x + E, y: y + E * 0.2 }, bakir(m), [0, 0.24, 0.52, 0.80, 1], TileMode.Clamp);
-  p.setShader(yatay(0.62)); c.drawOval(Skia.XYWHRect(x - E, y - E * 0.33, E * 2, E * 0.74), p);
-  p.setShader(yatay(1)); c.drawOval(Skia.XYWHRect(x - E, y - E * 0.37, E * 2, E * 0.74), p);
-  p.setShader(yatay(0.5)); c.drawOval(Skia.XYWHRect(x - E * 0.91, y - E * 0.325, E * 1.82, E * 0.665), p);
-  const z = Skia.Paint(); z.setAntiAlias(true); z.setStyle(PaintStyle.Stroke); z.setStrokeWidth(1.4); z.setColor(rk(1, 0.78, 0.46, 0.55 * al));
-  c.drawOval(Skia.XYWHRect(x - E * 0.84, y - E * 0.30, E * 1.68, E * 0.615), z);
-  for (let i = 0; i < 34; i++) { const g = i * 0.1848, cx = Math.cos(g) * E * 0.875, cy = Math.sin(g) * E * 0.318; c.drawCircle(x + cx, y + 0.008 * E + cy, 1.6, z); }
-  // nimetler: arkadan öne
-  kase(c, x - E * 0.46, y - E * 0.13, E * 0.20, [0.72, 0.22, 0.08], al);
-  kase(c, x + E * 0.47, y - E * 0.13, E * 0.20, [0.62, 0.52, 0.20], al);
-  for (let i = 0; i < 9; i++) kure(c, x + E * (0.47 + (sac(i, 1) - 0.5) * 0.22), y - E * (0.15 + 0.07 * sac(i, 2)), E * 0.034, i % 2 ? [0.30, 0.34, 0.08] : [0.42, 0.10, 0.14], al);
-  for (let i = 0; i < 3; i++) { kure(c, x - E * (0.64 - i * 0.13), y + E * (0.10 + (i === 1 ? 0.06 : 0)), E * 0.082, [0.62, 0.09, 0.07], al); }
-  for (let i = 0; i < 12; i++) kure(c, x + E * (0.44 + (i % 4) * 0.075 + (i > 7 ? 0.035 : i > 3 ? 0.02 : 0)), y + E * (0.15 - Math.floor(i / 4) * 0.052), E * 0.046, [0.26, 0.10, 0.26], al);
-  // orta sahan: safranlı pilav
-  kase(c, x, y + E * 0.04, E * 0.36, [0.86, 0.60, 0.16], al);
-  const pl = Skia.Paint(); pl.setAntiAlias(true);
-  pl.setShader(Skia.Shader.MakeRadialGradient({ x: x - E * 0.08, y: y - E * 0.20 }, E * 0.44, [rk(1, 0.86, 0.42, al), rk(0.90, 0.60, 0.16, al), rk(0.46, 0.23, 0.05, al)], [0, 0.45, 1], TileMode.Clamp));
-  c.save(); c.clipRect(Skia.XYWHRect(x - E * 0.4, y - E * 0.4, E * 0.8, E * 0.455), ClipOp.Intersect, true);
-  c.drawOval(Skia.XYWHRect(x - E * 0.28, y - E * 0.20, E * 0.56, E * 0.42), pl); c.restore();
-  const tn = Skia.Paint(); tn.setAntiAlias(true); tn.setStyle(PaintStyle.Stroke); tn.setStrokeCap(StrokeCap.Round); tn.setStrokeWidth(E * 0.011);
-  for (let i = 0; i < 90; i++) {
-    const g = sac(i, 3) * 6.283, u = Math.sqrt(sac(i, 4)), tx = x + Math.cos(g) * u * E * 0.25, ty = y - E * 0.035 + Math.sin(g) * u * E * (Math.sin(g) < 0 ? 0.155 : 0.07), s = sac(i, 5) * 3.1;
-    tn.setColor(i % 3 ? rk(1, 0.90, 0.55, 0.8 * al) : rk(0.70, 0.40, 0.08, 0.7 * al));
-    c.drawLine(tx, ty, tx + Math.cos(s) * E * 0.018, ty + Math.sin(s) * E * 0.012, tn);
+  gl.setShader(Skia.Shader.MakeRadialGradient({ x: 0, y: 0 }, 1, [rk(0, 0, 0, 0.8 * al), rk(0, 0, 0, 0)], [0.60, 1], TileMode.Clamp));
+  c.save(); c.translate(x, y + E * 0.10); c.scale(E * 1.16, E * 0.62); c.drawCircle(0, 0, 1, gl); c.restore();
+  if (nesne) {
+    const p = Skia.Paint(); p.setAntiAlias(true); p.setAlphaf(al);
+    c.drawImageRectOptions(nesne, Skia.XYWHRect(0, 0, SINI.w, SINI.h), Skia.XYWHRect(x - SINI.x * o, y - SINI.y * o, SINI.w * o, SINI.h * o), FilterMode.Linear, MipmapMode.Linear, p);
+    // kapağın altındaki gölge: kalktıkça dağılır, yemek ışığa çıkar
+    if (kalk < 1) {
+      const g = Skia.Paint(); g.setAntiAlias(true);
+      g.setShader(Skia.Shader.MakeRadialGradient({ x: 0, y: 0 }, 1, [rk(0.05, 0.02, 0.01, 0.85 * al * (1 - kalk)), rk(0.05, 0.02, 0.01, 0.6 * al * (1 - kalk)), rk(0, 0, 0, 0)], [0, 0.75, 1], TileMode.Clamp));
+      c.save(); c.translate(x, y - E * 0.14); c.scale(E * 0.56, E * 0.36); c.drawCircle(0, 0, 1, g); c.restore();
+    }
   }
-  for (let i = 0; i < 11; i++) kure(c, x + Math.cos(i * 2.4) * E * (0.05 + 0.017 * i), y - E * 0.10 + Math.sin(i * 2.4) * E * (0.02 + 0.008 * i), E * 0.017, [0.70, 0.05, 0.10], al);
-  buhar(c, k, x, y - E * 0.02, E * 0.62, E * 1.25, t, 0.75 * al * yum(1300, 2100, ms), [0.95, 0.86, 0.72]);
-  buhar(c, k, x - E * 0.46, y - E * 0.12, E * 0.26, E * 0.7, t + 3, 0.55 * al * yum(1500, 2300, ms), [0.95, 0.86, 0.72]);
+  buhar(c, k, x, y - E * 0.14, E * 0.62, E * 1.25, t, 0.80 * al * yum(1300, 2100, ms), [0.95, 0.86, 0.72]);
+  buhar(c, k, x - E * 0.31, y - E * 0.33, E * 0.24, E * 0.66, t + 3, 0.55 * al * yum(1500, 2300, ms), [0.95, 0.86, 0.72]);
   // kapak kalkar
   const ka = al * (1 - yum(0.62, 1, kalk));
-  if (ka > 0.01) {
-    c.save(); c.translate(x + kalk * E * 0.16, y + E * 0.03 - kalk * E * 0.62); c.rotate(kalk * 13, 0, 0); c.scale(E * 0.37, E * 0.37);
-    const q = Skia.Paint(); q.setAntiAlias(true);
-    q.setShader(Skia.Shader.MakeLinearGradient({ x: -1, y: -0.4 }, { x: 1, y: 0.1 }, [rk(0.26, 0.11, 0.04, ka), rk(1, 0.74, 0.46, ka), rk(0.62, 0.31, 0.14, ka), rk(0.34, 0.14, 0.06, ka), rk(0.92, 0.56, 0.30, ka), rk(0.20, 0.08, 0.03, ka)], [0, 0.26, 0.42, 0.68, 0.88, 1], TileMode.Clamp));
-    c.drawPath(k.kapak, q);
-    const s = Skia.Paint(); s.setAntiAlias(true); s.setStyle(PaintStyle.Stroke); s.setStrokeWidth(0.016); s.setColor(rk(0.20, 0.08, 0.03, 0.7 * ka));
-    c.clipPath(k.kapak, ClipOp.Intersect, true);
-    for (const b of [-0.18, -0.24, -0.56, -0.62]) c.drawOval(Skia.XYWHRect(-1.05, b - 0.10, 2.1, 0.24), s);
+  if (nesne && ka > 0.01) {
+    const b = (E * 0.45) / SINI.kR, p = Skia.Paint(); p.setAntiAlias(true); p.setAlphaf(ka);
+    c.save(); c.translate(x + kalk * E * 0.20, y - E * 0.10 - kalk * E * 0.62); c.rotate(kalk * 14, 0, 0);
+    c.drawImageRectOptions(nesne, Skia.XYWHRect(0, SINI.ky, SINI.kw, SINI.kh), Skia.XYWHRect(-SINI.kx * b, -SINI.kt * b, SINI.kw * b, SINI.kh * b), FilterMode.Linear, MipmapMode.Linear, p);
     c.restore();
   }
 }
@@ -486,18 +449,34 @@ function hilat(c: SkCanvas, k: Kaynak, d: Duzen, yuz: Yuz | null, ms: number, a:
   }
 }
 
-/** Armağan sahnesinin tek karesi. */
-export function armaganKaresi(c: SkCanvas, k: Kaynak, d: Duzen, yuz: Yuz | null, ms: number) {
+/** Verenin madalyonu: yazı satırının başında, alandan sonra gelir; kademe büyüdükçe ışığı artar. Tuval kenarı `VEREN_PAY` × r. */
+export const VEREN_PAY = 2.5;
+export function verenKaresi(c: SkCanvas, k: Kaynak, yuz: Yuz | null, r: number, tur: SahneTuru, gel: number, ms: number, a: number) {
+  "worklet";
+  if (gel <= 0 || a <= 0) return;
+  const o = r * VEREN_PAY, guc = tur === "hilat" ? 1 : tur === "sancak" ? 0.7 : tur === "gulsuyu" ? 0.3 : 0.5, b = 0.72 + 0.28 * gel;
+  if (tur === "hilat") {
+    const p = Skia.Paint(); p.setBlendMode(BlendMode.Plus);
+    p.setShader(k.huzme.makeShader([o, o, r * 2.1, ms / 1000, a * gel * 0.8]));
+    c.drawCircle(o, o, r * 2.1, p);
+  }
+  c.save(); c.translate(o, o); c.scale(b, b); c.translate(-o, -o);
+  portre(c, { tur, W: o * 2, H: o * 2, ust: 0, px: o, py: o, pr: r, yazi: 0 }, yuz, a * gel, guc);
+  c.restore();
+}
+
+/** Armağan sahnesinin tek karesi. `nesne`: gülabdan ya da sini görseli. */
+export function armaganKaresi(c: SkCanvas, k: Kaynak, d: Duzen, yuz: Yuz | null, ms: number, nesne: SkImage | null = null) {
   "worklet";
   const a = perde(d.tur, ms);
   if (a <= 0) return;
   zemin(c, d, a);
-  if (d.tur === "gulsuyu") gulsuyu(c, k, d, yuz, ms, a);
+  if (d.tur === "gulsuyu") gulsuyu(c, k, d, yuz, ms, a, nesne);
   else if (d.tur === "gulyagmuru") {
     yapraklar(c, k, d, ms + 500, 84, false, a);
     portre(c, d, yuz, a, yum(700, 2000, ms));
     yapraklar(c, k, d, ms + 500, 84, true, a);
-  } else if (d.tur === "sini") sini(c, k, d, yuz, ms, a);
+  } else if (d.tur === "sini") sini(c, k, d, yuz, ms, a, nesne);
   else if (d.tur === "sancak") sancak(c, k, d, yuz, ms, a);
   else hilat(c, k, d, yuz, ms, a);
 }
