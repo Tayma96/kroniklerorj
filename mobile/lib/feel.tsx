@@ -4,10 +4,12 @@ import Animated, { FadeInUp, FadeOutUp, Layout } from "react-native-reanimated";
 import { usePathname } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useGame } from "./store";
-import { unKademesi, unSonraki, UN_ETKI, UnEksen } from "./game";
+import { esKisi, unKademesi, unSonraki, worldYears, UN_ETKI, UnEksen, type GameState } from "./game";
+import { kisiIlkAd } from "./nufus";
+import type { Lang } from "./locale-data";
 import { useI18n, applyParams } from "./i18n";
 import { hap } from "./haptics";
-import { playFanfare, playTap, playToll, playVictory, playLullaby, playWedding } from "./sound";
+import { playFanfare, playTap, playToll, playVictory, playLullaby } from "./sound";
 import { C, F } from "./theme";
 import { GameIcon } from "./icons";
 import { AnSahnesi, type An } from "./an-sahnesi";
@@ -23,6 +25,12 @@ interface Toast { id: number; text: string; color: string; icon: string; alt?: s
 let _id = 0;
 
 const hayat = (s: { seed?: unknown; player: { generation?: number } }) => `${s.seed}:${s.player.generation || 1}`;
+/** Düğün anının iki yüzü; eşin kaydı yoksa an resimle oynar. */
+function ciftKisileri(s: GameState, lang: Lang): An["kisiler"] {
+  const e = esKisi(s), p = s.player; if (!e) return undefined;
+  const ad = p.surname && p.name.endsWith(" " + p.surname) ? p.name.slice(0, -p.surname.length - 1) : p.name;
+  return { ben: { ad, yas: p.age, cins: p.gender }, es: { ad: kisiIlkAd(e, lang), yas: Math.max(16, worldYears(s) - e.dy), cins: e.g, seed: e.id } };
+}
 export function StatDeltaOverlay() {
   const insets = useSafeAreaInsets();
   const { state } = useGame();
@@ -114,7 +122,7 @@ export function StatDeltaOverlay() {
     if (!state) return;
     const m = !!state.player.married;
     if (wasMarried.current === null || gen.current !== hayat(state)) { wasMarried.current = m; return; }
-    if (m && !wasMarried.current) { anEkle({ key: "dugun", gorsel: "dugun", ikon: "ring", baslik: t("feel.wed"), ad: state.player.spouse_name || undefined }); hap("success"); playWedding(); }
+    if (m && !wasMarried.current) { anEkle({ key: "dugun", gorsel: "dugun", ikon: "ring", baslik: t("feel.wed"), ad: state.player.spouse_name || undefined, kisiler: ciftKisileri(state, lang) }); }
     wasMarried.current = m;
   }, [state?.player.married, state?.player.generation]);
 
@@ -123,7 +131,7 @@ export function StatDeltaOverlay() {
     if (!state) return;
     const list = state.player.children || [];
     if (childCount.current < 0 || gen.current !== hayat(state)) { childCount.current = list.length; return; }
-    if (list.length > childCount.current) { if (childCount.current === 0) anEkle({ key: "evlat", gorsel: "dogum", ikon: "baby", baslik: t("feel.birth"), ad: list[list.length - 1] || undefined }); hap("success"); playLullaby(); } // sonraki evlatlar ayın özetinde
+    if (list.length > childCount.current) { if (childCount.current === 0) anEkle({ key: "evlat", gorsel: "dogum", ikon: "baby", baslik: t("feel.birth"), ad: list[list.length - 1] || undefined }); else { hap("success"); playLullaby(); } } // sonraki evlatlar ayın özetinde
     childCount.current = list.length;
   }, [state?.player.children?.length]);
 

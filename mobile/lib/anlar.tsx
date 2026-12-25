@@ -53,6 +53,9 @@ export function useAnlatimMetni(): string | null {
 // Devir töreni sözünü sönen mumdan sonraya bırakır: sıradaki an bu süre dolmadan başlamaz.
 let enErken = 0;
 export function anlarBeklet(ms: number) { enErken = Date.now() + ms; }
+/** Tam ekran canlı an oynarken anlatıcı bekler; `acik` false olunca (düğüm bağlandı, el tutuldu) söz başlar. */
+let susan = 0;
+export function useAnlatimBeklet(acik: boolean) { useEffect(() => { if (!acik) return; susan++; return () => { susan--; }; }, [acik]); }
 
 let calinan: Set<string> | null = null;
 async function calindiMi(k: string): Promise<boolean> {
@@ -80,7 +83,7 @@ export function AnlarKatmani() {
     const id = kuyruk.current.shift(); if (!id) { caliyor.current = false; return; }
     caliyor.current = true;
     const oku = () => {
-      if (sahnedeMi()) { setTimeout(oku, 300); return; } // karar sahnesinin sonucu okunurken üstüne konuşmaz
+      if (sahnedeMi() || susan > 0) { setTimeout(oku, 300); return; } // karar sahnesinin sonucu okunurken üstüne konuşmaz
       const L = ["tr", "en", "es", "pt", "ar", "ru"].includes(dil.current) ? dil.current : "tr"; // dil çalma anında okunur
       const parca = `an.${id}.${L}`; const ms = ANLATIM[parca]?.ms ?? 4000;
       playNarration(parca);

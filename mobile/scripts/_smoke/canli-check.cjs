@@ -6,7 +6,7 @@ const mobile = path.join(__dirname, "..", ".."), esbuild = require(require.resol
 const hata = new Set(), oku = (p) => fs.readFileSync(path.join(mobile, p), "utf8");
 // Motor ve sahne modeli gerçek; arayüz bağımlılıkları boş vekille değişir.
 const giris = path.join(os.tmpdir(), `kronikler-canli-${process.pid}.ts`), paket = giris.replace(/ts$/, "cjs");
-fs.writeFileSync(giris, ["lib/game", "lib/month-scene", "lib/events", "lib/sayfa/ana/karar-sirasi", "lib/sayfa/ana/sahne-model", "lib/sayfa/ana/duyuru", "lib/sayfa/ana/kul-anisi", "lib/canli/muhur-basi"].map((x, i) => `export * as m${i} from ${JSON.stringify(path.join(mobile, x))};`).join("\n") + `\nexport { tFor } from ${JSON.stringify(path.join(mobile, "lib/i18n"))};`);
+fs.writeFileSync(giris, ["lib/game", "lib/month-scene", "lib/events", "lib/sayfa/ana/karar-sirasi", "lib/sayfa/ana/sahne-model", "lib/sayfa/ana/duyuru", "lib/sayfa/ana/kul-anisi", "lib/canli/muhur-basi", "lib/canli/cekis"].map((x, i) => `export * as m${i} from ${JSON.stringify(path.join(mobile, x))};`).join("\n") + `\nexport { tFor } from ${JSON.stringify(path.join(mobile, "lib/i18n"))};`);
 const VEKIL = `const f=function(){return v};const v=new Proxy(f,{getPrototypeOf:()=>v,get:(t,k)=>k==='__esModule'?true:k===Symbol.toPrimitive?()=>'':k==='default'?v:k==='then'?undefined:v,apply:()=>v,construct:()=>v});module.exports=v;`;
 (async () => {
   await esbuild.build({ entryPoints: [giris], bundle: true, platform: "node", format: "cjs", outfile: paket, logLevel: "error", jsx: "transform", loader: { ".webp": "empty", ".png": "empty", ".m4a": "empty", ".mp3": "empty", ".mp4": "empty", ".ttf": "empty", ".jpg": "empty", ".json": "json" },
@@ -15,7 +15,7 @@ const VEKIL = `const f=function(){return v};const v=new Proxy(f,{getPrototypeOf:
       b.onResolve({ filter: /^(react-native|expo|@expo|@shopify|@react)/ }, () => ({ path: "vekil", namespace: "vekil" }));
       b.onLoad({ filter: /.*/, namespace: "vekil" }, () => ({ contents: VEKIL }));
     } }] });
-  const { m0: g, m1: ms, m2: ev, m3: sira, m4: model, m5: duyuru, m6: ani, m7: basi, tFor } = require(paket); fs.unlinkSync(giris); fs.unlinkSync(paket);
+  const { m0: g, m1: ms, m2: ev, m3: sira, m4: model, m5: duyuru, m6: ani, m7: basi, m8: cek, tFor } = require(paket); fs.unlinkSync(giris); fs.unlinkSync(paket);
   const DILLER = ["tr", "en", "es", "pt", "ar", "ru"];
   const dil = (lang) => { const t = (k) => tFor(lang, k), disil = (k) => { const v = t(k + ".f"); return v === k + ".f" ? "" : v; }; return { t, tg: (k, kad) => (kad && disil(k)) || t(k), lang }; };
   // ── 1) Mührün basışı (sahte saat) ──
@@ -39,6 +39,26 @@ const VEKIL = `const f=function(){return v};const v=new Proxy(f,{getPrototypeOf:
   if (!/vur: \(\) => \{\s*basilan\+\+; son\.current\.onVur\(\);/.test(mk)) hata.add("mühür: söz gösteriden önce kayda geçmiyor");
   if (!/onayAni && !sade && !okuyucu/.test(ts)) hata.add("Tek Sahne: sade modda ve ekran okuyucuda onay tek dokunuş olmalı");
   if (/\bapply\(/.test(mk + oku("lib/canli/ani.tsx"))) hata.add("lib/canli kayda kendisi yazıyor");
+
+  // ── 1b) Düğün kuşağı ve beşik (sahte saat): söz bir kez bağlanır, yarım çekiş kaybolmaz, erken dokunuş anı kapatmaz ──
+  const oynat = (ad, kurucu, adimlar, bek) => {
+    let an = 0, kuyruk = []; const ol = []; const m = kurucu({ simdi: () => an, kur: (f, ms) => { const x = { f, t: an + ms }; kuyruk.push(x); return x; }, iptal: (x) => { kuyruk = kuyruk.filter((y) => y !== x); } }, ol);
+    for (const a of adimlar) if (typeof a === "number") { const son = an + a; for (;;) { const x = kuyruk.filter((y) => y.t <= son).sort((p, q) => p.t - q.t)[0]; if (!x) break; an = x.t; kuyruk = kuyruk.filter((y) => y !== x); x.f(); } an = son; } else m[a[0]](...a.slice(1));
+    if (ol.join() !== bek) hata.add(`${ad}: ${ol.join() || "boş"} (beklenen ${bek})`);
+  };
+  const kusak = (s, ol) => cek.cekis(s, 390, 9000, { basla: () => ol.push("basla"), q: () => {}, kademe: () => {}, dur: () => ol.push("dur"), kendi: () => ol.push("kendi"), bagla: () => ol.push("bagla"), bitir: () => ol.push("bitir") });
+  const besik = (s, ol) => cek.uzanis(s, 9000, 2750, { uzan: () => ol.push("uzan"), bitir: () => ol.push("bitir") });
+  oynat("kuşak/tek dokunuş", kusak, [["ac"], ["bas", 200, 500], ["birak"], 1200, ["bas", 200, 500], ["birak"], 2000, ["bas", 200, 500], ["birak"]], "kendi,bagla,bitir");
+  oynat("kuşak/kenardan çekiş", kusak, [["ac"], ["bas", 320, 600], ["surukle", 350, 600], ["surukle", 384, 600], ["birak"], 3000], "basla,bagla");
+  oynat("kuşak/sola çekiş", kusak, [["ac"], ["bas", 200, 600], ["surukle", 120, 600], ["surukle", 30, 600], ["birak"]], "basla,bagla");
+  oynat("kuşak/yarım kalır, sürer", kusak, [["ac"], ["bas", 200, 600], ["surukle", 270, 600], ["birak"], 3000, ["bas", 200, 600], ["surukle", 290, 600], ["surukle", 362, 600], ["birak"]], "basla,dur,basla,bagla");
+  oynat("kuşak/hiç dokunulmaz", kusak, [["ac"], 12000, 9000], "kendi,bagla");
+  oynat("kuşak/geri tuşuyla kapandı", kusak, [["ac"], ["bas", 200, 600], ["birak"], 300, ["kapat"], 12000], "kendi");
+  oynat("beşik/çift dokunuş", besik, [["ac"], ["dokun"], ["dokun"], 500, ["dokun"], 3000, ["dokun"]], "uzan,bitir");
+  oynat("beşik/hiç dokunulmaz", besik, [["ac"], 20000], "uzan"); oynat("beşik/kapandı", besik, [["ac"], 100, ["kapat"], 20000, ["dokun"]], "");
+  const as = oku("lib/an-sahnesi.tsx");
+  if (!/okuyucu \? null/.test(as) || !/useState\(canli\)/.test(as)) hata.add("düğün/evlat: sade modda ve ekran okuyucuda durağan sahne kalmalı");
+  for (const f of ["dugun"]) { const m = oku(`lib/canli/${f}.tsx`); if (!/useAnKapisi\(/.test(m)) hata.add(f + ": geri tuşu ve arka plan bağlı değil"); if (/\bapply\(|useGame/.test(m)) hata.add(f + ": gösteri kayda dokunuyor"); }
 
   // ── 2) Mühürlü şıklar: vazgeçilirse hiçbir şey değişmez, tam basınca söz bir kez işler ──
   const gorulen = new Set();
