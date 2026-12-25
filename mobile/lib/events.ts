@@ -1,5 +1,5 @@
 // İkilemler — ay ilerlerken çıkan anlatısal seçimler. Saf veri; etki applyDilemma ile uygulanır.
-import { GameState, Delta, Player, effEtki, statEtki, Opportunity, opportunitiesFor, kapiyaGelen, donumAni, inJail, acikIpler, senlikAni, kirilmaSahnesi, KirSahne, mektepSahnesi, husumetSahnesi, kancaSahnesi, KancaId } from "./game";
+import { ataKapisi, ataKapisiGoruldu, esYabanci, izBaslik, GURES_KART, guresSansi, MEVSIM_AY, enTaze, kartTaze, kartGoruldu, kapiKartId, buAyKarar, GameState, Delta, Player, effEtki, statEtki, Opportunity, opportunitiesFor, kapiyaGelen, donumAni, inJail, acikIpler, senlikAni, kirilmaSahnesi, KirSahne, mektepSahnesi, husumetSahnesi, kancaSahnesi, KancaId } from "./game";
 
 export interface Choice { label: string; delta: Delta; result: string; rk?: string; sans?: number; risk?: { taban: number; ticaret?: number; zeka?: number; kayip: Delta; metin: string }; gercek?: Delta; } // rk: sonuç metni anahtarı (riskli yolun kötü sonucu) · sans: görünür başarı şansı % · risk: kart açılırken zar atılır (şans = taban + ticaret×beceri + zekâ×stat), tutmazsa kayıp uygulanır · gercek: uygulanacak delta (delta kartta gösterilen)
 export interface Dilemma {
@@ -227,7 +227,7 @@ export const DILEMMAS: Dilemma[] = [
     text: "Kanadı kırık bir kuş yuvadan düşmüş, çırpınıyor.",
     when: (p) => p.age < 13,
     choices: [
-      { label: "Bağrına bas, iyileştir", delta: { honor: 4, hunger: -5, nam: { dindar: 2 } }, result: "Günlerce besledin; kanadı tutunca gökyüzüne saldın. İçin ısındı." },
+      { label: "Bağrına bas, iyileştir", delta: { honor: 4, hunger: -5, nam: { dindar: 2 } }, result: "Günlerce besledin; kanadı tutunca gökyüzüne saldın." },
       { label: "Doğaya bırak", delta: {}, result: "Kaderine bıraktın; tabiatın işine karışmadın." },
     ],
   },
@@ -320,7 +320,7 @@ export const DILEMMAS: Dilemma[] = [
     when: (p) => p.age >= 7 && p.age < 13,
     choices: [
       { label: "Zayıfı savun", delta: { health: -5, honor: 8, reputation: 3 }, result: "Önüne dikildin; biraz hırpalandın ama o çocuk seni hiç unutmayacak." },
-      { label: "Karışma", delta: { honor: -3 }, result: "Başını önüne eğip geçtin. İçinde bir burukluk kaldı." },
+      { label: "Karışma", delta: { honor: -3 }, result: "Başını önüne eğip geçtin; içinde bir burukluk kaldı." },
     ],
   },
   {
@@ -328,7 +328,7 @@ export const DILEMMAS: Dilemma[] = [
     text: "Çamurun içinde küçük bir kese buldun. Uzaktan bir adam sana bakıyor gibi.",
     when: (p) => p.age < 13,
     choices: [
-      { label: "Cebe at", delta: { money: 12, honor: -6, reputation: -2 }, result: "Keseyi sakladın. O bakışları yıllarca hatırlayacaksın belki." },
+      { label: "Cebe at", delta: { money: 12, honor: -6, reputation: -2 }, result: "Keseyi sakladın; o bakışlar aklından çıkmadı." },
       { label: "Sahibini ara", delta: { honor: 8, reputation: 4 }, result: "Keseyi sahibine ulaştırdın; 'dürüst çocuk' diye anıldın." },
     ],
   },
@@ -625,10 +625,10 @@ export const DILEMMAS: Dilemma[] = [
   },
   {
     id: "cocuk_kitap", icon: "book", title: "Tozlu Bir Kitap",
-    text: "Mahalle imamı, okumaya hevesli görünen sana eski bir kitap uzatıyor.",
+    text: "Mahalle imamı sana eski bir kitap uzatıyor.",
     when: (p) => p.age >= 9 && p.age < 13,
     choices: [
-      { label: "Hevesle oku", delta: { stat_points: 1, nam: { dindar: 3 } }, result: "Harfleri söktün; yeni bir dünya aralandı (özellik puanı)." },
+      { label: "Hevesle oku", delta: { stat_points: 1, nam: { dindar: 3 } }, result: "Harfleri söktün; önünde yeni bir dünya açıldı." },
       { label: "İlgilenme", delta: { health: 2 }, result: "Kitabı geri verdin; oyun aklındaydı." },
     ],
   },
@@ -946,7 +946,7 @@ export const DILEMMAS: Dilemma[] = [
     text: "Dere kenarında kanadı kırık bir kuş buldun; kuşçu 'üç akçe veririm' diyor.",
     when: (p) => p.age >= 7 && p.age < 13,
     choices: [
-      { label: "Sar, sağalt, uçur", delta: { honor: 3, nam: { mert: 1 } }, result: "Haftalarca ekmek kırıntısıyla besledin; bir sabah avucundan havalandı. Gökyüzünde senin de bir payın oldu." },
+      { label: "Sar, sağalt, uçur", delta: { honor: 3, nam: { mert: 1 } }, result: "Haftalarca besledin; bir sabah avucundan havalandı." },
       { label: "Kuşçuya sat", delta: { money: 3 }, result: "Üç akçe kesende şıngırdadı; kafesin önünden geçerken gözlerini kaçırdın." },
     ],
   },
@@ -979,11 +979,11 @@ export const DILEMMAS: Dilemma[] = [
   },
   {
     id: "cocuk_firtina", icon: "sheep", title: "Fırtına Gecesi",
-    text: "Gece bastıran fırtınada komşunun kuzusu dışarıda kalmış; meleme sesi rüzgârı deliyor. Büyükler uyuyor.",
+    text: "Fırtınada komşunun kuzusu dışarıda kalmış, meliyor. Büyükler uyuyor.",
     when: (p) => p.age >= 7 && p.age < 13,
     choices: [
-      { label: "Gizlice çık, kuzuyu kurtar", delta: { honor: 4, health: -3, nam: { mert: 2 } }, result: "Sırılsıklam döndün ama kuzu kucağındaydı. Komşu sabah kapıya geldi; adın 'yürekli' kaldı." },
-      { label: "Yorganın altında kal", delta: { health: 1 }, result: "Sabah kuzu ahırın saçağında bulundu — üşümüş ama sağ. İçinde küçük bir eziklik kaldı." },
+      { label: "Gizlice çık, kuzuyu kurtar", delta: { honor: 4, health: -3, nam: { mert: 2 } }, result: "Sırılsıklam döndün, kuzu kucağındaydı; adın 'yürekli' kaldı." },
+      { label: "Yorganın altında kal", delta: { health: 1 }, result: "Sabah kuzuyu saçak altında buldular; üşümüş ama sağdı." },
     ],
   },
   {
@@ -1380,8 +1380,9 @@ export const FESTIVALS: { month: number; variants: Dilemma[] }[] = [
 // Şenlik ayı ama kart bu yıl öbür şenliğe düştü: kronikte tek satırlık ortam (Hissiyat 1: yılda üç kart yerine bir).
 function senlikSessiz(s: GameState): boolean {
   const f = FESTIVALS.find((x) => x.month === s.turn % 12);
-  return !!f && !s.player.dead && s.player.festival_turn !== s.turn && Math.floor(s.turn / 12) % FESTIVALS.length !== FESTIVALS.indexOf(f);
+  return !!f && !s.player.dead && s.player.festival_turn !== s.turn; // buraya gelindiyse bu ay şenlik kartı çıkmadı
 }
+const SENLIK_ARA = 240; // aynı şenlik kartı yirmi yıl dönmez; taze kart yoksa şenlik akışta tek satırdır
 export function pickFestival(s: GameState, random: () => number = Math.random): Dilemma | null {
   const p = s.player;
   if (p.dead) return null;
@@ -1389,24 +1390,26 @@ export function pickFestival(s: GameState, random: () => number = Math.random): 
   const f = FESTIVALS.find((x) => x.month === s.turn % 12);
   if (!f) return null;
   if (Math.floor(s.turn / 12) % FESTIVALS.length !== FESTIVALS.indexOf(f)) return null; // yılda tek şenlik kartı, sırayla (öbür şenlikler akışta tek satır)
-  const uygun = f.variants.filter((d) => !d.when || d.when(p, s));
+  const uygun = enTaze(f.variants.filter((d) => (!d.when || d.when(p, s)) && kartTaze(s, d.id, SENLIK_ARA)), s, (d) => d.id);
   return uygun.length ? uygun[Math.floor(random() * uygun.length)] : null;
 }
 
 // Çocukluğun birbirine benzeyen kartları: gruptan bir çocuklukta en çok bir kart çıkar. Deste dar olduğundan tekrar eden kart da
 // en az görülmüşler arasından seçilir (aynı metin sıklaşmaz). 13 yaşından sonra iki kural da işlemez.
 const COCUK_GRUP: Record<string, string> = { cocuk_kus: "kus", cocukluk_kus: "kus", cocuk_kus_kuscu: "kus", kese: "kese", cocuk_kese: "kese", cocukluk_kese: "kese" };
+// İkiz kartlar: aynı durumu başka sözle soran kartlar. Biri çıktıysa öbürleri on beş yıl bekler; başka kart kalmadıysa yine gelir.
+const IKIZ: Record<string, string> = Object.fromEntries(`kese dusen_kese bulunan_kese|haydut yol_haydut|kumar yetiskin_kumar son_kumar|tuccar yetiskin_ortaklik kervan_ortak spekulasyon
+genc_seyyar yol_kacak|dervis yol_dervis|yetim yetim_cirak|borc yetiskin_gurbetci eski_rakip kefil_imzasi|es_dargin es_kusluk es_yabanci|kuyu_sirasi yetiskin_kuyu|yasli_hac hac_daveti
+gec_cesme yasli_cesme yasli_vakif son_vakif|yasli_vasiyet yasli_miras son_vasiyet|orta_cirak_hata cirak_hata|carsi_yangin orta_yangin_iki_kapi yetiskin_yangin|yasli_ocakbasi yasli_torun|son_soz gec_hesap`
+  .split(/[|\n]/).flatMap((g) => { const l = g.split(" "); return l.map((id) => [id, l[0]] as [string, string]); }));
+export function ikizsiz(deste: Dilemma[], s: GameState): Dilemma[] {
+  const son = new Set(Object.entries(s.kart_gor || {}).filter(([id, t]) => IKIZ[id] && t >= 0 && s.turn - t < 180).map(([id]) => IKIZ[id]));
+  const l = deste.filter((d) => !son.has(IKIZ[d.id])); return l.length ? l : deste;
+}
 function destedenSec(deste: Dilemma[], s: GameState): Dilemma[] {
-  const recent = s.recent_dilemmas || [], cocuk = s.player.age < 13;
-  const gorulen = cocuk ? (s.hafiza || []).filter((x) => !x.ata && x.k.startsWith("dil:")).map((x) => x.k.split(":")[1]) : [];
-  const grup = new Set(gorulen.map((id) => COCUK_GRUP[id]).filter(Boolean));
-  const uygun = grup.size ? deste.filter((d) => !grup.has(COCUK_GRUP[d.id])) : deste;
-  const taze = uygun.filter((d) => !recent.includes(d.id));
-  if (!cocuk) return taze.length ? taze : uygun;
-  let pool = taze; for (let i = 1; !pool.length && i <= recent.length; i++) pool = uygun.filter((d) => !recent.slice(i).includes(d.id)); // deste izden darsa en eski görülen önce serbest kalır
-  if (!pool.length) pool = uygun;
-  const say = (d: Dilemma) => gorulen.filter((id) => id === d.id).length, az = Math.min(...pool.map(say));
-  return pool.filter((d) => say(d) === az);
+  if (s.player.age >= 13) return enTaze(ikizsiz(deste, s), s, (d) => d.id);
+  const grup = new Set(Object.entries(s.kart_gor || {}).filter(([id, t]) => t >= 0 && COCUK_GRUP[id]).map(([id]) => COCUK_GRUP[id])); // bu çocuklukta çıkmış gruplar (atanınki sayılmaz)
+  return enTaze(deste.filter((d) => !grup.has(COCUK_GRUP[d.id])), s, (d) => d.id);
 }
 // Tura göre bir ikilem seç (deterministik değil; çağıran olasılıkla tetikler).
 export function pickDilemma(s: GameState, random: () => number = Math.random): Dilemma | null {
@@ -1426,6 +1429,37 @@ export function cocuklukKarti(s: GameState, random: () => number = Math.random):
   const p = s.player; if (p.dead || p.age >= 13) return null;
   const pool = destedenSec(DILEMMAS.filter((d) => cocuklugaOzgu(d, p, s)), s);
   return pool.length ? riskiCoz(p, pool[Math.floor(random() * pool.length)], random) : null;
+}
+// Çocukluğun takvimi: altı yıla yayılmış, birbirinden farklı sahneler (yaş → mevsim → aday kartlar). Mektep kartları, yol kararı
+// ve usta kapısı motorun kendi takviminden gelir; burada yazmayan mevsim sessiz geçer. Adaylardan hiç görülmemiş olan öne geçer.
+const COCUK_TAKVIM: Record<string, string[]> = {
+  "7.0": ["cocuk_kus", "cocukluk_kus", "cocuk_kus_kuscu"], "7.1": ["cocuk_oyun"], "7.2": ["gures_1"], "7.3": ["cocuk_kese", "cocukluk_kese"],
+  "8.3": ["cocuk_yalan"], "9.1": ["cocuk_kabadayi", "cocuk_kavga"], "10.1": ["firsat"], "10.3": ["cocuk_firtina"], "11.1": ["cocuk_kitap"], "12.2": ["cocuk_cirak"],
+};
+function cocuklukSahnesi(s: GameState, random: () => number): Dilemma | "firsat" | null {
+  const p = s.player, ay = COCUK_TAKVIM[p.age + "." + Math.floor((s.turn % 12) / MEVSIM_AY)];
+  if (s.turn === 0) return ay && ay[0] !== "firsat" && cocuklukSec(s, ay, random) || cocuklukKarti(s, random); // hayat bir anıyla açılır
+  if (!ay || s.turn % MEVSIM_AY) return null;
+  return ay[0] === "firsat" ? "firsat" : cocuklukSec(s, ay, random);
+}
+function cocuklukSec(s: GameState, ay: string[], random: () => number): Dilemma | null {
+  if (ay[0] === "gures_1") return guresKarti(s, "gures_1", random);
+  const gor = s.kart_gor || {}, havuz = enTaze(DILEMMAS.filter((d) => ay.includes(d.id) && (!d.when || d.when(s.player, s)) && !(gor[d.id] >= 0)), s, (d) => d.id);
+  return havuz.length ? riskiCoz(s.player, havuz[Math.floor(random() * havuz.length)], random) : null;
+}
+// Akran güreşinin kartı: her hamlenin şansı ortak zardan; zar kart açılırken atılır, tutmayan hamle `rk` taşır.
+export const GURES_YAZI: Record<string, { x: string; c: string[] }> = {
+  gures_1: { x: "Meydanda bir akranın önüne dikildi. İki hamleyi alan kazanır.", c: ["Belinden kavra", "Çelme tak", "Güldür, gardı düşsün"] },
+  gures_2a: { x: "Sendeledi ama düşmedi. Üstünlük sende.", c: ["Kündeye al", "Bekle, yorulsun", "Sağa bak, soldan dal"] },
+  gures_2b: { x: "Dizin tozlandı, akranlar gülüyor.", c: ["Kündeye al", "Bekle, yorulsun", "Sağa bak, soldan dal"] },
+  gures_3: { x: "Bir o, bir sen. Son tutuş.", c: ["Var gücünle yüklen", "Ayakta kal", "Yana kaç, boşa düşür"] },
+};
+export function guresKarti(s: GameState, id: string, random: () => number = Math.random): Dilemma {
+  const y = GURES_YAZI[id];
+  return { id, icon: "fist", title: "Akran Güreşi", text: y.x, choices: GURES_KART[id].map((h) => {
+    const sans = Math.round(guresSansi(s, h.stat) * 100), ok = random() * 100 < sans;
+    return { label: y.c[h.i], delta: {}, sans, result: "", ...(ok ? {} : { rk: "dil.gures.kac" + h.i }) };
+  }) };
 }
 // Riskli seçenek (ölü karar olmasın): şans kartta görünür, zar kart açılırken atılır. Kartın etki izi iki ihtimali birlikte gösterir
 // (sonucu ele vermesin); tutmazsa kayıp deltası ve kendi sonuç metni (dil.<id>.r<i>x) uygulanır.
@@ -1655,13 +1689,37 @@ export const SON_YAS: Dilemma[] = [
 ];
 
 
+// Kapıyı çalan kararlar: atanın ağır iki kararı (vârisin ilk yılı) ve üç yıl ihmal edilen eş. Rastgele destede yer almaz.
+// Ata kartının metnine atanın adı ve kararın adı ay sahnesinde işlenir (month-scene.ts, "ata.x").
+export const KAPI_KART: Dilemma[] = [
+  { id: "ata_comert", icon: "family", title: "Atanın İyiliği", text: "Atanın el uzattığı aileden biri kapında, elinde bir kese var.", choices: [
+    { label: "Keseyi kabul et", delta: { money: 12 }, result: "Kese kapandı; borç da hesap da bitti." },
+    { label: "Sende kalsın", delta: { honor: 3, reputation: 3 }, result: "Keseyi geri çevirdin; adın atanınkinin yanına yazıldı." } ] },
+  { id: "ata_hirs", icon: "coins", title: "Atanın Hesabı", text: "Atanın yüzünden zarar gören bir esnaf hakkını istiyor.", choices: [
+    { label: "Hakkını öde", delta: { money: -12, honor: 4, reputation: 3 }, result: "Kese el değiştirdi; esnaf ilk kez elini sıktı." },
+    { label: "O hesap benim değil", delta: { reputation: -4 }, result: "Esnaf sustu ama çarşı duydu." } ] },
+  { id: "ata_durust", icon: "scroll", title: "Eski Emanet", text: "Bir ihtiyar, atanın sözüne güvenip bıraktığı emaneti soruyor.", choices: [
+    { label: "Emaneti teslim et", delta: { honor: 3, reputation: 3 }, result: "Emanet sahibini buldu; söz bu hanede hâlâ geçiyor." },
+    { label: "Bilmiyorum, de", delta: { money: 14, honor: -5 }, result: "Emanet sende kaldı; ihtiyarın bakışı da." } ] },
+  { id: "ata_hile", icon: "hood", title: "Atanın Gölgesi", text: "Atanın aldattığı bir adam eşikte; gözü sende.", choices: [
+    { label: "Zararını karşıla", delta: { money: -12, honor: 4, reputation: 2 }, result: "Adam keseyi saydı ve başıyla selam verdi." },
+    { label: "Kapıyı kapat", delta: { fear: 2, reputation: -4 }, result: "Kapı kapandı; gölge eşikte kaldı." } ] },
+  { id: "ata_cesur", icon: "fist", title: "Yiğidin Soyu", text: "Meydandaki gençler atanın yürekliliğini anlatıp sana bakıyor.", choices: [
+    { label: "Meydana çık", delta: { fame: 3, health: -3 }, result: "Bir el güreştin; dizin sıyrıldı, adın dillendi." },
+    { label: "Hikâyesini anlat", delta: { reputation: 3 }, result: "Sen anlattın, onlar sustu; atan o akşam yine yaşadı." } ] },
+  { id: "ata_temkin", icon: "coins", title: "Atanın Sandığı", text: "Duvardan atanın kara gün için sakladığı bir kese çıktı.", choices: [
+    { label: "Kara güne sakla", delta: { money: 10 }, result: "Keseyi yerine koydun; yeri artık bir tek sen biliyorsun." },
+    { label: "Komşularla paylaş", delta: { reputation: 4, honor: 1 }, result: "Kese o kış üç evin ocağını yaktı." } ] },
+  { id: "es_yabanci", icon: "ring", title: "İki Yabancı", text: "Eşinle aynı çatı altında iki yabancı gibisiniz. Sofra yine sessiz.", choices: [
+    { label: "Bu akşam baş başa kal", delta: { honor: 1, money: -5 }, result: "Geç saate dek konuştunuz; ocak yeniden ısındı." },
+    { label: "İşine dön", delta: { money: 10, reputation: -1 }, result: "İş bitti; eve döndüğünde kandil sönmüştü." } ] },
+];
 // ── Ayın sahnesi (Yönetmen 2.0, çığır tasarımı Sütun 3): ay kartını arayüzdeki zar değil motor seçer. Hayat evresinin hedef
 // eğrisine (çocuklukta merak, gençlikte sınav, orta yaşta soru, yaşlılıkta miras), açık iplere ve son 12 ayın kart türlerine
 // göre puan verir. Nöbetçi: aynı türden kart art arda en çok 3 kez; 30–55 yaş arasında her 18 ayda en az bir orta yaş sorusu.
 // Arayüz yalnız sonucu gösterir (index.tsx); oynanis.cjs aynı işlevi çağırır — ölçülen sıra oyuncunun gördüğü sıradır.
 export type SahneTur = "senlik" | "ikilem" | "orta" | "firsat" | "kapi" | "bos" | "kirilma" | "mektep" | "husumet" | "kanca";
-export interface AySahnesi { s: GameState; tur: SahneTur; dilemma?: Dilemma; opp?: Opportunity; kir?: { tip: KirSahne; kisi?: string }; mek?: { id: string }; hus?: { a: string; b: string }; kan?: { id: KancaId; h?: string } }
-const COCUK_BOS = 0.6; // 7–12 yaş: boş ağırlığı / kart ağırlıkları (dönüm ayı ve boşa düşen fırsat/ikilemle ölçülen boş ay ~0.34; eskiden ~0.58)
+export interface AySahnesi { ata?: { ad: string; kart: string }; s: GameState; tur: SahneTur; dilemma?: Dilemma; opp?: Opportunity; kir?: { tip: KirSahne; kisi?: string }; mek?: { id: string }; hus?: { a: string; b: string }; kan?: { id: KancaId; h?: string } }
 export const ORTA_ARA = 18; // ay: orta yaşta iki soru arasındaki en uzun ara
 const SINIF: Record<string, string> = { ikilem: "ikilem", orta: "orta", firsat: "firsat", kapi: "kapi", senlik: "senlik" }; // orta yaş sorusu kendi destesidir
 // Son gösterilen kartlar (boş aylar atlanır) aynı sınıftan art arda kaç tane?
@@ -1681,10 +1739,13 @@ export function ayinSahnesi(prev: GameState, sonSeq?: number, random: () => numb
   if (orta && hapis && ortaSon != null) ortaSon += 1; // zindanda saat durur (hücreye orta yaş sorusu gelmez)
   const yaz = (tur: SahneTur, s0: GameState = prev, extra?: Partial<AySahnesi>): AySahnesi => {
     const s = { ...s0, sahne_izi: izKirp([...izi, tur]), orta_son: tur === "orta" ? prev.turn : ortaSon };
+    const gor = extra?.dilemma?.id || (extra?.opp && "opp." + extra.opp.key) || (extra?.mek && "mek." + extra.mek.id) || (extra?.kan && "kan." + extra.kan.id) || (tur === "kapi" && s.npcTeklif && kapiKartId(s.npcTeklif)) || "";
+    if (gor) kartGoruldu(s, gor); // kart belleği (hayat boyu + vâris)
     return { s, tur, ...extra };
   };
   const ortaGecen = orta && ortaSon != null ? prev.turn - ortaSon : 0;
-  const kararVar = !!prev.hesap || prev.npcTeklif?.turn === prev.turn;
+  if (prev.npcTeklif?.turn === prev.turn) { prev = { ...prev }; kartGoruldu(prev, kapiKartId(prev.npcTeklif!)); }
+  const kararVar = buAyKarar(prev); // ayda en çok bir karar
   if (p.dead || hapis || (kararVar && ortaGecen < ORTA_ARA)) return { s: ortaSon !== prev.orta_son ? { ...prev, orta_son: ortaSon } : prev, tur: "bos" };
   // Kader kırılması (radikal sonuçlar, aşama 3): vadesi gelen kırılma anı her karttan önce gelir; teklif ayında başka karar yoksa.
   if (!kararVar) { const kir = kirilmaSahnesi(prev, random); if (kir) return yaz("kirilma", prev, { kir }); }
@@ -1692,15 +1753,27 @@ export function ayinSahnesi(prev: GameState, sonSeq?: number, random: () => numb
   if (!kararVar) { const mk = mektepSahnesi(prev, random); if (mk) return yaz("mektep", prev, { mek: { id: mk } }); }
   if (!kararVar) { const hus = husumetSahnesi(prev); if (hus) return yaz("husumet", prev, { hus }); } // F6a: yakın çevrede husumet — taraf/arabuluculuk kartı
   if (!kararVar) { const kan = kancaSahnesi(prev, random); if (kan) return yaz("kanca", prev, { kan }); } // F6b: tehlike telafisi (eşikte) ya da taçsız siyaset kartı
-  const ilkAylar = p.age < 13 && prev.turn <= 6; // yeni hayatın ilk altı ayı: çocukluk anı sık gelir (boş payı ~0.2)
-  if (ilkAylar && prev.turn <= 1 && !kararVar) { const c = cocuklukKarti(prev, random); if (c) return yaz("ikilem", prev, { dilemma: c }); } // ilk ay ve ilk ilerleme: kesin bir çocukluk anı
+  if (!kararVar) { // atanın kararı kapıda (ilk yıl) · ihmal edilen eş
+    const iz = ataKapisi(prev), b = iz && izBaslik(iz), d = KAPI_KART.find((x) => x.id === (iz ? "ata_" + iz.et : esYabanci(prev) ? "es_yabanci" : ""));
+    if (d) return yaz("ikilem", iz ? ataKapisiGoruldu(prev, iz.n) : prev, { dilemma: d, ...(iz && b && typeof b === "object" && "sfx" in b ? { ata: { ad: iz.ata!, kart: b.sfx } } : {}) });
+  }
+  if (p.age < 13) { // çocukluk takvimi: rastgele kart ve şenlik kartı yok; aradaki mevsimler akar
+    if (kararVar) return { s: prev, tur: "bos" };
+    if (senlikSessiz(prev)) prev = senlikAni(prev, prev.turn % 12);
+    const c = cocuklukSahnesi(prev, random);
+    if (c === "firsat") { const l = opportunitiesFor(prev); if (l.length) return yaz("firsat", prev, { opp: l[Math.floor(random() * l.length)] }); }
+    else if (c) return yaz("ikilem", prev, { dilemma: c });
+    return yaz("bos");
+  }
   const ortaKart = (): AySahnesi | null => {
     const recent = prev.recent_dilemmas || [];
     const son = SON_YAS.filter((d) => (!d.when || d.when(p, prev)) && !recent.includes(d.id));
-    const deste = p.age >= 50 && son.length && (p.age >= 56 || random() < 0.5) ? SON_YAS : p.age > 55 ? [...SON_YAS, ...ORTA_YAS] : ORTA_YAS;
+    const agir = DILEMMAS.filter((d) => /^(orta|gec|yasli)_/.test(d.id)); // ağır ikilemler de bu desteye girer: on soru otuz yıla dar geliyordu
+    const deste = p.age >= 50 && son.length && (p.age >= 56 || random() < 0.5) ? [...SON_YAS, ...agir] : p.age > 55 ? [...SON_YAS, ...ORTA_YAS, ...agir] : [...ORTA_YAS, ...agir];
     let havuz = deste.filter((d) => (!d.when || d.when(p, prev)) && !recent.includes(d.id));
     if (!havuz.length) havuz = deste.filter((d) => !d.when || d.when(p, prev));
     if (!havuz.length) return null;
+    havuz = enTaze(ikizsiz(havuz, prev), prev, (d) => d.id);
     return yaz("orta", prev, { dilemma: riskiCoz(p, havuz[Math.floor(random() * havuz.length)], random) });
   };
   if (kararVar) { const o = ortaKart(); return o || { s: prev, tur: "bos" }; } // 18 ay doldu: teklif ayında bile soru gelir (tek istisna)
@@ -1711,23 +1784,26 @@ export function ayinSahnesi(prev: GameState, sonSeq?: number, random: () => numb
   const buyukAn = sonSeq != null ? prev.history.some((e) => (e.q ?? 0) > sonSeq && donumAni(e)) : prev.history.some((e) => e.day === prev.turn && donumAni(e));
   if (orta && ortaGecen >= ORTA_ARA - 1) { const o = ortaKart(); if (o) return o; } // nöbetçi: orta yaşın sorusu gecikmez
   if (buyukAn) return yaz("bos"); // bu ayın sahnesi zaten var (dönüm noktası)
-  if (orta && ortaGecen >= ORTA_ARA - 3) { const o = ortaKart(); if (o) return o; }
+  if (orta && ortaGecen >= ORTA_ARA - 6) { const o = ortaKart(); if (o) return o; }
   // Evre eğrisi + son 12 ayın çeşitliliği + açık ipler
-  const w: Record<string, number> = { ikilem: 0.28, firsat: 0.22, kapi: 0.25, bos: 0.6, orta: 0 }; // Hissiyat 1: az ama ağır kart (eski boş payı 0.25)
-  if (p.age < 13) { w.ikilem *= 1.1; w.firsat *= 0.6; } // çocukluk: merak
-  else if (p.age < 30) { w.firsat *= 1.2; } // gençlik: sınav
+  const w: Record<string, number> = { ikilem: 0.28, firsat: 0.22, kapi: 0.25, bos: 0.46, orta: 0 }; // Hissiyat 1: az ama ağır kart (mikro anlar kart olmaktan çıkınca 0.6'dan indi: boş ay artmasın)
+  if (p.age < 30) { w.firsat *= 1.2; } // gençlik: sınav
   else if (p.age <= 55) { w.ikilem *= 1.1; w.bos *= 0.7; w.orta = 0.06; } // orta yaş: soru
   else { w.kapi *= 1.25; w.bos *= 0.9; w.orta = 0.07; } // yaşlılık: miras, veraset ve helalleşme
   if (acikIpler(prev).length >= 2) w.bos += 0.05; // çok ip açıkken nefes payı
   for (const k of ["ikilem", "firsat", "kapi", "orta"]) { const n = izi.slice(-12).filter((x) => SINIF[x] === SINIF[k]).length; w[k] *= Math.max(0.4, 1 - 0.08 * n); }
   for (const k of ["ikilem", "firsat", "kapi", "orta"]) if (ayniTurSerisi(izi, SINIF[k]) >= 3) w[k] = 0; // nöbetçi: aynı tür art arda en çok 3
-  if (ilkAylar && w.ikilem > 0) { w.firsat = 0; w.kapi = 0; w.ikilem = Math.max(w.ikilem, 0.28); w.bos = w.ikilem * 0.25; } // ilk altı ay: boş payı ~0.2
-  else if (p.age < 13 && !ilkAylar) { w.kapi = 0; const kart = w.ikilem + w.firsat; if (kart > 0) w.bos = Math.min(w.bos, kart * COCUK_BOS); } // çocukluğun geri kalanı: kapı 16 yaşından önce gelmez (eskiden gizli boştu); boş ay ~0.35, nöbetçi/tekrar kuralları yukarıda kaldı
   let r = random() * Object.values(w).reduce((a, b) => a + b, 0); let tur: SahneTur = "bos";
   for (const k of ["ikilem", "orta", "firsat", "kapi", "bos"] as SahneTur[]) { r -= w[k]; if (r <= 0) { tur = k; break; } }
-  if (tur === "orta") { const o = ortaKart(); if (o) return o; tur = "ikilem"; }
-  if (tur === "ikilem") { const d = (ilkAylar ? cocuklukKarti(prev, random) : null) || pickDilemma(prev, random); return d ? yaz("ikilem", prev, { dilemma: d }) : yaz("bos"); }
-  if (tur === "firsat") { const l = opportunitiesFor(prev); return l.length ? yaz("firsat", prev, { opp: l[Math.floor(random() * l.length)] }) : yaz("bos"); }
-  if (tur === "kapi") { const s2 = kapiyaGelen(prev); return s2.npcTeklif && s2.npcTeklif.turn === prev.turn && s2.npcTeklif !== prev.npcTeklif ? yaz("kapi", s2) : yaz("bos"); } // boş ay: kasabadan gerçek biri bir kararla kapına gelir
+  // Seçilen tür boş çıkarsa (kapıda taze söz yok, deste tükendi) ay boşa düşmez: sıradaki tür denenir, seri kuralı bozulmaz.
+  if (tur === "bos") return yaz("bos");
+  for (const k of [tur, "kapi", "ikilem", "firsat", "orta"].filter((x, i, a) => a.indexOf(x) === i && (x === tur || w[x] > 0))) { const a = dene(k); if (a) return a; }
   return yaz("bos");
+  function dene(tur: string): AySahnesi | null {
+  if (tur === "orta") return ortaKart();
+  if (tur === "ikilem") { const d = pickDilemma(prev, random); return d ? yaz("ikilem", prev, { dilemma: d }) : null; }
+  if (tur === "firsat") { const l = opportunitiesFor(prev); return l.length ? yaz("firsat", prev, { opp: l[Math.floor(random() * l.length)] }) : null; }
+  if (tur === "kapi") { const s2 = kapiyaGelen(prev); return s2.npcTeklif && s2.npcTeklif.turn === prev.turn && s2.npcTeklif !== prev.npcTeklif ? yaz("kapi", s2) : null; } // boş ay: kasabadan gerçek biri bir kararla kapına gelir
+  return null;
+  }
 }

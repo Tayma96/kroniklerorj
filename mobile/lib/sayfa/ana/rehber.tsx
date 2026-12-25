@@ -6,10 +6,11 @@ import { DesignPressable as Pressable } from "../../design-pressable";
 import { GameIcon } from "../../icons";
 import { MK, MkPanel } from "../../home-mockup-ui";
 import { hap } from "../../haptics";
-import { applyParams } from "../../i18n";
+import { applyParams, renderEvt } from "../../i18n";
 import { F } from "../../theme";
+import type { Lang } from "../../locale-data";
 import { pendingMonthScene } from "../../month-scene-state";
-import { IPUCU_BIT, pendingPerkCount, aktifNiyet, niyetBekliyor, sinavDurumu, inJail, type GameState } from "../../game";
+import { IPUCU_BIT, pendingPerkCount, aktifNiyet, niyetBekliyor, sinavDurumu, inJail, hedefAdimi, type GameState } from "../../game";
 import { isOgreticiEnabled } from "../../ogretici";
 
 /** `git`: dokununca gidilecek yer (reşit anı); `bit` 0 ise yalnız bu oturumda kapanır. */
@@ -50,6 +51,8 @@ export function siradakiAdimlar(s: GameState, t: (k: string) => string, notKey?:
   if (niyetBekliyor(s) && notKey !== "not.niyet") out.push({ key: "niyet", text: t("sira.niyet"), icon: "scroll", to: "/oyun/karakter" });
   if (p.profession !== "işsiz" && sinavDurumu(s)?.hazir) out.push({ key: "sinav", text: t("sira.sinav"), icon: "meslek", to: "/oyun/meslek" });
   if (p.age >= 13 && p.profession === "işsiz" && p.money < 20) out.push({ key: "is", text: t("sira.is"), icon: "akce", to: "/oyun/meslek" });
+  const h = out.length < 2 ? hedefAdimi(s) : null; // 30'undan sonra: tek somut hedef
+  if (h && h.k.replace("sira.h.", "not.") !== notKey) out.push({ key: h.k, text: renderEvt(h.k, "", h.p, (s.dil || "tr") as Lang, t, p.gender === "kadın"), icon: h.icon, to: h.to });
   return out.slice(0, 3);
 }
 

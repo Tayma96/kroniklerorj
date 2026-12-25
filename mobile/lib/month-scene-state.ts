@@ -16,11 +16,12 @@ export function pendingMonthScene(s: GameState): MonthScene | undefined {
   const m = s.monthScene;
   return !s.mpRealm && !s.player.dead && !(s.player.jail && s.player.jail.left > 0) && m && !m.done && m.turn === s.turn && m.generation === (s.player.generation || 1) && (m.dilemma || m.opp || m.kir || m.mek || m.hus || m.kan) ? m : undefined;
 }
+// Sahne kimliği `month:kuşak:ay`; akran güreşinin sonraki hamleleri `:2` ve `:3` ekiyle gelir.
 // Kayıt bozulduysa karar üretme veya ödül uydurma; yalnız güvenli veriyi geri yükle.
 export function repairMonthScene(raw: unknown, s: GameState): MonthScene | undefined {
   if (!raw || typeof raw !== "object" || s.mpRealm || s.player.dead) return undefined;
   const m = raw as MonthScene;
-  if (m.turn !== s.turn || m.generation !== (s.player.generation || 1) || m.id !== `month:${m.generation}:${m.turn}` || !["senlik", "ikilem", "orta", "firsat", "kapi", "bos", "kirilma", "mektep", "husumet", "kanca"].includes(m.kind) || typeof m.done !== "boolean") return undefined;
+  if (m.turn !== s.turn || m.generation !== (s.player.generation || 1) || ![`month:${m.generation}:${m.turn}`, ...[2, 3].map((x) => `month:${m.generation}:${m.turn}:${x}`)].includes(m.id) || !["senlik", "ikilem", "orta", "firsat", "kapi", "bos", "kirilma", "mektep", "husumet", "kanca"].includes(m.kind) || typeof m.done !== "boolean") return undefined;
   const base: MonthScene = { id: m.id, turn: m.turn, generation: m.generation, kind: m.kind, done: m.done };
   const secim = m.secim;
   if (m.done) return secim && typeof secim.id === "string" && Number.isInteger(secim.i) && typeof secim.label === "string" && secim.label.length <= 400
@@ -82,3 +83,5 @@ export function mektepSahneGecerli(s: GameState, id: string): boolean {
   if (id === "kilic") return p.age === 17 && (p.egitim_yolu ?? "cirak") === "cirak" && !p.icazet && !(p.fates || []).includes("kilic17");
   return MEKTEP_KART_IDLERI.includes(id) && p.age >= 7 && p.age <= 12 && !(p.mektep_gorulen || []).includes(id);
 }
+/** Usta kapısı ayı kilitlemez: cevapsız geçilebilir (iki ay sonra ırgatlık başlar). Öbür sahneler cevap bekler. */
+export function ayKilitli(s: GameState): boolean { const m = pendingMonthScene(s); return !!m && m.mek?.id !== "usta"; }
