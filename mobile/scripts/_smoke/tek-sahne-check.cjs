@@ -36,7 +36,7 @@ const VEKIL = `const f=function(){return v};const v=new Proxy(f,{getPrototypeOf:
   const { m0: g, m1: ms, m2: ev, m3: sira, m4: model, m5: duyuru, tFor } = require(paket); fs.unlinkSync(giris); fs.unlinkSync(paket);
   const DILLER = ["tr", "en", "es", "pt", "ar", "ru"];
   const dil = (lang) => { const t = (k) => tFor(lang, k), disil = (k) => { const v = t(k + ".f"); return v === k + ".f" ? "" : v; }; return { t, tg: (k, kad) => (kad && disil(k)) || t(k), lang }; };
-  const HAYAT = +(process.env.TS_HAYAT || 4), AY = +(process.env.TS_AY || 330), say = { ay: 0, karar: {}, ikincil: 0, tasan: 0, duyuru: 0, eskiDokunus: 0, yeniDokunus: 0, eskiPencere: 0, uzunSik: new Set(), uzunMetin: 0 };
+  const HAYAT = +(process.env.TS_HAYAT || 4), AY = +(process.env.TS_AY || 330), say = { ay: 0, karar: {}, ikincil: 0, tasan: 0, duyuru: 0, ulak: 0, eskiDokunus: 0, yeniDokunus: 0, eskiPencere: 0, uzunSik: new Set(), uzunMetin: 0 };
   const kirik = (x) => typeof x === "string" && /(^|\s)"?(dil|opp|npct|hesap|sch|mek|kir|f6b?|evj|ana|frs|echo|rk|tz)\.[\w.]+|%[1-4](?!\d)|undefined|NaN|\[object/.test(x);
   const denetle = (m, yer) => {
     const yazilar = [m.baslik, m.metin, m.kisi?.ad, m.kisi?.alt, ...(m.notlar || []).map((n) => n.metin), ...m.siklar.flatMap((c) => [c.etiket, c.alt, c.uyari, c.vaat, c.sag, ...(c.etki || []).flatMap((e) => [e.ad, e.yazi])])];
@@ -80,6 +80,7 @@ const VEKIL = `const f=function(){return v};const v=new Proxy(f,{getPrototypeOf:
       // Duyurular: en çok üç satır; altı dilde metni tam.
       duyuru.yeniBasarimlar(s).forEach((id) => { (s.ach_gor ||= []).push(id); });
       const d = duyuru.ayDuyurulari(s, D.lang, D.t); if (d.length > 3) hata.add("ay özetinde " + d.length + " duyuru");
+      if (d.some((x, i) => x.ulak && i > 0)) hata.add("ulak mektubu ayın ilk satırı değil"); if (d[0]?.ulak) { say.ulak++; if (!s.history.some((e) => e.landmark && e.day === s.turn && g.pencereAni(e))) hata.add("ulak mektubunun kaydı yok: ertesi ay satıra dönemez"); }
       for (const x of d) if (kirik(x.metin) || kirik(x.alt)) hata.add(`duyuru/${D.lang}: "${x.metin}" / "${x.alt}"`);
       const yeni = s.history.filter((e) => (e.q ?? 0) > onceSeq), pencere = (yeni.some(g.pencereAni) ? 1 : 0) + (yeni.some((e) => e.type === "yıl_dönümü") ? 1 : 0) + d.filter((x) => x.key.startsWith("basarim")).length; say.duyuru += pencere; say.eskiDokunus += pencere; say.eskiPencere += pencere;
     }
@@ -107,7 +108,7 @@ const VEKIL = `const f=function(){return v};const v=new Proxy(f,{getPrototypeOf:
     if (ad === "dolu") { s.turn++; if (!sira.siradakiKarar(s)) hata.add("dolu ay: kalan karar sonraki ay gelmedi"); }
   }
   const o = (n) => Math.round((n / say.ay) * 330);
-  console.log(`tek sahne: ${HAYAT} hayat, ${say.ay} ay · karar ${JSON.stringify(say.karar)} · aynı ayda ikinci karar ${say.ikincil} · sonraki aya kalan ${say.tasan} · 330 ayda dokunuş (ay düğmesi hariç) ${o(say.eskiDokunus)} → ${o(say.yeniDokunus)}, pencere ${o(say.eskiPencere)} → 0 · uzun metin ${say.uzunMetin}, 8 kelimeyi aşan şık ${say.uzunSik.size}`);
+  console.log(`tek sahne: ${HAYAT} hayat, ${say.ay} ay · ulak ${say.ulak} · karar ${JSON.stringify(say.karar)} · aynı ayda ikinci karar ${say.ikincil} · sonraki aya kalan ${say.tasan} · 330 ayda dokunuş (ay düğmesi hariç) ${o(say.eskiDokunus)} → ${o(say.yeniDokunus)}, pencere ${o(say.eskiPencere)} → 0 · uzun metin ${say.uzunMetin}, 8 kelimeyi aşan şık ${say.uzunSik.size}`);
   if (hata.size) { console.log("TEK SAHNE: İHLAL\n" + [...hata].slice(0, 30).join("\n")); process.exit(1); }
   console.log("TEK SAHNE: TEMİZ");
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -25,12 +25,12 @@ interface Props {
   bs: BattleState; encId: string; state: GameState; stance: Stance; setStance: (s: Stance) => void;
   ad: (m: Move, kim: "sen" | "o") => string; satir: (e: CbLogEntry) => string; kim: string;
   oyna: (m: Move) => void; bitir: () => void; uygulandi: boolean;
-  cekilSor: boolean; setCekilSor: (x: boolean) => void; cekil: () => void; cekilBedeli: string;
+  cekilSor: boolean; setCekilSor: (x: boolean) => void; cekil: () => void; cekilBedeli: string; onHazir?: () => void;
 }
 const YENER: Record<"hamle" | "savustur" | "ozel", Move> = { hamle: "ozel", savustur: "hamle", ozel: "savustur" };
 const DUZEN: Move[] = ["hamle", "ozel", "savustur", "toparlan"];
 
-export function DovusEkrani({ bs, encId, state, stance, setStance, ad, satir, kim, oyna, bitir, uygulandi, cekilSor, setCekilSor, cekil, cekilBedeli }: Props) {
+export function DovusEkrani({ bs, encId, state, stance, setStance, ad, satir, kim, oyna, bitir, uygulandi, cekilSor, setCekilSor, cekil, cekilBedeli, onHazir }: Props) {
   const insets = useSafeAreaInsets(); const { width: W, height: EH } = useWindowDimensions(); const { t, lang, rtl } = useI18n(); const sade = useSadeMod();
   const p = state.player, yon = rtl ? "row-reverse" as const : "row" as const, ta = rtl ? "right" as const : "left" as const;
   const mekan = dovusMekani(encId), wc = weaponClass(p), silah = wc ?? (eliBos(p) ? "yumruk" as const : "hizli" as const);
@@ -38,7 +38,8 @@ export function DovusEkrani({ bs, encId, state, stance, setStance, ad, satir, ki
   // Yayın açılış oku da bir vuruştur: ekran açılınca kendi canlandırmasıyla iner.
   const ok = bs.son ? 0 : Number(bs.log.find((x) => x.k === "cb.log.volley")?.p?.[0] || 0);
   const [okIndi, setOkIndi] = useState(!ok);
-  useEffect(() => { if (okIndi) return; const z = setTimeout(() => setOkIndi(true), 450); return () => clearTimeout(z); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [hazir, setHazir] = useState(false);
+  useEffect(() => { if (okIndi || !hazir) return; const z = setTimeout(() => setOkIndi(true), 450); return () => clearTimeout(z); }, [hazir]); // eslint-disable-line react-hooks/exhaustive-deps
   const okVurus = useMemo<SonVurus | null>(() => (ok ? { mv: "hamle", em: "hamle", sonuc: "isabet", verilen: ok, alinan: 0 } : null), [ok]);
   const no = bs.son ? bs.round : okIndi ? 1 : 0, vurus = bs.son ?? okVurus;
   const [biten, setBiten] = useState(no), [temas, setTemas] = useState(no), [atla, setAtla] = useState(0);
@@ -49,6 +50,9 @@ export function DovusEkrani({ bs, encId, state, stance, setStance, ad, satir, ki
   const g = oynuyor ? eski.current : bs, bitti = bs.over && !oynuyor;
   useEffect(() => { if (!bitti) return; if (bs.won) { playVictory(); hap("success"); } else { playDefeat(); hap("error"); } }, [bitti]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Kayda geçecek sonuç tek yerden okunur: çubuk, sayı ve satır aynı canı gösterir.
+  const son = useMemo(() => (!bs.over || uygulandi ? null : encId === "nemesis" ? applyNemesisOutcome(state, bs.won, bs.playerHp) : applyBattleOutcome(state, encId, bs.won, bs.playerHp)), [state, encId, bs, uygulandi]);
+  const sonCan = bitti && son ? Math.round(son.player.health) : null;
   const niyet = useMemo<ArenaNiyet | null>(() => {
     const a = bs.intentShown ?? bs.enemyIntent;
     return bs.over || a === "toparlan" ? null : { gorunen: a, oteki: bs.intentAlt && bs.intentAlt !== "toparlan" ? bs.intentAlt : null };
@@ -93,7 +97,7 @@ export function DovusEkrani({ bs, encId, state, stance, setStance, ad, satir, ki
 
       <View style={{ flex: 1 }} onLayout={(e) => setBolge(e.nativeEvent.layout.height)}>
         <Pressable accessible={false} hitSlop={0} style={{ width: arenaW, height: arenaH, alignSelf: "center" }} onPress={() => { if (oynuyor) setAtla((x) => x + 1); }}>
-          <DuelArena genislik={arenaW} yukseklik={arenaH} mekan={mekan} no={no} vurus={vurus} bitti={bs.over ? (bs.won ? "sag" : "sol") : null} niyet={niyet} atla={atla}
+          <DuelArena genislik={arenaW} yukseklik={arenaH} mekan={mekan} no={no} vurus={vurus} bitti={bs.over ? (bs.won ? "sag" : "sol") : null} niyet={niyet} atla={atla} sonCan={sonCan} onHazir={() => { setHazir(true); onHazir?.(); }}
             sol={{ ad: t("cb.you"), can: bs.playerHp, azami: bs.playerMax, silah, kadin: p.gender === "kadın", kalkan: hasShield(p), zirhli: armorDefense(p) >= 8, ikiElli: isTwoHanded(p.equipped?.silah), ustunluk: g.momentum || 0, nefes: bs.breath ?? 100, nefesAzami: bs.breathMax ?? 100, durus: stance === "saldirgan" ? 1 : stance === "savunmaci" ? -1 : 0 }}
             sag={{ ad: kim, can: okIndi ? bs.enemyHp : bs.enemyHp + ok, azami: bs.enemyMax, silah: encounterWeapon(encId), agir: bs.arch === "kaba" && mekan.rakip.zirhli, kalkan: bs.arch === "asker" && encounterWeapon(encId) === "kesici" }}
             onTemas={() => setTemas(no)} onBitti={() => { setTemas(no); setBiten(no); }} />
@@ -134,7 +138,7 @@ export function DovusEkrani({ bs, encId, state, stance, setStance, ad, satir, ki
 
       <View style={{ paddingHorizontal: 8, paddingTop: 6, paddingBottom: insets.bottom + 8 }}>
         <View style={{ width: "100%", maxWidth: 560, alignSelf: "center" }}>
-          {bitti ? <Sonuc bs={bs} encId={encId} state={state} uygulandi={uygulandi} bitir={bitir} ad={ad} sade={sade} />
+          {bitti ? <Sonuc bs={bs} encId={encId} state={state} son={son} bitir={bitir} ad={ad} sade={sade} />
             : cekilSor && !bs.over ? <View accessibilityLiveRegion="polite" style={{ gap: 10, paddingVertical: 6 }}>
               <Text style={{ fontFamily: F.display, fontSize: 15, color: C.parchment, textAlign: "center" }}>{t("cb.fleeTitle")}</Text>
               <View style={{ flexDirection: yon, flexWrap: "wrap", justifyContent: "center", gap: 6 }}><Cip icon="walk" metin={cekilBedeli} renk={C.emberSoft} /></View>
@@ -188,9 +192,8 @@ function Kumanda({ bs, p, stance, ad, bas, bekle, genis }: { bs: BattleState; p:
 }
 
 /** Bitiş: kayda yazılacak sonucun aynısı sahnenin altında; ayrı pencere açılmaz. */
-function Sonuc({ bs, encId, state, uygulandi, bitir, ad, sade }: { bs: BattleState; encId: string; state: GameState; uygulandi: boolean; bitir: () => void; ad: Props["ad"]; sade: boolean }) {
-  const { t, lang, rtl } = useI18n(); const yon = rtl ? "row-reverse" as const : "row" as const; const p = state.player;
-  const son = useMemo(() => (uygulandi ? null : encId === "nemesis" ? applyNemesisOutcome(state, bs.won, bs.playerHp) : applyBattleOutcome(state, encId, bs.won, bs.playerHp)), [state, encId, bs, uygulandi]);
+function Sonuc({ bs, encId, state, son, bitir, ad, sade }: { bs: BattleState; encId: string; state: GameState; son: GameState | null; bitir: () => void; ad: Props["ad"]; sade: boolean }) {
+  const { t, rtl } = useI18n(); const yon = rtl ? "row-reverse" as const : "row" as const; const p = state.player;
   if (!son) return null;
   const q = son.player, olum = !bs.won && !!bs.lethal, fark = (a: number, b: number) => Math.round(b) - Math.round(a), im = (n: number) => (n > 0 ? "+" : "−") + Math.abs(n);
   const c: { icon: string; metin: string; renk: string }[] = [];
@@ -199,7 +202,7 @@ function Sonuc({ bs, encId, state, uygulandi, bitir, ad, sade }: { bs: BattleSta
   if (un) c.push({ icon: "star", metin: `${t("cb.fame")} ${im(un)}`, renk: un > 0 ? C.gold : C.emberSoft });
   if (seref) c.push({ icon: "medal", metin: `${t("soc.honor.l")} ${im(seref)}`, renk: seref > 0 ? C.gold : C.emberSoft });
   if (korku > 0) c.push({ icon: "skull", metin: `${t("soc.fear.l")} ${im(korku)}`, renk: C.parchmentDim });
-  if (can && !olum) c.push({ icon: "saglik", metin: `${Math.round(p.health)} → ${Math.round(q.health)}`, renk: can < -20 ? C.emberSoft : C.parchmentDim });
+  if (can && !olum) c.push({ icon: "saglik", metin: applyParams(t("cb.can"), [Math.round(q.health)]), renk: can < -20 ? C.emberSoft : C.parchmentDim });
   for (const y of (q.injuries || []).slice((p.injuries || []).length)) c.push({ icon: "herbs", metin: t("wound." + yaraSirasi(y.label)), renk: C.emberSoft });
   const h = foeRhythm(bs); // yenilgiden kalan ders: rakibin huyu bir dahaki sefere elinde
   return <View style={{ gap: 9, paddingVertical: 4 }}>

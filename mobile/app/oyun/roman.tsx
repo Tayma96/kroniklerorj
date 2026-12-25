@@ -1,19 +1,21 @@
-import type { Lang } from "../../lib/locale-data";
-import { PageHeader } from "../../lib/ui";
-import { DesignPressable as Pressable } from "../../lib/design-pressable";
-import { useRef } from "react";
-import { View, Text, ScrollView} from "react-native";
-import { kartPaylas, metinPaylas } from "../../lib/kart-paylas";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRef, useState, type ReactNode } from "react";
+import { ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import type { Lang } from "../../lib/locale-data";
+import { careerTitleL } from "../../lib/locale-data";
+import { DesignPressable as Pressable } from "../../lib/design-pressable";
+import { kartPaylas, metinPaylas } from "../../lib/kart-paylas";
 import { useGame } from "../../lib/store";
 import { WEEKS_PER_YEAR } from "../../lib/calendar";
 import { useI18n, applyParams, renderEvt } from "../../lib/i18n";
-import { careerTitleL } from "../../lib/locale-data";
-import { kariyerXp } from "../../lib/game";
+import { kariyerXp, type GameEvent } from "../../lib/game";
 import { hayatRomani } from "../../lib/roman";
+import { hap } from "../../lib/haptics";
+import { GameIcon } from "../../lib/icons";
 import { C, F } from "../../lib/theme";
-import { BackLabel } from "../../lib/ui";
+import { BackLabel, GameButton } from "../../lib/ui";
+import { HayatKarti } from "../../lib/sayfa/toren/hayat-karti";
 
 const BANDS = [
   { key: "cocukluk", lo: 7, hi: 12 },
@@ -51,99 +53,67 @@ function bandNarrative(events: { type: string; landmark?: boolean }[], t: (k: st
   if (landmarks > 0) s = (s ? s + " " : "") + applyParams(t("rom.narr.landmarks"), [landmarks], lang);
   return s;
 }
+const SECKI = 5; // açılan bölümde ilk görünen günlük satırı
+/** Bölümün seçkisi: dönüm anları önce seçilir, okuma sırası bozulmaz. */
+function secki(olaylar: GameEvent[], n: number): GameEvent[] {
+  if (olaylar.length <= n) return olaylar;
+  const buyuk = olaylar.filter((e) => e.landmark), sec = new Set(buyuk.slice(0, n));
+  for (const e of olaylar) if (sec.size < n) sec.add(e);
+  return olaylar.filter((e) => sec.has(e));
+}
 
 export default function Roman() {
-  const insets = useSafeAreaInsets();
-  const router = useRouter();
-  const { state } = useGame();
-  const { lang, t } = useI18n();
-  if (!state) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
-  const base = state.player.base_age;
-  const ageOf = (day: number) => base + Math.floor(day / WEEKS_PER_YEAR);
-  const bandOf = (age: number) => BANDS.find((b) => age >= b.lo && age <= b.hi) || BANDS[BANDS.length - 1];
-
-  // Bölümlere göre grupla (dünya gürültüsü değil; kişisel + dönüm noktaları)
-  const chapters = BANDS.map((b) => ({
-    band: b,
-    events: state.history.filter((e) => { const a = ageOf(e.day); return a >= b.lo && a <= b.hi && e.scope === "kişisel"; }),
-  })).filter((c) => c.events.length > 0);
-
-  // «… olarak anıldı»: peştamalla kazanılan unvan, kadına dişil kalıp ve dişil unvan (paylaşım kartı ve mersiye aynı satırı kullanır).
-  const anildi = (pl: typeof state.player) => { const kadin = pl.gender === "kadın"; const fk = t("rom.t.recalled.f"); return (kadin && fk !== "rom.t.recalled.f" ? fk : t("rom.t.recalled")).replace("%s", careerTitleL(pl.profession, kariyerXp(pl), lang, kadin)); };
-  // Hayat Romanı (Yankı): hafızadaki seçimlerden kısa, spoiler'sız hikâye — ekranda kart, paylaşımda aynı satırlar.
-  // RN yerleşik Share (ek bağımlılık, ağ, sunucu yok); görüntü yakalama kütüphanesi olmadığı için kart ekranda çizilir, metin paylaşılır.
-  const kadin = state.player.gender === "kadın";
-  const roman = hayatRomani(state).satirlar.map((x) => renderEvt(x.k, "", x.p, lang, t, kadin)).filter(Boolean);
+  const insets = useSafeAreaInsets(), router = useRouter(), { width: W } = useWindowDimensions();
+  const { state } = useGame(), { lang, t, rtl } = useI18n();
+  const [acik, setAcik] = useState<string | null>(null), [hepsi, setHepsi] = useState(false);
   const kartRef = useRef<View>(null);
-  const mesaj = () => {
-    const pl = state.player;
-    const kunye = pl.profession !== "işsiz" ? anildi(pl) + "." : "";
-    return `❧ ${t("roman.kart")} ❧\n${roman.join("\n")}${kunye ? "\n" + kunye : ""}\n\nKronikler: Küllerin Mirası`;
-  };
-  // Görsel kart (Skia ile PNG) — olmazsa metne düşer; metin düğmesi her zaman açık.
+  if (!state) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
+  const p = state.player, kadin = p.gender === "kadın", ta = rtl ? "right" as const : "left" as const, row = rtl ? "row-reverse" as const : "row" as const;
+  const bandOf = (age: number) => BANDS.find((b) => age >= b.lo && age <= b.hi) || BANDS[BANDS.length - 1];
+  // Bölümler: dünya gürültüsü değil, yalnız kişisel satırlar.
+  const chapters = BANDS.map((b) => ({ band: b, events: state.history.filter((e) => e.scope === "kişisel" && bandOf(p.base_age + Math.floor(e.day / WEEKS_PER_YEAR)) === b) })).filter((c) => c.events.length > 0);
+  // «… olarak anıldı»: peştamalla kazanılan unvan, kadına dişil kalıp ve dişil unvan (kart ve kapanış aynı satırı kullanır).
+  const anildi = () => { const fk = t("rom.t.recalled.f"); return (kadin && fk !== "rom.t.recalled.f" ? fk : t("rom.t.recalled")).replace("%s", careerTitleL(p.profession, kariyerXp(p), lang, kadin)); };
+  // Hayat Romanı (Yankı): hafızadaki seçimlerden kısa, spoiler'sız hikâye. Kart resim olarak, bu satırlar metin olarak paylaşılır.
+  const roman = hayatRomani(state).satirlar.map((x) => renderEvt(x.k, "", x.p, lang, t, kadin)).filter(Boolean);
+  const mesaj = () => `❧ ${t("roman.kart")} ❧\n${roman.join("\n")}${p.profession !== "işsiz" ? "\n" + anildi() + "." : ""}\n\nKronikler: ${t("sin.baslik")}`;
   const onShare = () => { kartPaylas(kartRef, mesaj(), "kronikler-roman", t("rom.share")); };
-  const onShareText = () => { metinPaylas(mesaj()); };
-
-  return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 60 }}>
-      <Pressable onPress={() => router.back()} style={{ marginBottom: 10 }}><BackLabel /></Pressable>
-      <PageHeader kicker={t("rom.eyebrow")} title={state.player.name} sub={t("rom.subtitle")} />
-        {/* Paylaşım kartı: Yankı hafızasından hayatın romanı */}
-      <View ref={kartRef} collapsable={false} style={{ backgroundColor: C.bg, borderRadius: 5, marginBottom: 12 }}>
-      <View style={{ borderWidth: 1.5, borderColor: "rgba(201,168,76,0.55)", borderRadius: 5, paddingVertical: 18, paddingHorizontal: 16, backgroundColor: C.card }}>
-        <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.gold, textAlign: "center" }}>❧ {t("roman.kart")} ❧</Text>
-        <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, textAlign: "center", marginTop: 3, marginBottom: 10 }}>{t("roman.alt")}</Text>
-        {roman.map((line, i) => (
-          <Text key={i} style={{ fontFamily: i === 0 ? F.display : F.serif, fontSize: i === 0 ? 14 : 13, lineHeight: 22, color: i === 0 ? C.parchment : C.parchmentDim, textAlign: "center", marginBottom: 5 }}>{line}</Text>
-        ))}
-        <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, textAlign: "center", marginTop: 8 }}>KRONIKLER · ⚜</Text>
-      </View>
-      </View>
-
-      <Pressable onPress={onShare} style={{ alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 7, paddingVertical: 8, paddingHorizontal: 18, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.5)", backgroundColor: "rgba(201,168,76,0.10)", marginBottom: 18 }}>
-        <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.gold }}>{t("rom.share")}</Text>
-      </Pressable>
-      <Pressable onPress={onShareText} hitSlop={8} style={{ alignSelf: "center", marginTop: -10, marginBottom: 18 }}>
-        <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted }}>{t("paylas.metin")}</Text>
-      </Pressable>
-
-      {chapters.length === 0 ? (
-        <Text style={{ fontFamily: F.serifItalic, color: C.parchmentMuted, textAlign: "center", marginTop: 20 }}>{t("rom.empty")}</Text>
-      ) : chapters.map((c, ci) => (
-        <View key={ci} style={{ marginBottom: 24 }}>
-          <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, textAlign: "center" }}>{t("rom.chapter")} {ci + 1}</Text>
-          <Text style={{ fontFamily: F.display, fontSize: 19, color: C.gold, textAlign: "center", marginTop: 2 }}>{t("rom.band." + c.band.key)}</Text>
-          {(() => { const narr = bandNarrative(c.events, t, lang); return narr ? <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, textAlign: "center", lineHeight: 22, marginTop: 8, paddingHorizontal: 8 }}>{narr}</Text> : null; })()}
-          <View style={{ width: "55%", height: 1, backgroundColor: C.borderHi, alignSelf: "center", marginVertical: 14 }} />
-          {c.events.map((e, i) => (
-            <View key={i} style={{ flexDirection: "row", gap: 8, marginBottom: e.landmark ? 10 : 6 }}>
-              {e.landmark && <Text style={{ color: C.gold }}>⚜</Text>}
-              <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 15, lineHeight: 23, color: e.landmark ? C.parchment : C.parchmentDim, fontStyle: e.landmark ? "normal" : "italic" }}>{renderEvt(e.k, e.text, e.p, lang, t, state.player.gender === "kadın")}</Text>
-            </View>
-          ))}
+  const ozet = p.dead ? [t("rom.t.lived").replace("%n", String(p.age)), p.profession !== "işsiz" ? anildi() : t("rom.t.noTrade"), p.children.length ? t("rom.t.children").replace("%n", String(p.children.length)) : t("rom.t.noChildren"),
+    p.properties.length ? t("rom.t.properties").replace("%n", String(p.properties.length)) : null, p.fame >= 50 ? t("rom.t.famed") : null].filter(Boolean).join(" · ") + "." : "";
+  const bolum = (id: string, baslik: string, alt: string, icerik: () => ReactNode) => { const ac = acik === id; return (
+    <View key={id} style={{ borderWidth: 1, borderColor: ac ? C.borderHi : C.border, borderRadius: 10, backgroundColor: C.card, marginBottom: 9, overflow: "hidden" }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${baslik}. ${alt}`} accessibilityState={{ expanded: ac }} onPress={() => { hap("tap"); setHepsi(false); setAcik(ac ? null : id); }} style={{ flexDirection: row, alignItems: "center", gap: 10, minHeight: 58, paddingHorizontal: 14, paddingVertical: 9 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ fontFamily: F.display, fontSize: 16, lineHeight: 21, color: C.gold, textAlign: ta }}>{baslik}</Text>
+          {!!alt && <Text numberOfLines={ac ? undefined : 1} style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 18, color: C.parchmentMuted, textAlign: ta }}>{alt}</Text>}
         </View>
-      ))}
-      {state.player.dead && (() => {
-        const p = state.player;
-        const tally = [
-          t("rom.t.lived").replace("%n", String(p.age)),
-          p.profession !== "işsiz" ? anildi(p) : t("rom.t.noTrade"),
-          p.children.length ? t("rom.t.children").replace("%n", String(p.children.length)) : t("rom.t.noChildren"),
-          p.properties.length ? t("rom.t.properties").replace("%n", String(p.properties.length)) : null,
-          p.fame >= 50 ? t("rom.t.famed") : null,
-        ].filter(Boolean).join(" · ");
-        return (
-          <View style={{ borderWidth: 1, borderColor: "rgba(201,168,76,0.4)", borderRadius: 5, padding: 16, marginBottom: 16, backgroundColor: "rgba(201,168,76,0.06)" }}>
-            <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim, textAlign: "center" }}>{t("rom.tallyHeader")}</Text>
-            <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchment, textAlign: "center", lineHeight: 22, marginTop: 8 }}>{tally}.</Text>
-          </View>
-        );
-      })()}
-
-      <Text style={{ color: C.gold, textAlign: "center", marginVertical: 14 }}>❧ ⚜ ❧</Text>
-      <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, textAlign: "center", lineHeight: 22 }}>
-        {state.player.dead ? t("rom.closeDead") : t("rom.closeAlive")}
-      </Text>
+        <View style={{ transform: [{ rotate: ac ? "90deg" : rtl ? "180deg" : "0deg" }] }}><Text style={{ fontFamily: F.display, fontSize: 20, lineHeight: 24, color: C.goldDim }}>›</Text></View>
+      </Pressable>
+      {ac && <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 8 }}>{icerik()}</View>}
+    </View>); };
+  const satir = (metin: string, i: number, buyuk: boolean) => <View key={i} style={{ flexDirection: row, gap: 9 }}>
+    <View style={{ width: 14, marginTop: 5, alignItems: "center" }}>{buyuk ? <GameIcon name="star" size={12} color={C.gold} /> : <View style={{ width: 4, height: 4, borderRadius: 2, marginTop: 4, backgroundColor: C.goldDim }} />}</View>
+    <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: buyuk ? C.parchment : C.parchmentDim, textAlign: ta, writingDirection: rtl ? "rtl" : "ltr" }}>{metin}</Text></View>;
+  const kartW = Math.min(W - 32, 420);
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 60 }}>
+      <View style={{ flexDirection: row, marginBottom: 6 }}><Pressable accessibilityLabel={t("common.back")} onPress={() => router.back()} style={{ minHeight: 44, justifyContent: "center" }}><BackLabel /></Pressable></View>
+      <View ref={kartRef} collapsable={false} style={{ alignSelf: "center", width: kartW, backgroundColor: C.bg }}><HayatKarti state={state} w={kartW} /></View>
+      <GameButton icon="send" rtl={rtl} haptic="tap" accessibilityLabel={t("rom.share")} onPress={onShare} style={{ marginTop: 12 }}><Text style={{ fontFamily: F.display, fontSize: 15, lineHeight: 20, color: C.inkOnGold, textAlign: "center" }}>{t("rom.share")}</Text></GameButton>
+      <Pressable accessibilityLabel={t("paylas.metin")} onPress={() => { metinPaylas(mesaj()); }} style={{ alignSelf: "center", minHeight: 44, justifyContent: "center", paddingHorizontal: 12, marginBottom: 8 }}>
+        <Text style={{ fontFamily: F.serifItalic, fontSize: 15, lineHeight: 20, color: C.parchmentMuted }}>{t("paylas.metin")}</Text>
+      </Pressable>
+      {bolum("roman", t("rom.eyebrow"), t("roman.alt"), () => roman.map((x, i) => satir(x, i, false)))}
+      {chapters.map((c, ci) => bolum(c.band.key, `${ci + 1} · ${t("rom.band." + c.band.key)}`, bandNarrative(c.events, t, lang), () => {
+        const gor = hepsi ? c.events : secki(c.events, SECKI), kalan = c.events.length - gor.length;
+        return <>{gor.map((e, i) => satir(renderEvt(e.k, e.text, e.p, lang, t, kadin), i, !!e.landmark))}
+          {kalan > 0 && <Pressable accessibilityLabel={applyParams(t("rom.gunluk"), [kalan], lang)} onPress={() => { hap("tap"); setHepsi(true); }} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: C.gold, textAlign: ta }}>{applyParams(t("rom.gunluk"), [kalan], lang)}</Text></Pressable>}</>;
+      }))}
+      {!!ozet && <View style={{ marginTop: 6, borderTopWidth: 1, borderColor: C.border, paddingTop: 14 }}>
+        <Text style={{ fontFamily: F.display, fontSize: 14, lineHeight: 19, color: C.goldDim, textAlign: "center" }}>{t("rom.tallyHeader")}</Text>
+        <Text style={{ fontFamily: F.serifItalic, fontSize: 16, lineHeight: 23, color: C.parchment, textAlign: "center", marginTop: 4 }}>{ozet}</Text>
+      </View>}
+      {!chapters.length && <Text style={{ fontFamily: F.serifItalic, fontSize: 15, lineHeight: 21, color: C.parchmentMuted, textAlign: "center", marginTop: 8 }}>{t("rom.empty")}</Text>}
     </ScrollView>
   );
 }

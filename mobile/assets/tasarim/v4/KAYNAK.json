@@ -1,67 +1,43 @@
 {
-  "style": "Aydınlık, doygun Selçuklu kasabası; yazı ve arayüz öğeleri görüntüye gömülü değil.",
-  "seasonalSource": "../v3/town-seasons.png",
+  "style": "Altın saatte Selçuklu kasabası; dört mevsim aynı kadraj, doygun ve sıcak ışık. Yazı ve arayüz öğeleri görüntüye gömülü değil.",
+  "seasonalSource": "../../arka/KAYNAK.json",
   "venueSource": "../v3/hero-town-clean.png",
   "seasons": [
     {
-      "file": "town-ilkbahar.jpg",
-      "source": "../v3/town-seasons.png",
-      "crop": [
-        0,
-        0,
-        768,
-        512
-      ],
+      "file": "town-ilkbahar.webp",
+      "source": "../../arka/KAYNAK.json",
       "size": [
-        768,
-        512
+        1152,
+        768
       ],
-      "sha256": "4fb875d0c700a03feb07402350dc44160cbcbb9dc0661af35cf5cb40f3897416"
+      "sha256": "9edde82a85c326f75292fa58150277eb02b025889a6d0246607e506e0a00e1ae"
     },
     {
-      "file": "town-yaz.jpg",
-      "source": "../v3/town-seasons.png",
-      "crop": [
-        768,
-        0,
-        1536,
-        512
-      ],
+      "file": "town-yaz.webp",
+      "source": "../../arka/KAYNAK.json",
       "size": [
-        768,
-        512
+        1152,
+        768
       ],
-      "sha256": "0737db1c0edb1127fbd39cfd648e8ed939b1b88f82a20f925c9b26fd32336b4d"
+      "sha256": "b2a5463adaf3f4f7b3a16740e9b600a29170589408e970a2d2425530c204818e"
     },
     {
-      "file": "town-sonbahar.jpg",
-      "source": "../v3/town-seasons.png",
-      "crop": [
-        0,
-        512,
-        768,
-        1024
-      ],
+      "file": "town-sonbahar.webp",
+      "source": "../../arka/KAYNAK.json",
       "size": [
-        768,
-        512
+        1152,
+        768
       ],
-      "sha256": "3f3405387c9cfce3235f449881c3178e6410d2d4e696e9564482fea6589d2970"
+      "sha256": "9766794595de0fb9502630f890369262fbcecaf97e5354151de66c0867c6b6ad"
     },
     {
-      "file": "town-kis.jpg",
-      "source": "../v3/town-seasons.png",
-      "crop": [
-        768,
-        512,
-        1536,
-        1024
-      ],
+      "file": "town-kis.webp",
+      "source": "../../arka/KAYNAK.json",
       "size": [
-        768,
-        512
+        1152,
+        768
       ],
-      "sha256": "69141ee331c335926e8179bab5ea50917a4d625c2ac393e83639d9f3402b612b"
+      "sha256": "9b63257d0e328ae9ed7aa8726af423405d7b625516bb4209568e78780eb0b580"
     }
   ],
   "venues": [

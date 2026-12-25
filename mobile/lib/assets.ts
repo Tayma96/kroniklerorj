@@ -121,8 +121,12 @@ const ARMA: any[] = [
   require("../assets/arma/kurt.webp"), require("../assets/arma/tac.webp"), require("../assets/arma/hancer.webp"),
   require("../assets/arma/hilal.webp"), require("../assets/arma/kilic.webp"), require("../assets/arma/bugday.webp"),
 ];
-export function armaImage(seed: string | number): any {
+// Madalyonun resim içindeki yeri (orta x, orta y, yarıçap; 384 karede): mühür bu daireyi balmumuna basar.
+const ARMA_YER: [number, number, number][] = [[188, 182, 174], [188, 180, 162], [190, 182, 167], [190, 180, 154], [191, 180, 144], [188, 180, 169]];
+function armaNo(seed: string | number): number {
   const str = String(seed || "x"); let h = 5381;
   for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
-  return ARMA[h % ARMA.length];
+  return h % ARMA.length;
 }
+export function armaImage(seed: string | number): any { return ARMA[armaNo(seed)]; }
+export function armaYeri(seed: string | number): [number, number, number] { return ARMA_YER[armaNo(seed)]; }

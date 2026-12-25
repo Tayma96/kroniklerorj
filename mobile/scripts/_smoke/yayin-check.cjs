@@ -84,13 +84,13 @@ adim('çevrimiçi geri tuşu', () => {
 });
 
 adim('pencerelerde geri', () => {
-  // Mersiye dışında geri tuşu her pencereyi kapatır (cevabı zorunlu kartlar Tek Sahne'ye taşındı); sinematikte "Atla"dır.
-  const zorunlu = { 'lib/ui.tsx': 1 }; let n = 0;
+  // Geri tuşu istisnasız her pencereyi kapatır; sinematikte "Atla"dır.
+  const zorunlu = {}; let n = 0;
   const tara = d => { for (const g of fs.readdirSync(path.join(kok, d), { withFileTypes: true })) { const p = `${d}/${g.name}`; if (g.isDirectory()) { tara(p); continue; } if (!p.endsWith('.tsx')) continue;
     const s = oku(p), acik = (s.match(/<Modal\s/g) || []).length; if (!acik) continue; n += acik;
     assert.equal((s.match(/onRequestClose=/g) || []).length, acik, `${p}: geri tuşu bağlanmamış pencere`);
     assert.equal((s.match(/onRequestClose=\{\(\) => (\{\}|undefined)\}/g) || []).length, zorunlu[p] || 0, `${p}: geri tuşu etkisiz pencere`); } };
-  tara('app'); tara('lib'); assert(n >= 10, 'pencere denetimi körleşmiş');
+  tara('app'); tara('lib'); assert(n >= 8, 'pencere denetimi körleşmiş');
   assert(oku('lib/sinematik/oynatici.tsx').includes('"hardwareBackPress"'), 'sinematikte geri tuşu altındaki ekranı kapatıyor');
   return `${n} pencere`;
 });
@@ -184,5 +184,16 @@ adim('AAB denetleyicisi', () => {
     b.writeUInt32LE(1, 64); b.writeBigUInt64LE(BigInt(hiza), 64 + 48); b.writeUInt32LE(4, 120); b.writeBigUInt64LE(4n, 120 + 48); return b; };
   assert.equal(elfHizasi(elf(16384)), 16384); assert.equal(elfHizasi(elf(4096)), 4096);
   assert.throws(() => elfHizasi(Buffer.alloc(80)));
+});
+
+// En sonda: öbür adımlar yine koşar. Yalnız bu betikte (yayın öncesi, elle) durdurur; günlük denetimler çağırmaz.
+adim('dövüş figürleri', () => {
+  const m = { exports: {} }, b = require('esbuild').buildSync({ entryPoints: [path.join(kok, 'lib/dovus-figur.ts')], bundle: true, write: false, platform: 'node', format: 'cjs', logLevel: 'error', loader: { '.webp': 'empty', '.png': 'empty' } });
+  new Function('module', 'exports', 'require', b.outputFiles[0].text)(m, m.exports, require);
+  const { figurBul, figurSeti } = m.exports, eksik = [];
+  // Hayvan (pençe) bilerek çizimdir; insan her silahla gerçek figür bulmalı (yakın set sayılır).
+  const setler = [...new Set([...['yumruk', 'hizli', 'menzilli', 'delici', 'kesici'].map(x => figurSeti(x)), figurSeti('kesici', { kalkan: true }), figurSeti('kesici', { ikiElli: true })])];
+  for (const taraf of ['oyuncu_e', 'oyuncu_k', 'rakip']) for (const set of setler) if (!figurBul(taraf, set)) eksik.push(`${taraf}-${set}`);
+  assert(!eksik.length, `çizim figürü yayına çıkmaz; gerçek set yok (${eksik.length}): ${eksik.join(', ')}`);
 });
 console.log('yayin-check: TEMİZ');

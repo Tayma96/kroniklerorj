@@ -36,6 +36,8 @@ export function ekranSes(b: SesBaglam): OrtamPlan {
 }
 export function sahneSes(theme: SahneTema, festival = false): OrtamPlan {
   const map: Record<SahneTema, OrtamPlan> = {
+    yangin: { music: 'akin', ambiance: 'guz_ruzgar' }, sefer: { music: 'akin', ambiance: 'bozkir' }, yolcu: { music: 'kitlik', ambiance: 'kis_ruzgar' }, ocak_gece: { music: 'gunluk', ambiance: 'ocak' },
+    kasaba: { music: 'gunluk', ambiance: 'avlu' }, kasaba_kis: { music: 'gunluk', ambiance: 'kis_ruzgar' },
     dugun: { music: festival ? 'senlik' : 'dugun', ambiance: 'carsi' }, cenaze: { music: 'cenaze', ambiance: 'guz_ruzgar' },
     mogol_baskin: { music: 'akin', ambiance: 'bozkir' }, kitlik: { music: 'kitlik', ambiance: 'kis_ruzgar' },
     medrese: { music: 'genclik', ambiance: 'avlu' }, ahi_tekke: { music: 'ciraklik', ambiance: 'dokuma' },
@@ -44,6 +46,7 @@ export function sahneSes(theme: SahneTema, festival = false): OrtamPlan {
     pazar_yeri: { music: 'carsi', ambiance: 'carsi' }, mahalle_sokak: { music: 'gunluk', ambiance: 'avlu' }, konak_avlu: { music: 'miras', ambiance: 'avlu' },
     tellal_meydan: { music: 'gunluk', ambiance: 'carsi' }, komsu_sofra: { music: 'gunluk', ambiance: 'ocak' }, yazi_masasi: { music: 'miras', ambiance: 'ocak' },
     lonca_avlu: { music: 'ustalik', ambiance: 'ors' }, is_ambar: { music: 'gunluk', ambiance: 'suru' }, hayrat_cesme: { music: 'tekke', ambiance: 'dere' }, arazi_tapu: { music: 'gunluk', ambiance: 'suru' },
+    han_ici: { music: 'gunluk', ambiance: 'ocak' }, haydut_pususu: { music: 'gerilim', ambiance: 'bozkir' }, hilat: { music: 'olgunluk', ambiance: 'avlu' },
     atolye_demirci: { music: 'ustalik', ambiance: 'ors' }, hasat: { music: 'gunluk', ambiance: 'suru' },
     nehir: { music: 'gunluk', ambiance: 'dere' }, dogum: { music: 'dogum', ambiance: 'ocak' }, cami_avlu: { music: 'tekke', ambiance: 'avlu' }, mahzen: { music: 'gerilim', ambiance: 'yaz_gece' }, zindan: { music: 'kitlik', ambiance: 'guz_ruzgar' },
   };

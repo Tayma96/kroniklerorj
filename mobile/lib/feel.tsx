@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { View, Text } from "react-native";
-import Animated, { FadeInUp, FadeOutUp, FadeOut, ZoomIn, Layout } from "react-native-reanimated";
+import Animated, { FadeInUp, FadeOutUp, Layout } from "react-native-reanimated";
 import { usePathname } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useGame } from "./store";
-import { unKademesi, unSonraki, UN_ETKI, UnEksen } from "./game";
+import { esKisi, unKademesi, unSonraki, worldYears, UN_ETKI, UnEksen, type GameState } from "./game";
+import { kisiIlkAd } from "./nufus";
+import type { Lang } from "./locale-data";
 import { useI18n, applyParams } from "./i18n";
 import { hap } from "./haptics";
-import { playFanfare, playTap, playToll, playVictory, playLullaby, playWedding } from "./sound";
+import { playFanfare, playTap, playToll, playVictory, playLullaby } from "./sound";
 import { C, F } from "./theme";
 import { GameIcon } from "./icons";
-import { buyuk } from "./ad-bicim";
 import { AnSahnesi, type An } from "./an-sahnesi";
 import { useSahnede } from "./sayfa/ana/karar-sirasi";
 import { kademeBildir } from "./sayfa/ana/duyuru";
@@ -23,6 +24,13 @@ interface Toast { id: number; text: string; color: string; icon: string; alt?: s
 
 let _id = 0;
 
+const hayat = (s: { seed?: unknown; player: { generation?: number } }) => `${s.seed}:${s.player.generation || 1}`;
+/** Düğün anının iki yüzü; eşin kaydı yoksa an resimle oynar. */
+function ciftKisileri(s: GameState, lang: Lang): An["kisiler"] {
+  const e = esKisi(s), p = s.player; if (!e) return undefined;
+  const ad = p.surname && p.name.endsWith(" " + p.surname) ? p.name.slice(0, -p.surname.length - 1) : p.name;
+  return { ben: { ad, yas: p.age, cins: p.gender }, es: { ad: kisiIlkAd(e, lang), yas: Math.max(16, worldYears(s) - e.dy), cins: e.g, seed: e.id } };
+}
 export function StatDeltaOverlay() {
   const insets = useSafeAreaInsets();
   const { state } = useGame();
@@ -30,12 +38,11 @@ export function StatDeltaOverlay() {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [anlar, setAnlar] = useState<An[]>([]); // ömrün büyük anları: sırayla tam ekran (lib/an-sahnesi.tsx)
   const sahnede = useSahnede();
-  const [mourn, setMourn] = useState<null | { tick: number }>(null);
   const anEkle = (a: An) => setAnlar((q) => [...q, a]);
   const kucukHap = (x: Omit<Toast, "id">, ms = 2600) => { const id = ++_id; setToasts((cur) => [...cur, { ...x, id }].slice(-5)); setTimeout(() => setToasts((cur) => cur.filter((y) => y.id !== id)), ms); };
   const yol = usePathname(), ayRef = useRef<number | undefined>(state?.turn), kademeAy = useRef<number | undefined>(state?.turn);
   const prev = useRef<Record<string, number> | null>(null);
-  const gen = useRef<number>(-1);
+  const gen = useRef(""); // hayat kimliği: yeni nesil de, aynı nesilden yakılan yeni ocak da ayrı hayattır
   const unTier = useRef<Record<string, number> | null>(null);
   const wasCrowned = useRef<boolean | null>(null);
   const settleCount = useRef<number>(-1);
@@ -49,7 +56,7 @@ export function StatDeltaOverlay() {
   useEffect(() => {
     if (!state) return;
     const j = !!(state.player.jail && (state.player.jail.left || 0) > 0);
-    if (wasJailed.current === null || gen.current !== state.player.generation) { wasJailed.current = j; return; }
+    if (wasJailed.current === null || gen.current !== hayat(state)) { wasJailed.current = j; return; }
     if (j && !wasJailed.current) { hap("heavy"); playTap(); }
     wasJailed.current = j;
   }, [state?.player.jail?.left, state?.player.generation]);
@@ -59,7 +66,7 @@ export function StatDeltaOverlay() {
   useEffect(() => {
     if (!state) return;
     const c = !!state.player.chronic;
-    if (hadChronic.current === null || gen.current !== state.player.generation) { hadChronic.current = c; return; }
+    if (hadChronic.current === null || gen.current !== hayat(state)) { hadChronic.current = c; return; }
     if (c && !hadChronic.current) hap("heavy");
     hadChronic.current = c;
   }, [state?.player.chronic, state?.player.generation]);
@@ -78,8 +85,8 @@ export function StatDeltaOverlay() {
   useEffect(() => {
     if (!state) return;
     const d = !!state.player.dead;
-    if (wasDead.current === null || gen.current !== state.player.generation) { wasDead.current = d; return; }
-    if (d && !wasDead.current) { setMourn({ tick: Date.now() }); hap("heavy"); playToll(); setTimeout(() => setMourn(null), 3000); }
+    if (wasDead.current === null || gen.current !== hayat(state)) { wasDead.current = d; return; }
+    if (d && !wasDead.current) { hap("heavy"); playToll(); } // görüntüsü devir töreninin ilk sahnesi (mersiye)
     wasDead.current = d;
   }, [state?.player.dead, state?.player.generation]);
 
@@ -96,7 +103,7 @@ export function StatDeltaOverlay() {
   useEffect(() => {
     if (!state) return;
     const list = state.settlements || [];
-    if (settleCount.current < 0 || gen.current !== state.player.generation) { settleCount.current = list.length; return; }
+    if (settleCount.current < 0 || gen.current !== hayat(state)) { settleCount.current = list.length; return; }
     if (list.length > settleCount.current) { kucukHap({ text: list[list.length - 1]?.name || t("feel.settle"), color: C.sage, icon: "castle" }); hap("success"); playTap(); }
     settleCount.current = list.length;
   }, [state?.settlements?.length]);
@@ -105,7 +112,7 @@ export function StatDeltaOverlay() {
   useEffect(() => {
     if (!state) return;
     const n = (state.player.capstones || []).length;
-    if (capstoneCount.current < 0 || gen.current !== state.player.generation) { capstoneCount.current = n; return; }
+    if (capstoneCount.current < 0 || gen.current !== hayat(state)) { capstoneCount.current = n; return; }
     if (n > capstoneCount.current) { if (n === 1) anEkle({ key: "usta", gorsel: TEZGAH_YERI[state.player.profession] ?? "lonca_avlu", ikon: "anvil", baslik: t("ana.an.usta") }); else kucukHap({ text: t("feel.capstone"), color: C.gold, icon: "anvil" }); hap("success"); playVictory(); }
     capstoneCount.current = n;
   }, [state?.player.capstones?.length]);
@@ -114,8 +121,8 @@ export function StatDeltaOverlay() {
   useEffect(() => {
     if (!state) return;
     const m = !!state.player.married;
-    if (wasMarried.current === null || gen.current !== state.player.generation) { wasMarried.current = m; return; }
-    if (m && !wasMarried.current) { anEkle({ key: "dugun", gorsel: "dugun", ikon: "ring", baslik: t("feel.wed"), ad: state.player.spouse_name || undefined }); hap("success"); playWedding(); }
+    if (wasMarried.current === null || gen.current !== hayat(state)) { wasMarried.current = m; return; }
+    if (m && !wasMarried.current) { anEkle({ key: "dugun", gorsel: "dugun", ikon: "ring", baslik: t("feel.wed"), ad: state.player.spouse_name || undefined, kisiler: ciftKisileri(state, lang) }); }
     wasMarried.current = m;
   }, [state?.player.married, state?.player.generation]);
 
@@ -123,8 +130,8 @@ export function StatDeltaOverlay() {
   useEffect(() => {
     if (!state) return;
     const list = state.player.children || [];
-    if (childCount.current < 0 || gen.current !== state.player.generation) { childCount.current = list.length; return; }
-    if (list.length > childCount.current) { if (childCount.current === 0) anEkle({ key: "evlat", gorsel: "dogum", ikon: "baby", baslik: t("feel.birth"), ad: list[list.length - 1] || undefined }); hap("success"); playLullaby(); } // sonraki evlatlar ayın özetinde
+    if (childCount.current < 0 || gen.current !== hayat(state)) { childCount.current = list.length; return; }
+    if (list.length > childCount.current) { if (childCount.current === 0) anEkle({ key: "evlat", gorsel: "dogum", ikon: "baby", baslik: t("feel.birth"), ad: list[list.length - 1] || undefined }); else { hap("success"); playLullaby(); } } // sonraki evlatlar ayın özetinde
     childCount.current = list.length;
   }, [state?.player.children?.length]);
 
@@ -136,7 +143,7 @@ export function StatDeltaOverlay() {
     const kademe = (e: UnEksen, tier: number, dustu: boolean) => { if (yol === "/oyun" || kademeAy.current !== state.turn) kademeBildir(state, e, tier, dustu); else kucukHap({ text: `${t("soc." + e + ".l")}: ${t("soc." + e + ".t" + tier)}`, color: dustu ? C.ember : C.gold, icon: { reputation: "karakter", honor: "medal", fame: "crown", fear: "skull" }[e] }, 3000); };
     const p = state.player; const EKSEN: UnEksen[] = ["reputation", "honor", "fame", "fear"];
     const now: Record<string, number> = {}; for (const e of EKSEN) now[e] = unKademesi(e, p[e]);
-    if (!unTier.current || gen.current !== p.generation) { unTier.current = now; return; }
+    if (!unTier.current || gen.current !== hayat(state)) { unTier.current = now; return; }
     for (const e of EKSEN) {
       const once = unTier.current[e], simdi = now[e];
       if (simdi > once && UN_ETKI[e].includes(simdi) && !(e === "reputation" && simdi === 0)) {
@@ -186,8 +193,8 @@ export function StatDeltaOverlay() {
     for (const w of WATCH) snap[w.path] = read(p, w.path);
 
     // İlk yükleme veya nesil değişimi → sessizce eşitle (büyük sıçramaları gösterme).
-    if (prev.current === null || gen.current !== p.generation) {
-      prev.current = snap; gen.current = p.generation; return;
+    if (prev.current === null || gen.current !== hayat(state)) {
+      prev.current = snap; gen.current = hayat(state); return;
     }
 
     const fresh: Toast[] = [];
@@ -216,17 +223,10 @@ export function StatDeltaOverlay() {
     setTimeout(() => setToasts((cur) => cur.filter((tt) => !ids.includes(tt.id))), fresh.some((f) => f.alt) ? 2600 : 1750); // sonraki kademe satırı okunacak kadar kalır
   }, [state?.player]);
 
-  if (toasts.length === 0 && !mourn && !anlar.length) return null;
+  if (toasts.length === 0 && !anlar.length) return null;
   return (<>
-    {anlar[0] && !sahnede && !mourn ? <AnSahnesi key={anlar[0].key} an={anlar[0]} onBitti={() => setAnlar((q) => q.slice(1))} /> : null}
+    {anlar[0] && !sahnede ? <AnSahnesi key={anlar[0].key} an={anlar[0]} onBitti={() => setAnlar((q) => q.slice(1))} /> : null}
     <View pointerEvents="none" style={{ position: "absolute", top: insets.top + 8, left: 0, right: 0, alignItems: "center", zIndex: 999 }}>
-      {mourn && (
-        <Animated.View key={"mourn" + mourn.tick} entering={ZoomIn.springify().damping(18)} exiting={FadeOut.duration(600)}
-          style={{ alignItems: "center", backgroundColor: "rgba(10,9,8,0.97)", borderWidth: 1.5, borderColor: "rgba(150,145,135,0.55)", borderRadius: 14, paddingVertical: 12, paddingHorizontal: 24, marginBottom: 10, shadowColor: "#000", shadowOpacity: 0.6, shadowRadius: 14, shadowOffset: { width: 0, height: 0 }, elevation: 10 }}>
-          <GameIcon name="tombstone" size={24} color="#9A948A" />
-          <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 2.5, color: "#8A857C", marginTop: 4 }}>{buyuk(t("feel.vefat"), lang)}</Text>
-        </Animated.View>
-      )}
       {toasts.map((tt) => (
         <Animated.View key={tt.id} entering={FadeInUp.duration(220)} exiting={FadeOutUp.duration(260)} layout={Layout.springify().damping(18)}
           style={{ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(13,10,6,0.94)", borderWidth: 1, borderColor: tt.color + "88", borderRadius: 20, paddingVertical: 5, paddingHorizontal: 12, marginBottom: 6, shadowColor: "#000", shadowOpacity: 0.4, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 6 }}>
