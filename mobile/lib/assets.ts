@@ -37,6 +37,15 @@ export function heroImage(age: number, season: string): any {
   return set[season] || set["Yaz"];
 }
 
+// Her hero resminin gök maskesi (beyaz = gök): ay geçişinde güneş, hilal ve yıldız surların ardında kalır (lib/sayfa/ana/gok-ciz.ts).
+const HERO_MASKE: Record<string, Record<string, any>> = {
+  cocuk: { "Yaz": require("../assets/hero/gok/cocuk_yaz.webp"), "Kış": require("../assets/hero/gok/cocuk_kis.webp"), "Sonbahar": require("../assets/hero/gok/cocuk_sonbahar.webp"), "İlkbahar": require("../assets/hero/gok/cocuk_ilkbahar.webp") },
+  genc: { "Yaz": require("../assets/hero/gok/genc_yaz.webp"), "Kış": require("../assets/hero/gok/genc_kis.webp"), "Sonbahar": require("../assets/hero/gok/genc_sonbahar.webp"), "İlkbahar": require("../assets/hero/gok/genc_ilkbahar.webp") },
+  orta: { "Yaz": require("../assets/hero/gok/orta_yaz.webp"), "Kış": require("../assets/hero/gok/orta_kis.webp"), "Sonbahar": require("../assets/hero/gok/orta_sonbahar.webp"), "İlkbahar": require("../assets/hero/gok/orta_ilkbahar.webp") },
+  yasli: { "Yaz": require("../assets/hero/gok/yasli_yaz.webp"), "Kış": require("../assets/hero/gok/yasli_kis.webp"), "Sonbahar": require("../assets/hero/gok/yasli_sonbahar.webp"), "İlkbahar": require("../assets/hero/gok/yasli_ilkbahar.webp") },
+};
+export function heroMaske(age: number, season: string): any { const set = HERO_MASKE[heroBand(age)]; return set[season] || set["Yaz"]; }
+
 // Ana ekran ve şehir başlıkları için yazısız, mevsime ayrılmış kasaba görselleri.
 const TOWN_SEASON: Record<string, any> = {
   "İlkbahar": require("../assets/tasarim/v4/town-ilkbahar.webp"),
@@ -112,8 +121,12 @@ const ARMA: any[] = [
   require("../assets/arma/kurt.webp"), require("../assets/arma/tac.webp"), require("../assets/arma/hancer.webp"),
   require("../assets/arma/hilal.webp"), require("../assets/arma/kilic.webp"), require("../assets/arma/bugday.webp"),
 ];
-export function armaImage(seed: string | number): any {
+// Madalyonun resim içindeki yeri (orta x, orta y, yarıçap; 384 karede): mühür bu daireyi balmumuna basar.
+const ARMA_YER: [number, number, number][] = [[188, 182, 174], [188, 180, 162], [190, 182, 167], [190, 180, 154], [191, 180, 144], [188, 180, 169]];
+function armaNo(seed: string | number): number {
   const str = String(seed || "x"); let h = 5381;
   for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
-  return ARMA[h % ARMA.length];
+  return h % ARMA.length;
 }
+export function armaImage(seed: string | number): any { return ARMA[armaNo(seed)]; }
+export function armaYeri(seed: string | number): [number, number, number] { return ARMA_YER[armaNo(seed)]; }

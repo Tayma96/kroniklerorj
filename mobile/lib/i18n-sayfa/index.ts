@@ -52,6 +52,7 @@ import { rows as online29 } from "./online29";
 import { rows as online30 } from "./online30";
 import { rows as online31 } from "./online31";
 import { rows as online32 } from "./online32";
+import { rows as online33 } from "./online33";
 import { rows as onlineSiyasetUi } from "./online-siyaset-ui";
 import { rows as onlineTur3 } from "./online-tur3";
 import { rows as onlineTur4 } from "./online-tur4";
@@ -62,14 +63,16 @@ import { rows as oynanis } from "./oynanis";
 import { rows as oynanis2 } from "./oynanis2";
 import { rows as tek3 } from "./tek3";
 import { rows as toren } from "./toren";
+import { rows as canli } from "./canli";
 import { rows as suc } from "./suc";
 import { rows as sucAgac } from "./suc-agac";
 
-const all: Record<string, string[]> = { ...ana, ...karakter, ...iliskiler, ...menu, ...sehir, ...pazar, ...atolye, ...meslek, ...mulkler, ...isletme, ...isletme2, ...mahalle, ...sinematik, ...online, ...online2, ...online3, ...online4, ...online5, ...onlineToplum, ...online6, ...online7, ...online8, ...online9, ...online10, ...online11, ...online12, ...online13, ...online14, ...online15, ...online16, ...online17, ...online18, ...online19, ...online20, ...online21, ...online22, ...online24, ...online25, ...online26, ...online27, ...online28, ...online29, ...online30, ...online31, ...online32, ...onlineSiyasetUi, ...onlineTur3, ...onlineTur4, ...onlineTur5, ...onlineSuc, ...zar, ...stat, ...huner, ...mektep, ...insan, ...tehlike, ...tehlike2 };
+const all: Record<string, string[]> = { ...ana, ...karakter, ...iliskiler, ...menu, ...sehir, ...pazar, ...atolye, ...meslek, ...mulkler, ...isletme, ...isletme2, ...mahalle, ...sinematik, ...online, ...online2, ...online3, ...online4, ...online5, ...onlineToplum, ...online6, ...online7, ...online8, ...online9, ...online10, ...online11, ...online12, ...online13, ...online14, ...online15, ...online16, ...online17, ...online18, ...online19, ...online20, ...online21, ...online22, ...online24, ...online25, ...online26, ...online27, ...online28, ...online29, ...online30, ...online31, ...online32, ...online33, ...onlineSiyasetUi, ...onlineTur3, ...onlineTur4, ...onlineTur5, ...onlineSuc, ...zar, ...stat, ...huner, ...mektep, ...insan, ...tehlike, ...tehlike2 };
 Object.assign(all, yayin); // yayın öncesi tek oyunculu düzeltmeler
 Object.assign(all, oynanis); // yayın öncesi oynanabilirlik turu
 Object.assign(all, oynanis2); // meslek ve mülk oyun testi düzeltmeleri
 Object.assign(all, tek3); // bağımsız test tur 3 düzeltmeleri
+Object.assign(all, canli);
 Object.assign(all, toren); // devir töreni ve Hayat Kartı
 Object.assign(all, suc, sucAgac); // tek oyunculu suç bölümü
 export const SAYFA_METIN = Object.fromEntries((["tr", "en", "es", "pt", "ar", "ru"] as Lang[]).map((lang, i) => [lang, Object.fromEntries(Object.entries(all).filter(([, values]) => values[i] !== undefined).map(([key, values]) => [key, values[i]]))])) as Record<Lang, Record<string, string>>;

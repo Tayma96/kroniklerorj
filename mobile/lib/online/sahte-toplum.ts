@@ -75,8 +75,10 @@ export function sahteToplumKur(kasabaAl: () => SahteKasaba | null, meslekAl: () 
     const ayse = kisi("o1"), kerem = kisi("o2");
     const hediyeAyse: VitrinArmagani = { id: "t12", kimden: ayse, ay: a - 2, mal: "nal", adet: 2, yapan: ayse };
     const hediyeKerem: VitrinArmagani = { id: "t9", kimden: kerem, ay: a - 4, akce: 5, yapan: null };
-    benArmaganlar = [hediyeAyse, hediyeKerem];
-    benVitrin = [hediyeAyse, hediyeKerem];
+    // Gösterişli armağan: vitrinde yaldızlı kayıt, teşekkür bekler.
+    const hediyeSini: VitrinArmagani = { id: "t14", kimden: kerem, ay: a, yapan: null, urun: "armagan_sini", an: Date.now(), not: "Afiyet olsun.", tesekkur: false };
+    benArmaganlar = [hediyeSini, hediyeAyse, hediyeKerem];
+    benVitrin = [hediyeSini, hediyeAyse, hediyeKerem];
     teklifler = [
       t({ tur: "ortak", gonderen: ayse, alici: ben, sartlar: { pay: 10, sure: 6 }, acilisAyi: a, sonAy: a + 1 }),
       t({ tur: "npcIs", gonderen: { id: n1.id, ad: n1.ad }, alici: ben, sartlar: { tutar: 4 }, sonAy: a + 2 }),
@@ -448,6 +450,14 @@ export function sahteToplumKur(kasabaAl: () => SahteKasaba | null, meslekAl: () 
     },
     async vitrin(i) {
       await bekle();
+      if ("tesekkur" in i) {
+        const a = benVitrin.find((x) => x.id === i.tesekkur);
+        if (!a?.urun || a.tesekkur) return basarisiz("teklif_yok");
+        const yeni = { ...a, tesekkur: true };
+        benArmaganlar = benArmaganlar.map((x) => (x.id === a.id ? yeni : x));
+        benVitrin = benVitrin.map((x) => (x.id === a.id ? yeni : x));
+        return basarili({ vitrin: benVitrin });
+      }
       if (i.goster.length > TOPLUM_SINIR.vitrinEnCok) return basarisiz("teklif_gecersiz");
       const sec = i.goster.map((id) => benArmaganlar.find((a) => a.id === id));
       if (sec.some((a) => !a)) return basarisiz("teklif_yok");

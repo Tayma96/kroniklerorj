@@ -2,7 +2,8 @@
 // monogram sikke), oyuncu mührü, takat göstergesi, öğrenme şeridi, görüş ölçeği, şans halkası, rozet, alt panel.
 // Görsel dil Faz 1 (lib/online/ui.tsx) ve oyunun alt menüsüyle aynıdır; tek oyunculu motor ya da kayıt içe aktarılmaz.
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
-import { View, Text, Image, Modal, ScrollView, ActivityIndicator, StyleSheet, useWindowDimensions, type ImageSourcePropType } from "react-native";
+import { AccessibilityInfo, BackHandler, Platform, View, Text, Image, Modal, ScrollView, ActivityIndicator, StyleSheet, useWindowDimensions, type ImageSourcePropType } from "react-native";
+import Animated, { SlideInDown, SlideOutDown } from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { useKokeGit, useSekmeGerisi, type KokEkran } from "./gezinme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -20,6 +21,8 @@ import { Bant, GLOW, ONL, Ornament, Check, Ok, Sahne, hiza, yon } from "./ui";
 import { SISTEM_IKON, isaretli } from "./metin";
 import { hataAnahtari } from "./hata";
 import { yuzDefteri } from "./yuz-defteri";
+import { gecerliSus, useSus, type Sus } from "./sus-defteri";
+import { PortreIsigi, PortreSusu } from "./sus-ui";
 import { useOnline } from "./durum";
 import type { Cinsiyet, Isaret, Mevsim, OgrenmeDurumu, Odul, YerlesimTuru } from "./protokol";
 
@@ -127,7 +130,7 @@ function karistir(s: string): number {
   for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return h;
 }
-function basHarfler(ad: string): string {
+export function basHarfler(ad: string): string {
   const p = ad.trim().split(/\s+/).filter(Boolean);
   const h = (x?: string) => (x ? [...x][0] : "");
   return (h(p[0]) + (p.length > 1 ? h(p[p.length - 1]) : "")).toLocaleUpperCase();
@@ -153,9 +156,11 @@ export const ISARET_RENK: Record<Isaret, string> = { tanidik: C.gold, dost: C.sa
  * Kişi yüzü: yaşı ve cinsiyeti biliniyorsa (verilen değer ya da yerleşimin yüz defteri) kalıcı NPC portresi, yoksa ada göre monogram sikke.
  * Oyuncuya mühür, işaretliye renkli kenar.
  */
-export function KisiYuzu({ id, ad, boyut = 52, yas: verilenYas, cinsiyet: verilenCins, oyuncu, ben, isaret }: { id: string; ad: string; boyut?: number; yas?: number; cinsiyet?: Cinsiyet; oyuncu?: boolean; ben?: boolean; isaret?: Isaret | null }) {
+export function KisiYuzu({ id, ad, boyut = 52, yas: verilenYas, cinsiyet: verilenCins, oyuncu, ben, isaret, sus: verilenSus }: { id: string; ad: string; boyut?: number; yas?: number; cinsiyet?: Cinsiyet; oyuncu?: boolean; ben?: boolean; isaret?: Isaret | null; /** Künye gibi yerleşim dışı yerlerde süs elden verilir. */ sus?: Sus | null }) {
   // Künye numarası da "n" ile başlar ama NPC kimliği değildir: oyuncu bayrağıyla gelen "n…" deftere bakmaz.
   const kayit = verilenYas === undefined && !(oyuncu && id.startsWith("n")) ? yuzDefteri(id) : null;
+  const defterdeki = useSus(verilenSus === undefined && !(oyuncu && id.startsWith("n")) ? id : undefined);
+  const sus = verilenSus === undefined ? defterdeki : gecerliSus(verilenSus);
   const yas = verilenYas ?? kayit?.yas, cinsiyet = verilenCins ?? kayit?.cinsiyet;
   const bilinen = yas !== undefined && !!cinsiyet;
   const cerceve = bilinen && !ben ? npcPortreFrame(yas, cinsiyet, id) : null;
@@ -165,6 +170,7 @@ export function KisiYuzu({ id, ad, boyut = 52, yas: verilenYas, cinsiyet: verile
   const ic = boyut - 4;
   const renk = MONOGRAM[karistir(id) % MONOGRAM.length];
   return <View accessible={false} style={{ width: boyut, height: boyut }}>
+    {sus ? <PortreIsigi sus={sus} boyut={boyut} /> : null}
     <View style={[{ width: boyut, height: boyut, borderRadius: boyut / 2, borderWidth: 2, borderColor: halka, overflow: "hidden", backgroundColor: C.cardHi }, ben ? GLOW : null]}>
       {kaynak ? <View style={{ width: ic, height: ic, overflow: "hidden" }}>
         <Image accessible={false} source={kaynak} resizeMode={atlas ? "stretch" : "cover"}
@@ -175,6 +181,7 @@ export function KisiYuzu({ id, ad, boyut = 52, yas: verilenYas, cinsiyet: verile
         <Text style={{ fontFamily: F.display, fontSize: Math.max(12, Math.round(boyut * 0.34)), color: "#F0D490", letterSpacing: 0.5 }}>{basHarfler(ad)}</Text>
       </View>}
     </View>
+    {sus ? <PortreSusu sus={sus} boyut={boyut} /> : null}
     {oyuncu ? <View pointerEvents="none" style={{ position: "absolute", bottom: -2, right: -2 }}><Muhur boyut={Math.max(16, Math.round(boyut * 0.36))} /></View> : null}
   </View>;
 }
@@ -343,6 +350,32 @@ export function AltPanel({ acik, onKapat, etiket, children, rtl, t }: { acik: bo
       </View>
     </View>
   </Modal>;
+}
+
+/**
+ * Eylemin sonucu: pencere değil. Alttan süzülür, sayfayı karartmaz ve kilitlemez; okununca kendiliğinden çekilir.
+ * Dokunan okuyor demektir, süre durur; ekran okuyucuda yalnız elle kapanır. `icerik` değişince süre yeniden başlar. `menu`: altta sekme çubuğu varsa ona yer bırakır.
+ */
+export function SonucPaneli({ icerik, onKapat, etiket, children, rtl, t, menu = false }: { icerik: unknown; onKapat: () => void; etiket: string; children: ReactNode; rtl: boolean; t: Ceviri; menu?: boolean }) {
+  const ins = useSafeAreaInsets(), { height } = useWindowDimensions(), acik = !!icerik;
+  const kapat = useRef(onKapat), sure = useRef<ReturnType<typeof setTimeout> | undefined>(undefined); kapat.current = onKapat;
+  useEffect(() => {
+    if (!acik) return; let on = true;
+    const kur = () => { if (on) sure.current = setTimeout(() => kapat.current(), 8500); };
+    if (Platform.OS === "web") kur(); else AccessibilityInfo.isScreenReaderEnabled().then((v) => { if (!v) kur(); }, kur);
+    const geri = Platform.OS === "web" ? null : BackHandler.addEventListener("hardwareBackPress", () => { kapat.current(); return true; });
+    return () => { on = false; clearTimeout(sure.current); geri?.remove(); };
+  }, [icerik]);
+  if (!acik) return null;
+  const sade = isReduceMotion();
+  return <Animated.View entering={sade ? undefined : SlideInDown.duration(300)} exiting={sade ? undefined : SlideOutDown.duration(240)} accessibilityLabel={etiket} onTouchStart={() => clearTimeout(sure.current)}
+    style={{ position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: height * 0.66, borderTopLeftRadius: 18, borderTopRightRadius: 18, borderWidth: 1.5, borderBottomWidth: 0, borderColor: ONL.frameHi, overflow: "hidden", elevation: 14 }}>
+    <LinearGradient colors={["#2A1F13", "#17110A"]} style={StyleSheet.absoluteFill} />
+    <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: ins.bottom + 20 + (menu ? MENU_YUKSEKLIK : 0), gap: 12 }}>{children}</ScrollView>
+    <Pressable accessibilityLabel={t("onl.kapat")} onPress={onKapat} hitSlop={6} style={[{ position: "absolute", top: 0, width: 44, height: 44, alignItems: "center", justifyContent: "center" }, rtl ? { left: 2 } : { right: 2 }]}>
+      <Text style={{ fontFamily: F.display, fontSize: 18, lineHeight: 22, color: C.goldBright }}>×</Text>
+    </Pressable>
+  </Animated.View>;
 }
 
 export function BosKart({ icon, metin, rtl }: { icon: string; metin: string; rtl: boolean }) {

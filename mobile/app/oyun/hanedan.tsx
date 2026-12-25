@@ -1,4 +1,5 @@
 import { DesignPressable as Pressable } from "../../lib/design-pressable";
+import { muhurle } from "../../lib/canli/muhur";
 import { useState, useMemo, type ReactNode } from "react";
 import { View, Text, ScrollView, TextInput, Image, type TextStyle } from "react-native";
 import { armaImage } from "../../lib/assets";
@@ -14,7 +15,7 @@ import { aileUyesi,
   nextSettleTier, canUpgradeSettleTier, upgradeSettleTier, propsInLoc,
   PRESTIGE, prestigeCost, fundPrestige, marketLeverMin, marketLeverCost, canManipulateMarket, manipulateMarket,
   acceptDynastyOffer, declineDynastyOffer,
-  feudPeaceCost, feudSuePeace, feudStrike, feudBattleChance, meydanYaraEngeli, MEYDAN_YARA_AZ, MEYDAN_YARA_COK, inJail, proposeToHouse, sendEnvoy, ENVOY_COST, canDemandTribute, demandTribute, inflationFactor,
+  feudPeaceCost, feudSuePeace, feudStrike, feudBattleChance, meydanYaraEngeli, MEYDAN_YARA_AZ, MEYDAN_YARA_COK, inJail, proposeToHouse, sendEnvoy, ENVOY_COST, canDemandTribute, haracSansi, demandTribute, inflationFactor,
   startPlot, hirePlotHelper, plotCost, plotHelperCost,
   listenWhispers, cutThread, listenCost, cutThreadCost,
   appointOfficer, dismissOfficer, courtAppointCost, courtWage, COURT_OFFICES, CourtOffice,
@@ -24,7 +25,7 @@ import { aileUyesi,
   commandCampaign, campaignOrderCost, campaignForecast, CampaignOrder,
   appointableCities, canAppointGovernor, appointGovernor, dismissGovernor, APPOINT_FEE, crownTribute,
   inCourt, courtRankId,
-  suppressPretender, reconcilePretender, PRETENDER_SUPPRESS_COST, PRETENDER_RECONCILE_COST,
+  suppressPretender, iddiaciBastirmaSansi, reconcilePretender, cagBedeli, PRETENDER_SUPPRESS_COST, PRETENDER_RECONCILE_COST,
   ESTATE_TIERS, estateCost, upgradeEstate, VAKIF_DONATE_AMOUNTS, VAKIF_TIERS, donateVakif, rivalHouseDurumu } from "../../lib/game";
 import { generateDynasties, houseName as rivalHouseName, localFirstName } from "../../lib/world";
 import { professionNameL, placeName } from "../../lib/locale-data";
@@ -229,11 +230,11 @@ export default function Hanedan() {
                     <View style={{ width: `${str}%`, height: "100%", backgroundColor: C.blood }} />
                   </View>
                   <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 8, marginTop: 10 }}>
-                    <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.pret.suppress")} accessibilityState={{ disabled: !!(acted || p.money < PRETENDER_SUPPRESS_COST) }} disabled={acted || p.money < PRETENDER_SUPPRESS_COST} onPress={() => { hap("advance"); apply((x) => suppressPretender(x)); }} style={{ flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(200,64,64,0.6)", backgroundColor: "rgba(200,64,64,0.14)", opacity: (acted || p.money < PRETENDER_SUPPRESS_COST) ? 0.45 : 1 }}>
-                      <Akceli style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: C.blood }}>{t("dyn.pret.suppress")} · {PRETENDER_SUPPRESS_COST}</Akceli>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`${t("dyn.pret.suppress")} ${yuzdeL(Math.round(iddiaciBastirmaSansi(state) * 100), lang)}`} accessibilityState={{ disabled: !!(acted || p.money < cagBedeli(state, PRETENDER_SUPPRESS_COST)) }} disabled={acted || p.money < cagBedeli(state, PRETENDER_SUPPRESS_COST)} onPress={() => { hap("advance"); apply((x) => suppressPretender(x)); }} style={{ flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(200,64,64,0.6)", backgroundColor: "rgba(200,64,64,0.14)", opacity: (acted || p.money < cagBedeli(state, PRETENDER_SUPPRESS_COST)) ? 0.45 : 1 }}>
+                      <Akceli style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: C.blood }}>{t("dyn.pret.suppress")} · {yuzdeL(Math.round(iddiaciBastirmaSansi(state) * 100), lang)} · {cagBedeli(state, PRETENDER_SUPPRESS_COST)}</Akceli>
                     </Pressable>
-                    <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.pret.reconcile")} accessibilityState={{ disabled: !!(acted || p.money < PRETENDER_RECONCILE_COST) }} disabled={acted || p.money < PRETENDER_RECONCILE_COST} onPress={() => { hap("success"); apply((x) => reconcilePretender(x)); }} style={{ flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.55)", backgroundColor: "rgba(201,168,76,0.12)", opacity: (acted || p.money < PRETENDER_RECONCILE_COST) ? 0.45 : 1 }}>
-                      <Akceli style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: C.gold }}>{t("dyn.pret.reconcile")} · {PRETENDER_RECONCILE_COST}</Akceli>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.pret.reconcile")} accessibilityState={{ disabled: !!(acted || p.money < cagBedeli(state, PRETENDER_RECONCILE_COST)) }} disabled={acted || p.money < cagBedeli(state, PRETENDER_RECONCILE_COST)} onPress={() => { hap("success"); apply((x) => reconcilePretender(x)); }} style={{ flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 5, borderWidth: 1, borderColor: "rgba(201,168,76,0.55)", backgroundColor: "rgba(201,168,76,0.12)", opacity: (acted || p.money < cagBedeli(state, PRETENDER_RECONCILE_COST)) ? 0.45 : 1 }}>
+                      <Akceli style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: C.gold }}>{t("dyn.pret.reconcile")} · {cagBedeli(state, PRETENDER_RECONCILE_COST)}</Akceli>
                     </Pressable>
                   </View>
                   <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchmentMuted, marginTop: 7, lineHeight: 22 }}>{acted ? t("dyn.pret.acted") : t("dyn.pret.hint")}</Text>
@@ -253,7 +254,7 @@ export default function Hanedan() {
                 <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 0.5, color: backing ? C.sage : C.blood }}>{backing ? "✓ " : "✕ "}{t("thr.backing")}</Text>
               </View>
               <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.ember, lineHeight: 22, marginTop: 9 }}>{"\u26A0\uFE0E "}{t("thr.risk")}</Text>
-              {claimable && <Akceli style={{ fontFamily: F.display, fontSize: 13, color: C.gold, marginTop: 8 }}>{t("thr.odds")}: {yuzdeL(Math.round(throneOdds(state) * 100), lang)} · {t("thr.cost")} {THRONE_COST}</Akceli>}
+              {claimable && <Akceli style={{ fontFamily: F.display, fontSize: 13, color: C.gold, marginTop: 8 }}>{t("thr.odds")}: {yuzdeL(Math.round(throneOdds(state) * 100), lang)} · {t("thr.cost")} {cagBedeli(state, THRONE_COST)}</Akceli>}
               <Pressable accessibilityRole="button" accessibilityLabel={claimable ? t("thr.claim") : t("thr.need")} accessibilityState={{ disabled: !claimable }} onPress={doClaim} disabled={!claimable} style={{ marginTop: 10, paddingVertical: 13, paddingHorizontal: 14, borderRadius: 5, alignItems: "center", borderWidth: 1.5, borderColor: claimable ? "rgba(201,168,76,0.6)" : C.border, backgroundColor: claimable ? C.gold : C.bg }}>
                 <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, textAlign: "center", color: claimable ? C.inkOnGold : C.parchmentMuted }}>{claimable ? t("thr.claim") : t("thr.need")}</Text>
               </Pressable>
@@ -329,7 +330,7 @@ export default function Hanedan() {
                 <View style={{ gap: 6 }}>
                   {CROWN_DECREES.map((d) => {
                     const can = canIssueDecree(state, d.id);
-                    const cost = d.gold < 0 ? `−${-d.gold}` : `+${d.gold}`;
+                    const cost = d.gold < 0 ? `−${-cagBedeli(state, d.gold)}` : `+${cagBedeli(state, d.gold)}`;
                     return (
                       <Pressable accessibilityRole="button" accessibilityLabel={t("crown.dn." + d.id)} accessibilityState={{ disabled: !!(!can) }} key={d.id} disabled={!can} onPress={() => { hap("tap"); apply((s) => issueDecree(s, d.id)); }} style={{ paddingVertical: 8, paddingHorizontal: 10, borderRadius: 5, borderWidth: 1, borderColor: can ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: can ? "rgba(201,168,76,0.10)" : C.bg, opacity: can ? 1 : 0.5 }}>
                         <View style={{ flexDirection: rtl ? "row-reverse" : "row", justifyContent: "space-between" }}>
@@ -380,8 +381,8 @@ export default function Hanedan() {
                           <Text style={{ fontFamily: F.display, fontSize: 13, color: can ? C.ember : C.parchmentMuted }}>{t("crown.campaignBtn")}: {t("beylik." + tg.id)} · {yuzdeL(Math.round(campaignOdds(state, tg.id) * 100), lang)}</Text>
                         </Pressable>
                         {(() => { const tcan = canDemandTribute(state, tg.id); return (
-                        <Pressable accessibilityRole="button" accessibilityLabel={t("crown.tributeBtn")} accessibilityState={{ disabled: !!(!tcan) }} disabled={!tcan} onPress={() => { const r = demandTribute(state, tg.id); hap(r.success ? "success" : "warning"); if (r.success) playVictory(); apply(() => r.state); setCampMsg({ ok: r.success, tick: Date.now() }); }} style={{ minHeight: 44, justifyContent: "center", paddingVertical: 6, paddingHorizontal: 11, borderRadius: 5, borderWidth: 1, borderColor: tcan ? "rgba(201,168,76,0.45)" : C.border, backgroundColor: tcan ? "rgba(201,168,76,0.08)" : C.bg, opacity: tcan ? 1 : 0.5 }}>
-                          <Text style={{ fontFamily: F.display, fontSize: 13, color: tcan ? C.gold : C.parchmentMuted }}>{t("crown.tributeBtn")}: {t("beylik." + tg.id)}</Text>
+                        <Pressable accessibilityRole="button" accessibilityLabel={`${t("crown.tributeBtn")}: ${t("beylik." + tg.id)} ${yuzdeL(Math.round(haracSansi(state, tg.id) * 100), lang)}`} accessibilityState={{ disabled: !!(!tcan) }} disabled={!tcan} onPress={() => { const r = demandTribute(state, tg.id); hap(r.success ? "success" : "warning"); if (r.success) playVictory(); apply(() => r.state); setCampMsg({ ok: r.success, tick: Date.now() }); }} style={{ minHeight: 44, justifyContent: "center", paddingVertical: 6, paddingHorizontal: 11, borderRadius: 5, borderWidth: 1, borderColor: tcan ? "rgba(201,168,76,0.45)" : C.border, backgroundColor: tcan ? "rgba(201,168,76,0.08)" : C.bg, opacity: tcan ? 1 : 0.5 }}>
+                          <Text style={{ fontFamily: F.display, fontSize: 13, color: tcan ? C.gold : C.parchmentMuted }}>{t("crown.tributeBtn")}: {t("beylik." + tg.id)} · {yuzdeL(Math.round(haracSansi(state, tg.id) * 100), lang)}</Text>
                         </Pressable>
                         ); })()}
                         </View>
@@ -396,7 +397,7 @@ export default function Hanedan() {
                 )}
                 {conquests.length > 0 && <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.sage, marginTop: 8 }}>{t("crown.conquests")}: {conquests.map((b) => t("beylik." + b)).join(", ")}</Text>}
                 {/* Vali atama/azil */}
-                <Akceli style={sub}>{buyuk(t("crown.appointTitle"), lang)} · {APPOINT_FEE}</Akceli>
+                <Akceli style={sub}>{buyuk(t("crown.appointTitle"), lang)} · {cagBedeli(state, APPOINT_FEE)}</Akceli>
                 <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", gap: 6 }}>
                   {appointable.map((loc) => {
                     const can = canAppointGovernor(state, loc);
@@ -675,7 +676,7 @@ export default function Hanedan() {
               <View key={o.id} style={{ backgroundColor: "rgba(201,168,76,0.08)", borderWidth: 1, borderColor: "rgba(201,168,76,0.45)", borderRadius: 5, padding: 12, marginBottom: 8 }}>
                 <Text style={{ fontFamily: F.serifItalic, fontSize: 15, color: C.parchment }}>{rivalHouseName(o.nameIdx, lang)} {o.type === "evlilik" ? t("dyn.offerMarry") : t("dyn.offerAlly")}.</Text>
                 <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 8, marginTop: 9 }}>
-                  <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.accept")} onPress={() => apply((s) => acceptDynastyOffer(s, o.id))} style={{ flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 5, borderWidth: 1, borderColor: "rgba(124,160,90,0.5)", backgroundColor: "rgba(124,160,90,0.12)" }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.accept")} onPress={() => muhurle({ soz: `${p.surname} · ${rivalHouseName(o.nameIdx, lang)}`, alt: t(o.type === "evlilik" ? "muhur.nikah" : "muhur.ittifak"), hane: p.surname, is: () => apply((s) => acceptDynastyOffer(s, o.id)) })} style={{ flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 5, borderWidth: 1, borderColor: "rgba(124,160,90,0.5)", backgroundColor: "rgba(124,160,90,0.12)" }}>
                     <Text style={{ fontFamily: F.display, fontSize: 13, color: C.sage }}>{t("dyn.accept")}</Text>
                   </Pressable>
                   <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.decline")} onPress={() => apply((s) => declineDynastyOffer(s, o.id))} style={{ flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 5, borderWidth: 1, borderColor: C.border, backgroundColor: C.bg }}>
@@ -772,12 +773,12 @@ export default function Hanedan() {
                           <Text style={{ fontFamily: F.display, fontSize: 13, color: envoyOff ? C.parchmentMuted : C.sage }}>{applyParams(t("dyn.envoy"), [envoyFee])}</Text>
                         </Pressable>
                         {h.attitude > -10 && (
-                        <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.propose.ally")} accessibilityState={{ disabled: !!(acted) }} disabled={acted} onPress={() => { hap("tap"); apply((s) => proposeToHouse(s, h.id, "ittifak")); }} style={{ paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, borderWidth: 1, borderColor: acted ? C.border : "rgba(111,160,192,0.5)", opacity: acted ? 0.4 : 1 }}>
+                        <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.propose.ally")} accessibilityState={{ disabled: !!(acted) }} disabled={acted} onPress={() => { hap("tap"); muhurle({ soz: `${p.surname} · ${h.name}`, alt: t("muhur.ittifak"), hane: p.surname, is: () => apply((s) => proposeToHouse(s, h.id, "ittifak")) }); }} style={{ paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, borderWidth: 1, borderColor: acted ? C.border : "rgba(111,160,192,0.5)", opacity: acted ? 0.4 : 1 }}>
                           <Text style={{ fontFamily: F.display, fontSize: 13, color: acted ? C.parchmentMuted : C.frost }}>{t("dyn.propose.ally")}</Text>
                         </Pressable>
                         )}
                         {!p.married && h.attitude > -10 && (
-                          <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.propose.marry")} accessibilityState={{ disabled: !!(acted) }} disabled={acted} onPress={() => { hap("tap"); apply((s) => proposeToHouse(s, h.id, "evlilik")); }} style={{ paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, borderWidth: 1, borderColor: acted ? C.border : "rgba(201,168,76,0.5)", opacity: acted ? 0.4 : 1 }}>
+                          <Pressable accessibilityRole="button" accessibilityLabel={t("dyn.propose.marry")} accessibilityState={{ disabled: !!(acted) }} disabled={acted} onPress={() => { hap("tap"); muhurle({ soz: `${p.surname} · ${h.name}`, alt: t("muhur.nikah"), hane: p.surname, is: () => apply((s) => proposeToHouse(s, h.id, "evlilik")) }); }} style={{ paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6, borderWidth: 1, borderColor: acted ? C.border : "rgba(201,168,76,0.5)", opacity: acted ? 0.4 : 1 }}>
                             <Text style={{ fontFamily: F.display, fontSize: 13, color: acted ? C.parchmentMuted : C.gold }}>{t("dyn.propose.marry")}</Text>
                           </Pressable>
                         )}

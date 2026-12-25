@@ -1,0 +1,8 @@
+// Canlı anlar (lib/canli): mühür, kül anısı.
+export const rows: Record<string, [string, string, string, string, string, string]> = {
+  "muhur.bas": ["Basılı tut", "Press and hold", "Mantén pulsado", "Mantém premido", "اضغط مطوّلًا", "Нажми и удерживай"],
+  "muhur.nikah": ["Nikâh sözü", "Marriage vow", "Promesa de matrimonio", "Promessa de casamento", "عهد الزواج", "Обет брака"],
+  "muhur.ittifak": ["İttifak ahdi", "Pact of alliance", "Pacto de alianza", "Pacto de aliança", "عهد التحالف", "Союзный договор"],
+  "muhur.kefil": ["Kefalet", "Surety", "Fianza", "Fiança", "كفالة", "Поручительство"],
+  "ani.ust": ["%1 yaşındaydın", "You were %1", "Tenías %1 años", "Tinhas %1 anos", "كان عمرك %1", "Тебе было %1"],
+};

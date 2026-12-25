@@ -4,7 +4,7 @@ import { View, Text, ScrollView} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useGame } from "../../lib/store";
-import { FACTIONS, factionById, doFactionTask, gorevOdulu, ayliktaGelen, joinFaction, leaveFaction, joinThreshold, playerWar, supportWar, frontWinChance, FACTION_RANKS, factionRankIndex, BEYLIKS, defaultRealm, factionHoldsHere, regionOf, factionBanLeft, canUseFactionPower, useFactionPower, FAC_POWER_COST, inCourt, canEnterCourt, enterCourt, leaveCourt, courtRankId, courtSalary, canServeCourt, serveCourt, courtActionCooldownLeft, canCurryFavor, curryFavor, COURT_FAVOR_GIFT_COST } from "../../lib/game";
+import { FACTIONS, factionById, doFactionTask, gorevOdulu, ayliktaGelen, cagBedeli, joinFaction, leaveFaction, joinThreshold, playerWar, supportWar, frontWinChance, FACTION_RANKS, factionRankIndex, BEYLIKS, defaultRealm, factionHoldsHere, regionOf, factionBanLeft, canUseFactionPower, useFactionPower, FAC_POWER_COST, inCourt, canEnterCourt, enterCourt, leaveCourt, courtRankId, courtSalary, canServeCourt, serveCourt, courtActionCooldownLeft, canCurryFavor, curryFavor, COURT_FAVOR_GIFT_COST } from "../../lib/game";
 import { C, F } from "../../lib/theme";
 import { GameIcon } from "../../lib/icons";
 import { YaraKarti } from "../../lib/yara-ui";
@@ -134,7 +134,7 @@ export default function Orgutler() {
                     </Pressable>
                     <Pressable accessibilityRole="button" accessibilityLabel={t("court.curryBtn")} accessibilityState={{ disabled: !!(!canCurryFavor(state)) }} disabled={!canCurryFavor(state)} onPress={() => { hap("tap"); apply(curryFavor); }} style={{ flex: 1, paddingVertical: 9, borderRadius: 5, borderWidth: 1, borderColor: canCurryFavor(state) ? "rgba(201,168,76,0.5)" : C.border, backgroundColor: canCurryFavor(state) ? "rgba(201,168,76,0.12)" : C.bg, alignItems: "center", opacity: canCurryFavor(state) ? 1 : 0.55 }}>
                       <Text style={{ fontFamily: F.display, fontSize: 13, color: canCurryFavor(state) ? C.gold : C.parchmentMuted }}>{t("court.curryBtn")}</Text>
-                      <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>−{akce(COURT_FAVOR_GIFT_COST, lang)}</Text>
+                      <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchmentMuted }}>−{akce(cagBedeli(state, COURT_FAVOR_GIFT_COST), lang)}</Text>
                     </Pressable>
                   </View>
                   <Pressable accessibilityRole="button" accessibilityLabel={t("court.leaveBtn")} onPress={() => { hap("tap"); apply(leaveCourt); }} style={{ alignSelf: "flex-start", marginTop: 8 }}>

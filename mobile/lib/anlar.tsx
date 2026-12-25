@@ -1,6 +1,7 @@
 // Hayatın kilit anlarında anlatıcı (Kronks): kısa sinematik cümle + altyazı. Plan: docs/ANLATI_ANLAR.md.
 // Durumdaki geçişleri izler (evlilik, ilk evlat, ebeveyn ölümü, 13 yaş, ilk meslek, ustalık, şöhret, yerleşim, taç,
 // ölüm, vâris); savaş gibi ekran anları anlat() ile gelir. Her an hayat başına bir kez (cihazda kayıtlı).
+import { sahnedeMi } from "./sayfa/ana/karar-sirasi";
 import { useEffect, useRef, useState } from "react";
 import { Text } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
@@ -29,17 +30,18 @@ type Altyazi = null | { metin: string; tick: number };
 let sonAltyazi: Altyazi = null; let yuvaSayisi = 0;
 const dinleyen = new Set<() => void>();
 const duyur = () => dinleyen.forEach((f) => f());
-function useAltyazi(): Altyazi { const [, yenile] = useState(0); useEffect(() => { const f = () => yenile((x) => x + 1); dinleyen.add(f); return () => { dinleyen.delete(f); }; }, []); return sonAltyazi; }
+export function useAltyazi(): Altyazi { const [, yenile] = useState(0); useEffect(() => { const f = () => yenile((x) => x + 1); dinleyen.add(f); return () => { dinleyen.delete(f); }; }, []); return sonAltyazi; }
 function Serit({ metin, dar = false }: { metin: string; dar?: boolean }) {
   const { lang } = useI18n();
   return <Text accessibilityLiveRegion="polite" style={{ maxWidth: 520, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, overflow: "hidden", backgroundColor: dar ? "rgba(12,8,4,0.96)" : "rgba(12,8,4,0.86)", borderWidth: 1, borderColor: "rgba(201,162,78,0.45)",
     fontFamily: F.serifItalic, fontSize: dar ? 15 : 17, lineHeight: dar ? 20 : 24, color: C.parchment, textAlign: "center", writingDirection: lang === "ar" ? "rtl" : "ltr" }}>{metin}</Text>;
 }
-export function AnlatimYuvasi({ dar }: { dar?: boolean } = {}) {
+/** `yalin`: tam ekran anlarda çerçevesiz altyazı. */
+export function AnlatimYuvasi({ dar, yalin }: { dar?: boolean; yalin?: boolean } = {}) {
   const altyazi = useAltyazi();
   useEffect(() => { yuvaSayisi++; duyur(); return () => { yuvaSayisi--; duyur(); }; }, []);
   if (!altyazi) return null;
-  return <Animated.View key={altyazi.tick} entering={FadeIn.duration(500)} exiting={FadeOut.duration(400)} style={{ marginHorizontal: 12, marginVertical: 6, alignItems: "center" }}><Serit dar={dar} metin={altyazi.metin} /></Animated.View>;
+  return <Animated.View key={altyazi.tick} entering={FadeIn.duration(500)} exiting={FadeOut.duration(400)} style={{ marginHorizontal: 12, marginVertical: 6, alignItems: "center" }}>{yalin ? <Text accessibilityLiveRegion="polite" style={{ maxWidth: 460, fontFamily: F.serifItalic, fontSize: 17, lineHeight: 24, color: "#E6D8BC", textAlign: "center" }}>{altyazi.metin}</Text> : <Serit dar={dar} metin={altyazi.metin} />}</Animated.View>;
 }
 
 /** Altyazıyı kendi cümle satırında gösteren ekran için: yuva sayılır, metin varsa onu verir. */
@@ -77,13 +79,15 @@ export function AnlarKatmani() {
   const siradaki = () => {
     const id = kuyruk.current.shift(); if (!id) { caliyor.current = false; return; }
     caliyor.current = true;
-    setTimeout(() => {
+    const oku = () => {
+      if (sahnedeMi()) { setTimeout(oku, 300); return; } // karar sahnesinin sonucu okunurken üstüne konuşmaz
       const L = ["tr", "en", "es", "pt", "ar", "ru"].includes(dil.current) ? dil.current : "tr"; // dil çalma anında okunur
       const parca = `an.${id}.${L}`; const ms = ANLATIM[parca]?.ms ?? 4000;
       playNarration(parca);
       setAltyazi({ metin: METIN[id]?.[L] ?? "", tick: Date.now() });
       setTimeout(() => { setAltyazi(null); stopNarration(parca); setTimeout(siradaki, ARA); }, ms + 400);
-    }, Math.max(GECIKME, enErken - Date.now()));
+    };
+    setTimeout(oku, Math.max(GECIKME, enErken - Date.now()));
   };
   const tetikle = async (id: AnId, ek = "") => {
     if (await calindiMi(`${kimlik.current}:${id}${ek}`)) return;

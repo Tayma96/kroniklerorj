@@ -35,3 +35,27 @@ export function ikilemTema(id: string, icon: string): SahneTema | null {
   if (/komsu|sofra|misafir/.test(id)) return 'komsu_sofra';
   return null;
 }
+
+// Tek Sahne: her kararın bir yeri vardır. Önce karta özel yer, sonra genel eşleme, sonra ikonun çağrıştırdığı yer.
+const KART_YERI: Record<string, SahneTema> = {
+  kayip_cocuk: 'pazar_yeri', gec_cesme: 'hayrat_cesme', yasli_cesme: 'hayrat_cesme', dervis: 'cami_avlu', orta_vergi: 'tellal_meydan', vali_vergi: 'kadi_divan', vali_dilek: 'konak_avlu',
+  kumar: 'mahzen', yetiskin_kumar: 'mahzen', orta_tefeci: 'mahzen', golge_davet: 'mahzen', orta_sirdas: 'mahzen', haydut: 'gurbet_yol', haydut_teklif: 'gurbet_yol', hasta: 'gurbet_yol',
+  frak_gorev: 'ahi_tekke', frak_cekisme: 'lonca_avlu', frak_dedikodu: 'ahi_tekke', lonca_oy: 'lonca_avlu', isci_zammi: 'is_ambar', yetiskin_ortaklik: 'lonca_avlu', eski_rakip: 'lonca_avlu',
+  iki_yetim: 'mahalle_sokak', yarim_ekmek: 'kitlik', emanet_kese: 'mahalle_sokak', dusen_kese: 'mahalle_sokak', kese: 'mahalle_sokak', cocuk_kese: 'mahalle_sokak', cocukluk_kese: 'mahalle_sokak', bulunan_kese: 'cami_avlu',
+  cocuk_kavga: 'medrese', cocuk_kitap: 'medrese', cocuk_oyun: 'mahalle_sokak', cocuk_kabadayi: 'mahalle_sokak', cocuk_yalan: 'ev_yoksul', kavga: 'tellal_meydan', genc_meydan: 'tellal_meydan', harac: 'tellal_meydan',
+  cocuk_kus: 'arazi_tapu', cocukluk_kus: 'arazi_tapu', cocuk_kus_kuscu: 'pazar_yeri', cocuk_firtina: 'ev_yoksul', yasli_cinar: 'tellal_meydan', genc_at_yarisi: 'arazi_tapu',
+  yetiskin_yangin: 'mahalle_sokak', orta_yangin_iki_kapi: 'mahalle_sokak', genc_suclama: 'kadi_divan', aracilik: 'kadi_divan', orta_terazi: 'pazar_yeri', nami_satan: 'pazar_yeri', genc_seyyar: 'pazar_yeri', spekulasyon: 'pazar_yeri',
+  es_hastalik: 'ev_yoksul', es_kusluk: 'ev_yoksul', es_hediye: 'ev_varlikli', cocuk_hayal: 'ev_yoksul', yasli_ocakbasi: 'komsu_sofra', yasli_torun: 'komsu_sofra', yasli_hekim: 'ev_yoksul', dost_rakip: 'komsu_sofra', adini_tasiyan: 'dogum',
+  borc: 'komsu_sofra', comert_yuku: 'komsu_sofra', kaside: 'konak_avlu', kefil_imzasi: 'yazi_masasi', iki_evin_kedisi: 'mahalle_sokak', mulk_kiraci_dert: 'mahalle_sokak', sifa_otu: 'arazi_tapu',
+  // ay fırsatları (anahtar)
+  pazar_duzen: 'pazar_yeri', kervan_muhafiz: 'gurbet_yol', sifa_ot: 'arazi_tapu', hesap_tut: 'yazi_masasi', kurt_avi: 'kitlik', alacak_tahsil: 'pazar_yeri', haber_gotur: 'gurbet_yol', kopru_onarim: 'nehir', sinir_devriye: 'gurbet_yol',
+  dugun_kahya: 'konak_avlu', mahkeme_sahit: 'kadi_divan', maden_kesfi: 'arazi_tapu', miras_katibi: 'yazi_masasi', dugun_sazi: 'dugun', yetime_kanat: 'mahalle_sokak', hasat_imece: 'hasat', esnaf_arasi: 'lonca_avlu', degirmen_tamiri: 'nehir',
+  muneccim_ciragi: 'medrese', can_dokumu: 'atolye_demirci', gece_sali: 'nehir', harman_bekcisi: 'hasat', kitabe_yazisi: 'cami_avlu', buz_kesimi: 'kitlik', panayir_tellali: 'tellal_meydan',
+};
+const IKON_YERI: Record<string, SahneTema> = {
+  coins: 'pazar_yeri', akce: 'pazar_yeri', gems: 'ev_varlikli', scales: 'kadi_divan', scroll: 'yazi_masasi', 'scroll-open': 'yazi_masasi', book: 'medrese', house: 'mahalle_sokak', family: 'komsu_sofra', healing: 'ev_yoksul', herbs: 'arazi_tapu',
+  'crossed-swords': 'tellal_meydan', fist: 'mahalle_sokak', skull: 'mahzen', hood: 'mahzen', prisoner: 'zindan', crown: 'konak_avlu', star: 'ev_yoksul', leaf: 'arazi_tapu', sheep: 'arazi_tapu', flame: 'atolye_demirci', speaker: 'tellal_meydan', lyre: 'dugun', amphora: 'mahzen', compass: 'gurbet_yol', bread: 'komsu_sofra',
+};
+export function sahneYeri(id: string, icon = ''): SahneTema {
+  return KART_YERI[id] ?? ikilemTema(id, icon) ?? IKON_YERI[icon] ?? 'mahalle_sokak';
+}

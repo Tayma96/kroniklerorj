@@ -41,7 +41,17 @@ function isletme(d) {
   if (q.get("konum") && d.isletme) { d.konum = q.get("konum"); d.yetkiler = ["personel"]; }
   return d;
 }
-const dolgu = { toplulukOku: topluluk, panel: isletme };
+// sus=1: yerleşimde süslü kişiler, vitrinde gösterişli armağan, künyede süs.
+const GUN = 86_400_000;
+const susler = () => { const s = Date.now(); return {
+  o1: { hilat: s + 6 * GUN, comert: "altin" }, o2: { flama: { bitis: s + 2 * GUN, kimden: "Ayşe" }, cerceve: "cerceve_oymali" }, o3: { isik: s + 20 * 3_600_000, comert: "gumus", nisan: "nisan_lale", cerceve: "cerceve_muhurlu", tabela: "han_tabela" }, o4: { sancak: "sancak_kervan", isik: s + 5 * 3_600_000, tabela: "han_fener" },
+}; };
+export const yerlesimSus = (d) => (q.get("sus") && d?.yerlesim ? { ...d, susler: susler() } : d);
+const armaganlar = (ay) => [
+  { id: "t91", kimden: { id: "o2", ad: "Kerem" }, ay, yapan: null, urun: "armagan_hilat", an: Date.now(), not: "Ustalığına hürmeten.", tesekkur: false },
+  { id: "t90", kimden: { id: "o1", ad: "Ayşe" }, ay: ay - 1, yapan: null, urun: "armagan_gulsuyu", an: Date.now(), tesekkur: true }];
+const oyuncuSus = (d) => (q.get("sus") && d?.vitrin && !d.ben ? { ...d, vitrin: [...armaganlar((d.vitrin[0]?.ay ?? AY) + 2), ...d.vitrin].slice(0, 5) } : d);
+const dolgu = { toplulukOku: topluluk, panel: isletme, oyuncu: oyuncuSus };
 
 /** İstemciyi sarar: hata, boş ve dolu hâller. Yanıt kopyası üzerinde çalışır. */
 export function sar(ist) {
@@ -71,7 +81,8 @@ export function debdebeIstemci() {
   const kat = katalogGorunumu(acik);
   const kalici = kat.filter((x) => x.tur === "kalici").slice(0, 3).map((x) => x.id);
   const ben = benGorunumu(c, simdi);
+  if (q.get("stok")) ben.stok = Object.fromEntries(kat.filter((x) => x.tur === "armagan" || x.tur === "kisaltma").map((x) => [x.id, 2]));
   const g = { acik, katalog: kat, fiyatKademeleri: FIYAT_KADEMELERI, seviyeler: [], ben: { ...ben, sahip: kalici }, sezon: sezonGorunumu(sezonKaydi(undefined, simdi), simdi, () => false), armagan: { gunlukTavan: 5, bugunKalan: 3 }, paraliKutu: false };
   const ok = async (deger) => ({ ok: true, deger });
-  return sar({ oku: () => ok(g), dene: (urun) => ok({ urun, tur: "kalici", gercekOyuncuYok: true, sahneler: [{ sahne: "profilKarti", ben: { ad: "Elif Nur", kusanilan: {} }, figuranlar: [] }] }), kusan: () => ok({ kusanilan: {} }), sezon: () => ok(g.sezon), levhaGorunur: (x) => ok({ levhaGorunur: x }), armagan: () => ok({}) });
+  return sar({ oku: () => ok(g), dene: (urun) => ok({ urun, tur: kat.find((x) => x.id === urun)?.tur ?? "kalici", gercekOyuncuYok: true, sahneler: [{ sahne: "hanMasasi", ben: { ad: "Elif Nur", kusanilan: {} }, figuranlar: [{ id: "f1", figuran: true, ad: "Gülsüm Hatun", kadin: true }] }] }), comertler: () => ok({ sehrinComertleri: ["Ayşe", "Elif Nur", "Kerem"], buHaftaAnilanlar: [] }), kusan: () => ok({ kusanilan: {} }), sezon: () => ok(g.sezon), levhaGorunur: (x) => ok({ levhaGorunur: x }), armagan: () => ok({}) });
 }

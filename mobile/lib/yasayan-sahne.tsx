@@ -110,7 +110,7 @@ function Sis({ c, i, w, h, guc }: { c: SharedValue<number>; i: number; w: number
 }
 
 /** Resmi verilen kutuya (genişlik × yükseklik) kırparak doldurur; tarifi olan resimlerde ışık, tanecik ve sis canlanır. */
-export function YasayanSahne({ source, width, height, gerilim = 0 }: { source: ImageSourcePropType; width: number; height: number; gerilim?: number }) {
+export function YasayanSahne({ source, width, height, gerilim = 0, onHazir }: { source: ImageSourcePropType; width: number; height: number; gerilim?: number; /** resim çözüldü: geçiş artık boş kutu göstermeden başlayabilir */ onHazir?: () => void }) {
   const g = Math.max(0, Math.min(1, gerilim));
   const tarif = TARIF.get(source), sade = useSadeMod(), odak = useIsFocused();
   const canli = !!tarif && !sade && odak;
@@ -122,11 +122,11 @@ export function YasayanSahne({ source, width, height, gerilim = 0 }: { source: I
     return () => cancelAnimation(c);
   }, [canli, c]);
   const kay = useAnimatedStyle(() => ({ transform: [{ scale: 1.025 + 0.025 * Math.sin(c.value * PI2 - Math.PI / 2) }] }));
-  if (!tarif) return <Image accessible={false} source={source} resizeMode="cover" style={{ width, height }} />;
+  if (!tarif) return <Image accessible={false} source={source} resizeMode="cover" fadeDuration={onHazir ? 0 : undefined} onLoad={onHazir} style={{ width, height }} />;
   const w = Math.max(width, height * tarif.oran), h = w / tarif.oran;
   return <View pointerEvents="none" style={{ width, height, overflow: "hidden" }}>
     <Animated.View style={[{ position: "absolute", left: (width - w) * (tarif.odak ?? 0.5), top: (height - h) / 2, width: w, height: h }, canli ? kay : null]}>
-      <Image accessible={false} source={source} resizeMode="cover" style={{ width: w, height: h }} />
+      <Image accessible={false} source={source} resizeMode="cover" fadeDuration={onHazir ? 0 : undefined} onLoad={onHazir} style={{ width: w, height: h }} />
       {g > 0 ? <View style={{ position: "absolute", left: 0, top: 0, width: w, height: h, backgroundColor: "#050302", opacity: 0.55 * g }} /> : null}
       {canli ? <>
         {tarif.sis ? [0, 1].map((i) => <Sis key={"s" + i} c={c} i={i} w={w} h={h} guc={tarif.sis!} />) : null}
