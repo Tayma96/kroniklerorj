@@ -269,7 +269,7 @@ export function kareCiz(a: Kare, b: Kare, g: Bakis, cins: number[], tur: number[
   // Alçak güneş tozun bir yanını yakar: aynı bulutun güneşe bakan yüzü, ışık olarak eklenir
   for (let i = 0; i < etki.length; i += 8) {
     const tr = etki[i], f = (an - etki[i + 5]) / etki[i + 6]; if (tr > 2 || f <= 0 || f >= 1) continue; const H = etki[i + 7] * (0.7 + 1.1 * f);
-    yaz(ETKI + tr, etki[i + 1] + f * 2.1 - H * 0.2, etki[i + 2], f * 1.5 + H * 0.32, H * 0.72, Math.cos(i * 1.7 + f * 0.5), Math.sin(i * 1.7 + f * 0.5), (f < 0.15 ? f / 0.15 : 1 - (f - 0.15) / 0.85) * 0.34, 4);
+    yaz(ETKI + tr, etki[i + 1] + f * 2.1 - H * 0.2, etki[i + 2], f * 1.5 + H * 0.32, H * 0.72, Math.cos(i * 1.7 + f * 0.5), Math.sin(i * 1.7 + f * 0.5), (f < 0.15 ? f / 0.15 : 1 - (f - 0.15) / 0.85) * 0.15, 4);
   }
   const isikli = n;
   // 5) Sancaklar: ekranda sabit boyda, üst üste binmez; üstündeki işaret birliğin türüdür

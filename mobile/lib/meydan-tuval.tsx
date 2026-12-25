@@ -56,7 +56,7 @@ function havuz(): Havuz {
   "worklet";
   const g = globalThis as unknown as { __meydanHavuz4?: Havuz };
   if (!g.__meydanHavuz4) {
-    const ton: Float32Array[][] = [[255, 255, 255], [232, 226, 220], [255, 247, 232], [176, 164, 152], [255, 206, 138]].map((c) => { const l: Float32Array[] = []; for (let i = 0; i <= 20; i++) l.push(Skia.Color(`rgba(${c[0]},${c[1]},${c[2]},${i / 20})`)); return l; });
+    const ton: Float32Array[][] = [[255, 255, 255], [232, 226, 220], [255, 247, 232], [176, 164, 152], [255, 222, 172]].map((c) => { const l: Float32Array[] = []; for (let i = 0; i <= 20; i++) l.push(Skia.Color(`rgba(${c[0]},${c[1]},${c[2]},${i / 20})`)); return l; });
     // 0 karartı · 1 biz · 2 düşman · 3 altın · 4 kan · 5 düz beyaz · 6 kiraz vurgu
     const boya = ["rgba(10,7,4,0.78)", "rgba(96,196,212,1)", "rgba(236,104,62,1)", "rgba(248,210,116,1)", "rgba(222,48,36,1)", "rgba(255,255,255,1)", "rgba(255,120,72,1)"].map((c) => { const p = Skia.Paint(); p.setColor(Skia.Color(c)); p.setAntiAlias(true); return p; });
     const isik = Skia.Paint(); isik.setBlendMode(BlendMode.Plus); boya.push(isik); // 7 toza vuran güneş
