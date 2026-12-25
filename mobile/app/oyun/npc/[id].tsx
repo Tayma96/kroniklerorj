@@ -188,7 +188,7 @@ export default function NpcDetail() {
       blocked: usedAct("gift") ? done : giftables.length === 0 ? t("npc.noGift") : undefined,
       custom: <View style={{ gap: 8 }}>{giftables.map((k) => <SheetChoice key={k} icon={giftIcon(ITEMS[k])} label={t("it." + k)} tag={"×" + state.player.inventory[k]} onPress={() => doAct((s) => giftTo(s, npc, k))} />)}</View> });
     const an = hediyeAni(state, npc.id); // doğum, düğün, yas ya da yara varken: o ana ait tek hediye
-    if (an) eylemler.push({ id: "money", icon: "akce", tile: t(`hed.${an.tur}`), title: t(`hed.${an.tur}`), tag: akce(an.bedel, lang), desc: t(`hed.${an.tur}.d`),
+    if (an) eylemler.push({ id: "money", icon: ({ dogum: "baby", dugun: "ring", yas: "wheat", yara: "healing" } as const)[an.tur], tile: t(`hed.${an.tur}`), title: t("hed.ver"), tag: akce(an.bedel, lang), desc: t(`hed.${an.tur}.d`),
       blocked: money < an.bedel ? t("sohbet.lowMoney") : undefined, run: () => doAct((s) => giveMoneyTo(s, npc)) });
     if (canGoal) eylemler.push({ id: "help", icon: "leaf", tone: C.sage, tile: t("npcx.t.help"), title: t("npc.helpGoal"), tag: akce(GOAL_HELP_COST, lang), desc: applyParams(t("npcx.help.d"), [GOAL_HELP_COST], lang), note: goalL(npc.goal, lang),
       blocked: usedAct("help") ? done : money < GOAL_HELP_COST ? t("sohbet.lowMoney") : undefined, run: () => doAct((s) => helpNpcGoal(s, npc)) });

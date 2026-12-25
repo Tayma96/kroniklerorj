@@ -57,7 +57,7 @@ const rows: Record<string, string[]> = {
   "sira.h.mulk": ["Mülk al: %1, %2 akçe", "Buy property: %1, %2 akçe", "Compra una propiedad: %1, %2 akçes", "Compra uma propriedade: %1, %2 akçes", "شراء ملك: %1، %2 أقجة", "Купить имущество: %1, %2 акче"],
   "sira.h.konak": ["Konağını büyüt: %1 akçe", "Expand your manor: %1 akçe", "Amplía tu casona: %1 akçes", "Amplia o teu solar: %1 akçes", "توسيع الدار: %1 أقجة", "Расширить усадьбу: %1 акче"],
   // Kapıyı çalan kararlar: atanın iki ağır kararı, ihmal edilen eş
-  "ata.x": ["Atan %1: «%2».", "Your forebear %1: “%2”.", "Tu antepasado %1: «%2».", "O teu antepassado %1: «%2».", "من أسلافك، %1: «%2».", "Из рода вашего, %1: «%2»."],
+  "ata.x": ["Atan %1, «%2» günüyle anılıyor.", "Your forebear %1 is remembered for “%2”.", "Aún se habla de %1, de tu sangre, por «%2».", "Ainda se fala de %1, do teu sangue, por «%2».", "ما زال الناس يذكرون سلفك %1 بيوم «%2».", "В вашем роду помнят имя %1 и день «%2»."],
   "dil.ata_comert.t": ["Atanın İyiliği", "A Kindness Returned", "Un favor devuelto", "Um favor devolvido", "معروف الأسلاف", "Добро предков"],
   "ata.comert": ["O gün el uzattığı aileden biri kapında, elinde bir kese var.", "Someone from the family helped that day stands at your door with a purse.", "Alguien de la familia ayudada aquel día está a tu puerta con una bolsa.", "Alguém da família ajudada nesse dia está à tua porta com uma bolsa.", "على الباب أحد أفراد العائلة التي نالت العون يومها، ومعه كيس نقود.", "На пороге человек из семьи, получившей тогда помощь, с кошелём в руках."],
   "dil.ata_comert.c0": ["Keseyi kabul et", "Accept the purse", "Aceptar la bolsa", "Aceitar a bolsa", "قبول الكيس", "Принять кошель"],
@@ -101,6 +101,7 @@ const rows: Record<string, string[]> = {
   "dil.es_yabanci.c1": ["İşine dön", "Go back to work", "Volver al trabajo", "Voltar ao trabalho", "العودة إلى العمل", "Вернуться к делам"],
   "dil.es_yabanci.r1": ["İş bitti; eve döndüğünde kandil sönmüştü.", "The work got done; the lamp was out when you came home.", "El trabajo quedó hecho; al volver, el candil estaba apagado.", "O trabalho ficou feito; ao voltares, a candeia estava apagada.", "انتهى العمل، وعند العودة كان القنديل مطفأً.", "Работа сделана, но дома лампа уже погасла."],
   // Ana bağlı hediye (tr, en, es, pt, ar, ru)
+  "hed.ver": ["Hediyeyi ver", "Give the gift", "Dar el regalo", "Dar a prenda", "تقديم الهدية", "Подарить"],
   "hed.dogum": ["Beşik hediyesi", "Cradle gift", "Regalo de cuna", "Prenda de berço", "هدية المهد", "Дар к колыбели"],
   "hed.dogum.d": ["Bu evde bu yıl bir bebek doğdu.", "A baby was born in this home this year.", "Este año nació un bebé en esta casa.", "Este ano nasceu um bebé nesta casa.", "وُلد طفل في هذا البيت هذا العام.", "В этом доме в этом году родился ребёнок."],
   "hed.dogum.ok": ["%1 hediyeni beşiğin başucuna koydu (−%2 akçe).", "%1 set your gift by the cradle (−%2 akçe).", "%1 puso tu regalo junto a la cuna (−%2 akçe).", "%1 pôs a tua prenda junto ao berço (−%2 akçe).", "هديتك عند رأس المهد في بيت %1 (−%2 أقجة).", "%1: ваш дар лежит у колыбели (−%2 акче)."],
