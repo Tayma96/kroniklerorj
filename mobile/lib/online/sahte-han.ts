@@ -168,6 +168,8 @@ class SahteSoket implements HamSoket {
     gir(3500, 0, 0); soyle(5600, 0, "Selamün aleyküm, ocak iyi yanıyor."); gir(6600, 1, 2); gir(8000, 4, 3); soyle(9200, 1, "Hoş geldin! Geç otur, şerbet sıcak.");
     [3, 6, 8, 9].forEach((i, n) => gir(9800 + n * 700, i, 4 + n)); aralik(10, 40).forEach((i, n) => gir(10400 + n * 210, i));
     soyle(12600, 4, "Kervan bu sabah Konya'dan indi."); soyle(15000, 11, "Zar atmak isteyen var mı?"); soyle(17200, 6, "Ben varım, masayı kur.");
+    this.sonra(19000, () => this.anons({ tur: "ikram", kim: KALABALIK[1]!.hesap, hedef: KALABALIK[0]!.hesap, oge: "serbet", zaman: Date.now() }));
+    this.sonra(22500, () => this.debdebe("armagan_gulyagmuru", 2, KALABALIK[4]!, KALABALIK[0]!, { isik: Date.now() + 864e5 }, "Hanın ustasına."));
   }
   private debdebe(urun: string, olcek: 1 | 2 | 3 | 4, v: Plaka, al: Plaka, sus?: Record<string, unknown>, not?: string) {
     const kisi = (p: Plaka) => ({ id: p.kisi ?? "", ad: p.ad });

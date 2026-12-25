@@ -131,15 +131,15 @@ function Salon({ hanNo: seciliHan, ozet, hanlar, kartSirasi, turAdi, yukHata, gi
     onPanResponderRelease: (_, g) => { if (Math.abs(g.dx) > 56) yanRef.current((g.dx < 0) !== rtl ? 1 : -1); },
   })).current;
 
-  const masayaGit = (no: number, ek = "") => { setMasada(true); router.push(`/online/han/${no}?han=${hanNo}${ek}` as never); };
-  const oyunlar = vitrin.liste?.filter((v) => v.han === hanNo) ?? [], oyun = oyunlar.find((v) => v.katilabilir) ?? oyunlar[0];
+  const masayaGit = (no: number, ek = "", han = hanNo) => { setMasada(true); router.push(`/online/han/${no}?han=${han}${ek}` as never); };
+  const oyunlar = vitrin.liste?.filter((v) => v.han === hanNo) ?? [], oyun = oyunlar.find((v) => v.katilabilir); // salonda yalnız yer olan oyun çağırır; ötekiler "⋯" altında
   const cagri = d.davet;
   const kalan = yukHata ? <Serit metin={yukHata} rtl={rtl} renk="#F3B49A" eylem={t("onl.yenidenDene")} onEylem={onYukle} />
     : cagri ? <Serit simge="masa" rtl={rtl} metin={applyParams(t("onl.sl.cagri"), [cagri.ad])} eylem={t("onl.sl.git")} onEylem={() => { m.davetKapat(); masayaGit(cagri.masa, "&otur=1"); }} eylem2={t("onl.sl.sonra")} onEylem2={m.davetKapat} />
     : kart && !kart.acik ? <Serit ikon="house" metin={t("onl.hs.kapaliBant")} rtl={rtl} />
-    : oyun ? <Serit simge="masa" rtl={rtl} metin={applyParams(t("onl.sl.zarMasasi"), [t("onl.mo.oyun." + oyun.oyun), oyun.oyuncu, oyun.enCok])} onPress={() => masayaGit(oyun.masa, oyun.katilabilir ? "&oyun=katil" : "")} /> : null;
+    : oyun ? <Serit simge="masa" rtl={rtl} metin={applyParams(t("onl.sl.zarMasasi"), [t("onl.mo.oyun." + oyun.oyun), oyun.oyuncu, oyun.enCok])} onPress={() => masayaGit(oyun.masa, "&oyun=katil")} /> : null;
 
-  return <View style={{ flex: 1, backgroundColor: "#0E0906" }}>
+  return <View style={{ flex: 1, overflow: "hidden", backgroundColor: "#0E0906" }}>
     <Animated.View entering={belir()} style={StyleSheet.absoluteFill}><HanMekani en={en} boy={boy} hanNo={hanNo} gece={handaGece()} mevsim={oda.o.yerlesim?.saat.mevsim} sessiz={!d.akis.some((a) => a.tur === "ileti")} /></Animated.View>
     <OdaAlti oda={oda} ust={alti} bos={d.bag === "acik" ? t("onl.sl.bosHan") : t("onl.han.baglaniyor")}
       orta={<>

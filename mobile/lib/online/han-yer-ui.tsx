@@ -78,6 +78,7 @@ function BasHalkasi({ boyut, renk }: { boyut: number; renk: string }) {
 /** Yere sığmayan ad: "Mehmet Çelebi" → "Mehmet Ç." (tam ad kişi panelinde ve ekran okuyucuda). */
 function kisaAd(ad: string, en: number): string {
   const [ilk, ...kalan] = ad.trim().split(/\s+/);
+  if (en < 50) return ilk!; // dar flama: yalnız ilk ad
   return [...ad].length > Math.floor(en / 6.3) && kalan.length ? `${ilk} ${[...kalan[kalan.length - 1]!][0]}.` : ad;
 }
 export interface YerGorunumu { p: Plaka | null; npc?: NpcMudavim }
@@ -108,8 +109,8 @@ function Yer({ yer, no, boyut, en, bas, ben, oturuyor, i, vurgu, salon, dinle, l
       {i?.hanci || (i?.bas && !salon) ? <View pointerEvents="none" style={{ position: "absolute", top: -7, left: boyut / 2 - 10, width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "#2A190A", borderWidth: 1.5, borderColor: "#F3D27A" }}><GameIcon name={i.hanci ? "house" : "crown"} size={11} color="#F3D27A" /></View> : null}
       {i?.soz ? <View pointerEvents="none" style={{ position: "absolute", top: -4, right: -4 }}><GameIcon name="star" size={15} color="#F3D27A" /></View> : null}
     </View>
-    {p ? <View style={{ width: en - 2, flexDirection: "row", justifyContent: "center" }}><SusluAd sus={flama ? { flama } : null} ad={benim ? t("onl.han.sen") : kisaAd(p.ad, en)} orta stil={{ ...alt, flexShrink: 1, color: benim ? C.goldBright : "#F6E8C8" }} /></View>
-      : <Text numberOfLines={1} style={{ ...alt, color: kapali ? "#A9966C" : "#F6E8C8" }}>{bas && salon ? t("onl.sl.basKose") : kapali ? String(no) : t("onl.han.otur")}</Text>}
+    {p ? <View style={{ width: en - 2, flexDirection: "row", justifyContent: "center" }}><SusluAd sus={flama ? { flama } : null} ad={benim ? t("onl.han.sen") : kisaAd(p.ad, flama ? en - 30 : en)} orta stil={{ ...alt, flexShrink: 1, color: benim ? C.goldBright : "#F6E8C8" }} /></View>
+      : <Text numberOfLines={1} style={{ ...alt, ...(bas && salon ? { paddingHorizontal: 9, borderRadius: 9, overflow: "hidden" as const, backgroundColor: "rgba(20,12,6,0.66)" } : {}), color: kapali ? "#A9966C" : "#F6E8C8" }}>{bas && salon ? t("onl.sl.basKose") : kapali ? String(no) : t("onl.han.otur")}</Text>}
   </Pressable>;
 }
 
@@ -172,11 +173,11 @@ export function DinleyenSirasi({ kisiler, toplam, ben, rtl, t, onKisi, onHepsi }
       {kisiler.slice(0, 24).map((p) => <Pressable key={p.hesap} accessibilityRole="button" accessibilityLabel={`${t("onl.sl.dinliyor")}: ${p.ad}`} onPress={() => { hap("tap"); onKisi(p); }}
         style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", ...(rtl ? { transform: [{ scaleX: -1 }] } : {}) }}><DinleyenYuzu p={p} ben={p.hesap === ben} /></Pressable>)}
     </ScrollView>
-    <Pressable accessibilityRole={onHepsi ? "button" : "text"} disabled={!onHepsi} accessibilityLabel={applyParams(t("onl.sl.kisiErisim"), [toplam])} onPress={() => { hap("tap"); onHepsi?.(); }}
+    {toplam ? <Pressable accessibilityRole={onHepsi ? "button" : "text"} disabled={!onHepsi} accessibilityLabel={applyParams(t("onl.sl.kisiErisim"), [toplam])} onPress={() => { hap("tap"); onHepsi?.(); }}
       style={{ flexDirection: yon(rtl), alignItems: "center", gap: 5, height: 44, paddingHorizontal: 12 }}>
       <Simge ad="kisiler" boyut={18} renk="#E7D3A0" />
       <Text style={{ fontFamily: F.display, fontSize: 14, color: "#F6E8C8", ...GOLGE }}>{applyParams(t("onl.sl.kisi"), [toplam])}</Text>
-    </Pressable>
+    </Pressable> : null}
   </View>;
 }
 const DinleyenYuzu = memo(function DinleyenYuzu({ p, ben }: { p: Plaka; ben: boolean }) { const s = useSus(p.kisi); return <OdaYuzu p={p} boyut={34} ben={ben} sus={s ? { ...s, sancak: undefined } : null} />; });

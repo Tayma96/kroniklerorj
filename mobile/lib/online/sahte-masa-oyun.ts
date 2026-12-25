@@ -222,14 +222,18 @@ let kuruldu = false;
 function onizleme() {
   if (kuruldu) return;
   kuruldu = true;
-  const d = yeniOyun("dokuztas", { hesap: "oy-osman", ad: "Osman Kalfa" });
-  d.oyuncular.push({ hesap: "oy-zeynep", ad: "Zeynep" });
+  const d = yeniOyun("dokuztas", { hesap: "oy-e3", ad: "Murad Alp" });
+  d.oyuncular.push({ hesap: "oy-e5", ad: "Davud" });
   baslat(d);
   for (let k = 0; k < 7; k++) { const i = d.d!.sira; const h = dokuzBot(d.d!, i); d.kayit.push([i, h]); dokuzOyna(d.d!, i, h); d.n += 1; }
   oyunlar.set("1:2", d);
   const c = yeniOyun("canak", { hesap: "oy-hatice", ad: "Hatice Kadın" });
   c.oyuncular.push({ hesap: "oy-osman", ad: "Osman Kalfa" });
   oyunlar.set("2:1", c);
+  if (/kalabalik=(1&|1$|akis)/.test((globalThis as { location?: { search?: string } }).location?.search ?? "")) { oyunlar.delete("1:2"); return; } // boş han: oyun da yok
+  const z = yeniOyun("canak", { hesap: "oy-e2", ad: "Halil" });
+  z.oyuncular.push({ hesap: "oy-e4", ad: "Nesrin Hatun" });
+  oyunlar.set("1:1", z);
 }
 
 /** Sahte vitrin: bellekteki bekleyen ve süren oyunlar (önce katılınabilir). */

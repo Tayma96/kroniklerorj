@@ -64,7 +64,7 @@ function MasaEkran() {
   const ozel = masa?.ayar.tur === "ozel", davetli = !!ben && !!masa?.ayar.davet?.includes(ben);
   const altYazi = [ozel ? t("onl.sl.ozelMasa") : applyParams(t("onl.sl.masaSatiri"), [no]), `${oda.oturanlar.length}/${masa?.koltuklar.length ?? 6}`, masa?.ayar.kavgaYasak ? t("onl.han.isaret.kavgaYasak") : null].filter(Boolean).join(" · ");
 
-  return <View style={{ flex: 1, backgroundColor: "#0E0906" }}>
+  return <View style={{ flex: 1, overflow: "hidden", backgroundColor: "#0E0906" }}>
     <HanMekani en={en} boy={boy} hanNo={hanNo} gece={handaGece()} mevsim={o.yerlesim?.saat.mevsim} ozel />
     {oyunda ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(12,7,3,0.62)" }]} /> : null}
     <OdaAlti oda={oda} ust={alti} bos={d.bag === "acik" ? t("onl.han.sessizMasa") : t("onl.han.baglaniyor")}

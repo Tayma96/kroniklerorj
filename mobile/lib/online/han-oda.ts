@@ -19,7 +19,7 @@ import { useToplum } from "./toplum-durum";
 import { useSes } from "./ses";
 
 export type SecimEylemi = Exclude<HanEylemi, "kabul">;
-export type Panel = null | "eylem" | "armagan" | "rapor" | "kime" | "kisiler" | "daha" | "masa" | "cagir" | "pano" | "hanlar";
+export type Panel = null | "eylem" | "armagan" | "rapor" | "kime" | "kisiler" | "daha" | "masa" | "cagir" | "pano" | "hanlar" | "oyunlar";
 /** Sunucu kurallarının görünür kopyası (yalnız formu kurmak için; doğrulama sunucuda). */
 export const EYLEM_FORM: Record<SecimEylemi, { hedef: "zorunlu" | "secimli"; sart: boolean }> = {
   yemin: { hedef: "secimli", sart: true }, sozlesme: { hedef: "zorunlu", sart: true }, ittifak: { hedef: "zorunlu", sart: false },

@@ -75,6 +75,7 @@ function OlaySatiri({ x, oda }: { x: MasaOlayi; oda: HanOda }) {
     </View>
     {x.sart ? <Text style={{ fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>{`“${x.sart}”`}</Text> : null}
     {bekler && !bana ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.han.teklifBekliyor")}</Text> : teklif && !bekler ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13, color: C.sage, textAlign: hiza(rtl) }}>{t("onl.han.kabulEdildi")}</Text> : null}
+    {bana && x.tur === "meydanOku" ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13, lineHeight: 17, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.han.duelloNot")}</Text> : null}
     {bana ? <CizgiDugme etiket={t(x.tur === "meydanOku" ? "onl.han.duelloKabul" : "onl.han.kabulEt")} icon={x.tur === "meydanOku" ? "crossed-swords" : "ring"} rtl={rtl} kucuk kapali={!oda.acik || !oda.oturuyor} onPress={() => { void oda.kabulEt(x); }} /> : null}
   </View>;
 }
