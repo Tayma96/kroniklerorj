@@ -6904,7 +6904,7 @@ export function meydanKaydet(prev: GameState, gunluk: Komut[], t: number): GameS
 }
 /** Biten günü bir kez yazar. `sim` ekrandaki muharebedir; günlükten yeniden yürütmek aynı sonucu verir. */
 export function meydanBitir(prev: GameState, sim: Sim, gunluk: Komut[]): GameState {
-  if (!meydanSuren(prev) || !sim.son) return prev;
+  if (!sim.son || meydanSuren(prev)?.meydan!.k!.tohum !== sim.k.tohum) return prev; // yalnız kayıttaki muharebenin sonucu yazılır
   const s = clone(prev); meydanSonu(s, playerArmyWar(s)!, sim, gunluk); return s;
 }
 /** "Subaylara bırak": günü izlemeden, aynı hesapla ve aynı ödülle bitirir. */
@@ -6934,11 +6934,11 @@ function meydanSonu(s: GameState, w: ArmyWar, sim: Sim, gunluk: Komut[]) {
   } else {
     if (galip === "biz") { unEkle(p, "fame", 4); unEkle(p, "honor", 2); bumpNam(p, "mert", 2); }
     if (son.kirik) p.health = Math.max(1, p.health - 6); // birliği bozulan komutan yaralanır
-    // Beyin emri: uyan itibar kazanır; kendi bildiğini yapıp iş gören şan alır; emri dinlemeyip birliğini kırdıran azar işitir.
+    // Beyin emri: uyan itibar kazanır; kendi bildiğini yapıp iş gören şan alır; emri dinlemeyip birliğini kırdıran ya da hiç vuruşmayan azar işitir.
     if (son.bey && gunluk.some(k => k.e !== "serbest")) {
       if (son.bey[0] === son.bey[1]) { unEkle(p, "reputation", 2); p.career_xp += 1; push(s, "meydan", "Bey emrini yerine getirdiğini gördü.", "kişisel", false, { k: "md.ev.bey.uydu" }); }
       else if (son.inisiyatif) { unEkle(p, "fame", 2); unEkle(p, "honor", 1); push(s, "meydan", "Emri beklemedin; iş gördün.", "kişisel", false, { k: "md.ev.bey.iyi" }); }
-      else if (son.kirik) { p.reputation = Math.max(-100, p.reputation - 1); push(s, "meydan", "Bey emrini dinlemediğin için seni azarladı.", "kişisel", false, { k: "md.ev.bey.azar" }); }
+      else if (son.kirik || !son.bey[0]) { p.reputation = Math.max(-100, p.reputation - 1); push(s, "meydan", "Bey emrini dinlemediğin için seni azarladı.", "kişisel", false, { k: "md.ev.bey.azar" }); }
     }
   }
   meydanIzi(s, w); yaraIsle(s, giris);

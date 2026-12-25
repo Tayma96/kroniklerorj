@@ -23,7 +23,7 @@ for bol in ("bizat", "dusat", "bizya", "dusya", "diger", "cadir"):
         for kat, kay, k in (("", fig, HED), ("g.", gol, HED * GOL)):
             if kat and ad.split(".")[-2] == "ot": continue
             c = kay.crop(kutu)
-            if kat and ".agac." in ad or kat and ".servi." in ad: # ağacın uzun gölgesi hücresine sığmaz: kendi siluetinden yere yatırılır
+            if kat and any(q in ad for q in (".agac.", ".servi.", ".cali.")): # ağacın uzun gölgesi hücresine sığmaz: kendi siluetinden yere yatırılır
                 fc = fig.crop(kutu); ax, ay = cx * B - kutu[0], cy * B - kutu[1]; ky, kx = .14 / .72, 1.25 / .72; g = fc.getchannel("A").transform((int(fc.width * 2.2), fc.height), Image.AFFINE, (1, kx / ky, -kx / ky * ay, 0, 1 / ky, ay - ay / ky), Image.BICUBIC); c = Image.new("RGBA", g.size, (0, 0, 0, 0)); c.putalpha(g)
             elif kat: c.paste((0, 0, 0, 0), (0, 0, max(0, int((cx - 1.4 * 27) * B) - kutu[0]), c.height)) # yandaki hücrenin taşan gölgesi
             if kat: c = c.filter(ImageFilter.GaussianBlur(1.8))
