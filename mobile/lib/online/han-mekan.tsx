@@ -137,7 +137,7 @@ export function HanMekani({ en, boy, hanNo, gece, mevsim, isik, ozel = false, se
     <View style={[StyleSheet.absoluteFill, { backgroundColor: hava.ton }]} />
     {boya ? <Canvas style={{ position: "absolute", left: o.x, top: o.y, width: w, height: hc }}><Picture picture={resim} /></Canvas> : null}
     {/* üstte başlık, altta sohbet okunsun: karanlık soğuktur, ateşin turuncusu yalnız ocağın çevresinde kalır */}
-    <LinearGradient colors={ozel ? ["rgba(8,8,14,0.86)", "rgba(8,8,14,0.55)", "rgba(8,8,14,0)"] : ["rgba(8,8,14,0.66)", "rgba(8,8,14,0.3)", "rgba(8,8,14,0)"]} locations={[0, 0.55, 1]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: 112 }} />
+    <LinearGradient colors={ozel ? ["rgba(8,8,14,0.92)", "rgba(8,8,14,0.74)", "rgba(8,8,14,0)"] : ["rgba(8,8,14,0.66)", "rgba(8,8,14,0.3)", "rgba(8,8,14,0)"]} locations={[0, 0.55, 1]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: 112 }} />
     <LinearGradient colors={sessiz ? ["rgba(9,9,15,0)", "rgba(9,9,15,0.34)", "rgba(9,9,15,0.86)"] : ["rgba(9,9,15,0)", "rgba(9,9,15,0.66)", "rgba(9,9,15,0.92)"]} locations={[0, 0.42, 1]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: ozel ? h * 0.47 : o.eksenY + 60 }} />
   </View>;
 }

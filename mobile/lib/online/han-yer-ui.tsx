@@ -56,7 +56,7 @@ function KenarIsigi({ boyut, yon: [x, y], ates }: { boyut: number; yon: [number,
   const bas = { x: 0.5 + x * 0.5, y: 0.5 + y * 0.5 }, son = { x: 0.5 - x * 0.5, y: 0.5 - y * 0.5 };
   return <View pointerEvents="none" style={{ position: "absolute", width: boyut, height: boyut, borderRadius: boyut / 2, overflow: "hidden" }}>
     <LinearGradient colors={["rgba(10,16,38,0.58)", "rgba(10,16,38,0.16)", "rgba(10,16,38,0)"]} locations={[0, 0.3, 0.55]} start={son} end={bas} style={StyleSheet.absoluteFill} />
-    <Animated.View style={[StyleSheet.absoluteFill, s]}><LinearGradient colors={["rgba(255,176,84,0.92)", "rgba(255,140,48,0.34)", "rgba(255,120,30,0)"]} locations={[0, 0.17, 0.46]} start={bas} end={son} style={StyleSheet.absoluteFill} /></Animated.View>
+    <Animated.View style={[StyleSheet.absoluteFill, s]}><LinearGradient colors={["rgba(255,176,84,0.92)", "rgba(255,140,48,0.34)", "rgba(255,120,30,0)"]} locations={[0, 0.22, 0.52]} start={bas} end={son} style={StyleSheet.absoluteFill} /></Animated.View>
   </View>;
 }
 
@@ -105,6 +105,8 @@ function kisaAd(ad: string, en: number): string {
   if (en < 50) return ilk!; // dar flama: yalnız ilk ad
   return [...ad].length > Math.floor(en / 6.3) && kalan.length ? `${ilk} ${[...kalan[kalan.length - 1]!][0]}.` : ad;
 }
+/** Özel masada ad, açık halının üstünde de okunsun. */
+const ETIKET = { paddingHorizontal: 7, borderRadius: 9, overflow: "hidden" as const, backgroundColor: "rgba(9,9,15,0.58)" };
 /** Yerlinin adı: sığmazsa mesleği düşer, adı kalır ("Innkeeper Nuri" → "Nuri"). */
 const yerliAd = (ad: string, en: number) => ([...ad].length > Math.floor(en / 6.3) ? ad.trim().split(/\s+/).pop()! : ad);
 
@@ -168,8 +170,8 @@ function Yer({ yer, no, boyut, en, bas, ben, oturuyor, i, vurgu, salon, dinle, l
       {i?.hanci || (i?.bas && !salon) ? <View pointerEvents="none" style={{ position: "absolute", top: -7, left: boyut / 2 - 10, width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "#2A190A", borderWidth: 1.5, borderColor: "#F3D27A" }}><GameIcon name={i.hanci ? "house" : "crown"} size={11} color="#F3D27A" /></View> : null}
       {i?.soz ? <View pointerEvents="none" style={{ position: "absolute", top: -4, right: -4 }}><GameIcon name="star" size={15} color="#F3D27A" /></View> : null}
     </View>
-    {p ? <View style={{ width: en - 2, flexDirection: "row", justifyContent: "center" }}><SusluAd sus={flama ? { flama } : null} ad={benim ? t("onl.han.sen") : kisaAd(p.ad, flama ? en - 30 : en)} orta stil={{ ...alt, flexShrink: 1, color: benim ? C.goldBright : "#F6E8C8" }} /></View>
-      : <Text numberOfLines={1} style={{ ...alt, ...(bas && salon ? { paddingHorizontal: 9, borderRadius: 9, overflow: "hidden" as const, backgroundColor: "rgba(20,12,6,0.66)" } : {}), color: npc ? "#BDB6A6" : kapali ? "#A9966C" : "#F6E8C8" }}>{npc ? yerliAd(npcAd, en) : bas && salon ? t("onl.sl.basKose") : kapali ? String(no) : t("onl.han.otur")}</Text>}
+    {p ? <View style={{ maxWidth: en - 2, flexDirection: "row", justifyContent: "center", ...(salon ? {} : ETIKET) }}><SusluAd sus={flama ? { flama } : null} ad={benim ? t("onl.han.sen") : kisaAd(p.ad, flama ? en - 30 : en)} orta stil={{ ...alt, flexShrink: 1, color: benim ? C.goldBright : "#F6E8C8" }} /></View>
+      : <Text numberOfLines={1} style={{ ...alt, ...(!salon ? ETIKET : bas ? { paddingHorizontal: 9, borderRadius: 9, overflow: "hidden" as const, backgroundColor: "rgba(20,12,6,0.66)" } : {}), color: npc ? "#BDB6A6" : kapali ? "#A9966C" : "#F6E8C8" }}>{npc ? yerliAd(npcAd, en) : bas && salon ? t("onl.sl.basKose") : kapali ? String(no) : t("onl.han.otur")}</Text>}
   </Pressable>;
 }
 

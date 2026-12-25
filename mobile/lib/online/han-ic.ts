@@ -38,7 +38,7 @@ export const HAN_IC: { salon: HanKadraji; sofra: HanKadraji } = {
   },
 };
 /** Sofranın çevresindeki altı minder (sofra kadrajında); portreler bunların üstüne oturur. */
-export const SOFRA_YERI: [number, number][] = [[0.155, 0.337], [0.5, 0.238], [0.845, 0.337], [0.145, 0.452], [0.5, 0.507], [0.855, 0.452]];
+export const SOFRA_YERI: [number, number][] = [[0.155, 0.337], [0.5, 0.208], [0.845, 0.337], [0.145, 0.452], [0.5, 0.507], [0.855, 0.452]];
 
 /** Resmin ekrana oturuşu: yukarıdan hizalı, ekranı tam kaplar. */
 export function icOlcusu(en: number, boy: number, sofra = false) {
