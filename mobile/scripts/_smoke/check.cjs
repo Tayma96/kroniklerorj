@@ -57,6 +57,8 @@ function step(id, command, args, env = {}) {
 }
 
 step("tsc", process.execPath, [path.join(root, "node_modules/typescript/bin/tsc"), "--noEmit"]);
+if (mode === "quick" || mode === "full") step("söz-resim", process.execPath, [path.join(__dirname, "resim-soz-check.cjs")]);
+if (mode === "quick" || mode === "full") step("tek-sahne", process.execPath, [path.join(__dirname, "tek-sahne-check.cjs")], { TS_HAYAT: wide ? "4" : "2" });
 const bundle = path.join(cache, `game-${digest.slice(0, 16)}.cjs`);
 if (!fs.existsSync(bundle)) {
   require("esbuild").buildSync({ entryPoints: [path.join(root, "lib/game.ts")], bundle: true,
@@ -75,6 +77,7 @@ if (mode === "rng" || mode === "rng-full") {
   step(wide ? "300-hayat" : "3-kısa-senaryo", process.execPath,
     [path.join(__dirname, wide ? "run-parallel.cjs" : "run.cjs")],
     { SMOKE_BUNDLE: bundle, SMOKE_LIVES: wide ? "300" : "3", SMOKE_TURNS: wide ? "1100" : "120", SMOKE_JSON: "" });
+  step("dövüş", process.execPath, [path.join(__dirname, "dovus-check.cjs")]);
   step("eski-kayıt", process.execPath, [path.join(__dirname, "migrate-check.cjs")], { SMOKE_BUNDLE: bundle });
 }
 console.log(`${wide ? "GENİŞ" : "KISA"} KONTROL · ${((Date.now() - started) / 1000).toFixed(1)} sn · ${reused} önceki başarılı adım kullanıldı`);

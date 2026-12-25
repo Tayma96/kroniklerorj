@@ -4,5 +4,5 @@
 // Saf görünüm panelleri lib/sayfa/ana/paneller.tsx'tedir (çevrimiçi Yaşam da kullanır); burada kayda bağlı Karar paneli kalır.
 
 export { MK, Ornament } from "./mk-sus";
-export { CAM, MkPanel, MkPanelHeader, MkHero, MkIdentity, MkAlert, MkAlertChips, MkRecent, MkBookRow } from "./sayfa/ana/paneller";
+export { CAM, MkPanel, MkPanelHeader, MkHero, MkIdentity, MkUyariSatiri, MkRecent, MkBookRow } from "./sayfa/ana/paneller";
 

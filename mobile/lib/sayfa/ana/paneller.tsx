@@ -121,32 +121,18 @@ export function MkIdentity({ age, gender, name, role, stats, rtl, onPortrait, po
 }
 
 // Kırmızı uyarı afişi (56 pt).
-export function MkAlert({ icon, title, sub, rtl, onPress, red = true }: { icon: string; title: string; sub: string; rtl: boolean; onPress: () => void; red?: boolean }) {
-  return <PressableScale haptic="tap" accessibilityLabel={`${title}. ${sub}`} onPress={() => { playTap(); onPress(); }} style={{ marginBottom: 10 }}>
-    <MkPanel red={red}>
-      <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 12, minHeight: 58, paddingHorizontal: 14, paddingVertical: 8 }}>
-        <GameIcon name={icon} size={30} color={red ? "#F4E1CC" : MK.gold} />
-        <View style={{ flex: 1, minWidth: 0, alignItems: rtl ? "flex-end" : "flex-start" }}>
-          <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 16, lineHeight: 20, color: "#FBEBD6" }}>{title}</Text>
-          <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: red ? "#E9CBB6" : MK.muted, textAlign: rtl ? "right" : "left" }}>{sub}</Text>
-        </View>
-        <Chevron rtl={rtl} color="#FBEBD6" />
-      </View>
-    </MkPanel>
-  </PressableScale>;
-}
-
-// Afişin altındaki ikincil uyarılar: hiçbiri gizlenmez, her biri kendi panelini açar (44 pt).
-export function MkAlertChips({ items, rtl }: { items: { key: string; icon: string; title: string; red: boolean; onPress: () => void }[]; rtl: boolean }) {
+/** Bekleyen her şey tek ince satırda: en acili başta ve kırmızı. Tek başınaysa ne olduğu da aynı satırda yazar. */
+export function MkUyariSatiri({ items, rtl }: { items: { key: string; icon: string; title: string; sub: string; red: boolean; onPress: () => void }[]; rtl: boolean }) {
   if (!items.length) return null;
-  return <View style={{ marginHorizontal: MK.side, marginTop: -3, marginBottom: 10, flexDirection: rtl ? "row-reverse" : "row", flexWrap: "wrap", gap: 6 }}>
-    {items.map((it) => <PressableScale key={it.key} haptic="tap" accessibilityLabel={it.title} onPress={() => { playTap(); it.onPress(); }}
-      style={{ flexGrow: 1, flexBasis: items.length > 1 ? "45%" : "100%", minHeight: 44, borderRadius: 5, borderWidth: 1, borderColor: it.red ? "#A13A2B" : MK.frame, backgroundColor: it.red ? "rgba(92,22,16,0.86)" : CAM, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 8, paddingHorizontal: 10 }}>
-      <GameIcon name={it.icon} size={18} color={it.red ? "#F4E1CC" : MK.gold} />
-      <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.serif, fontSize: 14, lineHeight: 18, color: "#FBEBD6", textAlign: rtl ? "right" : "left" }}>{it.title}</Text>
-      <Chevron rtl={rtl} color="#FBEBD6" />
+  const tek = items.length === 1;
+  return <MkPanel style={{ marginBottom: 10 }}><View style={{ flexDirection: rtl ? "row-reverse" : "row", minHeight: 44 }}>
+    {items.map((it, i) => <PressableScale key={it.key} haptic="tap" accessibilityLabel={`${it.title}. ${it.sub}`} onPress={() => { playTap(); it.onPress(); }}
+      style={{ flexGrow: i ? 1 : 1.5, flexShrink: 1, flexBasis: 0, minWidth: 44, minHeight: 44, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 7, paddingHorizontal: 12, backgroundColor: it.red ? "rgba(122,30,20,0.34)" : undefined, borderColor: "rgba(140,107,55,0.45)", [rtl ? "borderRightWidth" : "borderLeftWidth"]: i ? 1 : 0 }}>
+      <GameIcon name={it.icon} size={16} color={it.red ? "#F0A080" : MK.gold} />
+      <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, color: it.red ? "#FBE3D2" : MK.ink, textAlign: rtl ? "right" : "left" }}>{it.title}{tek ? <Text style={{ fontSize: 13.5, color: it.red ? "#E9CBB6" : MK.muted }}>{"  ·  " + it.sub}</Text> : null}</Text>
+      {tek ? <Chevron rtl={rtl} color={it.red ? "#FBE3D2" : undefined} /> : null}
     </PressableScale>)}
-  </View>;
+  </View></MkPanel>;
 }
 
 // Son Gelişmeler: başlık + iç kutuda satırlar (ikon · cümle · zaman).
@@ -168,7 +154,7 @@ export function MkRecent({ title, seeAll, empty, more = "", rows, rtl, onSeeAll,
     for (const r of rows) if (m[r.key] != null) n[r.key] = m[r.key];
     n[key] = h; return n;
   });
-  return <MkPanel style={{ marginBottom: 8, flex: fill ? 1 : undefined, minHeight: fill ? 150 : undefined }}>
+  return <MkPanel style={{ marginBottom: 8, flex: fill ? 1 : undefined, minHeight: fill ? 140 : undefined }}>
     <MkPanelHeader title={title} rtl={rtl} right={<Pressable accessibilityRole="button" accessibilityLabel={seeAll} onPress={() => { playTap(); onSeeAll(); }} hitSlop={6} style={({ pressed }) => ({ minHeight: 44, minWidth: 44, justifyContent: "center", paddingHorizontal: 4, opacity: pressed ? 0.7 : 1 })}>
       <Text style={{ fontFamily: F.serif, fontSize: 13.5, color: "#E9DDC4" }}>{seeAll}  {rtl ? "‹" : "›"}</Text>
     </Pressable>} />

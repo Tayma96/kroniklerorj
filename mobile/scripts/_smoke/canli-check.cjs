@@ -91,6 +91,7 @@ const VEKIL = `const f=function(){return v};const v=new Proxy(f,{getPrototypeOf:
         if (/%\d|undefined|NaN|^ani\.|^(dil|arc|kir)\./.test(x.ust + x.ad)) hata.add(`${D.lang}: "${x.ust}" / "${x.ad}"`);
         const y = ani.aniGoruldu(s, x.q), { ani_gor, ...kalan } = y, { ani_gor: _, ...once } = s;
         if (duyuru.ayDuyurulari(y, D.lang, D.t)[0]?.key !== x.olay) hata.add("anının çözüleceği duyuru satırı yok: " + e.k);
+        if (duyuru.ayDuyurulari(y, D.lang, D.t).some((d) => d.ulak) || duyuru.ayinDuyurulari(s, D.lang, D.t, true).satir.some((d) => d.ulak)) hata.add("aynı ay hem Kül Anısı hem Ulak mektubu: " + e.k);
         if (JSON.stringify(kalan) !== JSON.stringify(once)) hata.add("anı kaydı başka alanı değiştirdi");
         if (ani.aniGoruldu(y, x.q) !== y) hata.add("anı kaydı yinelendi");
         const geri = g.migrate(JSON.parse(JSON.stringify(y))); if (ani.kulAnisi(geri, D.lang, D.t)) hata.add("kapanıp açılınca anı yineledi");

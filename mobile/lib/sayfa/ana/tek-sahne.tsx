@@ -1,7 +1,7 @@
 // Tek Sahne: ana sayfanın üst görseli, o ayın olayının sahnesine dönüşür. Pencere, karartma, çerçeveli kutu ve kapat düğmesi yoktur;
 // metin ve şıklar sahnenin içinde belirir, seçim yerinde sonuca döner, değişen değerler kendi göstergesine uçar, sayfa geri gelir.
 // Hareketin tamamı saydamlık ve ötelemeyle yapılır (yerleşim oynamaz). Akış: ac → (seç) → sonuç → gec → kapat ya da sıradaki sahne.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { AccessibilityInfo, BackHandler, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import Animated, { cancelAnimation, Easing, interpolateColor, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
@@ -26,7 +26,7 @@ import type { SahneKisi, SahneModel, SahneSik, SahneSonuc } from "./sahne-model"
 const Z = (a: number) => `rgba(21,16,10,${a})`; // ZEMIN'in saydam hâli
 const BEYAZ = "#F6EBD5", GOVDE = "#EADDC4", GOLGE = { textShadowColor: "rgba(0,0,0,0.75)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } } as const;
 /** Sahne ile sayfanın yer değiştirme eğrisi: iki yönde de kenar çizgisi göstermeden erir. */
-const erime = (v: number) => { "worklet"; const x = Math.min(1, Math.max(0, (v - 0.12) / 0.55)); return x * x * (3 - 2 * x); };
+const erime = (v: number) => { "worklet"; const x = Math.min(1, Math.max(0, (v - 0.04) / 0.84)); return x * x * (3 - 2 * x); };
 const ACIL = 560, KAPAN = 460, SOLUS = 170;
 type OlcuRef = RefObject<View | null>;
 /** Uçan değerin iniş yeri: kimlik panelindeki gösterge; kendi göstergesi olmayan değerler portreye gider. */
@@ -151,7 +151,7 @@ function SoruIcerik({ m, rtl, lang, t, sade, ust, secilen, kacis, gizli, parla, 
   const g = useSharedValue(sade && !bekle ? 1 : 0), metinRef = useRef<Text>(null), ta = rtl ? "right" as const : "left" as const;
   useEffect(() => {
     if (bekle) return; // giriş anı oynuyor
-    if (!sade) g.value = withDelay(140, withTiming(1, { duration: SIRA_MS, easing: Easing.linear }));
+    if (!sade) g.value = withDelay(230, withTiming(1, { duration: SIRA_MS, easing: Easing.linear }));
     const z = setTimeout(() => odakla(metinRef), sade ? 60 : 420);
     return () => clearTimeout(z);
   }, [bekle]);
@@ -159,7 +159,7 @@ function SoruIcerik({ m, rtl, lang, t, sade, ust, secilen, kacis, gizli, parla, 
   return <ScrollView style={StyleSheet.absoluteFill} bounces={false} overScrollMode="never" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: "flex-end", paddingTop: ust + 64 }}
     accessibilityElementsHidden={secilen != null} importantForAccessibility={secilen != null ? "no-hide-descendants" : "auto"}>
     <View style={{ width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: 20, paddingBottom: 46 }}>
-      <Perde />
+      <Perde g={g} />
       <Animated.View style={ustYazi}>
         {m.kisi ? <Belir g={g} i={0}><KisiBasligi k={m.kisi} rtl={rtl} /></Belir> : m.baslik ? <Belir g={g} i={0}><Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 21, lineHeight: 27, color: MK.gold, textAlign: ta, marginBottom: 5, ...GOLGE }}>{m.baslik}</Text></Belir> : null}
         <Belir g={g} i={1}><Text ref={metinRef} style={{ fontFamily: F.serif, fontSize: 17.5, lineHeight: 24, color: GOVDE, textAlign: ta, ...GOLGE }}>{m.metin}</Text></Belir>
@@ -171,10 +171,11 @@ function SoruIcerik({ m, rtl, lang, t, sade, ust, secilen, kacis, gizli, parla, 
   </ScrollView>;
 }
 // Yazının altındaki yumuşak perde: içerik ne kadar uzarsa uzasın resmin üstünde okunur; kutu gibi görünmez.
-function Perde() {
-  return <View pointerEvents="none" style={{ position: "absolute", left: -40, right: -40, top: -90, bottom: 0 }}>
+function Perde({ g }: { g?: SharedValue<number> }) {
+  const st = useAnimatedStyle(() => ({ opacity: g ? Math.min(1, g.value * SIRA_MS / 240) : 1 })); // yazıyla birlikte belirir, sayfayı tek karede karartmaz
+  return <Animated.View pointerEvents="none" style={[{ position: "absolute", left: -40, right: -40, top: -90, bottom: 0 }, st]}>
     <LinearGradient colors={[Z(0), Z(0.62)]} style={{ height: 110 }} /><LinearGradient colors={[Z(0.62), Z(0.9)]} style={{ height: 90 }} /><View style={{ flex: 1, backgroundColor: Z(0.9) }} />
-  </View>;
+  </Animated.View>;
 }
 
 // Tartı: şanslı yolda ibre, görünen yüzde kadar aydınlık yolun üstünde salınır ve motorun verdiği yerde durur. Oyuncudan beceri istemez.
@@ -274,16 +275,17 @@ export function TekSahne({ model, gece, ay, p, yukseklik, heroH, ust, tarih, rtl
     anKur(m.girisAni && !sade && !okuyucu ? { id: m.id, i: null } : null);
     if (anRef.current) kur("an", () => anBitti(m.id, null), 4000);
     const v = { model: m, sonuc: null }; simdi.current = v; kilit.current = false; acilis.current = Date.now(); satirlar.current = []; cipler.current = {};
-    kacis.value = 0; gizli.value = 0; cikis.value = 1; setIcerik(v);
-    setGoruntu((g) => (g[g.length - 1]?.tema === m.gorsel ? g : [...g.slice(-1), { id: m.id, tema: m.gorsel }]));
+    kacis.value = 0; gizli.value = 0; cikis.value = 1;
+    // Sahne kare aralarında kurulur: ilk karelerde gök dönmeyi sürdürür, dokunuş takılmaz.
+    startTransition(() => { setIcerik(v); setGoruntu((g) => (g[g.length - 1]?.tema === m.gorsel ? g : [...g.slice(-1), { id: m.id, tema: m.gorsel }])); });
     kur("buda", () => setGoruntu((g) => g.slice(-1)), 1100);
   };
   const ac = (m: SahneModel) => {
-    iptal("kapat", "oku"); const kapaliydi = p.value < 0.02; if (kapaliydi) setGoruntu([]);
+    iptal("kapat", "oku", "gec"); const kapaliydi = p.value < 0.02; if (kapaliydi) setGoruntu([]);
     goster(m); onAcik(true);
-    p.value = sade ? 1 : withTiming(1, { duration: ACIL, easing: Easing.bezier(0.3, 0, 0.1, 1) });
+    p.value = sade ? 1 : withTiming(1, { duration: ACIL, easing: Easing.bezier(0.33, 0, 0.35, 1) });
   };
-  const gecis = (m: SahneModel) => { iptal("oku"); simdi.current = { model: m, sonuc: null }; cikis.value = withTiming(0, { duration: sade ? 0 : SOLUS }); kur("gecis", () => goster(son.current ?? m), SOLUS + 20); };
+  const gecis = (m: SahneModel) => { iptal("oku", "gec"); simdi.current = { model: m, sonuc: null }; cikis.value = withTiming(0, { duration: sade ? 0 : SOLUS }); kur("gecis", () => goster(son.current ?? m), SOLUS + 20); };
   const kapat = async () => {
     iptal("oku", "gecis", "gec", "an"); anKur(null); const eski = simdi.current; simdi.current = null;
     // Çıkmadan önce değerlerin yeri ölçülür; ölçülemeyen değer uçmaz, gösterge yine yenilenir.
@@ -297,7 +299,7 @@ export function TekSahne({ model, gece, ay, p, yukseklik, heroH, ust, tarih, rtl
     }
     if (simdi.current) return; // ölçüm sürerken yeni sahne açıldı
     if (uc.length) setUcanlar(uc); else setTutulan(null);
-    cikis.value = withTiming(0, { duration: sade ? 0 : SOLUS }); p.value = sade ? 0 : withTiming(0, { duration: KAPAN, easing: EASE.standard });
+    cikis.value = withTiming(0, { duration: sade ? 0 : SOLUS }); p.value = sade ? 0 : withTiming(0, { duration: KAPAN, easing: Easing.bezier(0.33, 0, 0.35, 1) });
     onAcik(false);
     kur("kapat", () => { setIcerik(null); setGoruntu([]); }, KAPAN + 20);
   };
@@ -311,7 +313,10 @@ export function TekSahne({ model, gece, ay, p, yukseklik, heroH, ust, tarih, rtl
     const yer = sade ? null : await olc({ current: satirlar.current[i] });
     const once = { ...degerler }, s = v.model.sec(i);
     if (!s) { kilit.current = false; return; }
-    if (s.sessiz) { if (!anRef.current) kur("gec", gec, 40); return; } // geç / sonra: okunacak bir sonuç yok; durum yerleşince sıradaki sahne ya da sayfa
+    // geç / sonra: okunacak bir sonuç yok; yeni durum gelince (aşağıdaki etki) sıradaki sahneye ya da sayfaya akar. Durum hiç değişmezse sahne kapanır.
+    // Mühür oynuyorsa an bitince akar (anBitti).
+    if (s.sessiz && anRef.current) return;
+    if (s.sessiz) { kilit.current = false; acilis.current = Date.now(); clearTimeout(saat.current.gec); saat.current.gec = setTimeout(gec, 700); return; }
     const y0 = yer ? yer.y + (yer.h - 38) / 2 : null, yeni: Icerik = { model: v.model, sonuc: { s, i, y0 } };
     simdi.current = yeni; acilis.current = Date.now(); setTutulan(once); setIcerik(yeni);
     kacis.value = withTiming(1, { duration: sade ? 0 : 240, easing: EASE.accel });

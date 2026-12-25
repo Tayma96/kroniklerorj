@@ -2,7 +2,7 @@
 // dönemi şeridi (6 gün; bugünün hedefi ve ödülü, tamam/kaçan günler), "Şimdi" rehberi, gelen kutusu ve yerleşim defteri.
 // Mekânlar Sokak, geçim İşim, insanlar Çevrem, karakter Ben sekmesindedir; burada bağlantı ızgarası yoktur.
 // Veri sunucudan (GET /v1/yerlesim, /v1/olaylar); tek oyunculu motor ya da kayıt okunmaz.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
 import { useKokeGit } from "../../lib/online/gezinme";
@@ -19,6 +19,7 @@ import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { Bant, CizgiDugme, Madalyon, ONL, giris, hiza, yon } from "../../lib/online/ui";
+import { DuelloSahne } from "../../lib/online/duello-sahne";
 import { kisiYolu } from "../../lib/online/toplum-veri";
 import { GelenKutusuKarti } from "../../lib/online/toplum-ui";
 import { BekleyenlerKarti } from "../../lib/online/bekleyen-ui";
@@ -312,12 +313,13 @@ function YasamEkran() {
             {gorunenDefter.map((ol, i) => {
               const yeni = o.defterOkunan >= 0 && ol.sira > o.defterOkunan;
               const git = olayaGit(ol);
-              return <Pressable key={ol.sira} disabled={!git} accessibilityRole={git ? "button" : undefined} accessibilityLabel={ozetYaz(ol.ozet, t, lang)} accessibilityHint={git ? t(olayYolu(ol) ? "onl.yb.git" : "onl.ya.kisiyeGit") : undefined} onPress={git ?? undefined}
+              return <Fragment key={ol.sira}><Pressable disabled={!git} accessibilityRole={git ? "button" : undefined} accessibilityLabel={ozetYaz(ol.ozet, t, lang)} accessibilityHint={git ? t(olayYolu(ol) ? "onl.yb.git" : "onl.ya.kisiyeGit") : undefined} onPress={git ?? undefined}
                 style={{ minHeight: 44, flexDirection: yon(rtl), alignItems: "center", gap: 10, paddingHorizontal: 10, paddingVertical: 7, borderTopWidth: i ? 1 : 0, borderColor: "rgba(140,107,55,0.35)" }}>
                 <View style={{ width: 22, alignItems: "center" }}><GameIcon name={olayIkonu(ol)} size={17} color={yeni ? C.goldBright : MK.gold} /></View>
                 <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 14, lineHeight: 18, color: yeni ? MK.ink : MK.muted, textAlign: hiza(rtl) }}>{ozetYaz(ol.ozet, t, lang)}</Text>
                 {yeni ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.goldBright }} /> : null}
-              </Pressable>;
+              </Pressable>
+              {ol.ozet.k === "olay.han.duello" ? <DuelloSahne ozet={ol.ozet} /> : null}</Fragment>;
             })}
           </View> : <Text style={{ fontFamily: F.serif, fontSize: 14, color: MK.muted, paddingHorizontal: 14, paddingBottom: 14, textAlign: hiza(rtl) }}>{o.islem === "olaylar" ? t("onl.yukleniyor") : t("onl.ya.defterBos")}</Text>}
           {yeniler.length > 8 || o.defterDahaVar ? <View style={{ paddingHorizontal: 12, paddingBottom: 12, gap: 8 }}>
