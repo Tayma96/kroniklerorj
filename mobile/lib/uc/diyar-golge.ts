@@ -106,8 +106,9 @@ void main() {
   if (irm > 0.0) {
     vec2 ak = vec2(uT * 0.020, uT * 0.013); float w1 = texture2D(tDoku, p * 1.9 + ak).r - texture2D(tDoku, p * 1.9 + ak + 0.02).r, w2 = texture2D(tDoku, p * 1.9 - ak.yx).r - texture2D(tDoku, p * 1.9 - ak.yx + vec2(0.0, 0.02)).r;
     vec3 sn = normalize(vec3(-w1 * 2.2, 1.0, -w2 * 2.2)); float fr = 0.05 + 0.65 * pow(1.0 - max(0.0, dot(sn, gz)), 4.0), pr = pow(max(0.0, dot(sn, normalize(GUNES + gz))), 90.0);
-    vec3 dc = mix(vec3(0.020, 0.075, 0.090), vec3(0.42, 0.50, 0.56), uMevsim.w * 0.45);
-    vec3 sc = dc * (0.45 + 0.9 * gol_ * GUN_R.r) * (1.0 - 0.5 * uGece) + mix(GOK_R * 0.8, GUN_R * vec3(0.85, 0.80, 0.75) + AY_R * uGece, 0.5 + 0.5 * sn.x) * fr + GUN_R * pr * 1.1 * gol_ + OCAK * is_.b * uGece * 0.30;
+    // kışın buz: çatlak damarlı, kar gibi ışığı geri verir
+    float buz = uMevsim.w * (0.62 + 0.25 * gec(0.40, 0.62, texture2D(tDoku, p * 0.9).b)); vec3 dc = mix(vec3(0.020, 0.075, 0.090), vec3(0.40, 0.50, 0.58), buz);
+    vec3 sc = dc * (0.45 + 0.9 * gol_ * GUN_R.r) * (1.0 - 0.5 * uGece) + mix(GOK_R * 0.8, GUN_R * vec3(0.85, 0.80, 0.75) + AY_R * uGece, 0.5 + 0.5 * sn.x) * fr + GUN_R * pr * 1.1 * gol_ + buz * uGece * AY_R * 0.55 + OCAK * is_.b * uGece * 0.30;
     c = mix(c, sc, irm);
   }
   c = mix(c, vec3(0.95, 0.66, 0.26) * (0.50 + 0.60 * gol_ * ndl * GUN_R.r + 0.9 * sec) * (1.0 - 0.68 * uGece), ince * (0.62 + 0.30 * sec) * mix(1.0, 0.5, uYakin));
@@ -172,14 +173,14 @@ void main() {
     if (sk > 0.0) {
       vec2 e = vec2(0.006, 0.0); vec2 a1 = vec2(uT * 0.011, uT * 0.007), a2 = vec2(-uT * 0.008, uT * 0.012);
       vec2 k1 = p * 0.62 + a1, k2 = p * 1.7 + a2, o1 = vec2(0.022, 0.0); float gx = (texture2D(tDoku, k1 + o1).r - texture2D(tDoku, k1 - o1).r) + (texture2D(tDoku, k2 + o1).r - texture2D(tDoku, k2 - o1).r) * 0.8, gy = (texture2D(tDoku, k1 + o1.yx).r - texture2D(tDoku, k1 - o1.yx).r) + (texture2D(tDoku, k2 + o1.yx).r - texture2D(tDoku, k2 - o1.yx).r) * 0.8;
-      float dk = mix(0.40, 0.95, uYakin); vec3 sn = normalize(vec3(-gx * dk, 1.0, -gy * dk)); float fr = 0.03 + 0.60 * pow(1.0 - max(0.0, dot(sn, gz)), 4.0), ph = max(0.0, dot(sn, normalize(GUNES + gz)));
+      float dk = mix(0.34, 0.46, uYakin); vec3 sn = normalize(vec3(-gx * dk, 1.0, -gy * dk)); float fr = 0.03 + 0.60 * pow(1.0 - max(0.0, dot(sn, gz)), 4.0), ph = max(0.0, dot(sn, normalize(GUNES + gz)));
       float sig = exp(-uz * 4.2); vec3 sc = mix(vec3(0.007, 0.026, 0.040), vec3(0.022, 0.092, 0.098), sig); sc = mix(sc, vec3(0.16, 0.14, 0.09), exp(-uz * 22.0) * 0.55);
       float gun_ = mix(0.35, 1.0, golg) * bulutGolge(p); sc *= (0.35 + 1.25 * gun_ * GUN_R.r) * (1.0 - 0.30 * uGece);
       sc += mix(GOK_R * 0.55, GUN_R * vec3(0.95, 0.84, 0.75) + AY_R * uGece * 0.7, gec(-0.25, 0.35, sn.x * -1.0 + sn.z * -1.0)) * fr * 0.8 + GUN_R * (pow(ph, 60.0) * 0.20 + pow(ph, 18.0) * 0.05) * gun_;
       // güneş izi: ışığın geldiği yönde suya düşen, yumuşak dalgalı tek altın yol; gece ayın soluk izi
       vec2 yon = normalize(GUNES.xz), rb = p - uBak; float ileri = dot(rb, yon), yana = dot(rb, vec2(-yon.y, yon.x)), eni = 0.26 + 0.13 * max(ileri, 0.0);
       float iz = exp(-yana * yana / (eni * eni)) * gec(0.6, 3.0, ileri), kiv = gec(0.36, 0.66, texture2D(tDoku, vec2(yana * 0.16 + uT * 0.004, ileri * 0.62 - uT * 0.012)).r);
-      sc += (GUN_R * vec3(1.0, 0.84, 0.50) * gun_ * (0.36 - 0.26 * GUNES.y) + AY_R * uGece * 0.34) * iz * (0.14 + 0.95 * kiv);
+      sc += (GUN_R * vec3(1.0, 0.84, 0.50) * gun_ * 0.36 * exp(-4.2 * max(0.0, GUNES.y - 0.06)) + AY_R * uGece * 0.34) * iz * (0.14 + 0.95 * kiv);
       // kıyıya vuran köpük: ağır ağır gelir, kıyıda erir
       float vur = uz * 9.0 + uT * 0.16 + (d1.r - 0.5) * 2.0; float kf = gec(0.80, 0.98, fract(vur)) * gec(0.20, 0.02, uz) * gec(0.30, 0.74, d2.g + 0.08); kf = max(kf, gec(0.045, 0.0, uz) * 0.55 * (0.6 + d2.g));
       sc = mix(sc, vec3(0.70, 0.60, 0.46) * (0.20 + 0.62 * gun_ * GUN_R.r) * (1.0 - 0.55 * uGece), clamp(kf, 0.0, 1.0) * 0.40);

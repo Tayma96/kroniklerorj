@@ -50,6 +50,8 @@ export function DiyarMaketi({ state, en, boy, sel, onSel, onYer, onTut }: { stat
     const u = s.bak().uzak, y0 = Math.min(1, Math.max(0, (14.5 - u) / 3)); const dolu: number[][] = [];
     // Kenara gelen beylik adı yarım kesilmeden söner.
     for (let i = 0; i < N; i++) { const [x, z, y] = YER[MERKEZ[i]], [a, b] = s.izdusum(x, y + 0.05, z); ham[i * 3] = a * en; ham[i * 3 + 1] = b * boy + KAY[i]; ham[i * 3 + 2] = s.canli(x, z) * (1 - y0) * Math.min(1, Math.max(0, (Math.min(a, 1 - a) * en - 30) / 16)); }
+    // Döndürürken yan yana gelen iki beylik adı birbirini yumuşakça iter.
+    for (let i = 1; i < N; i++) for (let k = 0; k < i; k++) { const dx = Math.abs(ham[i * 3] - ham[k * 3]), dy = ham[i * 3 + 1] - ham[k * 3 + 1], pay = Math.min(1, Math.max(0, (122 - dx) / 14)) * Math.max(0, 27 - Math.abs(dy)); if (pay > 0) { const y = dy < 0 ? -1 : 1; ham[i * 3 + 1] += y * pay / 2; ham[k * 3 + 1] -= y * pay / 2; } }
     const ad = son.yakin >= 0 ? ADLAR[son.yakin] : null;
     // Ad yerleşimin altında durur; orası doluysa üstüne çıkar, o da doluysa yaklaşılana dek gizlenir. Son yeri önceliklidir (titremesin).
     for (let i = 0; i < YAKIN_N; i++) {
