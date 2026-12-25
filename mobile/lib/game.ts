@@ -13425,11 +13425,12 @@ export function applyBattleOutcome(prev: GameState, id: string, won: boolean, fi
     p.health = Math.min(giris, Math.max(dovusTabani(p, id, giris), Math.round(finalHp))); // zafer canı giriş canını aşamaz, yenilginin bıraktığının altına inmez
     maybeInjure(s, (giris - p.health) / giris, yaraTuru(id));
     push(s, "savaş_zafer", `${e.title}: Zafer senin! (+${reward} akçe${fame > 0 ? ", şöhretin arttı" : ""}.)`, "kişisel", true, bitti ? { k: "evj.battleWinBos", p: [{ enc: e.id }] } : tekrar ? { k: "evj.battleWinAgain", p: [{ enc: e.id }, reward] } : { k: oran < 1 ? "evj.battleWinSeri" : fame > 0 ? "evj.battleWin2" : "evj.battleWinDuz", p: [{ enc: e.id }, reward, { sfx: "enc." + e.id + ".w" }] });
+    if (!tekrar && !seri) witnessScandal(s, "dovus_tanigi", e.minFame ? 1 : 0.5, undefined, undefined, () => gameRandom(s)); // görenler hatırlar, söylenti çarşıya yayılır (art arda zaferde yankı yok)
   } else if (sporKarsilasma(id)) {
     const giris = Math.max(1, Math.round(p.health));
     const kalan = dovusTabani(p, id, giris); // cirit sopası: hafif bere
     p.health = kalan;
-    push(s, "savaş_yenilgi", `${e.title}: yarışmayı kaybettin.`, "kişisel", false, { k: "evj.battleLoseSport", p: [{ enc: e.id }, giris - kalan] });
+    push(s, "savaş_yenilgi", `${e.title}: yarışmayı kaybettin.`, "kişisel", false, { k: "evj.battleLoseSport2", p: [{ enc: e.id }, giris - kalan, { sfx: "enc." + e.id + ".l" }] });
     maybeInjure(s, 0.3, "spor"); // sopa ve düşme: çürük, burkulma
   } else {
     const giris = Math.max(1, Math.round(p.health));
@@ -13438,7 +13439,7 @@ export function applyBattleOutcome(prev: GameState, id: string, won: boolean, fi
     const tur = YUZLESME_TURU[id];
     const kese = tur === "eskiya" ? yuzlesmeKese(s, id) : 0; // eşkıya yere serileni soyar
     if (kese > 0) p.money -= kese;
-    push(s, "savaş_yenilgi", `${e.title}: Yere serildin; yaralarını sararak kalktın.`, "kişisel", false, kese > 0 ? { k: "evj.battleDownRob", p: [{ enc: e.id }, giris - kalan, kese] } : { k: "evj.battleDown", p: [{ enc: e.id }, giris - kalan] });
+    push(s, "savaş_yenilgi", `${e.title}: Yere serildin; yaralarını sararak kalktın.`, "kişisel", false, kese > 0 ? { k: "evj.battleDownRob", p: [{ enc: e.id }, giris - kalan, kese] } : { k: "evj.battleDown2", p: [{ enc: e.id }, giris - kalan, { sfx: "enc." + e.id + ".l" }] });
     maybeInjure(s, 1, yaraTuru(id));
     // Yenilgi bir düşmanlık doğurabilir (nemesis) — hayvan övünmez; ordu çatışmasında seni yenen tek bir yiğit yoktur, efsanenin de zaten kendi adı vardır.
     if (tur !== "hayvan" && !SAVAS_KARSILASMA.has(id) && !e.minFame && s.story && !s.story.nemesis && gameRandom(s) < 0.4) {

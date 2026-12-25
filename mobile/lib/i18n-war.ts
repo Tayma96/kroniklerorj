@@ -32,38 +32,6 @@ const rows: Record<string, string[]> = {
     "الزخم %1/3",
     "Натиск %1/3"
   ],
-  "war.predictable": [
-    "Tekrarını okuyor; hamleni değiştir.",
-    "Your pattern is showing. Change your move.",
-    "Lee tu patrón. Cambia de movimiento.",
-    "O padrão ficou claro. Muda o golpe.",
-    "الخصم يقرأ نمطك؛ غيّر الحركة.",
-    "Враг читает ваш рисунок боя. Смените приём."
-  ],
-  "war.log.exhausted": [
-    "Nefesin yetmedi: vuruşun zayıfladı, savunman açıldı.",
-    "Too tired: weaker strike, exposed defence.",
-    "Sin aliento: golpe débil y defensa abierta.",
-    "Sem fôlego: golpe fraco e defesa exposta.",
-    "الطاقة لا تكفي: ضربة أضعف ودفاع مكشوف.",
-    "Сил не хватило: удар слабее, защита открыта."
-  ],
-  "war.log.recover": [
-    "%1 nefes topladın; rakip %2 hasar verdi.",
-    "Recovered %1 stamina; the enemy dealt %2 damage.",
-    "Recuperaste %1 de resistencia; el rival causó %2 de daño.",
-    "Recuperação de %1 de fôlego; o inimigo causou %2 de dano.",
-    "استعدت %1 طاقة؛ ألحق الخصم %2 ضررًا.",
-    "Восстановлено %1 выносливости; враг нанёс %2 урона."
-  ],
-  "war.soldier": [
-    "Askerlik: Meslek ekranından Asker yoluna gir. Talim, teçhizat ve cephe desteği savaş becerini geliştirir.",
-    "Military service: choose Soldier in Professions. Training, equipment and front-line duty develop your combat ability.",
-    "Elige Soldado en Profesiones. El entrenamiento, el equipo y el servicio en el frente desarrollan el combate.",
-    "Escolhe Soldado em Profissões. Treino, equipamento e serviço na frente desenvolvem o combate.",
-    "اختر مهنة الجندي من شاشة المهن. التدريب والتجهيز والخدمة في الجبهة تطوّر القدرة القتالية.",
-    "Выберите солдата в разделе профессий. Тренировки, снаряжение и служба на фронте развивают боевые навыки."
-  ],
   "war.policy.title": [
     "Devlet siyaseti",
     "State policy",
