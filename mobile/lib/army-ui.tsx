@@ -3,9 +3,9 @@ import { DesignPressable as Pressable } from "./design-pressable";
 import { View, Text } from "react-native";
 import { useGame } from "./store";
 import { useI18n, applyParams } from "./i18n";
-import { playerArmyWar, canJoinArmy, joinArmy, canServeArmy, serveArmy, DefenseOrder, canCommandDefense, commandDefense, defenseOrderCost, canMeydan, meydanHali, meydanRol, meydanTarafi } from "./game";
+import { playerArmyWar, canJoinArmy, joinArmy, canServeArmy, serveArmy, DefenseOrder, canCommandDefense, commandDefense, defenseOrderCost, canMeydan, meydanBaslat, meydanBirak, meydanHali, meydanRol, meydanTarafi } from "./game";
 import { FrontMove } from "./army";
-import { MeydanEkrani } from "./meydan-ui";
+import { router } from "expo-router";
 import { GameIcon } from "./icons";
 import { GameButton } from "./ui";
 import { C, F } from "./theme";
@@ -23,7 +23,7 @@ function Cubuk({ ad, deger, renk }: { ad: string; deger: number; renk: string })
 export function ArmyFront() {
   const { state, apply } = useGame();
   const { t, lang } = useI18n();
-  const [bilgi, setBilgi] = useState(false), [meydan, setMeydan] = useState(false);
+  const [bilgi, setBilgi] = useState(false);
   if (!state) return null;
   const war = playerArmyWar(state), rtl = lang === "ar", satir = rtl ? "row-reverse" as const : "row" as const, hiza = { textAlign: rtl ? "right" as const : "left" as const };
   const text = (key: string, params: (string | number)[]) => applyParams(t(key), params);
@@ -56,7 +56,11 @@ export function ArmyFront() {
     {(war.peace || war.winner) && <Text style={{ fontFamily: F.serifItalic, color: C.gold, fontSize: 15, marginTop: 10, textAlign: "center" }}>{war.peace ? t("dp.negotiated") : text("md.galip", [t("beylik." + (war.winner === "a" ? war.attacker : war.defender))])}</Text>}
     {hal && <View style={{ marginTop: 12, gap: 8 }}>
       <View style={{ flexDirection: satir, alignItems: "center", justifyContent: "center", gap: 7 }}><GameIcon name="crossed-swords" size={16} color={C.ember} /><Text style={{ flexShrink: 1, fontFamily: F.display, fontSize: 14, color: C.gold }}>{hal === "bitti" ? t("md.title") : t(hal === "yakin" ? "md.yakin" : "md.acik")}</Text></View>
-      {hal !== "yakin" && (hal !== "acik" || cikabilir) && <GameButton onPress={() => setMeydan(true)} icon="banner" rtl={rtl}><Text style={{ fontFamily: F.display, fontSize: 15, color: C.inkOnGold, textAlign: "center" }}>{t(hal === "acik" ? "md.cik" : hal === "surer" ? "md.don" : "md.gor")}</Text></GameButton>}
+      {(hal === "surer" || hal === "acik" && cikabilir) && <>
+        <GameButton onPress={() => { if (hal === "acik") apply(meydanBaslat); router.push("/meydan"); }} icon="banner" rtl={rtl}><Text style={{ fontFamily: F.display, fontSize: 15, color: C.inkOnGold, textAlign: "center" }}>{t(hal === "acik" ? "md.cik" : "md.don")}</Text></GameButton>
+        <Pressable accessibilityLabel={`${t("cm.birak")}. ${t("cm.birak.a")}`} onPress={() => apply(meydanBirak)} style={{ minHeight: 48, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: C.borderHi, borderRadius: 6, paddingHorizontal: 10 }}><Text style={{ fontFamily: F.display, fontSize: 14, color: C.parchment }}>{t("cm.birak")}</Text><Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentMuted }}>{t("cm.birak.a")}</Text></Pressable>
+      </>}
+      {hal === "bitti" && !!war.meydan?.son && <Text accessibilityLiveRegion="polite" style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: C.parchment, textAlign: "center" }}>{t("md.son." + war.meydan.son.galip)} · {text("cm.ozet", war.meydan.son.dusen || [Math.round(war.meydan.son.kayip * 100), Math.round(war.meydan.son.dkayip * 100)])}</Text>}
       {hal === "acik" && !cikabilir && <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.parchmentMuted, textAlign: "center" }}>{rounds >= 1 ? t("md.gorevBitti") : text("md.sart", [15])}</Text>}
     </View>}
     {!war.winner && state.player.crowned && war === state.realmArmyWar && <View style={{ flexDirection: satir, flexWrap: "wrap", gap: 6, marginTop: 12 }}>
@@ -78,6 +82,5 @@ export function ArmyFront() {
       </Pressable>) : <Text style={{ fontFamily: F.serif, color: C.parchmentMuted, fontSize: 14, textAlign: "center" }}>{rounds >= 3 ? t("md.gorevBitti") : text("md.sart", [15])}</Text>}
       {duty.last && <Text accessibilityLiveRegion="polite" style={{ fontFamily: F.serifItalic, color: C.parchment, fontSize: 14, textAlign: "center" }}>{text("md.er.son", [t("army.move." + duty.last.move), duty.last.hurt])}</Text>}
     </View>)}
-    <MeydanEkrani acik={meydan} onKapat={() => setMeydan(false)} />
   </View>;
 }

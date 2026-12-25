@@ -44,7 +44,8 @@ export function useMuharebe(sim: Sim, { hiz, duruyor, sade, mevsim, ben, adim }:
     const iv = setInterval(() => { let k = 0; while (n < (Date.now() - t0) / ms && k++ < 4) { n++; if (!ilerle(ms)) { clearInterval(iv); return; } } if (k > 4) { t0 = Date.now(); n = 0; } }, ms / 2);
     return () => clearInterval(iv);
   }, [duruyor, hiz, ilerle]);
-  return { akis, sahne: sahne.current, tazele };
+  const atla = useCallback((n: number) => { for (let i = 0; i < n && ilerle(0); i++); }, [ilerle]);
+  return { akis, sahne: sahne.current, tazele, atla };
 }
 
 // ── Arazi ağı ── satırlar uzaklaştıkça seyrekleşir; renk yamaç ışığını taşır (alçak güneş soldan)
