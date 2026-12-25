@@ -17,7 +17,7 @@ import { MK, MkHero, MkIdentity, MkUyariSatiri, MkRecent } from "../../lib/home-
 import { MkHal } from "../../lib/kirilma-ui";
 import { TekSahne, useEkranOkuyucu, type Tutulan } from "../../lib/sayfa/ana/tek-sahne";
 import { sahneModeli } from "../../lib/sayfa/ana/sahne-model";
-import { durtuDinle, ertelendiMi, geriAl, sahneBildir, useSahnede, siradakiKarar, useKararSurumu } from "../../lib/sayfa/ana/karar-sirasi";
+import { durtuDinle, ertelendiMi, geriAl, sahneBildir, sahneGelecek, useSahnede, siradakiKarar, useKararSurumu } from "../../lib/sayfa/ana/karar-sirasi";
 import { anAnahtari, ayinDuyurulari, useDuyuruSurumu, yeniBasarimlar } from "../../lib/sayfa/ana/duyuru";
 import { ANI_OKUMA, aniGoruldu, kulAnisi, type KulAni } from "../../lib/sayfa/ana/kul-anisi";
 import { KulAnisi } from "../../lib/canli/ani";
@@ -214,6 +214,7 @@ const Pano = memo(function Pano({ state, apply, doEat, resetGame }: Pick<Oyun, "
   const sahneAcik = useSahnede(!!bekleyenAni);
   const aniOynar = !!ani && !ani.bitti && ani.ay === state?.turn, aniOkunur = !!ani?.bitti && !ani.okundu && ani.ay === state?.turn; // çözülen satır okunsun diye sıradaki sahne kısa bir süre bekler
   const model = bekleyenAni || aniOynar || aniOkunur ? null : hazirModel;
+  useEffect(() => { sahneGelecek(odak && !!(model || bekleyenAni)); return () => sahneGelecek(false); }, [odak, !!(model || bekleyenAni)]);
   useEffect(() => {
     if (!bekleyenAni || !state || !odak || !viewH || gecis.acik || sahneAcik) return;
     setAni({ ...bekleyenAni, ay: state.turn }); apply((s) => aniGoruldu(s, bekleyenAni.q)); // görüldü kaydı gösteriden önce
