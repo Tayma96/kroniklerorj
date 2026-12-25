@@ -45,13 +45,19 @@ export function Zar({ deger, boyut = 52, secili = false, soluk = false }: { dege
   </View>;
 }
 
+/** Alınan eller: dolu halka = kazanılan el. */
+const Halkalar = ({ dolu, hedef, rtl }: { dolu: number; hedef: number; rtl: boolean }) => <View style={{ flexDirection: yon(rtl), gap: 5 }}>
+  {Array.from({ length: hedef }, (_, k) => <View key={k} style={{ width: 11, height: 11, borderRadius: 6, borderWidth: 1, borderColor: C.gold, backgroundColor: k < dolu ? C.goldBright : "transparent" }} />)}
+</View>;
+
 /** Kapalı çanak: rakibin zarları görünmez; yalnız kaç zar yenilediği. */
-function KapaliCanak({ ad, durum, sirada, cekildi, yok, rtl }: { ad: string; durum: string; sirada: boolean; cekildi: boolean; yok: boolean; rtl: boolean }) {
-  return <View accessible accessibilityLabel={`${ad}: ${durum}`} style={{ width: "48%", flexGrow: 1, alignItems: "center", gap: 6, paddingVertical: 10, paddingHorizontal: 6, borderRadius: 10, borderWidth: sirada ? 1.5 : 1, borderColor: sirada ? C.goldBright : "rgba(168,130,63,0.4)", backgroundColor: "rgba(14,10,6,0.6)", opacity: cekildi ? 0.5 : 1 }}>
+function KapaliCanak({ ad, durum, skor, dolu, hedef, sirada, cekildi, yok, rtl }: { skor: string; dolu: number; hedef: number; ad: string; durum: string; sirada: boolean; cekildi: boolean; yok: boolean; rtl: boolean }) {
+  return <View accessible accessibilityLabel={`${skor}. ${durum}`} style={{ width: "48%", flexGrow: 1, alignItems: "center", gap: 5, paddingVertical: 8, paddingHorizontal: 6, borderRadius: 10, borderWidth: sirada ? 1.5 : 1, borderColor: sirada ? C.goldBright : "rgba(168,130,63,0.4)", backgroundColor: "rgba(14,10,6,0.6)", opacity: cekildi ? 0.5 : 1 }}>
     <View style={{ width: 62, height: 30, borderTopLeftRadius: 31, borderTopRightRadius: 31, borderWidth: 1, borderColor: ONL.frameHi, backgroundColor: sirada ? "rgba(201,162,78,0.42)" : "rgba(120,88,44,0.5)" }} />
     <View style={{ width: 74, height: 4, borderRadius: 2, backgroundColor: ONL.frame }} />
     <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 13.5, color: sirada ? C.goldBright : C.parchment, textAlign: "center" }}>{ad}</Text>
-    <Text numberOfLines={2} style={{ fontFamily: F.serifItalic, fontSize: 12.5, lineHeight: 16, color: yok ? C.ember : C.parchmentDim, textAlign: "center" }}>{durum}</Text>
+    <Text numberOfLines={2} style={{ maxWidth: "100%", paddingHorizontal: 2, fontFamily: F.serifItalic, fontSize: 12.5, lineHeight: 16, color: yok ? C.ember : C.parchmentDim, textAlign: "center" }}>{durum}</Text>
+    <Halkalar dolu={dolu} hedef={hedef} rtl={rtl} />
   </View>;
 }
 
@@ -106,15 +112,6 @@ const CanakGorunumu = memo(function CanakGorunumu({ o, c, ben, benHesap, siraBen
       <Rozet icon="hourglass" metin={applyParams(t("onl.mo.canak.el"), [c.el, c.elEnCok])} />
       <Text style={[notStil(rtl), { flex: 1, minWidth: 140 }]}>{applyParams(t("onl.mo.canak.hedef"), [c.hedef])}</Text>
     </View>
-    <View style={{ gap: 6 }}>
-      {o.oyuncular.map((p, i) => <View key={p.hesap} accessible accessibilityLabel={applyParams(t("onl.mo.canak.skorErisim"), [p.ad, c.kazanc[i] ?? 0, c.hedef])} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, minHeight: 28 }}>
-        <Text numberOfLines={1} style={{ flex: 1, fontFamily: p.hesap === benHesap ? F.display : F.serif, fontSize: 14, color: p.hesap === benHesap ? C.goldBright : C.parchment, textAlign: hiza(rtl), opacity: c.cikti[i] ? 0.5 : 1 }}>{p.hesap === benHesap ? `${p.ad} · ${t("onl.han.sen")}` : p.ad}</Text>
-        <View style={{ flexDirection: yon(rtl), gap: 5 }}>
-          {Array.from({ length: c.hedef }, (_, k) => <View key={k} style={{ width: 12, height: 12, borderRadius: 6, borderWidth: 1, borderColor: C.gold, backgroundColor: k < (c.kazanc[i] ?? 0) ? C.goldBright : "transparent" }} />)}
-        </View>
-      </View>)}
-    </View>
-
     {son ? <ElSonucu key={son.el} o={o} c={c} el={son} rtl={rtl} t={t} /> : null}
 
     {/* rakiplerin kapalı çanakları */}
@@ -125,14 +122,15 @@ const CanakGorunumu = memo(function CanakGorunumu({ o, c, ben, benHesap, siraBen
         const sirada = o.sira === p.hesap;
         const durum = c.cikti[i] || p.cekildi ? t("onl.mo.cekildi") : p.yok !== undefined ? t("onl.mo.ayrildi")
           : y === null || y === undefined ? t(sirada ? "onl.mo.canak.dusunuyor" : "onl.mo.canak.bekliyor") : y === 0 ? t("onl.mo.canak.tuttu") : applyParams(t("onl.mo.canak.yeniledi"), [y]);
-        return <KapaliCanak key={p.hesap} ad={p.ad} durum={durum} sirada={sirada} cekildi={!!c.cikti[i]} yok={p.yok !== undefined} rtl={rtl} />;
+        return <KapaliCanak key={p.hesap} skor={applyParams(t("onl.mo.canak.skorErisim"), [p.ad, c.kazanc[i] ?? 0, c.hedef])} dolu={c.kazanc[i] ?? 0} hedef={c.hedef} ad={p.ad} durum={durum} sirada={sirada} cekildi={!!c.cikti[i]} yok={p.yok !== undefined} rtl={rtl} />;
       })}
     </View> : null}
 
     {/* kendi çanağın */}
     {ben && o.asama === "oyun" ? <View style={{ gap: 10, padding: 12, borderRadius: 12, borderWidth: 1.5, borderColor: siraBende ? C.goldBright : ONL.frame, backgroundColor: "rgba(40,28,14,0.78)" }}>
-      <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}>
-        <Text style={{ flex: 1, fontFamily: F.display, fontSize: 14, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.mo.canak.canagin")}</Text>
+      <View style={{ flexDirection: yon(rtl), alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+        <Text style={{ flexGrow: 1, fontFamily: F.display, fontSize: 14, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.mo.canak.canagin")}</Text>
+        <View accessible accessibilityLabel={applyParams(t("onl.mo.canak.skorErisim"), [t("onl.han.sen"), c.kazanc[benI] ?? 0, c.hedef])}><Halkalar dolu={c.kazanc[benI] ?? 0} hedef={c.hedef} rtl={rtl} /></View>
         <Rozet metin={applyParams(t("onl.mo.canak.elinde"), [t("onl.mo.el." + ben.elim)])} renk={C.goldBright} />
       </View>
       <View style={{ flexDirection: yon(rtl), justifyContent: "center", gap: 14 }}>
@@ -475,7 +473,6 @@ export function MasaOyunPaneli({ m, ben, oturuyor, acik, rtl, t }: { m: Masa; be
           {siraBende ? t("onl.mo.sira.sende") : siradaki ? applyParams(t(siradaki.yok !== undefined ? "onl.mo.sira.yok" : "onl.mo.sira.onda"), [siradaki.ad], lang) : t("onl.mo.sira.aciliyor")}
         </Text>
       </View>
-      {siraBende ? <Text style={notStil(rtl)}>{t("onl.mo.sira.acele")}</Text> : null}
 
       {/* kopan oyuncu: sabır dolunca nazik seçenekler */}
       {siradaki && siradaki.yok !== undefined && !siraBende ? (yokUzun(siradaki) || o.pasAcik) && benOyuncu ? <View style={{ gap: 8 }}>

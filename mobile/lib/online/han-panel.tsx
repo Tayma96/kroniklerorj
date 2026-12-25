@@ -1,7 +1,7 @@
 // Hanın alttan açılan panelleri: kişi, kime (ikram/armağan), butonlu eylem, şikâyet, handakiler, özel masa, çağırma,
 // "daha fazlası", pano ve hanlar. Salon ve özel masa aynı panelleri kullanır (oda: han-oda.ts).
 import { useEffect, useState, type ReactNode } from "react";
-import { Text, TextInput, View } from "react-native";
+import { ScrollView, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { applyParams } from "../i18n";
 import { C, F } from "../theme";
@@ -273,7 +273,7 @@ export function SalonPanelleri({ oda, ozet, hanlar, kartSirasi, turAdi, vitrin, 
       </> : null}
       <Text accessibilityRole="header" style={baslikStil(rtl)}>{t("onl.sl.masaKur")}</Text>
       <Text style={notStil(rtl)}>{t("onl.sl.masaKurNot")}</Text>
-      {digerleri.length ? <><Baslik2 metin={t("onl.sl.kimiCagir")} rtl={rtl} ust={0} /><KisiIzgarasi kisiler={hepsi ? digerleri : digerleri.slice(0, 8)} secili={secili} rtl={rtl} onSec={degistir} />{digerleri.length > 8 && !hepsi ? <CizgiDugme etiket={applyParams(t("onl.sl.hepsi"), [digerleri.length])} icon="family" rtl={rtl} kucuk onPress={() => setHepsi(true)} /> : null}</> : null}
+      {digerleri.length ? <><Baslik2 metin={t("onl.sl.kimiCagir")} rtl={rtl} ust={0} />{hepsi ? <ScrollView nestedScrollEnabled style={{ maxHeight: 310, marginHorizontal: -8 }} contentContainerStyle={{ paddingTop: 10, paddingHorizontal: 8 }}><KisiIzgarasi kisiler={digerleri} secili={secili} rtl={rtl} onSec={degistir} /></ScrollView> : <KisiIzgarasi kisiler={digerleri.slice(0, 8)} secili={secili} rtl={rtl} onSec={degistir} />}{digerleri.length > 8 && !hepsi ? <CizgiDugme etiket={applyParams(t("onl.sl.hepsi"), [digerleri.length])} icon="family" rtl={rtl} kucuk onPress={() => setHepsi(true)} /> : null}</> : null}
       <Hata oda={oda} />
       <AltinDugme etiket={davet.length ? applyParams(t("onl.sl.kurN"), [davet.length]) : t("onl.sl.masaKur")} icon="ring" rtl={rtl} bekliyor={oda.bekliyor} kapali={!oda.acik} onPress={() => { void oda.masaKur(davet).then((n) => { if (n !== null) onMasa(n, "&otur=1"); }); }} />
     </AltPanel>

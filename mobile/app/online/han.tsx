@@ -105,7 +105,11 @@ function Salon({ hanNo: seciliHan, ozet, hanlar, kartSirasi, turAdi, yukHata, gi
 
   const olcu = icOlcusu(en, boy), ust = Math.max(olcu.ocakY, ins.top + 146), alti = salonAlti(en, boy, ust), hava = hanHavasi(hanNo);
   const kart = hanlar.find((k) => k.no === hanNo), baslik = kart && turAdi ? hanKartAdi(kart, turAdi, t) : ozet?.han.ad ?? t("onl.han.baslik");
-  const yerler = useMemo(() => yerleriDiz(masa?.koltuklar ?? Array.from({ length: 9 }, () => null), masa?.npc), [masa]);
+  // Özel masadan dönüşte bağlantı kurulana dek salon boşalmış görünmesin: son görünen yerler durur.
+  const sonMasa = useRef<typeof masa>(null);
+  if (masa) sonMasa.current = { ...masa, koltuklar: masa.koltuklar.map((p) => (p?.hesap === ben ? null : p)) };
+  const gorunen = masa ?? sonMasa.current;
+  const yerler = useMemo(() => yerleriDiz(gorunen?.koltuklar ?? Array.from({ length: 9 }, () => null), gorunen?.npc), [gorunen]);
   const nokta = (h: string) => {
     const i = masa?.koltuklar.findIndex((p) => p?.hesap === h) ?? -1;
     if (i >= 0) return salonYerNoktasi(i, en, boy, ust, rtl);
@@ -154,7 +158,7 @@ function Salon({ hanNo: seciliHan, ozet, hanlar, kartSirasi, turAdi, yukHata, gi
         { id: "masa", simge: "masa", ad: t("onl.sl.masaKisa"), erisim: t("onl.sl.ozelMasa"), kapali: !oda.acik, onPress: () => { onYukle(); void vitrin.yukle(); oda.panelAc("masa"); } },
       ]} />
     <View {...kaydir.panHandlers} style={{ position: "absolute", left: 0, right: 0, top: 0, height: alti }}>
-      <SalonDuzeni yerler={yerler} en={en} boy={boy} ust={ust} ben={ben} oturuyor={oda.oturuyor} isaretBul={oda.isaretBul} vurgu={hava.vurgu} rtl={rtl} lang={oda.lang as Dil} t={t} dinle={oda.ses.duzeyDinle}
+      <SalonDuzeni yerler={yerler} en={en} boy={boy} ust={ust} ben={ben} oturuyor={oda.oturuyor} isaretBul={masa ? oda.isaretBul : (p) => ({ ...oda.isaretBul(p), ses: "acik" })} vurgu={hava.vurgu} rtl={rtl} lang={oda.lang as Dil} t={t} dinle={oda.ses.duzeyDinle}
         onYer={(i, y) => { if (y.p) oda.kartAc(y.p.hesap); else if (!oda.oturuyor) m.otur(i); }} />
       {saz ? <SazIsigi key={saz.id} x={saz.x} y={saz.y} /> : null}
       <OdaBasi ust={ins.top + 2} baslik={baslik} alt={ozet?.yerlesim.ad ?? oda.o.yerlesim?.yerlesim.ad ?? ""} sahip={kart?.sahipKisi?.id} vurgu={hava.vurgu} rtl={rtl} geriEtiket={t("onl.geri")} dahaEtiket={t("onl.sl.daha")}
