@@ -26,7 +26,7 @@ const HERO: Record<string, Record<string, any>> = {
     "İlkbahar": require("../assets/hero/yasli_ilkbahar.webp"),
   },
 };
-function heroBand(age: number): string {
+export function heroBand(age: number): string {
   if (age < 13) return "cocuk";
   if (age < 30) return "genc";
   if (age < 55) return "orta";
@@ -116,6 +116,9 @@ export function portreImage(age: number, gender: "erkek" | "kadın"): any {
   return PORTRE[`${c}_${band(age)}`];
 }
 
+/** Portrenin yaş sırası (assets/canli/tac/yuz.webp atlasının sütunu); çocuk −1. */
+export function portreSira(age: number): number { return ["ergen", "genc", "yetiskin", "olgun", "yasli", "ihtiyar"].indexOf(band(age)); }
+
 // Hanedan armaları — soyada göre deterministik seçilir.
 const ARMA: any[] = [
   require("../assets/arma/kurt.webp"), require("../assets/arma/tac.webp"), require("../assets/arma/hancer.webp"),
@@ -129,4 +132,7 @@ function armaNo(seed: string | number): number {
   return h % ARMA.length;
 }
 export function armaImage(seed: string | number): any { return ARMA[armaNo(seed)]; }
+/** Hanenin sancak rengi (armayla aynı sıra): al, lacivert, firuze… kumaşın 0–1 rengi. */
+const ARMA_RENK: [number, number, number][] = [[0.20, 0.30, 0.86], [0.96, 0.10, 0.09], [0.66, 0.09, 0.34], [0.07, 0.60, 0.62], [0.10, 0.50, 0.22], [0.74, 0.25, 0.07]];
+export function armaRengi(seed: string | number): [number, number, number] { return ARMA_RENK[armaNo(seed)]; }
 export function armaYeri(seed: string | number): [number, number, number] { return ARMA_YER[armaNo(seed)]; }
