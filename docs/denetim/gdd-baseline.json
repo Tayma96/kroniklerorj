@@ -1,6 +1,6 @@
 {
   "kind": "sentetik-karakterizasyon-gercek-oyuncu-kaydi-degil",
-  "engineSha256": "51d95e22246ed1b4f8138af91fd7b1f0d12a0c723f1cc11b812199fd0e1bdbee",
+  "engineSha256": "51ac4545009e344ee4a3bc1259fe1bcd36e5e12f29578bec9cb94c1a0fcade7a",
   "flows": {
     "yeni": "a10c541f61bed6637ff10579258648d850bef10cea7d697dbd6b550f1212cb55",
     "ay": "fb30e965c2baa60b03b5633786832e81fa055751bae6d0d0697fe0c0d1f5d8fb",
@@ -8,7 +8,7 @@
     "is": "7247ab4bdb19674ee39037a6559f66aa806b7e1e22378b63cf6ad8c1280e3991",
     "ticaret": "c885fc6082de73a2cdce666fd7e71bf326595b8efdc7e1bdcc69cbc6efd2a261",
     "sohbet": "ff4a8627f656c3fe565e46618cea60f8c8674b19cce9c199086e74f6efcf2fea",
-    "ders": "ff9dcf2265147e1f318c605793897c4fde81e6c11c8cb03ccef1a5f4caf80c92",
+    "ders": "b63954c6d5d278891bb4dd3e6bb6b72247802956290742a3452b7679b0d09085",
     "suc": "8905fb06c99d8cf2adefce9260f0a3a452934a8f392485d877973185a29ec812",
     "yol": "622a8aa11d38a5b324e51ee5f8590d760d21aac74265b774976c113e24d9ebb8",
     "varis": "522f5e6d7f67ae7c38c4ccad62d006a875892a44fbc956fcb2114477c31292eb"
@@ -17,25 +17,25 @@
     "7": {
       "months": 30,
       "dead": false,
-      "hash": "94e6ce9aec2d57d01fd290bf086698809dd1bfc424484edb98e7737472623d48",
-      "saveBytes": 198685
+      "hash": "98f6275c3985525bd31fb4be6567732c467a8d8f2d72059a513fd78bc8b1d92c",
+      "saveBytes": 196537
     },
     "30": {
       "months": 30,
       "dead": false,
-      "hash": "8bd7f7e0febff94e385b5d9b268e6bad692609bdd16bf2e7b48a38445084ab89",
-      "saveBytes": 206434
+      "hash": "e294fa0225cd927ce54a7df32fa581a5e9cd964773fc5a5a5f39e0e578b87810",
+      "saveBytes": 207676
     },
     "60": {
       "months": 30,
       "dead": false,
-      "hash": "e96e5d6b3817b32db92664d2d9453296bb17fa10e55ed1d87c3d9103f2df45b9",
-      "saveBytes": 202626
+      "hash": "16e59f2eb562416068d52a8eec668495b2e1a95d5838d24be951774076813a7b",
+      "saveBytes": 204870
     }
   },
   "measuredTickMs": {
-    "p50": 1.85,
-    "p95": 23.41,
-    "max": 62.76
+    "p50": 1.62,
+    "p95": 14.25,
+    "max": 33.58
   }
 }
