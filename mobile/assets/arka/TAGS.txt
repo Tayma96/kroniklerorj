@@ -28,3 +28,6 @@ arazi_tapu: arazi, mulk, bag, degirmen, tapu
 han_ici: han, kervansaray, masa, meddah, gece
 haydut_pususu: haydut, pusu, yol, savas
 hilat: basarim, odul, hilat, onur
+kuyu_basi: kuyu, su, kova, mahalle
+camur_kese: kese, akce, camur, sokak
+zar_masasi: zar, kumar, akce, han, gece
