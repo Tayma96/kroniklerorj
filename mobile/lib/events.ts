@@ -1693,22 +1693,22 @@ export const SON_YAS: Dilemma[] = [
 // Ata kartının metnine atanın adı ve kararın adı ay sahnesinde işlenir (month-scene.ts, "ata.x").
 export const KAPI_KART: Dilemma[] = [
   { id: "ata_comert", icon: "family", title: "Atanın İyiliği", text: "Atanın el uzattığı aileden biri kapında, elinde bir kese var.", choices: [
-    { label: "Keseyi kabul et", delta: { money: 30 }, result: "Kese kapandı; borç da hesap da bitti." },
+    { label: "Keseyi kabul et", delta: { money: 12 }, result: "Kese kapandı; borç da hesap da bitti." },
     { label: "Sende kalsın", delta: { honor: 3, reputation: 3 }, result: "Keseyi geri çevirdin; adın atanınkinin yanına yazıldı." } ] },
   { id: "ata_hirs", icon: "coins", title: "Atanın Hesabı", text: "Atanın yüzünden zarar gören bir esnaf hakkını istiyor.", choices: [
-    { label: "Hakkını öde", delta: { money: -30, honor: 4, reputation: 3 }, result: "Kese el değiştirdi; esnaf ilk kez elini sıktı." },
+    { label: "Hakkını öde", delta: { money: -12, honor: 4, reputation: 3 }, result: "Kese el değiştirdi; esnaf ilk kez elini sıktı." },
     { label: "O hesap benim değil", delta: { reputation: -4 }, result: "Esnaf sustu ama çarşı duydu." } ] },
   { id: "ata_durust", icon: "scroll", title: "Eski Emanet", text: "Bir ihtiyar, atanın sözüne güvenip bıraktığı emaneti soruyor.", choices: [
     { label: "Emaneti teslim et", delta: { honor: 3, reputation: 3 }, result: "Emanet sahibini buldu; söz bu hanede hâlâ geçiyor." },
-    { label: "Bilmiyorum, de", delta: { money: 35, honor: -5 }, result: "Emanet sende kaldı; ihtiyarın bakışı da." } ] },
+    { label: "Bilmiyorum, de", delta: { money: 14, honor: -5 }, result: "Emanet sende kaldı; ihtiyarın bakışı da." } ] },
   { id: "ata_hile", icon: "hood", title: "Atanın Gölgesi", text: "Atanın aldattığı bir adam eşikte; gözü sende.", choices: [
-    { label: "Zararını karşıla", delta: { money: -30, honor: 4, reputation: 2 }, result: "Adam keseyi saydı ve başıyla selam verdi." },
+    { label: "Zararını karşıla", delta: { money: -12, honor: 4, reputation: 2 }, result: "Adam keseyi saydı ve başıyla selam verdi." },
     { label: "Kapıyı kapat", delta: { fear: 2, reputation: -4 }, result: "Kapı kapandı; gölge eşikte kaldı." } ] },
   { id: "ata_cesur", icon: "fist", title: "Yiğidin Soyu", text: "Meydandaki gençler atanın yürekliliğini anlatıp sana bakıyor.", choices: [
     { label: "Meydana çık", delta: { fame: 3, health: -3 }, result: "Bir el güreştin; dizin sıyrıldı, adın dillendi." },
     { label: "Hikâyesini anlat", delta: { reputation: 3 }, result: "Sen anlattın, onlar sustu; atan o akşam yine yaşadı." } ] },
   { id: "ata_temkin", icon: "coins", title: "Atanın Sandığı", text: "Duvardan atanın kara gün için sakladığı bir kese çıktı.", choices: [
-    { label: "Kara güne sakla", delta: { money: 25 }, result: "Keseyi yerine koydun; yeri artık bir tek sen biliyorsun." },
+    { label: "Kara güne sakla", delta: { money: 10 }, result: "Keseyi yerine koydun; yeri artık bir tek sen biliyorsun." },
     { label: "Komşularla paylaş", delta: { reputation: 4, honor: 1 }, result: "Kese o kış üç evin ocağını yaktı." } ] },
   { id: "es_yabanci", icon: "ring", title: "İki Yabancı", text: "Eşinle aynı çatı altında iki yabancı gibisiniz. Sofra yine sessiz.", choices: [
     { label: "Bu akşam baş başa kal", delta: { honor: 1, money: -5 }, result: "Geç saate dek konuştunuz; ocak yeniden ısındı." },

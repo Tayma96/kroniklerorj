@@ -57,6 +57,7 @@ for (let run = 0; run < 120; run++) {
       if (gen >= 3 || !s.player.children.length) break;
       const preSaga = s.saga ? { act: s.saga.act, ch: s.saga.ch } : null;
       s = g.continueAsHeir(s);
+      if (s.player.dead) break; // evlatların hiçbiri yaşamıyor: devir olmadı, hanedan bitti
       if (preSaga) {
         if (!s.saga || s.saga.act !== preSaga.act || s.saga.ch !== preSaga.ch) F("vâris devrinde act/ch bozuldu");
         if (s.saga.scene !== null) F("vâriste bekleyen sahne kalmış");
