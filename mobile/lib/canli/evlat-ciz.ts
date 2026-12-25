@@ -47,7 +47,7 @@ export function evlatKaresi(c: SkCanvas, k: Ates, im: EvlatResim, d: EvlatDuzen,
     const gel = yum(E.el, E.el + 800, v), q = 0.10 * yum(E.el + 500, E.el + 900, v) * (1 - yum(E.el + 900, E.kavra, v)) + yum(E.kavra, E.tuttu, v) - 0.13 * Math.sin(Math.PI * yum(E.tuttu + 500, E.tuttu + 1150, v)) - 0.09 * Math.sin(Math.PI * yum(E.tuttu + 1500, E.tuttu + 2100, v));
     const sic = yum(E.kavra + 300, E.tuttu + 200, v) * (1 - 0.55 * yum(E.tuttu + 200, E.tuttu + 1800, v)), s = 1.10 - 0.10 * gel + 0.05 * yum(E.kavra, E.kavra + 5200, v), ox = d.W / 2, oy = d.gy + d.h * 0.5;
     c.save(); c.translate(ox, oy); c.scale(s, s); c.translate(-ox, -oy);
-    ara(c, im.el, q, d.gx, d.gy, d.G, d.h, gel * (0.96 + 0.05 * titre(t, 0.8))); if (sic > 0) isikKati(c, im.el[im.el.length - 1], d.gx, d.gy, d.G, d.h, 0.22 * sic);
+    ara(c, im.el, q, d.gx, d.gy, d.G, d.h, gel * (0.84 + 0.05 * titre(t, 0.8))); if (sic > 0) isikKati(c, im.el[im.el.length - 1], d.gx, d.gy, d.G, d.h, 0.1 * sic);
     cerceve(c, d.gx, d.gy, d.G, d.h); hale(c, ox, oy, d.W * 0.62, [1, 0.55, 0.22], 0.05 * gel + 0.13 * sic);
     suzulenKoz(c, ox, d.gy + d.h * 0.72, d.W * 0.8, d.h * 0.6, t, 0.25 * gel + 0.75 * sic, 12, 3);
     c.restore();
