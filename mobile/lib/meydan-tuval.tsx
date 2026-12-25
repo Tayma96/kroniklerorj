@@ -3,7 +3,7 @@ import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { BlendMode, Canvas, FilterMode, MipmapMode, PaintStyle, Picture, Skia, StrokeCap, TileMode, useImage, VertexMode, type SkCanvas, type SkHostRect, type SkImage, type SkPaint, type SkPath, type SkRSXform, type SkVertices } from "@shopify/react-native-skia";
 import { Easing, useDerivedValue, useSharedValue, withRepeat, withTiming, cancelAnimation, type SharedValue } from "react-native-reanimated";
 import { ADIM, GECE, NITELIK, simAdim, type Sim } from "./meydan-sim";
-import { EGIK, ekranda, kareAl, kareCiz, PER, sahneAc, sahneAdim, S_BOY, YER_NO, yukseklik, type Kare, type Mevsim, type Sahnem } from "./meydan-figur";
+import { EGIK, ekranda, kareAl, kareCiz, PER, sahneAc, sahneAdim, sahneSon, S_BOY, YER_NO, yukseklik, type Kare, type Mevsim, type Sahnem } from "./meydan-figur";
 import { C } from "./theme";
 
 const YER_RESIM = {
@@ -22,7 +22,7 @@ export interface Akis {
 
 /** Muharebeyi yürütür. `adim` her benzetim adımından sonra JS'te çağrılır (ses, arayüz, kamera, kayıt). */
 export function useMuharebe(sim: Sim, { hiz, duruyor, sade, mevsim, ben, adim }: { hiz: number; duruyor: boolean; sade: boolean; mevsim: Mevsim; ben: number; adim: (s: Sim) => void }) {
-  const sahne = useRef<Sahnem | null>(null); if (!sahne.current || sahne.current.sim !== sim) sahne.current = sahneAc(sim, mevsim, ben);
+  const sahne = useRef<Sahnem | null>(null); if (!sahne.current || sahne.current.asil !== sim) sahne.current = sahneAc(sim, mevsim, ben);
   const ilk = useMemo(() => kareAl(sahne.current!), [sim]); // eslint-disable-line react-hooks/exhaustive-deps
   const k0 = useSharedValue(ilk), k1 = useSharedValue(ilk), k2 = useSharedValue(ilk), k3 = useSharedValue(ilk);
   const an = useSharedValue(sim.t), saat = useSharedValue(0), etki = useSharedValue<number[]>([]), yerde = useSharedValue<number[]>([]), sars = useSharedValue([-999, 0, 0, 0]), secili = useSharedValue<number[]>([]), taslak = useSharedValue([0, 0, 0, 0]);
@@ -31,10 +31,10 @@ export function useMuharebe(sim: Sim, { hiz, duruyor, sade, mevsim, ben, adim }:
   /** Dururken verilen emir de hemen görünsün: son kare yeniden yazılır. */
   const tazele = useCallback(() => { akis.kare[sim.t % 4].value = kareAl(sahne.current!); }, [sim, akis]);
   const ilerle = useCallback((ms: number) => {
-    const s = sahne.current!; if (sim.son && !s.sim.b.some(b => b.hal === "kac")) return false;
-    simAdim(sim); sahneAdim(s); akis.kare[sim.t % 4].value = kareAl(s); akis.etki.value = s.etki.slice(); if (akis.yerde.value.length !== s.yerde.length || sim.t % 10 === 0) akis.yerde.value = s.yerde.slice(); if (s.sars[0] === sim.t) akis.sars.value = s.sars.slice();
-    akis.an.value = ms > 0 ? withTiming(sim.t, { duration: ms * 2, easing: Easing.linear }) : sim.t; // iki adım geriden, duraksamadan akar
-    son.current(sim); return true;
+    const s = sahne.current!, bitti = !!sim.son; if (bitti) { if (!sahneSon(s)) return false; } else simAdim(sim);
+    sahneAdim(s); const t = s.sim.t; akis.kare[t % 4].value = kareAl(s); akis.etki.value = s.etki.slice(); if (akis.yerde.value.length !== s.yerde.length || t % 10 === 0) akis.yerde.value = s.yerde.slice(); if (s.sars[0] === t) akis.sars.value = s.sars.slice();
+    akis.an.value = ms > 0 ? withTiming(t, { duration: ms * 2, easing: Easing.linear }) : t; // iki adım geriden, duraksamadan akar
+    if (!bitti) son.current(sim); return true;
   }, [sim, akis]);
   useEffect(() => {
     if (sade) return; saat.value = withRepeat(withTiming(600, { duration: 600000, easing: Easing.linear }), -1, false); return () => cancelAnimation(saat);
@@ -51,17 +51,18 @@ export function useMuharebe(sim: Sim, { hiz, duruyor, sade, mevsim, ben, adim }:
 // ── Arazi ağı ── satırlar uzaklaştıkça seyrekleşir; renk yamaç ışığını taşır (alçak güneş soldan)
 const SATIR = [-140, -112, -92, -76, -64, -46, -34, -25, -18, -13, -9.5, -7, -5, -3, -1, 1, 3, 5, 7, 9.5, 13, 18, 25, 34, 44, 54, 66, 82, 104, 134, 176], SUTUN = [-120, -78, -56, -44, -34, -25, -17, -8.5, 0, 8.5, 17, 25, 34, 44, 56, 78, 120];
 interface Ag { doku: { x: number; y: number }[]; renk: Float32Array[]; dizin: number[]; boya: SkPaint }
-interface Havuz { kare: number[]; dus: number[]; isaret: number[]; src: SkHostRect[]; dst: SkRSXform[]; ton: Float32Array[][]; boya: SkPaint[]; ag?: Ag & { anahtar: string; ver?: SkVertices; kam: number[] }; gok?: { anahtar: string; gok: SkPaint; pus: SkPaint; gunes: SkPaint; kose: SkPaint; sirt: SkPath[] } }
+interface Havuz { kare: number[]; dus: number[]; isaret: number[]; src: SkHostRect[]; dst: SkRSXform[]; ton: Float32Array[][]; boya: SkPaint[]; ag?: Ag & { anahtar: string; ver?: SkVertices; kam: number[] }; gok?: { anahtar: string; gok: SkPaint; pus: SkPaint; gunes: SkPaint; kose: SkPaint; sirt: SkPath[]; bulut: SkPaint; hare: SkPaint } }
 function havuz(): Havuz {
   "worklet";
-  const g = globalThis as unknown as { __meydanHavuz3?: Havuz };
-  if (!g.__meydanHavuz3) {
-    const ton: Float32Array[][] = [[255, 255, 255], [232, 226, 220], [255, 247, 232], [176, 164, 152]].map((c) => { const l: Float32Array[] = []; for (let i = 0; i <= 20; i++) l.push(Skia.Color(`rgba(${c[0]},${c[1]},${c[2]},${i / 20})`)); return l; });
+  const g = globalThis as unknown as { __meydanHavuz4?: Havuz };
+  if (!g.__meydanHavuz4) {
+    const ton: Float32Array[][] = [[255, 255, 255], [232, 226, 220], [255, 247, 232], [176, 164, 152], [255, 206, 138]].map((c) => { const l: Float32Array[] = []; for (let i = 0; i <= 20; i++) l.push(Skia.Color(`rgba(${c[0]},${c[1]},${c[2]},${i / 20})`)); return l; });
     // 0 karartı · 1 biz · 2 düşman · 3 altın · 4 kan · 5 düz beyaz · 6 kiraz vurgu
     const boya = ["rgba(10,7,4,0.78)", "rgba(96,196,212,1)", "rgba(236,104,62,1)", "rgba(248,210,116,1)", "rgba(222,48,36,1)", "rgba(255,255,255,1)", "rgba(255,120,72,1)"].map((c) => { const p = Skia.Paint(); p.setColor(Skia.Color(c)); p.setAntiAlias(true); return p; });
-    g.__meydanHavuz3 = { kare: [], dus: [], isaret: [], src: [], dst: [], ton, boya };
+    const isik = Skia.Paint(); isik.setBlendMode(BlendMode.Plus); boya.push(isik); // 7 toza vuran güneş
+    g.__meydanHavuz4 = { kare: [], dus: [], isaret: [], src: [], dst: [], ton, boya };
   }
-  return g.__meydanHavuz3;
+  return g.__meydanHavuz4;
 }
 function agKur(yer: number, zemin: SkImage, dose: SkImage, kar: boolean): Ag {
   "worklet";
@@ -93,7 +94,7 @@ const kesik = (t: SkCanvas, p: SkPaint, x0: number, y0: number, x1: number, y1: 
   for (let q = (faz * 16) % 16 - 16; q < l - 6; q += 16) { const a = Math.max(0, q), b = Math.min(l - 6, q + 9); if (b > a) t.drawLine(x0 + ux * a, y0 + uy * a, x0 + ux * b, y0 + uy * b, p); }
 };
 
-export const MeydanTuvali = memo(function MeydanTuvali({ sahne, akis, kamera, yan, komuta, en, boy, odak, golge = true }: { sahne: Sahnem; akis: Akis; kamera: Kamera; yan: number[]; komuta: number[]; en: number; boy: number; odak: number; golge?: boolean }) {
+export const MeydanTuvali = memo(function MeydanTuvali({ sahne, akis, kamera, yan, komuta, en, boy, odak, golge = true, bitti = false }: { sahne: Sahnem; akis: Akis; kamera: Kamera; yan: number[]; komuta: number[]; en: number; boy: number; odak: number; golge?: boolean; bitti?: boolean }) {
   const yer = sahne.sim.k.yer, mevsim = sahne.mevsim, yaprak = useImage(require("../assets/meydan/ordu.webp")), zemin = useImage(YER_RESIM[yer][mevsim]), dose = useImage(mevsim === "kis" ? require("../assets/meydan/dose-kar.webp") : require("../assets/meydan/dose-ot.webp")), ufuk = useImage(require("../assets/meydan/ufuk.webp"));
   const { cins, tur, doga } = sahne, yn = YER_NO[yer], kar = mevsim === "kis", [k0, k1, k2, k3] = akis.kare, { an, saat, etki, yerde, sars, secili, taslak } = akis, bayrak = useDerivedValue(() => Math.floor(saat.value * 20) / 20);
   const olcu = useMemo(() => sahne.sim.b.map(b => [NITELIK[b.tur].en + 0.6, NITELIK[b.tur].boy + 0.9]), [sahne]);
@@ -107,9 +108,10 @@ export const MeydanTuvali = memo(function MeydanTuvali({ sahne, akis, kamera, ya
       // ── Gök, güneş, sıradağ ──
       const gokAn = `${en}|${boy}|${kar}`; if (!h.gok || h.gok.anahtar !== gokAn) {
         const cz = (y0: number, y1: number, rk: string[], dr: number[]) => { "worklet"; const p = Skia.Paint(); p.setShader(Skia.Shader.MakeLinearGradient({ x: 0, y: y0 }, { x: 0, y: y1 }, rk.map(c => Skia.Color(c)), dr, TileMode.Clamp)); return p; };
+        const yuv = (rk: string[], isik = false) => { "worklet"; const p = Skia.Paint(); p.setShader(Skia.Shader.MakeRadialGradient({ x: 0, y: 0 }, 1, rk.map(c => Skia.Color(c)), [0, 0.5, 1], TileMode.Clamp)); if (isik) p.setBlendMode(BlendMode.Plus); return p; };
         const gun = Skia.Paint(); gun.setShader(Skia.Shader.MakeRadialGradient({ x: en * 0.2, y: -10 }, en * 0.75, ["rgba(255,226,160,0.95)", "rgba(255,190,110,0.42)", "rgba(255,160,90,0)"].map(c => Skia.Color(c)), [0, 0.22, 1], TileMode.Clamp));
         const ks = Skia.Paint(); ks.setShader(Skia.Shader.MakeRadialGradient({ x: en / 2, y: boy * 0.5 }, boy * 0.62, ["rgba(0,0,0,0)", "rgba(0,0,0,0)", "rgba(14,7,3,0.5)"].map(c => Skia.Color(c)), [0, 0.62, 1], TileMode.Clamp));
-        h.gok = { anahtar: gokAn, gok: cz(-260, 30, kar ? ["#5E6E86", "#A9A9AE", "#EAC9A0"] : ["#4C6480", "#B49A8A", "#F3C98C"], [0, 0.6, 1]), pus: cz(-90, 250, kar ? ["rgba(236,216,196,0)", "rgba(232,214,198,0.5)", "rgba(222,210,202,0.55)", "rgba(214,204,200,0.22)", "rgba(210,200,196,0)"] : ["rgba(244,208,154,0)", "rgba(240,204,150,0.5)", "rgba(230,190,136,0.5)", "rgba(222,180,126,0.2)", "rgba(214,170,116,0)"], [0, 0.27, 0.42, 0.66, 1]), sirt: kar ? [sirtKur(3, false), sirtKur(8, true)] : [sirtKur(5, false), sirtKur(11, true)], gunes: gun, kose: ks };
+        h.gok = { anahtar: gokAn, gok: cz(-260, 30, kar ? ["#5E6E86", "#A9A9AE", "#EAC9A0"] : ["#4C6480", "#B49A8A", "#F3C98C"], [0, 0.6, 1]), pus: cz(-90, 250, kar ? ["rgba(236,216,196,0)", "rgba(232,214,198,0.5)", "rgba(222,210,202,0.55)", "rgba(214,204,200,0.22)", "rgba(210,200,196,0)"] : ["rgba(244,208,154,0)", "rgba(240,204,150,0.5)", "rgba(230,190,136,0.5)", "rgba(222,180,126,0.2)", "rgba(214,170,116,0)"], [0, 0.27, 0.42, 0.66, 1]), sirt: kar ? [sirtKur(3, false), sirtKur(8, true)] : [sirtKur(5, false), sirtKur(11, true)], gunes: gun, kose: ks, bulut: yuv(["rgba(24,26,52,0.42)", "rgba(24,26,52,0.3)", "rgba(24,26,52,0)"]), hare: yuv(kar ? ["rgba(255,214,170,0.2)", "rgba(255,206,160,0.1)", "rgba(255,200,150,0)"] : ["rgba(255,206,120,0.2)", "rgba(255,196,110,0.1)", "rgba(255,190,100,0)"], true) };
       }
       if (ufY > -20) { t.save(); t.translate(0, ufY); t.drawRect(Skia.XYWHRect(0, -ufY - 2, en, ufY + 40), h.gok.gok); t.drawRect(Skia.XYWHRect(0, -ufY - 2, en, ufY + 60), h.gok.gunes); const uw = Math.max(en * 1.5, 760), uh = uw * 0.136; t.drawImageRectOptions(ufuk, Skia.XYWHRect(0, 0, ufuk.width(), ufuk.height()), Skia.XYWHRect((en - uw) / 2 - kx * 1.6, -uh * 0.78, uw, uh), FilterMode.Linear, MipmapMode.None, h.boya[5]); t.restore(); }
       if (ufY > -160) for (let i = 0; i < 2; i++) { // uzak sırtlar pusun içinde erir
@@ -131,7 +133,7 @@ export const MeydanTuvali = memo(function MeydanTuvali({ sahne, akis, kamera, ya
         for (let q = 0; q < 20; q++) { const w = q / 20 * 6.2832, c = Math.cos(w), z = Math.sin(w), ux = Math.sign(c) * Math.sqrt(Math.abs(c)) * g, uy = Math.sign(z) * Math.sqrt(Math.abs(z)) * d, e = nk(x + fy * ux + fx * uy, y - fx * ux + fy * uy); if (q) yol.lineTo(e[0], e[1]); else yol.moveTo(e[0], e[1]); } yol.close();
         const p = h.boya[r]; if (dolu > 0) { p.setStyle(PaintStyle.Fill); p.setAlphaf(dolu); t.drawPath(yol, p); } p.setStyle(PaintStyle.Stroke); p.setStrokeWidth(kal); p.setAlphaf(al); t.drawPath(yol, p); p.setStyle(PaintStyle.Fill); p.setAlphaf(1);
       };
-      for (const i of komuta) if (B.s[i * S_BOY + 5] < 5) { const se = sc.indexOf(i) >= 0; cerceve(i, se || yan[i] === 2 ? 3 : 1, se ? 0.95 : 0.5, se ? 0.16 : 0.07, se ? 2.4 : 1.3); }
+      if (!bitti) for (const i of komuta) if (B.s[i * S_BOY + 5] < 5) { const se = sc.indexOf(i) >= 0; cerceve(i, se || yan[i] === 2 ? 3 : 1, se ? 0.95 : 0.5, se ? 0.16 : 0.07, se ? 2.4 : 1.3); }
       for (const i of komuta) {
         const o = i * S_BOY, e = B.s[o + 8], se = sc.indexOf(i) >= 0; if (!e || e === 3 || e === 4 || B.s[o + 5] >= 5) continue; const [x, y] = kon(i), p0 = nk(x, y), p1 = nk(B.s[o + 9], B.s[o + 10]), p = h.boya[e === 2 ? 6 : 3];
         p.setStyle(PaintStyle.Stroke); p.setStrokeWidth(se ? 3 : 2); p.setStrokeCap(StrokeCap.Round); p.setAlphaf(se ? 0.9 : 0.4); kesik(t, p, p0[0], p0[1], p1[0], p1[1], bayrak.value * 1.4); if (e !== 2) t.drawCircle(p1[0], p1[1], 5, p); p.setStyle(PaintStyle.Fill); p.setAlphaf(1);
@@ -142,16 +144,22 @@ export const MeydanTuvali = memo(function MeydanTuvali({ sahne, akis, kamera, ya
         p.setAlphaf(0.3); t.drawOval(Skia.XYWHRect(e[0] - r, e[1] - r * 0.62, r * 2, r * 1.24), p); p.setStyle(PaintStyle.Stroke); p.setStrokeWidth(2.4); p.setAlphaf(1); t.drawOval(Skia.XYWHRect(e[0] - r, e[1] - r * 0.62, r * 2, r * 1.24), p); p.setStyle(PaintStyle.Fill);
       }
       // ── Askerler, doğa, izler ──
-      const [n, tum] = kareCiz(A, B, { kx, ky, kz, en, boy, oy, yer: yn, an: a, saat: bayrak.value, golge }, cins, tur, yan, sc, doga, etki.value, yerde.value, h.dus, h.kare, h.isaret), k = h.kare;
+      const [n, isikli, tum] = kareCiz(A, B, { kx, ky, kz, en, boy, oy, yer: yn, an: a, saat: bayrak.value, golge }, cins, tur, yan, sc, doga, etki.value, yerde.value, h.dus, h.kare, h.isaret), k = h.kare;
       while (h.src.length < tum) { h.src.push(Skia.XYWHRect(0, 0, 1, 1)); h.dst.push(Skia.RSXform(1, 0, 0, 0)); }
       const renk: Float32Array[] = [];
       for (let i = 0; i < tum; i++) { const o = i * 10; h.src[i].setXYWH(k[o], k[o + 1], k[o + 2], k[o + 3]); h.dst[i].set(k[o + 4], k[o + 5], k[o + 6], k[o + 7]); renk.push(h.ton[k[o + 9]][Math.max(0, Math.min(20, Math.round(k[o + 8] * 20)))]); }
       if (n) t.drawAtlas(yaprak, h.src.slice(0, n), h.dst.slice(0, n), h.boya[5], BlendMode.Modulate, renk.slice(0, n), { filter: FilterMode.Linear, mipmap: MipmapMode.Linear });
+      if (isikli > n) t.drawAtlas(yaprak, h.src.slice(n, isikli), h.dst.slice(n, isikli), h.boya[7], BlendMode.Modulate, renk.slice(n, isikli), { filter: FilterMode.Linear, mipmap: MipmapMode.Linear });
+      // ── Bulut gölgesi ── rüzgârla sancakların estiği yöne geçer; araları güneş alır
+      for (let i = 0; i < 9; i++) {
+        const q = Math.floor(i / 3), r = i % 3, isik = r === 2, gx = ((q * 83 + 20 + saat.value * 2.1 + (isik ? 46 : r * 15)) % 249) - 118, gy = [-16, 20, 66][q] + (r === 1 ? 5 : 0), sy = kz / Math.max(0.3, 1 + PER * (gy - ky)), e = nk(gx, gy), w = (r === 1 ? 17 : 24) * sy, b = (r === 1 ? 8 : 12) * sy * sy / kz * EGIK; if (e[0] + w < 0 || e[0] - w > en) continue;
+        t.save(); t.translate(e[0], e[1]); t.scale(w, b); t.drawRect(Skia.XYWHRect(-1, -1, 2, 2), isik ? h.gok.hare : h.gok.bulut); t.restore();
+      }
       // ── Hava ── ufka doğru pus; gün ilerledikçe ışık kızarır ve söner
       t.save(); t.translate(0, ufY); t.drawRect(Skia.XYWHRect(0, -90, en, 340), h.gok.pus); t.restore();
       if (dem > 0) { const p = h.boya[5]; p.setColor(Skia.Color(`rgb(${Math.round(255 - 62 * dem)},${Math.round(255 - 112 * dem)},${Math.round(255 - 96 * dem)})`)); p.setBlendMode(BlendMode.Modulate); t.drawRect(Skia.XYWHRect(0, 0, en, boy), p); p.setBlendMode(BlendMode.SrcOver); p.setColor(Skia.Color("white")); }
       t.drawRect(Skia.XYWHRect(0, 0, en, boy), h.gok.kose);
-      if (tum > n) t.drawAtlas(yaprak, h.src.slice(n, tum), h.dst.slice(n, tum), h.boya[5], BlendMode.Modulate, renk.slice(n, tum), { filter: FilterMode.Linear, mipmap: MipmapMode.Linear });
+      if (tum > isikli) t.drawAtlas(yaprak, h.src.slice(isikli, tum), h.dst.slice(isikli, tum), h.boya[5], BlendMode.Modulate, renk.slice(isikli, tum), { filter: FilterMode.Linear, mipmap: MipmapMode.Linear });
       // Kalabalığın üstünde: parmağın çizdiği emir ve erin baş işareti
       if (ta[0] > 0) for (const i of sc) {
         const [x, y] = kon(i), p0 = nk(x, y), p1 = nk(ta[1], ta[2]), p = h.boya[ta[3] ? 6 : 3], dx = p1[0] - p0[0], dy = p1[1] - p0[1], uz = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / uz, uy = dy / uz, yol = Skia.Path.Make();
@@ -160,12 +168,12 @@ export const MeydanTuvali = memo(function MeydanTuvali({ sahne, akis, kamera, ya
       }
       if (er.length) { const X = er[0], Y = er[1] - er[2] * 2.15 - 2 * Math.sin(bayrak.value * 4), yol = Skia.Path.Make(); yol.moveTo(X, Y); yol.lineTo(X - 7, Y - 10); yol.lineTo(X + 7, Y - 10); yol.close(); const p = h.boya[0]; p.setStyle(PaintStyle.Stroke); p.setStrokeWidth(3); t.drawPath(yol, p); p.setStyle(PaintStyle.Fill); t.drawPath(yol, h.boya[3]); }
       // Moral çubuğu yalnız gerektiğinde: seçili, sarsılan ya da dövüşen oyuncu birliği
-      for (let i = 0; i < yan.length; i++) {
+      if (!bitti) for (let i = 0; i < yan.length; i++) {
         const o = i * S_BOY, m = Math.max(0, Math.min(1, B.s[o + 2] / 90)); if (B.s[o + 4] < 0.6 || B.s[o + 12] > 0 || !(sc.indexOf(i) >= 0 || m < 0.42)) continue; const kk = h.isaret[i * 4 + 3], x = h.isaret[i * 4] + 3 * kk, y = h.isaret[i * 4 + 1] - 109 * kk, w = 60 * kk;
         t.drawRect(Skia.XYWHRect(x - 1.5, y - 1.5, w + 3, 6.5), h.boya[0]); t.drawRect(Skia.XYWHRect(x, y, w * m, 3.5), h.boya[m < 0.28 ? 4 : yan[i] === 2 ? 3 : yan[i] === 0 ? 1 : 2]);
       }
     }
     return kayit.finishRecordingAsPicture();
-  }, [yaprak, zemin, dose, ufuk, sahne, en, boy, odak, yan, komuta, golge]);
+  }, [yaprak, zemin, dose, ufuk, sahne, en, boy, odak, yan, komuta, golge, bitti]);
   return <Canvas style={{ position: "absolute", left: 0, top: 0, width: en, height: boy, backgroundColor: C.bg }} pointerEvents="none"><Picture picture={resim} /></Canvas>;
 });

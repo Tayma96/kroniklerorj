@@ -248,6 +248,11 @@ if BOLUM == "cadir":   # ordugâh: dilimli bezden yuvarlak çadır ve iki direkl
         return f
     for t in (0, 1):
         for o in (0, 1): IS.append((f"cadir.{t}.{o}", (lambda t=t, o=o: cadir(t, o)), 0 if o else .15, None, (0, 0, 0)))
+if BOLUM == "bosat":   # süvarisini yitiren at: eyeri üstünde, dizgini boş
+    IS = []; H = 176; KOL = 4
+    def bos(p): f = Fig(); at(f, 1, p, False, "#5A3B25"); return f
+    for p in ("g1", "g3"):
+        for d in (-90, 90): IS.append((f"bosat.{p}.{'sag' if d < 0 else 'sol'}", (lambda p=p: bos(p)), math.radians(d), None, (0, 0, 0)))
 SAT = -(-len(IS) // KOL); hucre = []
 for n, (ad, kur, d, eg, kay) in enumerate(IS):
     cx, cy = (n % KOL + .33) * H, (n // KOL + (.72 if BOLUM[3:] in ("at", "ya") else .8)) * H; kur().koy(cx, cy, d, eg, kay); hucre.append([ad, n % KOL * H, n // KOL * H, H, H, cx, cy])

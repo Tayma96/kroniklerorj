@@ -165,7 +165,7 @@ function Meydan({ sim, ilk, state, apply, en, boy, sade, liste, mevsim }: { sim:
   const boruT = () => { if (!emin) { playTap(); setEmin(true); return; } playWarDrum(); boruCal(sim); tazele(); bitir(); };
   const menu = duruyor && evre === "cenk" && !bitiyor && !sim.son, sahnede = evre === "cenk" && !sim.son && !bitiyor, on = sim.b.filter(b => b.yan === 1 && b.gorunur && sagMi(b));
   return <View style={StyleSheet.absoluteFill}>
-    <MeydanTuvali sahne={sahne} akis={akis} kamera={kamera} yan={yan} komuta={komuta} en={en} boy={boy} odak={odak} />
+    <MeydanTuvali sahne={sahne} akis={akis} kamera={kamera} yan={yan} komuta={komuta} en={en} boy={boy} odak={odak} bitti={!!sim.son} />
     <View style={StyleSheet.absoluteFill} pointerEvents={sahnede ? "auto" : "none"} onStartShouldSetResponder={() => true} onMoveShouldSetResponder={() => true} onResponderGrant={dokun} onResponderMove={oynat} onResponderRelease={birak} onResponderTerminate={() => { el.current = null; akis.taslak.value = [0, 0, 0, 0]; }} importantForAccessibility="no" />
     {/* Üst: rütbe ve yetki, iki ordunun gücü, dur/hız */}
     <View pointerEvents="box-none" style={{ position: "absolute", top: pay.top + 8, left: 10, right: 10 }}>
