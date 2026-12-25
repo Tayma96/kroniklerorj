@@ -151,7 +151,7 @@ function SoruIcerik({ m, rtl, lang, t, sade, ust, secilen, kacis, gizli, parla, 
   const g = useSharedValue(sade && !bekle ? 1 : 0), metinRef = useRef<Text>(null), ta = rtl ? "right" as const : "left" as const;
   useEffect(() => {
     if (bekle) return; // giriş anı oynuyor
-    if (!sade) g.value = withDelay(140, withTiming(1, { duration: SIRA_MS, easing: Easing.linear }));
+    if (!sade) g.value = withDelay(230, withTiming(1, { duration: SIRA_MS, easing: Easing.linear }));
     const z = setTimeout(() => odakla(metinRef), sade ? 60 : 420);
     return () => clearTimeout(z);
   }, [bekle]);
