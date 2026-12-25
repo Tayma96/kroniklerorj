@@ -101,6 +101,8 @@ function CompassStar({ size }: { size: number }) {
   </Svg>;
 }
 
+// Düğme önce basıldığını gösterir, ayın hesabı hemen sonraki karede yapılır. Çift dokunuş zararsız: bekleyen karar varken ay ilerlemez.
+const sonrakiKarede = (is: () => void) => { requestAnimationFrame(is); };
 // Nav ortasında yükseltilmiş yuvarlak "Ayı İlerle" düğmesi (Karakter ↔ İlişkiler arası).
 function AdvanceFab({ bottom }: { bottom: number }) {
   const { state, doAdvance, apply } = useGame();
@@ -132,8 +134,8 @@ function AdvanceFab({ bottom }: { bottom: number }) {
         <Animated.View style={style}>
           <Pressable
             accessibilityRole="button" accessibilityLabel={t("a11y.advance")} accessibilityHint={t(waiting ? "flow.pendingHint" : "adv.ffHint")}
-            onPress={() => { if (waiting) { kararaDon(); return; } hap("advance"); playAdvance(); doAdvance(1); router.push("/oyun"); }}
-            onLongPress={() => { if (waiting) { kararaDon(); return; } hap("success"); playAdvance(); apply((s) => advanceWithMonthScene(s, 6, true)); router.push("/oyun"); }}
+            onPress={() => { if (waiting) { kararaDon(); return; } hap("advance"); playAdvance(); sonrakiKarede(() => { doAdvance(1); router.push("/oyun"); }); }}
+            onLongPress={() => { if (waiting) { kararaDon(); return; } hap("success"); playAdvance(); sonrakiKarede(() => { apply((s) => advanceWithMonthScene(s, 6, true)); router.push("/oyun"); }); }}
             delayLongPress={420}
             style={{
               width: 64, height: 64, borderRadius: 32, backgroundColor: "#0E0A06",

@@ -48,4 +48,5 @@ export function durtuDinle(f: () => void): () => void { durten.add(f); return ()
 let sahnede = false; const sahneDinleyen = new Set<() => void>();
 export function sahneBildir(acik: boolean): void { if (sahnede !== acik) { sahnede = acik; sahneDinleyen.forEach((f) => f()); } }
 export const sahnedeMi = (): boolean => sahnede;
-export function useSahnede(): boolean { return useSyncExternalStore((f) => { sahneDinleyen.add(f); return () => { sahneDinleyen.delete(f); }; }, sahnedeMi, sahnedeMi); }
+/** `izle` kapalıyken sahne açılıp kapanınca bileşen yeniden çizilmez. */
+export function useSahnede(izle = true): boolean { const al = () => izle && sahnede; return useSyncExternalStore((f) => { sahneDinleyen.add(f); return () => { sahneDinleyen.delete(f); }; }, al, al); }
