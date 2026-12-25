@@ -9427,7 +9427,7 @@ export const GURES_KART: Record<string, GuresHamle[]> = {
   gures_2b: [{ stat: "strength", i: 0 }, { stat: "stamina", i: 1 }, { stat: "intelligence", i: 2 }],
   gures_3: [{ stat: "strength", i: 0 }, { stat: "stamina", i: 1 }, { stat: "intelligence", i: 2 }],
 };
-export const GURES_ZORLUK = 4;
+export const GURES_ZORLUK = 2;
 export const guresSansi = (s: GameState, stat: keyof Stats): number => zarOrani(s, { stat, zorluk: GURES_ZORLUK }).oran;
 /** Bir hamlenin sonucu: sıradaki kartın kimliği ya da güreş bittiyse null. `s` çağıranın kopyası değildir; yeni kayıt döner. */
 export function guresHamlesi(prev: GameState, kart: string, i: number, tuttu: boolean): { s: GameState; sonraki: string | null } {
