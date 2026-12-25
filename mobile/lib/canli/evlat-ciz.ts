@@ -23,7 +23,7 @@ function ara(c: SkCanvas, l: SkImage[], u: number, x: number, y: number, en: num
   isikKati(c, l[i], x, y, en, boy, a * (1 - k)); isikKati(c, l[i + 1], x, y, en, boy, a * k);
 }
 /** Resmin dört kenarı karanlığa erir. */
-function cerceve(c: SkCanvas, x: number, y: number, en: number, boy: number) {
+export function cerceve(c: SkCanvas, x: number, y: number, en: number, boy: number) {
   "worklet";
   const p = Skia.Paint(), e = en * 0.16, on = Float32Array.of(0.0275, 0.0157, 0.0118, 1), yok = Float32Array.of(0.0275, 0.0157, 0.0118, 0);
   const serit = (x0: number, y0: number, x1: number, y1: number, r: [number, number, number, number]) => { p.setShader(Skia.Shader.MakeLinearGradient({ x: x0, y: y0 }, { x: x1, y: y1 }, [on, yok], null, TileMode.Clamp)); c.drawRect(Skia.XYWHRect(r[0], r[1], r[2], r[3]), p); };
