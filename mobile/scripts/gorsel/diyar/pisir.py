@@ -31,9 +31,12 @@ def ufuk(z, dx, dy, n):
                 if s > m: m = s
             o[y, x] = m
     return o
-gol_ = 0
-for k_ in np.linspace(-.12, .12, 5):  # yumuşak kenar: güneş biraz geniş
-    c, s = np.cos(k_), np.sin(k_); u = ufuk(YP, GUN[0] * c - GUN[1] * s, GUN[0] * s + GUN[1] * c, 62); gol_ = gol_ + np.clip((YUKSEKLIK + .09 - u) / .18, 0, 1) / 5
+# Ufuk haritası: güneşin geldiği üç yönde (batıdan kuzeye 4°, 30°, 56°) arazinin kapattığı açı (tan). Güneş nereye kayarsa kaysın
+# gölge telefonda bu haritadan hesaplanır: aya göre değişir, akşam uzar. Yumuşak kenar için her yön beş ışının ortalaması.
+UFUK = []
+for f_ in (4, 30, 56):
+    UFUK.append(sum(ufuk(YP, -np.cos(np.radians(f_ + e)), -np.sin(np.radians(f_ + e)), 92) for e in (-7, -3.5, 0, 3.5, 7)) / 5)
+gol_ = np.clip((YUKSEKLIK + .09 - UFUK[1]) / .18, 0, 1)
 acik = 0
 for t in range(16):
     an = t / 16 * 2 * np.pi; acik = acik + (1 - np.sin(np.arctan(ufuk(YP, np.cos(an), np.sin(an), 26)))) / 16
@@ -57,7 +60,13 @@ CIKTI = KOK + "/assets/diyar"; os.makedirs(CIKTI, exist_ok=True); os.makedirs(KO
 def yaz(ad, k, w, h, **o):
     I = Image.merge("RGB", [Image.fromarray(np.clip(np.rint(c * 255), 0, 255).astype("u1")).resize((w, h), Image.LANCZOS) for c in k]); p = f"{CIKTI}/{ad}"; I.save(p, **o); print(ad, I.size, os.path.getsize(p) // 1024, "KB")
 J = dict(quality=88, subsampling=0, optimize=True)
-yaz("isik.jpg", (nx * .5 + .5, nz * .5 + .5, gol_), GX, GZ, **J)
+# gece: yerleşimlerin çevreye döktüğü ocak ışığı; yamaç ışığa dönükse parlar
+ocak = np.zeros((H, W))
+for (x, y), k in zip(px, kind):
+    R = {"şehir": 46, "kale": 30, "köy": 27}[str(k)]; dx, dz = x - xx, y - yy; dy = YP[int(y), int(x)] + 15 - YP; u = np.sqrt(dx * dx + dz * dz + dy * dy)
+    ocak += np.clip((nx * dx + nz * dz + dy / n) / u, 0, 1) * np.exp(-(np.hypot(dx, dz) / R) ** 1.5) * {"şehir": 1, "kale": .85, "köy": .7}[str(k)]
+yaz("isik.jpg", (nx * .5 + .5, nz * .5 + .5, np.clip(ocak, 0, 1)), GX, GZ, **J)
+yaz("ufuk.jpg", [np.sqrt(np.clip(u / 1.8, 0, 1)) for u in UFUK], 768, 512, **J)
 yaz("zemin.jpg", (acik, su, yer_), GX, GZ, **J)
 yaz("ortu.jpg", (orman, tar, np.clip(nem, 0, 1)), 768, 512, **J)
 # kıyı uzaklığı (0.5 = kıyı), sınır uzaklığı, beylik numarası (kayıpsız)

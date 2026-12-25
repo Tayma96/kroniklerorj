@@ -1,5 +1,5 @@
 // Üç boyutlu sahnelerin ortak tabanı: bağlamı açar, dokuları yükler, dokunmayı sahneye taşır, durağan yedeği gösterir.
-// Pil: kimse dokunmuyorsa ortam zamanı 14 saniyede yavaşlayıp durur ve çizim kesilir; sayfa arkadayken ve uygulama arka plandayken hiç çizilmez.
+// Pil: kimse dokunmuyorsa ortam zamanı 21 saniyede (haritada akşam çöktükten sonra) yavaşlayıp durur ve çizim kesilir; sayfa arkadayken ve uygulama arka plandayken hiç çizilmez.
 // Zayıf telefon: kareler geç geliyorsa çözünürlük iki kademe iner; yine yetmezse durağan resme dönülür ve oturum boyunca öyle kalır.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, AppState, Easing, Image, PanResponder, PixelRatio, View, type GestureResponderEvent, type ImageSourcePropType } from "react-native";
@@ -20,7 +20,7 @@ export interface UcSahne {
 export interface UcKol<S extends UcSahne = UcSahne> { sahne: S | null; uyandir(): void }
 export interface UcDoku { kaynak: number; tekrar?: boolean }
 
-const DINLENME = 14000, DURULMA = 2500; // ms
+const DINLENME = 21000, DURULMA = 2500; // ms
 const KADEME = [1, 0.74, 0.54] as const;  // ara karenin çözünürlük payı
 const AZAMI_PIKSEL = 1000;                // ara karenin en geniş hâli (telefonun pikseli daha çok olsa da)
 let zayif = false, kademe = 0;

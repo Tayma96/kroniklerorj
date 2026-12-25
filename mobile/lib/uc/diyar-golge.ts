@@ -1,26 +1,34 @@
 // Diyar maketi — gölgelendiriciler. Işık yönü, gök rengi ve ton eşleme bütün malzemelerde aynıdır (ORTAK).
-// Pişmiş haritalar (scripts/gorsel/diyar/pisir.py): isik = normal.x, normal.z, güneş gölgesi · zemin = gök açıklığı, su, yol/yerleşim
+// Pişmiş haritalar (scripts/gorsel/diyar/pisir.py): isik = normal.x, normal.z, gece ocak ışığı · ufuk = üç yönde arazinin kapattığı açı (gölge) · zemin = gök açıklığı, su, yol/yerleşim
 // ortu = orman, tarla, nem · sinir = kıyı uzaklığı, sınır uzaklığı, beylik no · doku = döşenebilir gürültü (bulut, taş, lif).
 
 export const ORTAK = /* glsl */`
 precision highp float;
-uniform sampler2D tIsik, tZemin, tOrtu, tSinir, tDoku;
+uniform sampler2D tIsik, tZemin, tOrtu, tSinir, tDoku, tUfuk;
 uniform vec4 uMevsim;      // ilkbahar, yaz, sonbahar, kış
 uniform float uT, uYar, uBulut, uYakin;
 uniform vec2 uEv;
-const vec3 GUNES = vec3(-0.6563, 0.5446, -0.5217);
-const vec3 GUN_R = vec3(1.0, 0.655, 0.345);
-const vec3 GOK_R = vec3(0.25, 0.36, 0.58);
+uniform vec3 uGun, uGunR, uGokR; // güneşin yönü (oyunun ayı ve akşam), rengi, göğün rengi
+uniform vec2 uUfuk;              // güneşin ufuk haritasındaki yeri (0–2) ve yükseklik açısının tanjantı
+uniform float uGece;             // 0 gündüz, 1 gece
+#define GUNES uGun
+#define GUN_R uGunR
+#define GOK_R uGokR
+const vec3 OCAK = vec3(1.0, 0.44, 0.125);
+const vec3 AY = vec3(0.36, 0.80, -0.48);
+const vec3 AY_R = vec3(0.17, 0.29, 0.56);
 float gec(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
+float golgeAl(vec2 uv) { vec3 u = texture2D(tUfuk, uv).rgb; u *= u * 1.8; float h = uUfuk.x < 1.0 ? mix(u.r, u.g, uUfuk.x) : mix(u.g, u.b, uUfuk.x - 1.0); return gec(h - 0.07, h + 0.12, uUfuk.y); }
+float evde(vec2 p) { vec2 q = p - uEv; return exp(-dot(q, q) * 5.0); }
 vec2 uvAl(vec2 p) { return vec2(p.x / 15.0 + 0.5, p.y / 10.0 + 0.5); }
 float bulutAl(vec2 p) {
   vec2 q = p * 0.052 + vec2(uT * 0.0045, uT * 0.0016);
   float a = texture2D(tDoku, q).r * 0.62 + texture2D(tDoku, q * 2.7 + vec2(uT * 0.003, 0.3)).r * 0.26 + texture2D(tDoku, q * 7.1 - vec2(uT * 0.004, 0.1)).r * 0.12;
   return a;
 }
-float bulutGolge(vec2 p) { return 1.0 - 0.42 * uBulut * gec(0.55, 0.70, bulutAl(p + GUNES.xz / GUNES.y * 1.9)); }
+float bulutGolge(vec2 p) { return 1.0 - 0.56 * uBulut * gec(0.53, 0.70, bulutAl(p + GUNES.xz / max(GUNES.y, 0.30) * 1.9)); }
 vec3 ton(vec3 c) { // yumuşak filmsel eğri
-  c *= mix(0.98, 0.78, uYakin); c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14); c = pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); float l = dot(c, vec3(0.30, 0.59, 0.11)); c = mix(vec3(l), c, 0.90); return c * mix(vec3(0.90, 0.97, 1.10), vec3(1.04, 1.0, 0.93), gec(0.08, 0.55, l));
+  c *= mix(0.98, 0.78, uYakin) * mix(1.0, 1.22, uGece); c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14); c = pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); float l = dot(c, vec3(0.30, 0.59, 0.11)); c = mix(vec3(l), c, 0.90); return c * mix(vec3(0.90, 0.97, 1.10), vec3(1.04, 1.0, 0.93), gec(0.08, 0.55, l));
 }
 // Canlanma dalgası: evden dışa yayılır; 0 = düz parşömen, 1 = yaşayan arazi.
 float dalga(vec2 p) { return uYar - distance(p, uEv) + (texture2D(tDoku, p * 0.11).r - 0.5) * 2.2; }
@@ -40,7 +48,7 @@ void main() { vH = position.y; vYuk = yuksel(position.xz); vP = vec3(position.x,
 
 export const ARAZI_F = /* glsl */`
 ${ORTAK}
-uniform vec3 uTon[5]; uniform float uHasar[5]; uniform float uSecili, uSec; uniform vec3 uGoz;
+uniform vec3 uTon[5]; uniform float uHasar[5]; uniform float uSecili, uSec; uniform vec3 uGoz; uniform vec4 uFener[3];
 varying vec3 vP; varying float vH; varying float vYuk;
 float kare(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
@@ -87,9 +95,11 @@ void main() {
   al = mix(al, tn * (0.28 + dot(al, vec3(0.5))), (0.25 + 0.40 * yay + 0.14 * sec) * (1.0 - 0.45 * kar) * mix(1.0, 0.45, uYakin));
 
   // ── ışık ──
-  float gol_ = is_.b * bulutGolge(p), ndl = max(0.0, dot(nn, GUNES)), ao = ze.r;
+  float gol_ = golgeAl(uv) * bulutGolge(p), ndl = max(0.0, dot(nn, GUNES)), ao = ze.r;
   vec3 gn = GUN_R * 3.35 * ndl * gol_, gk = GOK_R * (0.58 + 0.42 * nn.y) * ao * mix(1.35, 1.05, uYakin), sek = vec3(0.42, 0.25, 0.12) * 0.24 * ao * (1.0 - nn.y * 0.6);
-  vec3 c = al * (gn + gk + sek);
+  float ev = evde(p); vec3 gc = AY_R * (0.35 + 1.5 * max(0.0, dot(nn, AY))) * ao + OCAK * is_.b * (0.95 + 2.1 * ev) * (0.80 + 0.20 * nn.y);
+  for (int i = 0; i < 3; i++) { vec3 f = uFener[i].xyz - vP; gc += OCAK * uFener[i].w * 1.9 * exp(-dot(f, f) * 26.0) * (0.35 + 0.65 * max(0.0, dot(nn, normalize(f)))); }
+  vec3 c = al * (gn + gk + sek * (1.0 - 0.85 * uGece) + gc * uGece);
   vec3 gz = normalize(uGoz - vP);
   // ── ırmak ve göl ──
   float irm = gec(0.30, 0.62, ze.g + (d2.g - 0.5) * 0.12);
@@ -97,14 +107,14 @@ void main() {
     vec2 ak = vec2(uT * 0.020, uT * 0.013); float w1 = texture2D(tDoku, p * 1.9 + ak).r - texture2D(tDoku, p * 1.9 + ak + 0.02).r, w2 = texture2D(tDoku, p * 1.9 - ak.yx).r - texture2D(tDoku, p * 1.9 - ak.yx + vec2(0.0, 0.02)).r;
     vec3 sn = normalize(vec3(-w1 * 2.2, 1.0, -w2 * 2.2)); float fr = 0.05 + 0.65 * pow(1.0 - max(0.0, dot(sn, gz)), 4.0), pr = pow(max(0.0, dot(sn, normalize(GUNES + gz))), 90.0);
     vec3 dc = mix(vec3(0.020, 0.075, 0.090), vec3(0.42, 0.50, 0.56), uMevsim.w * 0.45);
-    vec3 sc = dc * (0.45 + 0.9 * gol_) + mix(vec3(0.30, 0.34, 0.40), vec3(0.85, 0.52, 0.26), 0.5 + 0.5 * sn.x) * fr + GUN_R * pr * 1.6 * gol_;
+    vec3 sc = dc * (0.45 + 0.9 * gol_ * GUN_R.r) * (1.0 - 0.5 * uGece) + mix(GOK_R * 0.8, GUN_R * vec3(0.85, 0.80, 0.75) + AY_R * uGece, 0.5 + 0.5 * sn.x) * fr + GUN_R * pr * 1.1 * gol_ + OCAK * is_.b * uGece * 0.30;
     c = mix(c, sc, irm);
   }
-  c = mix(c, vec3(0.95, 0.66, 0.26) * (0.50 + 0.60 * gol_ * ndl + 0.9 * sec), ince * (0.62 + 0.30 * sec) * mix(1.0, 0.5, uYakin));
+  c = mix(c, vec3(0.95, 0.66, 0.26) * (0.50 + 0.60 * gol_ * ndl * GUN_R.r + 0.9 * sec) * (1.0 - 0.68 * uGece), ince * (0.62 + 0.30 * sec) * mix(1.0, 0.5, uYakin));
   c += vec3(1.0, 0.62, 0.22) * sec * yay * 0.10;
   // vadi pusu ve uzaklık
   float pus = gec(0.42, 0.0, vP.y) * gec(0.40, 0.66, texture2D(tDoku, p * 0.10 + vec2(uT * 0.0022, uT * 0.001)).r) * (0.10 + 0.22 * uMevsim.z + 0.20 * uMevsim.w + 0.08 * uMevsim.x) * (1.0 - or_.g * 0.5);
-  c = mix(c, vec3(0.62, 0.50, 0.40) * (0.35 + 0.55 * gol_), pus);
+  c = mix(c, mix(vec3(0.62, 0.50, 0.40) * (0.35 + 0.55 * gol_), vec3(0.040, 0.062, 0.120) + OCAK * is_.b * 0.22, uGece), pus);
 
   // ── canlanmadan önceki parşömen: mürekkep çizim ──
   float dl = dalga(p), can = gec(0.0, 0.5, dl);
@@ -126,7 +136,7 @@ void main() { vP = position; gl_Position = projectionMatrix * viewMatrix * vec4(
 // Tek düzlem üç katman: canlı su → eski parşömen → koyu ceviz masa.
 export const DENIZ_F = /* glsl */`
 ${ORTAK}
-uniform vec3 uGoz; varying vec3 vP;
+uniform vec3 uGoz; uniform vec2 uBak; varying vec3 vP;
 float cizgi(float x, float k) { return gec(k, k * 0.35, abs(x)); }
 float yildiz(vec2 q, float n, float r0, float r1) { float a = atan(q.x, q.y), r = length(q); a = abs(mod(a + 3.14159 / n, 6.28318 / n) - 3.14159 / n); vec2 v = r * vec2(cos(a), sin(a)); vec2 A = vec2(r1, 0.0), B = r0 * vec2(cos(3.14159 / n), sin(3.14159 / n)); vec2 d = B - A; return (d.x * (v.y - A.y) - d.y * (v.x - A.x)) / length(d); }
 void main() {
@@ -156,19 +166,23 @@ void main() {
     // gravür dalgalar: kıyıyı izleyen mürekkep çizgileri açıkta söner
     float gd = uz * 7.0 + (d1.r - 0.5) * 1.1; float gr = gec(0.30, 0.10, abs(fract(gd) - 0.5)) * gec(1.18, 0.2, uz) * gec(0.35, 0.6, texture2D(tDoku, p * vec2(0.5, 0.9)).b + 0.12);
     pr = mix(pr, vec3(0.07, 0.10, 0.10), gr * 0.55 * step(cer, 0.0)); pr = mix(pr, mur, gec(0.05, 0.0, uz) * 0.8);
-    float golg = texture2D(tIsik, uv).b; vec3 pi = pr * (GUN_R * 1.02 * mix(0.45, 1.0, golg) * bulutGolge(p) + GOK_R * 0.30) * (0.44 + 0.72 * lamba);
+    float golg = golgeAl(uv); vec3 pi = pr * ((GUN_R * 1.02 * mix(0.45, 1.0, golg) * bulutGolge(p) + GOK_R * 0.30) * (0.44 + 0.72 * lamba) + vec3(1.0, 0.56, 0.25) * uGece * (0.05 + 0.52 * lamba));
     // ── canlı su: kıyının çevresinde parşömene işlemiş ──
     float dl = dalga(p); float gen = 0.92 + (texture2D(tDoku, p * 0.13 + 0.2).r - 0.5) * 0.62 + (d1.r - 0.5) * 0.40 + (d2.g - 0.5) * 0.10; float sk = gec(gen, gen - 0.30, uz) * gec(0.0, 0.5, dl);
     if (sk > 0.0) {
       vec2 e = vec2(0.006, 0.0); vec2 a1 = vec2(uT * 0.011, uT * 0.007), a2 = vec2(-uT * 0.008, uT * 0.012);
       vec2 k1 = p * 0.62 + a1, k2 = p * 1.7 + a2, o1 = vec2(0.022, 0.0); float gx = (texture2D(tDoku, k1 + o1).r - texture2D(tDoku, k1 - o1).r) + (texture2D(tDoku, k2 + o1).r - texture2D(tDoku, k2 - o1).r) * 0.8, gy = (texture2D(tDoku, k1 + o1.yx).r - texture2D(tDoku, k1 - o1.yx).r) + (texture2D(tDoku, k2 + o1.yx).r - texture2D(tDoku, k2 - o1.yx).r) * 0.8;
-      vec3 sn = normalize(vec3(-gx * 1.1, 1.0, -gy * 1.1)); float fr = 0.03 + 0.60 * pow(1.0 - max(0.0, dot(sn, gz)), 4.0), ph = max(0.0, dot(sn, normalize(GUNES + gz)));
+      float dk = mix(0.40, 0.95, uYakin); vec3 sn = normalize(vec3(-gx * dk, 1.0, -gy * dk)); float fr = 0.03 + 0.60 * pow(1.0 - max(0.0, dot(sn, gz)), 4.0), ph = max(0.0, dot(sn, normalize(GUNES + gz)));
       float sig = exp(-uz * 4.2); vec3 sc = mix(vec3(0.007, 0.026, 0.040), vec3(0.022, 0.092, 0.098), sig); sc = mix(sc, vec3(0.16, 0.14, 0.09), exp(-uz * 22.0) * 0.55);
-      float gun_ = mix(0.35, 1.0, golg) * bulutGolge(p); sc *= 0.35 + 1.25 * gun_;
-      sc += mix(vec3(0.16, 0.22, 0.30), vec3(0.95, 0.55, 0.26), gec(-0.25, 0.35, sn.x * -1.0 + sn.z * -1.0)) * fr * 0.8 + GUN_R * (pow(ph, 120.0) * mix(0.12, 0.45, uYakin) + pow(ph, 18.0) * 0.13) * gun_;
+      float gun_ = mix(0.35, 1.0, golg) * bulutGolge(p); sc *= (0.35 + 1.25 * gun_ * GUN_R.r) * (1.0 - 0.30 * uGece);
+      sc += mix(GOK_R * 0.55, GUN_R * vec3(0.95, 0.84, 0.75) + AY_R * uGece * 0.7, gec(-0.25, 0.35, sn.x * -1.0 + sn.z * -1.0)) * fr * 0.8 + GUN_R * (pow(ph, 60.0) * 0.20 + pow(ph, 18.0) * 0.05) * gun_;
+      // güneş izi: ışığın geldiği yönde suya düşen, yumuşak dalgalı tek altın yol; gece ayın soluk izi
+      vec2 yon = normalize(GUNES.xz), rb = p - uBak; float ileri = dot(rb, yon), yana = dot(rb, vec2(-yon.y, yon.x)), eni = 0.26 + 0.13 * max(ileri, 0.0);
+      float iz = exp(-yana * yana / (eni * eni)) * gec(0.6, 3.0, ileri), kiv = gec(0.36, 0.66, texture2D(tDoku, vec2(yana * 0.16 + uT * 0.004, ileri * 0.62 - uT * 0.012)).r);
+      sc += (GUN_R * vec3(1.0, 0.84, 0.50) * gun_ * (0.36 - 0.26 * GUNES.y) + AY_R * uGece * 0.34) * iz * (0.14 + 0.95 * kiv);
       // kıyıya vuran köpük: ağır ağır gelir, kıyıda erir
       float vur = uz * 9.0 + uT * 0.16 + (d1.r - 0.5) * 2.0; float kf = gec(0.80, 0.98, fract(vur)) * gec(0.20, 0.02, uz) * gec(0.30, 0.74, d2.g + 0.08); kf = max(kf, gec(0.045, 0.0, uz) * 0.55 * (0.6 + d2.g));
-      sc = mix(sc, vec3(0.70, 0.60, 0.46) * (0.20 + 0.62 * gun_), clamp(kf, 0.0, 1.0) * 0.40);
+      sc = mix(sc, vec3(0.70, 0.60, 0.46) * (0.20 + 0.62 * gun_ * GUN_R.r) * (1.0 - 0.55 * uGece), clamp(kf, 0.0, 1.0) * 0.40);
       float islak = gec(0.0, 0.5, sk) * (1.0 - gec(0.5, 1.0, sk)); pi = mix(pi, pi * vec3(0.36, 0.42, 0.42), islak); pi = mix(pi, sc, gec(0.30, 0.95, sk));
     }
     pi += vec3(1.0, 0.30, 0.055) * 0.9 * gec(0.34, 0.0, abs(dl - 0.10)) * gec(1.4, 0.7, uz);
@@ -180,19 +194,22 @@ void main() {
 // Yapılar ve kervan: köşe renkli, pencere ışıklı tek ağ. aKok = oturduğu nokta (x, taban yüksekliği, z).
 export const YAPI_V = /* glsl */`
 ${ORTAK}
-attribute vec3 aKok, aRenk; attribute float aIsik; varying vec3 vN, vR, vW; varying float vIs, vG;
+attribute vec3 aKok, aRenk; attribute float aIsik; varying vec3 vN, vR, vW; varying float vIs, vG, vE;
 void main() {
-  float k = yuksel(aKok.xz); vec3 q = vec3(aKok.x, aKok.y * k, aKok.z) + position * mix(1.75, 1.0, uYakin) * gec(0.55, 1.0, k); vN = normal; vR = aRenk; vIs = aIsik; vW = q;
-  vG = texture2D(tIsik, uvAl(aKok.xz)).b; gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.0);
+  float k = yuksel(aKok.xz); vec3 q = vec3(aKok.x, aKok.y * k, aKok.z) + position * mix(1.75, 1.0, uYakin) * gec(0.55, 1.0, k); vN = normal; vR = aRenk; vIs = aIsik; vW = q; vE = evde(aKok.xz);
+  vG = golgeAl(uvAl(aKok.xz)); gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.0);
 }`;
 export const YAPI_F = /* glsl */`
 ${ORTAK}
-varying vec3 vN, vR, vW; varying float vIs, vG;
+varying vec3 vN, vR, vW; varying float vIs, vG, vE;
 void main() {
   vec3 n = normalize(vN); float g = mix(0.30, 1.0, vG) * bulutGolge(vW.xz), dk = texture2D(tDoku, vW.xz * 6.0 + vW.y * 5.0).g;
   vec3 al = vR * (0.80 + 0.42 * dk); al = mix(al, vec3(0.80, 0.83, 0.88), uMevsim.w * gec(0.45, 0.8, n.y) * 0.9);
-  vec3 c = al * (GUN_R * 3.3 * max(0.0, dot(n, GUNES)) * g + GOK_R * (0.62 + 0.38 * n.y) * 1.25 + vec3(0.62, 0.38, 0.19) * 0.42);
-  c += vec3(1.0, 0.52, 0.16) * vIs * (1.7 + 0.3 * sin(uT * 2.3 + vW.x * 40.0));
+  vec3 c = al * (GUN_R * 3.3 * max(0.0, dot(n, GUNES)) * g + GOK_R * (0.62 + 0.38 * n.y) * 1.25 + vec3(0.62, 0.38, 0.19) * 0.42 * (1.0 - 0.7 * uGece)
+    + uGece * (AY_R * (0.22 + 0.85 * max(0.0, dot(n, AY))) + OCAK * (0.10 + 0.55 * vE) * (1.15 - n.y)));
+  // pencereler hep birden değil, ev ev yanar; oyuncunun yurdu ilk ve en sıcak
+  float yanik = gec(0.0, 0.12, uGece * 1.1 - fract(vIs * 53.7) * 0.8 * (1.0 - vE)) * step(0.01, vIs);
+  c += OCAK * vIs * (0.75 * (1.0 - uGece) + yanik * (4.2 + 1.2 * vE)) * (0.90 + 0.10 * sin(uT * 2.3 + vIs * 90.0));
   gl_FragColor = vec4(ton(c), 1.0);
 }`;
 
@@ -202,7 +219,7 @@ attribute vec4 aYer; varying vec3 vN, vW; varying float vR, vG, vT; // aYer: x, 
 void main() {
   float k = yuksel(aYer.xz); float r = fract(sin(dot(aYer.xz, vec2(12.98, 78.23))) * 43758.5); float ruz = sin(uT * 1.1 + aYer.x * 3.0 + aYer.z) * 0.05 * position.y;
   vec3 q = vec3(position.x + ruz, position.y * (0.8 + 0.5 * r), position.z) * aYer.w * gec(0.6, 1.0, k) * gec(0.0, 0.35, uYakin + 0.02); vW = vec3(aYer.x, aYer.y * k, aYer.z) + q; vN = normal; vR = r; vT = position.y;
-  vG = texture2D(tIsik, uvAl(aYer.xz)).b; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
+  vG = golgeAl(uvAl(aYer.xz)); gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
 export const AGAC_F = /* glsl */`
 ${ORTAK}
@@ -211,7 +228,7 @@ void main() {
   vec3 yaz = mix(vec3(0.026, 0.044, 0.018), vec3(0.066, 0.074, 0.026), vR), guz = mix(vec3(0.090, 0.085, 0.028), mix(vec3(0.360, 0.120, 0.022), vec3(0.420, 0.235, 0.040), fract(vR * 7.0)), step(0.35, vR));
   vec3 al = uMevsim.x * yaz * vec3(1.1, 1.2, 1.0) + uMevsim.y * yaz + uMevsim.z * guz + uMevsim.w * yaz * 0.75; vec3 n = normalize(vN);
   al = mix(al, vec3(0.80, 0.83, 0.88), uMevsim.w * gec(0.35, 0.75, n.y + (vR - 0.5) * 0.4) * 0.72); float g = vG * bulutGolge(vW.xz);
-  gl_FragColor = vec4(ton(al * (0.35 + 0.65 * gec(0.0, 0.7, vT)) * (GUN_R * 3.3 * max(0.0, dot(n, GUNES) * 0.8 + 0.2) * g + GOK_R * 1.05)), 1.0);
+  gl_FragColor = vec4(ton(al * (0.35 + 0.65 * gec(0.0, 0.7, vT)) * (GUN_R * 3.3 * max(0.0, dot(n, GUNES) * 0.8 + 0.2) * g + GOK_R * 1.05 + uGece * AY_R * (0.5 + max(0.0, dot(n, AY))))), 1.0);
 }`;
 
 // Bulut: üst üste beş ince tül; yaklaşınca dağılır.
@@ -228,27 +245,30 @@ void main() {
   o *= gec(1.0, 0.60, max(kn.x, kn.y)) * uBulut * gec(0.2, 1.2, uYar - distance(vQ, uEv) - 2.0) * mix(1.0, 0.34, ada);
   if (o < 0.004) discard;
   float is_ = clamp(0.55 + (a - bulutAl(y + GUNES.xz * 0.5)) * 5.0, 0.0, 1.0);
-  gl_FragColor = vec4(ton(mix(vec3(0.34, 0.28, 0.27), vec3(1.05, 0.74, 0.50), is_)), o * mix(0.24, 0.15, ada));
+  gl_FragColor = vec4(ton(mix(GOK_R * 0.9 + 0.10 * GUN_R.r + AY_R * 0.3 * uGece, GUN_R * vec3(1.05, 1.13, 1.45) + AY_R * 0.8 * uGece, is_)), o * mix(0.24, 0.15, ada));
 }`;
 
 // Işık haleleri, duman ve köz: kameraya dönük kareler. aTur: 0 hale, 1 duman, 2 köz, 3 seçim halkası (yere yatık).
 export const PARCA_V = /* glsl */`
 ${ORTAK}
-attribute vec3 aMerkez, aRenk; attribute vec4 aAyar; varying vec2 vQ; varying vec3 vR; varying float vT, vO, vF; // aAyar: tür, boy, evre, güç
+attribute vec3 aMerkez, aRenk; attribute vec4 aAyar; uniform vec4 uFener[3]; varying vec2 vQ; varying vec3 vR; varying float vT, vO, vF; // aAyar: tür, boy, evre, güç
 void main() {
   vQ = position.xy; vR = aRenk; vT = aAyar.x; float k = yuksel(aMerkez.xz); vec3 m = vec3(aMerkez.x, aMerkez.y * k, aMerkez.z); float b = aAyar.y * (vT < 0.5 || vT > 2.5 ? mix(1.0, 0.55, uYakin) : 1.0); vO = aAyar.w * gec(0.8, 1.0, k); vF = aAyar.z;
-  if (vT < 0.5) { vO *= mix(1.0, 0.6, uYakin) * 0.82 + 0.18 * sin(uT * (1.3 + aAyar.z) + aAyar.z * 40.0); }
+  if (vT > 4.5) { vec4 f = aMerkez.x < 0.5 ? uFener[0] : aMerkez.x < 1.5 ? uFener[1] : uFener[2]; m = f.xyz; b *= mix(1.0, 0.62, uYakin); vO *= f.w * uGece * (0.92 + 0.08 * sin(uT * 5.1 + aMerkez.x * 3.0)); }
+  else if (vT > 3.5) { float y = fract(aAyar.z + uT * 0.055); m += vec3(y * y * 0.30 + 0.012 * sin(y * 11.0 + aAyar.z * 30.0 + uT * 0.4), y * 0.40, -y * y * 0.10); b *= 0.35 + y * 1.5; vO *= gec(0.0, 0.12, y) * gec(1.0, 0.25, y); vF = y; }
+  else if (vT < 0.5) { vO *= mix(1.0, 0.6, uYakin) * 0.90 + 0.06 * sin(uT * (1.3 + aAyar.z) + aAyar.z * 40.0); vO *= 0.30 + uGece * (0.62 + 0.55 * evde(aMerkez.xz)); }
   else if (vT < 1.5) { float y = fract(aAyar.z + uT * 0.045); m += vec3(y * y * 0.85 + 0.07 * sin(y * 9.0 + aAyar.z * 30.0), y * 1.55, -y * 0.20); b *= 0.22 + y * 1.05; vO *= gec(0.0, 0.10, y) * gec(1.0, 0.35, y); vF = y; }
   else if (vT < 2.5) { float y = fract(aAyar.z + uT * 0.14); m += vec3(y * 0.35 + 0.10 * sin(y * 14.0 + aAyar.z * 50.0), y * 0.75, 0.08 * cos(y * 11.0 + aAyar.z * 20.0)); vO *= gec(1.0, 0.3, y); }
-  if (vT > 2.5) { float g = 1.0 + 0.10 * sin(uT * 1.6); gl_Position = projectionMatrix * viewMatrix * vec4(m + vec3(position.x * b * g, 0.03, position.y * b * g), 1.0); }
-  else { vec4 g = viewMatrix * vec4(m, 1.0); g.xy += position.xy * b; gl_Position = projectionMatrix * g; if (vT < 0.5) gl_Position.z -= 0.004 * gl_Position.w; }
+  if (vT > 2.5 && vT < 3.5) { float g = 1.0 + 0.10 * sin(uT * 1.6); gl_Position = projectionMatrix * viewMatrix * vec4(m + vec3(position.x * b * g, 0.03, position.y * b * g), 1.0); }
+  else { vec4 g = viewMatrix * vec4(m, 1.0); g.xy += position.xy * b; gl_Position = projectionMatrix * g; if (vT < 0.5 || vT > 4.5) gl_Position.z -= 0.004 * gl_Position.w; }
 }`;
 export const PARCA_F = /* glsl */`
 ${ORTAK}
 varying vec2 vQ; varying vec3 vR; varying float vT, vO, vF;
 void main() {
   float r = length(vQ); if (r > 1.0) discard;
-  if (vT < 0.5) { float a = pow(1.0 - r, 2.6) + 0.55 * gec(0.16, 0.0, r); gl_FragColor = vec4(vR * vec3(1.0, 0.86, 0.66) * a * vO * 0.8, 0.0); }
+  if (vT > 3.5 && vT < 4.5) { float g = texture2D(tDoku, vQ * 0.13 + vec2(vF * 0.2, vF * 0.4)).r, a = gec(1.0, 0.1, r + (g - 0.5) * 0.9) * vO * 0.42; gl_FragColor = vec4(ton(mix(GOK_R * 0.55 + AY_R * uGece * 0.5 + OCAK * uGece * 0.5 * gec(0.5, 0.0, vF), GUN_R * vec3(0.85, 1.0, 1.2), 0.55 * (1.0 - uGece) + 0.2)) * a, a); }
+  else if (vT < 0.5 || vT > 4.5) { float a = pow(1.0 - r, 2.6) + 0.55 * gec(0.16, 0.0, r); gl_FragColor = vec4(vR * vec3(1.0, 0.86, 0.66) * a * vO * 0.8, 0.0); }
   else if (vT < 1.5) { float g = texture2D(tDoku, vQ * 0.16 + vec2(vF * 0.10, vF * 0.55)).r; float a = gec(1.0, 0.25, r + (g - 0.5) * 1.3) * vO * 0.5; vec3 c = mix(vec3(0.075, 0.060, 0.055), vec3(0.34, 0.26, 0.21), clamp(-vQ.x * 0.5 - vQ.y * -0.4 + 0.35 + (g - 0.5), 0.0, 1.0)); c = mix(vec3(0.95, 0.36, 0.08), c, gec(0.0, 0.16, vF)); gl_FragColor = vec4(c * a, a); }
   else if (vT < 2.5) { float a = gec(1.0, 0.0, r); gl_FragColor = vec4(vec3(1.0, 0.45, 0.12) * a * a * vO * 1.6, 0.0); }
   else { float a = gec(0.10, 0.0, abs(r - 0.84)) + 0.16 * gec(0.9, 0.2, r); gl_FragColor = vec4(vR * a * vO * 0.55, 0.0); }
@@ -278,7 +298,7 @@ void main() {
   vec2 q = vU; if (q.x > 0.80 + 0.20 * abs(q.y - 0.5) * 2.0) discard; vec2 a = (q - vec2(0.42, 0.5)) / vec2(0.34, 0.46) * 0.5 + 0.5;
   vec3 c = uRenk; float dk = texture2D(tDoku, q * 1.7).g; float ker = min(min(q.y, 1.0 - q.y), q.x * 1.2); c = mix(vec3(0.62, 0.40, 0.13), c, gec(0.055, 0.075, ker));
   if (a.x > 0.0 && a.x < 1.0 && a.y > 0.0 && a.y < 1.0) { vec3 ar = texture2D(tArma, vec2(a.x, 1.0 - a.y)).rgb; float r = distance(a, vec2(0.5)); c = mix(c, ar * ar * 1.25, gec(0.5, 0.46, r)); c = mix(c, vec3(0.70, 0.46, 0.15), gec(0.035, 0.0, abs(r - 0.48))); }
-  gl_FragColor = vec4(ton(c * (0.82 + 0.35 * dk) * (GUN_R * (1.75 + vI * 0.9) + GOK_R * 0.6)), 1.0);
+  gl_FragColor = vec4(ton(c * (0.82 + 0.35 * dk) * (GUN_R * (1.75 + vI * 0.9) + GOK_R * 0.6 + uGece * OCAK * (1.5 + vI * 0.6 - vU.y * -0.5))), 1.0);
 }`;
 
 export const SON_V = /* glsl */`varying vec2 vU; void main() { vU = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;

@@ -21,7 +21,7 @@ export function diyarDurumu(s: GameState): DiyarDurum {
   const mulk: Record<string, number> = {}; for (const m of s.player.properties || []) if (m.loc && m.loc in TURLER) mulk[m.loc] = (mulk[m.loc] || 0) + 1;
   const c = s.caravan, w = s.realmArmyWar, no = (id: string) => BEYLIKS.findIndex((b) => b.id === id);
   return {
-    mevsim: mevsimNo(s.turn), ev: haritaYeri(s), tonlar: BEYLIKS.map((b) => b.tone), turler: TURLER, bolge: BOLGE, mulk,
+    mevsim: mevsimNo(s.turn), ay: currentCalendar(s.turn).month_no, ev: haritaYeri(s), tonlar: BEYLIKS.map((b) => b.tone), turler: TURLER, bolge: BOLGE, mulk,
     ...(c ? { kervan: { duraklar: c.route ?? [s.player.location_name, c.dest], adim: c.step ?? 0 } } : {}),
     hasar: BEYLIKS.map((b) => warRegion(s.warWorld, b.id).damage / 100),
     cephe: w && !w.winner ? [no(w.attacker), no(w.defender)].filter((i) => i >= 0) : [],

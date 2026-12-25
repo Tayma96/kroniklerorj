@@ -20,7 +20,7 @@ import { UcGorunum, type UcKol } from "./taban";
 
 const DURGUN = [require("../../assets/diyar/durgun-0.webp"), require("../../assets/diyar/durgun-1.webp"), require("../../assets/diyar/durgun-2.webp"), require("../../assets/diyar/durgun-3.webp")];
 const ARMA = [require("../../assets/diyar/arma-kurt.jpg"), require("../../assets/diyar/arma-tac.jpg"), require("../../assets/diyar/arma-hancer.jpg"), require("../../assets/diyar/arma-hilal.jpg"), require("../../assets/diyar/arma-kilic.jpg"), require("../../assets/diyar/arma-bugday.jpg")];
-const DOKU = { isik: { kaynak: require("../../assets/diyar/isik.jpg") }, zemin: { kaynak: require("../../assets/diyar/zemin.jpg") }, ortu: { kaynak: require("../../assets/diyar/ortu.jpg") }, sinir: { kaynak: require("../../assets/diyar/sinir.png") }, doku: { kaynak: require("../../assets/diyar/doku.png"), tekrar: true } };
+const DOKU = { ufuk: { kaynak: require("../../assets/diyar/ufuk.jpg") }, isik: { kaynak: require("../../assets/diyar/isik.jpg") }, zemin: { kaynak: require("../../assets/diyar/zemin.jpg") }, ortu: { kaynak: require("../../assets/diyar/ortu.jpg") }, sinir: { kaynak: require("../../assets/diyar/sinir.png") }, doku: { kaynak: require("../../assets/diyar/doku.png"), tekrar: true } };
 /** Durağan resmin en-boy oranı; canlı görünüm de bu orandadır (geniş ekranda alttan üstten kırpılır). */
 export const DIYAR_ORAN = 1.25;
 const ONEM: Record<string, number> = { "şehir": 0, "kale": 1, "köy": 2 }; const TUR = new Map(PLACES.map((p) => [p.name, p.kind])); const ONEM_BUYUK = (ad: string) => TUR.get(ad) !== "köy";
@@ -70,7 +70,7 @@ export function DiyarMaketi({ state, en, boy, sel, onSel, onYer, onTut }: { stat
   return <UcGorunum<DiyarSahne> en={en} boy={boy} kol={kol} yedek={DURGUN[mevsimNo(state.turn)]} etiket={`${t("scr.harita")} · ${t("diyar.hereNow")}: ${placeName(durum.ev, lang)}`} dokular={{ ...DOKU, arma: { kaynak: ARMA[armaNo(state.player.surname || state.player.name)] } }}
     kur={(d) => { const s = diyarKur(d as unknown as DiyarDoku, durum); s.girisYap(izlendi); if (!izlendi) playEffect("ney_nefes"); izlendi = true; if (son.yakin >= 0) { s.sec(son.yakin); s.git(beylikBakis(son.yakin)); } return s; }}
 
-    anahtar={`${durum.mevsim}|${durum.ev}|${durum.kervan?.adim ?? ""}|${durum.cephe.join()}`} kare={kare} dokun={dokun} tut={onTut} durum={(v) => { setCanli(v); if (!v) { setYakin(-1); yer.value = durgunYerler(en, boy); } }}>
+    anahtar={`${durum.ay}|${durum.ev}|${durum.kervan?.adim ?? ""}|${durum.cephe.join()}`} kare={kare} dokun={dokun} tut={onTut} durum={(v) => { setCanli(v); if (!v) { setYakin(-1); yer.value = durgunYerler(en, boy); } }}>
     {BEYLIKS.map((b, i) => <Etiket key={b.id} yer={yer} i={i} en={150}>
       <Pressable onPress={() => { if (canli) sec(i); else onSel(b.id); }} accessibilityState={{ selected: b.id === sel }} accessibilityLabel={i === evNo ? `${t("beylik." + b.id)} · ${t("diyar.hereNow")}` : t("beylik." + b.id)} style={{ alignItems: "center", paddingTop: 13, minWidth: 96 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(12,8,4,0.62)", borderRadius: 4, borderWidth: 1, borderColor: b.id === sel ? C.gold : "rgba(221,180,90,0.28)", paddingHorizontal: 7, paddingVertical: 1.5 }}>
