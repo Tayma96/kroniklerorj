@@ -711,7 +711,7 @@ function MasaEkran() {
       onDene={(urun, not) => {
         const p = hedef ? plakaBul(hedef) : undefined;
         deneDonusu.current = true; setPanel(null);
-        toren.oynat({ anahtar: istekNoUret(), urun, alan: { ad: hedefAd, ...(p?.kisi ? { id: p.kisi } : {}) }, veren: d.ben?.ad ?? t("onl.han.sen"), ...(not ? { not } : {}), dene: true });
+        toren.oynat({ anahtar: istekNoUret(), urun, alan: { ad: hedefAd, ...(p?.kisi ? { id: p.kisi } : {}) }, veren: { ad: d.ben?.ad ?? t("onl.han.sen"), ben: true, ...(o.yerlesim ? { id: o.yerlesim.ben.id, yas: o.yerlesim.ben.yas, cinsiyet: o.yerlesim.ben.cinsiyet } : {}) }, ...(not ? { not } : {}), dene: true });
       }} />
 
     {/* şikâyet paneli */}
