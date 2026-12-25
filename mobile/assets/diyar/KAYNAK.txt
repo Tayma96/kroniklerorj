@@ -1,5 +1,5 @@
 Diyar maketi varlıkları. Hepsi bu projede üretildi; dışarıdan model, doku ya da fotoğraf alınmadı.
 isik.jpg, zemin.jpg, ortu.jpg, sinir.png, doku.png ve lib/uc/diyar-veri.ts: assets/map/anadolu.webp kıyı ve sınırlarından
   scripts/gorsel/diyar/{arazi,yerlesim,pisir}.py ile hesaplandı (akarsu aşındırması, ışık pişirme).
-arma-*.jpg: assets/arma/*.webp dosyalarının 192 piksellik JPG hâli (yerel yükleyici WebP açmıyor).
+arma-*.jpg: assets/arma/*.webp dosyalarının madalyon dairesinden kırpılmış 192 piksellik JPG hâli (yerel yükleyici WebP açmıyor).
 durgun-*.webp: aynı sahnenin dört mevsimlik durağan çekimi; scripts/onizleme/diyar-durgun.cjs.

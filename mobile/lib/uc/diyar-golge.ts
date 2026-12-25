@@ -290,15 +290,18 @@ ${ORTAK}
 uniform vec3 uYer; uniform float uBoy; varying vec2 vU; varying float vI;
 void main() {
   float k = gec(0.7, 1.0, yuksel(uYer.xz)); vU = uv; vec3 q = position; float s = q.x * 5.2 - uT * 2.6; float g = sin(s) * 0.085 + sin(s * 1.9 + q.y * 4.0) * 0.035; q.z += g * q.x; q.y -= q.x * q.x * 0.05; vI = cos(s) * q.x;
-  gl_Position = projectionMatrix * viewMatrix * vec4(vec3(uYer.x, uYer.y * yuksel(uYer.xz), uYer.z) + q * uBoy * k, 1.0);
+  // bez kameraya döner: arma hangi yönden bakılırsa bakılsın yuvarlak ve okunur kalır; direğin ucuna asılıdır
+  vec3 sag = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), yuk = normalize(mix(vec3(0.0, 1.0, 0.0), vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]), 0.88)), one = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
+  vec3 tepe = vec3(uYer.x, uYer.y * yuksel(uYer.xz) + 0.655 * mix(1.75, 1.0, uYakin) * k, uYer.z);
+  gl_Position = projectionMatrix * viewMatrix * vec4(tepe + (sag * q.x + yuk * (q.y - 0.64) + one * q.z) * uBoy * k, 1.0);
 }`;
 export const SANCAK_F = /* glsl */`
 ${ORTAK}
 uniform sampler2D tArma; uniform vec3 uRenk; varying vec2 vU; varying float vI;
 void main() {
-  vec2 q = vU; if (q.x > 0.80 + 0.20 * abs(q.y - 0.5) * 2.0) discard; vec2 a = (q - vec2(0.42, 0.5)) / vec2(0.34, 0.46) * 0.5 + 0.5;
+  vec2 q = vU; if (q.x > 0.80 + 0.20 * abs(q.y - 0.5) * 2.0) discard; vec2 a = (q - vec2(0.40, 0.5)) / vec2(0.246, 0.46) * 0.5 + 0.5;
   vec3 c = uRenk; float dk = texture2D(tDoku, q * 1.7).g; float ker = min(min(q.y, 1.0 - q.y), q.x * 1.2); c = mix(vec3(0.62, 0.40, 0.13), c, gec(0.055, 0.075, ker));
-  if (a.x > 0.0 && a.x < 1.0 && a.y > 0.0 && a.y < 1.0) { vec3 ar = texture2D(tArma, vec2(a.x, 1.0 - a.y)).rgb; float r = distance(a, vec2(0.5)); c = mix(c, ar * ar * 1.25, gec(0.5, 0.46, r)); c = mix(c, vec3(0.70, 0.46, 0.15), gec(0.035, 0.0, abs(r - 0.48))); }
+  if (a.x > 0.0 && a.x < 1.0 && a.y > 0.0 && a.y < 1.0) { vec3 ar = texture2D(tArma, a).rgb; float r = distance(a, vec2(0.5)); c = mix(c, ar * ar * vec3(1.75, 1.45, 1.05), gec(0.5, 0.46, r)); c = mix(c, vec3(0.70, 0.46, 0.15), gec(0.035, 0.0, abs(r - 0.48))); }
   gl_FragColor = vec4(ton(c * (0.82 + 0.35 * dk) * (GUN_R * (1.75 + vI * 0.9) + GOK_R * 0.6 + uGece * OCAK * (1.5 + vI * 0.6 - vU.y * -0.5))), 1.0);
 }`;
 

@@ -28,6 +28,8 @@ const ONEM: Record<string, number> = { "şehir": 0, "kale": 1, "köy": 2 }; cons
 const KAY = [0, -40, 0, 0, 24] as const;
 const N = BEYLIKS.length, YAKIN_N = Math.max(...BEYLIKS.map((b) => PLACES.filter((p) => p.region === b.id).length));
 const ADLAR = BEYLIKS.map((b) => PLACES.filter((p) => p.region === b.id).sort((a, z) => ONEM[a.kind] - ONEM[z.kind]).map((p) => p.name));
+/** Okunurluk koyu kutudan değil, yazının kendi gölgesinden gelir; arazi görünür kalır. */
+const GOLGE = { textShadowColor: "rgba(0,0,0,0.95)", textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } } as const;
 let izlendi = false; // uzun açılış oturumda bir kez
 
 /** Bir beyliği çerçeveleyen bakış. */
@@ -75,15 +77,15 @@ export function DiyarMaketi({ state, en, boy, sel, onSel, onYer, onTut }: { stat
     anahtar={`${durum.ay}|${durum.ev}|${durum.kervan?.adim ?? ""}|${durum.cephe.join()}`} kare={kare} dokun={dokun} tut={onTut} durum={(v) => { setCanli(v); if (!v) { setYakin(-1); yer.value = durgunYerler(en, boy); } }}>
     {BEYLIKS.map((b, i) => <Etiket key={b.id} yer={yer} i={i} en={150}>
       <Pressable onPress={() => { if (canli) sec(i); else onSel(b.id); }} accessibilityState={{ selected: b.id === sel }} accessibilityLabel={i === evNo ? `${t("beylik." + b.id)} · ${t("diyar.hereNow")}` : t("beylik." + b.id)} style={{ alignItems: "center", paddingTop: 13, minWidth: 96 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(12,8,4,0.62)", borderRadius: 4, borderWidth: 1, borderColor: b.id === sel ? C.gold : "rgba(221,180,90,0.28)", paddingHorizontal: 7, paddingVertical: 1.5 }}>
-          {i === evNo ? <GameIcon name="banner" size={12} color={C.goldBright} /> : <View style={{ width: 7, height: 7, backgroundColor: b.tone, transform: [{ rotate: "45deg" }] }} />}
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.4, color: b.id === sel || i === evNo ? C.goldBright : C.parchment }}>{buyuk(t(`beylik.${b.id}.ad`), lang)}</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "rgba(14,9,4,0.30)", borderRadius: 9, borderWidth: 1, borderColor: b.id === sel ? "rgba(221,180,90,0.75)" : "transparent", paddingHorizontal: 6, paddingVertical: 0 }}>
+          {i === evNo ? <GameIcon name="banner" size={11} color={C.goldBright} /> : <View style={{ width: 6, height: 6, backgroundColor: b.tone, transform: [{ rotate: "45deg" }] }} />}
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ fontFamily: F.display, fontSize: 12, lineHeight: 17, letterSpacing: 0.2, ...GOLGE, color: b.id === sel || i === evNo ? C.goldBright : C.parchment }}>{buyuk(t(`beylik.${b.id}.ad`), lang)}</Text>
         </View>
       </Pressable>
     </Etiket>)}
     {yakin >= 0 && canli ? ADLAR[yakin].map((ad, i) => <Etiket key={ad} yer={yer} i={N + i} en={150}>
       <Pressable onPress={() => { hap("tap"); onYer(ad); }} accessibilityLabel={placeName(ad, lang)} style={{ alignItems: "center", paddingTop: 4, minWidth: 60 }}>
-        <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ fontFamily: ONEM_BUYUK(ad) ? F.display : F.serif, fontSize: ONEM_BUYUK(ad) ? 12.5 : 13, lineHeight: 17, color: ad === durum.ev ? C.goldBright : C.parchment, backgroundColor: "rgba(12,8,4,0.56)", borderRadius: 4, overflow: "hidden", paddingHorizontal: 6 }}>{placeName(ad, lang)}</Text>
+        <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ fontFamily: ONEM_BUYUK(ad) ? F.display : F.serif, fontSize: ONEM_BUYUK(ad) ? 12 : 12.5, lineHeight: 16, ...GOLGE, color: ad === durum.ev ? C.goldBright : C.parchment, backgroundColor: "rgba(14,9,4,0.26)", borderRadius: 8, overflow: "hidden", paddingHorizontal: 5 }}>{placeName(ad, lang)}</Text>
       </Pressable>
     </Etiket>) : null}
   </UcGorunum>;
