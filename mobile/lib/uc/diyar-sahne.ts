@@ -15,13 +15,14 @@ export interface DiyarDurum {
   kervan?: { duraklar: readonly string[]; adim: number };
   hasar: readonly number[];                    // 0–1, beylik başına savaş hasarı
   cephe: readonly number[];                    // savaşan beyliklerin sırası
+  yalin?: boolean;                             // durağan resim: oyuncuya özel sancak ve halka çizilmez
 }
 export interface DiyarDoku { isik: Texture; zemin: Texture; ortu: Texture; sinir: Texture; doku: Texture; arma: Texture }
 export interface Bakis { x: number; z: number; uzak: number; egim: number; yon: number }
 type Yolcu = { ag: Mesh; yol: number[][]; boy: number; bas: number; son: number; hiz: number };
 
 const M_ADLAR = Object.keys(YER);
-export const GENEL: Bakis = { x: 0, z: 0.25, uzak: 26.2, egim: 0.86, yon: 0 };
+export const GENEL: Bakis = { x: 0, z: 0.25, uzak: 25.6, egim: 0.80, yon: 0 };
 const kis = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 let _yuk: Uint16Array | null = null;
@@ -120,14 +121,14 @@ export function diyarKur(doku: DiyarDoku, d: DiyarDurum) {
 
   // ── sancak: oyuncunun bulunduğu yer ──
   const sancakYer = new Vector3(evYer[0], evYer[2], evYer[1]); const uBoy = { value: 1 };
-  { const o = new Orgu(); o.kok = [evYer[0], evYer[2], evYer[1]]; o.donel(0, 0, [[0.009, -0.02], [0.007, 0.66], [0.016, 0.668], [0.012, 0.69], [0, 0.735]], 6, (j) => j < 2 ? AHSAP : [0.75, 0.48, 0.14]); ekle(o.ag(yapiMat), 3);
+  if (!d.yalin) { const o = new Orgu(); o.kok = [evYer[0], evYer[2], evYer[1]]; o.donel(0, 0, [[0.009, -0.02], [0.007, 0.66], [0.016, 0.668], [0.012, 0.69], [0, 0.735]], 6, (j) => j < 2 ? AHSAP : [0.75, 0.48, 0.14]); ekle(o.ag(yapiMat), 3);
     const g = new BufferGeometry(), nx = 12, ny = 3, p: number[] = [], u: number[] = [], ix: number[] = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { p.push(i / nx * 0.56, 0.64 - j / ny * 0.30, 0); u.push(i / nx, j / ny); if (i < nx && j < ny) { const a = j * (nx + 1) + i; ix.push(a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2); } }
     g.setAttribute("position", new BufferAttribute(new Float32Array(p), 3)); g.setAttribute("uv", new BufferAttribute(new Float32Array(u), 2)); g.setIndex(ix); const c = new Color(0.30, 0.035, 0.028); ekle(new Mesh(g, mat(G.SANCAK_V, G.SANCAK_F, { tArma: { value: doku.arma }, uRenk: { value: new Vector3(c.r, c.g, c.b) }, uYer: { value: sancakYer }, uBoy }, { side: DoubleSide })), 3); }
 
   // ── ışıklar, duman, köz ──
   { const m: number[] = [], rk: number[] = [], ay: number[] = []; const parca = (x: number, y: number, z: number, c: number[], tur: number, boy: number, ev: number, guc: number) => { m.push(x, y, z); rk.push(...c); ay.push(tur, boy, ev, guc); }; const r = tohum("isik");
     for (const ad of M_ADLAR) { const [x, z, y] = YER[ad], t = d.turler[ad]; parca(x, y + 0.05, z, [1, 0.56, 0.20], 0, t === "şehir" ? 0.62 : t === "kale" ? 0.42 : 0.36, r(), t === "şehir" ? 0.42 : 0.30); const mk = Math.min(4, d.mulk[ad] ?? 0); for (let i = 0; i < mk; i++) { const a = i * 1.7 + 0.6; parca(x + Math.cos(a) * 0.13, y + 0.10, z + Math.sin(a) * 0.13, [1, 0.78, 0.36], 0, 0.20, r(), 1.5); } }
-    parca(evYer[0], evYer[2], evYer[1], [1, 0.74, 0.30], 3, 0.46, 0, 0.9); parca(evYer[0], evYer[2] + 0.12, evYer[1], [1, 0.66, 0.26], 0, 1.05, 0.2, 0.42);
+    if (!d.yalin) { parca(evYer[0], evYer[2], evYer[1], [1, 0.74, 0.30], 3, 0.46, 0, 0.9); parca(evYer[0], evYer[2] + 0.12, evYer[1], [1, 0.66, 0.26], 0, 1.05, 0.2, 0.42); }
     // cephe: savaşan beyliklerin kale ve köylerinden yükselen duman; ağır hasarda ince tüten yurt
     const bolge = (i: number) => M_ADLAR.filter((ad) => d.bolge[ad] === i);
     const yangin = (ad: string, g: number, kal: number) => { const [x, z, y] = YER[ad], a = r() * 6.28, X = x + Math.cos(a) * 0.16, Z = z + Math.sin(a) * 0.12; for (let i = 0; i < 16; i++) parca(X, y + 0.03, Z, [1, 1, 1], 1, kal, i / 16 + r() * 0.03, g); parca(X, y + 0.06, Z, [1, 0.36, 0.08], 0, 0.55 * kal + 0.2, r(), 1.5 * g); for (let i = 0; i < 9; i++) parca(X, y + 0.04, Z, [1, 1, 1], 2, 0.014, r(), g); };
@@ -158,7 +159,7 @@ export function diyarKur(doku: DiyarDoku, d: DiyarDurum) {
 
   return {
     sahne, kamera, son: { uOdak: 0.5, uBulanik: 0.8 },
-    boyut(en: number, boy: number) { oran = en / boy; kamera.aspect = oran; uzCarp = Math.max(1, 1.02 / oran); yerlestir(); },
+    boyut(en: number, boy: number) { oran = en / boy; kamera.aspect = oran; uzCarp = 1.114 / oran; yerlestir(); },
     /** Açılış: ev ovasında alçaktan başlar, parşömen dışa doğru canlanır, kamera bütün diyara yükselir. */
     girisYap(kisa: boolean) { if (kisa) { giris = -1; ort.uYar.value = 24; Object.assign(bak, hedef); } else { giris = 0; ort.uYar.value = 0; Object.assign(bak, { x: evYer[0], z: evYer[1] + 0.15, uzak: 5.4, egim: 0.52, yon: 0.42 }); } yerlestir(); },
     sec(no: number) { secHedef = no; uSecili.value = no >= 0 ? no : uSecili.value; },
@@ -182,5 +183,5 @@ export function diyarKur(doku: DiyarDoku, d: DiyarDurum) {
 }
 export type DiyarSahne = ReturnType<typeof diyarKur>;
 
-// Beylik merkezleri (harita resmindeki sıra: demirhan, yenişehir, gümüşhisar, akşehir, karahisar)
-export const MERKEZLER = ["Demirhan", "Yenişehir", "Gümüşhisar", "Akşehir", "Beyşehir"] as const;
+/** Durağan resimde beş beylik merkezinin yeri (kesir); scripts/onizleme/diyar-durgun.cjs yazdırır. */
+export const DURGUN_YER: readonly (readonly [number, number])[] = [[0.329, 0.542], [0.507, 0.39], [0.734, 0.391], [0.238, 0.374], [0.681, 0.562]];

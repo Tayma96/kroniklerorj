@@ -18,9 +18,9 @@ float bulutAl(vec2 p) {
   float a = texture2D(tDoku, q).r * 0.62 + texture2D(tDoku, q * 2.7 + vec2(uT * 0.003, 0.3)).r * 0.26 + texture2D(tDoku, q * 7.1 - vec2(uT * 0.004, 0.1)).r * 0.12;
   return a;
 }
-float bulutGolge(vec2 p) { return 1.0 - 0.62 * uBulut * gec(0.57, 0.65, bulutAl(p + GUNES.xz / GUNES.y * 1.9)); }
+float bulutGolge(vec2 p) { return 1.0 - 0.42 * uBulut * gec(0.55, 0.70, bulutAl(p + GUNES.xz / GUNES.y * 1.9)); }
 vec3 ton(vec3 c) { // yumuşak filmsel eğri
-  c *= mix(0.88, 0.76, uYakin); c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14); c = pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); float l = dot(c, vec3(0.30, 0.59, 0.11)); c = mix(vec3(l), c, 0.90); return c * mix(vec3(0.90, 0.97, 1.10), vec3(1.04, 1.0, 0.93), gec(0.08, 0.55, l));
+  c *= mix(0.98, 0.78, uYakin); c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14); c = pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); float l = dot(c, vec3(0.30, 0.59, 0.11)); c = mix(vec3(l), c, 0.90); return c * mix(vec3(0.90, 0.97, 1.10), vec3(1.04, 1.0, 0.93), gec(0.08, 0.55, l));
 }
 // Canlanma dalgası: evden dışa yayılır; 0 = düz parşömen, 1 = yaşayan arazi.
 float dalga(vec2 p) { return uYar - distance(p, uEv) + (texture2D(tDoku, p * 0.11).r - 0.5) * 2.2; }
@@ -165,7 +165,7 @@ void main() {
       vec3 sn = normalize(vec3(-gx * 1.1, 1.0, -gy * 1.1)); float fr = 0.03 + 0.60 * pow(1.0 - max(0.0, dot(sn, gz)), 4.0), ph = max(0.0, dot(sn, normalize(GUNES + gz)));
       float sig = exp(-uz * 4.2); vec3 sc = mix(vec3(0.007, 0.026, 0.040), vec3(0.022, 0.092, 0.098), sig); sc = mix(sc, vec3(0.16, 0.14, 0.09), exp(-uz * 22.0) * 0.55);
       float gun_ = mix(0.35, 1.0, golg) * bulutGolge(p); sc *= 0.35 + 1.25 * gun_;
-      sc += mix(vec3(0.16, 0.22, 0.30), vec3(0.95, 0.55, 0.26), gec(-0.25, 0.35, sn.x * -1.0 + sn.z * -1.0)) * fr * 0.8 + GUN_R * (pow(ph, 120.0) * 1.7 + pow(ph, 18.0) * 0.13) * gun_;
+      sc += mix(vec3(0.16, 0.22, 0.30), vec3(0.95, 0.55, 0.26), gec(-0.25, 0.35, sn.x * -1.0 + sn.z * -1.0)) * fr * 0.8 + GUN_R * (pow(ph, 120.0) * mix(0.35, 1.7, uYakin) + pow(ph, 18.0) * 0.13) * gun_;
       // kıyıya vuran köpük: ağır ağır gelir, kıyıda erir
       float vur = uz * 9.0 + uT * 0.16 + (d1.r - 0.5) * 2.0; float kf = gec(0.80, 0.98, fract(vur)) * gec(0.42, 0.02, uz) * gec(0.38, 0.62, d2.g + 0.08); kf = max(kf, gec(0.045, 0.0, uz) * 0.55 * (0.6 + d2.g));
       sc = mix(sc, vec3(0.70, 0.60, 0.46) * (0.20 + 0.62 * gun_), clamp(kf, 0.0, 1.0) * 0.50);
@@ -214,7 +214,7 @@ void main() {
   gl_FragColor = vec4(ton(al * (0.35 + 0.65 * gec(0.0, 0.7, vT)) * (GUN_R * 3.3 * max(0.0, dot(n, GUNES) * 0.8 + 0.2) * g + GOK_R * 1.05)), 1.0);
 }`;
 
-// Bulut: üst üste beş ince kabuk; yaklaşınca dağılır.
+// Bulut: üst üste beş ince tül; yaklaşınca dağılır.
 export const BULUT_V = /* glsl */`
 attribute float aKat; varying vec2 vQ; varying float vK;
 void main() { vQ = position.xz; vK = aKat; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`;
@@ -222,10 +222,13 @@ export const BULUT_F = /* glsl */`
 ${ORTAK}
 varying vec2 vQ; varying float vK;
 void main() {
-  float a = bulutAl(vQ), es = 0.590 + 0.036 * abs(vK * 2.0 - 0.7) + 0.075 * gec(7.4, 4.4, length(vQ * vec2(0.92, 1.35))); float o = gec(es, es + 0.040, a); vec2 kn = abs(vQ) / vec2(8.2, 6.0); o *= gec(1.0, 0.72, max(kn.x, kn.y)) * uBulut * gec(0.2, 1.2, uYar - distance(vQ, uEv) - 2.0);
+  // Yayvan tül: tek yönde uzamış, kenarı eriyen ince örtü. Adanın üstü tepeden bakışta açık kalır.
+  vec2 y = vec2(vQ.x * 0.55 + vQ.y * 0.22, vQ.y); float a = bulutAl(y), ip = texture2D(tDoku, y * vec2(0.055, 0.16) + vec2(uT * 0.004, 0.0)).b;
+  float ada = gec(8.6, 5.2, length(vQ * vec2(0.94, 1.32))); float o = gec(0.50, 0.72, a * 0.72 + ip * 0.28 - 0.055 * ada); vec2 kn = abs(vQ) / vec2(8.2, 6.0);
+  o *= gec(1.0, 0.60, max(kn.x, kn.y)) * uBulut * gec(0.2, 1.2, uYar - distance(vQ, uEv) - 2.0) * mix(1.0, 0.34, ada);
   if (o < 0.004) discard;
-  float ic = bulutAl(vQ + GUNES.xz * 0.55); float is_ = clamp(0.62 + (a - ic) * 7.0, 0.0, 1.0) * (0.55 + 0.45 * vK);
-  gl_FragColor = vec4(ton(mix(vec3(0.24, 0.21, 0.25), vec3(1.35, 0.92, 0.60), is_)), o * 0.36);
+  float is_ = clamp(0.55 + (a - bulutAl(y + GUNES.xz * 0.5)) * 5.0, 0.0, 1.0);
+  gl_FragColor = vec4(ton(mix(vec3(0.34, 0.28, 0.27), vec3(1.05, 0.74, 0.50), is_)), o * mix(0.24, 0.15, ada));
 }`;
 
 // Işık haleleri, duman ve köz: kameraya dönük kareler. aTur: 0 hale, 1 duman, 2 köz, 3 seçim halkası (yere yatık).

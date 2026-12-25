@@ -121,8 +121,9 @@ const ARMA: any[] = [
   require("../assets/arma/kurt.webp"), require("../assets/arma/tac.webp"), require("../assets/arma/hancer.webp"),
   require("../assets/arma/hilal.webp"), require("../assets/arma/kilic.webp"), require("../assets/arma/bugday.webp"),
 ];
-export function armaImage(seed: string | number): any {
+export function armaNo(seed: string | number): number {
   const str = String(seed || "x"); let h = 5381;
   for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
-  return ARMA[h % ARMA.length];
+  return h % ARMA.length;
 }
+export function armaImage(seed: string | number): any { return ARMA[armaNo(seed)]; }

@@ -25,22 +25,32 @@ const KADEME = [1, 0.74, 0.54] as const;  // ara karenin çözünürlük payı
 const AZAMI_PIKSEL = 1000;                // ara karenin en geniş hâli (telefonun pikseli daha çok olsa da)
 let zayif = false, kademe = 0;
 
-export function UcGorunum<S extends UcSahne>({ en, boy, dokular, kur, yedek, etiket, kol, kare, dokun, durum, children }: {
-  en: number; boy: number; dokular: Record<string, UcDoku>; kur: (d: Record<string, Texture>) => S;
-  yedek: ImageSourcePropType; etiket: string; kol: UcKol<S>;
+type Ozellik<S extends UcSahne> = {
+  en: number; boy: number; dokular: Record<string, UcDoku>; kur: (d: Record<string, Texture>) => S; kol: UcKol<S>;
   /** Her çizilen kareden sonra (etiketleri kaydırmak için). */ kare?: (s: S) => void;
   /** Kısa dokunuş: görünümün kesri olarak yer. */ dokun?: (x: number, y: number) => void;
   /** Sahne açıldı (true) ya da durağan resme dönüldü (false). */ durum?: (canli: boolean) => void;
-  children?: ReactNode;
-}) {
-  const onde = useCanli(); // sade modda ve ekran arkadayken false
-  const [kapali, setKapali] = useState(zayif); const acik = useRef(new Animated.Value(0)).current;
-  const iz = useRef({ gl: null as GL | null, cizer: null as Cizici | null, kare, dokun, durum, onde, etkin: AppState.currentState !== "background", rid: 0, son: 0, sonDokunus: 0, t: 0, n: 0, toplam: 0, atla: false, oldu: false, cizildi: false }).current;
-  iz.kare = kare; iz.dokun = dokun; iz.durum = durum; iz.onde = onde;
+};
 
-  const vazgec = () => { zayif = true; iz.oldu = true; setKapali(true); iz.durum?.(false); };
+/** Sekme ekranları arkada bağlı kalır: bağlam yalnız sayfa öndeyken yaşar, çıkınca sökülür ve belleği boşalır. */
+export function UcGorunum<S extends UcSahne>({ yedek, etiket, children, ...o }: Ozellik<S> & { yedek: ImageSourcePropType; etiket: string; children?: ReactNode }) {
+  const onde = useCanli(); // sade modda ve ekran arkadayken false
+  const [kapali, setKapali] = useState(zayif); const { en, boy } = o;
+  return <View style={{ width: en, height: boy, overflow: "hidden", backgroundColor: "#0E0A06" }}>
+    <Image source={yedek} resizeMode="cover" accessible accessibilityRole="image" accessibilityLabel={etiket} style={{ position: "absolute", width: en, height: boy }} />
+    {onde && !kapali ? <Canli {...o} vazgec={() => { zayif = true; setKapali(true); }} /> : null}
+    {children}
+  </View>;
+}
+
+function Canli<S extends UcSahne>({ en, boy, dokular, kur, kol, kare, dokun, durum, vazgec: kapat }: Ozellik<S> & { vazgec: () => void }) {
+  const acik = useRef(new Animated.Value(0)).current;
+  const iz = useRef({ gl: null as GL | null, cizer: null as Cizici | null, kare, dokun, durum, etkin: AppState.currentState !== "background", rid: 0, son: 0, sonDokunus: 0, t: 0, n: 0, toplam: 0, atla: false, oldu: false, cizildi: false }).current;
+  iz.kare = kare; iz.dokun = dokun; iz.durum = durum;
+
+  const vazgec = () => { iz.oldu = true; iz.durum?.(false); kapat(); };
   const adim = (simdi: number) => {
-    iz.rid = 0; const s = kol.sahne, c = iz.cizer, gl = iz.gl; if (!s || !c || !gl || iz.oldu || !iz.onde || !iz.etkin) return;
+    iz.rid = 0; const s = kol.sahne, c = iz.cizer, gl = iz.gl; if (!s || !c || !gl || iz.oldu || !iz.etkin) return;
     const bos = simdi - iz.sonDokunus, hiz = Math.max(0, Math.min(1, 1 - (bos - DINLENME) / DURULMA));
     // Kendi hâlindeyken saniyede 30 kare yeter; dokunurken ve kamera giderken her kare çizilir.
     if (iz.atla) { iz.atla = false; iz.rid = requestAnimationFrame(adim); return; }
@@ -67,8 +77,7 @@ export function UcGorunum<S extends UcSahne>({ en, boy, dokular, kur, yedek, eti
     } catch { if (!iz.oldu) vazgec(); }
   };
   useEffect(() => { iz.oldu = false; const a = AppState.addEventListener("change", (d) => { iz.etkin = d === "active"; if (iz.etkin) kol.uyandir(); });
-    return () => { a.remove(); iz.oldu = true; if (iz.rid) cancelAnimationFrame(iz.rid); iz.rid = 0; try { kol.sahne?.birak(); iz.cizer?.birak(); } catch {} kol.sahne = null; iz.cizer = null; iz.gl = null; }; }, []);
-  useEffect(() => { if (onde) kol.uyandir(); }, [onde]);
+    return () => { a.remove(); iz.oldu = true; if (iz.rid) cancelAnimationFrame(iz.rid); iz.rid = 0; try { kol.sahne?.birak(); iz.cizer?.birak(); } catch {} kol.sahne = null; kol.uyandir = () => {}; iz.cizer = null; iz.gl = null; iz.durum?.(false); }; }, []);
 
   // Dokunma: yana sürükleme haritayı kaydırır, dikey sürükleme sayfayı kaydırmaya devam eder; iki parmak yakınlaştırır, döndürür ve eğer.
   const p = useRef({ iki: false, d: 0, a: 0, y: 0, dx: 0, dy: 0, x0: 0, y0: 0, t0: 0 }).current;
@@ -89,11 +98,7 @@ export function UcGorunum<S extends UcSahne>({ en, boy, dokular, kur, yedek, eti
     onShouldBlockNativeResponder: () => false,
   })).current;
 
-  return <View accessible accessibilityRole="image" accessibilityLabel={etiket} style={{ width: en, height: boy, overflow: "hidden", backgroundColor: "#0E0A06" }}>
-    <Image source={yedek} resizeMode="cover" style={{ position: "absolute", width: en, height: boy }} />
-    {kapali ? null : <Animated.View {...pan.panHandlers} style={{ position: "absolute", width: en, height: boy, opacity: acik }}><GLView style={{ width: en, height: boy }} onContextCreate={(gl) => { void acildi(gl); }} /></Animated.View>}
-    {children}
-  </View>;
+  return <Animated.View {...pan.panHandlers} style={{ position: "absolute", width: en, height: boy, opacity: acik }}><GLView style={{ width: en, height: boy }} onContextCreate={(gl) => { void acildi(gl); }} /></Animated.View>;
 }
 const ONIZLEME = typeof document !== "undefined";
 function olcekAl(gl: GL): number { return Math.min(1, AZAMI_PIKSEL / gl.drawingBufferWidth, 2.2 / PixelRatio.get()) * KADEME[kademe]; }

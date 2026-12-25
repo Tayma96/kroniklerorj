@@ -9,7 +9,10 @@ rng = np.random.default_rng(7)
 SIRA = ["demirhan", "yenisehir", "gumushisar", "aksehir", "karahisar"]
 MERKEZ = {"Demirhan": (300, 372), "Yenişehir": (462, 193), "Gümüşhisar": (665, 205), "Akşehir": (220, 190), "Beyşehir": (590, 382)}
 # Yükselti makete uygun hâle gelir: ovalar okunur, doruklar sivri kalır.
-Zs = Z.copy(); YUK = .40 * np.power(np.maximum(Zs, 0), .78); YUK = np.where(K, YUK + .02, 0.0)
+Zs = Z.copy(); YUK = .40 * np.power(np.maximum(Zs, 0), .78); YUK = np.where(K, YUK, 0.0)
+# Dağ duvarları perde gibi durmasın: ince oluklar törpülenir, eteği genişler (yalnız kara üstünden ortalama alınır).
+def orta(a, s): return nd.gaussian_filter(a, s) / np.maximum(nd.gaussian_filter(K.astype(float), s), .05)
+YUK = .34 * YUK + .30 * orta(YUK, 3.2) + .36 * orta(YUK, 15); kiy = np.clip(nd.distance_transform_edt(K) / 16, 0, 1); YUK = np.where(K, YUK * (.25 + .75 * kiy) * 1.06 + .02, 0.0)
 
 # ── ırmaklar: en çok su toplayan kollar denizden/gölden kaynağa izlenir ──
 sab = (~K) | gol; ES = 2600.0
