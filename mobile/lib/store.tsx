@@ -1,5 +1,5 @@
 // Oyun durumu deposu — React context + AsyncStorage (offline kalıcı kayıt).
-import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef, startTransition } from "react";
 import { AppState } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { oturumGecis } from "./oturum";
@@ -137,7 +137,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     let next = fn(cur);
     if (next.turn > cur.turn && next.player.generation === cur.player.generation) next = prepareMonthScene(next, cur.hseq ?? 0);
     if (next !== cur) oturumGecis(cur.turn, next.turn, next.player.age);
-    setState(next); schedulePersist(next, next.turn !== cur.turn || next.player.dead !== cur.player.dead || next.player.generation !== cur.player.generation);
+    // Ay ilerleyince bütün ekranlar değişir: kare aralarında çizilsin, dokunuş takılmasın. Kayıt (stateRef) zaten güncel; öbür eylemler anında çizilir.
+    if (next.turn > cur.turn) startTransition(() => setState(next)); else setState(next);
+    schedulePersist(next, next.turn !== cur.turn || next.player.dead !== cur.player.dead || next.player.generation !== cur.player.generation);
   }, [schedulePersist]);
 
   const startGame = useCallback(async (first: string, surname: string, gender: "erkek" | "kadın") => {

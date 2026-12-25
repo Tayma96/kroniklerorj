@@ -12,7 +12,6 @@ const rows: Record<string, string[]> = {
   "flow.monthDecision": ["Bu Ayın Kararı", "This Month’s Decision", "La decisión de este mes", "A decisão deste mês", "قرار هذا الشهر", "Решение месяца"],
   "flow.anotherMonth": ["Bir Ay Daha", "Another Month", "Un mes más", "Mais um mês", "شهر آخر", "Ещё один месяц"],
   "flow.recent": ["Son Gelişmeler", "Recent Events", "Últimos acontecimientos", "Últimos acontecimentos", "آخر التطورات", "Последние события"],
-  "flow.lifeBookSub": ["Yaşadıklarını ve önemli kararlarını gör.", "See what you lived through and your key decisions.", "Mira lo que has vivido y tus decisiones clave.", "Veja o que viveu e suas decisões importantes.", "اطّلع على ما عشته وقراراتك المهمة.", "Посмотри, что ты пережил(а), и свои важные решения."],
   "flow.workTitle": ["Bu Ayın Emeği", "This Month’s Work", "El trabajo de este mes", "O trabalho deste mês", "عمل هذا الشهر", "Труд этого месяца"],
   "city.status": ["Şehrin Durumu", "State of the Town", "Estado de la ciudad", "Estado da cidade", "حال المدينة", "Положение города"],
   "city.v.pazar": ["Alım satım yap, fiyatları öğren.", "Buy and sell, learn the prices.", "Compra y vende, conoce los precios.", "Compre e venda, conheça os preços.", "بِع واشترِ، واعرف الأسعار.", "Покупай и продавай, узнавай цены."],

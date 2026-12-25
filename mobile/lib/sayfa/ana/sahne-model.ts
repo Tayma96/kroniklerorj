@@ -13,6 +13,7 @@ import { yolEtkiMetni, meslekIkonu } from "../meslek/ortak";
 import { professionNameL, traitL, type Lang } from "../../locale-data";
 import { kisiIlkAd } from "../../nufus";
 import { nufusOf, zarOrani, husumetZar, mektepKartZar, kilicBedeli, kancaSecenekleri, kancaSecilebilir, ustaAdayOzeti, meslekSarti, meslekSermaye, USTA_KAPISI_ERTELEME, worldYears, effEtki, tezgahKart, tezgahHuner, tezgahHunerStat, tezgahSans, tezgahBasari, resolveTezgah, TEZGAH_HUNER, hesapBilgi, hesapKarari, kisiProfil, rakipYarisi, gorus, gorusSebebi, echoWorkBlock, npcTeklifYanit, kapiMetni, hakemIpucu, araciSansi, type Opportunity, type GameState, type GameEvent, type ZarOnizleme } from "../../game";
+import { currentCalendar } from "../../calendar";
 import type { Choice } from "../../events";
 import { sahnedeOkundu } from "./duyuru";
 import { ertele, kararOynandi, type Karar, type KararTur } from "./karar-sirasi";
@@ -118,10 +119,10 @@ function ayModeli(s: GameState, m: MonthScene, apply: Uygula, d: Dil): SahneMode
       { etiket: applyParams(t("f6.hus.yan"), [A?.ad ?? "?"]), alt: t("f6.hus.yanD"), ...(A ? { ogut: [A] } : {}) }, { etiket: applyParams(t("f6.hus.yan"), [B?.ad ?? "?"]), alt: t("f6.hus.yanD"), ...(B ? { ogut: [B] } : {}) },
       { etiket: t("f6.hus.arabulucu"), alt: t("f6.hus.arabulucuD"), zar: zarOrani(s, husumetZar(s, a, b)) },
     ];
-    return { ...kok, tur2: "hus", gorsel: "mahalle_sokak", baslik: t("f6.hus.baslik"), metin: applyParams(t("f6.hus.x"), [A?.ad ?? "?", B?.ad ?? "?"]), siklar, sec: ikinci((x, i) => chooseMonthHusumet(x, m.id, i), siklar, /^f6\.hus\./, (k) => k === "f6.hus.baris") };
+    return { ...kok, tur2: "hus", gorsel: "kasaba", baslik: t("f6.hus.baslik"), metin: applyParams(t("f6.hus.x"), [A?.ad ?? "?", B?.ad ?? "?"]), siklar, sec: ikinci((x, i) => chooseMonthHusumet(x, m.id, i), siklar, /^f6\.hus\./, (k) => k === "f6.hus.baris") };
   }
   if (m.kan) {
-    const k = m.kan, baslik = t(`f6b.k.${k.id}.baslik`), yer: Record<string, SahneTema> = { soz: "mahalle_sokak", suphe: "kadi_divan", borc: "pazar_yeri", yara: "ev_yoksul", elci: "konak_avlu", muhbir: "mahzen" };
+    const k = m.kan, baslik = t(`f6b.k.${k.id}.baslik`), yer: Record<string, SahneTema> = { soz: "kasaba", suphe: "kadi_divan", borc: "pazar_yeri", yara: "ev_yoksul", elci: "konak_avlu", muhbir: "mahzen" };
     if (!kancaSecilebilir(s, k)) { // dayanağı ay içinde düştü: tek yol kapatmak, ay kilitli kalmasın
       const siklar: SahneSik[] = [{ etiket: t("f6b.kapat"), sonuk: true }];
       return { ...kok, tur2: "kan", gorsel: yer[k.id], baslik, metin: t("f6b.kapandi"), siklar, sec: ikinci((x) => chooseMonthKanca(x, m.id, 0), siklar, /^f6b\.k\./) };
@@ -185,7 +186,7 @@ function yarisModeli(s: GameState, id: string, apply: Uygula, d: Dil): SahneMode
 }
 
 // Kapıdaki insan: kim, ne istiyor, sana bakışı ve en büyük sebebi (döküm motorla aynı).
-const TEKLIF_YERI: Record<string, SahneTema> = { dunur: "ev_varlikli", dugun: "dugun", cenaze: "cenaze", hakem: "kadi_divan", mahkeme: "kadi_divan", araci: "kadi_divan", imece: "hasat", tanidik: "lonca_avlu", kefil: "yazi_masasi", miras: "yazi_masasi", helal: "ev_yoksul", canborcu: "gurbet_yol", kirgin: "mahalle_sokak", yardim: "mahalle_sokak", kardes: "komsu_sofra" };
+const TEKLIF_YERI: Record<string, SahneTema> = { dunur: "ev_varlikli", dugun: "dugun", cenaze: "cenaze", hakem: "kadi_divan", mahkeme: "kadi_divan", araci: "kadi_divan", imece: "hasat", tanidik: "lonca_avlu", kefil: "yazi_masasi", miras: "yazi_masasi", helal: "ev_yoksul", canborcu: "gurbet_yol", kirgin: "kasaba", yardim: "ev_yoksul", kardes: "ev_yoksul" };
 function teklifModeli(s: GameState, id: string, apply: Uygula, d: Dil): SahneModel | null {
   const { t, lang } = d, p = s.player, kadin = p.gender === "kadın", tk = s.npcTeklif, pr = tk && kisiProfil(s, tk.id, lang); if (!tk || !pr) return null;
   const r = (k: string, prm?: EvtParam[]) => renderEvt(k, "", prm, lang, t, kadin);
@@ -209,7 +210,12 @@ function teklifModeli(s: GameState, id: string, apply: Uygula, d: Dil): SahneMod
     metin, notlar: notlar.length ? notlar : undefined, siklar: is.map((x) => x.sik), sec: (i) => is[i]?.yap() ?? null, geri: () => { if (echo) park(); else yanit(red, false)(); } };
 }
 
-export function sahneModeli(s: GameState, karar: Karar, apply: Uygula, d: Dil): SahneModel | null {
+function modelSec(s: GameState, karar: Karar, apply: Uygula, d: Dil): SahneModel | null {
   if (karar.tur === "ay") { const m = pendingMonthScene(s); return m ? ayModeli(s, m, apply, d) : null; }
   return { tezgah: tezgahModeli, hesap: hesapModeli, teklif: teklifModeli, yaris: yarisModeli }[karar.tur](s, karar.key, apply, d);
+}
+/** Kışın kasaba karlı görünür. */
+export function sahneModeli(s: GameState, karar: Karar, apply: Uygula, d: Dil): SahneModel | null {
+  const m = modelSec(s, karar, apply, d);
+  return m?.gorsel === "kasaba" && currentCalendar(s.turn).season === "Kış" ? { ...m, gorsel: "kasaba_kis" } : m;
 }
