@@ -165,10 +165,10 @@ void main() {
       vec3 sn = normalize(vec3(-gx * 1.1, 1.0, -gy * 1.1)); float fr = 0.03 + 0.60 * pow(1.0 - max(0.0, dot(sn, gz)), 4.0), ph = max(0.0, dot(sn, normalize(GUNES + gz)));
       float sig = exp(-uz * 4.2); vec3 sc = mix(vec3(0.007, 0.026, 0.040), vec3(0.022, 0.092, 0.098), sig); sc = mix(sc, vec3(0.16, 0.14, 0.09), exp(-uz * 22.0) * 0.55);
       float gun_ = mix(0.35, 1.0, golg) * bulutGolge(p); sc *= 0.35 + 1.25 * gun_;
-      sc += mix(vec3(0.16, 0.22, 0.30), vec3(0.95, 0.55, 0.26), gec(-0.25, 0.35, sn.x * -1.0 + sn.z * -1.0)) * fr * 0.8 + GUN_R * (pow(ph, 120.0) * mix(0.35, 1.7, uYakin) + pow(ph, 18.0) * 0.13) * gun_;
+      sc += mix(vec3(0.16, 0.22, 0.30), vec3(0.95, 0.55, 0.26), gec(-0.25, 0.35, sn.x * -1.0 + sn.z * -1.0)) * fr * 0.8 + GUN_R * (pow(ph, 120.0) * mix(0.12, 0.45, uYakin) + pow(ph, 18.0) * 0.13) * gun_;
       // kıyıya vuran köpük: ağır ağır gelir, kıyıda erir
-      float vur = uz * 9.0 + uT * 0.16 + (d1.r - 0.5) * 2.0; float kf = gec(0.80, 0.98, fract(vur)) * gec(0.42, 0.02, uz) * gec(0.38, 0.62, d2.g + 0.08); kf = max(kf, gec(0.045, 0.0, uz) * 0.55 * (0.6 + d2.g));
-      sc = mix(sc, vec3(0.70, 0.60, 0.46) * (0.20 + 0.62 * gun_), clamp(kf, 0.0, 1.0) * 0.50);
+      float vur = uz * 9.0 + uT * 0.16 + (d1.r - 0.5) * 2.0; float kf = gec(0.80, 0.98, fract(vur)) * gec(0.20, 0.02, uz) * gec(0.30, 0.74, d2.g + 0.08); kf = max(kf, gec(0.045, 0.0, uz) * 0.55 * (0.6 + d2.g));
+      sc = mix(sc, vec3(0.70, 0.60, 0.46) * (0.20 + 0.62 * gun_), clamp(kf, 0.0, 1.0) * 0.40);
       float islak = gec(0.0, 0.5, sk) * (1.0 - gec(0.5, 1.0, sk)); pi = mix(pi, pi * vec3(0.36, 0.42, 0.42), islak); pi = mix(pi, sc, gec(0.30, 0.95, sk));
     }
     pi += vec3(1.0, 0.30, 0.055) * 0.9 * gec(0.34, 0.0, abs(dl - 0.10)) * gec(1.4, 0.7, uz);
@@ -290,12 +290,12 @@ float lu(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 void main() {
   vec3 m = texture2D(tKare, vU).rgb; vec3 a = texture2D(tKare, vU + uPx * vec2(-1.0, -1.0)).rgb, b = texture2D(tKare, vU + uPx * vec2(1.0, -1.0)).rgb, d = texture2D(tKare, vU + uPx * vec2(-1.0, 1.0)).rgb, e = texture2D(tKare, vU + uPx).rgb;
   float la = lu(a), lb = lu(b), ld = lu(d), le = lu(e), lm = lu(m); float en = min(lm, min(min(la, lb), min(ld, le))), ek = max(lm, max(max(la, lb), max(ld, le)));
-  vec3 c = m; 
+  vec3 c = m;
   if (ek - en > max(0.05, ek * 0.14)) { vec2 y = vec2(-((la + lb) - (ld + le)), (la + ld) - (lb + le)); float az = 1.0 / (min(abs(y.x), abs(y.y)) + max((la + lb + ld + le) * 0.03125, 0.0078)); y = clamp(y * az, -6.0, 6.0) * uPx;
     vec3 k1 = 0.5 * (texture2D(tKare, vU + y * -0.1667).rgb + texture2D(tKare, vU + y * 0.1667).rgb); vec3 k2 = k1 * 0.5 + 0.25 * (texture2D(tKare, vU - y * 0.5).rgb + texture2D(tKare, vU + y * 0.5).rgb); float l2 = lu(k2); c = (l2 < en || l2 > ek) ? k1 : k2; }
   else c = clamp(m + (m - 0.25 * (a + b + d + e)) * 0.35, 0.0, 1.0);
   float bl = gec(0.24, 0.62, abs(vU.y - uOdak)) * uBulanik;
-  if (bl > 0.02) { vec3 t = c; float r = bl * 7.0; 
+  if (bl > 0.02) { vec3 t = c; float r = bl * 7.0;
     for (int i = 0; i < 10; i++) { float f = float(i); float an = f * 2.39996, rr = sqrt((f + 0.5) / 10.0) * r; t += texture2D(tKare, vU + vec2(cos(an), sin(an)) * rr * uPx).rgb; } c = t / 11.0; }
   vec2 q = vU - 0.5; c *= 1.0 - gec(0.30, 0.86, length(q * vec2(1.0, 0.92))) * 0.62;
   c = mix(c, vec3(0.055, 0.039, 0.024), gec(uAlt, 0.0, vU.y));

@@ -69,7 +69,7 @@ export function DiyarMaketi({ state, en, boy, sel, onSel, onYer, onTut }: { stat
 
   return <UcGorunum<DiyarSahne> en={en} boy={boy} kol={kol} yedek={DURGUN[mevsimNo(state.turn)]} etiket={`${t("scr.harita")} · ${t("diyar.hereNow")}: ${placeName(durum.ev, lang)}`} dokular={{ ...DOKU, arma: { kaynak: ARMA[armaNo(state.player.surname || state.player.name)] } }}
     kur={(d) => { const s = diyarKur(d as unknown as DiyarDoku, durum); s.girisYap(izlendi); if (!izlendi) playEffect("ney_nefes"); izlendi = true; if (son.yakin >= 0) { s.sec(son.yakin); s.git(beylikBakis(son.yakin)); } return s; }}
-   
+
     anahtar={`${durum.mevsim}|${durum.ev}|${durum.kervan?.adim ?? ""}|${durum.cephe.join()}`} kare={kare} dokun={dokun} tut={onTut} durum={(v) => { setCanli(v); if (!v) { setYakin(-1); yer.value = durgunYerler(en, boy); } }}>
     {BEYLIKS.map((b, i) => <Etiket key={b.id} yer={yer} i={i} en={150}>
       <Pressable onPress={() => { if (canli) sec(i); else onSel(b.id); }} accessibilityState={{ selected: b.id === sel }} accessibilityLabel={i === evNo ? `${t("beylik." + b.id)} · ${t("diyar.hereNow")}` : t("beylik." + b.id)} style={{ alignItems: "center", paddingTop: 13, minWidth: 96 }}>
