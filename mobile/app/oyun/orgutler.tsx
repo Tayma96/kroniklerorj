@@ -11,7 +11,7 @@ import { YaraKarti } from "../../lib/yara-ui";
 import { yzOran } from "../../lib/yuzlesme";
 import { useI18n, applyParams } from "../../lib/i18n";
 import { hap } from "../../lib/haptics";
-import { BackLabel, PageHeader, ScreenFresk } from "../../lib/ui";
+import { BackLabel, PageHeader, UstRozet, ScreenFresk } from "../../lib/ui";
 import { buyuk } from "../../lib/ad-bicim";
 import { akce, sayi } from "../../lib/para";
 
@@ -41,10 +41,7 @@ export default function Orgutler() {
       <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t("common.back")} onPress={() => router.back()}><BackLabel /></Pressable>
         <View style={{ width: 40 }} />
-        <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 5 }}>
-          <GameIcon name="akce" size={12} color={C.gold} />
-          <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{sayi(p.money, lang)}</Text>
-        </View>
+        <UstRozet icon="akce" metin={sayi(p.money, lang)} />
       </View>
 
       {current && (

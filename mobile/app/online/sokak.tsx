@@ -19,7 +19,7 @@ interface Mekan { id: MekanId; icon: string; yol: string; gorsel?: ImageSourcePr
 
 /** Mekân sırası: en çok uğranan önce. */
 const MEKANLAR: readonly Mekan[] = [
-  { id: "han", icon: "beer", yol: "/online/han", gorsel: require("../../assets/mulk/han.webp") },
+  { id: "han", icon: "beer", yol: "/online/han", gorsel: require("../../assets/arka/han_ici.webp") },
   { id: "pazar", icon: "scales", yol: "/online/pazar", gorsel: require("../../assets/arka/pazar_yeri.webp") },
   { id: "carsi", icon: "coins", yol: "/online/carsi", gorsel: require("../../assets/mulk/dukkan.webp") },
   { id: "lonca", icon: "banner", yol: "/online/lonca", gorsel: require("../../assets/arka/lonca_avlu.webp") },

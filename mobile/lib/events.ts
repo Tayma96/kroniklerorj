@@ -997,10 +997,10 @@ export const DILEMMAS: Dilemma[] = [
   },
   {
     id: "yetiskin_kuyu", icon: "bucket", title: "Ortak Kuyu",
-    text: "Kurak yazda sınırdaki kuyu tartışma çıkardı: komşu, suyun çoğunu senin çektiğini söylüyor. Muhtar ikinizi de dinliyor.",
+    text: "Kurak yazda sınırdaki kuyu tartışma çıkardı: komşu, suyun çoğunu senin çektiğini söylüyor. Kethüda ikinizi de dinliyor.",
     when: (p) => p.age >= 22 && p.age < 55,
     choices: [
-      { label: "Nöbet düzeni öner, ilk hakkı ona ver", delta: { reputation: 6, honor: 3, money: -10 }, result: "Kuyuya nöbet çizelgesi asıldı; ilk kova onun. Muhtar 'akıl bunda' dedi; komşuluk kurtuldu." },
+      { label: "Nöbet düzeni öner, ilk hakkı ona ver", delta: { reputation: 6, honor: 3, money: -10 }, result: "Kuyuya nöbet çizelgesi asıldı; ilk kova onun. Kethüda 'akıl bunda' dedi; komşuluk kurtuldu." },
       { label: "Kuyu benim tarafımda, diren", delta: { money: 8, reputation: -5, fear: 2 }, result: "Sınır taşı senden yana çıktı; su senin. Ama komşunun selamı kesildi, kapısı sana kapandı." },
     ],
   },
