@@ -20,8 +20,8 @@ import { SALON_NO, hanNoCoz, useHanIstemci, type HanKarti, type HanOzeti } from 
 import { useVitrin } from "../../lib/online/masa-oyun-veri";
 import { hanKartAdi, hanSirala } from "../../lib/online/han-secici";
 import { hanHavasi, icOlcusu } from "../../lib/online/han-ic";
-import { HanMekani } from "../../lib/online/han-mekan";
-import { DinleyenSirasi, SalonDuzeni, SazIsigi, salonAlti, salonYerNoktasi, yerleriDiz } from "../../lib/online/han-yer-ui";
+import { HanMekani, useHanIsigi } from "../../lib/online/han-mekan";
+import { AtesBaglami, DinleyenSirasi, SalonDuzeni, SazIsigi, salonAlti, salonYerNoktasi, yerleriDiz, type YerliSozu } from "../../lib/online/han-yer-ui";
 import { useHanOda } from "../../lib/online/han-oda";
 import { GirisGosterisi, IkramUcusu, OdaAlti, Serit, mikDugmesi } from "../../lib/online/han-sohbet";
 import { DurumSatiri, OdaBasi } from "../../lib/online/han-bas";
@@ -103,13 +103,27 @@ function Salon({ hanNo: seciliHan, ozet, hanlar, kartSirasi, turAdi, yukHata, gi
   useFocusEffect(useCallback(() => { setMasada(false); if (ilk.current) ilk.current = false; else yenile.current(); }, []));
   useEffect(() => { if (gitti) oda.setBilgi(t("onl.hs.hanGitti")); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const olcu = icOlcusu(en, boy), ust = Math.max(olcu.ocakY, ins.top + 146), alti = salonAlti(en, boy, ust), hava = hanHavasi(hanNo);
+  const ust = Math.max(icOlcusu(en, boy).eksenY, ins.top + 146), alti = salonAlti(en, boy, ust), hava = hanHavasi(hanNo), isik = useHanIsigi(oda.toplam);
   const kart = hanlar.find((k) => k.no === hanNo), baslik = kart && turAdi ? hanKartAdi(kart, turAdi, t) : ozet?.han.ad ?? t("onl.han.baslik");
   // Özel masadan dönüşte bağlantı kurulana dek salon boşalmış görünmesin: son görünen yerler durur.
   const sonMasa = useRef<typeof masa>(null);
   if (masa) sonMasa.current = { ...masa, koltuklar: masa.koltuklar.map((p) => (p?.hesap === ben ? null : p)) };
   const gorunen = masa ?? sonMasa.current;
   const yerler = useMemo(() => yerleriDiz(gorunen?.koltuklar ?? Array.from({ length: 9 }, () => null), gorunen?.npc), [gorunen]);
+  // Boş hanın karşılaması: ocağın yanındaki yerli başını kaldırıp selam verir, ocağa bir odun atar. Oyuncu onun yerine oturunca yer verir.
+  const zaman = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const [soz, setSoz] = useState<YerliSozu | null>(null), selamlandi = useRef(false);
+  const adim = d.ben?.ad ?? oda.o.profil?.ad;
+  useEffect(() => {
+    const n = masa?.npc?.[0];
+    if (!n || !adim || selamlandi.current) return;
+    selamlandi.current = true;
+    if (oda.oturanlar.length) return;
+    const z = [setTimeout(() => { setSoz({ id: n.id, selam: true, metin: applyParams(t("onl.sl.selam"), [adim]) }); }, 500), setTimeout(isik.harla, 1300), setTimeout(() => setSoz(null), 5600)];
+    zaman.current.push(...z);
+  }, [masa?.npc?.[0]?.id, adim]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => zaman.current.forEach(clearTimeout), []);
+  const yerVer = (id: string) => { setSoz({ id, metin: t("onl.sl.yerVer") }); zaman.current.push(setTimeout(() => setSoz((s) => (s?.selam ? s : null)), 2600)); };
   const nokta = (h: string) => {
     const i = masa?.koltuklar.findIndex((p) => p?.hesap === h) ?? -1;
     if (i >= 0) return salonYerNoktasi(i, en, boy, ust, rtl);
@@ -144,7 +158,7 @@ function Salon({ hanNo: seciliHan, ozet, hanlar, kartSirasi, turAdi, yukHata, gi
     : oyun ? <Serit simge="masa" rtl={rtl} metin={applyParams(t("onl.sl.zarMasasi"), [t("onl.mo.oyun." + oyun.oyun), oyun.oyuncu, oyun.enCok])} onPress={() => masayaGit(oyun.masa, "&oyun=katil")} /> : null;
 
   return <View style={{ flex: 1, overflow: "hidden", backgroundColor: "#0E0906" }}>
-    <Animated.View entering={belir()} style={StyleSheet.absoluteFill}><HanMekani en={en} boy={boy} hanNo={hanNo} gece={handaGece()} mevsim={oda.o.yerlesim?.saat.mevsim} sessiz={!d.akis.some((a) => a.tur === "ileti")} /></Animated.View>
+    <Animated.View entering={belir()} style={StyleSheet.absoluteFill}><HanMekani en={en} boy={boy} hanNo={hanNo} gece={handaGece()} mevsim={oda.o.yerlesim?.saat.mevsim} isik={isik} sessiz={!d.akis.some((a) => a.tur === "ileti")} /></Animated.View>
     <OdaAlti oda={oda} ust={alti} bos={d.bag === "acik" ? t("onl.sl.bosHan") : t("onl.han.baglaniyor")}
       orta={<>
         <DinleyenSirasi kisiler={oda.dinleyenler} toplam={oda.toplam} ben={ben} rtl={rtl} t={t} onKisi={(p) => oda.kartAc(p.hesap)} onHepsi={() => oda.panelAc("kisiler")} />
@@ -158,8 +172,8 @@ function Salon({ hanNo: seciliHan, ozet, hanlar, kartSirasi, turAdi, yukHata, gi
         { id: "masa", simge: "masa", ad: t("onl.sl.masaKisa"), erisim: t("onl.sl.ozelMasa"), kapali: !oda.acik, onPress: () => { onYukle(); void vitrin.yukle(); oda.panelAc("masa"); } },
       ]} />
     <View {...kaydir.panHandlers} style={{ position: "absolute", left: 0, right: 0, top: 0, height: alti }}>
-      <SalonDuzeni yerler={yerler} en={en} boy={boy} ust={ust} ben={ben} oturuyor={oda.oturuyor} isaretBul={masa ? oda.isaretBul : (p) => ({ ...oda.isaretBul(p), ses: "acik" })} vurgu={hava.vurgu} rtl={rtl} lang={oda.lang as Dil} t={t} dinle={oda.ses.duzeyDinle}
-        onYer={(i, y) => { if (y.p) oda.kartAc(y.p.hesap); else if (!oda.oturuyor) m.otur(i); }} />
+      <AtesBaglami.Provider value={isik.ates}><SalonDuzeni soz={soz} yerler={yerler} en={en} boy={boy} ust={ust} ben={ben} oturuyor={oda.oturuyor} isaretBul={masa ? oda.isaretBul : (p) => ({ ...oda.isaretBul(p), ses: "acik" })} vurgu={hava.vurgu} rtl={rtl} lang={oda.lang as Dil} t={t} dinle={oda.ses.duzeyDinle}
+        onYer={(i, y) => { if (y.p) oda.kartAc(y.p.hesap); else if (!oda.oturuyor) { m.otur(i); if (y.npc) yerVer(y.npc.id); } }} /></AtesBaglami.Provider>
       {saz ? <SazIsigi key={saz.id} x={saz.x} y={saz.y} /> : null}
       <OdaBasi ust={ins.top + 2} baslik={baslik} alt={ozet?.yerlesim.ad ?? oda.o.yerlesim?.yerlesim.ad ?? ""} sahip={kart?.sahipKisi?.id} vurgu={hava.vurgu} rtl={rtl} geriEtiket={t("onl.geri")} dahaEtiket={t("onl.sl.daha")}
         onGeri={onGeri} onDaha={() => oda.panelAc("daha")} onBaslik={hanlar.length > 1 ? () => oda.panelAc("hanlar") : undefined} noktalar={{ sayi: kartSirasi.length, secili: Math.max(0, kartSirasi.indexOf(hanNo)) }} />

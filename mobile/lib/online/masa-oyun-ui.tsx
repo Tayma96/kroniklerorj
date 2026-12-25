@@ -16,6 +16,7 @@ import { DesignPressable as Pressable } from "../design-pressable";
 import { AltinDugme, BASMA_OLCEK, Bant, Cerceve, CizgiDugme, ONL, belir, giris, hiza, yon } from "./ui";
 import { AltPanel, Baslik2, BosKart, Rozet, Yukleniyor } from "./yasam-ui";
 import { Not } from "./han-ui";
+import { OdaYuzu } from "./han-yer-ui";
 import type { useMasa } from "./han-soket";
 import { hanKartAdi } from "./han-secici";
 import type { HanKarti } from "./han-veri";
@@ -282,6 +283,16 @@ const DokuzGorunumu = memo(function DokuzGorunumu({ o, d, benHesap, siraBende, b
 });
 const HAMLE_YOK = () => undefined;
 
+/** Oyunun tek cümlesi; dokununca uzun kuralı açılır. */
+function KuralNotu({ tur, rtl, t }: { tur: OyunTuru; rtl: boolean; t: Ceviri }) {
+  const [uzun, setUzun] = useState(false);
+  return <Pressable accessibilityRole="button" accessibilityState={{ expanded: uzun }} onPress={() => setUzun(!uzun)} style={{ minHeight: 44, justifyContent: "center", gap: 3 }}>
+    <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}><GameIcon name={OYUN_IKON[tur]} size={16} color={C.goldBright} /><Text numberOfLines={1} style={{ flex: 1, fontFamily: F.display, fontSize: 16, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.mo.oyun." + tur)}</Text>
+      {uzun ? null : <Text style={{ fontFamily: F.serifItalic, fontSize: 13.5, color: C.gold }}>{t("onl.mo.nasil")}</Text>}</View>
+    <Text style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{t((uzun ? "onl.mo.kural." : "onl.mo.kisaca.") + tur)}</Text>
+  </Pressable>;
+}
+
 // ---------------------------------------------------------------- oyun seçimi
 
 function OyunSecici({ acik, onKapat, onSec, bekle, hata, rtl, t }: { acik: boolean; onKapat: () => void; onSec: (o: OyunTuru) => void; bekle: boolean; /** Açma hatası modalın içinde de görünür. */ hata?: ReactNode; rtl: boolean; t: Ceviri }) {
@@ -290,7 +301,7 @@ function OyunSecici({ acik, onKapat, onSec, bekle, hata, rtl, t }: { acik: boole
     {hata ?? null}
     <Text style={notStil(rtl)}>{t("onl.mo.sec.alt")}</Text>
     {OYUN_TURLERI.map((o, i) => <Animated.View key={o} entering={giris(i * 60)}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${t("onl.mo.oyun." + o)}. ${t("onl.mo.kisi." + o)}. ${t("onl.mo.kural." + o)}`} accessibilityState={{ disabled: bekle }} disabled={bekle}
+      <Pressable accessibilityRole="button" accessibilityLabel={`${t("onl.mo.oyun." + o)}. ${t("onl.mo.kisi." + o)}. ${t("onl.mo.kisaca." + o)}`} accessibilityState={{ disabled: bekle }} disabled={bekle}
         onPress={() => { hap("advance"); onSec(o); }} style={({ pressed }) => ({ transform: [{ scale: pressed ? BASMA_OLCEK : 1 }] })}>
         <Cerceve ic={{ padding: 14, gap: 8 }}>
           <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10 }}>
@@ -298,7 +309,7 @@ function OyunSecici({ acik, onKapat, onSec, bekle, hata, rtl, t }: { acik: boole
             <Text style={{ flex: 1, fontFamily: F.display, fontSize: 16, color: C.parchment, textAlign: hiza(rtl) }}>{t("onl.mo.oyun." + o)}</Text>
             <Rozet metin={t("onl.mo.kisi." + o)} />
           </View>
-          <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.mo.kural." + o)}</Text>
+          <Text style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 20, color: C.parchmentDim, textAlign: hiza(rtl) }}>{t("onl.mo.kisaca." + o)}</Text>
         </Cerceve>
       </Pressable>
     </Animated.View>)}
@@ -340,7 +351,7 @@ function Bitis({ o, ben, rtl, t }: { o: OyunGorunumu; ben: string | null; rtl: b
  * Masa ekranındaki oyun paneli. `oturuyor`/`acik` masa ekranından gelir. Vitrinden "katıl" ile gelinmişse
  * (`?oyun=katil`) masaya oturulur ve bekleyen oyuna katılınır (bir kez).
  */
-export function MasaOyunPaneli({ m, ben, oturuyor, acik, rtl, t }: { m: Masa; ben: string | null; oturuyor: boolean; acik: boolean; rtl: boolean; t: Ceviri }) {
+export function MasaOyunPaneli({ m, ben, oturuyor, acik, rtl, t, kisiBul }: { /** Hesabın yerleşimdeki kişisi (yüzü için). */ kisiBul?: (hesap: string) => string | undefined; m: Masa; ben: string | null; oturuyor: boolean; acik: boolean; rtl: boolean; t: Ceviri }) {
   const { lang } = useI18n();
   const ham = m.durum.oyun;
   // NPC'nin adı oyuncunun dilinde yazılır.
@@ -422,22 +433,16 @@ export function MasaOyunPaneli({ m, ben, oturuyor, acik, rtl, t }: { m: Masa; be
   const etkinSayi = o.oyuncular.filter((p) => !p.cekildi).length;
 
   return <Animated.View entering={belir()} style={{ marginTop: 12, gap: 10 }}>
-    <Baslik2 metin={t("onl.mo.oyun." + o.tur)} rtl={rtl} ust={4} sag={<Rozet icon={OYUN_IKON[o.tur]} metin={t("onl.mo.asama." + o.asama)} renk={o.asama === "oyun" ? C.goldBright : C.gold} />} />
+    {o.asama === "bekleme" ? null : <Baslik2 metin={t("onl.mo.oyun." + o.tur)} rtl={rtl} ust={4} sag={<Rozet icon={OYUN_IKON[o.tur]} metin={t("onl.mo.asama." + o.asama)} renk={o.asama === "oyun" ? C.goldBright : C.gold} />} />}
     {hataBandi}
 
-    {o.asama === "bekleme" ? <Cerceve ic={{ padding: 12, gap: 10 }}>
-      <Text style={notStil(rtl)}>{t("onl.mo.kural." + o.tur)}</Text>
-      <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold, textAlign: hiza(rtl) }}>{applyParams(t("onl.mo.bekleme.sayi"), [o.oyuncular.length, o.enCok, o.enAz])}</Text>
-      <View style={{ gap: 6 }}>
-        {o.oyuncular.map((p) => <View key={p.hesap} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, minHeight: 32 }}>
-          <GameIcon name={p.hesap === o.kurucu ? "crown" : "hood"} size={14} color={p.hesap === o.kurucu ? C.goldBright : C.gold} />
-          <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.serif, fontSize: 14.5, color: p.hesap === ben ? C.goldBright : C.parchment, textAlign: hiza(rtl) }}>{p.hesap === ben ? `${p.ad} · ${t("onl.han.sen")}` : p.ad}</Text>
-          {p.hesap === o.kurucu ? <Rozet metin={t("onl.mo.bekleme.kurucu")} renk={C.goldBright} /> : null}
-        </View>)}
-        {Array.from({ length: Math.max(0, o.enCok - o.oyuncular.length) }, (_, i) => <View key={"b" + i} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, minHeight: 28 }}>
-          <View style={{ width: 14, height: 14, borderRadius: 7, borderWidth: 1, borderStyle: "dashed", borderColor: C.goldDim }} />
-          <Text style={{ fontFamily: F.serifItalic, fontSize: 13.5, color: C.parchmentMuted }}>{t("onl.mo.bekleme.bosYer")}</Text>
-        </View>)}
+    {o.asama === "bekleme" ? <Cerceve ic={{ paddingHorizontal: 12, paddingVertical: 10, gap: 7 }}>
+      <KuralNotu tur={o.tur} rtl={rtl} t={t} />
+      {/* oyuna girenler ve oyunun başlamasına yeten boş yerler */}
+      <View accessible accessibilityLabel={`${applyParams(t("onl.mo.bekleme.sayi"), [o.oyuncular.length, o.enCok, o.enAz])}. ${o.oyuncular.map((p) => p.ad).join(", ")}`} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 7 }}>
+        {o.oyuncular.map((p) => <View key={p.hesap} style={{ borderRadius: 19, borderWidth: 1.5, borderColor: p.hesap === o.kurucu ? C.goldBright : C.goldDim, padding: 1 }}><OdaYuzu p={{ ...p, ...(kisiBul?.(p.hesap) ? { kisi: kisiBul(p.hesap) } : {}) }} boyut={33} ben={p.hesap === ben} sus={null} /></View>)}
+        {Array.from({ length: Math.max(0, o.enAz - o.oyuncular.length) }, (_, i) => <View key={"b" + i} style={{ width: 38, height: 38, borderRadius: 19, borderWidth: 1.2, borderStyle: "dashed", borderColor: C.goldDim }} />)}
+        <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.display, fontSize: 13, color: C.gold, textAlign: hiza(!rtl) }}>{applyParams(t("onl.mo.bekleme.sayi"), [o.oyuncular.length, o.enCok, o.enAz])}</Text>
       </View>
       {benOyuncu ? <>
         {o.kurucu === ben ? <>

@@ -80,8 +80,8 @@
    "istem_ozeti": "Hillside vineyard, late afternoon, no people; old bush vine with dark grapes, wicker basket, dry-stone wall, small flat-roofed hut."
   },
   {
-   "dosya": "assets/arka/han_ic.webp",
-   "uretim": "Blender 4.2 (Cycles), kendi sahnemiz: scripts/blender/han-ici.py",
+   "dosya": "assets/arka/han_ic_{gece,gunduz}{,_har}.webp, assets/arka/han_sofra_{gece,gunduz}{,_har}.webp",
+   "uretim": "Blender 4.2 (Cycles), kendi sahnemiz: scripts/blender/han-ici.py + han-isik.py",
    "dugum": "-",
    "istem_ozeti": "İnsansız kervansaray içi: taş kemerler, yaşmaklı ocak, kandiller, sedirler, Selçuklu halısı, bakır sini. Doku ve kaplar Poly Haven (CC0): medieval_blocks_03, yellow_stone_wall, red_sandstone_pavement, weathered_brown_planks, brass_pot_01, brass_vase_01, wicker_basket_01, brass_pan_01. Kilimler scripts/blender/han-kilim.py."
   },

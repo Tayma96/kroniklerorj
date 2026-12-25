@@ -2,6 +2,8 @@
 const v = (tr: string, en: string, es: string, pt: string, ar: string, ru: string) => [tr, en, es, pt, ar, ru];
 export const rows: Record<string, string[]> = {
   "onl.hh.bos_masa_yok": v("Boş masa kalmadı; birazdan yine dene.", "No free table left; try again shortly.", "No quedan mesas libres; prueba en un rato.", "Não há mesa livre; tente daqui a pouco.", "لا مائدة شاغرة؛ حاول بعد قليل.", "Свободных столов нет; попробуйте чуть позже."),
+  "onl.sl.selam": v("Hoş geldin, %1.\nAteşi harlayayım.", "Welcome, %1.\nLet me stoke the fire.", "Qué gusto verte, %1.\nAvivaré el fuego.", "Que bom ver você, %1.\nVou avivar o fogo.", "أهلًا وسهلًا، %1.\nسأزيد النار حطبًا.", "Добро пожаловать, %1.\nПодброшу дров в очаг."),
+  "onl.sl.yerVer": v("Buyur, burası senin.", "Here, take my seat.", "Toma, este sitio es tuyo.", "Aqui, este lugar é seu.", "تفضلوا، المكان لكم.", "Прошу, место ваше."),
   "onl.sl.basKose": v("Baş köşe", "Seat of honour", "Sitio de honor", "Lugar de honra", "الصدر", "Во главе"),
   "onl.sl.yer": v("Yer %1", "Seat %1", "Sitio %1", "Lugar %1", "المقعد %1", "Место %1"),
   "onl.sl.dinliyor": v("Dinliyor", "Listening", "Escucha", "Ouvindo", "في الاستماع", "Слушает"),

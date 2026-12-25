@@ -11,9 +11,9 @@ import { onlineEkranAcik } from "../../../lib/online/kapi";
 import { geriGit } from "../../../lib/online/ui";
 import { hanNoCoz, seciliKart, useHanIstemci, type HanOzeti } from "../../../lib/online/han-veri";
 import { hanKartAdi } from "../../../lib/online/han-secici";
-import { hanHavasi, icOlcusu } from "../../../lib/online/han-ic";
-import { HanMekani } from "../../../lib/online/han-mekan";
-import { DinleyenSirasi, MasaDuzeni, MasaSirasi, masaAlti, masaSirasiNoktasi, masaYerNoktasi, yerleriDiz } from "../../../lib/online/han-yer-ui";
+import { hanHavasi } from "../../../lib/online/han-ic";
+import { HanMekani, useHanIsigi } from "../../../lib/online/han-mekan";
+import { AtesBaglami, DinleyenSirasi, MasaDuzeni, MasaSirasi, masaAlti, masaSirasiNoktasi, masaYerNoktasi, yerleriDiz } from "../../../lib/online/han-yer-ui";
 import { useHanOda } from "../../../lib/online/han-oda";
 import { IkramUcusu, OdaAlti, Serit, mikDugmesi } from "../../../lib/online/han-sohbet";
 import { DurumSatiri, OdaBasi } from "../../../lib/online/han-bas";
@@ -53,27 +53,28 @@ function MasaEkran() {
   useEffect(() => { if (oyunId) setOyunda(true); }, [oyunId]);
   const oyunAc = () => { if (oyunda) { setOyunda(false); return; } if (!oda.oturuyor && !d.oyun) m.otur(); setOyunda(true); };
 
-  const olcu = icOlcusu(en, boy, true), ust = Math.max(olcu.sofraY, ins.top + 205), hava = hanHavasi(hanNo), sira = ins.top + 64;
-  const alti = oyunda ? sira + 78 : masaAlti(en, boy, ust);
+  const hava = hanHavasi(hanNo), sira = ins.top + 64, isik = useHanIsigi(4 + oda.toplam);
+  const oynaniyor = !!d.oyun && d.oyun.asama !== "bekleme", suren = oyunda && (oynaniyor || (!!d.oyun && boy < 740)); // oyun beklerken herkes sofrada kalır (kısa ekranda kart sığsın diye üst sırada)
+  const alti = suren ? sira + 78 : masaAlti(en, boy);
   const kart = ozet ? seciliKart(ozet) : null, hanAd = kart && ozet ? hanKartAdi(kart, ozet.han.ad, t) : t("onl.han.baslik");
   const yerler = useMemo(() => yerleriDiz(masa?.koltuklar ?? Array.from({ length: 6 }, () => null), masa?.npc), [masa]);
   const duzen = { yerler, en, boy, ben, oturuyor: oda.oturuyor, isaretBul: oda.isaretBul, vurgu: hava.vurgu, rtl, lang: oda.lang as Dil, t, dinle: oda.ses.duzeyDinle,
     onYer: (i: number, y: { p: { hesap: string } | null }) => { if (y.p) oda.kartAc(y.p.hesap); else if (!oda.oturuyor) m.otur(i); } };
-  const nokta = (h: string) => { const i = masa?.koltuklar.findIndex((x) => x?.hesap === h) ?? -1; return i < 0 ? null : oyunda ? masaSirasiNoktasi(i, en, sira, rtl) : masaYerNoktasi(i, en, boy, ust, rtl); };
+  const nokta = (h: string) => { const i = masa?.koltuklar.findIndex((x) => x?.hesap === h) ?? -1; return i < 0 ? null : suren ? masaSirasiNoktasi(i, en, sira, rtl) : masaYerNoktasi(i, en, boy, rtl); };
   const salona = () => geriGit(router, `/online/han?han=${hanNo}`);
   const ozel = masa?.ayar.tur === "ozel", davetli = !!ben && !!masa?.ayar.davet?.includes(ben);
   const altYazi = [ozel ? t("onl.sl.ozelMasa") : applyParams(t("onl.sl.masaSatiri"), [no]), `${oda.oturanlar.length}/${masa?.koltuklar.length ?? 6}`, masa?.ayar.kavgaYasak ? t("onl.han.isaret.kavgaYasak") : null].filter(Boolean).join(" · ");
 
   return <View style={{ flex: 1, overflow: "hidden", backgroundColor: "#0E0906" }}>
-    <HanMekani en={en} boy={boy} hanNo={hanNo} gece={handaGece()} mevsim={o.yerlesim?.saat.mevsim} ozel />
-    {oyunda ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(12,7,3,0.62)" }]} /> : null}
+    <HanMekani en={en} boy={boy} hanNo={hanNo} gece={handaGece()} mevsim={o.yerlesim?.saat.mevsim} isik={isik} ozel sessiz={!d.akis.some((a) => a.tur === "ileti")} />
+    {suren && oynaniyor ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(9,9,15,0.60)" }]} /> : null}
     <OdaAlti oda={oda} ust={alti} bos={d.bag === "acik" ? t("onl.han.sessizMasa") : t("onl.han.baglaniyor")}
       orta={<>
         {!oyunda && oda.dinleyenler.length ? <DinleyenSirasi kisiler={oda.dinleyenler} toplam={oda.toplam} ben={ben} rtl={rtl} t={t} onKisi={(x) => oda.kartAc(x.hesap)} /> : null}
         <DurumSatiri oda={oda} onCik={salona} kalan={ozel && !oda.oturuyor && !davetli && !oda.basBen ? <Serit ikon="ring" metin={t("onl.han.ozelNot")} rtl={rtl} />
           : oda.oturuyor && !oyunda && oda.oturanlar.length < 2 ? <Serit simge="arti" metin={t("onl.sl.cagir")} rtl={rtl} onPress={() => oda.panelAc("cagir")} /> : null} />
       </>}
-      yerine={oyunda ? <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 16 }}><MasaOyunPaneli m={m} ben={ben} oturuyor={oda.oturuyor} acik={oda.acik} rtl={rtl} t={t} /></ScrollView> : undefined}
+      yerine={oyunda ? <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 16 }}><MasaOyunPaneli m={m} ben={ben} oturuyor={oda.oturuyor} acik={oda.acik} rtl={rtl} t={t} kisiBul={(h) => oda.plakaBul(h)?.kisi} /></ScrollView> : undefined}
       dugmeler={(yazAc) => [
         mikDugmesi(oda),
         { id: "ikram", simge: "ikram", ad: t("onl.sl.ikram"), kapali: !oda.acik || !oda.oturuyor, onPress: () => oda.armaganAc("ikram") },
@@ -82,7 +83,7 @@ function MasaEkran() {
         { id: "oyun", simge: "zar", ad: t("onl.sl.oyun"), erisim: t(oyunda ? "onl.sl.sohbetGec" : "onl.sl.oyunAc"), etkin: oyunda, kapali: !oda.acik, onPress: oyunAc },
       ]} />
     <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, top: 0, height: alti }}>
-      {oyunda ? <MasaSirasi {...duzen} ust={sira} /> : <MasaDuzeni {...duzen} ust={ust} />}
+      <AtesBaglami.Provider value={isik.ates}>{suren ? <MasaSirasi {...duzen} ust={sira} /> : <MasaDuzeni {...duzen} />}</AtesBaglami.Provider>
       <OdaBasi ust={ins.top + 2} baslik={hanAd} alt={altYazi} sahip={kart?.sahipKisi?.id} vurgu={hava.vurgu} rtl={rtl} geriEtiket={t("onl.sl.salonaDon")} dahaEtiket={t("onl.sl.daha")} onGeri={salona} onDaha={() => oda.panelAc("daha")} />
     </View>
     <IkramUcusu oda={oda} nokta={nokta} />

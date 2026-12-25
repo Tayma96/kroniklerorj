@@ -147,10 +147,10 @@ export interface AltDugme { id: string; simge: HanSimgesi; ad: string; erisim?: 
 function AltCubuk({ dugmeler, rtl }: { dugmeler: AltDugme[]; rtl: boolean }) {
   return <View style={{ flexDirection: yon(rtl), alignItems: "flex-end", paddingHorizontal: 6 }}>
     {dugmeler.map((b, i) => {
-      const orta = i === 2, k = orta ? 58 : 46, renk = orta ? "#3A1D08" : b.etkin ? "#1D3A25" : "#F0D490";
+      const orta = i === 2, k = orta ? 58 : 46, renk = orta ? "#3A1D08" : b.etkin ? "#F6FBDC" : "#F0D490";
       return <Pressable key={b.id} accessibilityRole="button" accessibilityLabel={b.erisim ?? b.ad} accessibilityState={{ disabled: !!b.kapali, ...(b.etkin === undefined ? {} : { selected: b.etkin }) }} disabled={b.kapali} onPress={() => { hap("tap"); b.onPress(); }}
         style={({ pressed }) => ({ flex: 1, alignItems: "center", gap: 4, opacity: b.kapali ? 0.45 : 1, transform: [{ scale: pressed ? 0.92 : 1 }] })}>
-        <View style={{ width: k, height: k, borderRadius: k / 2, alignItems: "center", justifyContent: "center", overflow: "hidden", borderWidth: orta ? 2 : 1, borderColor: orta ? "#FFF0BE" : b.etkin ? "#C9F7D3" : "rgba(226,182,90,0.55)", backgroundColor: b.etkin ? "#8FF0A8" : "rgba(28,17,8,0.86)", ...(orta ? { shadowColor: "#FFC75A", shadowOpacity: 0.85, shadowRadius: 14, shadowOffset: { width: 0, height: 0 } } : {}) }}>
+        <View style={{ width: k, height: k, borderRadius: k / 2, alignItems: "center", justifyContent: "center", overflow: "hidden", borderWidth: orta ? 2 : 1, borderColor: orta ? "#FFF0BE" : b.etkin ? "#F3D27A" : "rgba(226,182,90,0.55)", backgroundColor: b.etkin ? "#3E7A4B" : "rgba(28,17,8,0.86)", ...(orta ? { shadowColor: "#FFC75A", shadowOpacity: 0.85, shadowRadius: 14, shadowOffset: { width: 0, height: 0 } } : {}) }}>
           {orta ? <LinearGradient colors={["#FFE9A6", "#F0B63E", "#C97A1E"]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} /> : null}
           <View><Simge ad={b.simge} boyut={orta ? 31 : 24} renk={renk} /></View>
         </View>

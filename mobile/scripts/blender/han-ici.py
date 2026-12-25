@@ -1,9 +1,11 @@
-# Hanın içi (assets/arka/han_ic.webp): blender -b --python han-ici.py -- <cikti.png> <en> <ornek> 0
+# Hanın içi, iki kadraj: blender -b --python han-ici.py -- <cikti kökü> <en> <ornek> <salon|sofra>
+# Işık üç ayrı katmanda yazılır (ateş, kandil, gök): <kök>_{gece,gunduz}_{kis,har}.png. "kis" sönük, "har" parlak ateştir;
+# ekran ikisini üst üste geçirerek ocağın titremesini duvara, halıya ve bakıra gerçekten düşürür (lib/online/han-mekan.tsx).
 # HAN_KLASOR: Poly Haven dokuları (doku/), modelleri (model/), han-kilim.py çıktıları ve alev.png'nin durduğu klasör.
 import bpy,math,random,sys,json,os
 from mathutils import Vector
 arg=sys.argv[sys.argv.index('--')+1:]
-out=arg[0]; W=int(arg[1]); SAMP=int(arg[2])
+out=arg[0]; W=int(arg[1]); SAMP=int(arg[2]); KADRAJ=arg[3] if len(arg)>3 else 'salon'
 R=os.path.join(os.environ.get('HAN_KLASOR','.'),'')
 random.seed(7)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -31,7 +33,12 @@ def duz(ad,c,r=.8,met=0,emi=0):
     m=bpy.data.materials.new(ad); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=(*c,1); b.inputs['Roughness'].default_value=r; b.inputs['Metallic'].default_value=met
     if emi: b.inputs['Emission Color'].default_value=(*c,1); b.inputs['Emission Strength'].default_value=emi
     return m
-BAKIR=duz('bakir',(.52,.25,.11),.33,1); PIRINC=duz('pirinc',(.62,.42,.16),.3,1); DEMIR=duz('demir',(.05,.045,.04),.6,.8); IS=duz('is',(.012,.01,.008),.95)
+def metal(ad,c,koyu,r):   # dövme maden: çekiç izi, kararmış çukur, el değen yerde parlaklık
+    m=duz(ad,c,r,1); n=m.node_tree.nodes; l=m.node_tree.links; b=n['Principled BSDF']; tc=n.new('ShaderNodeTexCoord')
+    v=n.new('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value=26; l.new(tc.outputs['Object'],v.inputs['Vector']); bu=n.new('ShaderNodeBump'); bu.inputs['Strength'].default_value=.22; bu.inputs['Distance'].default_value=.006; l.new(v.outputs['Distance'],bu.inputs['Height']); l.new(bu.outputs[0],b.inputs['Normal'])
+    q=n.new('ShaderNodeTexNoise'); q.inputs['Scale'].default_value=7; q.inputs['Detail'].default_value=8; l.new(tc.outputs['Object'],q.inputs['Vector']); cr=n.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position=.36; cr.color_ramp.elements[1].position=.62; cr.color_ramp.elements[0].color=(*koyu,1); cr.color_ramp.elements[1].color=(*c,1); l.new(q.outputs[0],cr.inputs[0]); l.new(cr.outputs[0],b.inputs['Base Color'])
+    mr=n.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value=.3; mr.inputs['From Max'].default_value=.7; mr.inputs['To Min'].default_value=r+.24; mr.inputs['To Max'].default_value=r-.06; l.new(q.outputs[0],mr.inputs[0]); l.new(mr.outputs[0],b.inputs['Roughness']); return m
+BAKIR=metal('bakir',(.56,.27,.12),(.16,.075,.04),.3); PIRINC=metal('pirinc',(.62,.42,.16),(.2,.13,.05),.28); DEMIR=duz('demir',(.05,.045,.04),.6,.8); IS=duz('is',(.012,.01,.008),.95)
 def dokuma(ad,f):
     m=bpy.data.materials.new(ad); m.use_nodes=True; n=m.node_tree.nodes; l=m.node_tree.links; b=n['Principled BSDF']
     x=n.new('ShaderNodeTexImage'); x.image=img(f'tex/{f}.png'); l.new(x.outputs[0],b.inputs['Base Color']); b.inputs['Roughness'].default_value=.95; b.inputs['Sheen Weight'].default_value=.3
@@ -171,17 +178,12 @@ for k in range(7):
 KOZ=duz('koz',(1,.16,.02),.9,0,9)
 for k in range(60):
     bpy.ops.mesh.primitive_ico_sphere_add(radius=random.uniform(.02,.05),subdivisions=1,location=(random.gauss(0,.3),D-.12+random.gauss(0,.1),.23+random.random()*.05)); bpy.context.object.data.materials.append(KOZ if k%3 else IS)
-AL=bpy.data.materials.new('alev'); AL.use_nodes=True; nn=AL.node_tree.nodes; ll=AL.node_tree.links; nn.clear()
-o_=nn.new('ShaderNodeOutputMaterial'); mix=nn.new('ShaderNodeMixShader'); tr=nn.new('ShaderNodeBsdfTransparent'); em=nn.new('ShaderNodeEmission'); em.inputs[1].default_value=7
-ti=nn.new('ShaderNodeTexImage'); ti.image=bpy.data.images.load(R+'alev.png'); ll.new(ti.outputs[0],em.inputs[0]); ll.new(ti.outputs[1],mix.inputs[0]); ll.new(tr.outputs[0],mix.inputs[1]); ll.new(em.outputs[0],mix.inputs[2]); ll.new(mix.outputs[0],o_.inputs[0])
-for x,y,w,h in((-.02,D-.2,.8,1.05),(-.27,D-.1,.55,.7),(.27,D-.12,.55,.78)):
-    mesh('alev',[(x-w/2,y,.27),(x+w/2,y,.27),(x+w/2,y,.27+h),(x-w/2,y,.27+h)],[(0,1,2,3)],AL,False,[(0,0),(1,0),(1,1),(0,1)])
 def isik(ad,tip,loc,guc,renk,boy=.2,**k):
     d=bpy.data.lights.new(ad,tip); d.energy=guc; d.color=renk
     if tip=='AREA': d.size=boy
     else: d.shadow_soft_size=boy
-    o=bpy.data.objects.new(ad,d); o.location=loc; col.objects.link(o); return o
-isik('ocak','POINT',(0,D-.75,.75),330,(1,.45,.14),.28); isik('ocak2','POINT',(0,D-.1,.8),90,(1,.4,.1),.25)
+    o=bpy.data.objects.new(ad,d); o.location=loc; col.objects.link(o); o.lightgroup=k.get('grup','kandil'); return o
+isik('ocak','POINT',(0,D-.8,.7),430,(1,.42,.13),.2,grup='ates'); isik('ocak2','POINT',(0,D-.1,.8),90,(1,.4,.1),.25,grup='ates')
 # kandiller: zincirli pirinç kâse, camda alev
 KN=[]
 def torna(pr,mat,loc,ns=28):
@@ -200,10 +202,10 @@ def kandil(x,y,z,ust,guc=34,olc=1):
         bpy.ops.mesh.primitive_cylinder_add(radius=.006,depth=yon.length,location=(p+q)/2); o=bpy.context.object; o.rotation_euler=yon.to_track_quat('Z','Y').to_euler(); o.data.materials.append(DEMIR)
     bpy.ops.mesh.primitive_cylinder_add(radius=.009,depth=ust-z-.75*olc,location=(x,y,(ust+z+.75*olc)/2)); bpy.context.object.data.materials.append(DEMIR)
     isik('kan','POINT',(x,y,z+.32*olc),guc,(1,.6,.27),.06); isik('kan2','POINT',(x,y,z-.35*olc),guc*.35,(1,.6,.27),.1); KN.append((x,y,z+.08*olc))
-kandil(-1.5,Y0+BOY*1.75,3.0,5.5,60); kandil(1.5,Y0+BOY*1.75,3.0,5.5,60)
-kandil(-1.42,Y0+BOY*3.05,3.0,5.5,50); kandil(1.42,Y0+BOY*3.05,3.0,5.5,50)
+kandil(-1.5,Y0+BOY*1.75,3.0,5.5,30); kandil(1.5,Y0+BOY*1.75,3.0,5.5,30)
+kandil(-1.42,Y0+BOY*3.05,3.0,5.5,24); kandil(1.42,Y0+BOY*3.05,3.0,5.5,24)
 for s in(1,-1):
-    for i in(1,2,3): kandil(s*4.1,Y0+BOY*(i+.5),2.35,3.75,42,.9)
+    for i in(1,2,3): kandil(s*4.1,Y0+BOY*(i+.5),2.35,3.75,15,.9)
 # modeller
 def model(ad,loc,olc=1,rot=0):
     with bpy.data.libraries.load(R+f'model/{ad}/{ad}.blend') as (a,b): b.objects=[x for x in a.objects]
@@ -226,26 +228,59 @@ def kase(x,y,z,o=1): torna([(.0,0),(.03*o,0),(.032*o,.012*o),(.07*o,.045*o),(.07
 def ibrik(x,y,z,o=1):
     torna([(0,0),(.07*o,0),(.12*o,.07*o),(.125*o,.13*o),(.08*o,.21*o),(.035*o,.27*o),(.032*o,.36*o),(.055*o,.4*o),(.03*o,.43*o),(.012*o,.47*o),(0,.48*o)],BAKIR,(x,y,z))
     bpy.ops.mesh.primitive_torus_add(major_radius=.09*o,minor_radius=.011*o,location=(x+.1*o,y,z+.24*o),rotation=(math.pi/2,0,0)); bpy.context.object.data.materials.append(BAKIR)
-ibrik(-.2,4.55,.25); [kase(.12+.17*math.cos(a),4.32+.17*math.sin(a),.25) for a in(.2,1.7,3.6,5)]
+ibrik(-.2,4.55,.25); [kase(x,yy,.25) for x,yy in(((.0,4.42),(.37,4.38),(-.36,4.33)) if KADRAJ=='sofra' else [(.12+.17*math.cos(a),4.32+.17*math.sin(a)) for a in(.2,1.7,3.6,5)])]
 dene('brass_pot_01',(-1.02,D-1.5,.0),1.2); dene('brass_vase_01',(1.32,D-1.0,.2),1); torna([(0,0),(.1,0),(.19,.15),(.2,.28),(.13,.42),(.07,.48),(.09,.54),(.06,.54),(.05,.47)],duz('testi',(.36,.15,.07),.85),(-1.42,D-1.0,.2)); dene('wicker_basket_01',(1.95,D-1.6,.47),1); dene('brass_pan_01',(.95,D-1.45,0),1)
 sini(-2.45,Y0+BOY*1.5+.3,.68,.34); sini(2.5,Y0+BOY*2.5,.68,.34); kase(-2.5,Y0+BOY*1.5+.3,.69); kase(-2.35,Y0+BOY*1.5+.2,.69); ibrik(2.5,Y0+BOY*2.5,.69,.8)
+# sofra kadrajı: çevresinde altı minder, üstünde çanak, zarlar, hurma tabağı ve mum
+SOF=(0,4.4); MIN=[(-.98,.50),(0,.98),(.98,.50),(-.80,-.56),(0,-.92),(.80,-.56)]
+if KADRAJ=='sofra':
+    for i,(x,yy) in enumerate(MIN): minder(SOF[0]+x,SOF[1]+yy,.085,.56,.56,.15,DOK['yastik1' if i%2 else 'yastik2'],(0,0,-math.atan2(x,yy)+(.05 if i%2 else -.04)))
+    TOP=duz('toprak',(.33,.12,.055),.7); KEM=duz('kemik',(.78,.68,.5),.42); BEN=duz('benek',(.03,.018,.012),.6)
+    torna([(0,.004),(.05,.004),(.055,.014),(.105,.05),(.125,.085),(.117,.087),(.095,.055),(.05,.025),(0,.02)],TOP,(.2,4.13,.25),40)
+    def zar(x,y,z,a,ust):
+        bpy.ops.mesh.primitive_cube_add(size=.046,location=(x,y,z),rotation=(0,0,a)); o=bpy.context.object; o.data.materials.append(KEM); q=o.modifiers.new('b','BEVEL'); q.width=.006; q.segments=3
+        G={1:[(0,0)],3:[(-1,-1),(0,0),(1,1)],5:[(-1,-1),(-1,1),(0,0),(1,-1),(1,1)],4:[(-1,-1),(-1,1),(1,-1),(1,1)],6:[(-1,-1),(-1,0),(-1,1),(1,-1),(1,0),(1,1)]}
+        def ben(p):
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=.0048,segments=10,ring_count=6,location=o.matrix_world@Vector(p)); bpy.context.object.data.materials.append(BEN)
+        bpy.context.view_layer.update()
+        for u,v_ in G[ust]: ben((u*.0125,v_*.0125,.0225))
+        for u,v_ in G[7-ust] if 7-ust in G else G[3]: ben((u*.0125,-.0225,v_*.0125))
+    zar(-.07,4.08,.275,.35,5); zar(.005,4.17,.275,-.5,6); zar(-.15,4.18,.275,.9,3)
+    torna([(0,0),(.06,0),(.1,.012),(.135,.03),(.13,.032),(.09,.018),(0,.012)],BAKIR,(.24,4.63,.25),40); HUR=duz('hurma',(.09,.028,.012),.28)
+    for k in range(17):
+        a=k*2.4; rr=.025*math.sqrt(k); bpy.ops.mesh.primitive_uv_sphere_add(radius=.019,segments=14,ring_count=8,location=(.24+rr*math.cos(a),4.63+rr*math.sin(a),.283+.016*(k<6)),rotation=(random.random(),0,a)); bpy.context.object.scale=(1.6,1,.9); bpy.context.object.data.materials.append(HUR)
+    torna([(0,0),(.075,0),(.08,.012),(.03,.03),(.018,.06),(.024,.1),(.016,.14),(.05,.165),(.045,.17),(.0,.165)],PIRINC,(-.02,4.72,.25),32); BAL=duz('balmumu',(.75,.56,.3),.5); BAL.node_tree.nodes['Principled BSDF'].inputs['Subsurface Weight'].default_value=.4
+    torna([(.021,.16),(.021,.235),(.017,.243),(.008,.238),(0,.238)],BAL,(-.02,4.72,.25),20); isik('mum','POINT',(-.02,4.70,.56),5.5,(1,.58,.24),.02)
 # duvarda kilim ve alçak ışık
 for s in(1,-1):
     o=yaygi(0,1.1,0,2.0,0,DOK['kilim1' if s>0 else 'kilim2'],.008); o.rotation_euler=(math.pi/2,0,0); o.location=(s*2.05-.55,D-.53,1.35)
-# gece: fenerden süzülen soğuk ışık
-w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.16,.24,.42,1); w.node_tree.nodes['Background'].inputs[1].default_value=.5
-ay=isik('ay','AREA',(0,Y0+BOY*2.5,8.6),130,(.62,.76,1),1.0); ay.data.shape='RECTANGLE'; ay.data.size=1; ay.data.size_y=1.3; ay.data.spread=math.radians(50)
-isik('dolgu','AREA',(0,-1.0,4.3),26,(1,.72,.45),2.5)
-cam=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cam); col.objects.link(co); co.location=(0,-2.0,2.35); co.rotation_euler=(math.radians(90),0,0)
-cam.sensor_fit='VERTICAL'; cam.sensor_height=36; cam.angle=math.radians(74); cam.shift_y=-.315; sc.camera=co
-cam.dof.use_dof=True; cam.dof.focus_distance=9; cam.dof.aperture_fstop=5.6
+# gök: pencerelerden ve aydınlık fenerinden inen soğuk ışık; gölgeleri o doldurur
+w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.30,.48,1,1); w.node_tree.nodes['Background'].inputs[1].default_value=.55; w.lightgroup='gok'
+ay=isik('ay','AREA',(0,Y0+BOY*2.5,8.6),420,(.55,.74,1),1.0,grup='gok'); ay.data.shape='RECTANGLE'; ay.data.size=1; ay.data.size_y=1.3; ay.data.spread=math.radians(46)
+for x0,yy,z in PEN:
+    o=isik('pen','AREA',(x0,D-.72,3.95),75,(.55,.74,1),.4,grup='gok'); o.data.spread=math.radians(42); o.rotation_euler=(Vector((x0*.18,D-5.2,0))-o.location).to_track_quat('-Z','Y').to_euler()
+on=isik('on','AREA',(0,-1.6,5.0),34,(.42,.6,1),3,grup='gok'); on.rotation_euler=(math.radians(28),0,0)
+for o in col.all_objects:
+    if o.type=='MESH' and o.data.materials: o.lightgroup={'koz':'ates','cam':'kandil','fitil':'kandil','gok':'gok'}.get(o.data.materials[0].name,'')
+cam=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cam); col.objects.link(co); sc.camera=co; cam.sensor_fit='VERTICAL'; cam.sensor_height=36; cam.dof.use_dof=True
+if KADRAJ=='sofra':
+    co.location=(0,1.75,2.0); co.rotation_euler=(math.radians(90-45),0,0); cam.angle=math.radians(80); cam.dof.focus_distance=3.1; cam.dof.aperture_fstop=2.0
+else:
+    co.location=(0,-2.0,2.35); co.rotation_euler=(math.radians(90),0,0); cam.angle=math.radians(74); cam.shift_y=-.315; cam.dof.focus_distance=9; cam.dof.aperture_fstop=5.6
 H=round(W*2.1); sc.render.resolution_x=W; sc.render.resolution_y=H; sc.render.resolution_percentage=100
-sc.render.engine='CYCLES'; sc.cycles.samples=SAMP; sc.cycles.use_denoising=True; sc.cycles.denoiser='OPENIMAGEDENOISE'; sc.cycles.max_bounces=7; sc.cycles.sample_clamp_indirect=6; sc.cycles.use_light_tree=True
-sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=float(arg[3]) if len(arg)>3 else 0
-sc.render.image_settings.file_format='PNG'; sc.render.filepath=out
+sc.render.engine='CYCLES'; sc.cycles.samples=SAMP; sc.cycles.use_denoising=False; sc.cycles.max_bounces=7; sc.cycles.sample_clamp_indirect=6; sc.cycles.use_light_tree=True
 from bpy_extras.object_utils import world_to_camera_view as wc
 bpy.context.view_layer.update()
 y=lambda p:[round(v,4) for v in((lambda q:(q.x,1-q.y,(1/q.z)))(wc(sc,co,Vector(p))))]
-json.dump({'kandil':[y(p) for p in KN],'ocak':y((0,D-.2,.6)),'fener':y((0,Y0+BOY*2.5,6)),'fenerAlt':y((0,Y0+BOY*2.5,0)),'yasmak':y((0,D-.6,2.5)),'pencere':[y(p) for p in PEN],'sofra':y((0,4.4,.25))},open(R+'nokta.json','w'))
-if len(arg)>4: bpy.ops.wm.save_as_mainfile(filepath=arg[4])
-bpy.ops.render.render(write_still=True)
+json.dump({'kandil':[y(p) for p in KN],'ocak':y((0,D-.2,.24)),'ocakUst':y((0,D-.2,1.3)),'pencere':[y(p) for p in PEN],'pencereYer':[y((p[0]*.18,D-5.2,0)) for p in PEN],'sofra':y((0,4.4,.25)),'mum':y((-.02,4.72,.52)),'ibrik':y((-.32,4.55,.6)),'minder':[y((x,4.4+q,.16)) for x,q in MIN]},open(out+'_nokta.json','w'))
+vl=bpy.context.view_layer; vl.cycles.denoising_store_passes=True
+for g in('ates','kandil','gok'): vl.lightgroups.add(name=g)
+sc.use_nodes=True; nt=sc.node_tree; nt.nodes.clear(); rl=nt.nodes.new('CompositorNodeRLayers'); fo=nt.nodes.new('CompositorNodeOutputFile')
+fo.base_path=os.path.dirname(os.path.abspath(out)); fo.format.file_format='OPEN_EXR'; fo.format.color_depth='16'; fo.file_slots.clear()
+for g in('ates','kandil','gok'):
+    dn=nt.nodes.new('CompositorNodeDenoise'); nt.links.new(rl.outputs['Combined_'+g],dn.inputs[0]); nt.links.new(rl.outputs['Denoising Normal'],dn.inputs[1]); nt.links.new(rl.outputs['Denoising Albedo'],dn.inputs[2])
+    fo.file_slots.new(os.path.basename(out)+'_'+g+'_'); nt.links.new(dn.outputs[0],fo.inputs[-1])
+cp=nt.nodes.new('CompositorNodeComposite'); nt.links.new(rl.outputs[0],cp.inputs[0])
+if len(arg)>4:   # yalnız bir köşeyi dene: x0,x1,y0,y1 (0..1, alttan)
+    sc.render.use_border=True; sc.render.border_min_x,sc.render.border_max_x,sc.render.border_min_y,sc.render.border_max_y=map(float,arg[4].split(','))
+sc.render.filepath=out+'_ham.png'; bpy.ops.render.render(write_still=True)
