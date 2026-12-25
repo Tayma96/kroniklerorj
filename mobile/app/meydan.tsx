@@ -198,7 +198,7 @@ function Meydan({ sim, ilk, state, apply, en, boy, sade, liste, mevsim }: { sim:
       {sahnede && (rol === "birlik" || !tek && sag.length > 0) && <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 7 }}>{EMIRLER.filter(q => q.e !== "atis" || okcu).map(q => <Emir key={q.e} ad={q.ad} yazi={t("cm.e." + q.ad)} kapali={!sag.length} acik={sag.length > 0 && sag.every(i => !sim.b[i].subay && sim.b[i].emir === q.e)} bas={() => ver({ b: sag, e: q.e })} />)}</View>}
       {evre === "hazir" && <View style={S.pano}>
         <Text accessibilityRole="header" style={S.baslik}>{t("md.title")}</Text>
-        <Text style={S.satir}>{t("cm.hazir." + rol)}</Text>
+        <Text style={S.satir}>{t(rol === "yok" ? "cm.rol.yok" : "cm.hazir." + rol)}</Text>
         <Text style={[S.satir, { color: C.parchmentMuted, fontSize: 15 }]}>{t("cm.arazi." + sim.k.yer)}</Text>
         <GameButton icon="crossed-swords" rtl={rtl} onPress={basla}><Text style={S.dugme}>{t("cm.basla")}</Text></GameButton>
         <Pressable onPress={birakT} accessibilityRole="button" accessibilityLabel={`${t("cm.birak")}. ${t("cm.birak.a")}`} style={{ minHeight: 48, alignItems: "center", justifyContent: "center" }}><Text style={[S.emirYazi, { fontSize: 15 }]}>{t("cm.birak")}</Text><Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentMuted }}>{t("cm.birak.a")}</Text></Pressable>
