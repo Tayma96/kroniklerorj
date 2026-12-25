@@ -6,8 +6,10 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTimi
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AnlatimYuvasi, useAltyazi } from "./anlar";
+import { atesKaynagi } from "./canli/cizim";
 import { DugunAni } from "./canli/dugun";
 import { dugunKaynagi } from "./canli/dugun-ciz";
+import { EvlatAni } from "./canli/evlat";
 import { hap } from "./haptics";
 import { GameIcon } from "./icons";
 import { playLullaby, playWedding } from "./sound";
@@ -21,14 +23,14 @@ import { MK } from "./mk-sus";
 import { C, F } from "./theme";
 import { EASE } from "./motion";
 
-/** Düğün canlı an olarak oynar (lib/canli); sade modda, ekran okuyucuda ve çizim motoru yokken aşağıdaki resim. */
+/** Düğün ve ilk evlat canlı an olarak oynar (lib/canli); sade modda, ekran okuyucuda ve çizim motoru yokken aşağıdaki resim. */
 export type An = { key: string; gorsel: SahneTema; ikon: string; baslik: string; ad?: string; kisiler?: { ben: Kisi; es: Kisi } };
 const EN_AZ = 5200, EN_COK = 14000;
 
 export function AnSahnesi(p: { an: An; onBitti: () => void }) {
   const canli = useCanli(), okuyucu = useEkranOkuyucu(), { an, onBitti } = p;
-  const [canliMi] = useState(canli), [dk] = useState(() => (canliMi && an.key === "dugun" && an.kisiler ? dugunKaynagi() : null)); // an ortasında ayar değişse de sahne değişmez
-  const ic = okuyucu ? null : dk && an.kisiler ? <DugunAni k={dk} {...an.kisiler} baslik={an.baslik} onBitti={onBitti} /> : null;
+  const [canliMi] = useState(canli), [dk] = useState(() => (canliMi && an.key === "dugun" && an.kisiler ? dugunKaynagi() : null)), [ek] = useState(() => (canliMi && an.key === "evlat" && an.ad ? atesKaynagi() : null)); // an ortasında ayar değişse de sahne değişmez
+  const ic = okuyucu ? null : dk && an.kisiler ? <DugunAni k={dk} {...an.kisiler} baslik={an.baslik} onBitti={onBitti} /> : ek && an.ad ? <EvlatAni k={ek} ad={an.ad} baslik={an.baslik} onBitti={onBitti} /> : null;
   if (ic) return <View style={[StyleSheet.absoluteFill, { zIndex: 998, elevation: 20 }]}>{ic}</View>;
   return <ResimAni {...p} />;
 }

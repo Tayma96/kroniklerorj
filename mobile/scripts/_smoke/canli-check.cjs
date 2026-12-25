@@ -58,7 +58,7 @@ const VEKIL = `const f=function(){return v};const v=new Proxy(f,{getPrototypeOf:
   oynat("beşik/hiç dokunulmaz", besik, [["ac"], 20000], "uzan"); oynat("beşik/kapandı", besik, [["ac"], 100, ["kapat"], 20000, ["dokun"]], "");
   const as = oku("lib/an-sahnesi.tsx");
   if (!/okuyucu \? null/.test(as) || !/useState\(canli\)/.test(as)) hata.add("düğün/evlat: sade modda ve ekran okuyucuda durağan sahne kalmalı");
-  for (const f of ["dugun"]) { const m = oku(`lib/canli/${f}.tsx`); if (!/useAnKapisi\(/.test(m)) hata.add(f + ": geri tuşu ve arka plan bağlı değil"); if (/\bapply\(|useGame/.test(m)) hata.add(f + ": gösteri kayda dokunuyor"); }
+  for (const f of ["dugun", "evlat"]) { const m = oku(`lib/canli/${f}.tsx`); if (!/useAnKapisi\(/.test(m)) hata.add(f + ": geri tuşu ve arka plan bağlı değil"); if (/\bapply\(|useGame/.test(m)) hata.add(f + ": gösteri kayda dokunuyor"); }
 
   // ── 2) Mühürlü şıklar: vazgeçilirse hiçbir şey değişmez, tam basınca söz bir kez işler ──
   const gorulen = new Set();
