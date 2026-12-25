@@ -75,7 +75,7 @@ function Meydan({ sim, ilk, state, apply, en, boy, sade, liste, mevsim }: { sim:
     const ust = pay.top + 112, alt = boy - pay.bottom - (hepsi ? 330 : tek ? 138 : 176); let k = { x: ox, y: oy, z: 9 };
     for (let i = 0; i < 9; i++) {
       const e = p.map(([x, y, h]) => ekranda(x, y, yukseklik(yn, x, y) + h, k.x, k.y, k.z, en, odak)), xs = e.map(q => q[0]), ys = e.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-      const z = Math.max(en / (hepsi ? 104 : 88), Math.min(rol === "manga" ? 24 : tek ? 17 : 14.5, k.z * Math.min((en - 20) / (x1 - x0), (alt - ust) / (y1 - y0)))); k = { x: k.x + ((x0 + x1) / 2 - en / 2) / k.z, y: k.y - ((y0 + y1) / 2 - (hepsi ? (ust + alt) / 2 : ust + (alt - ust) * 0.6)) / k.z / EGIK, z: k.z + (z - k.z) * 0.8 };
+      const z = Math.max(en / (hepsi ? 104 : 88), Math.min(rol === "manga" ? 24 : tek ? 17 : 14.5, k.z * Math.min((en - 20) / (x1 - x0), (alt - ust) / (y1 - y0)))); k = { x: k.x + ((x0 + x1) / 2 - en / 2) / k.z, y: k.y - ((y0 + y1) / 2 - (hepsi ? (ust + alt) / 2 : ust + (alt - ust) * 0.68)) / k.z / EGIK, z: k.z + (z - k.z) * 0.8 };
     }
     const an = [k.x, k.y, k.z * 2].map(v => Math.round(v / 1.2)).join(); if (an === sonKam.current && ms) return; sonKam.current = an; git(k.x, k.y, k.z, ms);
   }, [en, boy, odak, tek, rol, komuta, git, yn, pay.top, pay.bottom]);
