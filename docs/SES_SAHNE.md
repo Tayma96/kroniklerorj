@@ -79,5 +79,6 @@ Uygulama, gradyan ve ses yaşam döngüsü için sürüme uygun resmi [Expo Audi
 - **Dosya hattı:** ham → `scripts/ses/insan_isle.py` → `assets/ses/insan/` → `scripts/ses/insan_katalog.py`; denetim `scripts/ses/insan_check.cjs`. İnsan sesi en çok 60 dosya, klasör 1,5 MB.
 - **Aynı klasörde:** temas efektleri (`kilic_vur`, `savur`, `et_darbe`, `kalkan_vur`; `playClash/playThud/playShield/playWhoosh` çeşitlerini döndürür) ve hanenin ezgisi (`haneEzgisi(tohum, nesil)`; soy sayfalarında bir kez).
 - **Yeni ortamlar** (`SAHNE_ORTAM`): `cenk_alani` (/meydan), `yagmur` (güzün soy sayfaları), `han_duvar` (`useOzelMasaSesi`). Döngü aracı `scripts/ses/ortam_dongu.py`.
-- **Telefon ölçüsü:** 400 Hz altı atılınca kalan yükseklik ölçülür; `bozkir`, `kis_ruzgar`, `dokuma`, `suru`, `bahar_kus` küçük hoparlörde duyulmaz, yenilenmeli.
+- **Telefon ölçüsü:** 400 Hz altı atılınca kalan yükseklik ölçülür. `bozkir`, `kis_ruzgar`, `bahar_kus`, `suru`, `dokuma`, `yaz_gece` ikinci siparişle yenilendi (hepsi yaklaşık -28 LUFS); ortam düzeyi 0,12 → 0,20, söz ve büyük efekt sürerken 0,055.
+- **Mühür ve ata:** `muhur` üç ağırlıkta döner (`VARYANT`). `yanki.ata.*` olayında atanın son nefesi uzaktan iki kez döner (`ataYankisi`).
 - **Açık:** kulakla dinlenmedi; dövüş, tören, han ve karar kartı çağrıları ana oturumda bağlanacak.

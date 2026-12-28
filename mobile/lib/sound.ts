@@ -113,7 +113,7 @@ export function stopMusic() { mixer.setPreferences({ ...prefs, music: false }); 
 const VARYANT: Partial<Record<EfektId, EfektId[]>> = {
   ui_dokun: ['ui_dokun', 'ui_dokun_2'], ui_ilerle: ['ui_ilerle', 'ui_ilerle_2', 'ui_ilerle_3'],
   basari: ['basari', 'basari_2'], basarisiz: ['basarisiz', 'basarisiz_2'], zar_canak: ['zar_canak', 'zar_canak_2'], tas_koy: ['tas_koy', 'tas_koy_2'],
-  gizli_adim: ['gizli_adim', 'gizli_adim_2'],
+  gizli_adim: ['gizli_adim', 'gizli_adim_2'], muhur: ['muhur', 'muhur_2', 'muhur_3'],
 };
 const sonVaryant: Partial<Record<EfektId, EfektId>> = {};
 function varyant(id: EfektId): EfektId {
