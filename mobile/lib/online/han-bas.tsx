@@ -54,6 +54,8 @@ export function DurumSatiri({ oda, onCik, kalan = null }: { oda: HanOda; onCik: 
   if (oda.bilgi) return <Serit metin={oda.bilgi} rtl={rtl} />;
   const soz = oda.basBen || oda.hanciBen ? d.ses?.soz.find((p) => p.hesap !== oda.ben) : undefined;
   if (soz) return <Serit ikon="star" rtl={rtl} metin={applyParams(t("onl.sl.sozIstiyor"), [soz.ad])} eylem={oda.bosVar ? t("onl.ses.sozVer") : undefined} onEylem={() => m.sozVer(soz.hesap)} eylem2={t("onl.ses.reddet")} onEylem2={() => m.sozVer(soz.hesap, false)} />;
+  const isteyen = oda.basBen ? oda.ozel?.istek[0] : undefined;
+  if (isteyen) return <Serit simge="masa" rtl={rtl} metin={applyParams(t("onl.sl.yerIstiyor"), [isteyen.ad])} eylem={oda.bosVar ? t("onl.sl.buyur") : undefined} onEylem={() => m.yerYanit(isteyen.hesap, true)} eylem2={t("onl.sl.simdiDegil")} onEylem2={() => m.yerYanit(isteyen.hesap, false)} />;
   if (oda.susturuldu) return <Serit metin={susturmaMetni(oda)} rtl={rtl} />;
   if (oda.oturuyor && oda.benKesik) return <Serit simge="mikKapali" metin={t(oda.salon ? "onl.sl.kesildin" : "onl.ses.kesildin")} rtl={rtl} />;
   if (oda.masa?.ayar.kilitli && !oda.oturuyor && !oda.hanciBen) return <Serit ikon="shield" metin={t(oda.salon ? "onl.sl.kilitli" : oda.masa.ayar.hk ? "onl.han.hanci.kilitliNot" : "onl.han.kilitliNot")} rtl={rtl} />;

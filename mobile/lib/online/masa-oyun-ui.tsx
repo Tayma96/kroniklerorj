@@ -224,14 +224,6 @@ const DokuzGorunumu = memo(function DokuzGorunumu({ o, d, benHesap, siraBende, b
   const yer = (p: number) => { const [x, y] = noktaYeri(p); return { x: (x + 0.5) * adim, y: (y + 0.5) * adim }; };
 
   return <View style={{ gap: 12 }}>
-    {/* aşama göstergesi */}
-    <View accessible accessibilityLabel={applyParams(t("onl.mo.dokuz.asamaErisim"), [t("onl.mo.dokuz.asama." + asama)])} style={{ flexDirection: yon(rtl), gap: 6 }}>
-      {(["koyma", "surme", "ucma"] as const).map((a) => <View key={a} style={{ flex: 1, minHeight: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", paddingHorizontal: 6, borderWidth: 1, borderColor: a === asama ? C.goldBright : "rgba(168,130,63,0.35)", backgroundColor: a === asama ? "rgba(201,162,78,0.28)" : "rgba(14,10,6,0.5)" }}>
-        <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 12.5, color: a === asama ? C.goldBright : C.parchmentMuted }}>{t("onl.mo.dokuz.asama." + a)}</Text>
-      </View>)}
-    </View>
-    <Text style={notStil(rtl)}>{t("onl.mo.dokuz.asamaNot." + asama)}</Text>
-
     {/* taş sayıları */}
     <View style={{ flexDirection: yon(rtl), gap: 8 }}>
       {[0, 1].map((i) => <View key={i} accessible accessibilityLabel={applyParams(t("onl.mo.dokuz.taslarErisim"), [t(i === 0 ? "onl.mo.dokuz.ak" : "onl.mo.dokuz.kara"), sahip(i), d.el[i] ?? 0, d.taslar[i] ?? 0])}
@@ -279,6 +271,13 @@ const DokuzGorunumu = memo(function DokuzGorunumu({ o, d, benHesap, siraBende, b
     </Animated.View> : oynar ? <Text style={notStil(rtl)}>{t(asama === "koyma" ? "onl.mo.dokuz.yardim.koy" : secili === null ? "onl.mo.dokuz.yardim.sec" : "onl.mo.dokuz.yardim.hedef")}</Text> : null}
     {d.el[0] === 0 && d.el[1] === 0 && d.sessiz > 0 ? <Text style={notStil(rtl)}>{applyParams(t("onl.mo.dokuz.sessiz"), [d.sessiz, d.sessizEnCok])}</Text> : null}
     {benI < 0 && o.asama === "oyun" ? <Not metin={t("onl.mo.dokuz.seyirci")} rtl={rtl} icon="hood" /> : null}
+    {/* aşama göstergesi: tahta yazışmanın üstünde hemen görünsün diye altındadır */}
+    <View accessible accessibilityLabel={applyParams(t("onl.mo.dokuz.asamaErisim"), [t("onl.mo.dokuz.asama." + asama)])} style={{ flexDirection: yon(rtl), gap: 6 }}>
+      {(["koyma", "surme", "ucma"] as const).map((a) => <View key={a} style={{ flex: 1, minHeight: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", paddingHorizontal: 6, borderWidth: 1, borderColor: a === asama ? C.goldBright : "rgba(168,130,63,0.35)", backgroundColor: a === asama ? "rgba(201,162,78,0.28)" : "rgba(14,10,6,0.5)" }}>
+        <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 12.5, color: a === asama ? C.goldBright : C.parchmentMuted }}>{t("onl.mo.dokuz.asama." + a)}</Text>
+      </View>)}
+    </View>
+    <Text style={notStil(rtl)}>{t("onl.mo.dokuz.asamaNot." + asama)}</Text>
   </View>;
 });
 const HAMLE_YOK = () => undefined;
@@ -295,7 +294,7 @@ function KuralNotu({ tur, rtl, t }: { tur: OyunTuru; rtl: boolean; t: Ceviri }) 
 
 // ---------------------------------------------------------------- oyun seçimi
 
-function OyunSecici({ acik, onKapat, onSec, bekle, hata, rtl, t }: { acik: boolean; onKapat: () => void; onSec: (o: OyunTuru) => void; bekle: boolean; /** Açma hatası modalın içinde de görünür. */ hata?: ReactNode; rtl: boolean; t: Ceviri }) {
+export function OyunSecici({ acik, onKapat, onSec, bekle, hata, npc, rtl, t }: { acik: boolean; /** Yerliyle oynama düğmesi (yanında kimse yokken). */ npc?: ReactNode; onKapat: () => void; onSec: (o: OyunTuru) => void; bekle: boolean; /** Açma hatası modalın içinde de görünür. */ hata?: ReactNode; rtl: boolean; t: Ceviri }) {
   return <AltPanel acik={acik} onKapat={onKapat} etiket={t("onl.mo.sec.baslik")} rtl={rtl} t={t}>
     <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 18, color: C.goldBright, textAlign: hiza(rtl), paddingEnd: 36 }}>{t("onl.mo.sec.baslik")}</Text>
     {hata ?? null}
@@ -313,6 +312,7 @@ function OyunSecici({ acik, onKapat, onSec, bekle, hata, rtl, t }: { acik: boole
         </Cerceve>
       </Pressable>
     </Animated.View>)}
+    {npc ?? null}
     <Text style={notStil(rtl)}>{t("onl.mo.sec.eglence")}</Text>
   </AltPanel>;
 }
