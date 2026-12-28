@@ -226,9 +226,10 @@ else:
             for i in range(n): IS.append((f"doga.{m}.{ad}.{i}", (lambda fn=fn, m=m, i=i: fn(m, i)), 0, None, (0, 0, 0)))
 if BOLUM == "cadir":   # ordugâh: dilimli bezden yuvarlak çadır ve iki direkli otağ
     IS = []; H = 250; KOL = 4
-    def cadir(t, otag):
+    def cadir(t, o):   # o: 0 yuvarlak · 1 otağ · 2 yana dönük, dar · 3 öbür yana dönük, yayvan
+        otag = o == 1; dn = (.15, 0, .85, -.7)[o]; rz = lambda x, u, v, z: (x + u * math.cos(dn) + v * math.sin(dn), v * math.cos(dn) - u * math.sin(dn), z)   # flama çadırla dönmez, rüzgâra bakar
         f = Fig(); ana = ("#246C7E" if t == 0 else "#8E2E1E", .85); koyu = ("#1D5767" if t == 0 else "#742317", .85); ak = ("#D8C8A6", .9); ham = ("#C7B48E", .9); sirma = ("#D9A441", .5, .3); N = 28 if otag else 16
-        rx, ry, tepe, yk = (2.35, 1.45, 3.15, 1.25) if otag else (1.3, 1.3, 2.75, 1.0); m = 1.15 if otag else 0
+        rx, ry, tepe, yk = (2.35, 1.45, 3.15, 1.25) if otag else ((1.3, 1.3, 2.75, 1.0), 0, (1.16, 1.16, 2.95, 1.08), (1.55, 1.4, 2.45, .92))[o]; m = 1.15 if otag else 0
         def yer(a, r, z): return Vector((math.cos(a) * rx * r, math.sin(a) * ry * r, z))
         def dam(a, u): # saçaktan tepeye içbükey inen örtü
             e = yer(a, 1.14, yk); px = max(-m, min(m, e.x * 1.1)); q = 1 - u; tz = tepe - (.42 * (1 - (px / m) ** 2) if m else 0); return Vector((px + (e.x - px) * q, e.y * q, yk + (tz - yk) * (1 - q ** .6)))
@@ -241,13 +242,13 @@ if BOLUM == "cadir":   # ordugâh: dilimli bezden yuvarlak çadır ve iki direkl
             if k % (4 if otag else 4) == 1: f.boru(dam(o, 0), yer(o, 1.62, 0), .018, .018, ("#B9A27C", .9), 4, False)
         for x in ((-m, m) if otag else (0,)):
             f.boru((x, 0, tepe - .15), (x, 0, tepe + .75), .04, .03, AHSAP, 6); f.kure((x, 0, tepe + .1), .12, sirma, 9, 6); f.kure((x, 0, tepe + .78), .07, sirma, 8, 5)
-            f.levha([(x, 0, tepe + .72), (x, 0, tepe + .38), (x + .75, -.12, tepe + .5), (x + .52, -.1, tepe + .58), (x + .78, -.14, tepe + .74)], ana)
+            f.levha([(x, 0, tepe + .72), (x, 0, tepe + .38), rz(x, .75, -.12, tepe + .5), rz(x, .52, -.1, tepe + .58), rz(x, .78, -.14, tepe + .74)], ana)
         if otag: # öne açılan gölgelik ve iki mızrak direği
             f.levha([(-.8, -ry * 1.05, yk + .12), (.8, -ry * 1.05, yk + .12), (.95, -ry - 1.15, yk - .1), (-.95, -ry - 1.15, yk - .1)], ana); f.levha([(-.95, -ry - 1.15, yk - .1), (.95, -ry - 1.15, yk - .1), (.95, -ry - 1.17, yk - .28), (-.95, -ry - 1.17, yk - .28)], sirma)
             for x in (-.92, .92): f.boru((x, -ry - 1.13, 0), (x, -ry - 1.13, yk + .1), .035, .035, AHSAP, 6)
         return f
     for t in (0, 1):
-        for o in (0, 1): IS.append((f"cadir.{t}.{o}", (lambda t=t, o=o: cadir(t, o)), 0 if o else .15, None, (0, 0, 0)))
+        for o in range(4): IS.append((f"cadir.{t}.{o}", (lambda t=t, o=o: cadir(t, o)), (.15, 0, .85, -.7)[o], None, (0, 0, 0)))
 if BOLUM == "bosat":   # süvarisini yitiren at: eyeri üstünde, dizgini boş
     IS = []; H = 176; KOL = 4
     def bos(p): f = Fig(); at(f, 1, p, False, "#5A3B25"); return f

@@ -78,7 +78,7 @@ for a in sira:
     yer[a] = (x, y); x += w + 1; raf = max(raf, h)
 YUK = y + raf + 1; im = Image.new("RGBA", (GEN, YUK), (0, 0, 0, 0))
 for a in sira: im.paste(hucre[a][0], yer[a])
-im.save(f"{MOB}/assets/meydan/ordu.webp", quality=int(sys.argv[4]) if len(sys.argv) > 4 else 40, alpha_quality=60, method=6)
+im.save(f"{MOB}/assets/meydan/ordu.webp", quality=int(sys.argv[4]) if len(sys.argv) > 4 else 39, alpha_quality=60, method=6)
 # ── Tablo ── hücre: x,y,en,boy,çapa x,çapa y
 dizi = []; bas = {}
 def koy(ad, liste):
@@ -93,7 +93,7 @@ for kat in ("", "g."):
 koy("yer", [f"yer.{t}.{i}" for t in (0, 1) for i in range(4)])
 DOGA = [("agac", 2), ("servi", 1), ("cali", 2), ("kaya", 2)]
 for m in ("bahar", "yaz", "kis"): koy(f"doga.{m}", [f"doga.{m}.{a}.{i}" for a, n in DOGA for i in range(n)] + [f"g.doga.{m}.{a}.{i}" for a, n in DOGA for i in range(n)] + [f"doga.{m}.ot.{i}" for i in range(3)])
-koy("cadir", [f"{g}cadir.{t}.{o}" for g in ("", "g.") for t in (0, 1) for o in (0, 1)]); koy("bosat", [f"{g}bosat.{p}.{y}" for g in ("", "g.") for p in ("g1", "g3") for y in ("sag", "sol")]); koy("sancak", [f"sancak.{a}.{k}" for a in ("alt", "biz", "dus") for k in range(4)]); koy("kirik", ["kirik.biz", "kirik.dus"]); koy("im", [f"im.{a}.{i}" for a in "ak" for i in range(6)])
+koy("cadir", [f"{g}cadir.{t}.{o}" for g in ("", "g.") for t in (0, 1) for o in range(4)]); koy("bosat", [f"{g}bosat.{p}.{y}" for g in ("", "g.") for p in ("g1", "g3") for y in ("sag", "sol")]); koy("sancak", [f"sancak.{a}.{k}" for a in ("alt", "biz", "dus") for k in range(4)]); koy("kirik", ["kirik.biz", "kirik.dus"]); koy("im", [f"im.{a}.{i}" for a in "ak" for i in range(6)])
 koy("etki", ["toz.0", "toz.1", "kar", "sis", "su", "ok", "sapli", "toprak", "cakim", "ez", "kan", "leke"])
 open(f"{MOB}/lib/meydan-yaprak.ts", "w").write("// Üretilir: scripts/gorsel/meydan_paket.py. Hücre: x, y, en, boy, çapa x, çapa y (36 px = 1 metre; gölgeler GOLGE_OLCEK ölçeğinde).\nexport const YAPRAK_PX = 36, GOLGE_OLCEK = " + str(GOL) + ";\nexport const YAPRAK_BAS = " + json.dumps(bas) + " as const;\n// prettier-ignore\nexport const YAPRAK: number[] = [" + ",".join(f"{v:g}" for v in dizi) + "];\n")
 import os; print("ORDU", im.size, os.path.getsize(f"{MOB}/assets/meydan/ordu.webp"), "hücre", len(dizi) // 6)

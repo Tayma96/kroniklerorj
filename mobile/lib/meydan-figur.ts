@@ -64,8 +64,14 @@ function dogaKur(sim: Sim, mevsim: Mevsim): number[] {
   if (yer === "tepe") for (let i = 0; i < 13; i++) koy(5 + Math.floor(zar(z) * 2), yan() * 36, yan() * 3, 1.35);
   if (yer === "dere") for (let i = 0; i < 60; i++) { const x = yan() * 42, s = zar(z) < 0.5 ? 1 : -1; koy(7 + Math.floor(zar(z) * 3), x, dereY(x) + s * (3.5 + zar(z) * 1.3), 1.5); }
   for (let i = 0; i < 40; i++) { const x = yan() * 80, y = 56 + zar(z) * 90; koy(zar(z) < 0.45 ? 2 : Math.floor(zar(z) * 2), x, y, 1.15); } // köyün ağaçları
-  // Ordugâhlar: ortada otağ, iki yanında iki sıra çadır
-  for (const s of [0, 1]) for (let i = 0; i < 10; i++) { const o = i ? 0 : 1, sg = i % 2 ? -1 : 1, k = Math.ceil(i / 2), c = B0.cadir + s * 2 + o, geri = 4 * (k > 3 ? 1 : 0) + zar(z) * 1.6 + (o ? 2 : 0); l.push(c, c + 4, (o ? 0 : sg * (k > 3 ? (k - 3) * 6.2 + 1.5 : 1.8 + k * 5.4)) + yan() * 0.7, s ? 48 + geri : -45 - geri, o ? 1.4 : 1.25, 0); }
+  // Ordugâhlar: ortada otağ; çadırlar yer buldukça kurulmuş, boyu ve baktığı yön birbirini tutmaz
+  for (const s of [0, 1]) {
+    const c = B0.cadir + s * 4, g = s ? 1 : -1, kon: [number, number][] = [[yan() * 1.6, 3]]; l.push(c + 1, c + 9, kon[0][0], g * 48.5, 1.45, 0);
+    for (let i = 0; i < 10; i++) for (let d = 0; d < 14; d++) {
+      const x = (i % 2 ? 1 : -1) * (3 + zar(z) * (i < 6 ? 11 : 21)), y = -1 + zar(z) * 9.5, tr = Math.floor(zar(z) * 3); if (kon.some(([a, b], n) => Math.hypot(a - x, (b - y) * 1.15) < (n ? 3.6 : 5.6))) continue;
+      kon.push([x, y]); l.push(c + (tr ? tr + 1 : 0), c + (tr ? tr + 9 : 8), x, g * (45.5 + y), 1.02 + zar(z) * 0.4, 0); break;
+    }
+  }
   return l;
 }
 
@@ -278,8 +284,11 @@ export function kareCiz(a: Kare, b: Kare, g: Bakis, cins: number[], tur: number[
     const o = i * 13, x = a.s[o] + (b.s[o] - a.s[o]) * u, y = a.s[o + 1] + (b.s[o + 1] - a.s[o + 1]) * u, e = ekranda(x - b.s[o + 6] * 0.6, y - b.s[o + 7] * 0.6, yukseklik(yer, x, y), kx, ky, kz, en, oy);
     isaret[i * 4] = e[0] + (b.er >= 0 && yan[i] === 2 ? e[2] * 2.6 : 0); isaret[i * 4 + 1] = e[1] - e[2] * 0.9 * (1 - Math.min(1, b.s[o + 12])); isaret[i * 4 + 2] = b.s[o + 12] > 1 ? 0 : b.s[o + 4]; isaret[i * 4 + 3] = (secili.indexOf(i) >= 0 ? 0.62 : 0.5) * uz;
   }
-  for (let tur2 = 0; tur2 < 3; tur2++) for (let i = 0; i < m; i++) for (let j = i + 1; j < m; j++) {
-    const p = i * 4, q = j * 4; if (isaret[p + 2] < 0.2 || isaret[q + 2] < 0.2) continue; const dx = isaret[q] - isaret[p], dy = isaret[q + 1] - isaret[p + 1], gx = 37 * uz - Math.abs(dx), gy = 31 * uz - Math.abs(dy); if (gx <= 0 || gy <= 0) continue;
+  // Kalabalıkta sancaklar küçülür; seçili birlik ve oyuncunun kendisi hep öne çıkar
+  const sik: number[] = []; for (let i = 0; i < m; i++) { let y = 0; for (let j = 0; j < m; j++) if (j !== i) y += isaret[j * 4 + 2] * Math.max(0, 1 - Math.hypot(isaret[j * 4] - isaret[i * 4], (isaret[j * 4 + 1] - isaret[i * 4 + 1]) * 1.2) / 92); sik.push(y); }
+  for (let i = 0; i < m; i++) isaret[i * 4 + 3] *= 1 - Math.min(1, Math.max(0, sik[i] - 0.5) / 1.8) * (secili.indexOf(i) >= 0 ? 0 : yan[i] === 2 ? 0.12 : 0.36);
+  for (let tur2 = 0; tur2 < 6; tur2++) for (let i = 0; i < m; i++) for (let j = i + 1; j < m; j++) {
+    const p = i * 4, q = j * 4; if (isaret[p + 2] < 0.2 || isaret[q + 2] < 0.2) continue; const dx = isaret[q] - isaret[p], dy = isaret[q + 1] - isaret[p + 1], kk = isaret[p + 3] + isaret[q + 3], gx = 38 * kk - Math.abs(dx), gy = 33 * kk - Math.abs(dy); if (gx <= 0 || gy <= 0) continue;
     if (gx < gy) { const k = (dx < 0 ? -gx : gx) * 0.5; isaret[p] -= k; isaret[q] += k; } else { const k = (dy < 0 ? -gy : gy) * 0.5; isaret[p + 1] -= k; isaret[q + 1] += k; }
   }
   for (let i = 0; i < m; i++) {

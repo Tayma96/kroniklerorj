@@ -56,7 +56,7 @@ function Meydan({ sim, ilk, state, apply, en, boy, sade, liste, mevsim }: { sim:
   const { t, rtl } = useI18n(), tp = (k: string, p: string[]) => applyParams(t(k), p), pay = useSafeAreaInsets(), rol = sim.k.oyuncu, tek = rol === "birlik" || rol === "manga";
   const komuta = useMemo(() => sim.b.filter(b => b.oyuncu).map(b => b.i), [sim]), yan = useMemo(() => sim.b.map(b => b.yan === 1 ? 1 : b.i === sim.ben ? 2 : 0), [sim]), yn = YER_NO[sim.k.yer];
   const [evre, setEvre] = useState<"hazir" | "cenk" | "son">(sim.t ? "cenk" : "hazir"), [duruyor, setDuruyor] = useState(sim.t > 0), [emin, setEmin] = useState(false), [bitiyor, setBitiyor] = useState(false), [hiz, setHiz] = useState(1), [secili, setSecili] = useState<number[]>(rol === "birlik" ? komuta : []), [, tikla] = useState(0), [ipucu, setIpucu] = useState(ipucuGoruldu || rol === "yok" ? 3 : 0);
-  const gunluk = useRef<Komut[]>(ilk), izle = useRef(true), ipBas = useRef(0), el = useRef<El | null>(null), odak = pay.top + 64 + (boy - pay.top - pay.bottom - 64 - 150) * 0.6;
+  const gunluk = useRef<Komut[]>(ilk), izle = useRef(true), dokunT = useRef(0), ipBas = useRef(0), el = useRef<El | null>(null), odak = pay.top + 64 + (boy - pay.top - pay.bottom - 64 - 150) * 0.6;
   const ben = Math.max(0, sim.ben), x = useSharedValue(sim.b[ben].x * 0.5), y = useSharedValue(8), z = useSharedValue(en / 96), kamera = useMemo<Kamera>(() => ({ x, y, z }), [x, y, z]), sonKam = useRef("");
   const kam = useRef({ x: sim.b[ben].x * 0.5, y: 8, z: en / 96 }); // JS'teki hedef; dokunma hesabı buna bakar
   const git = useCallback((hx: number, hy: number, hz: number, ms: number) => {
@@ -70,12 +70,14 @@ function Meydan({ sim, ilk, state, apply, en, boy, sade, liste, mevsim }: { sim:
     if (!hepsi) l = [...l, ...bak.slice(0, rol === "manga" ? 1 : tek ? 2 : 4).filter(b => u(b) < 34), ...(tek ? [...biz].sort((a, b) => u(a) - u(b)).slice(0, rol === "manga" ? 0 : 2) : [])];
     // Birliklerin sancağı ve kenar payıyla ekrandaki kutusu, düğmelerle üst çubuk arasındaki alanın ortasına gelene dek yaklaşılır
     const p: [number, number, number][] = l.flatMap(b => { const g = NITELIK[b.tur].en + 2.2; return [[b.x - g, b.y - 2.4, 0], [b.x + g, b.y - 2.4, 0], [b.x, b.y + 1, 4.4]] as [number, number, number][]; });
+    // Büyük orduda göz çarpışmadadır: ağırlık merkezi ekranın ortasına oturur, savaş kızıştıkça kamera az biraz sokulur
+    const cenk = hepsi || tek || rol === "kol" ? [] : [...biz, ...on].filter(b => b.temas > 0), odakta = cenk.length > 1, sicak = odakta ? Math.min(1, cenk.length / 8) : 0, er = cenk.reduce((a, b) => a + b.er, 0) || 1, mx = cenk.reduce((a, b) => a + b.x * b.er, 0) / er, my = cenk.reduce((a, b) => a + b.y * b.er, 0) / er;
     if (hepsi && !on.length) p.push([0, 26, 0]);
     if (!hepsi && !bak.some(b => u(b) < 34)) p.push([ox, oy + 17, 0]); // düşman henüz görünmüyor: önünü göster
     const ust = pay.top + 112, alt = boy - pay.bottom - (hepsi ? 330 : tek ? 138 : 176); let k = { x: ox, y: oy, z: 9 };
     for (let i = 0; i < 9; i++) {
       const e = p.map(([x, y, h]) => ekranda(x, y, yukseklik(yn, x, y) + h, k.x, k.y, k.z, en, odak)), xs = e.map(q => q[0]), ys = e.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-      const z = Math.max(en / (hepsi ? 104 : 88), Math.min(rol === "manga" ? 24 : tek ? 17 : 14.5, k.z * Math.min((en - 20) / (x1 - x0), (alt - ust) / (y1 - y0)))); k = { x: k.x + ((x0 + x1) / 2 - en / 2) / k.z, y: k.y - ((y0 + y1) / 2 - (hepsi ? (ust + alt) / 2 : ust + (alt - ust) * 0.68)) / k.z / EGIK, z: k.z + (z - k.z) * 0.8 };
+      const z = Math.max(en / (hepsi ? 104 : 88), Math.min(rol === "manga" ? 24 : tek ? 17 : 14.5, k.z * Math.min((en - 20) / (x1 - x0), (alt - ust) / (y1 - y0)))); const o = odakta ? ekranda(mx, my, yukseklik(yn, mx, my), k.x, k.y, k.z, en, odak) : [(x0 + x1) / 2, (y0 + y1) / 2]; k = { x: k.x + (o[0] - en / 2) / k.z, y: k.y - (o[1] - (hepsi ? (ust + alt) / 2 : ust + (alt - ust) * (odakta ? 0.62 : 0.68))) / k.z / EGIK, z: k.z + (Math.max(z, odakta ? (en / 60) * (1 + 0.22 * sicak) : 0) - k.z) * 0.8 };
     }
     const an = [k.x, k.y, k.z * 2].map(v => Math.round(v / 1.2)).join(); if (an === sonKam.current && ms) return; sonKam.current = an; git(k.x, k.y, k.z, ms);
   }, [en, boy, odak, tek, rol, komuta, git, yn, pay.top, pay.bottom]);
@@ -97,6 +99,7 @@ function Meydan({ sim, ilk, state, apply, en, boy, sade, liste, mevsim }: { sim:
   useEffect(() => { if (evre === "hazir") cerceve(sim, 0, true); else if (sim.t && !sim.son) cerceve(sim, 0); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const birazdanRef = useRef(birazdan); birazdanRef.current = birazdan;
   const adim = useCallback((s: Sim) => {
+    if (!izle.current && !tek && !s.son && !el.current && s.t - dokunT.current > 80) { izle.current = true; sonKam.current = ""; } // harita kaymış unutulmasın: sekiz saniye dokunulmayınca kamera savaşa döner
     if (izle.current && (s.t === 1 || s.t % 14 === 0)) cerceve(s, s.t === 1 ? 2600 : 1700);
     for (const o of s.olay) {
       if (o.k === "carp" && o.g > 0.5 && s.t - ses.current.carp > 12) { ses.current.carp = s.t; playThud(); playClash(); if (o.b === s.ben || o.h === s.ben) hap("heavy"); }
@@ -107,7 +110,7 @@ function Meydan({ sim, ilk, state, apply, en, boy, sade, liste, mevsim }: { sim:
     if (s.t % 120 === 0) birazdanRef.current();
     if (s.son) bitir();
     if (s.t % 5 === 0 || s.son) tikla(n => n + 1);
-  }, [cerceve, bitir]);
+  }, [cerceve, bitir, tek]);
   const { akis, sahne, tazele, atla } = useMuharebe(sim, { hiz, duruyor: duruyor || sade || bitiyor || evre === "hazir", sade, mevsim, ben: rol === "manga" ? -1 : sim.ben, adim });
   useEffect(() => { akis.secili.value = rol === "manga" ? [sim.ben] : secili; }, [secili, akis, rol, sim]);
   useEffect(() => { ipBas.current = sim.t; ipucuNo.current = ipucu === 3 ? 0 : ipucu; if (ipucu === 3) ipucuGoruldu = true; }, [ipucu, sim]);
@@ -142,7 +145,7 @@ function Meydan({ sim, ilk, state, apply, en, boy, sade, liste, mevsim }: { sim:
     q.px = p[0][0]; q.py = p[0][1]; taslakYaz(q);
   };
   const birak = (e: GestureResponderEvent) => {
-    const q = el.current; el.current = null; akis.taslak.value = [0, 0, 0, 0]; if (!q || q.tur === "cimdik") return; const [px, py] = [e.nativeEvent.pageX, e.nativeEvent.pageY];
+    const q = el.current; el.current = null; dokunT.current = sim.t; akis.taslak.value = [0, 0, 0, 0]; if (!q || q.tur === "cimdik") return; const [px, py] = [e.nativeEvent.pageX, e.nativeEvent.pageY];
     if (q.tur === "emir" && q.oynadi) {
       const l = canli(secili.includes(q.b) ? secili : [q.b]), u = emirUcu(px, py); if (u.h >= 0) return ver({ b: l, e: "saldir", h: u.h });
       const ox = l.reduce((a, i) => a + sim.b[i].x, 0) / l.length, oy = l.reduce((a, i) => a + sim.b[i].y, 0) / l.length; for (const i of l) ver({ b: [i], e: "git", x: Math.round((u.x + sim.b[i].x - ox) * 10) / 10, y: Math.round((u.y + sim.b[i].y - oy) * 10) / 10 }); return;
