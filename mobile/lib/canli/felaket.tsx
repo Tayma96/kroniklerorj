@@ -62,6 +62,6 @@ function Hava({ tur, yas, ay, w, h, kare, pay, kam, hava, guc }: Omit<P, "tur"> 
 export function FelaketYazisi({ tur }: { tur: Felaket }) {
   const { t } = useI18n(), sade = useSadeMod();
   return <Animated.View key={tur} entering={sade ? undefined : FadeIn.delay(700).duration(900)}>
-    <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.3} style={{ marginTop: 3, fontFamily: F.serifItalic, fontSize: 15, lineHeight: 20, color: "#F3C98A", textAlign: "center", textShadowColor: "rgba(0,0,0,0.95)", textShadowRadius: 7, textShadowOffset: { width: 0, height: 1 } }}>{t("ana.hava." + tur)}</Text>
+    <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.3} style={{ marginTop: 3, fontFamily: F.serifItalic, fontSize: 16, lineHeight: 21, color: "#FFEBC2", textAlign: "center", textShadowColor: "rgba(0,0,0,0.95)", textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } }}>{t("ana.hava." + tur)}</Text>
   </Animated.View>;
 }
