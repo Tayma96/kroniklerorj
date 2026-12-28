@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PanResponder, StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated from "react-native-reanimated";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useI18n, applyParams } from "../../lib/i18n";
 import { hap } from "../../lib/haptics";
@@ -155,7 +155,8 @@ function Salon({ hanNo: seciliHan, ozet, hanlar, kartSirasi, turAdi, yukHata, gi
   const cagri = d.davet;
   // Kurduğum masa boş kalınca kısa süre beni bekler.
   const [masam, setMasamNo] = useState<number | null>(null);
-  useFocusEffect(useCallback(() => { const bak = () => setMasamNo(masamBekliyor(hanNo)); bak(); const z = setInterval(bak, 15_000); return () => clearInterval(z); }, [hanNo]));
+  const odak = useIsFocused();
+  useEffect(() => { if (!odak) return; const bak = () => setMasamNo(masamBekliyor(hanNo)); bak(); const z = setInterval(bak, 15_000); return () => clearInterval(z); }, [hanNo, odak]);
   const kalan = yukHata ? <Serit metin={yukHata} rtl={rtl} renk="#F3B49A" eylem={t("onl.yenidenDene")} onEylem={onYukle} />
     : cagri ? <Serit simge="masa" rtl={rtl} metin={applyParams(t(cagri.kabul ? "onl.sl.yerAcildi" : "onl.sl.cagri"), [cagri.ad])} eylem={cagri.pay ? applyParams(t("onl.sl.oturPay"), [cagri.pay]) : t("onl.sl.masayaOtur")} onEylem={() => { m.davetKapat(); masayaGit(cagri.masa, `&otur=1&pay=${cagri.pay ?? 0}`); }} eylem2={t("onl.sl.sonra")} onEylem2={m.davetKapat} />
     : masam ? <Serit simge="masa" rtl={rtl} metin={t("onl.sl.masanDuruyor")} eylem={t("onl.sl.don")} onEylem={() => masayaGit(masam, "&otur=1")} eylem2={t("onl.kapat")} onEylem2={() => { masamiBirak(); setMasamNo(null); }} />
