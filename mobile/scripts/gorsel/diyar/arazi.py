@@ -77,8 +77,8 @@ def sirt(hat):  # en yakın noktanın uzaklığı ve hat boyunca yeri (0–1)
 SIRA = [([(40, 232), (120, 246), (200, 262), (285, 240), (350, 196), (392, 158)], [(0, .25), (.2, .62), (.36, .3), (.55, .7), (.74, .95), (.88, .5), (1, .1)], 21),
         ([(262, 92), (325, 112), (390, 122), (455, 126), (530, 134), (585, 178), (640, 176)], [(0, .1), (.16, .95), (.3, .6), (.46, .22), (.6, .62), (.8, 1.0), (.92, .45), (1, .1)], 20),
         ([(560, 92), (640, 80), (715, 128), (790, 152), (850, 196)], [(0, .1), (.24, .5), (.42, .3), (.62, .85), (.8, .55), (1, .2)], 20),
-        ([(70, 428), (150, 436), (235, 452), (330, 474), (420, 494), (520, 486), (600, 474)], [(0, .2), (.14, .7), (.27, .35), (.42, .5), (.56, .8), (.68, 1.05), (.79, .4), (.9, .75), (1, .2)], 22),
-        ([(560, 510), (640, 470), (700, 440), (750, 392), (800, 330)], [(0, .2), (.22, .95), (.42, .55), (.58, .28), (.76, .7), (1, .15)], 20)]
+        ([(70, 428), (150, 436), (235, 452), (330, 470), (420, 484), (510, 470), (600, 482)], [(0, .2), (.14, .7), (.27, .35), (.42, .5), (.56, .7), (.68, .85), (.79, .3), (.9, .5), (1, .1)], 24),
+        ([(590, 455), (650, 444), (705, 424), (752, 384), (800, 330)], [(0, .1), (.24, .72), (.42, .45), (.58, .22), (.76, .7), (1, .15)], 21)]
 yayla = np.clip(nd.distance_transform_edt(K) / 95, 0, 1); yayla = yayla * yayla * (3 - 2 * yayla)
 U = .035 + yayla * (.02 + .045 * XX / 900)
 for no, (hat, guc, gen) in enumerate(SIRA):
@@ -141,21 +141,21 @@ def asindir(z, rcv, sira, F0, m, A, W, U, dt, sabit):
     return z, A
 
 def evrim(z, K, U, gol, adim, Kf, dif, dx):
-    h, w = z.shape; sab = (~K | gol).ravel().copy()
+    h, w = z.shape; sab = (~K).ravel().copy(); U = np.where(gol, 0, U)  # göl suyu tutmaz: ayağından taşar, ırmak denize iner
     for t in range(adim):
         dolu, rcv, sira = akis(z.ravel().copy(), sab, w, h)
         A = np.ones(w * h) * dx * dx; zz, A = asindir(np.maximum(z.ravel(), dolu) if t % 5 == 0 else z.ravel().copy(), rcv, sira, Kf / dx, .5, A, w, U.ravel(), 1.0, sab)
         z = zz.reshape(h, w)
         # yamaç sürünmesi: uçurum eşiği üstünde güçlü
-        L = nd.laplace(z); z = np.where(K & ~gol, z + dif * L, z)
+        L = nd.laplace(z); z = np.where(K, z + dif * L, z)
     return z, A.reshape(h, w), rcv, sira
 
 k = 2; kuc = lambda a, o=1: nd.zoom(a.astype(float), 1 / k, order=o)[:H // k, :W // k]
 K2, G2 = K[::k, ::k], GOLLER[::k, ::k]; U2 = U[::k, ::k] * .012
-z = np.where(K2, .02 + .03 * np.abs(gurultu(40, 5, 4)[::k, ::k]) + U2 * 6, 0.0); z[G2] = .035
+z = np.where(K2, .02 + .03 * np.abs(gurultu(40, 5, 4)[::k, ::k]) + U2 * 6, 0.0)
 z, A, _, _ = evrim(z, K2, U2, G2, 260, .055, .05, 2.0)
 print("kaba", z.max(), np.percentile(z[K2], [10, 50, 90, 99]))
-Z = nd.zoom(z, k, order=3); Z = np.where(K, np.maximum(Z, .002), 0); Z[GOLLER] = .035
+Z = nd.zoom(z, k, order=3); Z = np.where(K, np.maximum(Z, .002), 0)
 Z += np.where(K & ~GOLLER, .004 * gurultu(14, 31, 4) * np.clip(Z * 5, .1, 1.3), 0); Z = np.where(K, np.maximum(Z, .002), 0)
 Z, A, rcv, sira = evrim(Z, K, U * .012 * .5, GOLLER, 45, .032, .035, 1.0)
 print("ince", Z.max(), np.percentile(Z[K], [10, 50, 90, 99]), A.max())

@@ -73,7 +73,7 @@ void main() {
   vec3 bozkir = uMevsim.x * vec3(0.235, 0.190, 0.092) + uMevsim.y * vec3(0.440, 0.300, 0.125) + uMevsim.z * vec3(0.330, 0.190, 0.080) + uMevsim.w * vec3(0.300, 0.245, 0.170);
   vec3 kaya = mix(vec3(0.165, 0.125, 0.095), vec3(0.340, 0.262, 0.190), gec(0.25, 0.75, d2.g * 0.6 + texture2D(tDoku, vec2(vP.y * 0.9 + d1.r * 0.3, 0.2)).g * 0.4));
   vec3 al = mix(bozkir, cayir, clamp(or_.b * 0.95 + (d1.r - 0.5) * 1.5 + 0.12, 0.0, 1.0));
-  al = mix(al, kaya, gec(0.10, 0.34, dik + (d2.g - 0.5) * 0.16 + max(0.0, h - 0.55) * 0.35));
+  al = mix(al, kaya, gec(0.10, 0.34, dik + (d2.g - 0.5) * 0.16 + max(0.0, h - 0.30) * 0.45));
   al *= 0.70 + 0.62 * texture2D(tDoku, p * 0.71 + 0.4).g; al = mix(al, vec3(0.225, 0.155, 0.090), gec(0.52, 0.68, texture2D(tDoku, p * 0.57).r * 0.6 + d2.g * 0.4) * 0.55 * (1.0 - or_.b * 0.5));
   float cali = gec(0.60, 0.70, texture2D(tDoku, p * 3.7).g) * uYakin; al *= 1.0 - 0.42 * cali * (1.0 - dik);
   vec3 agac = uMevsim.x * vec3(0.040, 0.058, 0.022) + uMevsim.y * vec3(0.046, 0.058, 0.024) + uMevsim.z * mix(vec3(0.200, 0.072, 0.018), vec3(0.085, 0.075, 0.025), d2.r) + uMevsim.w * vec3(0.060, 0.065, 0.045);
@@ -86,12 +86,12 @@ void main() {
   al = mix(al, vec3(0.370, 0.270, 0.165) * (0.8 + 0.4 * d2.g), gec(0.15, 0.7, ze.b) * 0.82);
   al = mix(al, vec3(0.055, 0.042, 0.036), hasar * gec(0.42, 0.62, d1.r * 0.7 + d2.g * 0.3) * 0.8);
   // kar: doruklarda her mevsim, kışın her yerde (dik kaya ve çam altı açık kalır)
-  float karH = dot(uMevsim, vec4(0.80, 1.04, 0.86, -0.25)); float kar = gec(karH, karH + 0.16, h) * gec(0.62, 0.36, dik + (d2.g - 0.5) * 0.3) * (1.0 - 0.72 * gec(0.3, 0.7, or_.r) * uMevsim.w);
-  kar *= 1.0 - 0.75 * gec(0.2, 0.7, ze.b) * uMevsim.w; al = mix(al, vec3(0.80, 0.83, 0.88), kar * 0.94);
+  float karH = dot(uMevsim, vec4(0.43, 0.56, 0.45, -0.25)); float kar = gec(karH, karH + 0.11, h + (d2.g - 0.5) * 0.08 * (1.0 - uMevsim.w)) * gec(0.62, 0.36, dik + (d2.g - 0.5) * 0.3) * (1.0 - 0.72 * gec(0.3, 0.7, or_.r) * uMevsim.w);
+  kar *= 1.0 - uMevsim.w * max(0.75 * gec(0.2, 0.7, ze.b), max(0.30 * gec(0.25, 0.6, or_.g), 0.62 * gec(0.50, 0.68, d1.r * 0.55 + d2.g * 0.45) * gec(0.26, 0.10, h))); al = mix(al, vec3(0.80, 0.83, 0.88), kar * 0.94);
 
   // ── beylik boyası ve sınır ──
   float su = si.g * 31.875; // piksel
-  float kal = mix(8.5, 1.9, uYakin); float ince = gec(kal, kal * 0.35, su), yay = exp(-su * 0.060);
+  float kal = mix(5.2, 1.7, uYakin); float ince = gec(kal, kal * 0.35, su), yay = exp(-su * 0.060);
   al = mix(al, tn * (0.28 + dot(al, vec3(0.5))), (0.25 + 0.40 * yay + 0.14 * sec) * (1.0 - 0.45 * kar) * mix(1.0, 0.45, uYakin));
 
   // ── ışık ──
@@ -114,7 +114,7 @@ void main() {
   c = mix(c, vec3(0.95, 0.66, 0.26) * (0.50 + 0.60 * gol_ * ndl * GUN_R.r + 0.9 * sec) * (1.0 - 0.68 * uGece), ince * (0.62 + 0.30 * sec) * mix(1.0, 0.5, uYakin));
   c += vec3(1.0, 0.62, 0.22) * sec * yay * 0.10;
   // vadi pusu ve uzaklık
-  float pus = gec(0.42, 0.0, vP.y) * gec(0.40, 0.66, texture2D(tDoku, p * 0.10 + vec2(uT * 0.0022, uT * 0.001)).r) * (0.10 + 0.22 * uMevsim.z + 0.20 * uMevsim.w + 0.08 * uMevsim.x) * (1.0 - or_.g * 0.5);
+  float pus = gec(0.24, 0.0, vP.y) * gec(0.40, 0.66, texture2D(tDoku, p * 0.10 + vec2(uT * 0.0022, uT * 0.001)).r) * (0.10 + 0.22 * uMevsim.z + 0.20 * uMevsim.w + 0.08 * uMevsim.x) * (1.0 - or_.g * 0.5);
   c = mix(c, mix(vec3(0.62, 0.50, 0.40) * (0.35 + 0.55 * gol_), vec3(0.040, 0.062, 0.120) + OCAK * is_.b * 0.22, uGece), pus);
 
   // ── canlanmadan önceki parşömen: mürekkep çizim ──
