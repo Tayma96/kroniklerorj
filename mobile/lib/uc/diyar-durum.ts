@@ -9,6 +9,8 @@ const TURLER: Record<string, string> = {}, BOLGE: Record<string, number> = {};
 for (const p of PLACES) { TURLER[p.name] = p.kind; BOLGE[p.name] = BEYLIKS.findIndex((b) => b.id === p.region); }
 /** Beylik merkezleri, BEYLIKS sırasıyla: adını taşıyan yerleşim; Karahisar'da ova şehri Beyşehir. */
 export const MERKEZ = ["Demirhan", "Yenişehir", "Gümüşhisar", "Akşehir", "Beyşehir"] as const;
+/** Uzak bakışta adı yazılan öteki şehirler (beylik adıyla aynı adı taşıyan merkez zaten yazılı). */
+export const SEHIRLER: readonly string[] = PLACES.filter((p) => p.kind === "şehir" && !["Yenişehir", "Gümüşhisar", "Akşehir"].includes(p.name)).map((p) => p.name);
 export const bolgeNo = (ad: string) => BOLGE[ad] ?? -1;
 
 export function mevsimNo(turn: number): 0 | 1 | 2 | 3 { return MEVSIM[currentCalendar(turn).season] ?? 1; }
