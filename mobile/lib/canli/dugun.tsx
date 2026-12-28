@@ -9,6 +9,7 @@ import { AnlatimYuvasi, useAltyazi, useAnlatimBeklet } from "../anlar";
 import { hap } from "../haptics";
 import { useI18n } from "../i18n";
 import { playEffect, playWedding } from "../sound";
+import { insanSesi } from "../ses-insan";
 import { useYuz, type Kisi } from "../sayfa/toren/mum-sahnesi";
 import { C, F } from "../theme";
 import { cekis, saat as gercek } from "./cekis";
@@ -49,7 +50,7 @@ export function DugunAni({ k, ben, es, baslik, onBitti }: { k: DugunKaynagi; ben
     bagla: () => {
       gorulen++; q.value = withTiming(1, { duration: 120 }); iz.value = withTiming(0, { duration: 160 });
       v.value = 0; v.value = withTiming(6000, { duration: 6000, easing: Easing.linear }); adMs.value = withTiming(6000, { duration: 6000, easing: Easing.linear });
-      setBagli(true); hap("heavy"); playWedding(); kur(() => hap("success"), D.birles); kur(() => setYazildi(true), D.ad + 700); kur(() => setAsgari(true), D.enAz);
+      setBagli(true); hap("heavy"); playWedding(); kur(() => insanSesi("zilgit"), D.birles + 500); kur(() => hap("success"), D.birles); kur(() => setYazildi(true), D.ad + 700); kur(() => setAsgari(true), D.enAz);
     },
     bitir: () => bitirRef.current(),
   }));

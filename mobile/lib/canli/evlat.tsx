@@ -9,6 +9,7 @@ import { AnlatimYuvasi, useAltyazi, useAnlatimBeklet } from "../anlar";
 import { hap } from "../haptics";
 import { useI18n } from "../i18n";
 import { playEffect, playLullaby } from "../sound";
+import { insanSesi } from "../ses-insan";
 import { C, F } from "../theme";
 import type { Ates } from "./cizim";
 import { saat as gercek, uzanis } from "./cekis";
@@ -47,7 +48,7 @@ export function EvlatAni({ k, ad, baslik, onBitti }: { k: Ates; ad: string; basl
     uzan: () => {
       setUzandi(true); hap("selection"); playEffect("gizli_adim"); iz.value = withTiming(0, { duration: 200 });
       v.value = 0; v.value = withTiming(12000, { duration: 12000, easing: Easing.linear });
-      kur(playLullaby, E.kavra - 200); kur(() => hap("advance"), E.tuttu - 150); kur(() => setTuttu(true), E.ad + 500); kur(() => hap("tap"), E.tuttu + 800); kur(() => hap("tap"), E.tuttu + 1800); kur(() => setAsgari(true), E.enAz);
+      kur(playLullaby, E.kavra - 200); kur(() => insanSesi("bebek_sakin"), E.kavra + 900); kur(() => insanSesi("agu", null, { kesin: true }), E.tuttu + 1300); kur(() => hap("advance"), E.tuttu - 150); kur(() => setTuttu(true), E.ad + 500); kur(() => hap("tap"), E.tuttu + 800); kur(() => hap("tap"), E.tuttu + 1800); kur(() => setAsgari(true), E.enAz);
     },
     bitir: () => bitirRef.current(),
   }));

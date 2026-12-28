@@ -20,16 +20,17 @@ export function cevrimiciSes(path: string): OrtamPlan {
 export function ekranSes(b: SesBaglam): OrtamPlan {
   const screen = b.path.split('/').filter(Boolean).pop() || '';
   if (b.path.startsWith('/online')) return cevrimiciSes(b.path);
+  if (b.path.startsWith('/meydan')) return { music: 'akin', ambiance: 'cenk_alani' }; // ordu savaşı kendi yolunda açılır; uzaktan insan uğultusu gelir
   if (!b.path.startsWith('/oyun')) return { music: b.path.includes('yeni-oyun') ? 'cocukluk' : 'ana_tema', ambiance: 'ocak' };
   if (b.dead) return { music: 'cenaze', ambiance: 'ocak' };
   if (screen === 'savas') return { music: 'gerilim', ambiance: 'bozkir' };
-  if (screen === 'suc') return { music: 'gerilim', ambiance: 'yaz_gece' };
+  if (screen === 'suc') return { music: 'gerilim', ambiance: b.season === 'Kış' ? 'kis_ruzgar' : b.season === 'Sonbahar' ? 'guz_ruzgar' : 'yaz_gece' }; // böcek sesi yalnız ılık gecede
   if (screen === 'pazar') return { music: 'carsi', ambiance: 'carsi' };
   if (screen === 'atolye') return { music: 'ustalik', ambiance: b.profession === 'demirci' ? 'ors' : b.profession === 'dokumacı' ? 'dokuma' : 'ocak' };
   if (screen === 'mektep') return { music: 'genclik', ambiance: 'avlu' };
   if (screen === 'divan') return { music: 'divan', ambiance: 'avlu' };
-  if (screen === 'harita' || b.path.includes('/diyar/')) return { music: 'yolculuk', ambiance: 'kervan' };
-  if (['nesil', 'roman', 'kronik', 'tarih', 'hanedan'].includes(screen)) return { music: 'miras', ambiance: 'ocak' };
+  if (screen === 'harita' || b.path.includes('/diyar/')) return { music: 'yolculuk', ambiance: b.season === 'Kış' ? 'kis_ruzgar' : 'kervan' };
+  if (['nesil', 'roman', 'kronik', 'tarih', 'hanedan'].includes(screen)) return { music: 'miras', ambiance: b.season === 'Sonbahar' ? 'yagmur' : 'ocak' }; // güzün eski defterler yağmur altında okunur
   if (screen === 'mulkler') return { music: 'gunluk', ambiance: b.propertyTypes?.includes('degirmen') ? 'degirmen' : 'ocak' };
   if (screen === 'sehir') return { music: 'carsi', ambiance: 'avlu' };
   return { music: hayatEvre(b.age), ambiance: SEZON[b.season] || 'bahar_kus' };
@@ -45,6 +46,7 @@ export function sahneSes(theme: SahneTema, festival = false): OrtamPlan {
     ev_yoksul: { music: 'gunluk', ambiance: 'ocak' }, ev_varlikli: { music: 'olgunluk', ambiance: 'ocak' },
     pazar_yeri: { music: 'carsi', ambiance: 'carsi' }, mahalle_sokak: { music: 'gunluk', ambiance: 'avlu' }, konak_avlu: { music: 'miras', ambiance: 'avlu' },
     tellal_meydan: { music: 'gunluk', ambiance: 'carsi' }, komsu_sofra: { music: 'gunluk', ambiance: 'ocak' }, yazi_masasi: { music: 'miras', ambiance: 'ocak' },
+    taskin: { music: 'gerilim', ambiance: 'dere' }, kuyu_basi: { music: 'gunluk', ambiance: 'avlu' }, camur_kese: { music: 'gunluk', ambiance: 'carsi' }, zar_masasi: { music: 'gerilim', ambiance: 'han' },
     lonca_avlu: { music: 'ustalik', ambiance: 'ors' }, is_ambar: { music: 'gunluk', ambiance: 'suru' }, hayrat_cesme: { music: 'tekke', ambiance: 'dere' }, arazi_tapu: { music: 'gunluk', ambiance: 'suru' },
     han_ici: { music: 'gunluk', ambiance: 'ocak' }, haydut_pususu: { music: 'gerilim', ambiance: 'bozkir' }, hilat: { music: 'olgunluk', ambiance: 'avlu' },
     atolye_demirci: { music: 'ustalik', ambiance: 'ors' }, hasat: { music: 'gunluk', ambiance: 'suru' },
@@ -70,6 +72,13 @@ export function olayEfekti(events: readonly { k?: string }[]): EfektId | null {
   if (events.some(e => e.k?.startsWith('hatir.minnet.'))) return 'cip_minnet';
   if (events.some(e => /^yanki\.(comert|durust|cesur|temkin|hirs|hile|ata|kapi)\./.test(e.k || ''))) return 'cip_yanki';
   if (events.some(e => e.k === 'evj.buyHaggle' || e.k === 'evj.sellHaggle')) return 'akce_tek';
+  return null;
+}
+
+// Kasabanın derdi sokaktan duyulur: salgında öksürük, kıtlıkta uzakta ağlayan çocuk. Haber ekranda zaten yazar; ses yalnız duygusunu taşır.
+export function dertSesi(events: readonly { k?: string }[]): 'oksuruk' | 'cocuk_agla' | null {
+  if (events.some(e => /^(epoch\.salgin|lev\.veba)/.test(e.k || ''))) return 'oksuruk';
+  if (events.some(e => /^(evj\.scarcity|crown\.ev\.famine)/.test(e.k || ''))) return 'cocuk_agla';
   return null;
 }
 
