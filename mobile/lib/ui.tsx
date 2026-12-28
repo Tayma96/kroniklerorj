@@ -139,7 +139,7 @@ export function Portre({ age, gender, size = 44, ring = true, seed }: { age: num
 
 // Kötü ve ağır haber (plan aşama 0, Task 1): kutlama efekti yok; kötü olanda kan kırmızısı, ağır olanda köz rengi vurgu.
 export const KOTU_TUR = new Set(["ölüm", "pabuc", "suç", "suç_yakalandı", "taht_basarisiz", "iflas"]);
-export const AGIR_TUR = new Set([...KOTU_TUR, "nemesis", "kan_davası", "kan_defteri", "entrika", "ocak_savasi", "saglik", "alacakli"]);
+export const AGIR_TUR = new Set([...KOTU_TUR, "nemesis", "kan_davası", "kan_defteri", "entrika", "ocak_savasi", "meydan", "saglik", "alacakli"]);
 
 // ── Ortak tasarım bileşenleri (Vercel hizası) ──
 // Altın çizgi + elmas ayraç.

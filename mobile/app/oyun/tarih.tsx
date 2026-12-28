@@ -16,7 +16,7 @@ import { kokSatiri } from "../../lib/kok-ui";
 import { buyuk } from "../../lib/ad-bicim";
 
 // Büyük an tipleri → ikon (kroniğin gözle taranabilir kilometre taşları).
-const BIG_ICON: Record<string, string> = { taht: "crown", kan_davası: "crossed-swords", nesil_devri: "banner", "savaş_zafer": "trophy", "mülk_yangın": "flame", evlilik: "ring", "doğum": "baby", "ölüm": "tombstone" };
+const BIG_ICON: Record<string, string> = { taht: "crown", kan_davası: "crossed-swords", nesil_devri: "banner", "savaş_zafer": "trophy", meydan: "crossed-swords", "mülk_yangın": "flame", evlilik: "ring", "doğum": "baby", "ölüm": "tombstone" };
 
 export default function Tarih() {
   const insets = useSafeAreaInsets(); const router = useRouter();

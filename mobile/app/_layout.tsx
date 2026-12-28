@@ -51,7 +51,7 @@ export default function RootLayout() {
           <NavigationBar hidden />
           <View style={{ flex: 1 }}>
             <KayitDurum />
-            <KayitGecisi><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: "slide_from_right" }} /></KayitGecisi>
+            <KayitGecisi><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: "slide_from_right" }}><Stack.Screen name="meydan" options={{ gestureEnabled: false, animation: "fade" }} /></Stack></KayitGecisi>
           </View>
         </GameProvider>
       </LanguageProvider>

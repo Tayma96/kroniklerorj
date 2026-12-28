@@ -5,6 +5,8 @@ import { AccordKind, RealmOffer, RealmRuler, DiplomacyState, ACCORDS, emptyDiplo
 import { nextRandom } from "./random";
 import { MonthScene, ayKilitli, repairMonthScene, mektepSahneGecerli, ustaKapisiGecerliKaydet } from "./month-scene-state";
 import { ArmyWar, FrontMove, armyForecast, makeArmy, clashArmies, frontContact, nextEnemy, repairArmyWar } from "./army";
+import { type MeydanSon, type Rol as MeydanRol, EN_COK_EMIR, meydanArazi, meydanMiras, meydanOzet, meydanTamamla, meydanUygula, meydanYurut, repairMeydan, subaylaraBirak, yoldasSonu } from "./meydan";
+import { type Huy as MeydanHuy, type Komut, type Kurulus, type Sim } from "./meydan-sim";
 import { WarWorld, WarRegion, CivilAid, peacefulRegion, emptyWarWorld, warRegion, warEffects, recordWar, tickWarWorld, repairWarWorld, aidNeeded, applyCivilAid, truceLeft } from "./war-world";
 import { YER_KOSUL, MEVSIM_KOSUL, NOBET_KOSUL, HEDEF_KOSUL, ORTAK_USTALIK, SENLIK_AYLARI, ZINDAN_YER, kosulTopla, KosulEtkisi } from "./suc-kural";
 import { DugumId, DonumId, SucAgac, TarzId, Tarz, TARZLAR, SABIR_TAVAN, GERI_AL_AY, agacTemizle, dugumKilidi, tarzBilgi } from "./suc-agac";
@@ -2952,6 +2954,7 @@ export function izBaslik(iz: Iz): EvtParam | null {
   if (p[0] === "dil") return { sfx: "dil." + p[1] + ".t" };
   if (p[0] === "arc") return { sfx: "arc." + p[1] + ".t" };
   if (p[0] === "kir") return { sfx: "kir." + p[1] + ".t" };
+  if (p[0] === "meydan") return { sfx: "md.title" };
   return null;
 }
 function izKisi(s: GameState, iz: Iz): { canli: boolean; p: EvtParam } | null {
@@ -4327,7 +4330,7 @@ export function donumAni(e: GameEvent): boolean {
 }
 // Pencere açan an: oyuncunun kendi hayatına değen büyük an. Dünya haberi, çağ, uzak tanıdığın ölümü, hane teklifi ve aile
 // görevi akışta "bu ay" şeridine düşer; ekranı durdurmaz (açılır pencere yorgunluğu, Hissiyat 1). donumAni yönetmen için aynı kalır.
-const PENCERE_DISI = new Set(["dunya_olayi", "hanedan_haber", "cag", "aile_gorevi"]);
+const PENCERE_DISI = new Set(["dunya_olayi", "hanedan_haber", "cag", "aile_gorevi", "meydan"]); // meydan: oyuncu günü sahnede yaşadı, pencere yinelemez
 export function pencereAni(e: GameEvent): boolean { return donumAni(e) && !PENCERE_DISI.has(e.type); }
 // Kartı bu yıla düşmeyen şenlik ayı: ekran durmaz, kronikte tek satırlık ortam (şenlik yılda bir kart olur, sırayla).
 export function senlikAni(prev: GameState, ay: number): GameState { const s = clone(prev); push(s, "gunluk", "Şenlik günü geldi; meydan doldu.", "kişisel", false, { k: "evj.senlikSessiz." + ay }); return s; }
@@ -6616,6 +6619,7 @@ function completeRealmAccord(s: GameState, a: string, b: string, kind: AccordKin
     const war = [s.realmArmyWar, s.crownCampaign?.armies].find(w => w && !w.winner && realmPair(w.attacker, w.defender) === realmPair(a, b));
     if (war) {
       noticeRealmWar(s, war);
+      meydanKapat(s, war); // yarım kalan muharebe barıştan önce kapanır: masaya oturmak yenilgiyi silmez
       war.peace = true; war.winner = war.a.troops >= war.b.troops ? "a" : "b"; war.ended = s.turn;
       recordWar(s.warWorld || (s.warWorld = emptyWarWorld()), war);
       if (s.crownCampaign?.armies === war) s.crownCampaign = null;
@@ -6792,7 +6796,9 @@ function realmArmyTick(s: GameState): void {
   if (s.mpRealm) return; // yerel istemci çok oyunculu dünya adına savaş başlatamaz
   const old = s.realmArmyWar;
   if (old && !old.winner) {
+    meydanKapat(s, old);
     clashArmies(old, s, s.turn);
+    if (!old.winner && old.month === 1 && (s.player.crowned || old.service) && playerArmyWar(s) === old) meydanHaberi(s, old);
     registerRealmWar(s, old);
     if (old.winner) {
       const winner = old.winner === "a" ? old.attacker : old.defender;
@@ -6861,7 +6867,7 @@ export function commandDefense(prev: GameState, order: DefenseOrder): GameState 
   s.player.money -= cost; w.commandTurn = s.turn;
   if (order === "ikmal") w.b.supplies = clamp100(w.b.supplies + 30);
   else if (order === "siper") w.b.morale = clamp100(w.b.morale + 7);
-  else w.a.morale = Math.max(0, w.a.morale - 4);
+  else { w.a.morale = Math.max(0, w.a.morale - 4); w.scouted = s.turn; }
   push(s, "taht", "Sınır savunmasına emir ve kaynak ayırdın.", "kişisel", false, { k: "ww.defenseOrder", p: [{ sfx: "ww.order." + order }, cost] });
   return s;
 }
@@ -6889,7 +6895,7 @@ export function serveArmy(prev: GameState, move: FrontMove): GameState {
   const s = clone(prev), p = s.player, w = playerArmyWar(s)!, d = w.service!;
   if (d.actionTurn !== s.turn) { d.actionTurn = s.turn; d.rounds = 0; }
   p.battle_turn = s.turn; p.war_support_turn = s.turn;
-  const result = frontContact(w, s, move, armorDefense(p) + (hasPerk(p, "kalkanli") ? 3 : 0) + (hasPerk(p, "sancaktar") ? 2 : 0), becEtki(p, "combat") + (hasPerk(p, "sancaktar") ? 4 : 0) + MESLEK_YOLLARI.asker.oran * meslekYoluEtkiVar(p, "cephe_guc")); // K3: Kalkanlı/Sancaktar cephede de işler · F4: askerin yolu
+  const result = frontContact(w, s, move, cepheKoruma(p), cepheBecerisi(p)); // K3: Kalkanlı/Sancaktar cephede de işler · F4: askerin yolu
   const giris = p.health; p.health = Math.max(1, p.health - result.hurt); // ağır yaralı asker sedyeyle geri taşınır; manga temasında ölüm yok
   // Hamleye göre kişisel kazanç (ayda en çok üç temas): safı korumak bedeni pişirir, ilerlemek ad ve beceri getirir
   // ama en ağır yarayı alır, yaralı taşımak şeref ve itibar kazandırır. Böylece en güvenli hamle tek doğru olmaz.
@@ -6905,6 +6911,131 @@ export function serveArmy(prev: GameState, move: FrontMove): GameState {
     push(s, "ocak_savasi", "Bu ayki cephe görevin bitti; ordu savaşı sürüyor.", "kişisel", false, { k: "army.dutyDone" });
   }
   return s;
+}
+
+// ── Meydan muharebesi (lib/meydan.ts, lib/meydan-sim.ts): savaşın son ayında iki ordu tek gün karşılaşır. Savaş başına bir kez açılır,
+// bir ay önceden haber verilir. Çıkmamak ceza değildir: savaş eskisi gibi kendi yolunda biter. Komuta rütbe kadardır: er mangasını,
+// sipahi kendi bölüğünü, beyin güvendiği sipahi bir kolu, hükümdar bütün orduyu yönetir.
+export function meydanRol(s: GameState): MeydanRol | null {
+  const p = s.player, w = playerArmyWar(s);
+  if (!w || p.dead) return null;
+  if (p.crowned) return "ordu";
+  if (p.profession !== "asker" || !w.service || w.service.generation !== (p.generation || 1)) return null;
+  if (kademeOf(p) < 3) return "manga";
+  return (p.reputation || 0) >= 55 || (p.capstones || []).includes("asker") ? "kol" : "birlik";
+}
+export type MeydanHal = "yakin" | "acik" | "surer" | "bitti";
+/** Oyuncunun savaşında meydan gününün hâli; savaş yoksa ya da gün uzaksa null. */
+export function meydanHali(s: GameState): MeydanHal | null {
+  const w = playerArmyWar(s); if (!w) return null;
+  if (w.meydan) return w.meydan.son ? (w.meydan.tur === s.turn && !w.winner ? "bitti" : null) : "surer";
+  if (w.winner) return null;
+  const ay = s.crownCampaign?.armies === w ? s.crownCampaign.month : w.month;
+  return ay === 1 ? "yakin" : ay === 2 ? "acik" : null;
+}
+export function meydanTarafi(s: GameState, w: ArmyWar): "a" | "b" {
+  if (s.crownCampaign?.armies === w) return "a";
+  return s.player.crowned ? (controlledRealms(s).includes(w.defender) ? "b" : "a") : w.service?.side || "b";
+}
+export function meydanKesif(s: GameState): number {
+  const w = playerArmyWar(s); if (!w) return 0;
+  const yer = meydanArazi(w), acik = yer === "ova" || yer === "tepe" ? 1 : 0;
+  const oncu = s.crownCampaign?.armies === w ? !!s.crownCampaign.scouted : w.scouted !== undefined;
+  return Math.min(2, acik + (oncu ? 1 : 0) + (becEtki(s.player, "combat") >= 6 ? 1 : 0));
+}
+export const cepheKoruma = (p: Player) => armorDefense(p) + (hasPerk(p, "kalkanli") ? 3 : 0) + (hasPerk(p, "sancaktar") ? 2 : 0);
+export const cepheBecerisi = (p: Player) => becEtki(p, "combat") + (hasPerk(p, "sancaktar") ? 4 : 0) + MESLEK_YOLLARI.asker.oran * meslekYoluEtkiVar(p, "cephe_guc");
+/** Meydanın başındaki beyin huyu hükümdarın kendi tabiatından gelir: atılgan yüklenir, sözüne güvenilmez olan dolanır, öbürü bekler. */
+export function meydanHuy(s: GameState, beylik: string): MeydanHuy {
+  const r = s.diplomacy?.rulers[beylik]; return !r ? "temkinli" : r.aggression >= 60 ? "atak" : r.honor < 45 ? "kurnaz" : "temkinli";
+}
+function meydanKurulus(s: GameState, w: ArmyWar, taraf: "a" | "b", rol: MeydanRol, tohum: number): Kurulus {
+  const o = taraf === "a" ? "b" : "a", c = s.crownCampaign?.armies === w ? s.crownCampaign : null, ordu = (y: "a" | "b") => ({ er: Math.max(1, w[y].troops), moral: clamp100(c && y === "a" ? 65 + c.edge : w[y].morale), ikmal: clamp100(c && y === "a" ? c.supplies ?? 65 : w[y].supplies) }), biz = ordu(taraf), on = ordu(o);
+  return { tohum, yer: meydanArazi(w), er: [biz.er, on.er], moral: [biz.moral, on.moral], ikmal: [biz.ikmal, on.ikmal], huy: [meydanHuy(s, taraf === "a" ? w.attacker : w.defender), meydanHuy(s, taraf === "a" ? w.defender : w.attacker)], kesif: meydanKesif(s), saldiran: taraf === "a" ? 0 : 1, oyuncu: rol };
+}
+export function canMeydan(s: GameState): boolean {
+  const p = s.player, rol = meydanRol(s);
+  if (!rol || meydanHali(s) !== "acik" || p.dead || inJail(p) || p.age < 16 || p.health < 15) return false;
+  return !!p.crowned || canServeArmy(s);
+}
+export function meydanBaslat(prev: GameState): GameState {
+  if (!canMeydan(prev)) return prev;
+  const s = clone(prev), p = s.player, w = playerArmyWar(s)!, rol = meydanRol(s)!, taraf = meydanTarafi(s, w), c = s.crownCampaign?.armies === w ? s.crownCampaign : null;
+  if (c) { w.a.supplies = c.supplies ?? 65; w.a.morale = clamp100(65 + c.edge); }
+  const es = p.silah_id ? nufusOf(s).k[p.silah_id] : undefined;
+  w.meydan = { v: 2, tur: s.turn, nesil: p.generation || 1, taraf, rol, k: meydanKurulus(s, w, taraf, rol, Math.floor(gameRandom(s) * 0xfffffffe) + 1), gunluk: [], t: 0, ...(es && es.ol == null ? { yoldas: es.id, yoldasHal: "yanda" as const } : {}) };
+  p.battle_turn = s.turn; p.war_support_turn = s.turn;
+  if (w.service) { w.service.actionTurn = s.turn; w.service.rounds = 3; } // bu ayın cephe görevi meydanın kendisidir
+  return s;
+}
+/** Oyuncunun sürmekte olan muharebesi; bitmiş, eski ya da başkasının günü null döner. */
+export function meydanSuren(s: GameState): ArmyWar | null {
+  const w = playerArmyWar(s), m = w?.meydan;
+  return w && m && m.k && !m.son && !w.winner && m.tur === s.turn && m.nesil === (s.player.generation || 1) && !s.player.dead ? w : null;
+}
+/** Günün emir günlüğü ve son adımı; muharebe sürerken arada bir yazılır. Zaman geri alınmaz. */
+export function meydanKaydet(prev: GameState, gunluk: Komut[], t: number): GameState {
+  const eski = meydanSuren(prev), m = eski?.meydan; if (!m || t < m.t || t === m.t && gunluk.length <= m.gunluk.length) return prev;
+  const s = clone(prev), n = playerArmyWar(s)!.meydan!; n.gunluk = gunluk.slice(0, EN_COK_EMIR).map(k => ({ ...k, b: [...k.b] })); n.t = t; return s;
+}
+/** Biten günü bir kez yazar. `sim` ekrandaki muharebedir; günlükten yeniden yürütmek aynı sonucu verir. */
+export function meydanBitir(prev: GameState, sim: Sim, gunluk: Komut[]): GameState {
+  if (!sim.son || meydanSuren(prev)?.meydan!.k!.tohum !== sim.k.tohum) return prev; // yalnız kayıttaki muharebenin sonucu yazılır
+  const s = clone(prev); meydanSonu(s, playerArmyWar(s)!, sim, gunluk); return s;
+}
+/** "Subaylara bırak": günü izlemeden, aynı hesapla ve aynı ödülle bitirir. */
+export function meydanBirak(prev: GameState): GameState {
+  const s0 = meydanSuren(prev) ? prev : meydanBaslat(prev), w = meydanSuren(s0); if (!w) return prev;
+  return meydanBitir(s0, subaylaraBirak(meydanYurut(w.meydan!)), w.meydan!.gunluk);
+}
+function meydanHaberi(s: GameState, w: ArmyWar) {
+  push(s, "ocak_savasi", "Ordular birbirini buldu; meydan günü gelecek ay.", "kişisel", false, { k: "md.ev.yakin", p: [{ bl: w.attacker }, { bl: w.defender }] });
+}
+// Ay dönerken ya da barışta yarım kalan gün subayların emriyle biter; sonucu yine kayda geçer.
+function meydanKapat(s: GameState, w: ArmyWar) { if (meydanTamamla(w)) meydanIzi(s, w); }
+function meydanSonu(s: GameState, w: ArmyWar, sim: Sim, gunluk: Komut[]) {
+  const p = s.player, m = w.meydan!, giris = p.health, ordu = w[m.taraf], son: MeydanSon = m.son = meydanOzet(sim, w, m.taraf, cepheKoruma(p), cepheBecerisi(p)), galip = son.galip;
+  m.yoldasHal = yoldasSonu(m, sim); meydanUygula(w);
+  gainSkill(s, "combat", m.rol === "manga" ? 2 : 6); p.career_xp = (p.career_xp || 0) + 1;
+  // Hayat romanı: oyuncunun o gün nasıl davrandığı (atak mı, temkinli mi) hafızada kalır.
+  const atak = gunluk.reduce((n, k) => n + (k.e === "saldir" || k.e === "manga" && k.h === 1 ? 1 : k.e === "tut" || k.e === "cekil" || k.e === "manga" ? -1 : 0), 0);
+  izEkle(s, "meydan:" + (m.rol === "manga" ? "er" : "komutan") + ":" + galip, atak > 0 ? "cesur" : "temkin");
+  if (p.crowned && s.crownCampaign?.armies !== w && galip !== "yok") { if (galip === "biz") p.zafer = (p.zafer || 0) + 1; else p.bozgun = (p.bozgun || 0) + 1; } // yurt savunması sicile; sefer ve asker sicilini ay dönümü yazar
+  if (m.rol === "manga") {
+    const [uyum, , kurtar, yara] = son.manga || [0, 0, 0, 0]; p.health = Math.max(1, p.health - yara); // ağır yaralı asker sedyeyle taşınır; meydanda ölüm yok
+    const n = Math.min(ordu.wounded || 0, kurtar * 3); ordu.wounded = (ordu.wounded || 0) - n; ordu.evacuated = (ordu.evacuated || 0) + n;
+    // Boruya uyulan ilk üç iş sayılır: çok basmak kazandırmaz.
+    let hak = Math.min(3, uyum); const oldu = (h: number) => hak > 0 && (h === 2 ? kurtar > 0 : gunluk.some(k => k.e === "manga" && k.h === h));
+    if (oldu(2)) { hak--; unEkle(p, "honor", 1); unEkle(p, "reputation", 1); } if (oldu(1)) { hak--; gainSkill(s, "combat", 3); unEkle(p, "fame", 1); bumpNam(p, "mert", 1); } if (oldu(0)) addStatXp(s, "stamina", 2);
+  } else {
+    if (galip === "biz") { unEkle(p, "fame", 4); unEkle(p, "honor", 2); bumpNam(p, "mert", 2); }
+    if (son.kirik) p.health = Math.max(1, p.health - 6); // birliği bozulan komutan yaralanır
+    // Beyin emri: uyan itibar kazanır; kendi bildiğini yapıp iş gören şan alır; emri dinlemeyip birliğini kırdıran ya da hiç vuruşmayan azar işitir.
+    if (son.bey && gunluk.some(k => k.e !== "serbest")) {
+      if (son.bey[0] === son.bey[1]) { unEkle(p, "reputation", 2); p.career_xp += 1; push(s, "meydan", "Bey emrini yerine getirdiğini gördü.", "kişisel", false, { k: "md.ev.bey.uydu" }); }
+      else if (son.inisiyatif) { unEkle(p, "fame", 2); unEkle(p, "honor", 1); push(s, "meydan", "Emri beklemedin; iş gördün.", "kişisel", false, { k: "md.ev.bey.iyi" }); }
+      else if (son.kirik || !son.bey[0]) { p.reputation = Math.max(-100, p.reputation - 1); push(s, "meydan", "Bey emrini dinlemediğin için seni azarladı.", "kişisel", false, { k: "md.ev.bey.azar" }); }
+    }
+  }
+  meydanIzi(s, w); yaraIsle(s, giris);
+}
+function meydanIzi(s: GameState, w: ArmyWar) {
+  const m = w.meydan!, son = m.son!, biz = m.taraf === "a" ? w.attacker : w.defender, on = m.taraf === "a" ? w.defender : w.attacker;
+  const c = s.crownCampaign?.armies === w ? s.crownCampaign : null;
+  if (c) { c.supplies = w.a.supplies; c.edge = Math.max(-40, Math.min(40, w.a.morale - 65)); } // sefer defteri meydandaki orduyu izler
+  push(s, "meydan", "Meydan muharebesi bitti.", "kişisel", true, { k: "md.ev." + son.galip, p: [{ bl: on }, Math.round(son.kayip * 100), Math.round(son.dkayip * 100)] });
+  push(s, "ocak_savasi", "İki ordu meydanda karşılaştı.", "makro", false, son.galip === "yok" ? { k: "md.haber.yok", p: [{ bl: w.attacker }, { bl: w.defender }] } : { k: "md.haber", p: [{ bl: w.attacker }, { bl: w.defender }, { bl: son.galip === "biz" ? biz : on }] });
+  if (!m.yoldas) return;
+  const pop = nufusHazirla(s), k = pop.k[m.yoldas];
+  if (!k || k.ol != null) return;
+  if (m.yoldasHal === "kurtuldu") {
+    s.relationships[k.id] = Math.min(100, (s.relationships[k.id] || 0) + 10);
+    remember(s, { id: k.id, name: kisiAdi(k, "tr") }, "hayat_kurtarma");
+    push(s, "sohbet", `${kisiAdi(k, "tr")} meydanda düştü; onu sen taşıdın.`, "kişisel", false, { k: "md.ev.kurtardin", p: [knParam(k)] });
+  } else if (m.yoldasHal === "yarali" && k.gz == null) {
+    k.gz = worldYears(s); nufusDegisti(pop); // yaralı döner, ölmez: aynı gazi izi (NPC sayfasında görünür)
+    push(s, "kader", `${kisiAdi(k, "tr")} cepheden yaralı ama sağ döndü; artık gazi.`, "kişisel", false, { k: "f6.savas.gazi", p: [knParam(k)] });
+  } else if (son.galip === "biz") s.relationships[k.id] = Math.min(100, (s.relationships[k.id] || 0) + 3);
 }
 
 // Oyuncunun loncasının dahil olduğu aktif savaş (varsa).
@@ -11489,7 +11620,7 @@ export function deathEpithet(s: GameState): string {
 export interface EulLine { k: string; p?: EvtParam[]; } // {lk}: lakap kimliği (gösterimde dile + cinsiyete çevrilir)
 // Hayatın özeti (mersiye — TASARIM_PUSULASI ilke 9, doruk ve son): ömrün en büyük üç kişisel anı (zaman sırasıyla) ve
 // ardında bıraktığı insanlar — hayırla anacak en yakın iki kişi (aile dışı) ve unutmayacak bir hasım.
-const AN_ONEM: Record<string, number> = { iflas: 5, alacakli: 4, ortaklik: 4, katip_bitti: 3, evlilik: 5, kan_davası: 5, doğum: 4, nemesis: 4, pestamal: 4, terfi: 4, taht: 5, savaş_zafer: 3, tohum: 3, rakip: 3, sinav: 2, cocukluk: 1 };
+const AN_ONEM: Record<string, number> = { iflas: 5, alacakli: 4, ortaklik: 4, katip_bitti: 3, evlilik: 5, kan_davası: 5, doğum: 4, nemesis: 4, pestamal: 4, terfi: 4, taht: 5, meydan: 4, savaş_zafer: 3, tohum: 3, rakip: 3, sinav: 2, cocukluk: 1 };
 export function hayatOzeti(s: GameState): { anlar: GameEvent[]; ananlar: string[]; hasim?: string } {
   const p = s.player; const gorulen = new Set<number>(); // ömür defteri + kronik (aynı olay iki kez sayılmaz)
   const kisisel = [...(p.omur_anlari || []), ...s.history].filter((e) => { if (e.q != null) { if (gorulen.has(e.q)) return false; gorulen.add(e.q); } return donumAni(e) && e.scope !== "makro" && !(e.k || "").startsWith("evj.anniv"); }); // yıldönümleri mersiyenin kendi cümlesinde zaten anılır
@@ -11883,7 +12014,7 @@ export function continueAsHeir(prev: GameState, willId = "esit", heirName?: stri
     turn: 0, seed: nesilSeed, rng_state: rngBaslangici(nesilSeed, 0, gen), world: { ready: true, npcYears: (prev.world?.npcYears || 0) + Math.floor(prev.turn / 12), inflation: prev.world?.inflation || 1 }, pop: heirPop, relationships: Object.fromEntries([...kardesIds, ...Object.keys(ataHatira).filter((id) => Math.abs(ataHatira[id]) >= 15)].map((id) => [id, 0])), dynasty, // atasını güçlü hatırlayan seni de tanır
     diplomacy: s.diplomacy ? { ...s.diplomacy, actionTurn: undefined, lastTurn: 0, accords: s.diplomacy.accords.map(t => ({ ...t, signed: t.signed - prev.turn, until: t.until - prev.turn })), offers: [] } : undefined,
     warWorld: s.warWorld ? { ...s.warWorld, lastTurn: (s.warWorld.lastTurn ?? prev.turn) - prev.turn, aidTurn: undefined, migrationTurn: undefined, truces: s.warWorld.truces ? Object.fromEntries(Object.entries(s.warWorld.truces).map(([key, until]) => [key, until - prev.turn])) : undefined } : undefined,
-    realmArmyWar: s.realmArmyWar ? { ...s.realmArmyWar, started: s.realmArmyWar.started - prev.turn, lastTick: s.realmArmyWar.lastTick - prev.turn, ended: s.realmArmyWar.ended === undefined ? undefined : s.realmArmyWar.ended - prev.turn, service: undefined } : undefined,
+    realmArmyWar: s.realmArmyWar ? { ...s.realmArmyWar, started: s.realmArmyWar.started - prev.turn, lastTick: s.realmArmyWar.lastTick - prev.turn, ended: s.realmArmyWar.ended === undefined ? undefined : s.realmArmyWar.ended - prev.turn, service: undefined, scouted: undefined, meydan: meydanMiras(s.realmArmyWar, prev.turn) } : undefined,
     ata_hatira: Object.keys(ataHatira).length ? ataHatira : undefined, soy_nam: Object.values(soyNam).some((v) => v > 0) ? soyNam : undefined, npc_state: {}, saga: prev.saga ? { ...prev.saga, scene: null, declined: 0 } : null, rivals: prev.rivals ? prev.rivals.map((h) => ({ ...h, crisis: h.crisis ? { ...h.crisis } : undefined, tutum: Math.round((h.tutum ?? 0) / 2) })) : undefined,
     // Kan davası NESLE GEÇER (adı üstünde): ısı yarılanır (yeni kuşakta kor küllenir ama sönmez), aylık hamle hakkı tazelenir.
     ...(prev.kart_gor ? { kart_gor: Object.fromEntries(Object.entries(prev.kart_gor).map(([k, t]) => [k, t - prev.turn])) } : {}), // atanın gördüğü kartlar vâriste en sona kalır
@@ -13849,7 +13980,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "baba",     name: "Soyun Sürüyor",   desc: "İlk evladın olsun.",                icon: "baby",         done: (s) => s.player.children.length >= 1 },
   { id: "kalabalik",name: "Kalabalık Sofra", desc: "4 evladın olsun.",                  icon: "family",       done: (s) => s.player.children.length >= 4 },
   { id: "loncali",  name: "Loncalı",         desc: "Bir loncaya katıl.",                icon: "crown",        done: (s) => !!s.player.faction },
-  { id: "savasci",  name: "Savaş Görmüş",    desc: "Bir çatışmadan zaferle dön.",       icon: "trophy",       done: (s) => s.history.some((e) => e.type === "savaş_zafer") },
+  { id: "savasci",  name: "Savaş Görmüş",    desc: "Bir çatışmadan zaferle dön.",       icon: "trophy",       done: (s) => s.history.some((e) => e.type === "savaş_zafer" || e.k === "md.ev.biz") },
   { id: "sohret",   name: "Destanlaşan",     desc: "Şöhretin 80'i aşsın.",              icon: "star",         done: (s) => s.player.fame >= 80 },
   { id: "seref",    name: "Erdemin Timsali", desc: "Şerefin 80'i aşsın.",               icon: "medal",        done: (s) => s.player.honor >= 80 },
   { id: "korku",    name: "Diyarın Kâbusu",  desc: "Korku salgını 80'i aşsın.",         icon: "hood",         done: (s) => s.player.fear >= 80 },
@@ -15295,6 +15426,7 @@ function crownCampaignTick(s: GameState) {
   }
   const scouted = c.scouted; c.scouted = false;
   c.month += 1;
+  if (c.month === 1 && !s.mpRealm) meydanHaberi(s, c.armies);
   if (c.month === 1) {
     if (gameRandom(s) < seferKesifSansi(p, !!scouted)) { c.edge += 3; push(s, "taht", `Öncüler geçitleri tuttu, köyler erzak verdi; yürüyüş hızlandı.`, "kişisel", false, { k: "crown.cmp.road1" }); }
     else { c.edge -= 2; push(s, "taht", `Yağmur yolları çamura çevirdi; arabalar geride kaldı.`, "kişisel", false, { k: "crown.cmp.road2" }); }
@@ -15306,6 +15438,7 @@ function crownCampaignTick(s: GameState) {
     return;
   }
   const beylikId = c.beylikId;
+  meydanKapat(s, c.armies);
   c.armies.a.supplies = c.supplies;
   c.armies.a.morale = clamp100(65 + c.edge);
   // Kuşatma/yürüyüş hazırlığından sonra gerçek iki ordu karşılaşır; tek zafer zarı yok.
@@ -15988,6 +16121,7 @@ export function migrate(s: GameState): GameState {
   s.warWorld = repairWarWorld(s.warWorld, BEYLIKS.map(b => b.id), s.turn);
   s.realmArmyWar = repairArmyWar(s.realmArmyWar, BEYLIKS.map(b => b.id), s.turn);
   if (s.crownCampaign?.armies) s.crownCampaign.armies = repairArmyWar(s.crownCampaign.armies, BEYLIKS.map(b => b.id), s.turn) || undefined;
+  for (const w of [s.realmArmyWar, s.crownCampaign?.armies]) if (w) { if (w.meydan !== undefined) w.meydan = repairMeydan(w.meydan, s.turn, (taraf, rol, tohum) => { try { return meydanKurulus(s, w, taraf, meydanRol(s) || rol, tohum); } catch { return undefined; } }); if (w.scouted !== undefined && !Number.isFinite(w.scouted)) delete w.scouted; }
   if (!Number.isFinite(s.rng_state) || (s.rng_state! >>> 0) === 0) s.rng_state = rngBaslangici(s.seed, s.turn, Number.isFinite(p.generation) ? p.generation : 1);
   if (!Array.isArray(s.history)) s.history = [];
   if (Array.isArray(s.rivals)) ensureRivals(s); // eski/elle düzenlenmiş hane trendi ve kriz alanlarını güvenli biçime getir
