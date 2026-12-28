@@ -81,7 +81,7 @@ function Goruntu({ tema, canli, eylem, hizli, v, hava, gece, p, w, h, heroH, sah
     <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: w, height: sahneH, overflow: "hidden" }, dis]}>
       <Animated.View style={ic}><Animated.View style={kam}>{canli ? <View style={{ width: w, height: sahneH, backgroundColor: "#0B0806" }}><YasayanKarar s={canli} w={w} h={sahneH} hava={hava} eylem={eylem} hizli={hizli} v={v} onHazir={basla} /></View> : <YasayanSahne source={kaynak} width={w} height={sahneH} onHazir={basla} />}</Animated.View></Animated.View>
       {gece ? <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: "#070B1A" }, ortu]} /> : null}
-      <LinearGradient colors={[Z(0), Z(0.5), Z(1), Z(1)]} locations={[0, 0.55, 0.96, 1]} style={{ position: "absolute", left: 0, right: 0, bottom: -1, height: Math.min(sahneH, 210) }} />
+      <LinearGradient colors={[Z(0), Z(0.5), Z(1), Z(1)]} locations={[0, 0.55, 0.96, 1]} style={{ position: "absolute", left: 0, right: 0, bottom: -1, height: Math.min(sahneH, canli ? 128 : 210) }} />
     </Animated.View>
   </Animated.View>;
 }

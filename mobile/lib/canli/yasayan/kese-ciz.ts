@@ -12,7 +12,7 @@ export const KSV: Record<KeseEylem, { soz: number; son: number; kavra: number; t
 export interface KeseResim { zemin: SkImage; kese: SkImage; el: SkImage }
 export interface KeseDuzen { W: number; H: number; s: number; x0: number; y0: number; kx: number; ky: number; kb: number }
 const OR = 0.8;
-export function keseDuzeni(W: number, H: number): KeseDuzen { const h = Math.max(H, W / OR), w = h * OR, x0 = (W - w) / 2, y0 = (H - h) * 0.8; return { W, H, s: h / 487, x0, y0, kx: W / 2, ky: y0 + h * 0.735, kb: h * 0.36 }; }
+export function keseDuzeni(W: number, H: number): KeseDuzen { const h = Math.max(H, W / OR), w = h * OR, x0 = (W - w) / 2, y0 = (H - h) * 0.8; return { W, H, s: h / 487, x0, y0, kx: W / 2, ky: y0 + h * 0.772, kb: h * 0.36 }; }
 
 /** Uzakta, odak dışında yürüyen adam. */
 function adam(c: SkCanvas, x: number, y: number, b: number, ad: number, don: number, a: number) {
@@ -33,7 +33,7 @@ export function keseKaresi(c: SkCanvas, ke: SkRuntimeEffect, im: KeseResim, d: K
   const sn = t / 1000, u = d.s, z = ey ? KSV[ey] : null, al = z ? yum(z.kavra, z.kavra + 260, v) : 0, soguk = ey === "cebe" ? yum(900, 1900, v) : 0, sic = ey === "yetistir" ? yum(1500, 2300, v) : 0;
   const gir = dusen ? yum(0, 900, t) : 1 - Math.pow(1 - Math.min(1, t / 1150), 3), vur = dusen && t > KS.yer ? Math.exp(-(t - KS.yer) / 60) * Math.sin((t - KS.yer) / 13) : 0;
   // ── göz: hafif iner, yaklaşır; el uzanınca eğilir
-  const zm = 1.045 + 0.030 * gir + (dusen ? 0 : 0.10 * (1 - gir)) + 0.012 * Math.sin(sn * 0.5) + 0.05 * al * (1 - (ey === "yetistir" ? yum(1000, 1500, v) : 0)), kay = (dusen ? -10 : -46) * (1 - gir) * u + 2.2 * vur * u;
+  const zm = 1.045 + 0.030 * gir + (dusen ? 0 : 0.10 * (1 - gir)) + 0.012 * Math.sin(sn * 0.5) + 0.05 * al * (1 - (ey === "yetistir" ? yum(1000, 1500, v) : 0)), kay = (dusen ? -10 : -24) * (1 - gir) * u + 2.2 * vur * u;
   c.save(); c.translate(d.W / 2 + 1.5 * Math.sin(sn * 0.7) * u, d.H * 0.62 + kay); c.scale(zm, zm); c.translate(-d.W / 2, -d.H * 0.62);
   const g = (1 + 0.03 * Math.sin(sn * 1.3)) * (1 - 0.42 * soguk) , p = Skia.Paint(); p.setColorFilter(Skia.ColorFilter.MakeBlend(Float32Array.of(Math.min(1, g * (1 - 0.16 * soguk)), Math.min(1, g * (0.97 - 0.02 * soguk)), Math.min(1, g * (0.94 + 0.06 * soguk)), 1), BlendMode.Modulate));
   c.drawImageRectOptions(im.zemin, Skia.XYWHRect(0, 0, im.zemin.width(), im.zemin.height()), Skia.XYWHRect(d.x0, d.y0, 487 * OR * u, 487 * u), FilterMode.Linear, MipmapMode.None, p);
@@ -65,22 +65,24 @@ export function keseKaresi(c: SkCanvas, ke: SkRuntimeEffect, im: KeseResim, d: K
     yuk = Math.max(yuk, cik * 200 * u); ig = 1 - 0.25 * soguk;
   }
   // çamurdaki iz ve temas gölgesi
-  if (iz > 0) { golge(c, d.kx, d.ky - 7 * u, kw * 0.40, 9 * u, 0.62 * iz * iz * (z ? 1 - 0.35 * yum(K0, K0 + 500, v) : 1)); if (yuk < 60 * u) golge(c, d.kx + 6 * u, d.ky - 3 * u, kw * 0.47, 15 * u, 0.42 * (1 - yuk / (60 * u))); }
+  const gx = d.kx + 0.07 * kw, gy = d.ky - 0.10 * d.kb; // gövdenin oturduğu yer (ip daha aşağı sarkar)
+  if (iz > 0) { golge(c, gx + 5 * u, gy + 5 * u, kw * 0.46, 17 * u, 0.50 * iz * iz * (z ? 1 - 0.75 * yum(K0, K0 + 420, v) : 1)); golge(c, gx, gy, kw * 0.35, 10 * u, 0.92 * iz * iz * (z ? 1 - 0.35 * yum(K0, K0 + 500, v) : 1)); }
+  if (z && v > K0) { const q = Skia.Paint(); q.setStyle(1); q.setStrokeWidth(3 * u); q.setMaskFilter(Skia.MaskFilter.MakeBlur(BlurStyle.Normal, 1.8 * u, true)); q.setColor(Float32Array.of(0.86, 0.62, 0.44, 0.50 * yum(K0 + 80, K0 + 600, v) * (1 - 0.4 * soguk))); c.drawArc(Skia.XYWHRect(gx - kw * 0.36, gy - 11 * u, kw * 0.72, 24 * u), 18, 144, false, q); } // çamurda kalan izin ışık alan dudağı
   if (dusen && t > KS.yer && t < KS.yer + 620) { // çamur sıçrar
     const s = (t - KS.yer) / 1000, q = Skia.Paint(); q.setAntiAlias(true);
-    for (let i = 0; i < 22; i++) { const a = Math.PI * (0.06 + 0.88 * sac(i, 1)), h = (110 + 190 * sac(i, 2)) * u, x = d.kx + Math.cos(a) * (kw * 0.40 + h * s), y = d.ky - 8 * u - Math.sin(a) * h * s + 760 * u * s * s; if (y > d.ky + 16 * u) continue; const k = 0.7 + 0.6 * sac(i, 5); q.setColor(Float32Array.of(0.23 * k, 0.125 * k, 0.075 * k, 0.95 * (1 - yum(0.38, 0.62, s)))); c.drawCircle(x, y, (0.8 + 2.1 * sac(i, 3)) * u, q); }
+    for (let i = 0; i < 22; i++) { const a = Math.PI * (0.06 + 0.88 * sac(i, 1)), h = (110 + 190 * sac(i, 2)) * u, x = d.kx + Math.cos(a) * (kw * 0.40 + h * s), y = gy - Math.sin(a) * h * s + 760 * u * s * s; if (y > d.ky + 16 * u) continue; const k = 0.7 + 0.6 * sac(i, 5); q.setColor(Float32Array.of(0.23 * k, 0.125 * k, 0.075 * k, 0.95 * (1 - yum(0.38, 0.62, s)))); c.drawCircle(x, y, (0.8 + 2.1 * sac(i, 3)) * u, q); }
   }
   const isk: [number, number, number] = [1.04 * ig * (1 - 0.12 * soguk), 0.90 * ig, 0.76 * ig * (1 + 0.22 * soguk)], hb = kw * 0.76 / 0.283 * o;
   if (ey === "yetistir") { // karşıdaki avuç uzanır, keseyi tartar, alıp çekilir
     const g1 = yum(960, 1480, v), g2 = Math.pow(yum(1950, 3000, v), 1.4), tart = v > 1560 ? 6 * Math.exp(-(v - 1560) / 90) * Math.sin((v - 1560) / 30) * u : 0;
     kx -= g2 * 250 * u; ky += tart - g2 * 330 * u; ex += g2 * 250 * u; ey_ += g2 * 330 * u - tart;
-    elCiz(c, ke, im.el, EL.a0, kx - (1 - g1) * 210 * u, ky - d.kb * 0.40 * o - (1 - g1) * 240 * u, hb, 0, isk, yum(940, 1000, v), [0.30, 0.20, 0.13]);
+    elCiz(c, ke, im.el, EL.a0, kx + 0.06 * kw * o - (1 - g1) * 210 * u, ky - d.kb * 0.52 * o - (1 - g1) * 240 * u, hb, 0, isk, yum(940, 1000, v), [0.30, 0.20, 0.13]);
   }
   if (dusen ? t > KS.dus - 40 : true) {
     const q = Skia.Paint(); q.setColorFilter(Skia.ColorFilter.MakeBlend(Float32Array.of(ig, ig * 0.98, ig * (0.95 + 0.05 * soguk), 1), BlendMode.Modulate));
     c.save(); c.translate(kx, ky - yuk * (z ? 0 : 1)); c.rotate(don, 0, -d.kb * 0.35); c.scale(o * (2 - es), o * es); c.drawImageRectOptions(im.kese, Skia.XYWHRect(0, 0, KG, KH), Skia.XYWHRect(-kw / 2, -d.kb, kw, d.kb), FilterMode.Linear, MipmapMode.None, q); c.restore();
   }
-  if (el) elCiz(c, ke, im.el, kare, kx + ex + 0.075 * kw, ky - d.kb * 0.47 * o + ey_, hb, 0, isk, ka);
+  if (el) elCiz(c, ke, im.el, kare, kx + ex + 0.17 * kw * o, ky - d.kb * 0.37 * o + ey_, hb, 0, isk, ka);
   if (sic > 0) hale(c, kx, ky - 60 * u, 190 * u, [1, 0.66, 0.32], 0.20 * sic * (1 - 0.5 * yum(2500, 3200, v)));
   c.restore();
   // uçuşan toz
