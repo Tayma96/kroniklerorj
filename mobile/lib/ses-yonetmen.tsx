@@ -5,7 +5,7 @@ import { useGame } from './store';
 import { currentCalendar } from './calendar';
 import { dertSesi, ekranSes, hayatEvre, olayEfekti, sahneAcilisEfekti, sahneSecimEfekti, type SahneOzet } from './ses-plan';
 import { setSoundscape, playEffect, haneEzgisi } from './sound';
-import { insanSesi, insanSesiAyi } from './ses-insan';
+import { ataYankisi, insanSesi, insanSesiAyi } from './ses-insan';
 import { hanGelisi } from './ses-insan-han';
 export function SesYonetmen() {
   const path = usePathname(), { state } = useGame();
@@ -49,11 +49,13 @@ export function SesYonetmen() {
       // Tek durum değişiminde en çok bir efekt: büyük an > kart seçimi sonucu > kart açılışı > NPC kapıda.
       const yeni = state.history.filter(e => (e.q || 0) > old.q), dert = dertSesi(yeni);
       if (dert) setTimeout(() => insanSesi(dert), 1600); // ay sesinden sonra, uzaktan
-      const effect = olayEfekti(yeni)
+      const ata = yeni.find(e => e.k?.startsWith('yanki.ata.'));
+      const yanki = !!ata && olayEfekti(yeni) === 'cip_yanki' && ataYankisi(String(ata.p?.[0] ?? '')); // atanın nefesi dönerken başka ses girmez
+      const effect = yanki ? null : olayEfekti(yeni)
         ?? (m?.secim && secim !== old.secim ? sahneSecimEfekti(m.secim) : null)
         ?? (m && sahne !== old.sahne ? sahneAcilisEfekti(m) : null);
       if (effect) playEffect(effect);
-      else if (offer && offer !== old.offer && state.npcTeklif?.turn === state.turn) playEffect('kapi');
+      else if (!yanki && offer && offer !== old.offer && state.npcTeklif?.turn === state.turn) playEffect('kapi');
     }
     history.current = { identity, q, offer, sahne, secim };
   }, [state?.hseq, state?.npcTeklif, state?.monthScene, state?.player.generation, state?.player.name, dead]);

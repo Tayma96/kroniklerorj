@@ -41,20 +41,20 @@ döngülerde 2,5–3 sn eşit güçlü çapraz geçişle dikişsiz döngü kurul
 
 | Dosya | İçerik | Kaynak kayıt | Yazar / icracı | Lisans | Kesit (sn) | Boyut |
 |---|---|---|---|---|---|---|
-| `ortam/bahar_kus.m4a` | early spring morning in a medieval Anatolian village, gentle songbirds at a distance, ligh | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 476 KB |
+| `ortam/bahar_kus.m4a` | Bahar sabahı, küçük kuşlar, dikişsiz döngü | ElevenLabs ses efekti üretimi (`uretim.json`: ham2/bahar_kus) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 476 KB |
 | `ortam/yaz_cayir.m4a` | hot summer afternoon meadow in central Anatolia, soft crickets and grasshoppers, a few dis | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 475 KB |
-| `ortam/yaz_gece.m4a` | warm summer night outside a village, soft crickets, a distant owl now and then, calm, no m | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 477 KB |
+| `ortam/yaz_gece.m4a` | Yaz gecesi, uzak cırcırlar, dikişsiz döngü | ElevenLabs ses efekti üretimi (`uretim.json`: ham2/yaz_gece) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 477 KB |
 | `ortam/guz_ruzgar.m4a` | autumn wind rustling dry leaves and poplar trees, soft gusts, no whistling, no tonal howl, | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 475 KB |
-| `ortam/kis_ruzgar.m4a` | Kış rüzgârı (içeriden), tonsuz dikişsiz döngü | ElevenLabs ses efekti üretimi (`uretim.json`: kis_taban_1) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 412 KB |
+| `ortam/kis_ruzgar.m4a` | Kış rüzgârı, kepenkte kuru kar, dikişsiz döngü | ElevenLabs ses efekti üretimi (`uretim.json`: ham2/kis_ruzgar) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 412 KB |
 | `ortam/ocak.m4a` | a wood fire crackling in a stone hearth inside a mud-brick house at night, soft pops and e | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 492 KB |
 | `ortam/carsi.m4a` | a busy 13th-century Anatolian bazaar, murmuring crowd, merchants calling in the distance,  | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 477 KB |
 | `ortam/ors.m4a` | a blacksmith workshop, rhythmic hammer strikes on an anvil, bellows breathing, fire roarin | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 483 KB |
-| `ortam/dokuma.m4a` | a wooden hand loom weaving a carpet in a quiet room, rhythmic shuttle and beater sounds, n | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 474 KB |
+| `ortam/dokuma.m4a` | El tezgâhı, mekik ve tefe, dikişsiz döngü | ElevenLabs ses efekti üretimi (`uretim.json`: ham2/dokuma) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 474 KB |
 | `ortam/degirmen.m4a` | an old wooden water mill, water rushing over the wheel, wooden gears creaking and turning  | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 483 KB |
 | `ortam/dere.m4a` | a small mountain stream flowing over stones, gentle continuous water, a few distant birds, | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 484 KB |
-| `ortam/suru.m4a` | a flock of sheep grazing at dusk on a hillside, occasional soft bleats, soft wind, no whis | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 476 KB |
+| `ortam/suru.m4a` | Otlayan sürü (iki kayıt karışımı), dikişsiz döngü | ElevenLabs ses efekti üretimi (`uretim.json`: ham2/suru) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 476 KB |
 | `ortam/avlu.m4a` | a quiet stone courtyard of a medrese with a small fountain trickling, distant pigeons cooi | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 489 KB |
-| `ortam/bozkir.m4a` | the open Anatolian steppe, wide low wind over dry grass, vast and empty, no whistling, no  | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 476 KB |
+| `ortam/bozkir.m4a` | Bozkır yeli, kuru ot, dikişsiz döngü | ElevenLabs ses efekti üretimi (`uretim.json`: ham2/bozkir) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 476 KB |
 | `ortam/kervan.m4a` | a caravanserai courtyard, camels grunting and shifting, harness creaking, travelers murmur | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 475 KB |
 
 ## Efektler (tek atımlık)
@@ -99,6 +99,8 @@ Model `eleven_text_to_sound_v3` (ElevenLabs MCP, 45 aday, 125,5 kredi). İşlem 
 | Dosya | İçerik (istem) | Kaynak | Yazar | Lisans | Kesit | Boyut |
 |---|---|---|---|---|---|---|
 | `efekt/muhur.m4a` | wax seal stamp pressed onto thick parchment, soft muted low thud | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 8 KB |
+| `efekt/muhur_2.m4a` | hafif mektup mührü | `muhur.m4a`dan türetildi (hız 1,07, tını ayarı) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 8 KB |
+| `efekt/muhur_3.m4a` | ağır hüküm mührü | `muhur.m4a`dan türetildi (hız 0,91, tını ayarı) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 8 KB |
 | `efekt/icazet.m4a` | old parchment scroll unrolled gently on a wooden desk | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 7 KB |
 | `efekt/pestamal.m4a` | heavy linen sash shaken once and tied, soft fabric whoosh | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 6 KB |
 | `efekt/basari.m4a` | two soft warm plucked baglama notes, rising | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 10 KB |

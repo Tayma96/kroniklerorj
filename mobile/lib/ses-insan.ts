@@ -89,6 +89,14 @@ export function olumSesi(sonra: () => void): () => void {
   ortamiSus(2200); const nefes = insanSesi('sonnefes');
   const z = setTimeout(sonra, nefes ? 1500 : 0); return () => clearTimeout(z);
 }
+/** Atanın yankısı: ölürken duyulan son nefesi, eski kararı anıldığında uzaktan ve bir kez daha sönerek döner. Nefes sessizdir; cinsiyet söylemez, perdesi atanın adına göre sabittir. */
+export function ataYankisi(ad: string): boolean {
+  if (sozVarMi() || !insanVarMi('sonnefes_n')) return false;
+  const hiz = kisiPerdesi(ad); ortamiSus(3400, 600);
+  setTimeout(() => insanCal('sonnefes_n', { ses: 0.42, hiz, kis: false }), 500);
+  setTimeout(() => insanCal('sonnefes_n', { ses: 0.16, hiz: hiz * 0.96, kis: false }), 2500); // ilki bitince: aynı kayıt kendini kesmesin
+  return true;
+}
 /** Taç: soluklar tutulur, sonra `an` (zafer) ve halkın sesi. */
 export function tacSesi(an: () => void): () => void {
   ortamiSus(1300); const tuttu = insanSesi('tutma', null, { kesin: true }), z = [setTimeout(an, tuttu ? 1000 : 0), setTimeout(() => insanSesi('halk'), tuttu ? 1900 : 900)];
