@@ -214,6 +214,7 @@
    "camur_kese (kese.py; bağcık ucundaki delik elle kapatıldı)",
    "zar_masasi (zar.py)",
    "taskin (taskin.py, 40 örnek; gün batımı tonu, güneş parıltısı ve korkuluk derzleri renk düzeltmede)"
-  ]
+  ],
+  "canli_tac": "assets/canli/tac: salonun beş ışık katı taht.py, sancak sancak.py + desen.py, diz çöken halk halk.py (MPFB/MakeHuman gövdesi, CC0; INSAN ortam değişkeni), yüz maskesi scripts/gorsel/portre_maske.py"
  }
 }

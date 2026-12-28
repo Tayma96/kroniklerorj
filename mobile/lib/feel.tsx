@@ -95,7 +95,7 @@ export function StatDeltaOverlay() {
     if (!state) return;
     const c = !!state.player.crowned;
     if (wasCrowned.current === null) { wasCrowned.current = c; return; }
-    if (c && !wasCrowned.current) { anEkle({ key: "tac", gorsel: "konak_avlu", ikon: "crown", baslik: t("ana.an.tac"), ad: state.player.name }); hap("success"); playFanfare(); }
+    if (c && !wasCrowned.current) { anEkle({ key: "tac", gorsel: "konak_avlu", ikon: "crown", baslik: t("ana.an.tac"), ad: state.player.name, ben: { ad: state.player.name, yas: state.player.age, cins: state.player.gender }, hane: state.player.surname || state.player.name }); } // zafer sesi anın içinde: taht aydınlanınca
     wasCrowned.current = c;
   }, [state?.player.crowned]);
 

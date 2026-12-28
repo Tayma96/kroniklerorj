@@ -56,9 +56,14 @@ const VEKIL = `const f=function(){return v};const v=new Proxy(f,{getPrototypeOf:
   oynat("kuşak/geri tuşuyla kapandı", kusak, [["ac"], ["bas", 200, 600], ["birak"], 300, ["kapat"], 12000], "kendi");
   oynat("beşik/çift dokunuş", besik, [["ac"], ["dokun"], ["dokun"], 500, ["dokun"], 3000, ["dokun"]], "uzan,bitir");
   oynat("beşik/hiç dokunulmaz", besik, [["ac"], 20000], "uzan"); oynat("beşik/kapandı", besik, [["ac"], 100, ["kapat"], 20000, ["dokun"]], "");
+  const taht = (s, ol) => cek.basamak(s, 4, 84, 620, 5000, 6200, { adim: (i) => ol.push(i), bitir: () => ol.push("bitir") });
+  oynat("taç/hızlı dokunuş tek basamak", taht, [["ac"], ["bas", 700], ["birak"], 100, ["bas", 700], ["birak"], 700, ["bas", 700], ["birak"]], "0,1");
+  oynat("taç/yukarı sürükleyiş", taht, [["ac"], ["bas", 700], ["surukle", 610], 700, ["surukle", 520], 700, ["surukle", 430], 700, ["surukle", 340], ["birak"], 8000, ["bas", 300], ["birak"]], "0,1,2,3,bitir");
+  oynat("taç/aşağı çekiş ilerletmez", taht, [["ac"], ["bas", 300], ["surukle", 600], 200, ["kapat"], 9000], "");
+  oynat("taç/hiç dokunulmaz", taht, [["ac"], 21000], "0,1,2,3"); oynat("taç/erken dokunuş kapatmaz", taht, [["ac"], 20000, 3000, ["bas", 300], ["birak"], 4000, ["bas", 300], ["birak"]], "0,1,2,3,bitir");
   const as = oku("lib/an-sahnesi.tsx");
   if (!/okuyucu \? null/.test(as) || !/useState\(canli\)/.test(as)) hata.add("düğün/evlat: sade modda ve ekran okuyucuda durağan sahne kalmalı");
-  for (const f of ["dugun", "evlat"]) { const m = oku(`lib/canli/${f}.tsx`); if (!/useAnKapisi\(/.test(m)) hata.add(f + ": geri tuşu ve arka plan bağlı değil"); if (/\bapply\(|useGame/.test(m)) hata.add(f + ": gösteri kayda dokunuyor"); }
+  for (const f of ["dugun", "evlat", "tac"]) { const m = oku(`lib/canli/${f}.tsx`); if (!/useAnKapisi\(/.test(m)) hata.add(f + ": geri tuşu ve arka plan bağlı değil"); if (/\bapply\(|useGame/.test(m)) hata.add(f + ": gösteri kayda dokunuyor"); }
 
   // ── 2) Mühürlü şıklar: vazgeçilirse hiçbir şey değişmez, tam basınca söz bir kez işler ──
   const gorulen = new Set();

@@ -22,7 +22,7 @@ export type CiftYuz = Yuz & { yer: [number, number] };
 export interface DugunKaynagi { ates: Ates; cift: SkRuntimeEffect }
 const ciftKaynagi = derle({ cift: CIFT });
 export function dugunKaynagi(): DugunKaynagi | null { const a = atesKaynagi(), b = ciftKaynagi(); return a && b ? { ates: a, cift: b.cift } : null; }
-function ciftYuzu(c: SkCanvas, k: DugunKaynagi, x: number, y: number, r: number, yuz: CiftYuz, ix: number, iy: number, guc: number, dis: number, t: number) {
+export function ciftYuzu(c: SkCanvas, k: DugunKaynagi, x: number, y: number, r: number, yuz: CiftYuz, ix: number, iy: number, guc: number, dis: number, t: number) {
   "worklet";
   if (guc <= 0.01) return;
   const o = r / (KADRAJ * yuz.boy), m = Skia.Matrix(), p = Skia.Paint(); p.setBlendMode(BlendMode.Plus);
