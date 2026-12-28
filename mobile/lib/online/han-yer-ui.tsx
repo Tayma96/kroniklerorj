@@ -170,7 +170,7 @@ function Yer({ yer, no, boyut, en, bas, ben, oturuyor, i, vurgu, salon, dinle, l
       {i?.hanci || (i?.bas && !salon) ? <View pointerEvents="none" style={{ position: "absolute", top: -7, left: boyut / 2 - 10, width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "#2A190A", borderWidth: 1.5, borderColor: "#F3D27A" }}><GameIcon name={i.hanci ? "house" : "crown"} size={11} color="#F3D27A" /></View> : null}
       {i?.soz ? <View pointerEvents="none" style={{ position: "absolute", top: -4, right: -4 }}><GameIcon name="star" size={15} color="#F3D27A" /></View> : null}
     </View>
-    {p ? <View style={{ maxWidth: en - 2, flexDirection: "row", justifyContent: "center", ...(salon ? {} : ETIKET) }}><SusluAd sus={flama ? { flama } : null} ad={benim ? t("onl.han.sen") : kisaAd(p.ad, flama ? en - 30 : en)} orta stil={{ ...alt, flexShrink: 1, color: benim ? C.goldBright : "#F6E8C8" }} /></View>
+    {p ? <View style={{ maxWidth: en - 2, flexDirection: "row", justifyContent: "center", ...(salon ? {} : ETIKET) }}><SusluAd sus={flama ? { flama } : null} ad={benim ? t("onl.han.sen") : kisaAd(p.ad, en - (flama ? 30 : salon ? 0 : 16))} orta stil={{ ...alt, flexShrink: 1, color: benim ? C.goldBright : "#F6E8C8" }} /></View>
       : <Text numberOfLines={1} style={{ ...alt, ...(!salon ? ETIKET : bas ? { paddingHorizontal: 9, borderRadius: 9, overflow: "hidden" as const, backgroundColor: "rgba(20,12,6,0.66)" } : {}), color: npc ? "#BDB6A6" : kapali ? "#A9966C" : "#F6E8C8" }}>{npc ? yerliAd(npcAd, en) : bas && salon ? t("onl.sl.basKose") : kapali ? String(no) : t("onl.han.otur")}</Text>}
   </Pressable>;
 }
