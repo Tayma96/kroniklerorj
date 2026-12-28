@@ -57,11 +57,11 @@ function Kapi({ s, w, h, hava, eylem, hizli, v, onHazir }: Ortak & { s: Extract<
   return hazir ? <CanliTuval w={w} h={h} ms={ms} ciz={ciz} kat={2} /> : null;
 }
 function Kese({ s, w, h, eylem, hizli, v, onHazir }: Ortak & { s: Extract<CanliSahne, { yer: "kese" }> }) {
-  const ke = elKaynagi()!.yen, d = keseDuzeni(w, h), e = eylem as KeseEylem | null, T = e ? KSV[e].temas : 0, dusen = s.dusen;
+  const ke = elKaynagi()!.yen, d = keseDuzeni(w, h), e = eylem as KeseEylem | null, T = e ? KSV[e].temas : 0, { dusen, bakan } = s;
   const zemin = useImage(require("../../../assets/canli/yasayan/kese-zemin.webp")), kese = useImage(require("../../../assets/canli/yasayan/kese.webp")), el = useImage(require("../../../assets/canli/yasayan/el.webp"));
   const hazir = !!(zemin && kese && el), ms = useSahneSaati(hazir, v); useSesler(hazir, s, eylem, hizli);
   useEffect(() => { if (hazir) onHazir(); }, [hazir]);
-  const ciz = useCallback((c: SkCanvas, t: number) => { "worklet"; if (zemin && kese && el) keseKaresi(c, ke, { zemin, kese, el }, d, t, tut(v.value, T), e, dusen); }, [hazir, w, h, e, dusen]);
+  const ciz = useCallback((c: SkCanvas, t: number) => { "worklet"; if (zemin && kese && el) keseKaresi(c, ke, { zemin, kese, el }, d, t, tut(v.value, T), e, dusen, bakan); }, [hazir, w, h, e, dusen, bakan]);
   return hazir ? <CanliTuval w={w} h={h} ms={ms} ciz={ciz} kat={2} /> : null;
 }
 export function YasayanKarar({ s, ...o }: Ortak & { s: CanliSahne }) { return s.yer === "kapi" ? <Kapi s={s} {...o} /> : <Kese s={s} {...o} />; }

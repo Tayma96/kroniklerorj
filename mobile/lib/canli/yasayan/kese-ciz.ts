@@ -27,8 +27,8 @@ function adam(c: SkCanvas, x: number, y: number, b: number, ad: number, don: num
   if (don > 0.02) { p.setColor(Float32Array.of(0.42, 0.24, 0.15, a * don)); c.drawOval(Skia.XYWHRect(-0.045 * b, -0.945 * b, 0.09 * b, 0.10 * b), p); }
   p.setColor(Float32Array.of(0.05, 0.026, 0.018, a * 0.55)); c.drawOval(Skia.XYWHRect(-0.20 * b, -0.025 * b, 0.40 * b, 0.05 * b), p); c.restore();
 }
-/** dusen: kese gözünün önünde düşer; değilse zaten yerdedir ve göz ona iner. */
-export function keseKaresi(c: SkCanvas, ke: SkRuntimeEffect, im: KeseResim, d: KeseDuzen, t: number, v: number, ey: KeseEylem | null, dusen: boolean) {
+/** dusen: kese gözünün önünde düşer; değilse zaten yerdedir ve göz ona iner. bakan: uzakta durup sana bakan bir adam var. */
+export function keseKaresi(c: SkCanvas, ke: SkRuntimeEffect, im: KeseResim, d: KeseDuzen, t: number, v: number, ey: KeseEylem | null, dusen: boolean, bakan = false) {
   "worklet";
   const sn = t / 1000, u = d.s, z = ey ? KSV[ey] : null, al = z ? yum(z.kavra, z.kavra + 260, v) : 0, soguk = ey === "cebe" ? yum(900, 1900, v) : 0, sic = ey === "yetistir" ? yum(1500, 2300, v) : 0;
   const gir = dusen ? yum(0, 900, t) : 1 - Math.pow(1 - Math.min(1, t / 1150), 3), vur = dusen && t > KS.yer ? Math.exp(-(t - KS.yer) / 60) * Math.sin((t - KS.yer) / 13) : 0;
@@ -40,8 +40,8 @@ export function keseKaresi(c: SkCanvas, ke: SkRuntimeEffect, im: KeseResim, d: K
   // güneş: ufukta titreyen sıcak hava, su birikintilerinde gezen parıltı
   hale(c, d.x0 + 0.70 * 390 * u, d.y0 + 0.24 * 487 * u, 210 * u, [1, 0.55, 0.26], (0.17 + 0.03 * Math.sin(sn * 0.9)) * (1 - 0.85 * soguk));
   for (let i = 0; i < 9; i++) { const q = Math.max(0, Math.sin(sn * (1.1 + sac(i, 2)) + i * 2.4)); hale(c, d.x0 + (0.10 + 0.86 * sac(i, 4)) * 390 * u, d.y0 + (0.36 + 0.10 * sac(i, 6)) * 487 * u, (5 + 7 * sac(i, 8)) * u, [1, 0.80, 0.58], 0.55 * q * q * (1 - soguk)); }
-  if (dusen) { // sahibi: fark etmeden yürür; yetiştirirsen döner
-    const don = ey === "yetistir" ? yum(420, 760, v) : 0, gel = ey === "yetistir" ? yum(640, 1400, v) : 0, uz = Math.min(1, (t + 500) / 9000);
+  if (dusen || bakan) { // sahibi: fark etmeden yürür; yetiştirirsen döner
+    const don = bakan ? 1 : ey === "yetistir" ? yum(420, 760, v) : 0, gel = ey === "yetistir" ? yum(640, 1400, v) : 0, uz = bakan ? 0.8 : Math.min(1, (t + 500) / 9000);
     adam(c, d.x0 + (0.60 - 0.05 * uz - 0.26 * gel) * 390 * u, d.y0 + (0.425 - 0.045 * uz + 0.10 * gel) * 487 * u, (130 - 46 * uz) * (1 + 1.3 * gel) * u, don > 0 && gel < 0.02 ? 0 : sn * (7.2 + 3 * gel), don, (0.95 - 0.10 * uz) * (1 - yum(1080, 1400, ey === "yetistir" ? v : 0)));
     if (ey === "yetistir") { const g = yum(2350, 3000, v); adam(c, d.x0 + 0.50 * 390 * u, d.y0 + 0.385 * 487 * u, 92 * u, sn * 6.6 * (1 - yum(2900, 3150, v)), yum(2900, 3200, v), 0.85 * g); } // kesesine kavuşan uzaklaşır, durup bir kez dönüp bakar
   }

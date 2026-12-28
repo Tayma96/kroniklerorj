@@ -8,7 +8,7 @@ import { kisiYuzu, type KisiYuz } from "./kisi-ciz";
 import type { KapiEylem } from "./kapi-ciz";
 import type { KeseEylem } from "./kese-ciz";
 
-export type CanliSahne = { yer: "kapi"; yuz: KisiYuz; iz: number; kisi: SesKisisi; /** kartta adı geçmeyen yabancı: açılış sesi buradan gelir */ yabanci: boolean } | { yer: "kese"; dusen: boolean };
+export type CanliSahne = { yer: "kapi"; yuz: KisiYuz; iz: number; kisi: SesKisisi; /** kartta adı geçmeyen yabancı: açılış sesi buradan gelir */ yabanci: boolean } | { yer: "kese"; dusen: boolean; bakan: boolean };
 export type Eylem = KapiEylem | KeseEylem;
 
 /** Kapıda karşılıklı konuşulan teklifler. Dünür heyeti, hakemlik (iki kişi) ve haber gönderen tanıdık kapıda değildir. */
@@ -20,9 +20,9 @@ export const KAPI_IKILEM: Record<string, [cins: "e" | "k", yas: number, yuz: str
   orta_vergi: ["e", 45, "e02", ["ver", "reddet"]], harac: ["e", 48, "e08", ["al", "reddet"]], usta_siparis: ["e", 50, "e04", ["kabul", "reddet"]], yasli_nasihat: ["e", 20, "e03", ["kabul", "al"]], yasli_eskidost: ["e", 64, "e01", ["kabul", "al"]],
   mulk_kiraci_dert: ["e", 34, "e06", ["kabul", "al"]], fest_kis_3: ["e", 36, "e03", ["buyur", "kabul"]], ata_comert: ["e", 40, "e01", ["al", "kabul"]], ata_hile: ["e", 63, "e06", ["ver", "reddet"]],
 };
-/** Yerde bir kese: `dusen` gözünün önünde düşer; öteki zaten yerdedir. */
-export const KESE_IKILEM: Record<string, { dusen: boolean; sonuc: KeseEylem[] }> = {
-  cocukluk_kese: { dusen: true, sonuc: ["yetistir", "cebe"] }, kese: { dusen: false, sonuc: ["cebe", "yetistir"] }, cocuk_kese: { dusen: false, sonuc: ["cebe", "yetistir"] }, bulunan_kese: { dusen: false, sonuc: ["yetistir", "cebe"] },
+/** Yerde bir kese: `dusen` gözünün önünde düşer; öteki zaten yerdedir. `bakan`: metindeki gibi uzaktan bakan adam. */
+export const KESE_IKILEM: Record<string, { dusen: boolean; bakan?: boolean; sonuc: KeseEylem[] }> = {
+  cocukluk_kese: { dusen: true, sonuc: ["yetistir", "cebe"] }, kese: { dusen: false, sonuc: ["cebe", "yetistir"] }, cocuk_kese: { dusen: false, bakan: true, sonuc: ["cebe", "yetistir"] }, bulunan_kese: { dusen: false, sonuc: ["yetistir", "cebe"] },
 };
 const tohum = (yuz: string, cins: "erkek" | "kadın") => { let n = 0; while (npcKimlik("esik" + n, cins) !== yuz && n < 400) n++; return "esik" + n; };
 const ikilemAdi = (m: SahneModel): string | null => (m.olay && (m.olay in KAPI_IKILEM || m.olay in KESE_IKILEM) ? m.olay : null);
@@ -33,7 +33,7 @@ export function canliSahne(m: SahneModel): CanliSahne | null {
     const yuz = kisiYuzu(m.kisi); return yuz && { yer: "kapi", yuz, iz: (m.kisi.seed.length * 1.7) % 5, kisi: m.kisi, yabanci: false };
   }
   const ad = ikilemAdi(m); if (!ad) return null;
-  if (ad in KESE_IKILEM) return { yer: "kese", dusen: KESE_IKILEM[ad].dusen };
+  if (ad in KESE_IKILEM) return { yer: "kese", dusen: KESE_IKILEM[ad].dusen, bakan: !!KESE_IKILEM[ad].bakan };
   const [c, yas, y] = KAPI_IKILEM[ad], cins = c === "e" ? "erkek" as const : "kadın" as const, kisi = { yas, cins, seed: tohum(y, cins) }, yuz = kisiYuzu(kisi);
   return yuz && { yer: "kapi", yuz, iz: ad.length % 5, kisi, yabanci: true };
 }
