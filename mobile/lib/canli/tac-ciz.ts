@@ -80,7 +80,7 @@ function insan(c: SkCanvas, l: SkImage[], x: number, y: number, m: number, v: nu
 /** Işığın yolu: oyuncunun elinden (alt orta) halının üstünden tahta; s 0..4 basamak. */
 export function isikYolu(d: TacDuzen, s: number): [number, number, number] {
   "worklet";
-  const q = Math.min(1, s / 3.4), y = d.y + d.boy * (0.76 - 0.20 * q * (1.7 - 0.7 * q)); return [d.W / 2 + Math.sin(s * 1.7) * d.W * 0.02, y, 1 - 0.62 * q];
+  const q = Math.min(1, s / 3.4), y1 = Math.min(d.y + d.boy * 0.76, d.H - 205), y = y1 + (d.y + d.boy * 0.56 - y1) * q * (1.7 - 0.7 * q); return [d.W / 2 + Math.sin(s * 1.7) * d.W * 0.02, y, 1 - 0.62 * q];
 }
 /** `v`: her basamağın yaşı (ms; başlamadıysa negatif). `el`: parmak (x, y, güç). */
 export function tacKaresi(c: SkCanvas, k: TacKaynagi, im: TacResim, d: TacDuzen, ms: number, v: readonly number[], el: readonly [number, number, number]) {
@@ -116,11 +116,11 @@ export function tacKaresi(c: SkCanvas, k: TacKaynagi, im: TacResim, d: TacDuzen,
   }
   // başta yalnız oyuncunun yüzü: ışık önce ona düşer, ilk adımda salona döner
   const adim = yum(0, 700, v[0]) + yum(0, 900, v[1]) + yum(0, 900, v[2]) + yum(0, 900, v[3]), [yx, yy, yb] = isikYolu(d, adim), kx = yx + (el[0] - yx) * el[2], ky = yy + (el[1] - yy) * el[2], var1 = yum(150, 800, ms) * (1 - yum(300, 1100, son)), yuzG = yum(500, 1700, ms) * (1 - yum(0, 1100, v[0]));
-  if (im.yuz && yuzG > 0.01) ciftYuzu(c, { ates: k.ates, cift: k.cift }, d.W / 2, d.H * 0.40, d.W * 0.36, im.yuz, kx, Math.max(ky, d.H * 0.56), 1.25 * yuzG * (1 + 0.05 * titre(t, 2.2)), im.yuz.yer[0] > 0.5 ? 1 : -1, t);
+  if (im.yuz && yuzG > 0.01) ciftYuzu(c, { ates: k.ates, cift: k.cift }, d.W / 2, d.H * 0.40, d.W * 0.36, im.yuz, kx, Math.max(ky, d.H * 0.56), 1.65 * yuzG * (1 + 0.05 * titre(t, 2.2)), im.yuz.yer[0] > 0.5 ? 1 : -1, t);
   if (var1 > 0.02) { const b = 0.115 * d.W * yb; hale(c, kx, ky - b * 0.5, d.W * 0.42 * yb, [1, 0.56, 0.20], 0.30 * var1); alevCiz(c, k.ates, b, kx, ky, var1, t, 0.03 * Math.sin(t * 1.1), 9); suzulenKoz(c, kx, ky - b, d.W * 0.24 * yb, d.H * 0.16, t, var1, 7, 5); }
   // yazının oturacağı yer karanlığa iner
-  const p = Skia.Paint(), al = Float32Array.of(0.0275, 0.0157, 0.0118, 0.95), ust = Float32Array.of(0.0275, 0.0157, 0.0118, 0), y0 = d.H * 0.66;
-  p.setShader(Skia.Shader.MakeLinearGradient({ x: 0, y: y0 }, { x: 0, y: d.H * 0.88 }, [ust, al], null, TileMode.Clamp)); c.drawRect(Skia.XYWHRect(0, y0, d.W, d.H - y0), p);
+  const p = Skia.Paint(), al = Float32Array.of(0.0275, 0.0157, 0.0118, 0.95), ust = Float32Array.of(0.0275, 0.0157, 0.0118, 0), y0 = d.H - 270; // px: yazı yuvası her boyda aynı yerdedir
+  p.setShader(Skia.Shader.MakeLinearGradient({ x: 0, y: y0 }, { x: 0, y: d.H - 135 }, [ust, al], null, TileMode.Clamp)); c.drawRect(Skia.XYWHRect(0, y0, d.W, d.H - y0), p);
 }
 /** Tahtın üstüne inen altın tozu. */
 function altinToz(c: SkCanvas, d: TacDuzen, t: number, guc: number) {
