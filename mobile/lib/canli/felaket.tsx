@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, View, type GestureResponderEvent } from "react-native";
 import { useImage, type SkCanvas } from "@shopify/react-native-skia";
-import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
+import Animated, { Easing, FadeIn, runOnJS, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { heroBand, heroMaske } from "../assets";
 import { currentCalendar } from "../calendar";
 import { locEventsAt, regionalWarEffects, type GameState } from "../game";
@@ -40,7 +40,7 @@ export function FelaketHavasi(p: P) {
   return son && kaynak ? <Hava {...p} tur={son} hava={kaynak.hava} guc={guc} /> : null;
 }
 function Hava({ tur, yas, ay, w, h, kare, pay, kam, hava, guc }: Omit<P, "tur"> & { tur: Felaket; hava: NonNullable<ReturnType<typeof felaketKaynagi>>["hava"]; guc: SharedValue<number> }) {
-  const { t, rtl } = useI18n(), mevsim = currentCalendar(ay).season, maske = useImage(heroMaske(yas, mevsim)), buz = useImage(BUZ), hazir = !!maske && !!buz;
+  const mevsim = currentCalendar(ay).season, maske = useImage(heroMaske(yas, mevsim)), buz = useImage(BUZ), hazir = !!maske && !!buz;
   const ms = useDonguSaati(hazir, 6000), ex = useSharedValue(0), ey = useSharedValue(0), eg = useSharedValue(0), titredi = useRef(0);
   const olcek = tur === "ayaz" ? 1 : 2, d = useMemo(() => ({ olcek, kok: KOK[`${heroBand(yas)}_${MEVSIM[mevsim]}`] ?? KOK.orta_yaz, tur: FELAKET_NO[tur], w, h, kare, pay }), [tur, yas, mevsim, w, h, kare, pay]);
   const ciz = useCallback((c: SkCanvas, z: number) => {
@@ -53,14 +53,15 @@ function Hava({ tur, yas, ay, w, h, kare, pay, kam, hava, guc }: Omit<P, "tur"> 
     if (Date.now() - titredi.current > 900) { titredi.current = Date.now(); hap("selection"); }
   };
   const birak = () => { eg.value = withTiming(0, { duration: 1500, easing: Easing.out(Easing.quad) }); };
-  const yazi = useAnimatedStyle(() => ({ opacity: guc.value }));
   const W = w / olcek, H = h / olcek;
-  return <>
-    <View style={StyleSheet.absoluteFill} onTouchStart={deg} onTouchMove={deg} onTouchEnd={birak} onTouchCancel={birak}>
+  return <View style={StyleSheet.absoluteFill} onTouchStart={deg} onTouchMove={deg} onTouchEnd={birak} onTouchCancel={birak}>
       {hazir ? <CanliTuval w={W} h={H} ms={ms} ciz={ciz} style={olcek === 1 ? undefined : { left: (w - W) / 2, top: (h - H) / 2, transform: [{ scale: olcek }] }} /> : null}
-    </View>
-    <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 14, right: 14, bottom: 62, zIndex: 2, alignItems: rtl ? "flex-end" : "flex-start" }, yazi]}>
-      <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.3} style={{ fontFamily: F.serifItalic, fontSize: 16, lineHeight: 21, color: "#F6E7C8", textAlign: rtl ? "right" : "left", textShadowColor: "rgba(0,0,0,0.95)", textShadowRadius: 7, textShadowOffset: { width: 0, height: 1 } }}>{t("ana.hava." + tur)}</Text>
-    </Animated.View>
-  </>;
+    </View>;
+}
+/** Tarihin altındaki tek satır söz: "Şehir yanıyor." Göğün değil başlığın katındadır, hero gölgesi üstüne binmez. */
+export function FelaketYazisi({ tur }: { tur: Felaket }) {
+  const { t } = useI18n(), sade = useSadeMod();
+  return <Animated.View key={tur} entering={sade ? undefined : FadeIn.delay(700).duration(900)}>
+    <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.3} style={{ marginTop: 3, fontFamily: F.serifItalic, fontSize: 15, lineHeight: 20, color: "#F3C98A", textAlign: "center", textShadowColor: "rgba(0,0,0,0.95)", textShadowRadius: 7, textShadowOffset: { width: 0, height: 1 } }}>{t("ana.hava." + tur)}</Text>
+  </Animated.View>;
 }

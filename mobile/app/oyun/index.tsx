@@ -21,7 +21,7 @@ import { durtuDinle, ertelendiMi, geriAl, sahnedeMi, sahneBildir, sahneGelecek, 
 import { anAnahtari, ayinDuyurulari, useDuyuruSurumu, yeniBasarimlar } from "../../lib/sayfa/ana/duyuru";
 import { ANI_OKUMA, aniGoruldu, kulAnisi, type KulAni } from "../../lib/sayfa/ana/kul-anisi";
 import { KulAnisi } from "../../lib/canli/ani";
-import { felaketTuru } from "../../lib/canli/felaket";
+import { FelaketYazisi, felaketTuru } from "../../lib/canli/felaket";
 import { AnaZemin } from "../../lib/sayfa/ana/zemin";
 import { AyIzle, HeroGok, useAyGecisi, ZeminGecisi } from "../../lib/sayfa/ana/gok";
 import { HeroTarih } from "../../lib/sayfa/ana/paneller";
@@ -268,7 +268,7 @@ const Pano = memo(function Pano({ state, apply, doEat, resetGame }: Pick<Oyun, "
 
       <ScrollView ref={scrollRef} style={{ flex: 1, backgroundColor: "transparent" }} onLayout={(e) => setViewH(e.nativeEvent.layout.height)} contentContainerStyle={{ flexGrow: 1, minHeight: viewH || undefined, paddingBottom: 8 }}>
         <MkHero source={heroSrc} topInset={insets.top} title={t("flow.anotherMonth")} rtl={rtl} resim={<HeroGok g={gecis} w={ekranW} h={MK.heroH + insets.top} felaket={ana?.hava} />}
-          seasonIcon={<AyIzle g={gecis}>{(n) => <GameIcon name={SEASON_ICON[currentCalendar(n).season] || "sun"} size={22} color="#FBF1DC" />}</AyIzle>} sub={<AyIzle g={gecis} tikla>{(n) => <HeroTarih>{tarihL(n)}</HeroTarih>}</AyIzle>}
+          seasonIcon={<AyIzle g={gecis}>{(n) => <GameIcon name={SEASON_ICON[currentCalendar(n).season] || "sun"} size={22} color="#FBF1DC" />}</AyIzle>} sub={<><AyIzle g={gecis} tikla>{(n) => <HeroTarih>{tarihL(n)}</HeroTarih>}</AyIzle>{ana?.hava ? <FelaketYazisi tur={ana.hava} /> : null}</>}
           onBook={() => router.push("/oyun/tarih")} onSettings={() => router.push("/oyun/ayarlar")} bookLabel={t("flow.lifeBook")} settingsLabel={t("scr.ayarlar")} />
         {/* Sahne açılınca sayfanın geri kalanı yerini ona bırakır; hero kalır, çünkü sahne ondan büyür. */}
         <SayfaGovdesi stil={sayfaSt} karar={!!model || aniBekler}>
