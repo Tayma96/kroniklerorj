@@ -1,26 +1,43 @@
-"""Diyar maketi 2/3 — yerleşim yerleri, ırmaklar, yollar. Kullanım: python yerlesim.py <ara klasör> <yerler.json>"""
-import sys, json, heapq, numpy as np
+"""Diyar maketi 2/3 — ova birikimi, ırmaklar, yerleşim, yollar. Kullanım: python yerlesim.py <ara klasör>
+Yerleşimlerin haritadaki yeri yerler.json'da SABİTTİR; arazi değişse de kaymaz, yalnız yükseklikleri yeniden ölçülür."""
+import sys, os, json, heapq, numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 from numba import njit
-A_ = sys.argv[1]; YER = json.load(open(sys.argv[2])); d = np.load(A_ + "/arazi.npz")
+A_ = sys.argv[1]; YER = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "yerler.json"))); d = np.load(A_ + "/arazi.npz")
 Z, A, rcv, K, bol, gol = d["z"].astype(float), d["A"], d["rcv"], d["K"], d["bol"], d["gol"]; H, W = Z.shape
-rng = np.random.default_rng(7)
 SIRA = ["demirhan", "yenisehir", "gumushisar", "aksehir", "karahisar"]
-MERKEZ = {"Demirhan": (300, 372), "Yenişehir": (462, 193), "Gümüşhisar": (665, 205), "Akşehir": (220, 190), "Beyşehir": (590, 382)}
-# Yükselti makete uygun hâle gelir: ovalar okunur, doruklar sivri kalır.
-Zs = Z.copy(); YUK = .40 * np.power(np.maximum(Zs, 0), .78); YUK = np.where(K, YUK, 0.0)
-# Dağ duvarları perde gibi durmasın: ince oluklar törpülenir, eteği genişler (yalnız kara üstünden ortalama alınır).
-def orta(a, s): return nd.gaussian_filter(a, s) / np.maximum(nd.gaussian_filter(K.astype(float), s), .05)
-YUK = .34 * YUK + .30 * orta(YUK, 3.2) + .36 * orta(YUK, 15); kiy = np.clip(nd.distance_transform_edt(K) / 16, 0, 1); YUK = np.where(K, YUK * (.25 + .75 * kiy) * 1.06 + .02, 0.0)
+MERKEZ = ["Demirhan", "Yenişehir", "Gümüşhisar", "Akşehir", "Beyşehir"]
+def orta(a, s): return nd.gaussian_filter(np.where(K, a, 0), s) / np.maximum(nd.gaussian_filter(K.astype(float), s), .05)
+sab = (~K) | gol; Af = A.ravel()
+# Birikim: dağdan inen toprak vadi tabanlarını doldurur. Taban zarfı = yakındaki akarsu yatakları; üstündeki küçük kabartı söner, dağ kalır.
+YUK = .235 * np.power(np.maximum(Z, 0), .80)
+yatak = nd.distance_transform_edt(~((A > 420) | ~K | gol), return_distances=False, return_indices=True); taban = orta(np.where(K, YUK, 0)[yatak[0], yatak[1]], 7); taban = np.minimum(orta(taban, 5), orta(YUK, 9))
+kab = np.maximum(YUK - taban, 0); ESIK = .075; YUK = taban + kab * kab / (kab + ESIK) * 1.12
+# Etek: ince oluklar törpülenir, yamaç ovaya yayılarak iner; kaya sırtı yalnız yüksekte keskin kalır.
+sert = np.clip((orta(kab, 6) - .16) / .16, 0, 1); YUK = (.30 + .32 * sert) * YUK + (.36 - .10 * sert) * orta(YUK, 3) + (.34 - .22 * sert) * orta(YUK, 11)
+# Birikinti yelpazesi: dik koldan ovaya çıkan her akarsu ağzında yarım koni.
+dik = nd.gaussian_filter(np.hypot(*np.gradient(nd.gaussian_filter(YUK, 3))) * W / 15, 4); ust = nd.maximum_filter(dik, 15); aday = []
+for i in np.flatnonzero(((A > 700) & (A < 14000) & (dik < .20) & (ust > .42) & K & ~gol).ravel()): aday.append((-ust.ravel()[i] * Af[i] ** .15, int(i)))
+YELP = []
+for _, i in sorted(aday):
+    x, y = i % W, i // W
+    if any(np.hypot(x - q[0], y - q[1]) < 30 for q in YELP): continue
+    j = i
+    for _ in range(14): j = int(rcv.ravel()[j])
+    v = np.array([j % W - x, j // W - y], float); L = np.hypot(*v)
+    if L > 5 and len(YELP) < 60: YELP.append((x, y, *(v / L)))
+for x, y, vx, vy in YELP:
+    R = 34; y0, y1, x0, x1 = max(0, y - R), min(H, y + R), max(0, x - R), min(W, x + R); yy, xx = np.mgrid[y0:y1, x0:x1]; dx, dy = xx - x, yy - y; u = np.hypot(dx, dy) + 1e-6
+    ac = np.clip(((dx * vx + dy * vy) / u - .30) / .5, 0, 1); r_ = np.clip(1 - u / R, 0, 1); YUK[y0:y1, x0:x1] += .030 * r_ ** 1.5 * np.where(u < 5, 1, ac) * (1 + .12 * np.cos(np.arctan2(dy, dx) * 11))
+kiy = np.clip(nd.distance_transform_edt(K) / 22, 0, 1); YUK = np.where(K, YUK * (.2 + .8 * kiy) + .022, 0.0)
 
 # ── ırmaklar: en çok su toplayan kollar denizden/gölden kaynağa izlenir ──
-sab = (~K) | gol; ES = 2600.0
+ES = 2600.0
 verici = {}
 for i in np.flatnonzero((A.ravel() > ES) & ~sab.ravel()): verici.setdefault(int(rcv[i]), []).append(int(i))
 agiz = [i for i in verici if sab.ravel()[i]]
 hatlar = []; yigin = [(m, v) for m in agiz for v in verici[m]]
-Af = A.ravel()
 while yigin:
     once, i = yigin.pop(); hat = [once, i]
     while i in verici:
@@ -49,29 +66,12 @@ uz = nd.distance_transform_edt(irm < .35)
 tab = nd.gaussian_filter(np.where(K, YUK, 0), 5) / np.maximum(nd.gaussian_filter(K.astype(float), 5), .05); enaz = nd.minimum_filter(YUK, 5)
 w = np.exp(-(uz / 4.2) ** 2); YUK = np.where(K, YUK * (1 - w * .8) + np.minimum(enaz, tab) * w * .8, 0); YUK = np.where(K, np.maximum(YUK - irm * .012, .014), 0)
 
-# ── yerleşimler ──
-eg2 = nd.gaussian_filter(eg, 5); ort = nd.gaussian_filter(YUK, 24); one = nd.gaussian_filter(YUK, 3) - ort
-kiyi = nd.distance_transform_edt(K); suya = nd.distance_transform_edt((irm < .35) & ~gol)
-sinir = nd.distance_transform_edt(nd.maximum_filter(bol, 3) == nd.minimum_filter(bol, 3))
-yer = {}
-def koy(ad, x, y): yer[ad] = (float(x), float(y))
-for ad, (x, y) in MERKEZ.items():
-    x, y = x * W / 900, y * H / 600; yy, xx = np.mgrid[int(y) - 26:int(y) + 27, int(x) - 26:int(x) + 27]
-    s = -eg2[yy, xx] * 3 - np.abs(suya[yy, xx] - 13) * .06 - np.hypot(xx - x, yy - y) * .01; k = np.unravel_index(np.argmax(s), s.shape); koy(ad, xx[k], yy[k])
-for tur in ("şehir", "kale", "köy"):
-    for p in YER:
-        if p["kind"] != tur or p["name"] in yer: continue
-        m = (bol == SIRA.index(p["region"]) + 1) & (kiyi > 20) & (sinir > 16) & ~gol
-        if tur == "kale": s = np.clip(one, 0, .22) * 9 - eg2 * .9 - np.clip(YUK - .75, 0, 9) * 6
-        else: s = -eg2 * 4.2 - np.abs(np.clip(suya, 0, 60) - (12 if tur == "şehir" else 9)) * .028 - np.clip(YUK - .45, 0, 9) * 4
-        yy, xx = np.mgrid[0:H, 0:W]; u = np.full((H, W), 1e9)
-        for a, (x, y) in yer.items(): u = np.minimum(u, np.hypot(xx - x, (yy - y)))
-        s = s - np.clip((74 if tur != "köy" else 62) - u, 0, None) * .16 - np.clip(u - 150, 0, None) * .006 + rng.random((H, W)) * .05; s[~m] = -1e9
-        k = np.unravel_index(np.argmax(s), s.shape); koy(p["name"], k[1], k[0])
+# ── yerleşimler (yeri sabit) ──
+yer = {p["name"]: (p["x"], p["y"]) for p in YER}; suya = nd.distance_transform_edt((irm < .35) & ~gol)
 YARI = {"şehir": 21, "kale": 12.5, "köy": 12}
 for p in YER:  # oturma düzlüğü
     x, y = yer[p["name"]]; r = YARI[p["kind"]] * (1.15 if p["name"] in MERKEZ else 1); yy, xx = np.mgrid[0:H, 0:W]; u = np.hypot(xx - x, yy - y)
-    h0 = float(np.mean(YUK[u < r])) + (.05 if p["kind"] == "kale" else .006); w = 1 / (1 + np.exp(np.minimum(60, (u - r * 1.2) / (r * .14)))); YUK = np.where(K & (irm < .5), YUK * (1 - w) + h0 * w, YUK)
+    h0 = float(np.mean(YUK[u < r])) + (.045 if p["kind"] == "kale" else .006); w = 1 / (1 + np.exp(np.minimum(60, (u - r * 1.2) / (r * .14)))); YUK = np.where(K & (irm < .5), YUK * (1 - w) + h0 * w, YUK)
 
 # ── yollar: en az yokuşlu iz; var olan yola katılmak ucuzdur ──
 k = 2; h, w_ = H // k, W // k; e2 = nd.zoom(nd.gaussian_filter(np.hypot(*np.gradient(nd.gaussian_filter(YUK, 1.5))) * W / 15, 1), 1 / k, order=1)[:h, :w_]
@@ -123,4 +123,5 @@ T = np.array([(0, 0, 0), (224, 146, 46), (111, 160, 192), (156, 123, 196), (127,
 rgb = rgb * (1 - yolm[..., None]) + np.array([250, 230, 170]) * yolm[..., None]; I = Image.fromarray(np.clip(rgb, 0, 255).astype("u1")); D = ImageDraw.Draw(I)
 for p in YER:
     x, y = yer[p["name"]]; r = YARI[p["kind"]]; D.ellipse([x - r, y - r, x + r, y + r], outline={"şehir": (255, 255, 255), "kale": (255, 80, 60), "köy": (255, 240, 90)}[p["kind"]], width=2)
-I.save(A_ + "/yer.png"); print(len(YER), len(KENAR), len(IRMAK), YUK.max(), sum(len(p) for _, _, p in cik))
+I.save(A_ + "/yer.png")
+print("yelpaze", len(YELP), "yükseklik", np.percentile(YUK[K], [10, 50, 75, 90, 97, 99]).round(3), "suya", sorted((int(suya[int(yer[p["name"]][1]), int(yer[p["name"]][0])]), p["name"]) for p in YER if p["kind"] != "kale")[-9:]); print(len(YER), len(KENAR), len(IRMAK), YUK.max(), sum(len(p) for _, _, p in cik))
