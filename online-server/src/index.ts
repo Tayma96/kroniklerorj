@@ -73,7 +73,9 @@
 //   GET  /v1/han/masa/:no/baglan         → WebSocket yükseltmesi (Upgrade: websocket + oturum); iletiler src/han/tipler.ts
 //   GET  /v1/han/masalar                 → {masalar:[{han, masa, oyun, asama, oyuncu, enCok, bos, seyirci, katilabilir}]} (canlı masa oyunları)
 //   (:no 90 hanın salonudur: 9 konuşma yeri, 60 dinleyen, herkes yazar)
-//   POST /v1/han/masa/kur {davet?, istekNo, han?} → {masa, davetli}  (boş masayı özel açar, salondakileri çağırır)
+//   POST /v1/han/masa/kur {davet?, ucret, bolus?, gizli?, istekNo, han?} → {masa, davetli, ucret, pay, para}  (boş masayı
+//        özel açar, salondakileri çağırır; `ucret` istemcinin gösterdiği tutar, sunucununkiyle aynı değilse para çekilmez)
+//   POST /v1/han/masa/yer {masa, istekNo, han?} → {}  (açık özel masadan yer ister; masanın sahibi içeride yanıtlar)
 //   POST /v1/han/masa/davet {masa, davet, istekNo, han?} → {masa, davetli}  (oturduğu masaya salondan çağırır)
 //   POST /v1/han/eylem {masa, tur, hedef?, olay?, sart?, istekNo} → {olay} (katılım listesiyle)
 //   POST /v1/han/masa/:no/ses/oturum {}            → {ice}  (Faz 16 ses; Realtime yoksa 503 ses_kapali)
@@ -204,7 +206,7 @@ const DEBDEBE_YAZMA: Readonly<Record<string, DebdebeIslem>> = {
   "/v1/debdebe/levha-gorunur": "debdebeLevhaGorunur",
 };
 const ISLETME_YOLU = /^\/v1\/isletme\/([^/]{1,64})(?:\/([a-z]{1,16}))?$/;
-const ISLETME_POST = new Set(["yatir", "cek", "emanet", "ad", "tezyin", "fiyat", "kapi", "personel", "devir", "depo", "raf", "satinal", "devral", "zanaat", "uret", "mesai", "emir", "toplu", "genislet"]);
+const ISLETME_POST = new Set(["yatir", "cek", "emanet", "ad", "tezyin", "fiyat", "masa", "kapi", "personel", "devir", "depo", "raf", "satinal", "devral", "zanaat", "uret", "mesai", "emir", "toplu", "genislet"]);
 
 /** Örnek yaşadıkça JWKS önbelleğini tutar. `fetch` çağrı anında çözülür (testte değiştirilebilir). */
 const google = new GoogleDogrulayici({ fetch: (url) => fetch(url) });
@@ -545,7 +547,7 @@ async function masaBaglan(istek: Request, env: Env, no: string, han: string | nu
 }
 
 /** Gövdeli han POST iletisi. */
-function hanGovdeli(istek: Request, env: Env, islem: "hanEylem" | "hanIkram" | "hanZiyafet" | "hanPanoYaz" | "hanPanoSil" | "hanMasaKur" | "hanMasaDavet"): Promise<Response> {
+function hanGovdeli(istek: Request, env: Env, islem: "hanEylem" | "hanIkram" | "hanZiyafet" | "hanPanoYaz" | "hanPanoSil" | "hanMasaKur" | "hanMasaDavet" | "hanMasaYer"): Promise<Response> {
   return hesaba(istek, env, async (hesapId) => {
     const govde = await govdeOku(istek);
     return govde.ok ? basarili({ islem, hesapId, govde: govde.deger }) : govde;
@@ -872,6 +874,8 @@ async function yonlendir(istek: Request, env: Env): Promise<Response> {
       return yontem === "POST" ? hanGovdeli(istek, env, "hanMasaKur") : hataYaniti("yontem_yok");
     case "/v1/han/masa/davet":
       return yontem === "POST" ? hanGovdeli(istek, env, "hanMasaDavet") : hataYaniti("yontem_yok");
+    case "/v1/han/masa/yer":
+      return yontem === "POST" ? hanGovdeli(istek, env, "hanMasaYer") : hataYaniti("yontem_yok");
     case "/v1/han/ziyafet":
       return yontem === "POST" ? hanGovdeli(istek, env, "hanZiyafet") : hataYaniti("yontem_yok");
     case "/v1/debdebe":

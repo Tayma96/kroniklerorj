@@ -29,10 +29,46 @@ export interface MasaAyari {
   davet?: string[];
   /** Özel masa kuruldu, kuranı bekleniyor (kim, ne zamana kadar). Yalnız sunucuda; istemciye gitmez. */
   kur?: { h: string; z: number };
+  /** Ücretli özel masa kaydı. İstemciye yalnız `OzelMasaGorunumu` gider. */
+  oz?: OzelMasa;
   /** Hancı kilidi (src/han/hanci.ts): kilidi hanın masa yetkilisi koydu; masa başı açamaz, masa boşalınca da sürer.
    *  Yalnız true iken yazılır; hancı kilidi açınca silinir. */
   hk?: true;
 }
+
+/** Ücretli özel masa (28 Aralık): masanın sahibi, ödeme biçimi, gizlilik ve yer isteyenler. Masa boşalınca silinir. */
+export interface OzelMasa {
+  /** Kuruluş numarası (YerlesimDO `md.om` anahtarı). */
+  no: string;
+  /** Kuran hesap ve adı. */
+  h: string;
+  ad: string;
+  /** Ödenen ücret; bölüşümde kişi payı, toplanan ve payını ödeyenler. */
+  u: number;
+  pay?: number;
+  tp?: number;
+  od?: string[];
+  /** Perde çekili: dışarıya ad, yüz, sayı, oyun gönderilmez. */
+  gizli?: true;
+  /** Yer isteyenler ve geri çevrilenler (yeniden sormazlar). */
+  ist?: { hesap: string; ad: string }[];
+  rd?: string[];
+}
+
+/** Masadakilere giden özel masa bilgisi. `pay`: yeni oturacak kişinin payı (0: kalmadı). */
+export interface OzelMasaGorunumu {
+  sahip: string;
+  sahipAd: string;
+  pay: number;
+  odeyen: string[];
+  gizli: boolean;
+  istek: { hesap: string; ad: string }[];
+}
+
+/** Salondaki özel masa sırası. Gizli odadan yalnız varlığı gider (masa numarası bile gitmez). */
+export type OzelMasaSatiri =
+  | { gizli: true }
+  | { masa: number; sahipAd: string; kisiler: { hesap: string; ad: string; kisi?: string; cerceve?: string }[]; oturan: number; dolu: boolean; oyun?: string; pay: number };
 
 /** H9: masa başının seçebildiği türler. */
 export const MASA_BASI_TURLERI = ["acik", "ozel"] as const;
@@ -70,7 +106,9 @@ export interface MasaGorunumu {
   sira: Plaka[];
   /** Koltuksuz bağlı dinleyiciler (sıradakiler dahil). */
   ayakta: number;
-  ayar: MasaAyari;
+  ayar: Omit<MasaAyari, "oz" | "kur">;
+  /** Ücretli özel masaysa (sahibi, pay, gizlilik, yer isteyenler). */
+  ozel?: OzelMasaGorunumu;
   /** Boş masada oturur görünen NPC müdavimler (src/han/npc-mudavim.ts; koltuk tutmaz, hedef olamaz). Yoksa alan yok. */
   npc?: NpcMudavim[];
 }
@@ -124,7 +162,11 @@ export interface MasaBileti {
 
 /** İstemci → sunucu (WebSocket metin çerçevesi, JSON). */
 export type IstemciIletisi =
-  | { t: "otur"; koltuk?: number }
+  /** `pay`: düğmede yazan pay (bölüşülen masada rıza; fazlası çekilmez). */
+  | { t: "otur"; koltuk?: number; pay?: number }
+  /** Özel masanın sahibi: perdeyi çeker/açar, yer isteyeni yanıtlar. */
+  | { t: "gizli"; acik: boolean }
+  | { t: "yerYanit"; hedef: string; kabul: boolean }
   | { t: "kalk" }
   | { t: "yaz"; metin: string }
   | { t: "sustur"; hedef: string }
@@ -175,7 +217,7 @@ export interface SesDurumu {
 
 /** Sunucu → istemci. */
 export type SunucuIletisi =
-  | { t: "hosgeldin"; ben: Plaka; susturma: { bitis: number | null } | null; masa: MasaGorunumu; ses?: SesDurumu; /** Salonda: içerideki herkes (oturan ve dinleyen); sonrası `giren`/`cikan` ile sürer. */ kisiler?: Plaka[]; /** Masa oyunu (izleyene özel görünüm). */ oyun?: OyunGorunumu }
+  | { t: "hosgeldin"; ben: Plaka; susturma: { bitis: number | null } | null; masa: MasaGorunumu; ses?: SesDurumu; /** Salonda: içerideki herkes (oturan ve dinleyen); sonrası `giren`/`cikan` ile sürer. */ kisiler?: Plaka[]; /** Salonda: özel masalar sırası; sonrası `ozelMasalar`. */ ozelMasalar?: OzelMasaSatiri[]; /** Masa oyunu (izleyene özel görünüm). */ oyun?: OyunGorunumu }
   /** Masa oyunu değişti (izleyene özel; null: oyun kalktı). src/han/oyun/. */
   | { t: "oyun"; oyun: OyunGorunumu | null }
   /** Salona biri geldi (`yeni`: duyurulacak giriş; kopup dönen değil) ya da ayrıldı. */
@@ -184,7 +226,9 @@ export type SunucuIletisi =
   /** Ozan saz çaldı (ezgi 0..SAZ_EZGI_SAYISI-1). */
   | { t: "saz"; hesap: string; ad: string; ezgi: number; zaman: number }
   /** Salondakine: biri seni masasına çağırdı. */
-  | { t: "masaDaveti"; kim: string; ad: string; masa: number }
+  | { t: "masaDaveti"; kim: string; ad: string; masa: number; /** Otururken ödenecek pay (akçe); yoksa ücretsiz. */ pay?: number; /** Yer isteğin kabul edildi. */ kabul?: true }
+  /** Salondaki özel masalar sırası (bütün liste). */
+  | { t: "ozelMasalar"; liste: OzelMasaSatiri[] }
   | { t: "sesDurum"; ses: SesDurumu }
   | { t: "durum"; masa: MasaGorunumu }
   /** `koltuk` -1: salonda ayakta yazan. */
@@ -264,11 +308,17 @@ export type MasaIleti =
   /** Salonda: takma kimliklerden içeride olanların hesapları (davet öncesi). */
   | { islem: "salonKisileri"; masa: string; hesap: string; hedefler: string[] }
   /** Boş masayı `hesap` ve davetlileri için tutar. */
-  | { islem: "masaKur"; masa: string; hesap: string; davet: string[] }
+  | { islem: "masaKur"; masa: string; hesap: string; davet: string[]; oz?: OzelMasa }
+  /** Ücreti ödenemeyen kuruluş geri alınır (yalnız aynı kuruluş, henüz oturan yoksa). */
+  | { islem: "masaBirak"; masa: string; hesap: string; kurNo: string }
+  /** Açık özel masadan yer ister. */
+  | { islem: "yerIste"; masa: string; hesap: string; ad: string }
+  /** Masa → salon: özel masanın görünür özeti (null: kalktı). */
+  | { islem: "ozelMasa"; masa: string; no: number; satir: OzelMasaSatiri | null; z: number }
   /** Masada oturan, salondakileri çağırır. */
   | { islem: "masayaCagir"; masa: string; hesap: string; davet: string[] }
   /** Salondakilere masa çağrısını iletir. */
-  | { islem: "masaDaveti"; masa: string; hesap: string; no: number; hedefler: string[] }
+  | { islem: "masaDaveti"; masa: string; hesap: string; no: number; hedefler: string[]; ad?: string; pay?: number; kabul?: true }
   /** Oyuncu masadayken engel listesi değişti (HesapDO bildirir; iki yönlü liste). */
   | { islem: "engel"; masa: string; hesap: string; liste: string[] }
   /** H7 ziyafet öncesi: veren oturuyor ve susturulmamış mı; oturanlar (hesap kimlikleri) döner. */
@@ -317,7 +367,7 @@ export interface MasaOzeti {
   oturan: number;
   ayakta: number;
   sira: number;
-  ayar: MasaAyari;
+  ayar: Omit<MasaAyari, "oz" | "kur">;
   /** İsteyen bu özel masaya davetli. */
   davetli?: true;
 }
@@ -345,6 +395,8 @@ export interface HanKarti {
   /** İsteyenin bu handaki müdavim rozeti (yoksa null). */
   mudavim: string | null;
   masa?: { sayi: number; acik: number; oturan: number; salon?: number };
+  /** İsteyen bu handa özel masa kursa ödeyeceği (kendi hanında 0). Yerleşim yanıt vermezse yok. */
+  ucret?: number;
   /** Tezgâh modeli: son ay dönümündeki yolcu payı dökümü (yalnız hanın sahibi ve oyuncu çalışanı görür). */
   yolcu?: YolcuKarti;
 }

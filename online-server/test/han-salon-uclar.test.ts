@@ -91,7 +91,7 @@ test("salon: liste özeti, giriş, ayakta yazma ve ikram, özel masa kurma ve ç
   await yolla(b, { t: "yaz", metin: "gizli söz 9917" });
   assert.equal(a.son("ileti")?.metin, "gizli söz 9917");
   for (const d of tumDepolar()) assert.equal(d.includes("9917"), false);
-  const ikram = await cagir("POST", "/v1/han/ikram", { oturum: ayse.oturum, govde: { masa: SALON_NO, hedef: bora.takma, ikram: "ekmek", istekNo: no() } });
+  const ikram = await cagir("POST", "/v1/han/ikram", { oturum: bora.oturum, govde: { masa: SALON_NO, hedef: ayse.takma, ikram: "ekmek", istekNo: no() } });
   assert.equal(ikram.durum, 200, JSON.stringify(ikram.govde));
   assert.equal(c.son("anons")?.anons.oge, "ekmek");
   // Butonlu masa eylemi salonda yoktur; kaldırılan atışma da.
@@ -101,7 +101,7 @@ test("salon: liste özeti, giriş, ayakta yazma ve ikram, özel masa kurma ve ç
   assert.equal(atisma.govde.hata, "eylem_gecersiz");
 
   // Masa kur: Bora çağrılır, Cem çağrılmaz; aynı istekNo ikinci masa tutmaz.
-  const govde = { davet: [bora.takma, takmaKimlik("f".repeat(64))], istekNo: no() };
+  const govde = { davet: [bora.takma, takmaKimlik("f".repeat(64))], ucret: 4, istekNo: no() };
   const k = await cagir("POST", "/v1/han/masa/kur", { oturum: ayse.oturum, govde });
   assert.deepEqual([k.durum, k.govde.masa, k.govde.davetli], [200, 1, 1], JSON.stringify(k.govde));
   assert.deepEqual((await cagir("POST", "/v1/han/masa/kur", { oturum: ayse.oturum, govde })).govde, k.govde);
@@ -112,8 +112,8 @@ test("salon: liste özeti, giriş, ayakta yazma ve ikram, özel masa kurma ve ç
   const yabanci = (await cagir("GET", "/v1/han", { oturum: cem.oturum })).govde.masalar.find((m: any) => m.no === 1);
   assert.equal(yabanci.davetli, undefined);
   // İkinci kuran öteki masayı alır, üçüncüye masa kalmaz (menzilde iki masa).
-  assert.equal((await cagir("POST", "/v1/han/masa/kur", { oturum: cem.oturum, govde: { istekNo: no() } })).govde.masa, 2);
-  assert.equal((await cagir("POST", "/v1/han/masa/kur", { oturum: bora.oturum, govde: { istekNo: no() } })).govde.hata, "bos_masa_yok");
+  assert.equal((await cagir("POST", "/v1/han/masa/kur", { oturum: cem.oturum, govde: { ucret: 4, istekNo: no() } })).govde.masa, 2);
+  assert.equal((await cagir("POST", "/v1/han/masa/kur", { oturum: bora.oturum, govde: { ucret: 4, istekNo: no() } })).govde.hata, "bos_masa_yok");
 
   // Masaya geçen salondan çıkar; masadan salondakini çağırır.
   const am = (await baglan(ayse.oturum, 1)).soket!;
