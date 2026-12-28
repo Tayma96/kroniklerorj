@@ -128,9 +128,9 @@ export function kapiKaresi(c: SkCanvas, kk: SkRuntimeEffect, ke: SkRuntimeEffect
   // ── eller ve kese
   if (ey === "ver" || ey === "al") {
     const buy = d.yb / (206 * d.s), mx = d.W * 0.51, my = (380 + 46 * (buy - 1)) * u, boy = 372 * Math.pow(buy, 0.6) * u, l: [number, number, number] = [1.12 * isik, 1.06 * isik, 1.0 * isik], alir = ey === "ver", T = alir ? 900 : 980;
-    const o1 = yum(alir ? 60 : 420, T, v), o2 = yum(alir ? 460 : 120, T - 80, v), s1 = yum(T + 130, T + 560, v), s2 = yum(T + 200, T + 760, v), otur = v > T ? 5 * Math.exp(-(v - T) / 90) * Math.sin((v - T) / 30) : 0;
-    const onX = mx + (1 - o1) * 130 * u + s1 * 150 * u, onY = my + (1 - o1) * 190 * u + s1 * 210 * u - 22 * u * Math.sin(Math.PI * o1) + otur, oX = mx - (1 - o2) * 10 * u - s2 * 8 * u, oY = my + (1 - o2) * 60 * u - s2 * (alir ? 16 : 6) * u + otur;
-    const kes = alir ? v >= T : v < T, a2 = o2 * (1 - yum(T + 420, T + 900, v));
+    const o1 = yum(alir ? 60 : 420, T, v), o2 = yum(alir ? 460 : 120, T - 80, v), s1 = yum(T + 130, T + 560, v), s2 = yum(T + 260, T + 1000, v), otur = v > T ? 5 * Math.exp(-(v - T) / 90) * Math.sin((v - T) / 30) : 0;
+    const onX = mx + (1 - o1) * 130 * u + s1 * 150 * u, onY = my + (1 - o1) * 190 * u + s1 * 210 * u - 22 * u * Math.sin(Math.PI * o1) + otur, oX = mx - (1 - o2) * 10 * u - s2 * 8 * u, oY = my + (1 - o2) * 200 * u + s2 * s2 * 215 * u - 12 * u * Math.sin(Math.PI * Math.min(1, s2 * 1.6)) + otur;
+    const kes = alir ? v >= T : v < T, a2 = o2 > 0.004 && v < T + 1010 ? 1 : 0;
     golge(c, oX - 6 * u, oY + 40 * u, 62 * u, 26 * u, 0.42 * a2);
     c.save(); c.clipRect(Skia.XYWHRect(d.x0 + (ACX + 2) * o, 0, d.W, d.H + 9), ClipOp.Intersect, true); // kol kapının içinden uzanır
     elCiz(c, ke, im.el, kes ? EL.a3 : EL.a0, oX, oY, boy * (0.98 - 0.10 * s2), 0, l, a2, [f.n[26], f.n[27], f.n[28]]); c.restore();
