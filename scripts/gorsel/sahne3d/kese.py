@@ -18,7 +18,8 @@ def zem(u, v, w=2.6, y0=-1.7, L=5.2): x, y = (u - .5) * w * 2, y0 + v * L; retur
 izgara(620, 620, zem, cm); izgara(200, 200, lambda u, v: ((u - .5) * 14, 3.4 + v * 18, yuk((u - .5) * 14, 3.4 + v * 18)), cm)
 su = duz((.10, .065, .038), .02); su.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = .8; n, l = su.node_tree.nodes, su.node_tree.links; t, bp, tc = n.new('ShaderNodeTexNoise'), n.new('ShaderNodeBump'), n.new('ShaderNodeTexCoord'); t.inputs['Scale'].default_value = 9; bp.inputs[0].default_value = .06; bp.inputs[1].default_value = .01; l.new(tc.outputs['Object'], t.inputs[0]); l.new(t.outputs[0], bp.inputs['Height']); l.new(bp.outputs[0], n['Principled BSDF'].inputs['Normal'])
 ag('su', [(-7, -2, SU), (7, -2, SU), (7, 22, SU), (-7, 22, SU)], [(0, 1, 2, 3)], su)
-# --- kese: deri, büzgülü ağız, içi dolu
+# --- kese: deri, büzgülü ağız, içi dolu. BOS=1 keseyi, BOS=2 akçeleri de gizler ve dikey pencereyi (4:5) kırpar: düşen kese sahnesinin zemini
+once = set(bpy.data.objects)
 dr = doku('fabric_leather_02', 3.2, uv=False, renk=(.30, .22, .17), kabart=1.0, kaba=.62, doygun=.8)
 P = [(0, .0), (.045, .001), (.066, .012), (.077, .034), (.074, .058), (.056, .080), (.030, .094), (.0165, .1005), (.0165, .1045), (.027, .113), (.037, .124), (.040, .130)]
 def prof(v):
@@ -38,6 +39,7 @@ for dz in (0, .0042): boru([(mx[0] + (p[0] - mx[0]) * 1.10, mx[1] + (p[1] - mx[1
 u0 = (mx[0] - .004, mx[1] - .021, mx[2] + .002)
 boru([u0, (u0[0] - .012, u0[1] - .016, u0[2] + .004), (u0[0] - .030, u0[1] - .036, u0[2] - .025), (u0[0] - .036, u0[1] - .050, u0[2] - .060), (u0[0] - .052, u0[1] - .062, u0[2] - .090), (u0[0] - .085, u0[1] - .070, u0[2] - .098)], .0021, sm).matrix_world = T
 boru([u0, (u0[0] + .014, u0[1] - .014, u0[2] + .002), (u0[0] + .026, u0[1] - .034, u0[2] - .030), (u0[0] + .030, u0[1] - .050, u0[2] - .066), (u0[0] + .036, u0[1] - .064, u0[2] - .094), (u0[0] + .058, u0[1] - .083, u0[2] - .099)], .0021, sm).matrix_world = T
+KESE_ = [o for o in bpy.data.objects if o not in once]; once |= set(KESE_)
 # --- gümüş akçeler
 def akce(yer, rot, i=0):
     m = duz((.72, .69, .62), .33, 1.0, puruz=.9, polcek=260); r0 = .0125
@@ -46,6 +48,9 @@ def akce(yer, rot, i=0):
         z = .0009 - (.0009 if v > .985 else 0) + .00035 * (abs(q - 8.4) < .35) + .00025 * (abs(q - 6.8) < .2) + (.0005 * max(0, noise.noise(Vector((r * math.cos(a) * 520, r * math.sin(a) * 520, i * 7)))) if q < 6.3 else 0); return r * math.cos(a), r * math.sin(a), z
     o = izgara(120, 60, f, m); so = o.modifiers.new('s', 'SOLIDIFY'); so.thickness = .0018; so.offset = -1; o.location = yer; o.rotation_euler = rot
 for i, (x, y) in enumerate([(-.135, -.075), (-.175, -.03), (.155, -.085), (.06, -.175), (-.05, -.16), (.215, -.02)]): akce((x, y, yuk(x, y) + .0035 + .003 * (i % 2)), (R.uniform(-.28, .28), R.uniform(-.28, .28) + (.2 if i % 2 else 0), i), i)
+PARA_ = [o for o in bpy.data.objects if o not in once]; BOS = int(os.environ.get('BOS', 0))
+for o in (KESE_ if BOS else []) + (PARA_ if BOS > 1 else []): o.hide_render = True
+if BOS: s.render.use_border = s.render.use_crop_to_border = True; s.render.border_min_x, s.render.border_max_x, s.render.border_min_y, s.render.border_max_y = .2333, .7667, 0, 1
 # --- arka: kerpiç evler, bulanık
 kr = doku('clay_block_wall', .45, uv=False, renk=(1, .86, .68), kabart=1.2); ks = doku('byzantine_stone_wall', .45, uv=False, renk=(1, .88, .72), kabart=1); od = doku('medieval_wood', .7, uv=False, renk=(.8, .6, .42)); ah = doku('weathered_planks', .5, uv=False, renk=(1, .8, .6))
 def kutu(x0, x1, y0, y1, z0, z1, mal):
@@ -61,5 +66,10 @@ for sg, x in ((-1, -2.0), (1, 2.15)):
         kutu(min(X - sg * .22, X + sg * 4), max(X - sg * .22, X + sg * 4), y - .05, y + L + .05, hgt, hgt + .16, kr); y += L + R.uniform(-.1, .5)
 for x, y, o in ((-.42, .32, .4), (.5, .55, .6), (-.9, 1.1, 1.2), (1.2, .9, .9), (.3, -.32, .22)): model('namaqualand_stones_01', (x, y, yuk(x, y) - .005), o, (0, 0, x * 200), secim=int(abs(x * 10)) % 5)
 for i in range(26): sg = R.choice((-1, 1)); x, y = sg * R.uniform(1.5, 2.0), R.uniform(.6, 7); model('grass_medium_01', (x, y, yuk(x, y)), R.uniform(.7, 1.3), (0, 0, R.uniform(0, 360)), secim=R.randrange(11))
+if BOS == 3: # yalnız kese: ışık ve yansıma aynı kalır, geri kalanı kameraya görünmez
+    s.render.film_transparent = True; s.render.image_settings.color_mode = 'RGBA'
+    for o in bpy.data.objects:
+        if o in KESE_: o.hide_render = False
+        elif o.type != 'LIGHT': o.visible_camera = False
 kamera((.07, -.98, .245), (.0, .02, .150), 52, (-.0, -.06, .07), 4.0)
 bitir()

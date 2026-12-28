@@ -1,0 +1,29 @@
+# el-kese.py, kapi.py ve kese.py karelerini oyunun yediği webp'lere indirir. python3 yasayan-paket.py <el klasörü> <kapı kökü> <kese boş zemin.png ya da -> <mobile>
+import sys, os
+import numpy as np
+from PIL import Image, ImageFilter
+EL, KP, ZM, M = sys.argv[1:5]; O = M + '/assets/canli/yasayan/'; os.makedirs(O, exist_ok=True)
+def ac(im, k=1.34): a = np.array(im).astype(np.float32); a[..., :3] = 255 * (1 - (1 - np.clip(a[..., :3] / 255, 0, 1)) ** k); return Image.fromarray(a.astype(np.uint8))
+def yaz(im, ad, q): im.save(O + ad, quality=q, alpha_quality=80, method=6); print(ad, im.size, os.path.getsize(O + ad))
+# eller: 800'lük kareler içeriğine kırpılıp tek atlasa dizilir; yerleri el-yer.json'a yazılır [atlas x, y, en, boy, hücredeki x, y]. Karşıdaki kolun üst ucu bedene doğru erir
+if EL != '-':
+    N = 800; P = []
+    for f in ('u0', 'u1', 'u2', 'u3', 'u4', 'k', 'a0', 'a3'):
+        a = np.array(Image.open(f'{EL}/{f}.png').convert('RGBA').resize((N, N), Image.LANCZOS)).astype(np.float32)
+        if f[0] == 'a': y, x = np.mgrid[0:N, 0:N] / N; s = np.clip((x * .5 + y - .34) / .15, 0, 1); a[:, :, 3] *= s * s * (3 - 2 * s)
+        ys, xs = np.where(a[:, :, 3] > 6); b = [max(0, xs.min() - 2), max(0, ys.min() - 2), min(N, xs.max() + 3), min(N, ys.max() + 3)]; P.append((Image.fromarray(a.astype(np.uint8)).crop(b), b))
+    en = 0; kon = []; Y = 0
+    for r in (P[:4], P[4:]):
+        X = 0; h = 0
+        for im, b in r: kon.append([int(v) for v in (X, Y, im.width, im.height, b[0], b[1])]); X += im.width + 4; h = max(h, im.height)
+        en = max(en, X); Y += h + 4
+    A = Image.new('RGBA', (en, Y)); [A.paste(im, tuple(k[:2])) for (im, _), k in zip(P, kon)]
+    yaz(A, 'el.webp', 78); open(M + '/lib/canli/yasayan/el-yer.json', 'w').write(str(kon).replace(' ', '') + '\n')
+if KP != '-':
+    d = Image.open(KP + '-duvar.png').convert('RGBA').resize((800, 1000), Image.LANCZOS); d = ac(d); yaz(d, 'kapi-duvar.webp', 74)
+    al = np.array(d)[:, :, 3] < 128; ys, xs = np.where(al[:, 100:700]); print('aciklik', (xs.min() + 100) / 800, (xs.max() + 101) / 800, ys.min() / 1000)
+    k = Image.open(KP + '-kanat.png').convert('RGB').resize((800, 1000), Image.LANCZOS); k = ac(k); x0, x1, y0 = [int(v) for v in (os.environ.get('KANAT', '114,669,203')).split(',')]; yaz(k.crop((x0, y0, x1, 1000)), 'kapi-kanat.webp', 76)
+    s = Image.open(M + '/assets/arka/mahalle_sokak.webp').convert('RGB').crop((0, 0, 330, 412)).filter(ImageFilter.GaussianBlur(3.2)).resize((110, 137), Image.LANCZOS); yaz(s, 'kapi-dis.webp', 92)
+if ZM != '-':
+    yaz(Image.open(ZM).convert('RGB'), 'kese-zemin.webp', 74); k = Image.open(ZM.replace('zemin', 'kese')).convert('RGBA'); a = np.array(k)[:, :, 3]; ys, xs = np.where(a > 10); b = (int(xs.min()) - 2, int(ys.min()) - 2, int(xs.max()) + 3, int(ys.max()) + 3)
+    print('kese kutusu', b, k.size); yaz(k.crop(b), 'kese.webp', 78)

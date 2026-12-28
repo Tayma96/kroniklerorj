@@ -37,7 +37,7 @@ export type SahneSonuc = { secilen: string; metin: string; etki: { k: string; ic
   /** Şanslı yol: önce ibre tartar, sonra sonuç yazılır. `sans` görünen yüzde, `iyi` motorun verdiği sonuç. */ sans?: number; iyi?: boolean;
   /** Olay doğurmayan seçim (geç, sonra): sonuç okunmadan sahne kapanır. */ sessiz?: boolean };
 export type SahneModel = { /** Metin belirmeden önce oynayan an (ör. kül anısı). */ girisAni?: SahneAni;
-  id: string; tur: KararTur; tur2?: string; ay: number; gorsel: SahneTema; baslik?: string; metin: string; notlar?: { metin: string; renk?: "ember" | "sage" | "dim" }[];
+  id: string; tur: KararTur; tur2?: string; /** ikilemin adı: yaşayan sahne buradan seçilir */ olay?: string; ay: number; gorsel: SahneTema; baslik?: string; metin: string; notlar?: { metin: string; renk?: "ember" | "sage" | "dim" }[];
   kisi?: SahneKisi; siklar: SahneSik[]; sec: (i: number) => SahneSonuc | null;
   /** Android geri tuşu: "olagan" (kayıp yok, ekranın kendi geri yolu), "yut" (karar zorunlu) ya da vazgeçme işi. */
   geri: "olagan" | "yut" | (() => void);
@@ -93,7 +93,7 @@ function ayModeli(s: GameState, m: MonthScene, apply: Uygula, d: Dil): SahneMode
       const ogut = (m.danis || []).filter((x) => x.i === i).flatMap((x) => { const o = kisi(s, x.id, lang, t(x.r)); return o ? [o] : []; });
       return { etiket: yazi(`dil.${k.id}.c${i}`, c.label), etki: sikEtkisi(s, c as Choice, t), sans: c.sans, ...(ogut.length ? { ogut } : {}) };
     });
-    return { ...kok, tur2: m.kind, gorsel: sahneYeri(k.id, k.icon), baslik: yazi(`dil.${k.id}.t`, k.title), metin: yazi(`dil.${k.id}.x`, k.text), siklar, sec: ikinci((x, i) => chooseMonthDilemma(x, m.id, i), siklar, /^dil\./, (_k, i) => !k.choices[i].rk) };
+    return { ...kok, tur2: m.kind, olay: k.id, gorsel: sahneYeri(k.id, k.icon), baslik: yazi(`dil.${k.id}.t`, k.title), metin: yazi(`dil.${k.id}.x`, k.text), siklar, sec: ikinci((x, i) => chooseMonthDilemma(x, m.id, i), siklar, /^dil\./, (_k, i) => !k.choices[i].rk) };
   }
   if (m.kir) {
     const ic = kirSahneIcerik(s, m.kir.tip, m.kir.kisi, r); if (!ic) return null;
