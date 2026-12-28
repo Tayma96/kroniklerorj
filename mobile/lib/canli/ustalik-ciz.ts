@@ -1,6 +1,6 @@
 // Ustalık anının çizimi: aletin eli kalkar, iner; her vuruşta iş biçimlenir (dört hâl). Üçüncüden sonra peştamal açılıp dökülür.
 // Tek kalıp, dört alet: cekic (örs), tokmak (kündekâri), kirkit (kilim), davul (öbür meslekler). Resimler scripts/gorsel/zanaat.py ve pestamal.py çıktısı.
-import { BlendMode, BlurStyle, FilterMode, MipmapMode, Skia, type SkCanvas, type SkImage } from "@shopify/react-native-skia";
+import { BlendMode, BlurStyle, TileMode, FilterMode, MipmapMode, Skia, type SkCanvas, type SkImage } from "@shopify/react-native-skia";
 import { cerceve } from "./evlat-ciz";
 import { hale, isikKati, sac, suzulenKoz, titre, yum, zemin } from "./cizim";
 
@@ -70,6 +70,18 @@ function arka(c: SkCanvas, tur: ZanaatTuru, d: UstalikDuzen, t: number, a: numbe
     p.setColor(Float32Array.of(1, 0.28 + 0.34 * sac(i, 65) * nef, 0.05 + 0.08 * s, a * (0.07 + 0.20 * nef * (1 - 0.5 * s)) * (1 + 0.5 * vur))); c.drawCircle(x, y, r, p);
   }
 }
+/** Şaheserin finali: usta kandili esere yaklaştırır, parıltı yüzünden bir kez geçer. */
+function eserIsigi(c: SkCanvas, z: SkImage, tur: ZanaatTuru, d: UstalikDuzen, f: number, isik: number) {
+  "worklet";
+  const x = d.gx + d.G * (YER[tur][0] + 0.04), y = d.gy + d.h * YER[tur][1], R = d.G * 0.62, ac = yum(500, 2100, f), par = Math.min(1, Math.max(0, (f - 1500) / 1500)), kt = Skia.Paint(), p = Skia.Paint(), r = Skia.XYWHRect(d.gx, d.gy, d.G, d.h);
+  const kat = (a: number, sh: ReturnType<typeof Skia.Shader.MakeLinearGradient>) => {
+    kt.setBlendMode(BlendMode.Plus); kt.setAlphaf(Math.min(1, a)); c.saveLayer(kt, r); isikKati(c, z, d.gx, d.gy, d.G, d.h, 1);
+    p.setBlendMode(BlendMode.DstIn); p.setShader(sh); c.drawRect(r, p); c.restore();
+  };
+  const on = Float32Array.of(1, 1, 1, 1), yok = Float32Array.of(1, 1, 1, 0);
+  if (ac > 0.01) kat((tur === "cekic" ? 0.30 : 0.95) * ac * isik, Skia.Shader.MakeRadialGradient({ x, y }, R, [on, yok], null, TileMode.Clamp));
+  if (par > 0 && par < 1) { const px = x + (par * 2.2 - 1.1) * R, g = 0.13 * d.G; for (let i = 0; i < 2; i++) kat(isik * Math.sin(Math.PI * par), Skia.Shader.MakeLinearGradient({ x: px - g, y: y - g * 0.5 }, { x: px + g, y: y + g * 0.5 }, [yok, on, yok], [0, 0.5, 1], TileMode.Clamp)); }
+}
 /** n: başlayan vuruş (0..3) · v: son vuruşun başından beri ms (−1: henüz yok) · f: finalden beri ms (−1: henüz yok) · iyi: aşamaların sonucu · gecti: peştamal kuşanılır mı. */
 export function ustalikKaresi(c: SkCanvas, im: UstalikResim, tur: ZanaatTuru, d: UstalikDuzen, ms: number, n: number, v: number, f: number, iyi: number[], gecti: boolean, eser: boolean) {
   "worklet";
@@ -84,10 +96,12 @@ export function ustalikKaresi(c: SkCanvas, im: UstalikResim, tur: ZanaatTuru, d:
     c.save(); c.translate(ex + Math.sin(vur * 0.09) * 3 * sarsi, ey + Math.cos(vur * 0.11) * 6 * sarsi); c.scale(yakin, yakin); c.translate(-ex, -ey);
     isikKati(c, z, d.gx, d.gy, d.G, d.h, isik * 0.94);
     if (!im.kor && isi > 0.01) isikKati(c, z, d.gx, d.gy, d.G, d.h, 0.50 * isi * isik); // vuruşta tezgâh bir an aydınlanır
+    if (f >= 0 && eser && !im.kor) eserIsigi(c, z, tur, d, f, isik);
     if (!im.kor) cerceve(c, d.gx, d.gy, d.G, d.h);
     arka(c, tur, d, t, isik, vur >= 0 && degdi ? Math.exp(-vur / 700) : 0);
     if (im.kor) { // kızgın demir: ısısı düştükçe rengi ve odaya verdiği ışık değişir
-      const T = demirIsisi(ms, degdi ? vur : -1, son, f), r = korRengi(T), k = im.kor[Math.min(im.kor.length - 1, hal)]; korKati(c, k, d.gx, d.gy, d.G, d.h, T, Math.min(1, isik * (0.92 + 0.05 * titre(t, 3.1)))); if (T > 0.9) korKati(c, k, d.gx, d.gy, d.G, d.h, T, Math.min(1, (T - 0.9) * 3 * isik));
+      const T = f >= 0 && eser ? 0.70 + 0.05 * Math.sin(t * 2.1) + 0.18 * Math.exp(-f / 900) : demirIsisi(ms, degdi ? vur : -1, son, f), r = korRengi(T), k = im.kor[Math.min(im.kor.length - 1, hal)]; korKati(c, k, d.gx, d.gy, d.G, d.h, T, Math.min(1, isik * (0.92 + 0.05 * titre(t, 3.1)))); if (T > 0.9) korKati(c, k, d.gx, d.gy, d.G, d.h, T, Math.min(1, (T - 0.9) * 3 * isik));
+      if (f >= 0 && eser) eserIsigi(c, k, tur, d, f, isik);
       hale(c, ex + d.G * 0.02, ey, d.G * (0.34 + 0.12 * T), [r[0], 0.25 + 0.3 * r[1], 0.06 + 0.2 * r[2]], (0.05 + 0.16 * T + 0.24 * isi) * isik);
     }
     if (tur === "davul" && degdi && vur < 620) { // derinin dalgası
