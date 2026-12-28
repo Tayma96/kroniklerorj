@@ -163,18 +163,18 @@ function AdvanceFab({ bottom }: { bottom: number }) {
         </Animated.View>
         {/* Çekirdek eylem ikon-only kalmasın: mikro etiket (a11y metniyle aynı anahtar) */}
         {/* Uzun dillerde (AVANZAR EL MES) etiket yandaki sekme simgelerine taşmasın: düğme sütununa sığdırılır */}
-        <Text numberOfLines={2} style={{ width: narrow ? 80 : 100, textAlign: "center", fontFamily: F.display, fontSize: narrow ? 12 : 12, lineHeight: narrow ? 14 : 17, color: C.goldBright, marginTop: 4 }}>{t(waiting ? "flow.pending" : "adv.kisa")}</Text>
+        <Text numberOfLines={1} style={{ width: narrow ? 92 : 104, textAlign: "center", fontFamily: F.display, fontSize: 12, lineHeight: 16, letterSpacing: narrow ? -0.3 : 0, color: C.goldBright, marginTop: 4 }}>{t(waiting ? "flow.pending" : "adv.kisa")}</Text>
 
       </View>
     </View>
   );
 }
 
-// Pusula yuvası: menünün ortasında, düğmenin oturduğu bronz çerçeveli çukur.
+// Pusula yuvası: menünün ortasında, düğmeyle eş merkezli bronz çerçeveli çukur; etiket altında, halkaya değmeden durur.
 function NavOrnament({ bottom }: { bottom: number }) {
   return (
-    <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: bottom - 34, height: 46, alignItems: "center" }}>
-      <View style={{ width: 92, height: 92, borderRadius: 46, overflow: "hidden", borderWidth: 2, borderColor: "#8A6A3A" }}>
+    <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: bottom - 50, height: 76, alignItems: "center" }}>
+      <View style={{ width: 76, height: 76, borderRadius: 38, overflow: "hidden", borderWidth: 2, borderColor: "#8A6A3A" }}>
         <LinearGradient colors={["#3A2916", "#21170C"]} style={{ flex: 1 }} />
       </View>
     </View>

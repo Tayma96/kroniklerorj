@@ -17,6 +17,7 @@ Bağımlılıklar (bir kez, oturum başına): `mkdir -p $SP/webview && cd $SP/we
    Sorgu: `screen=` rota (`/oyun`, `/oyun/nesil`, `/online/mulk`, `/online/isletme/[id]&p_id=develi.han.4`…), `lang=`,
    `sim=<yaş>` (motorla o yaşa ilerletir; `isci=0` usta kapısını seçmez, `ay=1` ay kartı kurar, `meslek=`, `tohum=`),
    `yas=<yaş>` (yalnız yaşı değiştirir), `ipucu=tam`, `hesap=1` (çevrimiçi Hesabı sil bölümü), `state=child|ruler|dead|war`,
+   `ikilem=<ikilem kimliği>` (ay kararını doğrudan açar), `teklif=<tür>` (`borc`, `kardes`…; `kisi=`, `sebep=`),
    `kart=<kart kimliği>` (ay kartını doğrudan açar, ör. `usta`), `haber=1` (Yaşam'da makam haberleri), `kepenk=1` (oyuncunun dükkânı 24 aydır satışsız),
    `osiyaset=sade|bey|vali|darbe|devlet` (`/online/siyaset`; veri sunucunun gerçek motorundan, `siyaset-tohum.mjs`).
    Çevrimiçi durumlar: `osiyaset=devletuye|divan`, `zaviye=kurucu`, `davet=1`, `dert=kapali`, `oneri=1`, `konum=<yer>`, `debdebe=1`,

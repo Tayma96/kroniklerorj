@@ -6,6 +6,7 @@ import { AccessibilityInfo, BackHandler, Image, Platform, Pressable, ScrollView,
 import Animated, { cancelAnimation, Easing, interpolateColor, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import { useIsFocused } from "expo-router";
+import Svg, { Path } from "react-native-svg";
 import { GameIcon } from "../../icons";
 import { Portre } from "../../ui";
 import { YasayanSahne } from "../../yasayan-sahne";
@@ -21,7 +22,7 @@ import { C, F } from "../../theme";
 import { EASE } from "../../motion";
 import { ZEMIN } from "./zemin";
 import { durtuDinle } from "./karar-sirasi";
-import type { SahneKisi, SahneModel, SahneSik, SahneSonuc } from "./sahne-model";
+import type { SahneEtki, SahneKisi, SahneModel, SahneSik, SahneSonuc } from "./sahne-model";
 
 const Z = (a: number) => `rgba(21,16,10,${a})`; // ZEMIN'in saydam hâli
 const BEYAZ = "#F6EBD5", GOVDE = "#EADDC4", GOLGE = { textShadowColor: "rgba(0,0,0,0.75)", textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } } as const;
@@ -93,6 +94,16 @@ function Isaret({ sik, boy = 26, renk = MK.gold }: { sik: SahneSik; boy?: number
   if (sik.ikon) return <View style={{ width: boy, alignItems: "center" }}><GameIcon name={sik.ikon} size={20} color={renk} /></View>;
   return <View style={{ width: boy, alignItems: "center" }}><View style={{ width: 7, height: 7, transform: [{ rotate: "45deg" }], backgroundColor: sik.sonuk ? "transparent" : renk, borderWidth: 1, borderColor: renk }} /></View>;
 }
+/** Şıkkın neyi kıpırdattığı tek satırda: simge, adı ve çizilmiş yön oku (büyük etki kalın ok). Sayısı olan etkide ad yazılmaz. */
+function EtkiSozu({ e, row }: { e: SahneEtki; row: "row" | "row-reverse" }) {
+  const arti = /^[↑+]/.test(e.yazi), sayi = /\d/.test(e.yazi), buyuk = e.yazi.length > 1, renk = arti ? "#8FD07A" : "#F0906C";
+  return <View style={{ flexDirection: row, alignItems: "center", gap: 4 }}>
+    <GameIcon name={e.icon} size={14} color={e.renk === C.blood ? "#E8796A" : e.renk === C.ink ? "#B48BE0" : e.renk} />
+    {sayi ? null : <Text style={{ fontFamily: F.serif, fontSize: 13.5, lineHeight: 17, color: "#CDBB98" }}>{e.ad}</Text>}
+    {sayi ? <Text style={{ fontFamily: F.display, fontSize: 12.5, lineHeight: 17, color: renk }}>{e.yazi}</Text>
+      : <Svg width={buyuk ? 12 : 9} height={buyuk ? 12 : 9} viewBox="0 0 12 12"><Path d={arti ? "M6 .8 11.2 6.6H8V11.2H4V6.6H.8Z" : "M6 11.2.8 5.4H4V.8H8V5.4h3.2Z"} fill={renk} /></Svg>}
+  </View>;
+}
 const sansRengi = (n: number) => (n >= 70 ? "#8FD07A" : n >= 45 ? C.goldBright : "#F0906C");
 
 function SikSatiri({ sik, i, g, kacis, secili, gizli, rtl, lang, t, onSec, dugmeRef, parla }: { sik: SahneSik; i: number; g: SharedValue<number>; kacis: SharedValue<number>; secili: boolean; gizli: SharedValue<number>; rtl: boolean; lang: Lang; t: (k: string) => string; onSec: () => void; dugmeRef: (v: View | null) => void; parla: SharedValue<number> }) {
@@ -114,15 +125,12 @@ function SikSatiri({ sik, i, g, kacis, secili, gizli, rtl, lang, t, onSec, dugme
           <Isaret sik={sik} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={{ fontFamily: F.serif, fontSize: 17.5, lineHeight: 22, color: sik.sonuk ? MK.muted : BEYAZ, textAlign: ta }}>{sik.etiket}</Text>
+            {etki.length ? <View style={{ flexDirection: row, alignItems: "center", gap: 14, marginTop: 1 }}>{etki.slice(0, 3).map((e) => <EtkiSozu key={e.k} e={e} row={row} />)}</View> : null}
             {altYazi ? <Text style={{ fontFamily: F.serif, fontSize: 13.5, lineHeight: 17, color: MK.muted, textAlign: ta }}>{altYazi}</Text> : null}
             {sik.uyari ? <Text style={{ fontFamily: F.serif, fontSize: 13.5, lineHeight: 17, color: "#F0A080", textAlign: ta }}>{sik.uyari}</Text> : null}
             {sik.vaat ? <Text style={{ fontFamily: F.serifItalic, fontSize: 13.5, lineHeight: 17, color: "#CDBB98", textAlign: ta }}>{sik.vaat}</Text> : null}
           </View>
           {sik.sag ? <Text numberOfLines={2} style={{ maxWidth: "32%", fontFamily: F.serif, fontSize: 13, lineHeight: 16, color: MK.gold, textAlign: rtl ? "left" : "right" }}>{sik.sag}</Text> : null}
-          {etki.length ? <View style={{ flexDirection: row, gap: 9 }}>{etki.slice(0, 3).map((e) => <View key={e.k} style={{ alignItems: "center", minWidth: 17 }}>
-            <GameIcon name={e.icon} size={16} color={e.renk === C.blood ? "#E8796A" : e.renk === C.ink ? "#B48BE0" : e.renk} />
-            <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 14, letterSpacing: /\d/.test(e.yazi) ? 0 : -1, color: /^[↑+]/.test(e.yazi) ? "#8FD07A" : "#F0906C" }}>{e.yazi}</Text>
-          </View>)}</View> : null}
           {sans != null && !sik.zar ? <Text style={{ minWidth: 38, fontFamily: F.display, fontSize: 14, color: sansRengi(sans), textAlign: rtl ? "left" : "right" }}>{yuzdeL(sans, lang)}</Text> : null}
         </Pressable>
         {sik.zar && sans != null ? <Pressable accessibilityRole="button" accessibilityLabel={applyParams(t("ahi.odds"), [sans])} accessibilityHint={t("zar.dokumIpucu")} accessibilityState={{ expanded: acik }} onPress={() => { hap("tap"); setAcik(!acik); }}
