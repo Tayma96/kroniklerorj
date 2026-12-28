@@ -23,14 +23,14 @@ export function masaUcreti(kademe: UcretKademesi): number {
   return MASA_UCRETLERI[kademe];
 }
 
-/** Bölüşümde kişi payı: ücret / (çağrılan + kuran), yukarı yuvarlanır. Çağrılan yoksa pay yoktur (kuran öder). */
+/** Bölüşümde kişi payı: ücret / (çağrılan + kuran), aşağı yuvarlanır (en az 1): oturan herkes aynı payı verir, küsurat kuranda kalır. Çağrılan yoksa pay yoktur (kuran öder). */
 export function masaPayi(ucret: number, cagrilan: number): number {
-  return ucret > 0 && cagrilan > 0 ? Math.ceil(ucret / (cagrilan + 1)) : 0;
+  return ucret > 0 && cagrilan > 0 ? Math.max(1, Math.floor(ucret / (cagrilan + 1))) : 0;
 }
 
 /**
  * Oturacak bir sonraki kişinin ödeyeceği pay: kuran kendi payını da taşır, toplanan hiçbir zaman (ücret − pay)'ı
- * aşmaz; yuvarlama yüzünden artan son paylar küçülür ya da sıfırlanır (kuran kazançlı çıkmaz).
+ * aşmaz (kuran kazançlı çıkmaz). Yalnız kişi sayısı ücretten çoksa son oturanların payı sıfırlanır.
  */
 export function sonrakiPay(ucret: number, pay: number, toplanan: number): number {
   return pay > 0 ? Math.max(0, Math.min(pay, ucret - pay - toplanan)) : 0;
