@@ -1,6 +1,6 @@
-"""Diyar maketi 1/3 — arazi: haritadaki kıyı ve beylik sınırlarından yükselti üretir (akarsu aşındırması; dış veri yok).
+"""Diyar maketi 1/3 — arazi: haritadaki kıyının içinde sıradağ, yayla ve yanardağ yükseltip akarsuyla aşındırır (dış veri yok).
 Kullanım: python arazi.py <ara klasör>   (gerekenler: numpy, scipy, numba, pillow)"""
-import sys, os, heapq, numpy as np
+import sys, os, json, heapq, numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 from numba import njit
@@ -62,18 +62,41 @@ for x, y, rr in [(48, 352, 13), (45, 208, 11), (225, 525, 11), (352, 535, 9), (6
 K = K | ada
 bol = np.where(K, np.rint(buyut(bolge, 0)).astype(int), 0)
 
-# Yükselme hızı: dağ sıraları (resimdeki sıradağ yerleri), ovalar alçak
-SIRA = [([(120, 125), (165, 95), (215, 58), (262, 82), (305, 118)], 1.0, 30), ([(365, 118), (405, 78), (445, 56), (500, 78), (548, 108)], 1.15, 32),
-        ([(608, 142), (650, 100), (697, 66), (745, 96), (782, 135), (822, 205)], 1.3, 34), ([(150, 335), (235, 306), (320, 286), (395, 308)], .85, 24),
-        ([(478, 345), (525, 312), (590, 292), (650, 318), (705, 332), (770, 372)], 1.12, 30), ([(105, 452), (165, 432), (225, 462), (290, 500), (360, 492)], .95, 27),
-        ([(440, 470), (500, 492), (548, 520), (610, 478), (680, 468), (735, 500)], .95, 28), ([(368, 215), (362, 260), (395, 285)], .55, 18), ([(562, 175), (572, 235), (545, 280)], .7, 20)]
-U = np.full((H, W), .10)
-for hat, g_, gen in SIRA:
-    cc = Image.new("L", (900, 600), 0); ImageDraw.Draw(cc).line(hat, fill=255, width=2)
-    m = nd.distance_transform_edt(np.asarray(cc) == 0); m = buyut(m) + gurultu(110, int(hat[0][0]), 3) * 6
-    U = np.maximum(U, g_ * np.exp(-(np.maximum(m, 0) / gen) ** 2 * .9))
-U *= np.exp(.34 * gurultu(150, 9, 4)); U += .05 * np.clip(gurultu(70, 21, 3), 0, 3)
-for x, y in TOHUM.values(): U *= 1 - .8 * np.exp(-(np.hypot(zx * 900 / W - x, zy * 600 / H - y) / 36) ** 2)
+# Yükselme hızı: yer kabuğu kuzey–güney sıkışır, kıvrımlar doğu–batı uzanır. Beylik sınırı bu hesaba GİRMEZ (bol yalnız boyama içindir).
+# Kuzeyde kıyıya koşut, birbirini aşan kademeli sırtlar; güneyde kıyı yayı ve kuzeydoğuya ayrılan kolu; arada doğuya yükselen yayla; tek tük yanardağ.
+XX, YY = (zx + .5) * 900 / W, (zy + .5) * 600 / H
+# Kıvrım hattı bükülsün diye uzay gürültüyle eğrilir.
+wx_, wy_ = XX + gurultu(150, 41, 3) * 9 + gurultu(38, 43, 3) * 3, YY + gurultu(150, 42, 3) * 9 + gurultu(38, 44, 3) * 3
+def sirt(hat):  # en yakın noktanın uzaklığı ve hat boyunca yeri (0–1)
+    p = np.array(hat, float); L = np.hypot(*np.diff(p, axis=0).T); top = np.r_[0, np.cumsum(L)]; en = np.full((H, W), 1e9); yer = np.zeros((H, W))
+    for i in range(len(L)):
+        d_ = (p[i + 1] - p[i]) / L[i]; t = np.clip((wx_ - p[i, 0]) * d_[0] + (wy_ - p[i, 1]) * d_[1], 0, L[i]); u = np.hypot(wx_ - p[i, 0] - d_[0] * t, wy_ - p[i, 1] - d_[1] * t)
+        m = u < en; en[m] = u[m]; yer[m] = (top[i] + t[m]) / top[-1]
+    return en, yer
+# (hat, [(yer, güç)…] sırt boyunca alçalıp yükselen çizgi: düşük değerler geçit ve boyundur, yarı genişlik)
+SIRA = [([(40, 232), (120, 246), (200, 262), (285, 240), (350, 196), (392, 158)], [(0, .25), (.2, .62), (.36, .3), (.55, .7), (.74, .95), (.88, .5), (1, .1)], 21),
+        ([(262, 92), (325, 112), (390, 122), (455, 126), (530, 134), (585, 178), (640, 176)], [(0, .1), (.16, .95), (.3, .6), (.46, .22), (.6, .62), (.8, 1.0), (.92, .45), (1, .1)], 20),
+        ([(560, 92), (640, 80), (715, 128), (790, 152), (850, 196)], [(0, .1), (.24, .5), (.42, .3), (.62, .85), (.8, .55), (1, .2)], 20),
+        ([(70, 428), (150, 436), (235, 452), (330, 470), (420, 484), (510, 470), (600, 482)], [(0, .2), (.14, .7), (.27, .35), (.42, .5), (.56, .7), (.68, .85), (.79, .3), (.9, .5), (1, .1)], 24),
+        ([(590, 455), (650, 444), (705, 424), (752, 384), (800, 330)], [(0, .1), (.24, .72), (.42, .45), (.58, .22), (.76, .7), (1, .15)], 21)]
+yayla = np.clip(nd.distance_transform_edt(K) / 95, 0, 1); yayla = yayla * yayla * (3 - 2 * yayla)
+U = .035 + yayla * (.02 + .045 * XX / 900)
+for no, (hat, guc, gen) in enumerate(SIRA):
+    m, t = sirt(hat); g_ = np.interp(t, *zip(*guc)); g_ = nd.gaussian_filter(g_, 10)
+    U += g_ * (.62 * np.exp(-(m / gen) ** 2) + .30 * np.exp(-(m / (gen * 2.5)) ** 1.6))
+# Yanardağ: tek başına, içbükey yamaçlı koni
+KONI = [(548, 398, .95, 11), (768, 232, 1.15, 13), (246, 322, .5, 10)]
+# Alçak tepe öbekleri: güneybatı–kuzeydoğu çizgili, eşikli gürültü
+cap = nd.rotate(np.pad(gurultu(46, 21, 3), 420, mode="reflect"), 28, reshape=False, order=1); cap = nd.gaussian_filter(cap, (3, 16)); cap = nd.rotate(cap, -28, reshape=False, order=1)[420:420 + H, 420:420 + W]; cap /= cap.std()
+U += .13 * np.clip(cap - .35, 0, 1.6) * np.clip(gurultu(210, 23, 2) + .5, 0, 1.4)
+U *= np.exp(.26 * gurultu(120, 9, 4))
+for x, y, g_, r in KONI: u = np.hypot(XX - x, YY - y) * (1 + .06 * gurultu(60, int(x), 3)); U += g_ * (.8 * np.exp(-u / r) + .2 * np.exp(-(u / (r * 2.6)) ** 2))
+# Yerleşimin altı oturulur olsun: şehir ve köyde yükselme kesilir (su oraya toplanır), kalenin tepesi biraz yükselir.
+YERLER = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "yerler.json")))
+for p in YERLER:
+    u = np.hypot(zx - p["x"], zy - p["y"])
+    if p["kind"] == "kale": U += .30 * np.exp(-(u / 17) ** 2)
+    else: U *= 1 - .86 * np.exp(-(u / (52 if p["kind"] == "şehir" else 34)) ** 2)
 GOL = (508, 190); gol = (np.hypot((zx * 900 / W - GOL[0]) / 1.65, zy * 600 / H - GOL[1]) + gurultu(40, 77, 4) * 2.0) < 15
 gol2 = (np.hypot((zx * 900 / W - 385) / 1.0, (zy * 600 / H - 402) / 1.5) + gurultu(34, 78, 4) * 1.8) < 9.5
 GOLLER = (gol | gol2) & K
@@ -118,21 +141,21 @@ def asindir(z, rcv, sira, F0, m, A, W, U, dt, sabit):
     return z, A
 
 def evrim(z, K, U, gol, adim, Kf, dif, dx):
-    h, w = z.shape; sab = (~K | gol).ravel().copy()
+    h, w = z.shape; sab = (~K).ravel().copy(); U = np.where(gol, 0, U)  # göl suyu tutmaz: ayağından taşar, ırmak denize iner
     for t in range(adim):
         dolu, rcv, sira = akis(z.ravel().copy(), sab, w, h)
         A = np.ones(w * h) * dx * dx; zz, A = asindir(np.maximum(z.ravel(), dolu) if t % 5 == 0 else z.ravel().copy(), rcv, sira, Kf / dx, .5, A, w, U.ravel(), 1.0, sab)
         z = zz.reshape(h, w)
         # yamaç sürünmesi: uçurum eşiği üstünde güçlü
-        L = nd.laplace(z); z = np.where(K & ~gol, z + dif * L, z)
+        L = nd.laplace(z); z = np.where(K, z + dif * L, z)
     return z, A.reshape(h, w), rcv, sira
 
 k = 2; kuc = lambda a, o=1: nd.zoom(a.astype(float), 1 / k, order=o)[:H // k, :W // k]
 K2, G2 = K[::k, ::k], GOLLER[::k, ::k]; U2 = U[::k, ::k] * .012
-z = np.where(K2, .02 + .03 * np.abs(gurultu(40, 5, 4)[::k, ::k]) + U2 * 6, 0.0); z[G2] = .035
+z = np.where(K2, .02 + .03 * np.abs(gurultu(40, 5, 4)[::k, ::k]) + U2 * 6, 0.0)
 z, A, _, _ = evrim(z, K2, U2, G2, 260, .055, .05, 2.0)
 print("kaba", z.max(), np.percentile(z[K2], [10, 50, 90, 99]))
-Z = nd.zoom(z, k, order=3); Z = np.where(K, np.maximum(Z, .002), 0); Z[GOLLER] = .035
+Z = nd.zoom(z, k, order=3); Z = np.where(K, np.maximum(Z, .002), 0)
 Z += np.where(K & ~GOLLER, .004 * gurultu(14, 31, 4) * np.clip(Z * 5, .1, 1.3), 0); Z = np.where(K, np.maximum(Z, .002), 0)
 Z, A, rcv, sira = evrim(Z, K, U * .012 * .5, GOLLER, 45, .032, .035, 1.0)
 print("ince", Z.max(), np.percentile(Z[K], [10, 50, 90, 99]), A.max())

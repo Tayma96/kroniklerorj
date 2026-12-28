@@ -8,7 +8,8 @@ import { C } from "../../lib/theme";
 import { useI18n, applyParams, renderEvt } from "../../lib/i18n";
 import { professionNameL, placeName, type Lang } from "../../lib/locale-data";
 import { hap } from "../../lib/haptics";
-import { playTap, playClash, playChime, playCoin, playEffect } from "../../lib/sound";
+import { playTap, playChime, playCoin, playEffect } from "../../lib/sound";
+import { insanSesi } from "../../lib/ses-insan";
 import { useSadeMod } from "../../lib/use-sade-mod";
 import { ScreenFresk } from "../../lib/ui";
 import { BLEED, CAT_ORDER, CAT_TONE, ForgeHero, ForgeStatus, SectionTitle, catOf, type Cat, type ForgeMode } from "../../lib/sayfa/atolye/parcalar";
@@ -74,12 +75,12 @@ export default function Atolye() {
 
   const onCraft = (r: Recipe) => {
     hap("success");
-    if (catOf(r) === "arms") playClash(); else playChime();
+    if (catOf(r) === "arms") playEffect("zanaat"); else playChime(); // örs sesi, çarpışma değil
     setFocus(null);
     apply((s) => craft(s, r.id));
   };
   const onAccept = (offer: WorkshopOrderOffer) => { hap("tap"); playEffect("kalem"); apply((s) => acceptWorkshopOrder(s, offer.recipeId)); };
-  const onDeliver = () => { hap("success"); playCoin(); apply((s) => deliverWorkshopOrder(s)); };
+  const onDeliver = () => { hap("success"); playCoin(); setTimeout(() => insanSesi("dusun", { id: "usta", gender: "erkek", age: 62 }), 500); apply((s) => deliverWorkshopOrder(s)); };
   const onCancel = () => { hap("tap"); playTap(); apply((s) => cancelWorkshopOrder(s)); };
   const showRecipe = orderRecipe && (orderStatus === "craft" || orderStatus === "stock" || orderStatus === "craftOther") ? () => {
     hap("selection"); playTap();

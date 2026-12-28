@@ -10,6 +10,7 @@ import { useI18n } from "../../lib/i18n";
 import { placeName } from "../../lib/locale-data";
 import { hap } from "../../lib/haptics";
 import { playCoin, playTap } from "../../lib/sound";
+import { insanSesi } from "../../lib/ses-insan";
 import { useSadeMod } from "../../lib/use-sade-mod";
 import { C } from "../../lib/theme";
 import { ScreenFresk } from "../../lib/ui";
@@ -78,6 +79,7 @@ export default function Pazar() {
     const next = bargainUi(updated.session, barg.key, { id: barg.id, icon: barg.icon }, barg.round + 1);
     const good = bluff ? ["bluffWin", "floor", "limit"] : ["softened", "floor", "limit"];
     hap(good.includes(next.messageKey) ? "success" : "warning");
+    if (!good.includes(next.messageKey)) insanSesi("dusun");
     setBarg(next);
   };
   const confirmBuy = () => {

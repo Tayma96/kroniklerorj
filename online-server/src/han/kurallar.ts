@@ -36,7 +36,7 @@ export const SAZ_ARALIK_MS = 90_000;
 export const SAZ_EZGI_SAYISI = 3;
 /** [PARAMETRE] Kurulan özel masa, kuranı bu süre bekler; oyuncu başına günlük kurma ve çağırma sınırı. */
 export const KUR_SURE_MS = 3 * 60_000;
-export const KUR_GUNLUK = 30;
+export const KUR_GUNLUK = 12;
 export const CAGRI_GUNLUK = 60;
 
 /** Odanın koltuk ve ayakta dinleyen sınırı (salon ya da masa). */

@@ -140,6 +140,7 @@ export const rows: Record<string, string[]> = {
   "onl.df.k.ismarlamaIade": v("Ismarlamadan dönen", "Custom order refund", "Devolución de encargos", "Devolução de encomendas", "معاد من الطلبات الخاصة", "Возврат по заказам"),
   "onl.df.k.teklif": v("Teklifler ve borçlar", "Offers and loans", "Ofertas y préstamos", "Ofertas e empréstimos", "العروض والقروض", "Предложения и займы"),
   "onl.df.k.ikram": v("İkram", "Hospitality", "Agasajos", "Hospitalidade", "الضيافة", "Угощения"),
+  "onl.df.k.masa": v("Özel masa", "Private table", "Mesa privada", "Mesa privada", "مائدة خاصة", "Свой стол"),
   "onl.df.k.eylem": v("Günlük işler", "Daily tasks", "Tareas diarias", "Tarefas diárias", "أعمال يومية", "Повседневные дела"),
   "onl.df.k.beceri": v("Beceri eğitimi", "Skill training", "Formación", "Formação", "تعلّم المهارات", "Обучение умениям"),
   "onl.df.k.hanedan": v("Hanedan", "Dynasty", "Dinastía", "Dinastia", "السلالة", "Династия"),

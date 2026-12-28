@@ -8,7 +8,7 @@
 import { doDepo, type Depo } from "./depo.ts";
 import { ENGEL_ANAHTARI, engelListesiCoz, engelSorgusuKur, type EngelSorgusu } from "./han/engel-kopru.ts";
 import { ATMA, atmaUygula, eylemUygula } from "./han/eylem.ts";
-import { BILET_BASLIGI } from "./han/ic.ts";
+import { BILET_BASLIGI, masaCagir } from "./han/ic.ts";
 import { DAVET_EN_COK, KAPANIS, SALON_NO, surer, VARSAYILAN_AYAR } from "./han/kurallar.ts";
 import {
   ayril,
@@ -18,9 +18,11 @@ import {
   hesabiCikar,
   iletiIsle,
   kayitlar,
+  masaBirak,
   masaDavetiIlet,
   masaKur,
   masayaCagir,
+  gorunum,
   oturanlar,
   ozet,
   yaptirimGuncelle,
@@ -36,6 +38,8 @@ import type { HanciIslemi } from "./han/hanci.ts";
 import { NPC_HATA_BEKLE_MS, NPC_SALON_EN_COK, npcDilimi, npcEsigi, npcListesiCoz, type NpcMudavim } from "./han/npc-mudavim.ts";
 import { masaOyunuCoz, vitrinOzeti, type MasaOyunu } from "./han/oyun/cati.ts";
 import { VITRIN_TAZELE_MS, vitrinAnahtari } from "./han/oyun/vitrin.ts";
+import { sonrakiPay } from "./han/masa-ucreti.ts";
+import { hanMasaAdiSalon, satirListesi, satirUygula, ozelSatir, SATIR_TAZELE_MS, yerIste, type SatirKaydi } from "./han/ozel-masa.ts";
 import { hesapCagir, iletiOku, jsonYanit, yerlesimCagir, yonetimCagir } from "./ic.ts";
 import { basarili, hata, HATA_DURUMU, type Env, type Sonuc } from "./tipler.ts";
 import { HESAP_KIMLIGI, TAKMA_DESENI, takmaKimlik } from "./takma.ts";
@@ -86,6 +90,9 @@ const DOLULUK_SON = "doluluk:son";
 /** Masa oyunu (src/han/oyun/; gizli tohum ve zarlar yalnız burada) ve yerleşime son bildirilen vitrin özeti. */
 const OYUN = "oyun";
 const VITRIN_SON = "vitrin:son";
+/** Ücretli özel masa: salona son bildirilen satır [anahtar, z]; salonda bütün satırlar. */
+const OZEL_SON = "ozel:son";
+const OZEL_SATIRLAR = "ozel:satirlar";
 function masaNo(ad: string): number {
   const n = Number(ad.slice(ad.lastIndexOf(":") + 1));
   return Number.isInteger(n) ? n : 0;
@@ -144,6 +151,9 @@ export class MasaDO {
   #npcHata = 0;
   /** Son bildirilen vitrin özeti [anahtar, z] (null = yüklenmedi). */
   #sonVitrin: [string, number] | undefined | null = null;
+  /** Salona son bildirilen özel masa satırı (null = yüklenmedi) ve (salonda) bütün satırlar. */
+  #sonOzel: [string, number] | undefined | null = null;
+  #satirlar: SatirKaydi | undefined;
   /** İşlem sırasında sıraya alınan SFU iz kapatmaları; işlem sonunda beklenir. */
   readonly #bekleyen: Promise<unknown>[] = [];
   /** Hesap başına iki yönlü engel listesi önbelleği (asıl kayıt depoda `eg:<hesap>`). */
@@ -168,6 +178,7 @@ export class MasaDO {
     await this.#bosalt();
     await this.#dolulukBildir(ileti.masa);
     await this.#vitrinBildir(ileti.masa);
+    await this.#ozelBildir(ileti.masa);
     return jsonYanit(sonuc);
   }
 
@@ -180,6 +191,7 @@ export class MasaDO {
     await this.#bosalt();
     await this.#dolulukBildir(ek.m);
     await this.#vitrinBildir(ek.m);
+    await this.#ozelBildir(ek.m);
   }
 
   #realtime(): Realtime | undefined {
@@ -205,6 +217,7 @@ export class MasaDO {
     await this.#bosalt();
     if (ek) await this.#dolulukBildir(ek.m, ws);
     if (ek) await this.#vitrinBildir(ek.m, ws);
+    if (ek) await this.#ozelBildir(ek.m, ws);
     try {
       ws.close(1000, "ayrildi");
     } catch {
@@ -244,8 +257,10 @@ export class MasaDO {
       const soketler = this.#ctx.getWebSockets().filter((w) => w !== haric).map((w) => this.#sar(w));
       // Salonda içerideki herkes (dinleyen de) sayılır: han kartında "42 kişi" yazar.
       const icerde = kayitlar(soketler);
-      const oturan = c.no === SALON_NO ? icerde.length : oturanlar(icerde).length;
-      const acik: 0 | 1 = (await this.#ayarAl()).acik === false ? 0 : 1;
+      const ayar = await this.#ayarAl();
+      // Gizli odadaki kişi sayısı han kartının toplamına da girmez.
+      const oturan = c.no === SALON_NO ? icerde.length : ayar.oz?.gizli ? 0 : oturanlar(icerde).length;
+      const acik: 0 | 1 = ayar.acik === false ? 0 : 1;
       if (this.#sonDoluluk === null) this.#sonDoluluk = (await this.#depo.al<[number, 0 | 1]>(DOLULUK_SON)) ?? [0, 1];
       const son = this.#sonDoluluk;
       if (son && son[0] === oturan && son[1] === acik) return;
@@ -271,7 +286,8 @@ export class MasaDO {
     const c = masaAdiCoz(masa);
     if (!c) return;
     try {
-      const oyun = await this.#oyunAl();
+      // Ücretli özel masanın oyunu vitrine çıkmaz: davetsiz izlenemez; salondaki sırada (gizli değilse) simgesi görünür.
+      const oyun = (await this.#ayarAl()).oz ? undefined : await this.#oyunAl();
       if (this.#sonVitrin === null) this.#sonVitrin = await this.#depo.al<[string, number]>(VITRIN_SON);
       if (!oyun && !this.#sonVitrin) return;
       const bagli = kayitlar(this.#ctx.getWebSockets().filter((w) => w !== haric).map((w) => this.#sar(w))).map((r) => r.ek.h);
@@ -291,6 +307,39 @@ export class MasaDO {
     } catch {
       // en iyi çaba: sonraki değişimde düzelir
     }
+  }
+
+  /**
+   * Ücretli özel masanın salondaki satırı değiştiyse (ya da SATIR_TAZELE_MS geçtiyse) salona bildirir. Gizli odadan
+   * yalnız "gizli bir oda var" gider. En iyi çaba: hata masayı bozmaz, sonraki değişimde yeniden denenir.
+   */
+  async #ozelBildir(masa: string, haric?: WebSocket): Promise<void> {
+    const c = masaAdiCoz(masa);
+    if (!c || c.no === SALON_NO) return;
+    try {
+      const ayar = await this.#ayarAl();
+      if (this.#sonOzel === null) this.#sonOzel = await this.#depo.al<[string, number]>(OZEL_SON);
+      if (!ayar.oz && !this.#sonOzel) return;
+      const tum = kayitlar(this.#ctx.getWebSockets().filter((w) => w !== haric).map((w) => this.#sar(w)));
+      const oyun = await this.#oyunAl();
+      const satir = ozelSatir(c.no, tum, ayar, oyun && oyun.asama !== "bitti" ? oyun.tur : undefined);
+      const anahtar = satir ? JSON.stringify(satir) : "-";
+      const simdi = Date.now();
+      const son = this.#sonOzel;
+      if (son ? son[0] === anahtar && (!satir || simdi - son[1] < SATIR_TAZELE_MS) : !satir) return;
+      const salon = hanMasaAdiSalon(masa);
+      const r = await masaCagir(this.#env, salon, { islem: "ozelMasa", masa: salon, no: c.no, satir, z: simdi });
+      if (!r.ok) return;
+      this.#sonOzel = satir ? [anahtar, simdi] : undefined;
+      if (satir) await this.#depo.koy({ [OZEL_SON]: [anahtar, simdi] });
+      else await this.#depo.sil([OZEL_SON]);
+    } catch {
+      // en iyi çaba: sonraki değişimde düzelir
+    }
+  }
+
+  async #satirAl(): Promise<SatirKaydi> {
+    return (this.#satirlar ??= (await this.#depo.al<SatirKaydi>(OZEL_SATIRLAR)) ?? {});
   }
 
   async #oyunAl(): Promise<MasaOyunu | undefined> {
@@ -361,7 +410,7 @@ export class MasaDO {
   /** H2: ayar bellekte hemen değişir; depo yazımı işlem sonunda beklenir. Varsayılana dönen ayar silinir. */
   #ayarYaz(ayar: MasaAyari): void {
     this.#ayar = { ...ayar };
-    const varsayilan = !ayar.davet?.length && !ayar.kur && !ayar.hk && (Object.keys(VARSAYILAN_AYAR) as (keyof MasaAyari)[]).every((a) => ayar[a] === VARSAYILAN_AYAR[a]);
+    const varsayilan = !ayar.davet?.length && !ayar.kur && !ayar.oz && !ayar.hk && (Object.keys(VARSAYILAN_AYAR) as (keyof MasaAyari)[]).every((a) => ayar[a] === VARSAYILAN_AYAR[a]);
     this.#bekleyen.push(varsayilan ? this.#depo.sil([AYAR]) : this.#depo.koy({ [AYAR]: { ...ayar } }));
   }
 
@@ -415,6 +464,29 @@ export class MasaDO {
       hanci: (kim, hedef, tur) => this.#hanciKapisi(masa, kim, hedef, tur, simdi),
       hanciKaydet: (kim, hedef, tur) => {
         this.#bekleyen.push(yonetimCagir(env, { islem: "masaAtma", masa, kim, hedef, olay: 0, zaman: simdi, tur, yetki: "hanci" }).catch(() => undefined));
+      },
+      ...(masaNo(masa) === SALON_NO ? { ozelMasalar: satirListesi(await this.#satirAl(), simdi) } : {}),
+      payAl: async (kaynak, hesap, tutar) => {
+        const c = masaAdiCoz(masa);
+        const no = (await this.#ayarAl()).oz?.no;
+        if (!c || !no) return hata("gecersiz_istek");
+        let r: Sonuc<{ odenen: number; toplanan: number }>;
+        try {
+          r = await yerlesimCagir<{ odenen: number; toplanan: number }>(env, { islem: "hanMasaPayi", yerlesim: c.yerlesim, hesapId: hesap, govde: { kurNo: no, gorulen: tutar } });
+        } catch {
+          // Yanıt gelmedi: pay çekilmiş olabilir. Yeniden denenince yerleşimin kaydı ikinci kez çekmez.
+          return hata("sunucu_hatasi");
+        }
+        if (!r.ok) return r;
+        const guncel = await this.#ayarAl();
+        if (guncel.oz?.no === no && !guncel.oz.od?.includes(hesap)) {
+          this.#ayarYaz({ ...guncel, oz: { ...guncel.oz, od: [...(guncel.oz.od ?? []), hesap], tp: Math.max(guncel.oz.tp ?? 0, r.deger.toplanan) } });
+        }
+        return basarili(await this.#baglam(masa));
+      },
+      yerKabul: (kim, ad, hedef, pay) => {
+        const salon = hanMasaAdiSalon(masa);
+        this.#bekleyen.push(masaCagir(env, salon, { islem: "masaDaveti", masa: salon, hesap: kim, no: masaNo(masa), hedefler: [hedef], ad, ...(pay ? { pay } : {}), kabul: true }).catch(() => undefined));
       },
       npc: npcGetir ? await this.#npcAl(masa, simdi) : (this.#npc?.liste ?? []),
     };
@@ -480,6 +552,7 @@ export class MasaDO {
     await this.#bosalt();
     await this.#dolulukBildir(bilet.masa);
     await this.#vitrinBildir(bilet.masa);
+    await this.#ozelBildir(bilet.masa);
     return this.#araclar.yukselt(istemci);
   }
 
@@ -490,6 +563,15 @@ export class MasaDO {
   async #hesapSilindi(b: MasaBaglami, hesap: string): Promise<boolean> {
     if (typeof hesap !== "string" || !hesap) return false;
     const cikti = hesabiCikar(b, hesap, KAPANIS.hesapSilindi, "hesap_silindi");
+    const oz = b.ayar.oz;
+    if (b.ayar.davet?.includes(hesap) || oz) {
+      const davet = b.ayar.davet?.filter((h) => h !== hesap);
+      this.#ayarYaz({
+        ...b.ayar,
+        ...(davet ? { davet } : {}),
+        ...(oz ? { oz: { ...oz, ...(oz.h === hesap ? { h: "", ad: "" } : {}), ...(oz.od ? { od: oz.od.filter((h) => h !== hesap) } : {}), ...(oz.ist ? { ist: oz.ist.filter((x) => x.hesap !== hesap) } : {}), ...(oz.rd ? { rd: oz.rd.filter((h) => h !== hesap) } : {}) } } : {}),
+      });
+    }
     this.#kanit.delete(hesap);
     this.#hizIzi.delete(hesap);
     this.#engeller.delete(hesap);
@@ -540,12 +622,47 @@ export class MasaDO {
         return basarili({ hesaplar });
       }
       case "masaKur":
-        return masaKur(b, ileti.hesap, ileti.davet);
-      case "masayaCagir":
-        return masayaCagir(b, ileti.hesap, ileti.davet);
+        return masaKur(b, ileti.hesap, ileti.davet, ileti.oz);
+      case "masaBirak":
+        masaBirak(b, ileti.hesap, ileti.kurNo);
+        return basarili({});
+      case "yerIste": {
+        bayatKurulumTemizle(b);
+        const bitis = await this.#depo.al<number>(ATMA + ileti.hesap);
+        if (bitis !== undefined && bitis > b.simdi) return { ok: false, hata: "atildi", bitis };
+        const tum = kayitlar(b.soketler);
+        const sahip = b.ayar.oz?.h;
+        const engelli = sahip !== undefined && ((await b.engelliMi(sahip, ileti.hesap)) || (await b.engelliMi(ileti.hesap, sahip)));
+        const r = yerIste(b.ayar, oturanlar(tum).length > 0, ileti.hesap, ileti.ad, engelli);
+        if (!r.ok) return r;
+        if (r.deger.ayar) {
+          b.ayar = r.deger.ayar;
+          b.ayarYaz(b.ayar);
+          for (const k of tum) k.soket.gonder({ t: "durum", masa: gorunum(b.no, tum, b.ayar, b.npc) });
+        }
+        return basarili({});
+      }
+      case "ozelMasa": {
+        const kayit = await this.#satirAl();
+        if (!satirUygula(kayit, ileti.no, ileti.satir, ileti.z)) return basarili({});
+        if (Object.keys(kayit).length) await this.#depo.koy({ [OZEL_SATIRLAR]: kayit });
+        else await this.#depo.sil([OZEL_SATIRLAR]);
+        const son: SunucuIletisi = { t: "ozelMasalar", liste: satirListesi(kayit, b.simdi) };
+        for (const r of kayitlar(b.soketler)) r.soket.gonder(son);
+        return basarili({});
+      }
+      case "masayaCagir": {
+        const r = masayaCagir(b, ileti.hesap, ileti.davet);
+        if (!r.ok) return r;
+        const oz = b.ayar.oz;
+        const ad = b.soketler.map((s) => s.ek()).find((e) => e?.h === ileti.hesap)?.a;
+        return basarili({ ...r.deger, ...(ad ? { ad } : {}), ...(oz?.pay ? { pay: sonrakiPay(oz.u, oz.pay, oz.tp ?? 0) } : {}) });
+      }
       case "masaDaveti":
-        return basarili({ ulasan: await masaDavetiIlet(b, ileti.hesap, ileti.no, ileti.hedefler) });
+        return basarili({ ulasan: await masaDavetiIlet(b, ileti.hesap, ileti.no, ileti.hedefler, ileti) });
       case "eylem": {
+        // Söz, ittifak, meydan okuma kasabaya duyurulur; gizli odadan dışarı bir şey çıkmaz.
+        if (b.ayar.oz?.gizli) return hata("gizli_oda");
         const tum = kayitlar(b.soketler);
         const yapan = tum.find((r) => r.ek.h === ileti.hesap);
         const girdi = ileti.girdi.hedef ? { ...ileti.girdi, hedef: this.#gercek(ileti.girdi.hedef, b) } : ileti.girdi;
@@ -579,9 +696,10 @@ export class MasaDO {
         const hedef = this.#gercek(ileti.hedef, b);
         if (!tum.some((r) => r.ek.h === hedef)) return hata("hedef_masada_degil");
         if (await b.engelliMi(hedef, ileti.hesap)) return hata("engelli");
-        return basarili({});
+        return basarili(b.ayar.oz?.gizli ? { gizli: true } : {});
       }
       case "ziyafetKontrol": {
+        if (b.ayar.oz?.gizli) return hata("gizli_oda");
         const tum = kayitlar(b.soketler);
         const veren = tum.find((r) => r.ek.h === ileti.hesap);
         if (!veren || veren.ek.k === null) return hata("oturmuyor");

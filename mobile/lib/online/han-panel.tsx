@@ -25,10 +25,10 @@ import { CanliMasalar } from "./masa-oyun-ui";
 import type { VitrinSatiri } from "./masa-oyun-veri";
 
 const OTURANA: SecimEylemi[] = ["sozlesme", "ittifak", "meydanOku", "yemin", "ihbar"];
-const MASA_KISI = 5;
+export const MASA_KISI = 5;
 
-const baslikStil = (rtl: boolean) => ({ fontFamily: F.display, fontSize: 17, color: C.parchment, textAlign: hiza(rtl), paddingEnd: 36 }) as const;
-const notStil = (rtl: boolean) => ({ fontFamily: F.serifItalic, fontSize: 13.5, lineHeight: 18, color: C.parchmentDim, textAlign: hiza(rtl) }) as const;
+export const baslikStil = (rtl: boolean) => ({ fontFamily: F.display, fontSize: 17, color: C.parchment, textAlign: hiza(rtl), paddingEnd: 36 }) as const;
+export const notStil = (rtl: boolean) => ({ fontFamily: F.serifItalic, fontSize: 13.5, lineHeight: 18, color: C.parchmentDim, textAlign: hiza(rtl) }) as const;
 
 /** Yuvarlak eylem: simge ve altında kısa ad. */
 function Yuvar({ ikon, simge, ad, onPress, kapali = false, vurgu = false, uyari = false }: { ikon?: string; simge?: HanSimgesi; ad: string; onPress: () => void; kapali?: boolean; vurgu?: boolean; uyari?: boolean }) {
@@ -42,7 +42,7 @@ function Yuvar({ ikon, simge, ad, onPress, kapali = false, vurgu = false, uyari 
   </Pressable>;
 }
 /** Menü satırı: simge, ad, isteğe bağlı alt satır ve sağda durum. */
-function Satir({ ikon, simge, ad, alt, sag, rtl, kapali = false, anahtar, onPress }: { ikon?: string; simge?: HanSimgesi; ad: string; alt?: string; sag?: ReactNode; rtl: boolean; kapali?: boolean; anahtar?: boolean; onPress: () => void }) {
+export function Satir({ ikon, simge, ad, alt, sag, rtl, kapali = false, anahtar, onPress }: { ikon?: string; simge?: HanSimgesi; ad: string; alt?: string; sag?: ReactNode; rtl: boolean; kapali?: boolean; anahtar?: boolean; onPress: () => void }) {
   return <Pressable accessibilityRole={anahtar === undefined ? "button" : "switch"} accessibilityState={{ disabled: kapali, ...(anahtar === undefined ? {} : { checked: anahtar }) }} accessibilityLabel={[ad, alt].filter(Boolean).join(". ")} disabled={kapali}
     onPress={() => { hap("tap"); onPress(); }} style={({ pressed }) => ({ flexDirection: yon(rtl), alignItems: "center", gap: 12, minHeight: 52, opacity: kapali ? 0.45 : pressed ? 0.7 : 1 })}>
     <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(226,182,90,0.12)" }}>
@@ -56,7 +56,7 @@ function Satir({ ikon, simge, ad, alt, sag, rtl, kapali = false, anahtar, onPres
   </Pressable>;
 }
 /** Portre ızgarası: kişi seçmek için (kime, çağırma, handakiler). */
-function KisiIzgarasi({ kisiler, secili, ben, rtl, onSec }: { kisiler: Plaka[]; ben?: string | null; secili?: ReadonlySet<string>; rtl: boolean; onSec: (p: Plaka) => void }) {
+export function KisiIzgarasi({ kisiler, secili, ben, rtl, onSec }: { kisiler: Plaka[]; ben?: string | null; secili?: ReadonlySet<string>; rtl: boolean; onSec: (p: Plaka) => void }) {
   return <View style={{ flexDirection: yon(rtl), flexWrap: "wrap", rowGap: 12 }}>
     {kisiler.map((p) => <KisiKaresi key={p.hesap} p={p} ben={p.hesap === ben} secili={secili?.has(p.hesap)} onPress={() => onSec(p)} />)}
   </View>;
@@ -170,7 +170,7 @@ function KisiPaneli({ oda }: { oda: HanOda }) {
   </AltPanel>;
 }
 
-function Hata({ oda }: { oda: HanOda }) {
+export function Hata({ oda }: { oda: HanOda }) {
   const metin = oda.panelHata ?? (oda.d.hata && oda.d.bag !== "kapandi" ? oda.hata(oda.d.hata.kod) : null);
   return metin ? <Text accessibilityRole="alert" style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.ember, textAlign: hiza(oda.rtl) }}>{metin}</Text> : null;
 }
@@ -244,38 +244,13 @@ export function SalonPanelleri({ oda, ozet, hanlar, kartSirasi, turAdi, vitrin, 
   oda: HanOda; ozet: HanOzeti | null; hanlar: HanKarti[]; kartSirasi: number[]; turAdi: string | null; vitrin: VitrinSatiri[]; onHan: (no: number) => void; onMasa: (no: number, ek?: string, han?: number) => void; onSahip: (id: string) => void; onSaz: () => void;
 }) {
   const { t, rtl } = oda, kapat = () => oda.setPanel(null);
-  const [secili, setSecili] = useState<ReadonlySet<string>>(new Set());
-  const [hepsi, setHepsi] = useState(false);
-  useEffect(() => { if (oda.panel === "masa") { setSecili(new Set()); setHepsi(false); } }, [oda.panel]);
-  const digerleri = oda.kisiler.filter((p) => p.hesap !== oda.ben);
-  const degistir = (p: Plaka) => setSecili((s) => { const y = new Set(s); if (!y.delete(p.hesap) && y.size < MASA_KISI) y.add(p.hesap); return y; });
-  const davet = [...secili].filter((h) => oda.plakaBul(h));
-  // Yalnız insanın olduğu ya da davetli olunan masa görünür; girilebilen önde.
-  const tum = ozet?.masalar.filter((m) => m.ayar.acik) ?? [];
-  const satirlar = tum.filter((m) => m.oturan > 0 || m.davetli).sort((p, q) => Number(p.ayar.tur === "ozel" && !p.davetli) - Number(q.ayar.tur === "ozel" && !q.davetli)).slice(0, 5);
+  // Özel masalar salondaki sıradadır; burada yalnız içinde oyuncu olan açık masalar.
+  const satirlar = ozet?.masalar.filter((m) => m.ayar.acik && m.ayar.tur !== "ozel" && m.oturan > 0).slice(0, 4) ?? [];
   return <>
     <AltPanel acik={oda.panel === "kisiler"} onKapat={kapat} etiket={t("onl.sl.handakiler")} rtl={rtl} t={t}>
       <Text accessibilityRole="header" style={baslikStil(rtl)}>{`${t("onl.sl.handakiler")} · ${oda.toplam}`}</Text>
       {oda.oturanlar.length ? <><Baslik2 metin={t("onl.sl.konusanlar")} rtl={rtl} ust={2} /><KisiIzgarasi ben={oda.ben} kisiler={oda.oturanlar} rtl={rtl} onSec={(p) => oda.kartAc(p.hesap)} /></> : null}
       {oda.dinleyenler.length ? <><Baslik2 metin={t("onl.sl.dinleyenler")} rtl={rtl} ust={2} /><KisiIzgarasi ben={oda.ben} kisiler={oda.dinleyenler} rtl={rtl} onSec={(p) => oda.kartAc(p.hesap)} /></> : null}
-    </AltPanel>
-
-    <AltPanel acik={oda.panel === "masa"} onKapat={kapat} etiket={t("onl.sl.ozelMasa")} rtl={rtl} t={t}>
-      {satirlar.length ? <>
-        <Text accessibilityRole="header" style={baslikStil(rtl)}>{t("onl.sl.masalar")}</Text>
-        <View>{satirlar.map((m) => {
-          const oyun = vitrin.find((v) => v.masa === m.no), kapali = m.ayar.tur === "ozel" && !m.davetli;
-          return <Satir key={m.no} simge="masa" rtl={rtl} ad={applyParams(t("onl.sl.masaSatiri"), [m.no])}
-            alt={[`${m.oturan}/${ozet?.koltuk ?? 6}`, m.tanidik ? applyParams(t("onl.han.tanidikVar"), [m.tanidik]) : null, m.davetli ? t("onl.sl.davetlisin") : kapali ? t("onl.sl.yalnizDavet") : null, m.ayar.kilitli ? t("onl.han.kilitli") : null, oyun ? t("onl.mo.oyun." + oyun.oyun) : null].filter(Boolean).join(" · ")}
-            kapali={kapali} sag={kapali ? <GameIcon name="shield" size={16} color={C.parchmentMuted} /> : <Text style={{ fontFamily: F.display, fontSize: 13, color: C.goldBright }}>{t("onl.sl.git")}</Text>}
-            onPress={() => { kapat(); onMasa(m.no, oyun?.katilabilir ? "&oyun=katil" : m.oturan < (ozet?.koltuk ?? 6) ? "&otur=1" : ""); }} />;
-        })}</View>
-      </> : null}
-      <Text accessibilityRole="header" style={baslikStil(rtl)}>{t("onl.sl.masaKur")}</Text>
-      <Text style={notStil(rtl)}>{t("onl.sl.masaKurNot")}</Text>
-      {digerleri.length ? <><Baslik2 metin={t("onl.sl.kimiCagir")} rtl={rtl} ust={0} />{hepsi ? <ScrollView nestedScrollEnabled style={{ maxHeight: 310, marginHorizontal: -8 }} contentContainerStyle={{ paddingTop: 10, paddingHorizontal: 8 }}><KisiIzgarasi kisiler={digerleri} secili={secili} rtl={rtl} onSec={degistir} /></ScrollView> : <KisiIzgarasi kisiler={digerleri.slice(0, 8)} secili={secili} rtl={rtl} onSec={degistir} />}{digerleri.length > 8 && !hepsi ? <CizgiDugme etiket={applyParams(t("onl.sl.hepsi"), [digerleri.length])} icon="family" rtl={rtl} kucuk onPress={() => setHepsi(true)} /> : null}</> : null}
-      <Hata oda={oda} />
-      <AltinDugme etiket={davet.length ? applyParams(t("onl.sl.kurN"), [davet.length]) : t("onl.sl.masaKur")} icon="ring" rtl={rtl} bekliyor={oda.bekliyor} kapali={!oda.acik} onPress={() => { void oda.masaKur(davet).then((n) => { if (n !== null) onMasa(n, "&otur=1"); }); }} />
     </AltPanel>
 
     <AltPanel acik={oda.panel === "daha"} onKapat={kapat} etiket={t("onl.sl.daha")} rtl={rtl} t={t}>
@@ -289,6 +264,16 @@ export function SalonPanelleri({ oda, ozet, hanlar, kartSirasi, turAdi, vitrin, 
         {oda.oturuyor ? <Satir ikon="walk" ad={t("onl.sl.kendinKalk")} rtl={rtl} kapali={!oda.acik} onPress={() => { kapat(); oda.m.kalk(); }} /> : null}
         {oda.hanciBen ? <Satir ikon="shield" ad={t("onl.sl.kilitle")} rtl={rtl} anahtar={!!oda.masa?.ayar.kilitli} kapali={!oda.acik || oda.kilitBekle} onPress={oda.kilitle} /> : null}
       </View>
+      {satirlar.length ? <>
+        <Baslik2 metin={t("onl.sl.masalar")} rtl={rtl} ust={0} />
+        <View>{satirlar.map((m) => {
+          const oyun = vitrin.find((v) => v.masa === m.no);
+          return <Satir key={m.no} simge="masa" rtl={rtl} ad={applyParams(t("onl.sl.masaSatiri"), [m.no])}
+            alt={[`${m.oturan}/${ozet?.koltuk ?? 6}`, m.tanidik ? applyParams(t("onl.han.tanidikVar"), [m.tanidik]) : null, m.ayar.kilitli ? t("onl.han.kilitli") : null, oyun ? t("onl.mo.oyun." + oyun.oyun) : null].filter(Boolean).join(" · ")}
+            sag={<Text style={{ fontFamily: F.display, fontSize: 13, color: C.goldBright }}>{t("onl.sl.git")}</Text>}
+            onPress={() => { kapat(); onMasa(m.no, oyun?.katilabilir ? "&oyun=katil" : m.oturan < (ozet?.koltuk ?? 6) ? "&otur=1" : ""); }} />;
+        })}</View>
+      </> : null}
       {oda.hanciBen ? <Text style={notStil(rtl)}>{t("onl.han.hanci.not")}</Text> : null}
       <Text style={notStil(rtl)}>{t("onl.sl.notSohbet")}</Text>
     </AltPanel>
@@ -332,7 +317,8 @@ export function MasaPanelleri({ oda }: { oda: HanOda }) {
       {ayar && (oda.basBen || oda.hanciBen) ? <>
         <Baslik2 metin={t(oda.basBen ? "onl.sl.masaDuzeni" : "onl.han.hanci.baslik")} rtl={rtl} ust={0} />
         <View>
-          {oda.basBen ? <Satir simge="masa" ad={t("onl.han.ayar.ozel")} rtl={rtl} anahtar={ayar.tur === "ozel"} kapali={!oda.acik} onPress={() => m.ayar({ tur: ayar.tur === "ozel" ? "acik" : "ozel" })} /> : null}
+          {oda.basBen && oda.ozel ? <Satir simge="perde" ad={t("onl.sl.gizliOda")} alt={t("onl.sl.gizliNot")} rtl={rtl} anahtar={oda.gizli} kapali={!oda.acik} onPress={() => { if (m.gizli(!oda.gizli)) kapat(); }} />
+            : oda.basBen ? <Satir simge="masa" ad={t("onl.han.ayar.ozel")} rtl={rtl} anahtar={ayar.tur === "ozel"} kapali={!oda.acik} onPress={() => m.ayar({ tur: ayar.tur === "ozel" ? "acik" : "ozel" })} /> : null}
           <Satir ikon="shield" ad={t("onl.han.ayar.kilitli")} rtl={rtl} anahtar={!!ayar.kilitli} kapali={!oda.acik || oda.kilitBekle || (!!ayar.hk && !oda.hanciBen)} onPress={oda.kilitle} />
           {oda.basBen ? <Satir simge="mik" ad={t("onl.han.ayar.sesli")} rtl={rtl} anahtar={!!ayar.sesli} kapali={!oda.acik} onPress={() => m.ayar({ sesli: !ayar.sesli })} /> : null}
           {oda.basBen ? <Satir ikon="crossed-swords" ad={t("onl.han.ayar.kavgaYasak")} rtl={rtl} anahtar={!!ayar.kavgaYasak} kapali={!oda.acik} onPress={() => m.ayar({ kavgaYasak: !ayar.kavgaYasak })} /> : null}

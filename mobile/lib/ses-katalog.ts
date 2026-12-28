@@ -40,6 +40,12 @@ export const ORTAM = {
   kervan: require('../assets/ses/ortam/kervan.m4a'),
   han: require('../assets/ses/ortam/han.m4a'),
 } as const;
+// Sahneye özel ortamlar (28 Aralık 2026): uzak cenk uğultusu, dama vuran yağmur, duvar arkasından salon.
+export const SAHNE_ORTAM = {
+  cenk_alani: require('../assets/ses/ortam/cenk_alani.m4a'),
+  yagmur: require('../assets/ses/ortam/yagmur.m4a'),
+  han_duvar: require('../assets/ses/ortam/han_duvar.m4a'),
+} as const;
 export const EFEKT = {
   ui_dokun: require('../assets/ses/efekt/ui_dokun.m4a'),
   ui_ilerle: require('../assets/ses/efekt/ui_ilerle.m4a'),
@@ -73,6 +79,8 @@ export const EFEKT = {
   hav: require('../assets/ses/efekt/hav.m4a'),
   // Aralık 2026: tek oyunculu F3–F6 anları ve çevrimiçi masa/atölye (kısa, yumuşak; scripts/ses/yumusak.py)
   muhur: require('../assets/ses/efekt/muhur.m4a'),
+  muhur_2: require('../assets/ses/efekt/muhur_2.m4a'), // hafif: mektup, ulak
+  muhur_3: require('../assets/ses/efekt/muhur_3.m4a'), // ağır: hüküm, devir
   icazet: require('../assets/ses/efekt/icazet.m4a'),
   pestamal: require('../assets/ses/efekt/pestamal.m4a'),
   basari: require('../assets/ses/efekt/basari.m4a'),
@@ -102,7 +110,7 @@ export const EFEKT = {
   zindan_kapi: require('../assets/ses/efekt/zindan_kapi.m4a'),
 } as const;
 export type MuzikId = keyof typeof MUZIK;
-export type OrtamId = keyof typeof ORTAM;
+export type OrtamId = keyof typeof ORTAM | keyof typeof SAHNE_ORTAM;
 export type EfektId = keyof typeof EFEKT;
 export const EFEKT_SURE: Record<EfektId, number> = {
   "ui_dokun": 210,
@@ -136,6 +144,8 @@ export const EFEKT_SURE: Record<EfektId, number> = {
   "mirilti": 1390,
   "hav": 570,
   "muhur": 710,
+  "muhur_2": 660,
+  "muhur_3": 780,
   "icazet": 630,
   "pestamal": 430,
   "basari": 860,

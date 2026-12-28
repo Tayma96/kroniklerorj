@@ -3,16 +3,16 @@
 // kabaca taklit eder; sunucuya hiç bağlanmaz. Sohbet örnekleri oyuncu yazısı yerine geçer (çeviri sözlüğü değildir).
 // 4.9 çoklu han: şehirde üç han; her hanın kendi salonu, masaları ve panosu vardır (bilinmeyen han `han_yok`).
 // Faz 16 ses de taklit edilir (yerel WebRTC modülü olmadan): yayın/konuşan/ses kesme/söz isteme gelir, ses yoktur.
-// Önizleme sorgusu: kalabalik=1|5|40|akis (akis: boş salon yavaş yavaş dolar, konuşulur, armağan gelir), konum=hanci.
+// Önizleme sorgusu: kalabalik=1|5|40|akis (akis: boş salon yavaş yavaş dolar, konuşulur, armağan gelir), konum=hanci, istek=<ms>|0 (masamda yer isteyen), masam=1|gizli|yeni (4. özel masa benim; yeni: çağrılanlar yeni geliyor).
 import { ekBasarili, ekBasarisiz, type EkSonuc } from "./ek-istemci";
 import {
   SALON_DINLEYICI, SALON_KOLTUK, SALON_NO,
   type PanoIlani, type HamSoket, type HanEylemGirdisi, type HanKarti, type HanOzeti, type IkramGirdisi, type IkramId, type IkramSonucu, type IstemciIletisi,
-  type MasaAnonsu, type MasaAyari, type MasaGorunumu, type MasaKurSonucu, type MasaOlayi, type MenuSatiri, type NpcMudavim, type Plaka, type SesDurumu, type SunucuIletisi, type HanIstemci,
+  type MasaAnonsu, type MasaAyari, type MasaGorunumu, type MasaKurSonucu, type MasaOlayi, type MenuSatiri, type OzelMasaSatiri, type NpcMudavim, type Plaka, type SesDurumu, type SunucuIletisi, type HanIstemci,
 } from "./han-veri";
 import type { Cinsiyet, Dil } from "./protokol";
 import { OYUN_KOMUTLARI, type OyunIletisi } from "./masa-oyun-veri";
-import { sahteOyunAyir, sahteOyunBagla, sahteOyunIsle, sahteOyunKalkti, type SahteOyunOrtami } from "./sahte-masa-oyun";
+import { sahteOyunAyir, sahteOyunBagla, sahteOyunIsle, sahteOyunKalkti, sahteVitrin, type SahteOyunOrtami } from "./sahte-masa-oyun";
 import { npcPortreFrame } from "../npc-portre";
 import { yuzDefteri } from "./yuz-defteri";
 
@@ -47,7 +47,9 @@ const SOZLER = [
 ];
 const sorgu = (ad: string): string | null => { try { return new URLSearchParams((globalThis as { location?: { search?: string } }).location?.search ?? "").get(ad); } catch { return null; } };
 
-interface SahteMasa { koltuklar: (Plaka | null)[]; oturma: number[]; sira: Plaka[]; ayakta: Plaka[]; ayar?: Partial<MasaAyari>; davetli?: boolean }
+/** Ücretli özel masa (sunucu MasaAyari.oz aynası). */
+interface SahteOzel { sahip: string; sahipAd: string; ucret: number; pay: number; toplanan: number; odeyen: string[]; gizli: boolean; istek: { hesap: string; ad: string }[] }
+interface SahteMasa { koltuklar: (Plaka | null)[]; oturma: number[]; sira: Plaka[]; ayakta: Plaka[]; ayar?: Partial<MasaAyari>; davetli?: boolean; oz?: SahteOzel }
 interface Dunya { salon: SahteMasa; masalar: SahteMasa[]; olayNo: number; olaylar: Map<number, MasaOlayi>; istek: Map<string, unknown>; soket: SahteSoket | null }
 
 function masaDoldur(oturan: number[], ayakta: number[] = [], sira: number[] = [], koltuk = KOLTUK): SahteMasa {
@@ -57,13 +59,15 @@ function masaDoldur(oturan: number[], ayakta: number[] = [], sira: number[] = []
   return { koltuklar, oturma, sira: sira.map((k) => KALABALIK[k]!), ayakta: ayakta.map((k) => KALABALIK[k]!) };
 }
 const aralik = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => a + i);
+/** Önizlemede özel masalarda oturanlar (salonda görünmezler). */
+const MASADAKILER = [10, 11, 12, 13, 14, 15, 16, 19, 20, 23];
 /** Salonun ilk hâli: sorguya göre boş, küçük ya da kalabalık; sorgusuz han başına farklı. */
 function salonKur(han: number): SahteMasa {
   const k = sorgu("kalabalik");
   if (k === "1" || k === "akis" || han === 3) return masaDoldur([], [], [], SALON_KOLTUK);
   if (k === "5") return masaDoldur([0, 1, 4], [3], [], SALON_KOLTUK);
-  if (k === "40") return masaDoldur(aralik(0, 9), aralik(9, 39), [], SALON_KOLTUK);
-  return han === 1 ? masaDoldur([0, 1, 4, 3, 6], aralik(8, 17), [], SALON_KOLTUK) : masaDoldur([2, 5], [7], [], SALON_KOLTUK);
+  if (k === "40") return masaDoldur(aralik(0, 9), aralik(9, KALABALIK.length).filter((i) => !MASADAKILER.includes(i)), [], SALON_KOLTUK);
+  return han === 1 ? masaDoldur([0, 1, 4, 3, 6], aralik(24, 33), [], SALON_KOLTUK) : masaDoldur([2, 5], [7], [], SALON_KOLTUK);
 }
 
 /** Önizleme hanları: 1 NPC (en kalabalık), 2 Kerim Usta'nın ucuz hanı (müdavimisin), 3 Ayşe Hatun'un pahalı ve dolu hanı. */
@@ -72,9 +76,13 @@ const SAHTE_HANLAR: Omit<HanKarti, "masa" | "isletme">[] = [
   { no: 2, sahip: "oyuncu", sahipKisi: { id: "o2", ad: "Kerim Usta" }, ad: "Kervan Konağı", seviye: 1, fc: 85, acik: true, oda: { dolu: 3, kapasite: 6 }, mudavim: "mudavim" },
   { no: 3, sahip: "oyuncu", sahipKisi: { id: "o3", ad: "Ayşe Hatun" }, ad: "Gül Bahçesi Hanı", seviye: 3, fc: 135, acik: true, oda: { dolu: 6, kapasite: 6 }, mudavim: null },
 ];
+const ozelMasa = (l: number[], ucret: number, pay: number, gizli = false): SahteMasa => {
+  const m = masaDoldur(l), p = KALABALIK[l[0]!]!;
+  return { ...m, ayar: { tur: "ozel" }, oz: { sahip: p.hesap, sahipAd: p.ad, ucret, pay, toplanan: 0, odeyen: l.slice(1).map((i) => KALABALIK[i]!.hesap), gizli, istek: [] } };
+};
 const ILK_MASALAR: Record<number, () => SahteMasa[]> = {
   1: () => (sorgu("kalabalik") === "1" || sorgu("kalabalik") === "akis" ? [masaDoldur([]), masaDoldur([]), masaDoldur([]), masaDoldur([])]
-    : [masaDoldur([10, 12, 15]), { ...masaDoldur([11, 13], [], []), ayar: { tur: "ozel" as const }, davetli: true }, masaDoldur([]), masaDoldur([])]),
+    : [ozelMasa([10, 12, 15], 4, 2), ozelMasa([16, 19], 4, 0, true), { ...ozelMasa([11, 13], 4, 0), davetli: true }, sorgu("masam") ? { ...ozelMasa([20, 14, 23], 4, 2, sorgu("masam") === "gizli"), davetli: true } : masaDoldur([])]),
   2: () => [masaDoldur([14, 17]), masaDoldur([]), masaDoldur([16])],
   3: () => [masaDoldur([18]), masaDoldur([])],
 };
@@ -92,10 +100,18 @@ function dunyaAl(han = 1): Dunya {
 }
 const odaAl = (han: number, no: number): SahteMasa | undefined => (no === SALON_NO ? dunyaAl(han).salon : dunyaAl(han).masalar[no - 1]);
 
+/** Salondaki sıra: gizli odadan yalnız varlığı. */
+const ozelSatirlar = (han: number): OzelMasaSatiri[] => dunyaAl(han).masalar.flatMap((m, i): OzelMasaSatiri[] => {
+  const l = oturanlar(m).map((x) => x.p), z = m.oz;
+  if (!z || !l.length) return [];
+  const oyun = sahteVitrin(true).find((v) => v.han === han && v.masa === i + 1)?.oyun;
+  return [z.gizli ? { gizli: true } : { masa: i + 1, sahipAd: z.sahipAd, kisiler: l.slice(0, 3), oturan: l.length, dolu: l.length >= KOLTUK, ...(oyun ? { oyun } : {}), pay: z.pay }];
+});
 const oturanlar = (m: SahteMasa) => m.koltuklar.flatMap((p, i) => (p ? [{ p, i, o: m.oturma[i]! }] : []));
 function masaBasi(m: SahteMasa, salon: boolean): string | null {
   if (salon) return m.koltuklar[0]?.hesap ?? null;
-  return oturanlar(m).sort((a, b) => a.o - b.o)[0]?.p.hesap ?? null;
+  const l = oturanlar(m);
+  return l.find((x) => x.p.hesap === m.oz?.sahip)?.p.hesap ?? l.sort((a, b) => a.o - b.o)[0]?.p.hesap ?? null;
 }
 const NPC_AD: Record<string, string[]> = { n: ["Hancı Nuri", "Innkeeper Nuri", "Posadero Nuri", "Estalajadeiro Nuri", "الخانجي نوري", "Хозяин Нури"], d: ["Deveci Salih", "Salih the Cameleer", "Salih el camellero", "Salih, o cameleiro", "صالح الجمّال", "Погонщик Салих"], m: ["Muhtar Dede", "Old Muhtar", "El viejo Muhtar", "O velho Muhtar", "الشيخ مختار", "Старый Мухтар"] };
 function mudavimler(): NpcMudavim[] {
@@ -129,6 +145,11 @@ class SahteSoket implements HamSoket {
       hata: (kod, istek) => this.hata(kod, istek),
     };
     yuzVer();
+    const benim = sorgu("masam") && han === 1 ? dunyaAl(1).masalar[3]?.oz : undefined;
+    if (benim) {
+      benim.sahip = ben.hesap; benim.sahipAd = ben.ad;
+      if (sorgu("masam") === "yeni") { benim.odeyen = []; dunyaAl(1).masalar[3]!.koltuklar.fill(null); this.cagrilanGelsin(["oy-ayse", "oy-zeynep"]); }
+    }
     // Gerçek sunucuda bir hesap aynı anda tek odadadır (4005 başka masa): öteki hanların soketi de kapanır.
     for (const [h, d] of dunyalar) if (h !== han) d.soket?.kapat();
     const w = dunyaAl(han);
@@ -138,7 +159,8 @@ class SahteSoket implements HamSoket {
       this.d?.acildi();
       const m = this.masa();
       oturanlar(m).forEach((x, i) => { if (x.p.hesap !== ben.hesap && i % 3 !== 2) this.yayin.add(x.p.hesap); });
-      this.yolla({ t: "hosgeldin", ben, susturma: null, masa: this.gor(), ses: this.sesGor(), oyun: sahteOyunBagla(this.oyunAnahtar, this.oyunOrtam), ...(this.salon ? { kisiler: this.herkes() } : {}) });
+      this.yolla({ t: "hosgeldin", ben, susturma: null, masa: this.gor(), ses: this.sesGor(), oyun: sahteOyunBagla(this.oyunAnahtar, this.oyunOrtam), ...(this.salon ? { kisiler: this.herkes(), ozelMasalar: ozelSatirlar(han) } : {}) });
+      this.yerIsteyen();
       this.sonra(1500, () => this.durum()); // yerleşim geç gelirse yüzler tamamlansın
       if (!this.salon) return;
       const k = sorgu("kalabalik");
@@ -211,7 +233,7 @@ class SahteSoket implements HamSoket {
   private gor(): MasaGorunumu {
     yuzVer();
     const m = this.masa(), otur = oturanlar(m).length;
-    return { no: this.no, koltuklar: [...m.koltuklar], masaBasi: masaBasi(m, this.salon), sira: [...m.sira], ayakta: this.herkes().length - otur, ayar: { ...AYAR, ...m.ayar }, ...(otur < (this.salon ? 4 : 1) ? { npc: mudavimler().slice(0, this.salon ? 3 : 1) } : {}) };
+    return { no: this.no, koltuklar: [...m.koltuklar], masaBasi: masaBasi(m, this.salon), sira: [...m.sira], ayakta: this.herkes().length - otur, ayar: { ...AYAR, ...m.ayar }, ...(m.oz ? { ozel: { sahip: m.oz.sahip, sahipAd: m.oz.sahipAd, pay: m.oz.pay, odeyen: [...m.oz.odeyen], gizli: m.oz.gizli, istek: [...m.oz.istek] } } : {}), ...(otur < (this.salon ? 4 : 1) ? { npc: mudavimler().slice(0, this.salon ? 3 : 1) } : {}) };
   }
   private sonra(ms: number, is: () => void) { this.zaman.push(setTimeout(() => { if (!this.kapali) is(); }, ms)); }
   private yolla(v: SunucuIletisi) { if (!this.kapali) this.d?.ileti(v); }
@@ -249,6 +271,19 @@ class SahteSoket implements HamSoket {
     if (w.soket === this) w.soket = null;
   }
   gonder(ileti: IstemciIletisi) { this.sonra(120, () => this.isle(ileti)); }
+  /** Kendi açık masamda biri yer ister (önizleme; `istek=0` kapatır). */
+  private yerIsteyen() {
+    if (this.salon || this.masa().oz?.sahip !== this.ben.hesap || sorgu("istek") === "0") return;
+    this.sonra(Number(sorgu("istek")) || 14_000, () => {
+      const z = this.masa().oz, p = dunyaAl(this.han).salon.ayakta.find((x) => !this.masa().koltuklar.some((k) => k?.hesap === x.hesap));
+      if (z && !z.gizli && p) { z.istek.push({ hesap: p.hesap, ad: p.ad }); this.durum(); }
+    });
+  }
+  /** Yer isteğim: masanın sahibi birazdan yer açar. */
+  yerAc(no: number) {
+    const m = dunyaAl(this.han).masalar[no - 1], z = m?.oz;
+    if (m && z) this.sonra(2400, () => { m.davetli = true; this.yolla({ t: "masaDaveti", kim: z.sahip, ad: z.sahipAd, masa: no, ...(z.pay ? { pay: z.pay } : {}), kabul: true }); });
+  }
   /** Salondan çağrılan sahte oyuncular birazdan masaya oturur. */
   cagrilanGelsin(kimler: string[]) {
     kimler.forEach((h, i) => this.sonra(1800 + i * 900, () => {
@@ -257,6 +292,7 @@ class SahteSoket implements HamSoket {
       const s = dunyaAl(this.han).salon;
       s.koltuklar = s.koltuklar.map((x) => (x?.hesap === h ? null : x)); s.ayakta = s.ayakta.filter((x) => x.hesap !== h);
       m.koltuklar[bos] = p; m.oturma[bos] = Date.now(); this.yayin.add(h);
+      if (m.oz?.pay && !m.oz.odeyen.includes(h)) { const p2 = Math.min(m.oz.pay, m.oz.ucret - m.oz.pay - m.oz.toplanan); m.oz.odeyen.push(h); m.oz.toplanan += p2; cuzdan += p2; }
       this.durum(); this.sesYolla();
     }));
   }
@@ -270,6 +306,12 @@ class SahteSoket implements HamSoket {
     switch (ileti.t) {
       case "otur": {
         if (benKoltuk >= 0) return this.hata("zaten_oturuyor");
+        const z = m.oz;
+        if (z && z.pay && z.sahip !== ben && !z.odeyen.includes(ben)) {
+          if ((ileti.pay ?? 0) < z.pay) return this.hata("ucret_degisti");
+          if (cuzdan < z.pay) return this.hata("para_yok");
+          cuzdan -= z.pay; z.odeyen.push(ben);
+        }
         const bos = ileti.koltuk ?? m.koltuklar.findIndex((p) => p === null);
         if (ileti.koltuk !== undefined && m.koltuklar[ileti.koltuk]) return this.hata("koltuk_dolu");
         if (bos < 0) { if (!m.sira.some((p) => p.hesap === ben)) m.sira.push(this.ben); }
@@ -353,6 +395,15 @@ class SahteSoket implements HamSoket {
       case "sozVer":
         return this.hata(yetkili || m.koltuklar[0]?.hesap === ben ? "soz_istegi_yok" : "yetki_yok");
       case "davet": return;
+      case "gizli":
+        if (!yetkili || !m.oz) return this.hata("yetki_yok");
+        m.oz.gizli = ileti.acik; if (ileti.acik) m.oz.istek = [];
+        return this.durum();
+      case "yerYanit":
+        if (!yetkili || !m.oz) return this.hata("yetki_yok");
+        m.oz.istek = m.oz.istek.filter((x) => x.hesap !== ileti.hedef);
+        this.durum();
+        return ileti.kabul ? this.cagrilanGelsin([ileti.hedef]) : undefined;
       case "ayar": {
         if (!yetkili) return this.hata("yetki_yok");
         const { kavgaYasak, kilitli, sesli, tur } = ileti;
@@ -368,6 +419,8 @@ const EYLEM_KURALI: Record<string, { hedef: boolean; oturan: boolean; sart: bool
   ittifak: { hedef: true, oturan: true, sart: false }, ihbar: { hedef: true, oturan: false, sart: false },
   meydanOku: { hedef: true, oturan: true, sart: false },
 };
+/** Han başına özel masa ücreti (NPC hanı en ucuz kademe). */
+const SAHTE_UCRET: Record<number, number> = { 1: 4, 2: 8, 3: 14 };
 const gecikme = <T,>(v: T, ms = 220) => new Promise<T>((r) => setTimeout(() => r(v), ms));
 
 const SAHTE_PANO = new Map<number, PanoIlani[]>();
@@ -391,7 +444,7 @@ export function sahteHanIstemci(hesap: string, ad: string, hanNo = 1): HanIstemc
       const salonda = (h: number) => { const s = dunyaAl(h).salon; return oturanlar(s).length + s.ayakta.length + s.sira.length; };
       const hanlar: HanKarti[] = SAHTE_HANLAR.map((k) => {
         const l = masaOzetleri(k.no);
-        return { ...k, isletme: isletme(k.no), masa: { sayi: l.length, acik: l.filter((m) => m.ayar.acik).length, oturan: l.reduce((t, m) => t + m.oturan, 0), ...(salonda(k.no) ? { salon: salonda(k.no) } : {}) } };
+        return { ...k, isletme: isletme(k.no), ucret: SAHTE_UCRET[k.no] ?? 8, masa: { sayi: l.length, acik: l.filter((m) => m.ayar.acik).length, oturan: l.reduce((t, m) => t + m.oturan, 0), ...(salonda(k.no) ? { salon: salonda(k.no) } : {}) } };
       });
       const ozet: HanOzeti = {
         yerlesim: { id: "develi", ad: "Develi" },
@@ -473,12 +526,18 @@ export function sahteHanIstemci(hesap: string, ad: string, hanNo = 1): HanIstemc
       if (!hanVarMi(han)) return yok();
       const l = dunyaAl(han).masalar, i = l.findIndex((m) => !m.koltuklar.some(Boolean) && !m.ayar?.tur);
       if (i < 0) return gecikme(ekBasarisiz("bos_masa_yok"));
-      l[i]!.ayar = { tur: "ozel" };
+      const ucret = SAHTE_UCRET[han] ?? 8, pay = g.bolus && g.davet.length ? Math.ceil(ucret / (g.davet.length + 1)) : 0;
+      if (g.ucret !== ucret) return gecikme(ekBasarisiz("ucret_degisti"));
+      if (cuzdan < ucret) return gecikme(ekBasarisiz("para_yok"));
+      cuzdan -= ucret;
+      l[i]!.ayar = { tur: "ozel" }; l[i]!.davetli = true;
+      l[i]!.oz = { sahip: hesap, sahipAd: ad, ucret, pay, toplanan: 0, odeyen: [], gizli: !!g.gizli, istek: [] };
       const z = setInterval(() => { const s = dunyaAl(han).soket; if (s?.no === i + 1) { clearInterval(z); s.cagrilanGelsin(g.davet); } }, 400);
       setTimeout(() => clearInterval(z), 8000);
-      return gecikme(ekBasarili({ masa: i + 1, davetli: g.davet.length }));
+      return gecikme(ekBasarili({ masa: i + 1, davetli: g.davet.length, ucret, pay, para: cuzdan }));
     },
     masayaCagir: (g) => { dunyaAl(han).soket?.cagrilanGelsin(g.davet); return gecikme(ekBasarili({ masa: g.masa, davetli: g.davet.length })); },
+    yerIste: (g) => { dunyaAl(han).soket?.yerAc(g.masa); return gecikme(ekBasarili({})); },
     sahte: true,
     // Önizleme: ziyafet ödemesi yalnız gerçek sunucuda; pano bu cihazın belleğinde.
     ziyafet: () => gecikme(ekBasarisiz("sunucu_yok")),

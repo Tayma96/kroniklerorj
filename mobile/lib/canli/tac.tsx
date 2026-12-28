@@ -10,6 +10,7 @@ import { AnlatimYuvasi, useAltyazi, useAnlatimBeklet } from "../anlar";
 import { hap } from "../haptics";
 import { useI18n } from "../i18n";
 import { playEffect, playFanfare } from "../sound";
+import { insanSesi } from "../ses-insan";
 import { C, F } from "../theme";
 import { armaImage, armaRengi, armaYeri, portreSira } from "../assets";
 import { useYuz, type Kisi } from "../sayfa/toren/mum-sahnesi";
@@ -55,7 +56,7 @@ export function TacAni({ k, ben, hane, ad, baslik, onBitti }: { k: TacKaynagi; b
     adim: (i) => {
       bas.value = bas.value.map((x, j) => (j === i ? saat.value : x)); sira.value = i + 1; setAdim(i + 1); iz.value = withTiming(i < 3 ? 1 : 0, { duration: 500 });
       if (i < 3) { hap("advance"); playEffect("bolum_davul"); kur(() => hap("tap"), T.sancak + 640); return; }
-      hap("success"); playFanfare(); for (const g of [900, 1300, 1700]) kur(() => hap("tap"), g); /* halk diz çökerken */ eg.value = withTiming(0, { duration: 700 });
+      hap("success"); playFanfare(); kur(() => insanSesi("halk"), 1300); for (const g of [900, 1300, 1700]) kur(() => hap("tap"), g); /* halk diz çökerken */ eg.value = withTiming(0, { duration: 700 });
       son.value = 0; son.value = withTiming(12000, { duration: 12000, easing: Easing.linear });
       kur(() => setOkundu(true), T.ad + 1500); kur(() => setAsgari(true), T.enAz);
     },

@@ -22,9 +22,10 @@ import { hanKartAdi, hanSirala } from "../../lib/online/han-secici";
 import { hanHavasi, icOlcusu } from "../../lib/online/han-ic";
 import { HanMekani, useHanIsigi } from "../../lib/online/han-mekan";
 import { AtesBaglami, DinleyenSirasi, SalonDuzeni, SazIsigi, salonAlti, salonYerNoktasi, yerleriDiz, type YerliSozu } from "../../lib/online/han-yer-ui";
-import { useHanOda } from "../../lib/online/han-oda";
+import { masamBekliyor, masamiBirak, useHanOda } from "../../lib/online/han-oda";
 import { GirisGosterisi, IkramUcusu, OdaAlti, Serit, mikDugmesi } from "../../lib/online/han-sohbet";
 import { DurumSatiri, OdaBasi } from "../../lib/online/han-bas";
+import { KurPaneli, OzelMasaSirasi, SofraPaneli } from "../../lib/online/han-ozel";
 import { OrtakPaneller, SalonPanelleri } from "../../lib/online/han-panel";
 import type { Dil } from "../../lib/online/protokol";
 
@@ -152,8 +153,12 @@ function Salon({ hanNo: seciliHan, ozet, hanlar, kartSirasi, turAdi, yukHata, gi
   const masayaGit = (no: number, ek = "", han = hanNo) => { setMasada(true); router.push(`/online/han/${no}?han=${han}${ek}` as never); };
   const oyunlar = vitrin.liste?.filter((v) => v.han === hanNo) ?? [], oyun = oyunlar.find((v) => v.katilabilir); // salonda yalnız yer olan oyun çağırır; ötekiler "⋯" altında
   const cagri = d.davet;
+  // Kurduğum masa boş kalınca kısa süre beni bekler.
+  const [masam, setMasamNo] = useState<number | null>(null);
+  useFocusEffect(useCallback(() => { const bak = () => setMasamNo(masamBekliyor(hanNo)); bak(); const z = setInterval(bak, 15_000); return () => clearInterval(z); }, [hanNo]));
   const kalan = yukHata ? <Serit metin={yukHata} rtl={rtl} renk="#F3B49A" eylem={t("onl.yenidenDene")} onEylem={onYukle} />
-    : cagri ? <Serit simge="masa" rtl={rtl} metin={applyParams(t("onl.sl.cagri"), [cagri.ad])} eylem={t("onl.sl.git")} onEylem={() => { m.davetKapat(); masayaGit(cagri.masa, "&otur=1"); }} eylem2={t("onl.sl.sonra")} onEylem2={m.davetKapat} />
+    : cagri ? <Serit simge="masa" rtl={rtl} metin={applyParams(t(cagri.kabul ? "onl.sl.yerAcildi" : "onl.sl.cagri"), [cagri.ad])} eylem={cagri.pay ? applyParams(t("onl.sl.oturPay"), [cagri.pay]) : t("onl.sl.masayaOtur")} onEylem={() => { m.davetKapat(); masayaGit(cagri.masa, `&otur=1&pay=${cagri.pay ?? 0}`); }} eylem2={t("onl.sl.sonra")} onEylem2={m.davetKapat} />
+    : masam ? <Serit simge="masa" rtl={rtl} metin={t("onl.sl.masanDuruyor")} eylem={t("onl.sl.don")} onEylem={() => masayaGit(masam, "&otur=1")} eylem2={t("onl.kapat")} onEylem2={() => { masamiBirak(); setMasamNo(null); }} />
     : kart && !kart.acik ? <Serit ikon="house" metin={t("onl.hs.kapaliBant")} rtl={rtl} />
     : oyun ? <Serit simge="masa" rtl={rtl} metin={applyParams(t("onl.sl.zarMasasi"), [t("onl.mo.oyun." + oyun.oyun), oyun.oyuncu, oyun.enCok])} onPress={() => masayaGit(oyun.masa, "&oyun=katil")} /> : null;
 
@@ -162,6 +167,7 @@ function Salon({ hanNo: seciliHan, ozet, hanlar, kartSirasi, turAdi, yukHata, gi
     <OdaAlti oda={oda} ust={alti} bos={d.bag === "acik" ? t("onl.sl.bosHan") : t("onl.han.baglaniyor")}
       orta={<>
         <DinleyenSirasi kisiler={oda.dinleyenler} toplam={oda.toplam} ben={ben} rtl={rtl} t={t} onKisi={(p) => oda.kartAc(p.hesap)} onHepsi={() => oda.panelAc("kisiler")} />
+        <OzelMasaSirasi liste={d.ozelMasalar} rtl={rtl} t={t} ates={isik.ates} onAc={(n) => { onYukle(); oda.sofraAc(n); }} />
         <DurumSatiri oda={oda} onCik={onGeri} kalan={kalan} />
       </>}
       dugmeler={(yazAc) => [
@@ -181,6 +187,8 @@ function Salon({ hanNo: seciliHan, ozet, hanlar, kartSirasi, turAdi, yukHata, gi
     <IkramUcusu oda={oda} nokta={nokta} />
     <GirisGosterisi oda={oda} ust={alti - 10} />
     <SalonPanelleri oda={oda} ozet={ozet} hanlar={hanlar} kartSirasi={kartSirasi} turAdi={turAdi} vitrin={oyunlar} onHan={onHan} onMasa={masayaGit} onSaz={oda.sazCal} onSahip={(id) => router.push(`/online/oyuncu/${encodeURIComponent(id)}` as never)} />
+    <KurPaneli oda={oda} ozet={ozet} onYukle={onYukle} onMasa={masayaGit} />
+    <SofraPaneli oda={oda} ozet={ozet} onGit={masayaGit} />
     <OrtakPaneller oda={oda} />
     {oda.toren.katman}
   </View>;

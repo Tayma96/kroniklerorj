@@ -9,6 +9,7 @@ import { kisiIlkAd } from "./nufus";
 import type { Lang } from "./locale-data";
 import { useI18n, applyParams } from "./i18n";
 import { hap } from "./haptics";
+import { olumSesi } from "./ses-insan";
 import { playFanfare, playTap, playToll, playVictory, playLullaby } from "./sound";
 import { C, F } from "./theme";
 import { GameIcon } from "./icons";
@@ -90,7 +91,7 @@ export function StatDeltaOverlay() {
     if (!state) return;
     const d = !!state.player.dead;
     if (wasDead.current === null || gen.current !== hayat(state)) { wasDead.current = d; return; }
-    if (d && !wasDead.current) { hap("heavy"); playToll(); } // görüntüsü devir töreninin ilk sahnesi (mersiye)
+    if (d && !wasDead.current) { hap("heavy"); olumSesi(playToll); } // görüntüsü devir töreninin ilk sahnesi (mersiye)
     wasDead.current = d;
   }, [state?.player.dead, state?.player.generation]);
 

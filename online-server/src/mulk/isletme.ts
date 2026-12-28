@@ -9,6 +9,7 @@ import { adDuzenle, trKucuk } from "../ad.ts";
 import { adDogrula, yasakMi } from "../ad.ts";
 import { trGunu } from "../yonetim/sikayet.ts";
 import { yerlesimBul } from "../dunya-veri.ts";
+import { MASA_UCRETLERI, VARSAYILAN_KADEME, kademeCoz, masaUcreti, type UcretKademesi } from "../han/masa-ucreti.ts";
 import {
   AD_UCRETSIZ_DEGISIM,
   bakimGideri,
@@ -162,6 +163,8 @@ export interface Isletme {
   tz: Partial<Record<TezyinGrubu, string>>;
   tzSay: number;
   fc: number;
+  /** Han: özel masa ücreti kademesi (src/han/masa-ucreti.ts; yoksa olağan). */
+  mu?: UcretKademesi;
   kapi: boolean;
   pr: Sozlesme[];
   sn: number;
@@ -445,7 +448,7 @@ export function isletmeAdiCoz(ham: unknown): Sonuc<string> {
 
 // ── Kasa girişi (cüzdandan; transfer hedefi) ──
 
-export type GirisNedeni = "yatir" | "kira" | "ikram" | "satis";
+export type GirisNedeni = "yatir" | "kira" | "ikram" | "masa" | "satis";
 
 export interface KasaGirisi {
   tutar: number;
@@ -600,6 +603,18 @@ export function fiyatAyarla(is: Isletme, b: Baglam, govde: unknown, ay: number):
   is.fc = c as number;
   defterYaz(is, ay, "fiyat", 0, String(c));
   return basarili({ fiyatCarpani: is.fc });
+}
+
+/** POST .../masa {kademe: 0|1|2}: fiyat yetkisi; hanın özel masa ücreti (tutarlar sunucudadır, serbest tutar yok). */
+export function masaUcretiAyarla(is: Isletme, b: Baglam, govde: unknown, ay: number): Sonuc<Record<string, unknown>> {
+  if (is.durum !== "acik") return hata("isletme_kapali");
+  if (is.tur !== "han") return hata("gecersiz_istek");
+  if (!yetkiVar(yetkiDurumu(is, b.o, ay), "fiyat")) return hata("yetki_yok");
+  const kademe = nesneMi(govde) ? kademeCoz(govde.kademe) : undefined;
+  if (kademe === undefined) return hata("gecersiz_istek");
+  is.mu = kademe;
+  defterYaz(is, ay, "masaUcreti", 0, String(masaUcreti(kademe)));
+  return basarili({ masaUcreti: { kademe, tutarlar: [...MASA_UCRETLERI] } });
 }
 
 /** POST .../kapi {acik}: müşteri yetkisi; müşteri kabulü (kapalıyken oda ve ikram satılmaz, NPC geliri yok). */
@@ -1106,6 +1121,8 @@ export function ayarYuku(is: Isletme) {
     kapasite: kapasite(is),
     fc: is.fc,
     kapi: is.kapi,
+    /** Özel masa ücreti kademesi (sahip seçtiyse). */
+    ...(is.mu !== undefined ? { mu: is.mu } : {}),
     /** Tezgâh modeli: itibar (R çarpanı), kalite toplamı (han K çarpanı), oyuncu çalışanların yetkileri (depo/raf). */
     it: Math.round(is.it),
     kq: kalite(is).toplam,
@@ -1184,6 +1201,7 @@ export function panel(is: Isletme, o: string, ay: number, an: number) {
     tezyin: is.tz,
     fiyatCarpani: is.fc,
     kapi: is.kapi,
+    ...(is.tur === "han" ? { masaUcreti: { kademe: is.mu ?? VARSAYILAN_KADEME, tutarlar: [...MASA_UCRETLERI] } } : {}),
   };
   // Kendisine gelen iş teklifi (yalnız muhatabı görür): rol, ücret ve işverenin ilk aylığı emanette tutup tutmadığı.
   const tk = is.tk.find((x) => x.hedef.o === o && ay - x.ay < TEKLIF_SURE_AY);
