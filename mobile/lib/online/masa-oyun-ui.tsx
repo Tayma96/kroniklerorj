@@ -433,7 +433,8 @@ export function MasaOyunPaneli({ m, ben, oturuyor, acik, rtl, t, kisiBul }: { /*
   const etkinSayi = o.oyuncular.filter((p) => !p.cekildi).length;
 
   return <Animated.View entering={belir()} style={{ marginTop: 12, gap: 10 }}>
-    {o.asama === "bekleme" ? null : <Baslik2 metin={t("onl.mo.oyun." + o.tur)} rtl={rtl} ust={4} sag={<Rozet icon={OYUN_IKON[o.tur]} metin={t("onl.mo.asama." + o.asama)} renk={o.asama === "oyun" ? C.goldBright : C.gold} />} />}
+    {/* Oyun sürerken adı ekranın üst satırındadır; yer tahtaya kalır. */}
+    {o.asama !== "bitti" ? null : <Baslik2 metin={t("onl.mo.oyun." + o.tur)} rtl={rtl} ust={4} sag={<Rozet icon={OYUN_IKON[o.tur]} metin={t("onl.mo.asama.bitti")} renk={C.gold} />} />}
     {hataBandi}
 
     {o.asama === "bekleme" ? <Cerceve ic={{ paddingHorizontal: 12, paddingVertical: 10, gap: 7 }}>

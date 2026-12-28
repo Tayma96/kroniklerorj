@@ -98,7 +98,7 @@ export const rows: Record<string, string[]> = {
   "onl.sl.yerIstiyor": v("%1 yer istiyor", "%1 asks for a seat", "%1 pide sitio", "%1 pede lugar", "طلب مقعد: %1", "Просит место: %1"),
   "onl.sl.buyur": v("Buyur", "Welcome", "Adelante", "Entre", "أهلًا", "Принять"),
   "onl.sl.simdiDegil": v("Şimdi değil", "Not now", "Ahora no", "Agora não", "ليس الآن", "Не сейчас"),
-  "onl.sl.yerAcildi": v("%1 sana yer açtı", "%1 made room for you", "%1 te hizo sitio", "%1 abriu lugar para você", "لك مقعد على مائدة %1", "Вас ждёт место. Хозяин стола: %1"),
+  "onl.sl.yerAcildi": v("%1 sana yer açtı", "%1 made room for you", "%1 te hizo sitio", "%1 abriu lugar para você", "لك مقعد على مائدة %1", "Место есть: %1"),
   "onl.sl.masayaOtur": v("Otur", "Sit down", "Sentarse", "Sentar", "الجلوس", "Сесть"),
   "onl.sl.oturPay": v("Otur · payın %1 akçe", "Sit · your share %1 akçe", "Sentarse · tu parte: %1 akçe", "Sentar · sua parte: %1 akçe", "الجلوس · حصتك %1 أقجة", "Сесть · доля %1 акче"),
   "onl.sl.payin": v("Payın %1 akçe.", "Your share: %1 akçe.", "Tu parte: %1 akçe.", "Sua parte: %1 akçe.", "حصتك %1 أقجة.", "Доля: %1 акче."),

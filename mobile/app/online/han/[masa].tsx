@@ -50,6 +50,7 @@ function MasaEkran() {
   const oturNiyeti = useRef(tek(p.otur) === "1");
   useEffect(() => { if (oturNiyeti.current && oda.acik) { oturNiyeti.current = false; if (!oda.oturuyor) oda.otur(undefined, Number(tek(p.pay)) || 0); } }, [oda.acik]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const ozel = masa?.ayar.tur === "ozel", davetli = !!ben && !!masa?.ayar.davet?.includes(ben);
   // Masa sohbetle açılır. Oyunu açan ya da katılan tahtayı görür, istemeyen sohbette kalır; oyun kapanınca sofraya dönülür.
   const [oyunda, setOyunda] = useState(tek(p.oyun) === "katil");
   const oyunId = d.oyun?.id, acan = !!ben && d.oyun?.kurucu === ben, yerli = masa?.npc?.[0];
@@ -57,6 +58,7 @@ function MasaEkran() {
     if (d.bag !== "acik") return;
     if (!oyunId) setOyunda(false); else if (acan) { setOyunda(true); if (oda.panel === "oyunSec") oda.setPanel(null); }
   }, [oyunId, d.bag]); // eslint-disable-line react-hooks/exhaustive-deps
+  const altYazi = [oyunda && d.oyun ? t("onl.mo.oyun." + d.oyun.tur) : oda.gizli ? t("onl.sl.gizliOda") : ozel ? t("onl.sl.ozelMasa") : applyParams(t("onl.sl.masaSatiri"), [no]), `${oda.oturanlar.length}/${masa?.koltuklar.length ?? 6}`, masa?.ayar.kavgaYasak ? t("onl.han.isaret.kavgaYasak") : null].filter(Boolean).join(" · ");
   const oyunAc = () => { if (d.oyun) setOyunda(!oyunda); else if (oda.oturuyor) oda.panelAc("oyunSec"); else oda.otur(); };
   const oynuyorum = !!ben && !!d.oyun?.oyuncular.some((x) => x.hesap === ben && !x.cekildi), katilabilir = !!d.oyun && d.oyun.asama === "bekleme" && !oynuyorum && d.oyun.oyuncular.length < d.oyun.enCok;
   const oyunSeridi = d.oyun && !oyunda && oda.oturuyor && d.oyun.asama !== "bitti" ? <Serit simge="zar" rtl={rtl} metin={applyParams(t(d.oyun.asama === "bekleme" ? "onl.sl.oyunAcildi" : "onl.sl.oyunSuruyor"), [t("onl.mo.oyun." + d.oyun.tur)])}
@@ -71,8 +73,6 @@ function MasaEkran() {
     onYer: (i: number, y: { p: { hesap: string } | null }) => { if (y.p) oda.kartAc(y.p.hesap); else if (!oda.oturuyor) oda.otur(i); } };
   const nokta = (h: string) => { const i = masa?.koltuklar.findIndex((x) => x?.hesap === h) ?? -1; return i < 0 ? null : suren ? masaSirasiNoktasi(i, en, sira, rtl) : masaYerNoktasi(i, en, boy, rtl); };
   const salona = () => geriGit(router, `/online/han?han=${hanNo}`);
-  const ozel = masa?.ayar.tur === "ozel", davetli = !!ben && !!masa?.ayar.davet?.includes(ben);
-  const altYazi = [oda.gizli ? t("onl.sl.gizliOda") : ozel ? t("onl.sl.ozelMasa") : applyParams(t("onl.sl.masaSatiri"), [no]), `${oda.oturanlar.length}/${masa?.koltuklar.length ?? 6}`, masa?.ayar.kavgaYasak ? t("onl.han.isaret.kavgaYasak") : null].filter(Boolean).join(" · ");
 
   return <View style={{ flex: 1, overflow: "hidden", backgroundColor: "#0E0906" }}>
     <HanMekani en={en} boy={boy} hanNo={hanNo} gece={handaGece()} mevsim={o.yerlesim?.saat.mevsim} isik={isik} ozel sessiz={!d.akis.some((a) => a.tur === "ileti")} />
