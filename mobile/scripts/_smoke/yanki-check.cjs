@@ -17,9 +17,9 @@ const hata = [];
 
 // 1) Statik ayrışma
 let kart = 0, ayrisan = 0; const tekYon = [];
-for (const d of [...g.DILEMMAS, ...g.ORTA_YAS, ...g.SON_YAS]) { kart++; const et = new Set(d.choices.map((c) => g.deltaEtiketi(c.gercek || c.delta, !!c.risk))); if (et.size > 1) ayrisan++; else tekYon.push(d.id); }
+for (const d of [...g.DILEMMAS, ...g.ORTA_YAS, ...g.SON_YAS]) { kart++; const et = new Set(d.choices.map((c, i) => g.secimEtiketi(d.id + ":" + i, c.gercek || c.delta, !!c.risk))); if (et.size > 1) ayrisan++; else tekYon.push(d.id); }
 let sahne = 0, sahneAyrisan = 0;
-for (const a of g.ARCS) for (const st of Object.values(a.stages)) { sahne++; const et = new Set(st.choices.map((c) => g.deltaEtiketi(c.delta))); const dal = new Set(st.choices.map((c) => c.next)); if (et.size > 1 || dal.size > 1) sahneAyrisan++; }
+for (const a of g.ARCS) for (const st of Object.values(a.stages)) { sahne++; const et = new Set(st.choices.map((c, i) => g.secimEtiketi(`${a.id}.${st.id}:${i}`, c.delta))); const dal = new Set(st.choices.map((c) => c.next)); if (et.size > 1 || dal.size > 1) sahneAyrisan++; }
 const statikYuzde = Math.round((ayrisan / kart) * 1000) / 10, sahneYuzde = Math.round((sahneAyrisan / sahne) * 1000) / 10;
 console.log(`Statik: ${kart} kartın %${statikYuzde}'inde seçenekler farklı eğilim doğuruyor · ${sahne} yay sahnesinin %${sahneYuzde}'inde farklı eğilim ya da dal`);
 if (tekYon.length) console.log(`  tek yönlü kartlar: ${tekYon.slice(0, 12).join(", ")}${tekYon.length > 12 ? " …" : ""}`);

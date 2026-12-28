@@ -10,6 +10,7 @@ const { KART_YERI, SAHNE_GORSEL, SEVINCLI, sahneYeri } = tema, hata = [], kart =
 const ekle = (id, metin, icon) => kart.set(id, { metin, icon });
 const tara = (v) => { if (Array.isArray(v)) v.forEach(tara); else if (v && typeof v === "object") { if (typeof v.id === "string" && Array.isArray(v.choices)) { const k = `dil.${v.id}.x`, t = tFor("tr", k); ekle(v.id, `${v.title ?? ""} ${t === k ? v.text : t}`, v.icon); } else Object.values(v).forEach(tara); } };
 for (const v of Object.values(ev)) if (typeof v !== "function") tara(v);
+for (const [id, g] of Object.entries(ev.GURES_YAZI)) ekle(id, g.x, "fist"); // güreşin üç tutuşu kimliğini anahtarında taşır
 const gm = fs.readFileSync(path.join(mobile, "lib/game.ts"), "utf8"), firsat = [...gm.matchAll(/\{ ?key: ?"([a-z_]+)",[^\n]*?title: ?"([^"]*)", desc: ?"([^"]*)"/g)];
 for (const [, k, ad, x] of firsat) ekle(k, ad + " " + x);
 if (kart.size < 160 || firsat.length < 20) hata.push(`kart taraması körleşmiş (${kart.size} kart, ${firsat.length} fırsat)`);

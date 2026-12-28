@@ -13,16 +13,16 @@ import type { Mekan } from "../../game";
 
 export const MEKAN_ICON: Record<Mekan, string> = { carsi: "pazar", cami: "prayer-beads", kahve: "amphora", meydan: "banner", han: "camel" };
 
-// Resim 3:2 (768×512); harita 5:4 kadrajla gösterilir: yanlardan %8 kırpılır, madalyonlara dikey yer açılır.
+// Resim 3:2 (1152×768); harita 5:4 kadrajla gösterilir: yanlardan %8 kırpılır, madalyonlara dikey yer açılır.
 const ART = 1.5, FRAME = 1.25, MAX_W = 560;
-// Madalyon merkezleri resmin kesirleriyle: çarşı tezgâhları, kasaba içindeki meydan, çardaklı kahve, minare, köprü başındaki han.
+// Madalyon merkezleri resmin kesirleriyle: çarşı tezgâhları, kasaba içindeki meydan, çardaklı kahve, minare, köprünün ardındaki kervansaray.
 // Zikzak dizilim 320 pt'de bile ayrık kalır: komşu iğneler ya ≥ 84 pt yatay ya ≥ 70 pt dikey uzaktadır.
 export const PIN_YERI: Record<Mekan, { x: number; y: number }> = {
-  carsi: { x: 0.2, y: 0.72 },
-  meydan: { x: 0.33, y: 0.44 },
-  kahve: { x: 0.45, y: 0.73 },
-  cami: { x: 0.635, y: 0.25 },
-  han: { x: 0.79, y: 0.56 },
+  carsi: { x: 0.18, y: 0.79 },
+  meydan: { x: 0.29, y: 0.46 },
+  kahve: { x: 0.5, y: 0.72 },
+  cami: { x: 0.575, y: 0.27 },
+  han: { x: 0.85, y: 0.46 },
 };
 const MED = 46, PIN_W = 84;
 

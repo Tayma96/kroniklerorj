@@ -1,5 +1,5 @@
 // Ses ve görüntü aynı anlamsal bağlama bağlanır; çevrilmiş metinden tema çıkarılmaz.
-export type SahneTema = 'mahzen' | 'zindan' | 'dugun' | 'cenaze' | 'mogol_baskin' | 'kitlik' | 'medrese' | 'ahi_tekke' | 'kadi_divan' | 'gurbet_yol' | 'ev_yoksul' | 'ev_varlikli' | 'atolye_demirci' | 'hasat' | 'nehir' | 'dogum' | 'cami_avlu' | 'pazar_yeri' | 'mahalle_sokak' | 'konak_avlu' | 'tellal_meydan' | 'komsu_sofra' | 'yazi_masasi' | 'lonca_avlu' | 'is_ambar' | 'hayrat_cesme' | 'arazi_tapu' | 'yangin' | 'yolcu' | 'sefer' | 'ocak_gece' | 'kasaba' | 'kasaba_kis';
+export type SahneTema = 'mahzen' | 'zindan' | 'dugun' | 'cenaze' | 'mogol_baskin' | 'kitlik' | 'medrese' | 'ahi_tekke' | 'kadi_divan' | 'gurbet_yol' | 'ev_yoksul' | 'ev_varlikli' | 'atolye_demirci' | 'hasat' | 'nehir' | 'dogum' | 'cami_avlu' | 'pazar_yeri' | 'mahalle_sokak' | 'konak_avlu' | 'tellal_meydan' | 'komsu_sofra' | 'yazi_masasi' | 'lonca_avlu' | 'is_ambar' | 'hayrat_cesme' | 'arazi_tapu' | 'han_ici' | 'haydut_pususu' | 'hilat' | 'yangin' | 'yolcu' | 'sefer' | 'ocak_gece' | 'kasaba' | 'kasaba_kis';
 export const SAHNE_GORSEL = {
   dugun: require('../assets/arka/dugun.webp'), cenaze: require('../assets/arka/cenaze.webp'),
   mogol_baskin: require('../assets/arka/mogol_baskin.webp'), kitlik: require('../assets/arka/kitlik.webp'),
@@ -14,6 +14,7 @@ export const SAHNE_GORSEL = {
   komsu_sofra: require('../assets/arka/komsu_sofra.webp'), yazi_masasi: require('../assets/arka/yazi_masasi.webp'),
   lonca_avlu: require('../assets/arka/lonca_avlu.webp'), is_ambar: require('../assets/arka/is_ambar.webp'),
   hayrat_cesme: require('../assets/arka/hayrat_cesme.webp'), arazi_tapu: require('../assets/arka/arazi_tapu.webp'),
+  han_ici: require('../assets/arka/han_ici.webp'), haydut_pususu: require('../assets/arka/haydut_pususu.webp'), hilat: require('../assets/arka/hilat.webp'),
   yangin: require('../assets/sinematik/yangin.jpg'), yolcu: require('../assets/sinematik/yolcu.jpg'), sefer: require('../assets/sinematik/giris_sahneler/bolum1.jpg'), ocak_gece: require('../assets/sinematik/giris_sahneler/bolum3.jpg'),
   kasaba: require('../assets/tasarim/v4/venue-mahalle.webp'), kasaba_kis: require('../assets/tasarim/v4/town-kis.webp'),
 } as const;
@@ -24,7 +25,7 @@ const YERLER: Partial<Record<SahneTema, string>> = {
   yolcu: 'dervis gece_misafiri fest_kis_3',
   sefer: 'son_sefer yol_asker sinir_devriye',
   ocak_gece: 'yetim',
-  kasaba: 'tavuk_davasi eski_rakip cocuk_kabadayi cocuk_kese cocuk_oyun emanet_kese kese orta_komsu_duvar orta_hayal comert_yuku yetime_kanat',
+  kasaba: 'ata_comert ata_hile tavuk_davasi eski_rakip cocuk_kabadayi cocuk_kese cocuk_oyun emanet_kese kese orta_komsu_duvar orta_hayal comert_yuku yetime_kanat',
   kasaba_kis: 'kurt_avi buz_kesimi fest_kis_5 fest_kis_c',
   mahalle_sokak: 'iki_evin_kedisi',
   atolye_demirci: 'cirak_hata cocuk_cirak usta_teklif yetim_cirak orta_kalfa can_dokumu',
@@ -37,12 +38,12 @@ const YERLER: Partial<Record<SahneTema, string>> = {
   gurbet_yol: 'hac_daveti yasli_hac yol_dervis at_nal hasta haydut haydut_teklif kervan_ortak orta_goc son_dost yetiskin_gurbetci yol_haydut yol_kacak kervan_muhafiz haber_gotur fest_hasat_5',
   komsu_sofra: 'yasli_nasihat son_meclis yasli_ocakbasi yasli_torun yasli_eskidost fest_kis_c2 fest_kis fest_kis_2 fest_kis_4 fest_hasat_4',
   hayrat_cesme: 'yasli_vakif son_vakif gec_cesme yasli_cesme',
-  ev_yoksul: 'cocuk_firtina usta_sirri_d493 son_soz evlat_dert evlat_yalan es_dargin cocuk_hayal cocuk_yalan es_hastalik es_kusluk orta_beden yasli_hekim borc orta_ana orta_dost orta_evlat mulk_kiraci_dert son_kumar',
+  ev_yoksul: 'es_yabanci ata_temkin cocuk_firtina usta_sirri_d493 son_soz evlat_dert evlat_yalan es_dargin cocuk_hayal cocuk_yalan es_hastalik es_kusluk orta_beden yasli_hekim borc orta_ana orta_dost orta_evlat mulk_kiraci_dert son_kumar',
   ev_varlikli: 'son_gelin es_hediye',
   dogum: 'adini_tasiyan',
-  yazi_masasi: 'son_olmeden orta_miras yasli_miras iki_yetim son_iltizam orta_vergi gec_hesap genc_muhurlu_mektup kefil_imzasi orta_sir son_kahya yasli_vasiyet hesap_tut miras_katibi',
-  pazar_yeri: 'genc_ilkask cocukluk_kese orta_dukkan at_pazari cocuk_kus_kuscu genc_seyyar kayip_cocuk nami_satan orta_terazi spekulasyon tuccar harac alacak_tahsil fest_hasat_2',
-  tellal_meydan: 'gec_kutuk genc_meydan kavga yasli_cinar pazar_duzen panayir_tellali fest_nevruz_2 fest_hasat',
+  yazi_masasi: 'ata_durust son_olmeden orta_miras yasli_miras iki_yetim son_iltizam orta_vergi gec_hesap genc_muhurlu_mektup kefil_imzasi orta_sir son_kahya yasli_vasiyet hesap_tut miras_katibi',
+  pazar_yeri: 'ata_hirs genc_ilkask cocukluk_kese orta_dukkan at_pazari cocuk_kus_kuscu genc_seyyar kayip_cocuk nami_satan orta_terazi spekulasyon tuccar harac alacak_tahsil fest_hasat_2',
+  tellal_meydan: 'gures_1 gures_2a gures_2b gures_3 ata_cesur gec_kutuk genc_meydan kavga yasli_cinar pazar_duzen panayir_tellali fest_nevruz_2 fest_hasat',
   dugun: 'dugun_sazi fest_nevruz_c fest_nevruz_c2 fest_nevruz fest_nevruz_3 fest_nevruz_4 fest_nevruz_5',
   hasat: 'fest_hasat_c fest_hasat_c2 fest_hasat_3 hasat_imece harman_bekcisi',
   is_ambar: 'isci_zammi',

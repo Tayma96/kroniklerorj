@@ -5,7 +5,7 @@ import { View, Text } from "react-native";
 import { PressableScale, Panel } from "./ui";
 import { useGame } from "./store";
 import { useI18n, applyParams, renderEvt } from "./i18n";
-import { tehlike, TEHLIKE_TIPLER, TEHLIKE_IKON, TEHLIKE_ESIK, TEHLIKE_GUNDEM, zarOrani, divanErisim, divanHizmetinde, divanDavaId, divanDavaci, divanDavaAcik, divanDavaKarar, dilekceHarci, dilekceAcik, dilekceVer, dilekceZar, dilekceYolHedefleri, DILEKCE_ARA, knParam as knParamUi, type DilekceTur, type GameState, type KancaId } from "./game";
+import { tehlike, TEHLIKE_TIPLER, TEHLIKE_IKON, TEHLIKE_ESIK, TEHLIKE_GUNDEM, zarOrani, dilekceErisim, divanHizmetinde, divanDavaId, divanDavaci, divanDavaAcik, divanDavaKarar, dilekceHarci, dilekceAcik, dilekceVer, dilekceZar, dilekceYolHedefleri, DILEKCE_ARA, knParam as knParamUi, type DilekceTur, type GameState, type KancaId } from "./game";
 import { DIVAN_YOLLAR } from "./divan";
 import type { EvtParam } from "./i18n";
 import { SansEtiketi } from "./sans-etiketi";
@@ -47,7 +47,7 @@ export function kancaGovde(s: GameState, id: KancaId, h?: string): EvtParam[] {
 export function DivanOyunPanel() {
   const { state, apply } = useGame(), { t, lang } = useI18n();
   const [yolAc, setYolAc] = useState(false);
-  if (!state || state.player.dead || !divanErisim(state.player)) return null;
+  if (!state || state.player.dead || !dilekceErisim(state.player)) return null;
   const { rtl, row, ta } = yon(lang); const p = state.player; const female = p.gender === "kadın";
   const dugme = (key: string, label: string, alt: string, onPress: () => void, disabled = false) => <PressableScale key={key} haptic="selection" disabled={disabled} accessibilityLabel={`${label}. ${alt}`} onPress={() => { playTap(); onPress(); }}
     style={{ minHeight: 52, borderRadius: 4, borderWidth: 1, borderColor: C.borderHi, backgroundColor: C.surface, opacity: disabled ? 0.65 : 1, paddingHorizontal: 12, paddingVertical: 8, alignItems: rtl ? "flex-end" : "flex-start" }}>
