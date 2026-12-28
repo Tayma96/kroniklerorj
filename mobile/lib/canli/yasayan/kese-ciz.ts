@@ -42,7 +42,8 @@ export function keseKaresi(c: SkCanvas, ke: SkRuntimeEffect, im: KeseResim, d: K
   for (let i = 0; i < 9; i++) { const q = Math.max(0, Math.sin(sn * (1.1 + sac(i, 2)) + i * 2.4)); hale(c, d.x0 + (0.10 + 0.86 * sac(i, 4)) * 390 * u, d.y0 + (0.36 + 0.10 * sac(i, 6)) * 487 * u, (5 + 7 * sac(i, 8)) * u, [1, 0.80, 0.58], 0.55 * q * q * (1 - soguk)); }
   if (dusen) { // sahibi: fark etmeden yürür; yetiştirirsen döner
     const don = ey === "yetistir" ? yum(420, 760, v) : 0, gel = ey === "yetistir" ? yum(640, 1400, v) : 0, uz = Math.min(1, (t + 500) / 9000);
-    adam(c, d.x0 + (0.60 - 0.05 * uz - 0.26 * gel) * 390 * u, d.y0 + (0.425 - 0.045 * uz + 0.10 * gel) * 487 * u, (158 - 62 * uz) * (1 + 1.1 * gel) * u, don > 0 && gel < 0.02 ? 0 : sn * (7.2 + 3 * gel), don, (0.95 - 0.10 * uz) * (1 - yum(1080, 1400, ey === "yetistir" ? v : 0)));
+    adam(c, d.x0 + (0.60 - 0.05 * uz - 0.26 * gel) * 390 * u, d.y0 + (0.425 - 0.045 * uz + 0.10 * gel) * 487 * u, (130 - 46 * uz) * (1 + 1.3 * gel) * u, don > 0 && gel < 0.02 ? 0 : sn * (7.2 + 3 * gel), don, (0.95 - 0.10 * uz) * (1 - yum(1080, 1400, ey === "yetistir" ? v : 0)));
+    if (ey === "yetistir") { const g = yum(2350, 3000, v); adam(c, d.x0 + 0.50 * 390 * u, d.y0 + 0.385 * 487 * u, 92 * u, sn * 6.6 * (1 - yum(2900, 3150, v)), yum(2900, 3200, v), 0.85 * g); } // kesesine kavuşan uzaklaşır, durup bir kez dönüp bakar
   }
   // ── kese
   const KG = im.kese.width(), KH = im.kese.height(), kw = d.kb * KG / KH; let kx = d.kx, ky = d.ky, o = 1, don = 0, es = 1, yuk = 0;
