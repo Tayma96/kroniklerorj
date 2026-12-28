@@ -1,14 +1,14 @@
 import { PageHeader, UstRozet, ScreenFresk } from "../../lib/ui";
 import { DesignPressable as Pressable } from "../../lib/design-pressable";
 import { useState, useMemo } from "react";
-import { View, Text, ScrollView, Image, ImageBackground } from "react-native";
+import { View, Text, ScrollView, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useGame } from "../../lib/store";
 import { PLACES, BEYLIKS, regionOf } from "../../lib/game";
 import { cityInfo } from "../../lib/world";
 import { placeName } from "../../lib/locale-data";
-import { MAP_HERO } from "../../lib/assets";
+import { DIYAR_ORAN, DiyarMaketi } from "../../lib/uc/diyar-maketi";
 import { useI18n, yuzdeL } from "../../lib/i18n";
 import { C, F } from "../../lib/theme";
 import { GameIcon } from "../../lib/icons";
@@ -31,6 +31,8 @@ export default function Harita() {
   const { state } = useGame();
   const { lang, t, rtl } = useI18n();
   const here = state?.player.location_name || "";
+  const [tutuk, setTutuk] = useState(false); // harita çevrilirken sayfa kaymasın
+  const { width, height: yuk } = useWindowDimensions(), en = width - 31; // sayfa payı 14+14, çerçeve 1,5+1,5
   const [sel, setSel] = useState<string>(regionOf(here) || BEYLIKS[0].id);
 
   // Tüm beyliklerin toplam istatistikleri (yerleşimlerin cityInfo'sundan — gerçek).
@@ -80,27 +82,12 @@ export default function Harita() {
         <Pressable onPress={() => router.back()}><BackLabel /></Pressable>
         <UstRozet icon="akce" metin={sayi(state.player.money, lang)} />
       </View>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: insets.bottom + 100 }}>
+      <ScrollView scrollEnabled={!tutuk} contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: insets.bottom + 100 }}>
         <PageHeader title={t("scr.harita")} />
 
-        {/* Hero harita — beylik işaretleri tıklanır; oyuncunun bulunduğu beylik altın halkayla "buradasın" der */}
+        {/* Yaşayan diyar maketi: mevsim, savaş, kervan, mülk ve bulunulan yer oyunun kendisinden gelir */}
         <View style={{ borderRadius: 5, overflow: "hidden", borderWidth: 1.5, borderColor: C.borderHi, marginBottom: 8 }}>
-          <ImageBackground source={MAP_HERO} resizeMode="cover" style={{ width: "100%", aspectRatio: 1.5, justifyContent: "flex-start" }}>
-            {BEYLIKS.map((b) => {
-              const POS: Record<string, { x: number; y: number }> = { aksehir: { x: 24, y: 30 }, yenisehir: { x: 50, y: 28 }, gumushisar: { x: 73, y: 26 }, demirhan: { x: 30, y: 62 }, karahisar: { x: 63, y: 62 } };
-              const pos = POS[b.id]; if (!pos) return null;
-              const on = b.id === sel; const home = b.id === myRegion;
-              const ustte = b.id === "yenisehir"; // üç komşu ad dar ekranda bitişmesin: ortadakinin adı işaretin üstünde
-              return (
-                <Pressable key={b.id} onPress={() => setSel(b.id)} hitSlop={10}
-                  style={{ position: "absolute", left: `${pos.x}%`, top: `${pos.y}%`, width: 104, marginLeft: -52, alignItems: "center", ...(ustte ? { flexDirection: "column-reverse", marginTop: -18 } : null) }}>
-                  <View style={{ width: home ? 20 : 16, height: home ? 20 : 16, borderRadius: 5, backgroundColor: b.tone, borderWidth: on || home ? 2.5 : 1.5, borderColor: home ? C.goldBright : on ? C.gold : "rgba(13,9,5,0.85)", shadowColor: "#000", shadowOpacity: 0.7, shadowRadius: 4, elevation: 5 }} />
-                  <Text style={{ fontFamily: F.display, fontSize: 12, letterSpacing: 0.5, color: on || home ? C.goldBright : C.parchment, marginTop: 2, textShadowColor: "#000", textShadowRadius: 6 }}>{buyuk(b.name.split(" ")[0], lang)}</Text>
-                  {home && <Text style={{ fontFamily: F.display, fontSize: 12, lineHeight: 15, textAlign: "center", letterSpacing: 0.5, color: C.goldBright, textShadowColor: "#000", textShadowRadius: 6 }}>● {buyuk(t("diyar.hereNow"), lang)}</Text>}
-                </Pressable>
-              );
-            })}
-          </ImageBackground>
+          <DiyarMaketi state={state} en={en} boy={Math.min(Math.round(en / DIYAR_ORAN), Math.round(yuk * 0.52))} sel={sel} onSel={setSel} onYer={(ad) => router.push(`/oyun/diyar/${encodeURIComponent(ad)}`)} onTut={setTutuk} />
         </View>
         <Text style={{ fontFamily: F.serifItalic, fontSize: 12, color: C.parchmentMuted, textAlign: "center", marginBottom: 4 }}>{t("map.hint")}</Text>
 
