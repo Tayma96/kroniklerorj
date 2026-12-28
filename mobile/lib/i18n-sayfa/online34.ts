@@ -107,7 +107,7 @@ export const rows: Record<string, string[]> = {
   "onl.sl.benOderim": v("Ben öderim", "I'll pay", "Pago yo", "Eu pago", "على حسابي", "Плачу я"),
   "onl.sl.boluselim": v("Bölüşelim", "Split it", "Entre todos", "Dividimos", "نتقاسم", "Поровну"),
   "onl.sl.kisiBasi": v("kişi başı %1", "%1 each", "%1 cada quien", "%1 por pessoa", "%1 للفرد", "по %1"),
-  "onl.sl.boluseNot": v("Şimdi sen ödersin; oturan herkes sana %1 akçe verir.", "You pay now; each guest gives you %1 akçe on sitting.", "Pagas tú ahora; cada invitado te da %1 akçe al sentarse.", "Você paga agora; cada convidado dá %1 akçe ao sentar.", "تدفع الآن؛ ومن يجلس يعطيك %1 أقجة.", "Сейчас платите вы; каждый севший отдаёт вам %1 акче."),
+  "onl.sl.boluseNot": v("Şimdi sen ödersin; oturan sana en çok %1 akçe verir.", "You pay now; each guest gives you up to %1 akçe on sitting.", "Pagas tú ahora; cada invitado te da hasta %1 akçe al sentarse.", "Você paga agora; cada convidado dá até %1 akçe ao sentar.", "تدفع الآن؛ ومن يجلس يعطيك %1 أقجة على الأكثر.", "Сейчас платите вы; каждый севший отдаёт вам до %1 акче."),
   "onl.sl.boluseBos": v("Bölüşmek için birini çağır.", "Call someone to split it.", "Llama a alguien para repartir.", "Chame alguém para dividir.", "للتقاسم ادعُ أحدًا.", "Чтобы делить, позовите кого-нибудь."),
   "onl.sl.kurUcret": v("Masayı kur · %1 akçe", "Set the table · %1 akçe", "Poner la mesa · %1 akçe", "Montar a mesa · %1 akçe", "تجهيز المائدة · %1 أقجة", "Накрыть стол · %1 акче"),
   "onl.sl.kurUcretsiz": v("Masayı kur · ücretsiz", "Set the table · free", "Poner la mesa · gratis", "Montar a mesa · grátis", "تجهيز المائدة · مجانًا", "Накрыть стол · бесплатно"),

@@ -3,7 +3,7 @@
 // kabaca taklit eder; sunucuya hiç bağlanmaz. Sohbet örnekleri oyuncu yazısı yerine geçer (çeviri sözlüğü değildir).
 // 4.9 çoklu han: şehirde üç han; her hanın kendi salonu, masaları ve panosu vardır (bilinmeyen han `han_yok`).
 // Faz 16 ses de taklit edilir (yerel WebRTC modülü olmadan): yayın/konuşan/ses kesme/söz isteme gelir, ses yoktur.
-// Önizleme sorgusu: kalabalik=1|5|40|akis (akis: boş salon yavaş yavaş dolar, konuşulur, armağan gelir), konum=hanci, istek=<ms>|0 (masamda yer isteyen), masam=1|gizli (4. özel masa benim).
+// Önizleme sorgusu: kalabalik=1|5|40|akis (akis: boş salon yavaş yavaş dolar, konuşulur, armağan gelir), konum=hanci, istek=<ms>|0 (masamda yer isteyen), masam=1|gizli|yeni (4. özel masa benim; yeni: çağrılanlar yeni geliyor).
 import { ekBasarili, ekBasarisiz, type EkSonuc } from "./ek-istemci";
 import {
   SALON_DINLEYICI, SALON_KOLTUK, SALON_NO,
@@ -146,7 +146,10 @@ class SahteSoket implements HamSoket {
     };
     yuzVer();
     const benim = sorgu("masam") && han === 1 ? dunyaAl(1).masalar[3]?.oz : undefined;
-    if (benim) { benim.sahip = ben.hesap; benim.sahipAd = ben.ad; }
+    if (benim) {
+      benim.sahip = ben.hesap; benim.sahipAd = ben.ad;
+      if (sorgu("masam") === "yeni") { benim.odeyen = []; dunyaAl(1).masalar[3]!.koltuklar.fill(null); this.cagrilanGelsin(["oy-ayse", "oy-zeynep"]); }
+    }
     // Gerçek sunucuda bir hesap aynı anda tek odadadır (4005 başka masa): öteki hanların soketi de kapanır.
     for (const [h, d] of dunyalar) if (h !== han) d.soket?.kapat();
     const w = dunyaAl(han);
@@ -289,7 +292,7 @@ class SahteSoket implements HamSoket {
       const s = dunyaAl(this.han).salon;
       s.koltuklar = s.koltuklar.map((x) => (x?.hesap === h ? null : x)); s.ayakta = s.ayakta.filter((x) => x.hesap !== h);
       m.koltuklar[bos] = p; m.oturma[bos] = Date.now(); this.yayin.add(h);
-      if (m.oz?.pay && !m.oz.odeyen.includes(h)) { m.oz.odeyen.push(h); m.oz.toplanan += m.oz.pay; cuzdan += m.oz.pay; }
+      if (m.oz?.pay && !m.oz.odeyen.includes(h)) { const p2 = Math.min(m.oz.pay, m.oz.ucret - m.oz.pay - m.oz.toplanan); m.oz.odeyen.push(h); m.oz.toplanan += p2; cuzdan += p2; }
       this.durum(); this.sesYolla();
     }));
   }

@@ -210,7 +210,8 @@ export function KurPaneli({ oda, ozet, onYukle, onMasa }: { oda: HanOda; ozet: H
         <Secenek ad={t("onl.sl.benOderim")} secili={!bolusur} onPress={() => setBolus(false)} />
         <Secenek ad={t("onl.sl.boluselim")} alt={pay ? applyParams(t("onl.sl.kisiBasi"), [pay]) : undefined} secili={bolusur} kapali={!pay} onPress={() => setBolus(true)} />
       </View>
-      {bolusur || !pay ? <Text style={notStil(rtl)}>{bolusur ? applyParams(t("onl.sl.boluseNot"), [pay]) : t("onl.sl.boluseBos")}</Text> : null}
+      {/* Satır boşken de yerini tutar: seçim değişince sayfa zıplamaz. */}
+      <Text accessible={bolusur || !pay} style={notStil(rtl)}>{bolusur ? applyParams(t("onl.sl.boluseNot"), [pay]) : pay ? " " : t("onl.sl.boluseBos")}</Text>
     </View> : null}
     <Satir simge="perde" ad={t("onl.sl.gizliOda")} alt={t("onl.sl.gizliNot")} rtl={rtl} anahtar={gizli} onPress={() => setGizli(!gizli)} />
     <Hata oda={oda} />
