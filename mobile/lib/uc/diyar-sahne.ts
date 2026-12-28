@@ -198,4 +198,4 @@ export function diyarKur(doku: DiyarDoku, d: DiyarDurum) {
 export type DiyarSahne = ReturnType<typeof diyarKur>;
 
 /** Durağan resimde beş beylik merkezinin yeri (kesir); scripts/onizleme/diyar-durgun.cjs yazdırır. */
-export const DURGUN_YER: readonly (readonly [number, number])[] = [[0.342, 0.556], [0.506, 0.364], [0.72, 0.365], [0.254, 0.344], [0.666, 0.579]];
+export const DURGUN_YER: readonly (readonly [number, number])[] = [[0.342, 0.554], [0.506, 0.363], [0.72, 0.363], [0.254, 0.346], [0.666, 0.58]];

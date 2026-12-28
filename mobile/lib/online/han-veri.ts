@@ -12,6 +12,13 @@ import { oyunGorunumuMu, type OyunGorunumu, type OyunIletisi } from "./masa-oyun
 
 /** [sunucu kurallar.ts] Varsayılan koltuk sayısı (GET /v1/han `koltuk` alanı esastır). */
 export const KOLTUK_SAYISI = 6;
+/** [sunucu kurallar.ts] Hanın salonu: bağlanma numarası, konuşma yeri (0 baş köşe) ve dinleyen sınırı. */
+export const SALON_NO = 90;
+export const SALON_KOLTUK = 9;
+export const SALON_DINLEYICI = 60;
+/** [sunucu kurallar.ts] Bir masaya en çok çağrılan ve iki saz arası süre (ms). */
+export const DAVET_EN_COK = 12;
+export const SAZ_ARALIK_MS = 90_000;
 /** [sunucu kurallar.ts] Sohbet iletisi ve söz/şart metninin en çok harfi. */
 export const ILETI_EN_UZUN = 240;
 export const SART_EN_UZUN = 240;
@@ -24,11 +31,10 @@ export type SikayetNedeni = (typeof SIKAYET_NEDENLERI)[number];
 export type HanTuru = "han" | "kucukHan" | "menzil";
 export type MasaTuru = "acik" | "ozel" | "meclis" | "tuccar";
 /** `kilitli`: masa başı yeni oturan ve sıraya gireni kabul etmiyor (ayakta dinleme sürer; eski sunucuda yok). */
-/** `sahneYasak` (H8): masa başı ozan sahnesini yasakladı (yalnız true iken gelir). */
 /** `hk`: kilidi hancı koydu (masa başı açamaz; masa boşalınca da sürer). */
-export interface MasaAyari { tur: MasaTuru; acik: boolean; sesli: boolean; kavgaYasak: boolean; kilitli?: boolean; davet?: string[]; sahneYasak?: boolean; hk?: true }
+export interface MasaAyari { tur: MasaTuru; acik: boolean; sesli: boolean; kavgaYasak: boolean; kilitli?: boolean; davet?: string[]; hk?: true }
 /** İsim plakası. `cerceve` sunucunun sahiplikten eklediği Debdebe süsüdür; oyun mantığı okumaz. */
-/** `mudavim`: bu yerleşimin müdavim rozeti; `ozan`: ana mesleği ozan (H8). İkisi de yalnız görünür işarettir. */
+/** `mudavim`: bu yerleşimin müdavim rozeti; `ozan`: ana mesleği ozan (salonda saz çalabilir). */
 /** `kisi`: karakter kimliği ("o123"; /v1/oyuncu/:id) ve `nam` (0–400): kişi kartı için; yoksa profil/engel kapalı kalır. */
 /** `hanci`: bu hanın masa yetkilisi (tapu sahibi, vekil ya da `masa` yetkili çalışan); masada moderasyon yapabilir. */
 export interface Plaka { hesap: string; ad: string; cerceve?: string; mudavim?: true; ozan?: true; balon?: string; masaSusu?: string; kisi?: string; nam?: number; hanci?: true }
@@ -44,10 +50,10 @@ export interface MasaGorunumu {
   ayar: MasaAyari;
   npc?: NpcMudavim[];
 }
-export const HAN_EYLEMLERI = ["yemin", "sozlesme", "ittifak", "ihbar", "meydanOku", "atisma", "kabul"] as const;
+export const HAN_EYLEMLERI = ["yemin", "sozlesme", "ittifak", "ihbar", "meydanOku", "kabul"] as const;
 export type HanEylemi = (typeof HAN_EYLEMLERI)[number];
-export type MasaOlayTuru = HanEylemi | "atma" | "atismaSonuc";
-export type TeklifTuru = "sozlesme" | "ittifak" | "meydanOku" | "atisma";
+export type MasaOlayTuru = HanEylemi | "atma";
+export type TeklifTuru = "sozlesme" | "ittifak" | "meydanOku";
 export interface MasaOlayi {
   no: number;
   masa: string;
@@ -62,23 +68,10 @@ export interface MasaOlayi {
   kabulOlay?: number;
   /** Kabul olayında onaylanan teklifin türü. */
   teklifTur?: TeklifTuru;
-  /** H8 `atismaSonuc`: sonuç ve oylar [a, b]; `kim` kazanan (berabere/hükümsüzde a), `olay` teklif numarası. */
-  sonuc?: AtismaSonucTuru;
-  oy?: [number, number];
   /** `atma`: hancı yetkisiyle çıkarıldı. */
   hanci?: true;
 }
 
-/** H8 ozan sahnesi (sunucu SahneGorunumu): anlatıcı ve söz verilenler yazar; istek: söz isteyen oturanlar. */
-export interface SahneGorunumu { anlatici: string; soz: string[]; istek: string[]; acilis: number }
-export type AtismaSonucTuru = "kazandi" | "berabere" | "hukumsuz" | "iptal";
-/** H8 ozan atışması. a: teklif eden (ilk kıta), b: kabul eden; oy dağılımı sonuca kadar gizli. */
-/** `kitaEnCok` (isteğe bağlı): bu bağlantı için kıta harf sınırı (genç hesapta 240); yoksa KITA_EN_UZUN. */
-export interface AtismaGorunumu { olay: number; a: string; b: string; kita: number; toplam: number; sira: string | null; asama: "kita" | "oylama"; hak: string[]; oyVeren: string[]; kitaEnCok?: number }
-export interface AtismaSonucu { olay: number; a: string; b: string; sonuc: AtismaSonucTuru; kazanan: string[]; oy: [number, number] }
-/** [sunucu kurallar.ts] Kıta sınırları: en çok 4 satır; toplam harf (24 saatten genç hesapta 240). */
-export const KITA_SATIR = 4;
-export const KITA_EN_UZUN = 400;
 export type AnonsTuru = "ikram" | "armagan" | "debdebe" | "ziyafet";
 /** Ziyafet anonsu hedefsizdir (bütün masaya). */
 export interface MasaAnonsu {
@@ -106,13 +99,9 @@ export type IstemciIletisi =
   | { t: "sozGeri" }
   | { t: "sozVer"; hedef: string; kabul?: boolean }
   /** Masa başının masa ayarı (yalnız masa başı; sunucu doğrular). */
-  | { t: "ayar"; kavgaYasak?: boolean; kilitli?: boolean; sesli?: boolean; tur?: "acik" | "ozel"; sahneYasak?: boolean }
-  /** H8: ozan sahnesi ve atışma. */
-  | { t: "sahneAc" }
-  | { t: "sahneKapat" }
-  | { t: "kita"; metin: string }
-  | { t: "oy"; hedef: string }
-  | { t: "atismaKapat" }
+  | { t: "ayar"; kavgaYasak?: boolean; kilitli?: boolean; sesli?: boolean; tur?: "acik" | "ozel" }
+  /** Salonda ozan saz çalar. */
+  | { t: "saz" }
   /** Özel masaya davet (yalnız masa başı); `kaldir` daveti geri alır. */
   | { t: "davet"; hedef: string; kaldir?: true }
   /** Han masa oyunları (src/han/oyun/masa-oyun.ts). */
@@ -133,12 +122,15 @@ export interface SdpYaniti { type: "offer" | "answer"; sdp: string }
 
 /** Sunucu → istemci. */
 export type SunucuIletisi =
-  | { t: "hosgeldin"; ben: Plaka; susturma: { bitis: number | null } | null; masa: MasaGorunumu; ses?: SesDurumu; sahne?: SahneGorunumu | null; atisma?: AtismaGorunumu | null; kitaEnCok?: number; oyun?: OyunGorunumu | null }
+  | { t: "hosgeldin"; ben: Plaka; susturma: { bitis: number | null } | null; masa: MasaGorunumu; ses?: SesDurumu; /** Salonda: içerideki herkes; sonrası `giren`/`cikan`. */ kisiler?: Plaka[]; oyun?: OyunGorunumu | null }
   /** Masa oyunu görünümü (kişiye özel; oyun yoksa null). */
   | { t: "oyun"; oyun: OyunGorunumu | null }
-  | { t: "sahne"; sahne: SahneGorunumu | null }
-  | { t: "atisma"; atisma: AtismaGorunumu | null; son?: AtismaSonucu }
-  | { t: "kita"; hesap: string; ad: string; koltuk: number; metin: string; sira: number; zaman: number; balon?: string }
+  /** Salona biri geldi (`yeni`: "hana girdi" diye duyurulur) ya da ayrıldı. */
+  | { t: "giren"; kisi: Plaka; yeni?: true }
+  | { t: "cikan"; hesap: string }
+  | { t: "saz"; hesap: string; ad: string; ezgi: number; zaman: number }
+  /** Biri beni masasına çağırdı. */
+  | { t: "masaDaveti"; kim: string; ad: string; masa: number }
   | { t: "sesDurum"; ses: SesDurumu }
   | { t: "durum"; masa: MasaGorunumu }
   | { t: "ileti"; hesap: string; ad: string; koltuk: number; metin: string; zaman: number; balon?: string }
@@ -149,7 +141,7 @@ export type SunucuIletisi =
   | { t: "hata"; hata: string; istek?: string; bitis?: number | null };
 
 /** `tanidik`: o masada oturan dost/hane üyesi sayısı (kimlik gelmez). Liste sunucuda bu sayıya göre sıralı. */
-export interface MasaOzeti { no: number; oturan: number; ayakta: number; sira: number; ayar: MasaAyari; tanidik?: number }
+export interface MasaOzeti { no: number; oturan: number; ayakta: number; sira: number; ayar: MasaAyari; tanidik?: number; /** Bu özel masaya davetliyim. */ davetli?: true }
 export const IKRAMLAR = ["ekmek", "serbet", "yemek", "gulSuyu"] as const;
 export type IkramId = (typeof IKRAMLAR)[number];
 export interface MenuSatiri { id: IkramId; fiyat: number }
@@ -171,7 +163,7 @@ export interface HanKarti {
   oda: { dolu: number; kapasite: number } | null;
   /** Benim bu handaki müdavim rozetim ("tanidik" | "mudavim" | "demirbas") ya da null. */
   mudavim: string | null;
-  masa?: { sayi: number; acik: number; oturan: number };
+  masa?: { sayi: number; acik: number; oturan: number; salon?: number };
   /** Tezgâh modeli: son ay dönümündeki yolcu payı (yalnız hanın sahibi ve oyuncu çalışanı görür). */
   yolcu?: YolcuKarti;
 }
@@ -181,6 +173,8 @@ export interface HanOzeti {
   /** `ad` her zaman hanın tür adıdır (Han, Küçük Han, Menzil); işletme adı `hanlar[].ad`. `no` eski sunucuda yok. */
   han: { tur: HanTuru; ad: string; no?: number; isletme?: string };
   koltuk: number;
+  /** Hanın salonu (eski sunucuda yok). */
+  salon?: { no: number; koltuk: number; dinleyici: number; kisi: number };
   masalar: MasaOzeti[];
   menu?: MenuSatiri[];
   hanlar?: HanKarti[];
@@ -246,12 +240,6 @@ const hanOzetiMi = (v: unknown): v is HanOzeti => {
 export const sesDurumuMu = (v: unknown): v is SesDurumu =>
   nesneMi(v) && typeof v.acik === "boolean" && Array.isArray(v.yayin) && v.yayin.every((y) => nesneMi(y) && metinMi(y.hesap) && metinMi(y.iz))
   && Array.isArray(v.konusan) && v.konusan.every(metinMi) && Array.isArray(v.kapali) && v.kapali.every(metinMi) && Array.isArray(v.soz) && v.soz.every(plakaMi);
-const metinlerMi = (v: unknown): v is string[] => Array.isArray(v) && v.every(metinMi);
-export const sahneMi = (v: unknown): v is SahneGorunumu => nesneMi(v) && metinMi(v.anlatici) && metinlerMi(v.soz) && metinlerMi(v.istek);
-export const atismaMi = (v: unknown): v is AtismaGorunumu => nesneMi(v) && sayiMi(v.olay) && metinMi(v.a) && metinMi(v.b) && sayiMi(v.kita) && sayiMi(v.toplam)
-  && (v.sira === null || metinMi(v.sira)) && (v.asama === "kita" || v.asama === "oylama") && metinlerMi(v.hak) && metinlerMi(v.oyVeren);
-const atismaSonucuMu = (v: unknown): v is AtismaSonucu => nesneMi(v) && sayiMi(v.olay) && metinMi(v.a) && metinMi(v.b) && metinMi(v.sonuc)
-  && metinlerMi(v.kazanan) && Array.isArray(v.oy) && v.oy.length === 2 && v.oy.every(sayiMi);
 const eylemYanitiMi = (v: unknown): v is { olay: MasaOlayi } => nesneMi(v) && masaOlayiMi(v.olay);
 const ikramYanitiMi = (v: unknown): v is IkramSonucu => nesneMi(v) && metinMi(v.ikram) && sayiMi(v.fiyat) && sayiMi(v.para) && anonsMu(v.anons);
 
@@ -265,14 +253,15 @@ export function sunucuIletisiCoz(ham: unknown): SunucuIletisi | undefined {
   switch (v.t) {
     case "hosgeldin": {
       if (!plakaMi(v.ben) || !masaGorunumuMu(v.masa) || !(v.ses === undefined || sesDurumuMu(v.ses))) return undefined;
-      // Bozuk sahne/atışma alanı bağlantıyı düşürmez: yok sayılır.
-      const { sahne, atisma, oyun, ...geri } = v;
-      return { ...geri, ...(sahneMi(sahne) ? { sahne } : {}), ...(atismaMi(atisma) ? { atisma } : {}), ...(oyunGorunumuMu(oyun) ? { oyun } : {}) } as SunucuIletisi;
+      // Bozuk oyun ya da kişi alanı bağlantıyı düşürmez: yok sayılır.
+      const { kisiler, oyun, ...geri } = v;
+      return { ...geri, ...(Array.isArray(kisiler) ? { kisiler: kisiler.filter(plakaMi) } : {}), ...(oyunGorunumuMu(oyun) ? { oyun } : {}) } as SunucuIletisi;
     }
     case "oyun": return v.oyun === null || oyunGorunumuMu(v.oyun) ? (v as SunucuIletisi) : undefined;
-    case "sahne": return v.sahne === null || sahneMi(v.sahne) ? (v as SunucuIletisi) : undefined;
-    case "atisma": return (v.atisma === null || atismaMi(v.atisma)) && (v.son === undefined || atismaSonucuMu(v.son)) ? (v as SunucuIletisi) : undefined;
-    case "kita": return metinMi(v.hesap) && metinMi(v.ad) && sayiMi(v.koltuk) && metinMi(v.metin) && sayiMi(v.sira) && sayiMi(v.zaman) ? (v as SunucuIletisi) : undefined;
+    case "giren": return plakaMi(v.kisi) ? (v as SunucuIletisi) : undefined;
+    case "cikan": return metinMi(v.hesap) ? (v as SunucuIletisi) : undefined;
+    case "saz": return metinMi(v.hesap) && metinMi(v.ad) && sayiMi(v.ezgi) && sayiMi(v.zaman) ? (v as SunucuIletisi) : undefined;
+    case "masaDaveti": return metinMi(v.kim) && typeof v.ad === "string" && sayiMi(v.masa) ? (v as SunucuIletisi) : undefined;
     case "sesDurum": return sesDurumuMu(v.ses) ? (v as SunucuIletisi) : undefined;
     case "durum": return masaGorunumuMu(v.masa) ? (v as SunucuIletisi) : undefined;
     case "ileti": return metinMi(v.hesap) && metinMi(v.ad) && sayiMi(v.koltuk) && metinMi(v.metin) && sayiMi(v.zaman) ? (v as SunucuIletisi) : undefined;
@@ -313,6 +302,10 @@ export interface HanIstemci {
   soket(no: number): HamSoket | undefined;
   /** Faz 16 ses uçları (POST /v1/han/masa/:no/ses/<alt>); sunucu Realtime'a vekildir. */
   ses(no: number, alt: SesAlt, govde: Record<string, unknown>): Promise<EkSonuc<Record<string, unknown>>>;
+  /** Boş bir masayı özel açar, salondakileri çağırır. */
+  masaKur(g: { davet: string[]; istekNo: string }): Promise<EkSonuc<MasaKurSonucu>>;
+  /** Oturduğum masaya salondakileri çağırır. */
+  masayaCagir(g: { masa: number; davet: string[]; istekNo: string }): Promise<EkSonuc<MasaKurSonucu>>;
   /** H7: masaya akçeyle ziyafet (cömertlik namı; bedel sunucuda). */
   ziyafet(g: { masa: number; istekNo: string }): Promise<EkSonuc<ZiyafetSonucu>>;
   /** H10: han ilan panosu. */
@@ -330,6 +323,8 @@ export type PanoTuru = (typeof PANO_TURLERI)[number];
 export interface PanoIlani { id: string; tur: PanoTuru; metin: string; kisi: { id: string; ad: string }; zaman: number; bitis: number; benim: boolean }
 /** Pano yanıtı: `hanci` isteyen bu hanın masa yetkilisiyse true (başkasının ilanını kaldırabilir). */
 export interface PanoYaniti { ilanlar: PanoIlani[]; hanci?: boolean }
+export interface MasaKurSonucu { masa: number; davetli: number }
+const masaKurMu = (v: unknown): v is MasaKurSonucu => nesneMi(v) && sayiMi(v.masa) && sayiMi(v.davetli);
 export interface ZiyafetSonucu { bedel: number; para: number; nam: number }
 /** [sunucu han/pano.ts ile aynı] İlan metni sınırı. */
 export const PANO_METIN_EN_UZUN = 200;
@@ -348,6 +343,8 @@ export function httpHanIstemci(soketAc: (no: number, han: number) => HamSoket | 
     soket: (no) => soketAc(no, han),
     // Ses çağrıları tekrar edilmez: her biri SFU durumunu değiştirir (yanıtı kaybolan istek yeniden kurulur).
     ses: (no, alt, govde) => ekCagir({ yontem: "POST", yol: `/v1/han/masa/${no}/ses/${alt}?han=${han}`, govde, tekrar: false }, nesneMi),
+    masaKur: (g) => ekCagir({ yontem: "POST", yol: "/v1/han/masa/kur", govde: { ...g, han }, tekrar: true }, masaKurMu),
+    masayaCagir: (g) => ekCagir({ yontem: "POST", yol: "/v1/han/masa/davet", govde: { ...g, han }, tekrar: true }, masaKurMu),
     ziyafet: (g) => ekCagir({ yontem: "POST", yol: "/v1/han/ziyafet", govde: { ...g, han }, tekrar: true }, ziyafetMi),
     pano: () => ekCagir({ yontem: "GET", yol: `/v1/han/pano?han=${han}`, tekrar: true }, ilanlarMi),
     panoAs: (g) => ekCagir({ yontem: "POST", yol: "/v1/han/pano", govde: { ...g, han }, tekrar: true }, ilanlarMi),

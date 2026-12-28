@@ -51,7 +51,7 @@ for (x, y), k in zip(px, kind):
     if str(k) != "kale": R = 58 if str(k) == "şehir" else 42; tar = np.maximum(tar, np.clip((R - u - gurultu(22, int(y), 3) * 5) / 12, 0, 1))
 egim = np.hypot(gx, gy); tar *= np.clip((.34 - nd.gaussian_filter(egim, 2)) / .16, 0, 1) * K * ~gol
 nem = np.exp(-nd.distance_transform_edt(irm < .35) / 26.0)
-orman = np.clip(.55 * gurultu(46, 91, 4) + .1 + .5 * nem + np.clip(nz * -1.2, -.4, .5), 0, 1) * np.clip((Y - .05) / .08, 0, 1) * np.clip((.86 - Y) / .2, 0, 1) * np.clip((1.35 - egim) / .5, 0, 1) * (1 - np.clip(tar * 1.5, 0, 1)) * (1 - np.clip(yerl * 2, 0, 1)) * (1 - np.clip(yol * 3, 0, 1)) * (1 - np.clip(irm * 2, 0, 1)) * K * ~gol
+orman = np.clip(.55 * gurultu(46, 91, 4) + .1 + .5 * nem + np.clip(nz * -1.2, -.4, .5), 0, 1) * np.clip((Y - .045) / .05, 0, 1) * np.clip((.46 - Y) / .12, 0, 1) * np.clip((1.35 - egim) / .5, 0, 1) * (1 - np.clip(tar * 1.5, 0, 1)) * (1 - np.clip(yerl * 2, 0, 1)) * (1 - np.clip(yol * 3, 0, 1)) * (1 - np.clip(irm * 2, 0, 1)) * K * ~gol
 orman *= np.clip(nd.distance_transform_edt(K) / 6 - .5, 0, 1)
 su = np.maximum(irm, nd.gaussian_filter(gol.astype(float), .8)); yer_ = np.clip(np.maximum(yol * .95, yerl), 0, 1)
 kiyi = np.where(K, nd.distance_transform_edt(K), -nd.distance_transform_edt(~K)); kiyi = nd.gaussian_filter(kiyi, .8)
@@ -80,7 +80,7 @@ I = Image.merge("RGB", [Image.fromarray((c * 255).astype("u1")) for c in (dose(1
 gw, gh = 312, 208; ys = (np.arange(gh)) / (gh - 1) * (H - 1); xs = np.arange(gw) / (gw - 1) * (W - 1); g2 = np.meshgrid(ys, xs, indexing="ij")
 Kg = nd.binary_dilation(K, iterations=6); dol = nd.distance_transform_edt(~K, return_distances=False, return_indices=True); Yd = np.where(K, Y, np.where(Kg, .014, 0)); hz = np.where(nd.map_coordinates(Kg.astype(float), g2, order=1) > .3, np.maximum(nd.map_coordinates(nd.gaussian_filter(Yd, .5), g2, order=1), .014), 0)
 # doruklar ızgaraya düşünce törpülenmesin
-tep = nd.map_coordinates(nd.maximum_filter(Yd, 3), g2, order=0); hz = np.where((hz > .4), .55 * hz + .45 * tep, hz)
+tep = nd.map_coordinates(nd.maximum_filter(Yd, 3), g2, order=0); hz = np.where((hz > .2), .55 * hz + .45 * tep, hz)
 hu = np.rint(hz / 1.6 * 65535).astype("<u2")
 rng = np.random.default_rng(5); cand = rng.random((60000, 2)); X, Yy = cand[:, 0] * (W - 1), cand[:, 1] * (H - 1); o = nd.map_coordinates(orman, [Yy, X], order=1); sec = np.flatnonzero(rng.random(60000) < o ** 1.5 * 1.1)[:3600]
 ag = np.stack([X[sec] / (W - 1) * 65535, Yy[sec] / (H - 1) * 65535], -1).round().astype("<u2"); print("ağaç", len(sec), "kara köşe", int((hu > 0).sum()))

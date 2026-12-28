@@ -113,7 +113,7 @@ export const ETKINLIKLER: Readonly<Record<EtkinlikTuru, EtkinlikTanimi>> = {
   },
   ozan: {
     ikon: "lyre", ad: "Ozan Gecesi", saat: 6,
-    ozet: "Hanlarda saz gecesi. Katılan gönül kazanır; ozan iki kat. Atışmalar ve sahne için en iyi akşam.",
+    ozet: "Hanlarda saz gecesi. Katılan gönül kazanır; ozan iki kat. Salonda ozanın sazını dinlemenin tam vakti.",
     katilim: { nam: "mertlik", namN: 1, gonul: 4, meslek: ["ozan"] },
   },
   panayir: {

@@ -1,56 +1,41 @@
 // Masa çekirdeği: koltuk, sıra, sohbet yayını, yerel sessize alma, masa başı yetkileri, rapor.
+// Hanın salonu da aynı çekirdektir (no = SALON_NO): 9 konuşma yeri, kalabalık dinleyen, herkes yazar, yetki hancıda.
 // Workers'a bağlı değildir: soketler `MasaSoketi` arayüzüyle gelir (DO'da hibernation WebSocket'i, testte sahte).
 // Durum soket eklerindedir (bağlı olanlar gerçeğin kaynağıdır); sohbet metni hiçbir eke ya da depoya yazılmaz.
 // Faz 16 ses: yayın kimlikleri de soket ekindedir; masadan çıkan, kalkan, susturulan ya da sesi kesilenin yayını
 // `sesKapat` ile SFU'da hemen kapatılır (ses verisi buradan geçmez, kaydedilmez).
 
-import { hata, type Basarisiz, type HataKodu, type Sonuc } from "../tipler.ts";
+import { basarili, hata, type Basarisiz, type HataKodu, type Sonuc } from "../tipler.ts";
 import { ACIKLAMA_EN_UZUN } from "../yonetim/sikayet.ts";
 import { hesapIdCoz } from "../yonetim/yaptirim.ts";
 import type { EngelSorgusu } from "./engel-kopru.ts";
 import type { HanciIslemi } from "./hanci.ts";
 import { gorunenNpc, type NpcMudavim } from "./npc-mudavim.ts";
 import {
-  AYAKTA_EN_COK,
+  ayaktaSiniri,
   CERCEVE_EN_BUYUK,
   DAVET_EN_COK,
+  GIRIS_ARALIK_MS,
   ILETI_PENCERESI_MS,
   ILETI_SINIRI,
   iletiMetniCoz,
   iletiSiniri,
   KAPANIS,
-  KOLTUK_SAYISI,
+  koltukSayisi,
   KOMUT_SINIRI,
+  KUR_SURE_MS,
   pencereSay,
+  SALON_NO,
+  SAZ_ARALIK_MS,
+  SAZ_EZGI_SAYISI,
   SESSIZ_EN_COK,
   surer,
   VARSAYILAN_AYAR,
 } from "./kurallar.ts";
-import {
-  atismaBaslat,
-  atismaGorunumu,
-  atismaKapat,
-  etkinlikDenetle,
-  kitaKaydet,
-  kitaMetniCoz,
-  KITA_EN_UZUN,
-  oylamaTamam,
-  atismaSonucu,
-  oyVer,
-  sahneAc,
-  sahneGorunumu,
-  sahneKapatabilir,
-  sahneSozIste,
-  sahneSozVer,
-  sahneYazabilir,
-  type Etkinlik,
-  type Oturan,
-} from "./sahne.ts";
 import { MASA_BASI_AYARLARI, MASA_BASI_TURLERI } from "./tipler.ts";
-import { oyunGorunumu, oyunMesgul, type MasaOyunu } from "./oyun/cati.ts";
-import { OYUN_KOMUTLARI, bayatOyunuKaldir, oyunDenetleYayinla, oyunKomutu } from "./oyun/masa-oyun.ts";
+import { oyunGorunumu, oyunSuruyor, type MasaOyunu } from "./oyun/cati.ts";
+import { OYUN_KOMUTLARI, oyunDenetleYayinla, oyunKomutu } from "./oyun/masa-oyun.ts";
 import type {
-  AtismaSonucu,
   IstemciIletisi,
   MasaAyari,
   MasaBileti,
@@ -75,6 +60,9 @@ export interface MasaSoketi {
 export interface HizIzi {
   hz?: { pencere: number; sayi: number };
   kz?: { pencere: number; sayi: number };
+  /** Salon: son ayrılış anı (kısa kopma yeni giriş sayılmaz) ve ozanın son sazı. */
+  ay?: number;
+  sz?: number;
 }
 
 export interface MasaBaglami {
@@ -114,12 +102,6 @@ export interface MasaBaglami {
   sesYapilandi?: boolean;
   /** Faz 16: yayın izini SFU'da zorla kapatır (en iyi çaba; DO işlem sonunda bekler). */
   sesKapat?(oturum: string, mid: string): void;
-  /** H8: masadaki sahne ya da atışma (DO depodan yükler; yoksa undefined). */
-  etkinlik?: Etkinlik;
-  /** H8: etkinliği kalıcı yazar (undefined: siler). DO bellekte hemen günceller, depoya işlem sonunda yazar. */
-  etkinlikYaz?(e: Etkinlik | undefined): void;
-  /** H8: atışma sonuçlandı (kazandı/berabere/hükümsüz): masa olayı yazılır, kazanan(lar) yerleşimde anılır. */
-  anil?(sonuc: AtismaSonucu, katilim: string[]): void;
   /** Masa oyunu (DO depodan yükler; yoksa undefined). src/han/oyun/. */
   oyun?: MasaOyunu;
   /** Masa oyununu kalıcı yazar (undefined: siler). */
@@ -170,18 +152,35 @@ function siradakiler(tum: readonly Kayit[]): Kayit[] {
     .sort((a, b) => (a.ek.s as number) - (b.ek.s as number) || (a.ek.h < b.ek.h ? -1 : 1));
 }
 
+/** Salon mu (hanın büyük odası; 9 konuşma yeri, herkes yazar, masa başı yetkisi yok). */
+export const salonMu = (b: { no: number }): boolean => b.no === SALON_NO;
+
+/**
+ * Masada en eski oturanın yetkileri vardır. Salonda yoktur: ilk gelen yabancı kimseyi çıkaramaz, sesini kesemez; bu işler
+ * yalnız hancınındır. Salonun `masaBasi` alanı baş köşede (0. yer) oturandır, yalnız gösterim ve söz verme içindir.
+ */
+function yetkiliBas(b: { no: number }, tum: readonly Kayit[]): string | null {
+  return salonMu(b) ? null : masaBasi(tum);
+}
+
+/** İstemciye giden ayar: kurulum kaydı (yalnız sunucu içindir) çıkarılır. */
+function acikAyar({ kur: _kur, ...ayar }: MasaAyari): MasaAyari {
+  return ayar;
+}
+
 export function gorunum(no: number, tum: readonly Kayit[], ayar: MasaAyari, npc?: readonly NpcMudavim[]): MasaGorunumu {
-  const koltuklar: (Plaka | null)[] = Array.from({ length: KOLTUK_SAYISI }, () => null);
-  for (const { ek } of tum) if (ek.k !== null && ek.k < KOLTUK_SAYISI) koltuklar[ek.k] = plaka(ek);
+  const koltuk = koltukSayisi(no);
+  const koltuklar: (Plaka | null)[] = Array.from({ length: koltuk }, () => null);
+  for (const { ek } of tum) if (ek.k !== null && ek.k < koltuk) koltuklar[ek.k] = plaka(ek);
   // Boş masa: NPC müdavimler oturan gerçek oyuncu sayısına göre görünür (koltuk tutmazlar).
-  const npcler = gorunenNpc(npc, koltuklar.filter((k) => k !== null).length);
+  const npcler = gorunenNpc(npc, koltuklar.filter((k) => k !== null).length, no === SALON_NO);
   return {
     no,
     koltuklar,
-    masaBasi: masaBasi(tum),
+    masaBasi: no === SALON_NO ? (koltuklar[0]?.hesap ?? null) : masaBasi(tum),
     sira: siradakiler(tum).map((r) => plaka(r.ek)),
     ayakta: tum.filter((r) => r.ek.k === null).length,
-    ayar: { ...ayar },
+    ayar: acikAyar(ayar),
     ...(npcler.length ? { npc: npcler } : {}),
   };
 }
@@ -190,7 +189,7 @@ export function gorunum(no: number, tum: readonly Kayit[], ayar: MasaAyari, npc?
 export function ozet(no: number, tum: readonly Kayit[], ayar: MasaAyari): MasaIcOzeti {
   const oturanHesaplar = oturanlar(tum).map((o) => o.hesap);
   const oturan = oturanHesaplar.length;
-  return { no, oturan, ayakta: tum.length - oturan, sira: siradakiler(tum).length, ayar: { ...ayar }, oturanlar: oturanHesaplar };
+  return { no, oturan, ayakta: tum.length - oturan, sira: siradakiler(tum).length, ayar: acikAyar(ayar), oturanlar: oturanHesaplar };
 }
 
 function yayinla(tum: readonly Kayit[], ileti: SunucuIletisi): void {
@@ -199,40 +198,6 @@ function yayinla(tum: readonly Kayit[], ileti: SunucuIletisi): void {
 
 function durumYayinla(b: MasaBaglami, tum: readonly Kayit[]): void {
   yayinla(tum, { t: "durum", masa: gorunum(b.no, tum, b.ayar, b.npc) });
-}
-
-// ---------------------------------------------------------------- H8 sahne ve atışma
-
-function oturanListesi(tum: readonly Kayit[]): Oturan[] {
-  return oturanlar(tum).map((x) => ({ hesap: x.hesap, o: x.o }));
-}
-
-/** Etkinliği değiştirir, kalıcı yazar ve yayınlar; atışma bittiyse sonucu yayınlar ve (iptal değilse) anar. */
-function etkinlikGuncelle(b: MasaBaglami, tum: readonly Kayit[], yeni: Etkinlik | undefined, son?: AtismaSonucu): void {
-  const eski = b.etkinlik;
-  b.etkinlik = yeni;
-  b.etkinlikYaz?.(yeni);
-  const tur = yeni?.tur ?? eski?.tur;
-  if (tur === "sahne") yayinla(tum, { t: "sahne", sahne: yeni?.tur === "sahne" ? sahneGorunumu(yeni) : null });
-  else if (tur === "atisma") yayinla(tum, { t: "atisma", atisma: yeni?.tur === "atisma" ? atismaGorunumu(yeni) : null, ...(son ? { son } : {}) });
-  if (son && son.sonuc !== "iptal") b.anil?.(son, oturanlar(tum).map((o) => o.hesap));
-}
-
-/** Oturma düzeni değişince ya da DO uyanınca: geçersiz kalan sahne/atışma düşer (yarım kilit kalmaz). */
-export function etkinlikDenetleYayinla(b: MasaBaglami, tum: readonly Kayit[]): void {
-  if (!b.etkinlik) return;
-  const r = etkinlikDenetle(b.etkinlik, oturanListesi(tum));
-  if (r.degisti) etkinlikGuncelle(b, tum, r.durum, r.sonuc);
-}
-
-/** Atışma teklifi kabul edildi (eylem "kabul", teklifTur "atisma"): a teklif eden, b kabul eden; ilk kıta a'nın. */
-export function atismaBaslatYayinla(b: MasaBaglami, kabul: MasaOlayi): boolean {
-  if (kabul.tur !== "kabul" || kabul.teklifTur !== "atisma" || !kabul.hedef || kabul.olay === undefined) return false;
-  const tum = kayitlar(b.soketler);
-  etkinlikDenetleYayinla(b, tum);
-  if (b.etkinlik || bayatOyunuKaldir(b, tum)) return false;
-  etkinlikGuncelle(b, tum, atismaBaslat(kabul.olay, kabul.hedef, kabul.kim, oturanListesi(tum)));
-  return true;
 }
 
 // ---------------------------------------------------------------- ses (Faz 16)
@@ -295,6 +260,7 @@ function siradanOturt(b: Pick<MasaBaglami, "ayar">, kalan: readonly Kayit[], kol
 /** Verilen kayıtları masadan çıkarır (soketi kapatır), koltuklarını sıraya devreder, durumu yayınlar. */
 function cikar(b: MasaBaglami, cikanlar: readonly Kayit[], kalan: readonly Kayit[], kod: number, neden: string): void {
   let ses = false;
+  const yerDegisti = cikanlar.some((r) => r.ek.k !== null || r.ek.s !== null);
   for (const r of cikanlar) {
     const koltuk = r.ek.k;
     if (sesliEk(r.ek)) ses = true;
@@ -308,9 +274,12 @@ function cikar(b: MasaBaglami, cikanlar: readonly Kayit[], kalan: readonly Kayit
     if (koltuk !== null) siradanOturt(b, kalan, koltuk, b.simdi);
   }
   if (ayarSifirla(b, kalan)) ses = true;
-  durumYayinla(b, kalan);
+  if (salonMu(b)) {
+    // Salonda dinleyen listesi her değişimde baştan gitmez: yalnız ayrılan bildirilir; yer değiştiyse durum da gider.
+    for (const r of cikanlar) yayinla(kalan, { t: "cikan", hesap: r.ek.h });
+    if (yerDegisti) durumYayinla(b, kalan);
+  } else durumYayinla(b, kalan);
   if (ses) sesYayinla(b, kalan);
-  etkinlikDenetleYayinla(b, kalan);
   oyunDenetleYayinla(b, kalan);
 }
 
@@ -321,23 +290,25 @@ export function oturabilir(ayar: MasaAyari, hesap: string): boolean {
 }
 
 /** Kilit açıkken bütün boş koltuklara sıradakileri oturtur. */
-function bosKoltuklariDoldur(b: Pick<MasaBaglami, "ayar" | "simdi">, tum: readonly Kayit[]): void {
-  for (let i = 0; i < KOLTUK_SAYISI; i++) siradanOturt(b, tum, i, b.simdi);
+function bosKoltuklariDoldur(b: Pick<MasaBaglami, "ayar" | "simdi" | "no">, tum: readonly Kayit[]): void {
+  for (let i = 0; i < koltukSayisi(b.no); i++) siradanOturt(b, tum, i, b.simdi);
 }
 
 /**
  * H2: son oturan da kalktıysa masa başı ayarları (kavga yasağı, kilit, sessizlik) varsayılana döner (boş masa kilitli
  * ya da sessiz kalamaz); hancının alanları (tür, açık) korunur. Ses durumu değiştiyse true.
  */
-function ayarSifirla(b: Pick<MasaBaglami, "ayar" | "ayarYaz" | "simdi">, kalan: readonly Kayit[]): boolean {
+function ayarSifirla(b: Pick<MasaBaglami, "ayar" | "ayarYaz" | "simdi" | "no">, kalan: readonly Kayit[]): boolean {
   if (oturanlar(kalan).length > 0) return false;
+  // Kurulan masa, kuranı gelene kadar (KUR_SURE_MS) bekler: araya giren biri ayrılınca davetler silinmez.
+  if (b.ayar.kur && b.ayar.kur.z > b.simdi) return false;
   const ozel = b.ayar.tur === "ozel" || (b.ayar.davet?.length ?? 0) > 0;
   // Hancı kilidi masa boşalınca da sürer (hancı açar).
   const kilit = b.ayar.hk ? true : VARSAYILAN_AYAR.kilitli;
-  if (!ozel && !b.ayar.sahneYasak && b.ayar.kilitli === kilit && MASA_BASI_AYARLARI.every((a) => a === "kilitli" || b.ayar[a] === VARSAYILAN_AYAR[a])) return false;
+  if (!ozel && !b.ayar.kur && b.ayar.kilitli === kilit && MASA_BASI_AYARLARI.every((a) => a === "kilitli" || b.ayar[a] === VARSAYILAN_AYAR[a])) return false;
   const sesDegisti = b.ayar.sesli !== VARSAYILAN_AYAR.sesli;
-  // H9: özel masa açığa döner, davetler silinir (meclis/tüccar türüne masa başı dokunamaz, korunur). H8 sahne yasağı da.
-  const { davet: _davet, sahneYasak: _sahne, ...kalanAyar } = b.ayar;
+  // H9: özel masa açığa döner, davetler silinir (meclis/tüccar türüne masa başı dokunamaz, korunur).
+  const { davet: _davet, kur: _kur, ...kalanAyar } = b.ayar;
   b.ayar = {
     ...kalanAyar,
     ...(b.ayar.tur === "ozel" ? { tur: "acik" as const } : {}),
@@ -354,7 +325,7 @@ function ayarSifirla(b: Pick<MasaBaglami, "ayar" | "ayarYaz" | "simdi">, kalan: 
 
 /** Bağlanmadan önce: uzaklaştırma, masa başının çıkarması, kapalı masa, kalabalık. */
 export function baglanmaEngeli(
-  b: Pick<MasaBaglami, "soketler" | "ayar" | "simdi">,
+  b: Pick<MasaBaglami, "soketler" | "ayar" | "simdi" | "no">,
   bilet: MasaBileti,
   atmaBitis: number | undefined,
 ): Basarisiz | undefined {
@@ -362,7 +333,7 @@ export function baglanmaEngeli(
   if (atmaBitis !== undefined && atmaBitis > b.simdi) return { ok: false, hata: "atildi", bitis: atmaBitis };
   if (!b.ayar.acik) return hata("masa_kapali");
   const digerleri = kayitlar(b.soketler).filter((r) => r.ek.h !== bilet.plaka.hesap);
-  if (digerleri.length >= KOLTUK_SAYISI + AYAKTA_EN_COK) return hata("masa_kalabalik");
+  if (digerleri.length >= koltukSayisi(b.no) + ayaktaSiniri(b.no)) return hata("masa_kalabalik");
   return undefined;
 }
 
@@ -373,7 +344,9 @@ export function baglan(b: MasaBaglami, yeni: MasaSoketi, bilet: MasaBileti): voi
   const ek: SoketEki = { m: bilet.masa, no: bilet.no, h: bilet.plaka.hesap, a: bilet.plaka.ad, ...(bilet.plaka.cerceve ? { cf: bilet.plaka.cerceve } : {}), ...(bilet.plaka.balon ? { bl: bilet.plaka.balon } : {}), ...(bilet.plaka.masaSusu ? { su: bilet.plaka.masaSusu } : {}), ...(bilet.plaka.mudavim ? { md: 1 as const } : {}), ...(bilet.ho !== undefined ? { ho: bilet.ho } : {}), k: null, o: null, s: null, sus: [], yt: bilet.yt };
   const once = eski[0];
   // O3: hız pencereleri açık eski bağlantıdan, yoksa kapanmış bağlantının hesap izinden devralınır.
-  const hizIzi: HizIzi | undefined = once ? { hz: once.ek.hz, kz: once.ek.kz } : b.hizAl?.(ek.h);
+  const iz = b.hizAl?.(ek.h);
+  const hizIzi: HizIzi | undefined = once ? { hz: once.ek.hz, kz: once.ek.kz, sz: once.ek.sz } : iz;
+  if (hizIzi?.sz) ek.sz = hizIzi.sz;
   if (hizIzi?.hz) ek.hz = hizIzi.hz;
   if (hizIzi?.kz) ek.kz = hizIzi.kz;
   if (once) {
@@ -403,22 +376,21 @@ export function baglan(b: MasaBaglami, yeni: MasaSoketi, bilet: MasaBileti): voi
   const hepsi = [...digerleri, { soket: yeni, ek }];
   const sus = surer(ek.yt.susturma, b.simdi) ? { bitis: ek.yt.susturma.bitis } : null;
   const masa = gorunum(b.no, hepsi, b.ayar, b.npc);
-  const e = b.etkinlik;
-  // Yeni hesabın (24 sa) atışma kıtası sınırı istemciye gider (yalnız tam sınırdan kısaysa).
-  const kitaEnCok = Math.min(KITA_EN_UZUN, iletiSiniri(ek.ho, b.simdi) * 2);
   yeni.gonder({
     t: "hosgeldin",
     ben: plaka(ek),
     susturma: sus,
     masa,
     ses: sesDurumu(b, hepsi),
-    ...(kitaEnCok < KITA_EN_UZUN ? { kitaEnCok } : {}),
-    ...(e?.tur === "sahne" ? { sahne: sahneGorunumu(e) } : {}),
-    ...(e?.tur === "atisma" ? { atisma: { ...atismaGorunumu(e), ...(kitaEnCok < KITA_EN_UZUN ? { kitaEnCok } : {}) } } : {}),
+    ...(salonMu(b) ? { kisiler: hepsi.map((r) => plaka(r.ek)) } : {}),
     // Yeniden bağlanan oyuncu kendi gizli bilgisini (zar) yeniden alır; başkası yalnız açık görünümü.
     ...(b.oyun ? { oyun: oyunGorunumu(b.oyun, ek.h, b.simdi) } : {}),
   });
-  yayinla(digerleri, { t: "durum", masa });
+  if (salonMu(b)) {
+    // Salon: yalnız gelen bildirilir. Kopup hemen dönen (GIRIS_ARALIK_MS) yeniden "hana girdi" diye duyurulmaz.
+    const yeniGiris = !once && !(iz?.ay !== undefined && b.simdi - iz.ay < GIRIS_ARALIK_MS);
+    yayinla(digerleri, { t: "giren", kisi: plaka(ek), ...(yeniGiris ? { yeni: true as const } : {}) });
+  } else yayinla(digerleri, { t: "durum", masa });
   if (sesDegisti) sesYayinla(b, digerleri);
 }
 
@@ -426,7 +398,7 @@ export function baglan(b: MasaBaglami, yeni: MasaSoketi, bilet: MasaBileti): voi
 export function ayril(b: MasaBaglami, giden: MasaSoketi): void {
   const ek = giden.ek();
   if (!ek || ek.x) return;
-  if (ek.hz || ek.kz) b.hizYaz?.(ek.h, { ...(ek.hz ? { hz: ek.hz } : {}), ...(ek.kz ? { kz: ek.kz } : {}) });
+  if (ek.hz || ek.kz || ek.sz || salonMu(b)) b.hizYaz?.(ek.h, { ...(ek.hz ? { hz: ek.hz } : {}), ...(ek.kz ? { kz: ek.kz } : {}), ...(ek.sz ? { sz: ek.sz } : {}), ay: b.simdi });
   const kalan = kayitlar(b.soketler).filter((r) => r.soket !== giden && r.ek.h !== ek.h);
   cikar(b, [{ soket: giden, ek }], kalan, 1000, "ayrildi");
 }
@@ -494,11 +466,10 @@ async function komutIsle(
   ek: SoketEki,
   ileti: IstemciIletisi & Record<string, unknown>,
 ): Promise<Basarisiz | undefined> {
-  // H8: DO uyanışından sonra ya da kapanış olayı kaçtıysa geçersiz sahne/atışma burada düşer.
-  if (b.etkinlik) etkinlikDenetleYayinla(b, tumu(b, kaynak, ek));
   // Masa oyunu: dönen oyuncunun "yok" işareti silinir, kalkan bekleme listesinden düşer.
   if (b.oyun) oyunDenetleYayinla(b, tumu(b, kaynak, ek));
-  if (OYUN_KOMUTLARI.has(ileti.t)) return oyunKomutu(b, kaynak, ek, ileti, tumu(b, kaynak, ek));
+  // Oyunlar özel masalardadır; salonda açılmaz.
+  if (OYUN_KOMUTLARI.has(ileti.t)) return salonMu(b) ? hata("gecersiz_istek") : oyunKomutu(b, kaynak, ek, ileti, tumu(b, kaynak, ek));
   switch (ileti.t) {
     case "otur":
       return otur(b, kaynak, ek, ileti.koltuk);
@@ -529,16 +500,8 @@ async function komutIsle(
       return ayarDegistir(b, kaynak, ek, ileti);
     case "davet":
       return davetEt(b, kaynak, ek, ileti.hedef, ileti.kaldir === true);
-    case "sahneAc":
-      return sahneyiAc(b, kaynak, ek);
-    case "sahneKapat":
-      return sahneyiKapat(b, kaynak, ek);
-    case "kita":
-      return kita(b, kaynak, ek, ileti.metin);
-    case "oy":
-      return oy(b, kaynak, ek, ileti.hedef);
-    case "atismaKapat":
-      return atismayiKapat(b, kaynak, ek);
+    case "saz":
+      return saz(b, kaynak, ek);
     default:
       return hata("gecersiz_istek");
   }
@@ -551,19 +514,29 @@ function otur(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, koltuk: unknown)
   if (!oturabilir(b.ayar, ek.h)) return hata("davet_gerekli");
   const tum = tumu(b, kaynak, ek);
   const dolu = new Set(oturanlar(tum).map((o) => o.koltuk));
+  const koltukEnCok = koltukSayisi(b.no);
   let secilen: number | undefined;
   if (koltuk !== undefined && koltuk !== null) {
-    if (typeof koltuk !== "number" || !Number.isInteger(koltuk) || koltuk < 0 || koltuk >= KOLTUK_SAYISI) {
+    if (typeof koltuk !== "number" || !Number.isInteger(koltuk) || koltuk < 0 || koltuk >= koltukEnCok) {
       return hata("gecersiz_istek");
     }
     if (dolu.has(koltuk)) return hata("koltuk_dolu");
     secilen = koltuk;
   } else {
-    for (let i = 0; i < KOLTUK_SAYISI; i++) {
+    for (let i = 0; i < koltukEnCok; i++) {
       if (!dolu.has(i)) {
         secilen = i;
         break;
       }
+    }
+  }
+  // Salonda baş köşe hancınındır: hancı oturunca oradaki, hancının oturacağı yere geçer (kimse kalkmaz).
+  if (salonMu(b) && ek.hc && secilen !== undefined && secilen !== 0) {
+    const bas = tum.find((r) => r.ek.k === 0);
+    if (bas && !bas.ek.hc) {
+      bas.ek.k = secilen;
+      bas.soket.ekYaz(bas.ek);
+      secilen = 0;
     }
   }
   if (secilen === undefined) {
@@ -573,6 +546,7 @@ function otur(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, koltuk: unknown)
     ek.k = secilen;
     ek.o = b.simdi;
     ek.s = null;
+    if (b.ayar.kur) kurulduYaz(b);
   }
   const soz = ek.k !== null && ek.si !== undefined;
   if (soz) delete ek.si;
@@ -607,25 +581,96 @@ function kalk(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki): Basarisiz | und
   const ses = ayarSifirla(b, tum);
   durumYayinla(b, tum);
   if (ses) sesYayinla(b, tum);
-  etkinlikDenetleYayinla(b, tum);
   oyunDenetleYayinla(b, tum);
   return undefined;
 }
 
-async function yaz(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, ham: unknown): Promise<Basarisiz | undefined> {
+// ---------------------------------------------------------------- masa kurma ve çağırma
+
+/** Kuran (ya da davetlisi) oturdu: bekleme biter, masa artık sıradan özel masadır. */
+function kurulduYaz(b: Pick<MasaBaglami, "ayar" | "ayarYaz">): void {
+  const { kur: _kur, ...ayar } = b.ayar;
+  b.ayar = ayar;
+  b.ayarYaz(ayar);
+}
+
+/** Kuranı gelmeyen masa süresi dolunca açığa döner (davetsiz gelen "davet gerekli" ile karşılaşmasın). */
+export function bayatKurulumTemizle(b: MasaBaglami): void {
+  if (b.ayar.kur && b.ayar.kur.z <= b.simdi) ayarSifirla(b, kayitlar(b.soketler));
+}
+
+/**
+ * Özel masa kurar: boş, açık ve başkasınca tutulmamış masa `kim` ve davetlileri için KUR_SURE_MS bekler. Masa uygun
+ * değilse `masa_mesgul` (HesapDO sıradakini dener). Para, ücret yoktur.
+ */
+export function masaKur(b: MasaBaglami, kim: string, davet: readonly string[]): Sonuc<{ davet: string[] }> {
+  bayatKurulumTemizle(b);
+  if (salonMu(b)) return hata("masa_gecersiz");
+  const kur = b.ayar.kur;
+  if (!b.ayar.acik || b.ayar.kilitli || (kur && kur.h !== kim) || kayitlar(b.soketler).length > 0 || oyunSuruyor(b.oyun)) return hata("masa_mesgul");
+  const liste = [kim, ...new Set(davet.filter((h) => h !== kim))].slice(0, DAVET_EN_COK);
+  b.ayar = { ...b.ayar, tur: "ozel", davet: liste, kur: { h: kim, z: b.simdi + KUR_SURE_MS } };
+  b.ayarYaz(b.ayar);
+  return basarili({ davet: liste.slice(1) });
+}
+
+/** Masada oturan biri salondakileri çağırır. Özel masada davet listesine de girerler (yalnız masa başı ekleyebilir). */
+export function masayaCagir(b: MasaBaglami, kim: string, davet: readonly string[]): Sonuc<{ davet: string[] }> {
+  const tum = kayitlar(b.soketler);
+  const ek = tum.find((r) => r.ek.h === kim)?.ek;
+  if (salonMu(b) || !ek || ek.k === null) return hata("oturmuyor");
+  if (surer(ek.yt.susturma, b.simdi)) return { ok: false, hata: "susturuldu", bitis: ek.yt.susturma.bitis };
+  const yeni = [...new Set(davet)].filter((h) => h !== kim);
+  if (b.ayar.tur !== "ozel") return basarili({ davet: yeni });
+  if (masaBasi(tum) !== kim) return hata("yetki_yok");
+  const liste = [...new Set([...(b.ayar.davet ?? []), ...yeni])];
+  if (liste.length > DAVET_EN_COK) return hata("tavan_doldu");
+  b.ayar = { ...b.ayar, davet: liste };
+  b.ayarYaz(b.ayar);
+  bosKoltuklariDoldur(b, tum);
+  durumYayinla(b, tum);
+  return basarili({ davet: yeni });
+}
+
+/** Salondaki çağrılanlara masa davetini iletir (sessize alan ve engelli olan görmez). Ulaşan sayısı. */
+export async function masaDavetiIlet(b: MasaBaglami, kim: string, masa: number, hedefler: readonly string[]): Promise<number> {
+  const tum = kayitlar(b.soketler);
+  const ad = tum.find((r) => r.ek.h === kim)?.ek;
+  let sayi = 0;
+  for (const r of tum) {
+    if (!hedefler.includes(r.ek.h) || r.ek.sus.includes(kim)) continue;
+    if ((await b.engelliMi(r.ek.h, kim)) || (await b.engelliMi(kim, r.ek.h))) continue;
+    r.soket.gonder({ t: "masaDaveti", kim, ad: ad?.a ?? "", masa });
+    sayi++;
+  }
+  return sayi;
+}
+
+/** Ozan salonda otururken saz çalar: herkes kısa bir ezgi duyar. Ödülü, puanı, yarışı yoktur. */
+function saz(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki): Basarisiz | undefined {
+  if (!salonMu(b) || !ek.oz) return hata("yetki_yok");
   if (ek.k === null) return hata("oturmuyor");
   if (surer(ek.yt.susturma, b.simdi)) return { ok: false, hata: "susturuldu", bitis: ek.yt.susturma.bitis };
-  // H8: atışmanın kıta aşamasında kimse serbest yazamaz; sahnede yalnız anlatıcı ve söz verilenler yazar.
-  const e = b.etkinlik;
-  if (e?.tur === "atisma" && !e.oylama) return hata("atisma_suruyor");
-  if (e?.tur === "sahne" && !sahneYazabilir(e, ek.h)) return hata("soz_verilmedi");
+  const tum = tumu(b, kaynak, ek);
+  // Aralık salonun bütünü içindir: iki ozan aynı anda çalmaz.
+  if (tum.some((r) => r.ek.sz !== undefined && b.simdi - r.ek.sz < SAZ_ARALIK_MS)) return hata("hiz_siniri");
+  ek.sz = b.simdi;
+  kaynak.ekYaz(ek);
+  for (const r of tum) if (!r.ek.sus.includes(ek.h)) r.soket.gonder({ t: "saz", hesap: ek.h, ad: ek.a, ezgi: Math.floor(b.simdi / SAZ_ARALIK_MS) % SAZ_EZGI_SAYISI, zaman: b.simdi });
+  return undefined;
+}
+
+async function yaz(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, ham: unknown): Promise<Basarisiz | undefined> {
+  // Salonda herkes yazar; masada yalnız oturan.
+  if (ek.k === null && !salonMu(b)) return hata("oturmuyor");
+  if (surer(ek.yt.susturma, b.simdi)) return { ok: false, hata: "susturuldu", bitis: ek.yt.susturma.bitis };
   const metin = iletiMetniCoz(ham, iletiSiniri(ek.ho, b.simdi));
   if (!metin.ok) return metin;
   const hiz = pencereSay(ek.hz, b.simdi, ILETI_SINIRI, ILETI_PENCERESI_MS);
   ek.hz = hiz.durum;
   kaynak.ekYaz(ek);
   if (!hiz.izin) return hata("hiz_siniri");
-  const mesaj: SunucuIletisi = { t: "ileti", hesap: ek.h, ad: ek.a, koltuk: ek.k, metin: metin.deger, zaman: b.simdi, ...(ek.bl ? { balon: ek.bl } : {}) };
+  const mesaj: SunucuIletisi = { t: "ileti", hesap: ek.h, ad: ek.a, koltuk: ek.k ?? -1, metin: metin.deger, zaman: b.simdi, ...(ek.bl ? { balon: ek.bl } : {}) };
   b.kanitYaz?.(ek.h, metin.deger, b.simdi);
   for (const r of tumu(b, kaynak, ek)) {
     if (r.ek.h !== ek.h) {
@@ -668,7 +713,7 @@ async function hanciGerekirse(
 
 async function at(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, ham: unknown): Promise<Basarisiz | undefined> {
   const tum = tumu(b, kaynak, ek);
-  const bas = masaBasi(tum) === ek.h;
+  const bas = yetkiliBas(b, tum) === ek.h;
   if (!bas && !ek.hc) return hata("yetki_yok");
   const hedef = hesapIdCoz(ham);
   if (!hedef) return hata("gecersiz_istek");
@@ -702,7 +747,7 @@ async function at(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, ham: unknown
 
 function oneAl(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, ham: unknown): Basarisiz | undefined {
   const tum = tumu(b, kaynak, ek);
-  if (masaBasi(tum) !== ek.h) return hata("yetki_yok");
+  if (yetkiliBas(b, tum) !== ek.h) return hata("yetki_yok");
   const hedef = hesapIdCoz(ham);
   const sira = siradakiler(tum);
   const kayit = sira.find((r) => r.ek.h === hedef);
@@ -751,7 +796,7 @@ function konus(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, acik: unknown):
  */
 async function sesKes(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, ham: unknown, kes: boolean): Promise<Basarisiz | undefined> {
   const tum = tumu(b, kaynak, ek);
-  const bas = masaBasi(tum) === ek.h;
+  const bas = yetkiliBas(b, tum) === ek.h;
   if (!bas && !ek.hc) return hata("yetki_yok");
   const hedef = hesapIdCoz(ham);
   if (!hedef) return hata("gecersiz_istek");
@@ -784,15 +829,6 @@ async function sesKes(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, ham: unk
 
 /** Ayaktaki dinleyen söz ister (ya da isteğini geri alır); masa başı `sozVer` ile koltuğa alır. */
 function sozIste(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, iste: boolean): Basarisiz | undefined {
-  const e = b.etkinlik;
-  // H8: atışma kısadır; sürerken kimse söz isteyemez. Sahnede oturanlar anlatıcıdan yazma sözü ister.
-  if (e?.tur === "atisma" && iste) return hata("atisma_suruyor");
-  if (e?.tur === "sahne" && ek.k !== null) {
-    const r = sahneSozIste(e, ek.h, iste);
-    if (!r.ok) return r;
-    if (r.deger.degisti) etkinlikGuncelle(b, tumu(b, kaynak, ek), r.deger.durum);
-    return undefined;
-  }
   if (iste) {
     if (ek.k !== null) return hata("zaten_oturuyor");
     if (ek.si !== undefined) return undefined;
@@ -810,22 +846,15 @@ function sozIste(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, iste: boolean
 function sozVer(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, ham: unknown, kabul: boolean): Basarisiz | undefined {
   const tum = tumu(b, kaynak, ek);
   const hedef = hesapIdCoz(ham);
-  const e = b.etkinlik;
-  // H8: sahnede oturan birine yazma sözünü anlatıcı ya da masa başı verir/geri alır.
-  if (e?.tur === "sahne" && hedef && tum.some((r) => r.ek.h === hedef && r.ek.k !== null)) {
-    const r = sahneSozVer(e, ek.h, masaBasi(tum), hedef, kabul, oturanListesi(tum));
-    if (!r.ok) return r;
-    etkinlikGuncelle(b, tum, r.deger);
-    return undefined;
-  }
-  if (masaBasi(tum) !== ek.h) return hata("yetki_yok");
+  // Salonda sözü hancı ya da baş köşede oturan verir.
+  if (salonMu(b) ? !ek.hc && ek.k !== 0 : masaBasi(tum) !== ek.h) return hata("yetki_yok");
   const kayit = tum.find((r) => r.ek.h === hedef);
   if (!kayit) return hata("hedef_masada_degil");
   if (kayit.ek.si === undefined || kayit.ek.k !== null) return hata("soz_istegi_yok");
   if (kabul) {
     const dolu = new Set(oturanlar(tum).map((o) => o.koltuk));
     let bos: number | undefined;
-    for (let i = 0; i < KOLTUK_SAYISI && bos === undefined; i++) if (!dolu.has(i)) bos = i;
+    for (let i = 0; i < koltukSayisi(b.no) && bos === undefined; i++) if (!dolu.has(i)) bos = i;
     if (bos === undefined) return hata("koltuk_dolu");
     kayit.ek.k = bos;
     kayit.ek.o = b.simdi;
@@ -870,7 +899,7 @@ async function ayarDegistir(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, il
     return hanciKilit(b, kaynak, ek, ileti.kilitli);
   }
   const tum = tumu(b, kaynak, ek);
-  if (masaBasi(tum) !== ek.h) return hata("yetki_yok");
+  if (yetkiliBas(b, tum) !== ek.h) return hata("yetki_yok");
   // Hancı kilidi masa başınca değiştirilemez.
   if (b.ayar.hk && typeof ileti.kilitli === "boolean" && ileti.kilitli !== b.ayar.kilitli) return hata("yetki_yok");
   const degisen: Partial<Pick<MasaAyari, (typeof MASA_BASI_AYARLARI)[number]>> = {};
@@ -886,17 +915,10 @@ async function ayarDegistir(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, il
     if (typeof ileti.tur !== "string" || !(MASA_BASI_TURLERI as readonly string[]).includes(ileti.tur)) return hata("gecersiz_istek");
     tur = ileti.tur as MasaAyari["tur"];
   }
-  let sahneYasak: boolean | undefined;
-  if (ileti.sahneYasak !== undefined) {
-    if (typeof ileti.sahneYasak !== "boolean") return hata("gecersiz_istek");
-    sahneYasak = ileti.sahneYasak;
-  }
-  if (Object.keys(degisen).length === 0 && tur === undefined && sahneYasak === undefined) return hata("gecersiz_istek");
+  if (Object.keys(degisen).length === 0 && tur === undefined) return hata("gecersiz_istek");
   const eski = b.ayar;
-  const { sahneYasak: _sy, ...esas } = eski;
-  const yasak = sahneYasak ?? eski.sahneYasak === true;
-  const yeni: MasaAyari = { ...esas, ...degisen, ...(tur ? { tur } : {}), ...(yasak ? { sahneYasak: true } : {}) };
-  if (MASA_BASI_AYARLARI.every((a) => eski[a] === yeni[a]) && eski.tur === yeni.tur && Boolean(eski.sahneYasak) === yasak) return undefined;
+  const yeni: MasaAyari = { ...eski, ...degisen, ...(tur ? { tur } : {}) };
+  if (MASA_BASI_AYARLARI.every((a) => eski[a] === yeni[a]) && eski.tur === yeni.tur) return undefined;
   b.ayar = yeni;
   b.ayarYaz(yeni);
   const sesDegisti = eski.sesli !== yeni.sesli;
@@ -906,8 +928,6 @@ async function ayarDegistir(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, il
   if ((eski.kilitli && !yeni.kilitli) || (eski.tur === "ozel" && yeni.tur !== "ozel")) bosKoltuklariDoldur(b, tum);
   durumYayinla(b, tum);
   if (sesDegisti) sesYayinla(b, tum);
-  // H8: sahne yasaklanınca açık sahne kapanır (atışmaya dokunmaz).
-  if (yasak && b.etkinlik?.tur === "sahne") etkinlikGuncelle(b, tum, undefined);
   return undefined;
 }
 
@@ -917,7 +937,7 @@ async function ayarDegistir(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, il
  */
 function davetEt(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, ham: unknown, kaldir: boolean): Basarisiz | undefined {
   const tum = tumu(b, kaynak, ek);
-  if (masaBasi(tum) !== ek.h) return hata("yetki_yok");
+  if (yetkiliBas(b, tum) !== ek.h) return hata("yetki_yok");
   const hedef = hesapIdCoz(ham);
   if (!hedef) return hata("gecersiz_istek");
   if (hedef === ek.h) return hata("kendi_hedef");
@@ -931,79 +951,5 @@ function davetEt(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, ham: unknown,
   b.ayarYaz(b.ayar);
   if (!kaldir) bosKoltuklariDoldur(b, tum);
   durumYayinla(b, tum);
-  return undefined;
-}
-
-// ---------------------------------------------------------------- H8 komutları
-
-function sahneyiAc(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki): Basarisiz | undefined {
-  if (surer(ek.yt.susturma, b.simdi)) return { ok: false, hata: "susturuldu", bitis: ek.yt.susturma.bitis };
-  // Masa oyunu sürerken sahne açılmaz (sahne/atışma ile oyun aynı masada aynı anda olmaz). Terk edilmiş oyun ya da
-  // bayat bekleme kilitlemez: sahne açılırken masadan kalkar.
-  const tum = tumu(b, kaynak, ek);
-  if (oyunMesgul(b.oyun, b.simdi)) return hata("masa_mesgul");
-  const r = sahneAc(b.etkinlik, ek.h, oturanListesi(tum), b.ayar, b.simdi);
-  if (!r.ok) return r;
-  bayatOyunuKaldir(b, tum);
-  etkinlikGuncelle(b, tum, r.deger);
-  return undefined;
-}
-
-function sahneyiKapat(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki): Basarisiz | undefined {
-  const tum = tumu(b, kaynak, ek);
-  const r = sahneKapatabilir(b.etkinlik, ek.h, masaBasi(tum));
-  if (!r.ok) return r;
-  etkinlikGuncelle(b, tum, undefined);
-  return undefined;
-}
-
-/** Sırası gelen tarafın kıtası: herkese (yerel sessize alma ve engel süzgeciyle) yayınlanır, saklanmaz. */
-async function kita(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, ham: unknown): Promise<Basarisiz | undefined> {
-  const e = b.etkinlik;
-  if (e?.tur !== "atisma") return hata("atisma_yok");
-  if (ek.k === null) return hata("oturmuyor");
-  if (surer(ek.yt.susturma, b.simdi)) return { ok: false, hata: "susturuldu", bitis: ek.yt.susturma.bitis };
-  const tum = tumu(b, kaynak, ek);
-  const r = kitaKaydet(e, ek.h, oturanListesi(tum));
-  if (!r.ok) return r;
-  const metin = kitaMetniCoz(ham, Math.min(KITA_EN_UZUN, iletiSiniri(ek.ho, b.simdi) * 2));
-  if (!metin.ok) return metin;
-  const hiz = pencereSay(ek.hz, b.simdi, ILETI_SINIRI, ILETI_PENCERESI_MS);
-  ek.hz = hiz.durum;
-  kaynak.ekYaz(ek);
-  if (!hiz.izin) return hata("hiz_siniri");
-  // Alıcılar önce süzülür (engel sorgusu beklenir); durum değişikliği ve gönderim sonra, beklemesiz yapılır.
-  const alicilar: Kayit[] = [];
-  for (const x of tum) {
-    if (x.ek.h !== ek.h) {
-      if (x.ek.sus.includes(ek.h)) continue;
-      if ((await b.engelliMi(x.ek.h, ek.h)) || (await b.engelliMi(ek.h, x.ek.h))) continue;
-    }
-    alicilar.push(x);
-  }
-  const d = r.deger.durum;
-  const mesaj: SunucuIletisi = { t: "kita", hesap: ek.h, ad: ek.a, koltuk: ek.k, metin: metin.deger, sira: r.deger.sira, zaman: b.simdi, ...(ek.bl ? { balon: ek.bl } : {}) };
-  for (const x of alicilar) x.soket.gonder(mesaj);
-  if (oylamaTamam(d)) etkinlikGuncelle(b, tum, undefined, atismaSonucu(d));
-  else etkinlikGuncelle(b, tum, d);
-  return undefined;
-}
-
-function oy(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki, hedef: unknown): Basarisiz | undefined {
-  const e = b.etkinlik;
-  if (e?.tur !== "atisma") return hata("atisma_yok");
-  const r = oyVer(e, ek.h, hedef);
-  if (!r.ok) return r;
-  const tum = tumu(b, kaynak, ek);
-  if (oylamaTamam(r.deger)) etkinlikGuncelle(b, tum, undefined, atismaSonucu(r.deger));
-  else etkinlikGuncelle(b, tum, r.deger);
-  return undefined;
-}
-
-function atismayiKapat(b: MasaBaglami, kaynak: MasaSoketi, ek: SoketEki): Basarisiz | undefined {
-  const tum = tumu(b, kaynak, ek);
-  const r = atismaKapat(b.etkinlik, ek.h, masaBasi(tum));
-  if (!r.ok) return r;
-  etkinlikGuncelle(b, tum, undefined, r.deger);
   return undefined;
 }

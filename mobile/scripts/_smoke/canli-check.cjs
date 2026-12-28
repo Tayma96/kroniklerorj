@@ -1,4 +1,5 @@
 // Canlı anlar denetimi (lib/canli). MÜHÜR: yarım basış söz vermez, tam basış bir kez işler, sonrası sözü bozamaz; söz gösteriden önce kayda geçer.
+// USTALIK, GECE İŞİ: gösteri sonucu değiştirmez, her yolla bir kez biter.
 // KÜL ANISI: yalnız iki yıldan eski ağır kararın döndüğü ay, yılda en çok bir; kapanıp açılınca yinelemez; hesaba dokunmaz.
 // Kullanım: node scripts/_smoke/canli-check.cjs  [CC_HAYAT=6] [CC_AY=500] → "CANLI ANLAR: TEMİZ"
 const fs = require("fs"), path = require("path"), os = require("os");
@@ -6,7 +7,7 @@ const mobile = path.join(__dirname, "..", ".."), esbuild = require(require.resol
 const hata = new Set(), oku = (p) => fs.readFileSync(path.join(mobile, p), "utf8");
 // Motor ve sahne modeli gerçek; arayüz bağımlılıkları boş vekille değişir.
 const giris = path.join(os.tmpdir(), `kronikler-canli-${process.pid}.ts`), paket = giris.replace(/ts$/, "cjs");
-fs.writeFileSync(giris, ["lib/game", "lib/month-scene", "lib/events", "lib/sayfa/ana/karar-sirasi", "lib/sayfa/ana/sahne-model", "lib/sayfa/ana/duyuru", "lib/sayfa/ana/kul-anisi", "lib/canli/muhur-basi", "lib/canli/cekis"].map((x, i) => `export * as m${i} from ${JSON.stringify(path.join(mobile, x))};`).join("\n") + `\nexport { tFor } from ${JSON.stringify(path.join(mobile, "lib/i18n"))};`);
+fs.writeFileSync(giris, ["lib/game", "lib/month-scene", "lib/events", "lib/sayfa/ana/karar-sirasi", "lib/sayfa/ana/sahne-model", "lib/sayfa/ana/duyuru", "lib/sayfa/ana/kul-anisi", "lib/canli/muhur-basi", "lib/canli/cekis", "lib/canli/gece-ciz"].map((x, i) => `export * as m${i} from ${JSON.stringify(path.join(mobile, x))};`).join("\n") + `\nexport { tFor } from ${JSON.stringify(path.join(mobile, "lib/i18n"))};`);
 const VEKIL = `const f=function(){return v};const v=new Proxy(f,{getPrototypeOf:()=>v,get:(t,k)=>k==='__esModule'?true:k===Symbol.toPrimitive?()=>'':k==='default'?v:k==='then'?undefined:v,apply:()=>v,construct:()=>v});module.exports=v;`;
 (async () => {
   await esbuild.build({ entryPoints: [giris], bundle: true, platform: "node", format: "cjs", outfile: paket, logLevel: "error", jsx: "transform", loader: { ".webp": "empty", ".png": "empty", ".m4a": "empty", ".mp3": "empty", ".mp4": "empty", ".ttf": "empty", ".jpg": "empty", ".json": "json" },
@@ -15,7 +16,7 @@ const VEKIL = `const f=function(){return v};const v=new Proxy(f,{getPrototypeOf:
       b.onResolve({ filter: /^(react-native|expo|@expo|@shopify|@react)/ }, () => ({ path: "vekil", namespace: "vekil" }));
       b.onLoad({ filter: /.*/, namespace: "vekil" }, () => ({ contents: VEKIL }));
     } }] });
-  const { m0: g, m1: ms, m2: ev, m3: sira, m4: model, m5: duyuru, m6: ani, m7: basi, m8: cek, tFor } = require(paket); fs.unlinkSync(giris); fs.unlinkSync(paket);
+  const { m0: g, m1: ms, m2: ev, m3: sira, m4: model, m5: duyuru, m6: ani, m7: basi, m8: cek, m9: gece, tFor } = require(paket); fs.unlinkSync(giris); fs.unlinkSync(paket);
   const DILLER = ["tr", "en", "es", "pt", "ar", "ru"];
   const dil = (lang) => { const t = (k) => tFor(lang, k), disil = (k) => { const v = t(k + ".f"); return v === k + ".f" ? "" : v; }; return { t, tg: (k, kad) => (kad && disil(k)) || t(k), lang }; };
   // ── 1) Mührün basışı (sahte saat) ──
@@ -56,9 +57,39 @@ const VEKIL = `const f=function(){return v};const v=new Proxy(f,{getPrototypeOf:
   oynat("kuşak/geri tuşuyla kapandı", kusak, [["ac"], ["bas", 200, 600], ["birak"], 300, ["kapat"], 12000], "kendi");
   oynat("beşik/çift dokunuş", besik, [["ac"], ["dokun"], ["dokun"], 500, ["dokun"], 3000, ["dokun"]], "uzan,bitir");
   oynat("beşik/hiç dokunulmaz", besik, [["ac"], 20000], "uzan"); oynat("beşik/kapandı", besik, [["ac"], 100, ["kapat"], 20000, ["dokun"]], "");
+  const taht = (s, ol) => cek.basamak(s, 4, 84, 620, 5000, 6200, { adim: (i) => ol.push(i), bitir: () => ol.push("bitir") });
+  oynat("taç/hızlı dokunuş tek basamak", taht, [["ac"], ["bas", 700], ["birak"], 100, ["bas", 700], ["birak"], 700, ["bas", 700], ["birak"]], "0,1");
+  oynat("taç/yukarı sürükleyiş", taht, [["ac"], ["bas", 700], ["surukle", 610], 700, ["surukle", 520], 700, ["surukle", 430], 700, ["surukle", 340], ["birak"], 8000, ["bas", 300], ["birak"]], "0,1,2,3,bitir");
+  oynat("taç/aşağı çekiş ilerletmez", taht, [["ac"], ["bas", 300], ["surukle", 600], 200, ["kapat"], 9000], "");
+  oynat("taç/hiç dokunulmaz", taht, [["ac"], 21000], "0,1,2,3"); oynat("taç/erken dokunuş kapatmaz", taht, [["ac"], 20000, 3000, ["bas", 300], ["birak"], 4000, ["bas", 300], ["birak"]], "0,1,2,3,bitir");
   const as = oku("lib/an-sahnesi.tsx");
   if (!/okuyucu \? null/.test(as) || !/useState\(canli\)/.test(as)) hata.add("düğün/evlat: sade modda ve ekran okuyucuda durağan sahne kalmalı");
-  for (const f of ["dugun", "evlat"]) { const m = oku(`lib/canli/${f}.tsx`); if (!/useAnKapisi\(/.test(m)) hata.add(f + ": geri tuşu ve arka plan bağlı değil"); if (/\bapply\(|useGame/.test(m)) hata.add(f + ": gösteri kayda dokunuyor"); }
+  for (const f of ["dugun", "evlat", "tac"]) { const m = oku(`lib/canli/${f}.tsx`); if (!/useAnKapisi\(/.test(m)) hata.add(f + ": geri tuşu ve arka plan bağlı değil"); if (/\bapply\(|useGame/.test(m)) hata.add(f + ": gösteri kayda dokunuyor"); }
+
+  // ── 1c) Üç vuruş: tam üç kez vurur, hızlı dokunuş vuruş kaçırmaz da çoğaltmaz da; dokunulmazsa kendi biter ──
+  const orse = (s, ol) => cek.vuruslar(s, { dus: 240, tur: 740, son: 760, bos: 3200, erken: 1000 }, { indir: () => {}, vur: (n) => ol.push(n), son: () => ol.push("son"), bitir: () => ol.push("bitir") });
+  oynat("örs/ritimle", orse, [["ac"], ["dokun"], 800, ["dokun"], 800, ["dokun"], 1200, ["dokun"], 1200, ["dokun"]], "1,2,3,son,bitir");
+  oynat("örs/art arda hızlı", orse, [["ac"], ["dokun"], ["dokun"], ["dokun"], ["dokun"], 700, ["dokun"], ["dokun"], 700, ["dokun"], 5000], "1,2,3,son");
+  oynat("örs/hiç dokunulmaz", orse, [["ac"], 20000], "1,2,3,son"); oynat("örs/kapandı", orse, [["ac"], ["dokun"], 100, ["kapat"], 20000, ["dokun"]], "");
+
+  // ── 1d) Gece işi: her yolla kapıya varılır; bekçi beklerken duran fark edilmez, yürüyen bir kez durdurulur; tek kare atlamada da ışık geçer ──
+  const sokak = (ad, hedef, bas, kisa, parmak, kare, bek) => {
+    const h = gece.HEDEF[hedef], nob = gece.nobetler(bas, h.x, kisa), s = gece.yuruBas(bas, kisa), o = [0, 0, 0, 0, 0]; let ms = 0;
+    for (; ms < 60000 && o[4] < 1; ms += kare) o[gece.yuruAdim(s, kare, parmak(s, ms), h, nob)]++;
+    for (let i = 0; i < 90; i++) o[gece.yuruAdim(s, kare, null, h, nob)]++;
+    const r = bek === "yakalanır" ? (o[2] >= 1 && o[2] <= o[1] && o[4] === 1 ? bek : o.join()) : `${o[1]},${o[2]},${o[3]},${o[4]}`; if (r !== bek || Math.abs(s.x - h.x) > 0.3) hata.add(`gece/${ad}: ${r} (beklenen ${bek}; ${(ms / 1000).toFixed(1)} sn)`); return ms / 1000;
+  };
+  const sag = (s) => ({ x: s.x + 1, z: 0.7 }), uslu = (s) => (s.b >= 0 ? null : { x: s.x + 1, z: 0.7 });
+  for (const kare of [16, 32, 80]) {
+    sokak("hep yürür", "konak", 0.62, false, sag, kare, "yakalanır"); const u = sokak("ışıkta durur", "konak", 0.62, false, uslu, kare, "2,0,2,1"); if (u > 15) hata.add(`gece: uzun yol ${u.toFixed(1)} sn`);
+    sokak("dükkân", "dukkan", 0.30, false, uslu, kare, "1,0,1,1"); sokak("dokunulmaz", "konak", 0.62, false, () => null, kare, "2,0,2,1");
+    const k = sokak("kısa", "dukkan", 1.21, true, () => null, kare, "0,0,0,1"); if (k > 1.2) hata.add(`gece: kısa yol ${k.toFixed(1)} sn`);
+  }
+  if (!/okuyucu \? null : ustaMi/.test(as)) hata.add("ustalık/gece: ekran okuyucuda canlı an açılmamalı");
+  for (const f of ["ustalik", "gece"]) { const m = oku(`lib/canli/${f}.tsx`); if (!/useAnKapisi\(/.test(m)) hata.add(f + ": geri tuşu ve arka plan bağlı değil"); if (/\bapply\(|useGame/.test(m)) hata.add(f + ": gösteri kayda dokunuyor"); }
+  const su = oku("lib/suc-ui.tsx"), ka = oku("lib/sayfa/meslek/kariyer.tsx");
+  if (!/uygula\(\); \/\/ önce kayıt[^\n]*\n\s*anSun\(/.test(su)) hata.add("gece işi kayıttan önce oynuyor");
+  if (!/apply\(\(s\) => \{ const q = ustalikSinavi[\s\S]{0,700}anSun\(/.test(ka) || !/saheserYap\(s, sec\.id\)\)[^\n]*anSun\(/.test(ka)) hata.add("ustalık anı kayıttan önce oynuyor");
 
   // ── 2) Mühürlü şıklar: vazgeçilirse hiçbir şey değişmez, tam basınca söz bir kez işler ──
   const gorulen = new Set();

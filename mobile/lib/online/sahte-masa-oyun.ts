@@ -21,7 +21,6 @@ interface Oyun {
 export interface SahteOyunOrtami {
   ben: { hesap: string; ad: string };
   oturan: () => { hesap: string; ad: string }[];
-  mesgul: () => boolean;
   yolla: (o: OyunGorunumu | null) => void;
   hata: (kod: string, istek: string) => void;
 }
@@ -223,14 +222,18 @@ let kuruldu = false;
 function onizleme() {
   if (kuruldu) return;
   kuruldu = true;
-  const d = yeniOyun("dokuztas", { hesap: "oy-osman", ad: "Osman Kalfa" });
-  d.oyuncular.push({ hesap: "oy-zeynep", ad: "Zeynep" });
+  const d = yeniOyun("dokuztas", { hesap: "oy-e3", ad: "Murad Alp" });
+  d.oyuncular.push({ hesap: "oy-e5", ad: "Davud" });
   baslat(d);
   for (let k = 0; k < 7; k++) { const i = d.d!.sira; const h = dokuzBot(d.d!, i); d.kayit.push([i, h]); dokuzOyna(d.d!, i, h); d.n += 1; }
   oyunlar.set("1:2", d);
   const c = yeniOyun("canak", { hesap: "oy-hatice", ad: "Hatice Kadın" });
   c.oyuncular.push({ hesap: "oy-osman", ad: "Osman Kalfa" });
   oyunlar.set("2:1", c);
+  if (/kalabalik=(1&|1$|akis)/.test((globalThis as { location?: { search?: string } }).location?.search ?? "")) { oyunlar.delete("1:2"); return; } // boş han: oyun da yok
+  const z = yeniOyun("canak", { hesap: "oy-e2", ad: "Halil" });
+  z.oyuncular.push({ hesap: "oy-e4", ad: "Nesrin Hatun" });
+  oyunlar.set("1:1", z);
 }
 
 /** Sahte vitrin: bellekteki bekleyen ve süren oyunlar (önce katılınabilir). */
@@ -276,8 +279,6 @@ function beklemedenCik(anahtar: string, o: Oyun, h: string) {
   if (!o.oyuncular.length) oyunlar.delete(anahtar);
   else if (o.kurucu === h) o.kurucu = o.oyuncular[0]!.hesap;
 }
-/** Sahte soketten gelen bir oyun iletisini işler. Oyun meşgulken sahne açılmaz: `sahteOyunSuruyor`. */
-export const sahteOyunSuruyor = (anahtar: string) => { const o = oyunlar.get(anahtar); return !!o && o.asama !== "bitti"; };
 
 export function sahteOyunIsle(anahtar: string, ileti: OyunIletisi) {
   const r = ortamlar.get(anahtar);
@@ -289,7 +290,6 @@ export function sahteOyunIsle(anahtar: string, ileti: OyunIletisi) {
   switch (ileti.t) {
     case "oyunAc": {
       if (!oturuyor) return hata("oturmuyor");
-      if (r.mesgul()) return hata("masa_mesgul");
       if (ileti.oyun !== "canak" && ileti.oyun !== "dokuztas") return hata("oyun_turu_gecersiz");
       if (o && o.asama !== "bitti") return hata("oyun_var");
       const y = yeniOyun(ileti.oyun, r.ben);

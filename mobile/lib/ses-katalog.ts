@@ -40,6 +40,12 @@ export const ORTAM = {
   kervan: require('../assets/ses/ortam/kervan.m4a'),
   han: require('../assets/ses/ortam/han.m4a'),
 } as const;
+// Sahneye özel ortamlar (28 Aralık 2026): uzak cenk uğultusu, dama vuran yağmur, duvar arkasından salon.
+export const SAHNE_ORTAM = {
+  cenk_alani: require('../assets/ses/ortam/cenk_alani.m4a'),
+  yagmur: require('../assets/ses/ortam/yagmur.m4a'),
+  han_duvar: require('../assets/ses/ortam/han_duvar.m4a'),
+} as const;
 export const EFEKT = {
   ui_dokun: require('../assets/ses/efekt/ui_dokun.m4a'),
   ui_ilerle: require('../assets/ses/efekt/ui_ilerle.m4a'),
@@ -97,10 +103,12 @@ export const EFEKT = {
   gizli_adim_2: require('../assets/ses/efekt/gizli_adim_2.m4a'),
   kilit: require('../assets/ses/efekt/kilit.m4a'),
   asa: require('../assets/ses/efekt/asa.m4a'),
+  bekci_adim: require('../assets/ses/efekt/bekci_adim.m4a'),
+  nefes: require('../assets/ses/efekt/nefes.m4a'),
   zindan_kapi: require('../assets/ses/efekt/zindan_kapi.m4a'),
 } as const;
 export type MuzikId = keyof typeof MUZIK;
-export type OrtamId = keyof typeof ORTAM;
+export type OrtamId = keyof typeof ORTAM | keyof typeof SAHNE_ORTAM;
 export type EfektId = keyof typeof EFEKT;
 export const EFEKT_SURE: Record<EfektId, number> = {
   "ui_dokun": 210,
@@ -157,5 +165,7 @@ export const EFEKT_SURE: Record<EfektId, number> = {
   "gizli_adim_2": 710,
   "kilit": 490,
   "asa": 690,
+  "bekci_adim": 2090,
+  "nefes": 1680,
   "zindan_kapi": 790
 };

@@ -41,11 +41,13 @@ function Sekme({ etiket, icon, secili, rtl, onPress }: { etiket: string; icon: s
   </Pressable>;
 }
 
-export function ArmaganCekmecesi({ acik, oturum, onKapat, hedef, hedefMasada, masa, han, istemci, menu, onMenu, para, oturuyor, rtl, t, onSonuc, onDene }: {
+export function ArmaganCekmecesi({ acik, oturum, onKapat, hedef, hedefMasada, masa, han, istemci, menu, onMenu, para, oturuyor, rtl, t, onSonuc, onDene, ilkSekme }: {
   acik: boolean; oturum: number; onKapat: () => void; hedef: { hesap: string; ad: string } | null; hedefMasada: boolean; masa: number; istemci: HanIstemci;
   menu: MenuSatiri[] | null; onMenu: (m: MenuSatiri) => void; para: number | undefined; oturuyor: boolean; rtl: boolean; t: Ceviri;
   onSonuc: (s: ArmaganSonucu) => void;
   han?: number;
+  /** Açılışta seçili sekme (alt düğme: ikram ya da armağan). */
+  ilkSekme?: ArmaganSekmesi;
   /** Armağanı vermeden izle: sahne masada, alanın adıyla ve yüzüyle yalnız deneyene oynar. */
   onDene: (urun: string, not: string) => void;
 }) {
@@ -65,7 +67,7 @@ export function ArmaganCekmecesi({ acik, oturum, onKapat, hedef, hedefMasada, ma
   const kilit = useRef(false);
 
   // Her açılışta yeni istek kimliği ve temiz hata.
-  useEffect(() => { if (acik) { istekNo.current = istekNoUret(); setHata(null); } }, [acik, oturum]);
+  useEffect(() => { if (acik) { istekNo.current = istekNoUret(); setHata(null); if (ilkSekme) setSekme(ilkSekme); } }, [acik, oturum]); // eslint-disable-line react-hooks/exhaustive-deps
   // Debdebe sekmesi her açılışta (ve "Tekrar dene"de) stoğu tazeler; eski ızgara yüklenirken görünür kalır.
   useEffect(() => {
     if (!acik || sekme !== "debdebe") return;

@@ -152,7 +152,7 @@ export const rows: Record<string, string[]> = {
   "onl.mes.ozan.sahne": ["Sahne", "Stage", "Escena", "Palco", "الساحة", "Сцена"],
   "onl.mes.ozan.sahne.0": ["Türkü ve mâni", "Folk songs and quatrains", "Coplas y cuartetas", "Cantigas e quadras", "الأغاني والرباعيات", "Песни и частушки"],
   "onl.mes.ozan.sahne.1": ["Saz ustalığı", "Mastery of the saz", "Maestría del saz", "Mestria do saz", "إتقان الساز", "Искусство саза"],
-  "onl.mes.ozan.sahne.2": ["Meydan atışması", "Duel of verse in the square", "Duelo de versos en la plaza", "Desafio de versos na praça", "مساجلة الميدان", "Состязание стихов на площади"],
+  "onl.mes.ozan.sahne.2": ["Meydan faslı", "Recital in the square", "Recital en la plaza", "Recital na praça", "مجلس ساز في الميدان", "Концерт на площади"],
   "onl.mes.ozan.sahne.3": ["Ozan postu", "Bard's seat", "Sitial de juglaría", "Assento de trova", "مقام الإنشاد", "Почётное место сказителя"],
   "onl.mes.ozan.gonul": ["Gönül", "Heart", "Corazón", "Coração", "القلوب", "Сердце"],
   "onl.mes.ozan.gonul.0": ["Teselli sözü", "Words of comfort", "Palabras de consuelo", "Palavras de consolo", "كلمة مواساة", "Слово утешения"],

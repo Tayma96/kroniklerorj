@@ -1,24 +1,27 @@
 // lib/canli — kareyi ekrana basan parçalar. KULLANIM:
 // 1) const ms = useDonguSaati();  ya da tek atışlık an için useSharedValue(0) + withTiming(toplam, {easing: Easing.linear}).
 // 2) const ciz = useCallback((c, t) => { "worklet"; ... }, [duzen, resim]);  <CanliTuval w={W} h={H} ms={ms} ciz={ciz} />
+//    Piksel başına ağır gölgelendiricide `kat`: noktacık başına en çok bu kadar piksel çizilir (3x ekranda kat=1.5 işi dörtte bire indirir).
 // 3) Tam ekran anda useAnKapisi(onBitti): `bitir` bir kez çalışır (çift dokunuş güvenli), Android geri ve arkaya alma atlar.
 // 4) Sade modda (useSadeMod) saat yürütülmez: ms'i en anlamlı kareye koy, durağan göster, `bitir` kararmadan kapatır.
 // 5) Resimler useImage ile sahne açılmadan önce çözülmeli; an karanlıkta beklemez.
 import { useEffect, useRef } from "react";
-import { AppState, BackHandler, Platform, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
+import { AppState, BackHandler, PixelRatio, Platform, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { useIsFocused } from "expo-router";
 import { Canvas, Picture, Skia, type SkCanvas } from "@shopify/react-native-skia";
 import Animated, { useAnimatedStyle, useDerivedValue, useFrameCallback, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { useSadeMod } from "../use-sade-mod";
 
 /** Saf kareyi (worklet) tek Skia tuvaline basar; saat durursa resim de durur. Yalnız Skia varken kurulur (atesKaynagi() null değilse). */
-export function CanliTuval({ w, h, ms, ciz, style }: { w: number; h: number; ms: SharedValue<number>; ciz: (c: SkCanvas, ms: number) => void; style?: StyleProp<ViewStyle> }) {
+export function CanliTuval({ w, h, ms, ciz, style, kat }: { w: number; h: number; ms: SharedValue<number>; ciz: (c: SkCanvas, ms: number) => void; style?: StyleProp<ViewStyle>; kat?: number }) {
+  const k = kat ? Math.min(1, kat / PixelRatio.get()) : 1, en = w * k, boy = h * k;
   const resim = useDerivedValue(() => {
-    const r = Skia.PictureRecorder(), c = r.beginRecording(Skia.XYWHRect(0, 0, w, h));
+    const r = Skia.PictureRecorder(), c = r.beginRecording(Skia.XYWHRect(0, 0, en, boy));
+    if (k < 1) c.scale(k, k);
     ciz(c, ms.value);
     return r.finishRecordingAsPicture();
-  }, [ciz, w, h]);
-  return <Canvas pointerEvents="none" style={[{ position: "absolute", left: 0, top: 0, width: w, height: h }, style]}><Picture picture={resim} /></Canvas>;
+  }, [ciz, en, boy, k]);
+  return <Canvas pointerEvents="none" style={[{ position: "absolute", left: (w - en) / 2, top: (h - boy) / 2, width: en, height: boy, transform: k < 1 ? [{ scale: 1 / k }] : undefined }, style]}><Picture picture={resim} /></Canvas>;
 }
 
 /** Döngü sahnelerinin saati: ~30 kare/sn; ekran arkadayken ve sade modda durur. */

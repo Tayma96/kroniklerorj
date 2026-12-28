@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { View, Text, Pressable } from "react-native";
 import { professionById, careerTier, kariyerXp, sinavDurumu, ustalikSinavi, SINAV_ASAMALARI, aktifNiyet, niyetDali, meslekYoluGucu, meslekBecerisi, hasProfAction, canProfAction, professionAction, profActionCooldownLeft, imzaOnizleme, type ImzaYolu, inJail, pirSartlari, meslekYoluKademesi, meslekYoluIlerleme, MESLEK_YOLU_ESIK, meslekSaheserleri, neslinSaheseri, saheserBedeli, saheserYapabilir, saheserYap } from "../../game";
+import { anSun, useAnOynar } from "../../an-sahnesi";
+import { zanaatTuru } from "../../canli/ustalik";
 import { careerTitleL } from "../../locale-data";
 import { SansEtiketi } from "../../sans-etiketi";
 import { useGame } from "../../store";
@@ -30,7 +32,7 @@ function Dugum({ durum, icon, no }: { durum: Durum; icon: string; no: number }) 
 // Peştamal merdiveni: her kademe bir düğüm, aralarındaki elmas bir peştamal sınavı.
 export function KariyerMerdiveni() {
   const { state, apply } = useGame();
-  const [sonuc, setSonuc] = useState<boolean[] | null>(null); // son sınavın aşama sonuçları (aynı ekranda kalır)
+  const oynar = useAnOynar(), [sonuc, setSonuc] = useState<boolean[] | null>(null); // son sınavın aşama sonuçları (aynı ekranda kalır)
   const { t, lang } = useI18n();
   const rtl = lang === "ar";
   if (!state) return null;
@@ -64,7 +66,13 @@ export function KariyerMerdiveni() {
         </View>
       </View>
       {d && <SinavKutusu d={d} mevcut={unvanlar[kademe]} hedef={careerTitleL(p.profession, d.hedef * 30, lang, kadin)} rtl={rtl} kayit={(p.sinav_gecme || p.sinav_kalma) ? applyParams(t("ahi.record"), [p.sinav_gecme || 0, p.sinav_kalma || 0], lang) : ""}
-        sonuc={sonuc} onSinav={() => { hap("tap"); playTap(); const r = ustalikSinavi(state); if (r.basari != null) { apply((s) => { const q = ustalikSinavi(s); return q.basari != null ? q.state : s; }); setSonuc(r.asamalar || null); hap(r.basari ? "success" : "error"); } }} />}
+        sonuc={sonuc} onSinav={() => {
+          hap("tap"); playTap(); const r = ustalikSinavi(state); if (r.basari == null) return;
+          apply((s) => { const q = ustalikSinavi(s); return q.basari != null ? q.state : s; }); setSonuc(r.asamalar || null);
+          // Sonuç kayda geçti; üç vuruş onu gösterir (lib/canli/ustalik.tsx). Oynayamazsa sonuç aşağıdaki satırda yazılıdır.
+          const zirve = (r.state.player.capstones?.length ?? 0) > (p.capstones?.length ?? 0);
+          if (!oynar || !r.asamalar || !anSun({ key: `sinav:${state.turn}`, gorsel: "lonca_avlu", ikon: "medal", baslik: t("ms.sinav.btn"), usta: { tur: zanaatTuru(p.profession), asama: r.asamalar, yazi: careerTitleL(p.profession, d.hedef * 30, lang, kadin), alt: r.basari ? undefined : t("evj.sinav.kaldi"), zirve } })) hap(r.basari ? "success" : "error");
+        }} />}
       {d && <Yukselis d={d} rtl={rtl} />}
       <Text style={[{ fontFamily: F.serif, fontSize: 14, lineHeight: 20, color: C.parchmentMuted, marginTop: 10 }, hiza(rtl)]}>{t("ahi.ladder")}</Text>
     </Panel>
@@ -205,7 +213,7 @@ export function OmurYolu() {
   const { state, apply } = useGame();
   const { t, lang } = useI18n();
   const rtl = lang === "ar";
-  const [secim, setSecim] = useState<string | null>(null);
+  const oynar = useAnOynar(), [secim, setSecim] = useState<string | null>(null);
   if (!state || !professionById(state.player.profession)) return null;
   const p = state.player, yolKademe = meslekYoluKademesi(p), ilerleme = meslekYoluIlerleme(p), hedef = MESLEK_YOLU_ESIK[2];
   const yapilan = neslinSaheseri(state), secenekler = meslekSaheserleri(p.profession), bedel = saheserBedeli(state);
@@ -259,7 +267,7 @@ export function OmurYolu() {
                 ); })}
               </View>
               {sec && !can && <Text style={[{ fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: C.ember, marginTop: 8 }, hiza(rtl)]}>{p.money < bedel ? applyParams(t("mulkler.short"), [bedel - Math.floor(p.money)], lang) : t("my.sart.zirveYok")}</Text>}
-              {sec && <EylemDugmesi label={applyParams(t("meslek.eserYap"), [bedel], lang)} icon="trophy" disabled={!can} rtl={rtl} onPress={() => { if (!can) return; hap("success"); apply((s) => saheserYap(s, sec.id)); setSecim(null); }} />}
+              {sec && <EylemDugmesi label={applyParams(t("meslek.eserYap"), [bedel], lang)} icon="trophy" disabled={!can} rtl={rtl} onPress={() => { if (!can) return; apply((s) => saheserYap(s, sec.id)); setSecim(null); if (!oynar || !anSun({ key: `eser:${sec.id}`, gorsel: "lonca_avlu", ikon: "trophy", baslik: t("se.title"), usta: { tur: zanaatTuru(p.profession), yazi: t("se." + sec.id + ".n") } })) hap("success"); }} />}
             </>
           )}
         </View>

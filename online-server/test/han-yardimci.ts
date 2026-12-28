@@ -1,8 +1,7 @@
 // Han testi yardımcıları: çekirdek için sahte MasaSoketi, DO için sahte hibernation WebSocket'i ve bağlamı.
 
 import type { HizIzi, MasaBaglami, MasaSoketi } from "../src/han/masa.ts";
-import type { Etkinlik } from "../src/han/sahne.ts";
-import type { AtismaSonucu, MasaAyari, MasaBileti, MasaOlayi, SoketEki, SunucuIletisi } from "../src/han/tipler.ts";
+import type { MasaAyari, MasaBileti, MasaOlayi, SoketEki, SunucuIletisi } from "../src/han/tipler.ts";
 import type { HesapYaptirimi, Sonuc } from "../src/tipler.ts";
 import type { MasaAraclari, WebSocketDurumu } from "../src/masa-do.ts";
 import { basarili } from "../src/tipler.ts";
@@ -43,7 +42,7 @@ export function bilet(hesap: string, ad = hesap, yt: HesapYaptirimi = {}, cercev
 }
 
 /** Bellekte masa: soket listesi + değiştirilebilir saat; her çağrıda taze bağlam üretir. */
-export function sahteMasa(ek: Partial<Pick<MasaBaglami, "engelliMi" | "rapor" | "hanci" | "npc">> = {}) {
+export function sahteMasa(ek: Partial<Pick<MasaBaglami, "engelliMi" | "rapor" | "hanci" | "npc" | "sesYapilandi">> = {}, no = 1) {
   const soketler: SahteSoket[] = [];
   const atmalar: { kim: string; hedef: string; katilim: string[]; hanci?: boolean }[] = [];
   /** Hancı moderasyonu: kapıdan geçen ve kaydedilen işlemler. */
@@ -52,22 +51,12 @@ export function sahteMasa(ek: Partial<Pick<MasaBaglami, "engelliMi" | "rapor" | 
   let simdi = 1_800_000_000_000;
   let ayar: MasaAyari = { tur: "acik", acik: true, sesli: false, kavgaYasak: false, kilitli: false };
   const ayarYazimlari: MasaAyari[] = [];
-  let etkinlik: Etkinlik | undefined;
-  /** H8: anılan atışma sonuçları (DO'da masa olayı + yerleşim kuyruğu olur). */
-  const anilanlar: { sonuc: AtismaSonucu; katilim: string[] }[] = [];
   /** O3: kapanan bağlantıların hız pencereleri (DO belleği gibi). */
   const hizIzi = new Map<string, HizIzi>();
   const m = {
     soketler,
     hanciKayitlari,
     ayarYazimlari,
-    anilanlar,
-    get etkinlik() {
-      return etkinlik;
-    },
-    set etkinlik(e: Etkinlik | undefined) {
-      etkinlik = e;
-    },
     get ayar() {
       return ayar;
     },
@@ -84,8 +73,8 @@ export function sahteMasa(ek: Partial<Pick<MasaBaglami, "engelliMi" | "rapor" | 
     },
     baglam(): MasaBaglami {
       return {
-        masa: MASA,
-        no: 1,
+        masa: MASA.replace(/1$/, String(no)),
+        no,
         soketler: soketler.filter((s) => !s.kapanis),
         ayar: { ...ayar },
         ayarYaz: (a) => {
@@ -93,13 +82,6 @@ export function sahteMasa(ek: Partial<Pick<MasaBaglami, "engelliMi" | "rapor" | 
           ayarYazimlari.push({ ...a });
         },
         simdi,
-        ...(etkinlik ? { etkinlik: structuredClone(etkinlik) } : {}),
-        etkinlikYaz: (e) => {
-          etkinlik = e ? structuredClone(e) : undefined;
-        },
-        anil: (sonuc, katilim) => {
-          anilanlar.push({ sonuc: structuredClone(sonuc), katilim: [...katilim] });
-        },
         engelliMi: ek.engelliMi ?? (async () => false),
         rapor:
           ek.rapor ??
@@ -120,6 +102,7 @@ export function sahteMasa(ek: Partial<Pick<MasaBaglami, "engelliMi" | "rapor" | 
         },
         hizAl: (hesap) => structuredClone(hizIzi.get(hesap)),
         ...(ek.npc ? { npc: ek.npc } : {}),
+        ...(ek.sesYapilandi ? { sesYapilandi: true } : {}),
       };
     },
   };
