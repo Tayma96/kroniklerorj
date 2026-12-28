@@ -1,5 +1,6 @@
 // Ordu ölçeği: kişisel başarı bütün meydan muharebesinin sonucu değildir.
 import { nextRandom } from "./random";
+import type { Meydan } from "./meydan";
 
 export interface Army {
   troops: number;
@@ -34,6 +35,8 @@ export interface ArmyWar {
     enemy: EnemyOrder;
     last?: { move: FrontMove; hurt: number; morale: number; saved: number };
   };
+  scouted?: number; // savunma keşfinin ayı
+  meydan?: Meydan; // savaşın tek meydan muharebesi (lib/meydan.ts); açıldıysa bir daha açılmaz
 }
 
 const clamp = (n: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, n));
@@ -56,6 +59,13 @@ export function nextEnemy(rng: { rng_state?: number }): EnemyOrder {
 // düşen moral kaçışı, erzak yokluğu zayiatı artırır. Rastgelelik kayıt içinde ilerler.
 export function clashArmies(w: ArmyWar, rng: { rng_state?: number }, turn: number): void {
   if (w.winner || w.lastTick >= turn) return;
+  // Meydanda kazanılan gün savaşı bitirir; kayıplar o gün işlendi, ay dönerken ikinci kez alınmaz.
+  const gun = w.meydan?.son;
+  if (gun && gun.galip !== "yok") {
+    const karsi = w.meydan!.taraf === "a" ? "b" : "a";
+    w.month++; w.lastTick = turn; w.winner = gun.galip === "biz" ? w.meydan!.taraf : karsi; w.ended = turn;
+    return;
+  }
   const aPower = armyStrength(w.a), bPower = armyStrength(w.b);
   const lossA = Math.min(w.a.troops, Math.round((35 + bPower * 0.11) * (0.8 + nextRandom(rng) * 0.4)));
   const lossB = Math.min(w.b.troops, Math.round((35 + aPower * 0.11) * (0.8 + nextRandom(rng) * 0.4)));

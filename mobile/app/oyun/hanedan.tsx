@@ -26,7 +26,7 @@ import { aileUyesi,
   appointableCities, canAppointGovernor, appointGovernor, dismissGovernor, APPOINT_FEE, crownTribute,
   inCourt, courtRankId,
   suppressPretender, iddiaciBastirmaSansi, reconcilePretender, cagBedeli, PRETENDER_SUPPRESS_COST, PRETENDER_RECONCILE_COST,
-  ESTATE_TIERS, estateCost, upgradeEstate, VAKIF_DONATE_AMOUNTS, VAKIF_TIERS, donateVakif, rivalHouseDurumu } from "../../lib/game";
+  ESTATE_TIERS, estateCost, upgradeEstate, VAKIF_DONATE_AMOUNTS, VAKIF_TIERS, donateVakif, rivalHouseDurumu, canMeydan, meydanBaslat } from "../../lib/game";
 import { generateDynasties, houseName as rivalHouseName, localFirstName } from "../../lib/world";
 import { professionNameL, placeName } from "../../lib/locale-data";
 import { GameIcon } from "../../lib/icons";
@@ -36,7 +36,7 @@ import { C, F } from "../../lib/theme";
 import { Torunlar } from "../../lib/torun-ui";
 import { useI18n, yuzdeL, applyParams, renderEvt } from "../../lib/i18n";
 import { hap } from "../../lib/haptics";
-import { BackLabel, PageHeader, ScreenFresk } from "../../lib/ui";
+import { BackLabel, GameButton, PageHeader, ScreenFresk } from "../../lib/ui";
 import { buyuk } from "../../lib/ad-bicim";
 import { sayi } from "../../lib/para";
 
@@ -359,6 +359,7 @@ export default function Hanedan() {
                     </Text>
                   </View>
                 )}
+                {(canMeydan(state) || state.crownCampaign?.armies?.meydan && !state.crownCampaign.armies.meydan.son) && <View style={{ marginBottom: 10 }}><GameButton icon="crossed-swords" rtl={rtl} onPress={() => { if (canMeydan(state)) apply(meydanBaslat); router.push("/meydan"); }}><Text style={{ fontFamily: F.display, fontSize: 15, color: C.inkOnGold, textAlign: "center" }}>{t(canMeydan(state) ? "md.cik" : "md.don")}</Text></GameButton></View>}
                 {state.crownCampaign && <View style={{ gap: 7, marginBottom: 12 }}>
                   <Text style={{ fontFamily: F.display, fontSize: 13, color: C.gold }}>{applyParams(t("war.supply"), [state.crownCampaign.supplies ?? 65])} · {applyParams(t("war.forecast"), [yuzdeL(Math.round(campaignForecast(state) * 100), lang)])}</Text>
                   {(["ikmal", "kesif", "hucum"] as CampaignOrder[]).map((order) => {
