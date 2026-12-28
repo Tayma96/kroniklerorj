@@ -20,11 +20,20 @@ export const PLACE_NAMES: Record<Lang, string[]> = {
   ar: ["كرمستان","الينبوع","حصن الحديد","المدينة الجديدة","الدردار","الصفصاف","البادية","حصن الفضة","الحصباء","الحور","صخرة الذهب","الميناء الأبيض"],
   ru: ["Виноградное","Белый Ключ","Железоград","Новоград","Чёрный Вяз","Ивовка","Серолесье","Среброград","Каменка","Тополёвка","Златоскал","Беломорье"],
 };
+/** Öteki 30 yerleşim çevrilmez, okunuşu aktarılır: [Arapça, Rusça]. Latin harfli dillerde Türkçe ad kalır. */
+const PLACE_OKUNUS: Record<string, readonly [string, string]> = {
+  "Develi": ["ديفلي", "Девели"], "Konuralp": ["قونور ألب", "Конуралп"], "Akkale": ["آق قلعة", "Аккале"], "Karakale": ["قرة قلعة", "Каракале"], "Çamlıca": ["تشامليجا", "Чамлыджа"],
+  "Gökçeören": ["غوكتشه أوران", "Гёкчеорен"], "Yeşilköy": ["يشيل كوي", "Ешилькёй"], "Alaşehir": ["ألا شهر", "Алашехир"], "Şahinkaya": ["شاهين قايا", "Шахинкая"], "Kızılhisar": ["قيزيل حصار", "Кызылхисар"],
+  "Taşpınar": ["طاش بينار", "Ташпынар"], "Karadere": ["قرة دره", "Карадере"], "Akören": ["آق أوران", "Акёрен"], "Gökçekale": ["غوكتشه قلعة", "Гёкчекале"], "Boğazkale": ["بوغاز قلعة", "Богазкале"],
+  "Yaylabaşı": ["يايلا باشي", "Яйлабаши"], "Çukurca": ["تشوقورجا", "Чукурджа"], "Gümüşköy": ["غوموش كوي", "Гюмюшкёй"], "Aslanhisar": ["أصلان حصار", "Асланхисар"], "Derbent": ["دربنت", "Дербент"],
+  "Sazak": ["سازاق", "Сазак"], "Kuyucak": ["قويوجاق", "Куюджак"], "Beyşehir": ["بيشهر", "Бейшехир"], "Eğirdir": ["إيغيردير", "Эгирдир"], "Demirkapı": ["دمير قابي", "Демиркапы"],
+  "Yarhisar": ["يار حصار", "Ярхисар"], "Ballıca": ["باليجا", "Баллыджа"], "Çiğdemli": ["تشيغدملي", "Чидемли"], "Ovacık": ["أوفاجيق", "Оваджик"], "Pınarbaşı": ["بينار باشي", "Пынарбаши"],
+};
 const ZINDAN_ADI: Record<Lang, string> = { tr: "Zindan", en: "Prison", es: "Prisión", pt: "Prisão", ar: "السجن", ru: "Темница" };
 export function placeName(canonical: string, lang: Lang): string {
   const i = PLACE_CANON.indexOf(canonical);
   if (canonical === "@zindan") return ZINDAN_ADI[lang]; // zindandaki gerçek kişi (suc-kural ZINDAN_YER)
-  if (i < 0) return canonical;
+  if (i < 0) return (lang === "ar" ? PLACE_OKUNUS[canonical]?.[0] : lang === "ru" ? PLACE_OKUNUS[canonical]?.[1] : undefined) ?? canonical;
   return (PLACE_NAMES[lang] && PLACE_NAMES[lang][i]) || canonical;
 }
 
