@@ -86,13 +86,13 @@ void main() {
   al = mix(al, vec3(0.370, 0.270, 0.165) * (0.8 + 0.4 * d2.g), gec(0.15, 0.7, ze.b) * 0.82);
   al = mix(al, vec3(0.055, 0.042, 0.036), hasar * gec(0.42, 0.62, d1.r * 0.7 + d2.g * 0.3) * 0.8);
   // kar: doruklarda her mevsim, kışın her yerde (dik kaya ve çam altı açık kalır)
-  float karH = dot(uMevsim, vec4(0.43, 0.56, 0.45, -0.25)); float kar = gec(karH, karH + 0.11, h + (d2.g - 0.5) * 0.08 * (1.0 - uMevsim.w)) * gec(0.62, 0.36, dik + (d2.g - 0.5) * 0.3) * (1.0 - 0.72 * gec(0.3, 0.7, or_.r) * uMevsim.w);
-  kar *= 1.0 - uMevsim.w * max(0.75 * gec(0.2, 0.7, ze.b), max(0.30 * gec(0.25, 0.6, or_.g), 0.62 * gec(0.50, 0.68, d1.r * 0.55 + d2.g * 0.45) * gec(0.26, 0.10, h))); al = mix(al, vec3(0.80, 0.83, 0.88), kar * 0.94);
+  float karH = dot(uMevsim, vec4(0.43, 0.56, 0.45, -0.25)); float kar = gec(karH, karH + 0.11, h + (d2.g - 0.5) * 0.08 * (1.0 - uMevsim.w)) * gec(0.62, 0.36, dik + (d2.g - 0.5) * 0.3) * (1.0 - mix(0.40, 0.72, uYakin) * gec(0.3, 0.7, or_.r) * uMevsim.w);
+  kar *= 1.0 - uMevsim.w * max(0.75 * gec(0.2, 0.7, ze.b), max(0.30 * gec(0.25, 0.6, or_.g), mix(0.30, 0.58, uYakin) * gec(0.50, 0.68, d1.r * 0.55 + d2.g * 0.45) * gec(0.26, 0.10, h))); al = mix(al, vec3(0.80, 0.83, 0.88), kar * 0.94);
 
   // ── beylik boyası ve sınır ──
   float su = si.g * 31.875; // piksel
   float kal = mix(5.2, 1.7, uYakin); float ince = gec(kal, kal * 0.35, su), yay = exp(-su * 0.060);
-  al = mix(al, tn * (0.28 + dot(al, vec3(0.5))), (0.25 + 0.40 * yay + 0.14 * sec) * (1.0 - 0.45 * kar) * mix(1.0, 0.45, uYakin));
+  al = mix(al, tn * (0.28 + dot(al, vec3(0.5))), (0.25 + 0.40 * yay + 0.14 * sec) * (1.0 - 0.18 * kar) * mix(1.0, 0.45, uYakin));
 
   // ── ışık ──
   float gol_ = golgeAl(uv) * bulutGolge(p), ndl = max(0.0, dot(nn, GUNES)), ao = ze.r;
@@ -111,7 +111,7 @@ void main() {
     vec3 sc = dc * (0.45 + 0.9 * gol_ * GUN_R.r) * (1.0 - 0.5 * uGece) + mix(GOK_R * 0.8, GUN_R * vec3(0.85, 0.80, 0.75) + AY_R * uGece, 0.5 + 0.5 * sn.x) * fr + GUN_R * pr * 1.1 * gol_ + buz * uGece * AY_R * 0.55 + OCAK * is_.b * uGece * 0.30;
     c = mix(c, sc, irm);
   }
-  c = mix(c, vec3(0.95, 0.66, 0.26) * (0.50 + 0.60 * gol_ * ndl * GUN_R.r + 0.9 * sec) * (1.0 - 0.68 * uGece), ince * (0.62 + 0.30 * sec) * mix(1.0, 0.5, uYakin));
+  c = mix(c, mix(vec3(0.95, 0.66, 0.26), vec3(0.50, 0.17, 0.035), uMevsim.w * (1.0 - uGece)) * (0.50 + 0.60 * gol_ * ndl * GUN_R.r + 0.9 * sec) * (1.0 - 0.68 * uGece), ince * (0.62 + 0.30 * sec) * mix(1.0, 0.5, uYakin));
   c += vec3(1.0, 0.62, 0.22) * sec * yay * 0.10;
   // vadi pusu ve uzaklık
   float pus = gec(0.24, 0.0, vP.y) * gec(0.40, 0.66, texture2D(tDoku, p * 0.10 + vec2(uT * 0.0022, uT * 0.001)).r) * (0.10 + 0.22 * uMevsim.z + 0.20 * uMevsim.w + 0.08 * uMevsim.x) * (1.0 - or_.g * 0.5);
