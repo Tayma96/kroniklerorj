@@ -13,7 +13,7 @@ import { divanBedeli, achievementsOf, resolveMicro, resolveSaga, resolveBloodlin
 import { pendingMonthScene } from "../../lib/month-scene";
 import { careerTitleL, placeName } from "../../lib/locale-data";
 import { currentCalendar } from "../../lib/calendar";
-import { MK, MkHero, MkIdentity, MkUyariSatiri, MkRecent } from "../../lib/home-mockup-ui";
+import { MK, MkHero, MkIdentity } from "../../lib/home-mockup-ui";
 import { MkHal } from "../../lib/kirilma-ui";
 import { TekSahne, useEkranOkuyucu, type Tutulan } from "../../lib/sayfa/ana/tek-sahne";
 import { sahneModeli } from "../../lib/sayfa/ana/sahne-model";
@@ -25,7 +25,8 @@ import { FelaketYazisi, felaketTuru } from "../../lib/canli/felaket";
 import { AnaZemin } from "../../lib/sayfa/ana/zemin";
 import { AyIzle, HeroGok, useAyGecisi, ZeminGecisi } from "../../lib/sayfa/ana/gok";
 import { HeroTarih } from "../../lib/sayfa/ana/paneller";
-import { AyOzeti, SayfaGovdesi, useAyFarki, sayi } from "../../lib/sayfa/ana/ay-ozeti";
+import { SayfaGovdesi, useAyFarki, sayi } from "../../lib/sayfa/ana/ay-ozeti";
+import { akisAylari, HayatAkisi, useIsSonuclari, yasGunuMu } from "../../lib/sayfa/ana/hayat-akisi";
 import { useSadeMod } from "../../lib/use-sade-mod";
 import { heroImage } from "../../lib/assets";
 import { GameButton } from "../../lib/ui";
@@ -90,8 +91,6 @@ const EVT: Record<string, { c: string; col: string; gi: string }> = {
   cag: { c: "dunya", col: C.goldBright, gi: "crown" },
 };
 const DEFAULT_EVT = { c: "olay", col: C.gold, gi: "star" };
-// Panoda gösterilecek en yeni olay sayısı (tam geçmiş Tarih ekranında). Geç-oyun render kasması önlenir.
-const DASH_EVENTS = 3;
 
 // Dokunuş takılmasın: kayıt değişince ana sayfa ertelenmiş kayıtla, kare aralarında dilim dilim çizilir; düğme ve gök o sırada akmayı sürdürür.
 // Eylemler her zaman en güncel kayda uygulanır (apply güncelleyici alır).
@@ -109,14 +108,6 @@ const Pano = memo(function Pano({ state, apply, doEat, resetGame }: Pick<Oyun, "
   const [sheet, setSheet] = useHomeSheet();
   const [viewH, setViewH] = useState(0); // kaydırma alanı yüksekliği: madalyonlar ekranın altına otursun
   const [ilkKapandi, setIlkKapandi] = useState(false);
-  // "bu ay" izi: son ilerlemede düşen olayların sırası (q > from). Çizimde hesaplanır; ayrı bir çizim turu açmaz.
-  const iz = useRef<{ q: number | null; fresh: null | { from: number } }>({ q: null, fresh: null });
-  if (state) {
-    const q = state.hseq ?? 0, once = iz.current.q;
-    if (once === null || q < once) iz.current = { q, fresh: null }; // kayıt yeni yüklendi ya da yeni oyun
-    else if (q > once) { let n = 0; for (let i = state.history.length - 1; i >= 0 && n < 2; i--) if ((state.history[i].q ?? 0) > once) n++; iz.current = { q, fresh: n >= 2 ? { from: once } : null }; }
-  }
-  const freshMark = iz.current.fresh;
   // Ana ekran türevleri: her çizimde değil, yalnız kayıt/dil/öğretici ayarı değişince hesaplanır.
   const ogreticiAcik = useSyncExternalStore(subscribeOgretici, isOgreticiEnabled);
   const ana = useMemo(() => {
@@ -150,28 +141,14 @@ const Pano = memo(function Pano({ state, apply, doEat, resetGame }: Pick<Oyun, "
   const duyuruSurumu = useDuyuruSurumu();
   // Kül Anısı: geçmişten dönen ağır karar, sıradaki sahneden önce bir kez oynar (seçim: lib/sayfa/ana/kul-anisi.ts). O ay mektup gelmez: dönüşü anının kendisi anlatır.
   const okuyucu = useEkranOkuyucu(), bekleyenAni = useMemo(() => (sade || okuyucu ? null : kulAnisi(state, lang, t)), [state, lang, sade, okuyucu]);
-  const { satir: duyurular, sigmayan } = useMemo(() => (state ? ayinDuyurulari(state, lang, t, !!bekleyenAni) : { satir: [], sigmayan: new Set<string>() }), [state, lang, duyuruSurumu, !!bekleyenAni]);
-  // Son gelişmeler: yalnız önemli olaylar, en yeniden; her çizimde bütün geçmiş yeniden süzülmesin diye ezberlenir.
-  // Pano bir "bakış" görünümüdür: en çok DASH_EVENTS × 3 satır (tam geçmiş "Tümünü gör" → Tarih ekranında).
-  const recentRows = useMemo(() => {
+  const { satir: duyurular } = useMemo(() => (state ? ayinDuyurulari(state, lang, t, !!bekleyenAni) : { satir: [] }), [state, lang, duyuruSurumu, !!bekleyenAni]);
+  // Son Gelişmeler: hayatın aya göre akışı; yapılan işler sonucuyla birlikte (hayat-akisi.tsx). Tam geçmiş Yaşam Defteri'nde.
+  const sonuclar = useIsSonuclari(state, t);
+  const aylar = useMemo(() => {
     if (!state) return [];
-    const turn = state.turn, kad = state.player.gender === "kadın";
-    const ago = (day: number) => {
-      const diff = turn - (day || 0);
-      if (diff <= 0) return t("ago.this");
-      if (diff === 1) return t("ago.last");
-      if (diff < 12) return applyParams(t("ago.months"), [diff]);
-      return applyParams(t("ago.years"), [Math.floor(diff / 12)]);
-    };
-    const out: { key: string; icon: string; text: string; when: string; fresh: boolean; landmark: boolean }[] = [];
-    for (let i = state.history.length - 1; i >= 0 && out.length < DASH_EVENTS * 3; i--) {
-      const e = state.history[i];
-      if (!onemliMi(e) || e.day === turn && pencereAni(e) && !sigmayan.has(anAnahtari(e))) continue; // bu ayın büyük anı Ayın Hesabı'nda durur, iki kez yazılmaz
-      const cfg = EVT[e.type] || DEFAULT_EVT;
-      out.push({ key: String(e.q ?? e.day + e.text), icon: cfg.gi, when: ago(e.day), text: renderEvt(e.k, e.text, e.p, lang, t, kad), fresh: !!freshMark && (e.q ?? 0) > freshMark.from, landmark: !!e.landmark });
-    }
-    return out;
-  }, [state?.history, state?.turn, state?.player.gender, freshMark, sigmayan, lang, t]);
+    return akisAylari(state, lang, t, (tur) => EVT[tur] || DEFAULT_EVT, sonuclar, duyurular);
+  }, [state?.history, state?.turn, state?.player.gender, sonuclar, duyurular, lang, t]);
+  const buyukAnlar = useMemo(() => duyurular.filter((d) => !yasGunuMu(d)), [duyurular]);
 
   // Başarım: görülenler kayıtta (ach_gor) kalıcı; aynı başarım bir daha duyurulmaz. Eski kayıtta ilk açılışta sessizce işaretlenir.
   useEffect(() => {
@@ -244,14 +221,11 @@ const Pano = memo(function Pano({ state, apply, doEat, resetGame }: Pick<Oyun, "
   const hungry = p.age >= 13 && p.hunger < 40;
   const starving = hungry && p.hunger < 20;
   const canEmek = p.age >= 13 && p.profession !== "işsiz";
-  const gundemN = p.dead ? 0 : [echoDeferred && state.npcTeklif, aileHaberi(state), soylentiLead(state), acikHesaplar(state).length, state.micro, state.bloodline?.scene && !state.saga?.scene, state.saga?.scene, p.crowned && state.divan, state.caravan?.route, state.story?.active].filter(Boolean).length;
-  // Uyarılar önceliğe göre: açlıktan ölmek üzereyken Sofra her şeyin önündedir; sonra diyar uyarısı, açlık, gündem.
-  // En acil olan büyük afiş olur; diğerleri altında küçük düğmeler olarak kalır — savaş haberi açlığı gizleyemez.
+  const gundemN = p.dead ? 0 : [echoDeferred && state.npcTeklif, aileHaberi(state), soylentiLead(state), acikHesaplar(state).some((h) => !(h.k === "ah.puan" && ana?.adimlar.some((a) => a.key === "stat"))), state.micro, state.bloodline?.scene && !state.saga?.scene, state.saga?.scene, p.crowned && state.divan, state.caravan?.route, state.story?.active].filter(Boolean).length;
+  // Bekleyen işler başlıktaki küçük düğmelerdedir, önceliğe göre: açlıktan ölmek üzereyken Sofra öndedir; sonra diyar uyarısı, açlık, gündem.
   type Uyari = { id: HomeSheetId; icon: string; title: string; sub: string; tone: string };
   const uyari: Uyari | null = uyariN ? (() => { const r = noticeRows(state, t)[0]; return r ? { id: "uyari" as const, icon: r.icon, title: r.title, sub: r.sub, tone: r.color } : inJail(p) ? { id: "uyari" as const, icon: "prisoner", title: t("jail.title"), sub: applyParams(t("home.alertsSub"), [uyariN]), tone: C.blood } : { id: "uyari" as const, icon: "crossed-swords", title: t("home.uyari"), sub: applyParams(t("home.alertsSub"), [uyariN]), tone: C.blood }; })() : null;
   const sofra: Uyari | null = hungry ? { id: "sofra", icon: "ye", title: t(starving ? "dash.starving" : "dash.eatTitle"), sub: applyParams(t("home.hungerSub"), [Math.round(p.hunger)]), tone: starving ? C.blood : C.ember } : null;
-  const gundem: Uyari | null = gundemN ? { id: "gundem", icon: "scroll", title: t("home.gundem"), sub: `${applyParams(t("home.alertsSub"), [gundemN])} · ${t("home.istegeBagli")}`, tone: C.gold } : null; // gündem isteğe bağlı: boş geçmek bedelsiz (aşama 2)
-  const alerts = [starving ? sofra : null, uyari, starving ? null : sofra, gundem].filter((a): a is Uyari => !!a);
   // Sıradaki ayın notu (yaklaşan gerçek bir şey): Ayın Hesabı'nda görünür; gündem panelinde de durur.
   const not = ana?.not ?? null;
   const notMetni = not ? renderEvt(not.k, "", not.p, lang, t, kad) : undefined;
@@ -262,6 +236,11 @@ const Pano = memo(function Pano({ state, apply, doEat, resetGame }: Pick<Oyun, "
     if (git) { playEffect("bolum_davul"); router.push(git.to as never); }
   };
   const adimlar = ipucu ? [] : ana?.adimlar ?? []; // ipucu şeridi açıkken "Sıradaki adım" beklesin (ana ekranda tek rehber bloğu)
+  const puanAdimda = adimlar.some((a) => a.key === "stat"), hesaplar = p.dead ? [] : acikHesaplar(state).filter((h) => !(puanAdimda && h.k === "ah.puan")); // aynı puan iki satır olmasın
+  const gundemSay = gundemN + adimlar.length;
+  const dugme = (u: Uyari) => ({ id: u.id, icon: u.icon, ad: u.id === "sofra" ? t("dash.eatTitle") : t("home.uyari"), alt: `${u.title}. ${u.sub}`, kirmizi: true });
+  const dugmeler = p.dead ? [] : [...[starving ? sofra : null, uyari, starving ? null : sofra].filter((u): u is Uyari => !!u).map(dugme),
+    ...(gundemSay ? [{ id: "gundem" as const, icon: "scroll", ad: t("home.gundem"), alt: `${applyParams(t("home.alertsSub"), [gundemSay])} · ${t("home.istegeBagli")}`, kirmizi: false, sayi: gundemSay }] : [])]; // gündem isteğe bağlı: boş geçmek bedelsiz
   return (
     <View style={{ flex: 1, backgroundColor: "#15100A", paddingBottom: 20 }}>
       <ZeminGecisi g={gecis}>{(k) => <AnaZemin source={k} />}</ZeminGecisi>
@@ -283,9 +262,7 @@ const Pano = memo(function Pano({ state, apply, doEat, resetGame }: Pick<Oyun, "
               { icon: "akce", label: t("char.money"), value: sayi(tutulan?.money ?? Math.round(p.money), lang), yer: hedefler.money },
             ]} />
         </Animated.View>
-        {!p.dead && <Animated.View entering={gir(1)}><AyOzeti bekle={!!model || aniBekler} fark={fark} not={duyurular[0]?.ulak ? undefined : notMetni} duyurular={duyurular} acilan={ani?.bitti && ani.ay === turn ? ani.olay : undefined} rtl={rtl} lang={lang} t={t} /></Animated.View>}
         {ipucu && <IpucuSerit ipucu={ipucu} rtl={rtl} t={t} onClose={ipucuKapat} />}
-        {!p.dead && <SiradakiAdim items={adimlar} rtl={rtl} t={t} onGo={(to) => { hap("tap"); playTap(); router.push(to as never); }} />}
         <View style={{ paddingHorizontal: MK.side }}>
       {p.dead && (() => {
         const heirs = varisAdaylari(state).length;
@@ -317,11 +294,9 @@ const Pano = memo(function Pano({ state, apply, doEat, resetGame }: Pick<Oyun, "
       })()}
         </View>
         <Animated.View entering={gir(2)}><MkHal /></Animated.View>
-        {!p.dead && <Animated.View entering={gir(3)}>
-          <MkUyariSatiri rtl={rtl} items={alerts.map((a) => ({ key: a.id, icon: a.icon, title: a.id === "sofra" && alerts.length > 1 ? t("dash.eatTitle") : a.title, sub: a.id === "sofra" && alerts.length > 1 ? `${a.title} ${a.sub}` : a.sub, red: a.tone !== C.gold, onPress: () => setSheet(a.id) }))} />
-        </Animated.View>}
-        <Animated.View entering={gir(4)} style={{ flex: 1 }}>
-          <MkRecent fill title={t("flow.recent")} seeAll={t("dash.seeAllShort")} empty={t("dash.empty")} more={t("home.recentMore")} rtl={rtl} onSeeAll={() => router.push("/oyun/tarih")} rows={recentRows} />
+        <Animated.View entering={gir(3)} style={{ flex: 1 }}>
+          <HayatAkisi aylar={aylar} baslik={t("flow.recent")} bos={t("dash.empty")} duyurular={buyukAnlar} acilan={ani?.bitti && ani.ay === turn ? ani.olay : undefined} bekle={!!model || aniBekler} fark={fark}
+            not={p.dead || duyurular[0]?.ulak ? undefined : notMetni} dugmeler={dugmeler} onDugme={(a) => setSheet(a.id)} onDefter={() => router.push("/oyun/tarih")} rtl={rtl} lang={lang} t={t} />
         </Animated.View>
         </SayfaGovdesi>
       </ScrollView>
@@ -408,7 +383,8 @@ const Pano = memo(function Pano({ state, apply, doEat, resetGame }: Pick<Oyun, "
       })()}
       </GameSheet>
       <GameSheet visible={sheet === "gundem"} onClose={() => setSheet(null)} title={t("home.gundem")} icon="scroll" scene={SAHNE_GORSEL.cami_avlu}>
-        {gundemN === 0 && <Text style={{ fontFamily: F.serifItalic, fontSize: T.body, lineHeight: T.line, color: C.parchmentDim, marginBottom: 10 }}>{t("home.calm")}</Text>}
+        {!p.dead && <SiradakiAdim hepsi items={adimlar} rtl={rtl} t={t} onGo={(to) => { hap("tap"); playTap(); setSheet(null); router.push(to as never); }} />}
+        {gundemSay === 0 && <Text style={{ fontFamily: F.serifItalic, fontSize: T.body, lineHeight: T.line, color: C.parchmentDim, marginBottom: 10 }}>{t("home.calm")}</Text>}
       {echoDeferred && !p.dead && state.npcTeklif && (() => {
         const name = kisiProfil(state, state.npcTeklif.id, lang)?.npc.name;
         if (!name) return null;
@@ -424,7 +400,7 @@ const Pano = memo(function Pano({ state, apply, doEat, resetGame }: Pick<Oyun, "
 
       {/* Açık hesaplar: aklında tutman gereken süren hesaplar (en çok 5; kim, ne istiyor, ne zaman) — TASARIM_PUSULASI ilke 4 */}
       {!p.dead && (() => {
-        const ah = acikHesaplar(state); if (!ah.length) return null;
+        const ah = hesaplar; if (!ah.length) return null;
         return (
           <View style={{ marginBottom: 10, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 5, borderWidth: 1, borderColor: C.border, backgroundColor: "rgba(255,255,255,0.02)" }}>
             <Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1.5, color: C.goldDim, marginBottom: 4 }}>{buyuk(t("ah.baslik"), lang)}</Text>
