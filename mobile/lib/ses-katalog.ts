@@ -79,6 +79,8 @@ export const EFEKT = {
   hav: require('../assets/ses/efekt/hav.m4a'),
   // Aralık 2026: tek oyunculu F3–F6 anları ve çevrimiçi masa/atölye (kısa, yumuşak; scripts/ses/yumusak.py)
   muhur: require('../assets/ses/efekt/muhur.m4a'),
+  muhur_2: require('../assets/ses/efekt/muhur_2.m4a'), // hafif: mektup, ulak
+  muhur_3: require('../assets/ses/efekt/muhur_3.m4a'), // ağır: hüküm, devir
   icazet: require('../assets/ses/efekt/icazet.m4a'),
   pestamal: require('../assets/ses/efekt/pestamal.m4a'),
   basari: require('../assets/ses/efekt/basari.m4a'),
@@ -142,6 +144,8 @@ export const EFEKT_SURE: Record<EfektId, number> = {
   "mirilti": 1390,
   "hav": 570,
   "muhur": 710,
+  "muhur_2": 660,
+  "muhur_3": 780,
   "icazet": 630,
   "pestamal": 430,
   "basari": 860,

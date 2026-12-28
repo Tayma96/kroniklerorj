@@ -1,5 +1,5 @@
-// Ayın hesabı: biten ayda kese, sağlık, şöhret, itibar ve niteliklerin ne kadar değiştiği; yanında
-// yeni gelişme sayısı (nedenleri Son Gelişmeler'de işaretli) ve sıradaki ayın notu (ayNotu). Yalnız arayüz.
+// Ayın hesabı: biten ayda kese, sağlık, şöhret, itibar ve niteliklerin ne kadar değiştiği ve ayın büyük anları.
+// İkisi de Son Gelişmeler'in içinde, içinde bulunulan ayın altında durur (hayat-akisi.tsx). Yalnız arayüz.
 import { startTransition, useEffect, useRef, useState, type ReactNode } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
@@ -12,8 +12,7 @@ import { useSahnede } from "./karar-sirasi";
 import { UlakMektubu } from "./ulak";
 import { GameIcon } from "../../icons";
 import { effStat, type GameState } from "../../game";
-import { MK, MkPanel } from "../../home-mockup-ui";
-import { applyParams } from "../../i18n";
+import { MK } from "../../home-mockup-ui";
 import { F } from "../../theme";
 import { sayi as binlik } from "../../para";
 
@@ -106,29 +105,23 @@ export function SayfaGovdesi({ stil, karar, children }: { stil: object; karar: b
   if (!karar || ortulu) son.current = children;
   return <Animated.View style={[{ flexGrow: 1, marginTop: -40, paddingTop: 40 }, stil]} accessibilityElementsHidden={acik} importantForAccessibility={acik ? "no-hide-descendants" : "auto"}>{son.current}</Animated.View>;
 }
-export function AyOzeti({ bekle, fark, not, duyurular, acilan, rtl, lang, t }: { /** sırada karar var: ışıltı ve mektup sahneden sonrasını bekler */ bekle: boolean; fark: AyFarki; not?: string; duyurular: Duyuru[]; /** kendiliğinden açık gelecek satırın anahtarı (Kül Anısı) */ acilan?: string; rtl: boolean; lang: string; t: (k: string) => string }) {
-  const kalem = SIRA.filter((k) => fark[k]), sahnede = useSahnede(), parlasin = !sahnede && !bekle;
-  if (!kalem.length && !not && !duyurular.length) return null;
-  const row = rtl ? "row-reverse" as const : "row" as const;
-  return <MkPanel style={{ marginBottom: 10 }}>
-    {kalem.length > 0 && <View style={{ flexDirection: row, alignItems: "center", gap: 8, minHeight: 38, paddingHorizontal: 12, paddingTop: 4 }}>
-      <GameIcon name="hourglass" size={16} color={MK.gold} />
-      <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, minWidth: 70, fontFamily: F.serif, fontSize: 15, lineHeight: 19, color: MK.gold, textAlign: rtl ? "right" : "left" }}>{t("ana.ay.baslik")}</Text>
-      <View style={{ flexShrink: 1, flexDirection: row, flexWrap: "wrap", justifyContent: "flex-end", columnGap: 11, rowGap: 2 }}>
-        {kalem.map((k) => {
-          const v = fark[k]!, up = v > 0;
-          return <View key={k} accessible accessibilityLabel={`${t(LABEL[k])} ${up ? "+" : "-"}${Math.abs(v)}`} style={{ flexDirection: row, alignItems: "center", gap: 4 }}>
-            <GameIcon name={ICON[k]} size={14} color={MK.gold} />
-            <Text style={{ fontFamily: F.display, fontSize: 13, lineHeight: 17, color: up ? ARTI : EKSI }}>{(up ? "+" : "−") + sayi(Math.abs(v), lang)}</Text>
-          </View>;
-        })}
-      </View>
-    </View>}
-    {duyurular.length > 0 && <View style={{ paddingTop: kalem.length ? 3 : 2 }}>{duyurular.map((d, i) => d.ulak ? <Mektup key={d.key} d={d} parlasin={parlasin} rtl={rtl} lang={lang} t={t} /> : <DuyuruSatiri key={d.key} ac={d.key === acilan} d={d} sira={i} parlasin={parlasin} rtl={rtl} lang={lang} />)}</View>}
-    {!!not && <View style={{ flexDirection: row, alignItems: "center", gap: 8, paddingHorizontal: 12, paddingTop: duyurular.length ? 2 : kalem.length ? 7 : 10, paddingBottom: 10 }}>
-      <GameIcon name={kalem.length ? "scroll" : "hourglass"} size={15} color={MK.gold} />
-      <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.serifItalic, fontSize: 14, lineHeight: 19, color: MK.ink, textAlign: rtl ? "right" : "left" }}>{not}</Text>
-    </View>}
-    {!not && <View style={{ height: duyurular.length ? 3 : 10 }} />}
-  </MkPanel>;
+/** Biten ayın değer farkları: Son Gelişmeler'de ayın adının yanında durur. */
+export function AyKalemleri({ fark, rtl, lang, t }: { fark: AyFarki; rtl: boolean; lang: string; t: (k: string) => string }) {
+  const row = rtl ? "row-reverse" as const : "row" as const, kalem = SIRA.filter((k) => fark[k]);
+  if (!kalem.length) return null;
+  return <View style={{ flexShrink: 1, flexDirection: row, flexWrap: "wrap", justifyContent: "flex-end", columnGap: 10, rowGap: 2 }}>
+    {kalem.map((k) => {
+      const v = fark[k]!, up = v > 0;
+      return <View key={k} accessible accessibilityLabel={`${t(LABEL[k])} ${up ? "+" : "-"}${Math.abs(v)}`} style={{ flexDirection: row, alignItems: "center", gap: 4 }}>
+        <GameIcon name={ICON[k]} size={13} color={MK.gold} />
+        <Text style={{ fontFamily: F.display, fontSize: 13, lineHeight: 17, color: up ? ARTI : EKSI }}>{(up ? "+" : "−") + sayi(Math.abs(v), lang)}</Text>
+      </View>;
+    })}
+  </View>;
+}
+/** Ayın büyük anları ve mektubu. `bekle`: sırada karar var, ışıltı ve mektup sahneden sonrasını bekler. `acilan`: kendiliğinden açık gelecek satır (Kül Anısı). */
+export function AyDuyurulari({ bekle, duyurular, acilan, rtl, lang, t }: { bekle: boolean; duyurular: Duyuru[]; acilan?: string; rtl: boolean; lang: string; t: (k: string) => string }) {
+  const sahnede = useSahnede(), parlasin = !sahnede && !bekle;
+  if (!duyurular.length) return null;
+  return <View style={{ marginHorizontal: -12 }}>{duyurular.map((d, i) => d.ulak ? <Mektup key={d.key} d={d} parlasin={parlasin} rtl={rtl} lang={lang} t={t} /> : <DuyuruSatiri key={d.key} ac={d.key === acilan} d={d} sira={i} parlasin={parlasin} rtl={rtl} lang={lang} />)}</View>;
 }

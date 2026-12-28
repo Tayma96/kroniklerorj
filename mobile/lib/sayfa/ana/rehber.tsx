@@ -56,12 +56,13 @@ export function siradakiAdimlar(s: GameState, t: (k: string) => string, notKey?:
   return out.slice(0, 3);
 }
 
-export function SiradakiAdim({ items, rtl, t, onGo }: { items: Adim[]; rtl: boolean; t: (k: string) => string; onGo: (to: string) => void }) {
-  const [acik, setAcik] = useState(false), ilk = items[0]?.key;
+/** Gündem panelinin başında durur (ana sayfada satır tutmaz). `hepsi`: katlanmadan. */
+export function SiradakiAdim({ items, hepsi = false, rtl, t, onGo }: { items: Adim[]; hepsi?: boolean; rtl: boolean; t: (k: string) => string; onGo: (to: string) => void }) {
+  const [acikMi, setAcik] = useState(false), ilk = items[0]?.key, acik = hepsi || acikMi;
   useEffect(() => setAcik(false), [ilk]); // iş bitince satır yine tek kalır
   if (!items.length) return null;
-  const row = rtl ? "row-reverse" as const : "row" as const, gizli = items.length - 1;
-  return <MkPanel style={{ marginBottom: 10 }}>
+  const row = rtl ? "row-reverse" as const : "row" as const, gizli = hepsi ? 0 : items.length - 1;
+  return <MkPanel style={hepsi ? { marginBottom: 10, marginHorizontal: 0 } : { marginBottom: 10 }}>
     {(acik ? items : items.slice(0, 1)).map((a, i) => <View key={a.key} style={{ flexDirection: row, alignItems: "stretch" }}>
       <Pressable accessibilityRole="button" accessibilityLabel={i ? a.text : `${t("sira.baslik")}: ${a.text}`} onPress={() => onGo(a.to)} style={{ flex: 1, minWidth: 0, minHeight: 44, flexDirection: row, alignItems: "center", gap: 8, paddingHorizontal: 12 }}>
         <GameIcon name={i ? a.icon : "compass"} size={16} color={MK.gold} />

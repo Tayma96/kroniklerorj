@@ -95,6 +95,7 @@ import { ZIYAFET_EN_AZ_KONUK, ziyafetBedeli } from "../han/ziyafet.ts";
 import { ilanBul, ilanCoz, ilanEkle, ilanKimlik, ilanSil, panoBuda, panoGirdisiCoz, panoGorunumu, PANO_OMUR_MS } from "../han/pano.ts";
 import { MUDAVIM_PLAKA_KADEME, MUDAVIM_ROZETLERI } from "./mudavim.ts";
 import { hanMasaYetkilisi } from "../han/hanci.ts";
+import { hanMasaUcreti, kurNoCoz, masaPayiOde, masaUcretiOde } from "../mulk/masa-kaydi.ts";
 import { npcMudavimSec, type NpcMudavim } from "../han/npc-mudavim.ts";
 import { oyuncuArabuluculukAc, oyuncuArabuluculukCevap, oyuncuArabuluculukGeriAl, oyuncuArabuluculukTaslak, oyuncuArabuluculukImzala, oyuncuArabuluculukUygula } from "./arabuluculuk-oyuncu.ts";
 import { OYUNCU_TEKLIF_TURLERI, oyuncuArabuluculukAl, toplumAl, type OyuncuArabuluculuk, type Toplum } from "./toplum.ts";
@@ -1941,12 +1942,13 @@ export class YerlesimMotoru {
         const mudavim = rozet > 0 ? MUDAVIM_ROZETLERI[rozet - 1]! : null;
         // Masa özeti doluluk kaydından (masalara canlı çağrı yok; alt istek bütçesi).
         const masa = hanMasaOzeti(doluluk, no, masaSayisi(k.tur));
-        if (!t) return { no, isletme, sahip: "npc", ad: "", seviye: 0, fc: 100, acik: true, oda: null, mudavim, masa };
+        const ucret = hanMasaUcreti(k, no, s.o);
+        if (!t) return { no, isletme, sahip: "npc", ad: "", seviye: 0, fc: 100, acik: true, oda: null, mudavim, masa, ucret };
         const oh = oyuncuHani(k, no)!;
         const dolu = (md?.od[isletme] ?? []).filter(([, b]) => b > an).length;
         const sk = k.sakin.find((x) => x.o === t.s);
         const yolcu = yolcuKarti(k, isletme, s.o);
-        return { no, isletme, sahip: "oyuncu", sahipKisi: { id: t.s, ad: sk?.ad ?? "" }, ad: t.y?.ad ?? "", seviye: oh.seviye, fc: oh.fc, acik: oh.kapasite > 0, oda: { dolu: Math.min(dolu, oh.kapasite), kapasite: oh.kapasite }, mudavim, masa, ...(yolcu ? { yolcu } : {}) };
+        return { no, isletme, sahip: "oyuncu", sahipKisi: { id: t.s, ad: sk?.ad ?? "" }, ad: t.y?.ad ?? "", seviye: oh.seviye, fc: oh.fc, acik: oh.kapasite > 0, oda: { dolu: Math.min(dolu, oh.kapasite), kapasite: oh.kapasite }, mudavim, masa, ucret, ...(yolcu ? { yolcu } : {}) };
       }),
     });
   }
@@ -2082,6 +2084,51 @@ export class YerlesimMotoru {
         ...(etki.engel ? { engel: etki.engel } : {}),
       });
     }, "ziyafet");
+  }
+
+  /**
+   * Özel masa ücreti (HesapDO'dan; govde {kurNo, han, gorulen, cagrilan, istekNo}). Kurallar src/mulk/masa-kaydi.ts:
+   * oyuncu hanında kasaya (vergisi ayrılarak), sahipsiz handa dünyadan çıkar, kendi hanında ücretsiz.
+   */
+  async hanMasaUcretiOde(hesapId: string, govde: unknown, vergiOrani = 0): Promise<Sonuc<unknown>> {
+    if (!nesneMi(govde)) return hata("gecersiz_istek");
+    const kurNo = kurNoCoz(govde.kurNo);
+    const han = hanNoCoz(govde.han);
+    const { gorulen, cagrilan } = govde;
+    if (!kurNo || typeof gorulen !== "number" || !Number.isInteger(cagrilan) || (cagrilan as number) < 0) return hata("gecersiz_istek");
+    if (han === undefined) return hata("han_gecersiz");
+    if (!hanVar(this.kasaba, han)) return hata("han_yok");
+    const hanSahibi = this.#hanSahibi(govde.han);
+    if (hanSahibi) await this.#yukle([hanSahibi]);
+    return this.#tekrarGuvenli(hesapId, govde, (kar, _s, _ay, ek) => {
+      this.#kirli.add(MULK);
+      const r = masaUcretiOde(this.kasaba, kar, { kurNo, han, gorulen, cagrilan: cagrilan as number }, this.#simdi, vergiOrani);
+      if (!r.ok) return r;
+      if (hanSahibi && hanSahibi !== kar.o) ek.digerleri.push(hanSahibi);
+      return basarili({ ...r.deger });
+    }, "masa");
+  }
+
+  /** Çağrılanın payı (MasaDO'dan, otururken; govde {kurNo, gorulen}). Kişi başına bir kez: kuruluş kaydı ayırır. */
+  async hanMasaPayiOde(hesapId: string, govde: unknown): Promise<Sonuc<unknown>> {
+    const kurNo = nesneMi(govde) ? kurNoCoz(govde.kurNo) : undefined;
+    if (!nesneMi(govde) || !kurNo || typeof govde.gorulen !== "number") return hata("gecersiz_istek");
+    const gorulen = govde.gorulen;
+    const r = await this.#oyuncu(hesapId);
+    if (!r.ok) return r;
+    const { kar } = r.deger;
+    if (olduMu(kar)) return hata("olu");
+    const kuran = this.kasaba.mk?.om?.[kurNo]?.k;
+    if (kuran) await this.#yukle([kuran]);
+    const sonuc = masaPayiOde(this.kasaba, kar, kurNo, gorulen);
+    if (!sonuc.ok || sonuc.deger.odenen === 0) return sonuc;
+    const { odenen, kuran: alan } = sonuc.deger;
+    defterYaz(kar, this.kasaba.ay, "masa", -odenen);
+    if (alan) defterYaz(this.kasaba.kar.get(alan)!, this.kasaba.ay, "masa", odenen);
+    this.#kirli.add(MULK).add(KAR + kar.o);
+    if (alan) this.#kirli.add(KAR + alan);
+    await this.kaydet();
+    return basarili({ odenen, toplanan: sonuc.deger.toplanan, para: kar.pa });
   }
 
   /** H10 han ilan panosu: oku (yazmaz), yaz ve sil (istekNo ile tekrar güvenli; günlük sınır HesapDO'da). */

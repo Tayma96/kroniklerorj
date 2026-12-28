@@ -83,7 +83,7 @@ export class SesMikser {
   private target(name: 'music' | 'ambiance') {
     const duck = [...this.voices.values()].some(v => v.duck);
     const pay = (this.susSaat != null ? SUS_PAYI : 1) * (name === 'music' && this.dinleniyor ? 0 : 1);
-    return pay * (name === 'music' ? (duck ? 0.085 : 0.23) : (duck ? 0.055 : 0.12));
+    return pay * (name === 'music' ? (duck ? 0.085 : 0.23) : (duck ? 0.055 : 0.2));
   }
   private sync() {
     for (const name of ['music', 'ambiance'] as const) {

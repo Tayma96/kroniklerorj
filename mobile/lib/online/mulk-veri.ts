@@ -54,6 +54,8 @@ export interface SeviyeGorunumu { ad: string; sira: number; puan: number; dokum:
 export interface IsletmePaneli {
   id: string; tur: MulkTuru; ad: string; durum: "acik" | "iflas"; sahip: { id: string; ad: string }; seviye: SeviyeGorunumu; itibar: number;
   kapasite: number; tezyin: Partial<Record<TezyinGrubu, string>>; fiyatCarpani: number; kapi: boolean;
+  /** Han: özel masa ücreti; seçilen kademe ve kademelerin tutarları (sunucuda sabit). */
+  masaUcreti?: { kademe: number; tutarlar: number[] };
   kasa?: number; emanet?: number; borc?: number; borcAy?: number; defter?: [number, string, number, string?][];
   maasYuku?: number; kalite?: { toplam: number; dokum: { rol: Rol; kademe: number; kaynak: "personel" | "sahip" }[] };
   /** Tezgâh modeli: pasif gelir kalktı; han payını yolcu havuzundan alır (`kaynak`), dükkân raftan satar. Eski sunucu taban/tutar/teveccüh gönderir. */
@@ -79,7 +81,7 @@ export interface DevirOnizleme {
   /** Alıcının eksik edinim şartları (akçe hariç; eski sunucuda yok). */
   eksik?: string[];
 }
-export type IsletmeKomutu = "yatir" | "cek" | "emanet" | "ad" | "tezyin" | "fiyat" | "kapi" | "personel" | "devir";
+export type IsletmeKomutu = "yatir" | "cek" | "emanet" | "ad" | "tezyin" | "fiyat" | "masa" | "kapi" | "personel" | "devir";
 export type KomutYaniti = Record<string, unknown> & { para?: number };
 
 const mulkMi = (v: unknown): v is MulkListesi =>

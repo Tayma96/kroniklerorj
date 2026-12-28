@@ -176,6 +176,18 @@ function YaziKutusu({ oda, onKapat }: { oda: HanOda; onKapat: () => void }) {
   </View>;
 }
 
+/** Oyun sürerken sohbetin son iki sözü tahtanın altında akar; dokununca söyleyenin kartı açılır. */
+function SonSozler({ oda }: { oda: HanOda }) {
+  const { rtl, ben, t } = oda, son = oda.d.akis.filter((a): a is Ileti => a.tur === "ileti").slice(-2);
+  return son.length ? <View accessibilityLiveRegion="polite" style={{ gap: 4, paddingHorizontal: 12, paddingTop: 6 }}>
+    {son.map((a) => <Animated.View key={a.id} entering={satirGirisi()}><Pressable accessibilityRole="button" accessibilityLabel={`${a.hesap === ben ? t("onl.han.sen") : a.ad}: ${a.metin}`} hitSlop={{ top: 7, bottom: 7 }} onPress={() => { hap("tap"); oda.kartAc(a.hesap); }}
+      style={{ flexDirection: yon(rtl), alignItems: "center", gap: 7, minHeight: 30, alignSelf: rtl ? "flex-end" : "flex-start", maxWidth: "100%", borderRadius: 15, paddingStart: 3, paddingEnd: 11, backgroundColor: a.hesap === ben ? "rgba(96,66,22,0.82)" : "rgba(52,35,18,0.82)" }}>
+      <OdaYuzu p={{ hesap: a.hesap, ad: a.ad, kisi: oda.plakaBul(a.hesap)?.kisi }} boyut={24} ben={a.hesap === ben} sus={null} />
+      <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.serif, fontSize: 14, lineHeight: 18, color: "#F7EBD0", textAlign: hiza(rtl) }}><Text style={{ fontFamily: F.display, fontSize: 12.5, color: "#EBC878" }}>{a.hesap === ben ? t("onl.han.sen") : a.ad}{"  "}</Text>{a.metin}</Text>
+    </Pressable></Animated.View>)}
+  </View> : null;
+}
+
 /** Sahnenin altındaki bölüm: `orta` (dinleyenler, şerit), sohbet ya da `yerine`, öneriler ve alt çubuk. */
 export function OdaAlti({ oda, ust, orta, bos, dugmeler, yerine }: { oda: HanOda; ust: number; orta?: ReactNode; bos: string; dugmeler: (yazAc: () => void) => AltDugme[]; yerine?: ReactNode }) {
   const ins = useSafeAreaInsets(), [yaziyor, setYaziyor] = useState(false), { d, ben } = oda;
@@ -185,9 +197,10 @@ export function OdaAlti({ oda, ust, orta, bos, dugmeler, yerine }: { oda: HanOda
     <View pointerEvents="none" style={{ height: ust }} />
     {yaziyor ? null : orta}
     {yerine ?? <Sohbet oda={oda} bos={bos} />}
+    {yerine ? <SonSozler oda={oda} /> : null}
     {!yerine && oda.acik && !oda.susturuldu && (oda.salon || oda.oturuyor) && !yazdim && (!sohbetVar || yaziyor) ? <Oneriler oda={oda} onSec={(m) => { oda.yaz(m); }} /> : null}
     <View style={{ paddingTop: 6, paddingBottom: ins.bottom + 8 }}>
-      {yaziyor && !yerine ? <YaziKutusu oda={oda} onKapat={() => setYaziyor(false)} /> : <AltCubuk dugmeler={dugmeler(yazAc)} rtl={oda.rtl} />}
+      {yaziyor ? <YaziKutusu oda={oda} onKapat={() => setYaziyor(false)} /> : <AltCubuk dugmeler={dugmeler(yazAc)} rtl={oda.rtl} />}
     </View>
   </KeyboardAvoidingView>;
 }

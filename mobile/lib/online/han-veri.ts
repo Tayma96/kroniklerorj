@@ -41,7 +41,14 @@ export interface Plaka { hesap: string; ad: string; cerceve?: string; mudavim?: 
 /** Boş masada oturur görünen NPC müdavim (sunucu han/npc-mudavim.ts): koltuk tutmaz, hiçbir eylemin hedefi olmaz.
  *  `soz.k` i18n anahtarıdır (`onl.han.npc.*`), `soz.p` söylentideki oyuncunun adı (%1). */
 export interface NpcMudavim { id: string; adlar: Record<Dil, string>; soz: { k: string; p?: string } }
+/** Ücretli özel masanın içeridekilere giden bilgisi. `pay`: yeni oturacak kişinin payı (0: pay yok). */
+export interface OzelMasaGorunumu { sahip: string; sahipAd: string; pay: number; odeyen: string[]; gizli: boolean; istek: { hesap: string; ad: string }[] }
+/** Salondaki özel masa sırasının satırı. Gizli odadan yalnız varlığı gelir. */
+export type OzelMasaSatiri =
+  | { gizli: true }
+  | { gizli?: undefined; masa: number; sahipAd: string; kisiler: Plaka[]; oturan: number; dolu: boolean; oyun?: string; pay: number };
 export interface MasaGorunumu {
+  ozel?: OzelMasaGorunumu;
   no: number;
   koltuklar: (Plaka | null)[];
   masaBasi: string | null;
@@ -83,7 +90,10 @@ export interface MasaAnonsu {
 
 /** İstemci → sunucu (WebSocket metin çerçevesi). */
 export type IstemciIletisi =
-  | { t: "otur"; koltuk?: number }
+  /** `pay`: oyuncunun düğmede görüp onayladığı pay. */
+  | { t: "otur"; koltuk?: number; pay?: number }
+  | { t: "gizli"; acik: boolean }
+  | { t: "yerYanit"; hedef: string; kabul: boolean }
   | { t: "kalk" }
   | { t: "yaz"; metin: string }
   | { t: "sustur"; hedef: string }
@@ -122,7 +132,7 @@ export interface SdpYaniti { type: "offer" | "answer"; sdp: string }
 
 /** Sunucu → istemci. */
 export type SunucuIletisi =
-  | { t: "hosgeldin"; ben: Plaka; susturma: { bitis: number | null } | null; masa: MasaGorunumu; ses?: SesDurumu; /** Salonda: içerideki herkes; sonrası `giren`/`cikan`. */ kisiler?: Plaka[]; oyun?: OyunGorunumu | null }
+  | { t: "hosgeldin"; ben: Plaka; susturma: { bitis: number | null } | null; masa: MasaGorunumu; ses?: SesDurumu; /** Salonda: içerideki herkes; sonrası `giren`/`cikan`. */ kisiler?: Plaka[]; /** Salonda: özel masalar sırası; sonrası `ozelMasalar`. */ ozelMasalar?: OzelMasaSatiri[]; oyun?: OyunGorunumu | null }
   /** Masa oyunu görünümü (kişiye özel; oyun yoksa null). */
   | { t: "oyun"; oyun: OyunGorunumu | null }
   /** Salona biri geldi (`yeni`: "hana girdi" diye duyurulur) ya da ayrıldı. */
@@ -130,7 +140,8 @@ export type SunucuIletisi =
   | { t: "cikan"; hesap: string }
   | { t: "saz"; hesap: string; ad: string; ezgi: number; zaman: number }
   /** Biri beni masasına çağırdı. */
-  | { t: "masaDaveti"; kim: string; ad: string; masa: number }
+  | { t: "masaDaveti"; kim: string; ad: string; masa: number; /** Otururken ödeyeceğim pay. */ pay?: number; /** Yer isteğim kabul edildi. */ kabul?: true }
+  | { t: "ozelMasalar"; liste: OzelMasaSatiri[] }
   | { t: "sesDurum"; ses: SesDurumu }
   | { t: "durum"; masa: MasaGorunumu }
   | { t: "ileti"; hesap: string; ad: string; koltuk: number; metin: string; zaman: number; balon?: string }
@@ -166,6 +177,8 @@ export interface HanKarti {
   masa?: { sayi: number; acik: number; oturan: number; salon?: number };
   /** Tezgâh modeli: son ay dönümündeki yolcu payı (yalnız hanın sahibi ve oyuncu çalışanı görür). */
   yolcu?: YolcuKarti;
+  /** Bu handa özel masa kursam ödeyeceğim (kendi hanımda 0; öğrenilemediyse yok). */
+  ucret?: number;
 }
 /** GET /v1/han?han=N. `menu` taban fiyatlardır (oyuncu hanında `fc` ile çarpılır); `hanlar` eski sunucuda yok. */
 export interface HanOzeti {
@@ -205,6 +218,10 @@ export interface IkramSonucu { ikram: string; fiyat: number; para: number; anons
 
 const ayarMi = (v: unknown): v is MasaAyari => nesneMi(v) && metinMi(v.tur) && typeof v.acik === "boolean" && typeof v.kavgaYasak === "boolean";
 const plakaMi = (v: unknown): v is Plaka => nesneMi(v) && metinMi(v.hesap) && metinMi(v.ad);
+const ozelGorunumMu = (v: unknown): v is OzelMasaGorunumu =>
+  nesneMi(v) && metinMi(v.sahip) && metinMi(v.sahipAd) && sayiMi(v.pay) && typeof v.gizli === "boolean" && Array.isArray(v.odeyen) && v.odeyen.every(metinMi) && Array.isArray(v.istek) && v.istek.every(plakaMi);
+const ozelSatirMi = (v: unknown): v is OzelMasaSatiri =>
+  nesneMi(v) && (v.gizli === true || (sayiMi(v.masa) && metinMi(v.sahipAd) && Array.isArray(v.kisiler) && v.kisiler.every(plakaMi) && sayiMi(v.oturan) && typeof v.dolu === "boolean" && sayiMi(v.pay)));
 const NPC_DILLERI = ["tr", "en", "es", "pt", "ar", "ru"] as const;
 export const npcMudavimMi = (v: unknown): v is NpcMudavim =>
   nesneMi(v) && metinMi(v.id) && /^n[0-9]+$/.test(v.id) && nesneMi(v.adlar) && NPC_DILLERI.every((d) => metinMi((v.adlar as Record<string, unknown>)[d]))
@@ -212,7 +229,7 @@ export const npcMudavimMi = (v: unknown): v is NpcMudavim =>
 export const masaGorunumuMu = (v: unknown): v is MasaGorunumu =>
   nesneMi(v) && sayiMi(v.no) && Array.isArray(v.koltuklar) && v.koltuklar.every((k) => k === null || plakaMi(k))
   && (v.masaBasi === null || metinMi(v.masaBasi)) && Array.isArray(v.sira) && v.sira.every(plakaMi) && sayiMi(v.ayakta) && ayarMi(v.ayar)
-  && (v.npc === undefined || (Array.isArray(v.npc) && v.npc.every(npcMudavimMi)));
+  && (v.npc === undefined || (Array.isArray(v.npc) && v.npc.every(npcMudavimMi))) && (v.ozel === undefined || ozelGorunumMu(v.ozel));
 export const masaOlayiMi = (v: unknown): v is MasaOlayi =>
   nesneMi(v) && sayiMi(v.no) && metinMi(v.tur) && metinMi(v.kim) && sayiMi(v.zaman) && Array.isArray(v.katilim);
 const anonsKisisiMi = (v: unknown) => v === undefined || (nesneMi(v) && typeof v.id === "string" && metinMi(v.ad));
@@ -254,14 +271,15 @@ export function sunucuIletisiCoz(ham: unknown): SunucuIletisi | undefined {
     case "hosgeldin": {
       if (!plakaMi(v.ben) || !masaGorunumuMu(v.masa) || !(v.ses === undefined || sesDurumuMu(v.ses))) return undefined;
       // Bozuk oyun ya da kişi alanı bağlantıyı düşürmez: yok sayılır.
-      const { kisiler, oyun, ...geri } = v;
-      return { ...geri, ...(Array.isArray(kisiler) ? { kisiler: kisiler.filter(plakaMi) } : {}), ...(oyunGorunumuMu(oyun) ? { oyun } : {}) } as SunucuIletisi;
+      const { kisiler, ozelMasalar, oyun, ...geri } = v;
+      return { ...geri, ...(Array.isArray(kisiler) ? { kisiler: kisiler.filter(plakaMi) } : {}), ...(Array.isArray(ozelMasalar) ? { ozelMasalar: ozelMasalar.filter(ozelSatirMi) } : {}), ...(oyunGorunumuMu(oyun) ? { oyun } : {}) } as SunucuIletisi;
     }
     case "oyun": return v.oyun === null || oyunGorunumuMu(v.oyun) ? (v as SunucuIletisi) : undefined;
     case "giren": return plakaMi(v.kisi) ? (v as SunucuIletisi) : undefined;
     case "cikan": return metinMi(v.hesap) ? (v as SunucuIletisi) : undefined;
     case "saz": return metinMi(v.hesap) && metinMi(v.ad) && sayiMi(v.ezgi) && sayiMi(v.zaman) ? (v as SunucuIletisi) : undefined;
-    case "masaDaveti": return metinMi(v.kim) && typeof v.ad === "string" && sayiMi(v.masa) ? (v as SunucuIletisi) : undefined;
+    case "masaDaveti": return metinMi(v.kim) && typeof v.ad === "string" && sayiMi(v.masa) && (v.pay === undefined || sayiMi(v.pay)) ? (v as SunucuIletisi) : undefined;
+    case "ozelMasalar": return Array.isArray(v.liste) ? ({ t: "ozelMasalar", liste: v.liste.filter(ozelSatirMi) }) : undefined;
     case "sesDurum": return sesDurumuMu(v.ses) ? (v as SunucuIletisi) : undefined;
     case "durum": return masaGorunumuMu(v.masa) ? (v as SunucuIletisi) : undefined;
     case "ileti": return metinMi(v.hesap) && metinMi(v.ad) && sayiMi(v.koltuk) && metinMi(v.metin) && sayiMi(v.zaman) ? (v as SunucuIletisi) : undefined;
@@ -302,10 +320,12 @@ export interface HanIstemci {
   soket(no: number): HamSoket | undefined;
   /** Faz 16 ses uçları (POST /v1/han/masa/:no/ses/<alt>); sunucu Realtime'a vekildir. */
   ses(no: number, alt: SesAlt, govde: Record<string, unknown>): Promise<EkSonuc<Record<string, unknown>>>;
-  /** Boş bir masayı özel açar, salondakileri çağırır. */
-  masaKur(g: { davet: string[]; istekNo: string }): Promise<EkSonuc<MasaKurSonucu>>;
+  /** Boş bir masayı özel açar, salondakileri çağırır. `ucret`: düğmede görünen tutar (sunucu karşılaştırır). */
+  masaKur(g: { davet: string[]; ucret: number; bolus?: boolean; gizli?: boolean; istekNo: string }): Promise<EkSonuc<MasaKurSonucu>>;
   /** Oturduğum masaya salondakileri çağırır. */
   masayaCagir(g: { masa: number; davet: string[]; istekNo: string }): Promise<EkSonuc<MasaKurSonucu>>;
+  /** Açık özel masadan yer ister; yanıtı masanın sahibi içeriden verir. */
+  yerIste(g: { masa: number; istekNo: string }): Promise<EkSonuc<Record<string, unknown>>>;
   /** H7: masaya akçeyle ziyafet (cömertlik namı; bedel sunucuda). */
   ziyafet(g: { masa: number; istekNo: string }): Promise<EkSonuc<ZiyafetSonucu>>;
   /** H10: han ilan panosu. */
@@ -323,7 +343,7 @@ export type PanoTuru = (typeof PANO_TURLERI)[number];
 export interface PanoIlani { id: string; tur: PanoTuru; metin: string; kisi: { id: string; ad: string }; zaman: number; bitis: number; benim: boolean }
 /** Pano yanıtı: `hanci` isteyen bu hanın masa yetkilisiyse true (başkasının ilanını kaldırabilir). */
 export interface PanoYaniti { ilanlar: PanoIlani[]; hanci?: boolean }
-export interface MasaKurSonucu { masa: number; davetli: number }
+export interface MasaKurSonucu { masa: number; davetli: number; ucret?: number; pay?: number; para?: number }
 const masaKurMu = (v: unknown): v is MasaKurSonucu => nesneMi(v) && sayiMi(v.masa) && sayiMi(v.davetli);
 export interface ZiyafetSonucu { bedel: number; para: number; nam: number }
 /** [sunucu han/pano.ts ile aynı] İlan metni sınırı. */
@@ -345,6 +365,7 @@ export function httpHanIstemci(soketAc: (no: number, han: number) => HamSoket | 
     ses: (no, alt, govde) => ekCagir({ yontem: "POST", yol: `/v1/han/masa/${no}/ses/${alt}?han=${han}`, govde, tekrar: false }, nesneMi),
     masaKur: (g) => ekCagir({ yontem: "POST", yol: "/v1/han/masa/kur", govde: { ...g, han }, tekrar: true }, masaKurMu),
     masayaCagir: (g) => ekCagir({ yontem: "POST", yol: "/v1/han/masa/davet", govde: { ...g, han }, tekrar: true }, masaKurMu),
+    yerIste: (g) => ekCagir({ yontem: "POST", yol: "/v1/han/masa/yer", govde: { ...g, han }, tekrar: true }, nesneMi),
     ziyafet: (g) => ekCagir({ yontem: "POST", yol: "/v1/han/ziyafet", govde: { ...g, han }, tekrar: true }, ziyafetMi),
     pano: () => ekCagir({ yontem: "GET", yol: `/v1/han/pano?han=${han}`, tekrar: true }, ilanlarMi),
     panoAs: (g) => ekCagir({ yontem: "POST", yol: "/v1/han/pano", govde: { ...g, han }, tekrar: true }, ilanlarMi),

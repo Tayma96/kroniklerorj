@@ -11,13 +11,14 @@ import { dilCoz } from "../yerlesim/ortak.ts";
 import { gunlukSay, type GunlukSayac } from "../yonetim/sikayet.ts";
 import { eylemGirdisiCoz } from "./eylem.ts";
 import { IKRAM_GUNLUK, IKRAM_MENUSU, ikramGirdisiCoz } from "./ikram.ts";
+import { masaPayi } from "./masa-ucreti.ts";
 import { ZIYAFET_GUNLUK, ziyafetGirdisiCoz } from "./ziyafet.ts";
 import { PANO_GUNLUK, panoGirdisiCoz } from "./pano.ts";
 import { HAN_DUZENI, HAN_EYLEM_GUNLUK, HAN_TURU_ADLARI, CAGRI_GUNLUK, DAVET_EN_COK, KOLTUK_SAYISI, KUR_GUNLUK, SALON_DINLEYICI_EN_COK, SALON_KOLTUK, SALON_NO, hanMasaAdi, masaNoCoz, masaSayisi, masaSirala, odaNoCoz } from "./kurallar.ts";
 import { hanNoCoz } from "../mulk/tapu.ts";
 import { isletmeKimligi } from "../mulk/kurallar.ts";
 import type { DolulukBildirimi } from "./doluluk.ts";
-import type { HanKarti, HanOzeti, HanTuru, MasaAnonsu, SesAlt, MasaBileti, MasaIcOzeti, MasaIleti, MasaOlayi, MasaOzeti } from "./tipler.ts";
+import type { HanKarti, HanOzeti, HanTuru, MasaAnonsu, SesAlt, MasaBileti, MasaIcOzeti, MasaIleti, MasaOlayi, MasaOzeti, OzelMasa } from "./tipler.ts";
 import type { IkramOdeyici } from "./yerlesim-kopru.ts";
 
 // HesapDO depo anahtarları (yalnız "han:" önekli; başka anahtara dokunulmaz)
@@ -33,6 +34,10 @@ export const ZIYAFET_ISTEK = "han:ziyafet:"; // + istekNo → Sonuc
 export const KUR_SAYAC = "han:kurSayac";
 export const CAGRI_SAYAC = "han:cagriSayac";
 export const KUR_ISTEK = "han:kur:"; // + istekNo → Sonuc
+export const KUR_BEKLE = "han:kurBekle:"; // + yerleşim:han → yanıtı kesinleşmemiş kuruluş
+export const YER_SAYAC = "han:yerSayac";
+/** [PARAMETRE] Yarıda kalan kuruluşun sürdürülebildiği süre (yerleşimdeki masa kaydından kısa: iki gün). */
+export const KUR_BEKLE_MS = 24 * 60 * 60 * 1000;
 /** H5: yerleşime henüz teslim edilemeyen masa olayları (giden kutusu; sonraki eylemde yeniden denenir). */
 export const OLAY_KUYRUK = "han:olayKuyruk";
 /** [PARAMETRE] Giden kutusunda en çok bekleyen olay (dolarsa en eskisi düşer; etki kaybolur, eylem bozulmaz). */
@@ -61,6 +66,8 @@ export interface HanHesapBaglami {
   hesapOlusturma?: () => Promise<number | undefined>;
   /** H7: ziyafet ödemesi ve etkisi (YerlesimDO `hanZiyafet`). Yoksa ziyafet `gecersiz_istek`. */
   ziyafetOde?: ZiyafetOdeyici;
+  /** Özel masa ücreti (YerlesimDO `hanMasaUcreti`). Yoksa masa ücretsiz kurulur (birim testleri). */
+  masaUcretiOde?: (yerlesim: string, govde: { kurNo: string; han: number; gorulen: number; cagrilan: number; istekNo: string }) => Promise<Sonuc<{ fiyat: number; pay: number; para: number }>>;
   /** H5: masa olayını yerleşime iletir (tekrar güvenli; anahtar masa adı + olay no). Yoksa etki yok. */
   hanOlayiGonder?: HanOlayiGonderici;
   /** 4.9: yerleşimin açık hanları (YerlesimDO `hanlar`). Yoksa yalnız 1. han vardır (2.+ han `han_yok`). */
@@ -444,23 +451,40 @@ async function hanZiyafetiSirada(b: HanHesapBaglami, govde: unknown): Promise<So
   return sonuc;
 }
 
+export interface KurSonucu {
+  masa: number;
+  davetli: number;
+  /** Ödenen ücret ve çağrılanın payı (bölüşülmüyorsa 0); ödendiyse kalan para. */
+  ucret?: number;
+  pay?: number;
+  para?: number;
+}
+
+/** Yanıtı kesinleşmemiş kuruluş: sonraki denemede aynı kuruluş numarası kullanılır (ikinci kez ücret alınmaz). */
+interface BekleyenKurulus {
+  kurNo: string;
+  z: number;
+  masa?: number;
+}
+
 /**
- * POST /v1/han/masa/kur {davet?, istekNo, han?} ve /v1/han/masa/davet {masa, davet, istekNo, han?}. Davetliler salonda
- * olanlardır (istemci takma kimlik yollar, salon çözer). Kurmada ilk boş masa kuran için tutulur; çağrı salondaki
- * davetliye iletilir. Para, ücret, ödül yoktur; istekNo ile tekrar güvenli, günlük sınırlıdır.
+ * POST /v1/han/masa/kur {davet?, ucret, bolus?, gizli?, istekNo, han?} ve /v1/han/masa/davet {masa, davet, istekNo, han?}.
+ * Davetliler salonda olanlardır (istemci takma kimlik yollar, salon çözer). Kurmada sıra: boş masa kuran için tutulur →
+ * ücret yerleşimde ödenir → çağrılar iletilir. Ödeme reddedilirse masa bırakılır. Ödemenin yanıtı gelmezse kuruluş
+ * numarası saklanır; yeni istek (aynı ya da başka istekNo) onu sürdürür, ücret ikinci kez alınmaz.
  */
-export function hanMasasiKur(b: HanHesapBaglami, govde: unknown, cagri = false): Promise<Sonuc<{ masa: number; davetli: number }>> {
+export function hanMasasiKur(b: HanHesapBaglami, govde: unknown, cagri = false): Promise<Sonuc<KurSonucu>> {
   return sirayla(b.depo, () => hanMasasiKurSirada(b, govde, cagri));
 }
 
-async function hanMasasiKurSirada(b: HanHesapBaglami, govde: unknown, cagri: boolean): Promise<Sonuc<{ masa: number; davetli: number }>> {
+async function hanMasasiKurSirada(b: HanHesapBaglami, govde: unknown, cagri: boolean): Promise<Sonuc<KurSonucu>> {
   const istekNo = istekNoCoz(govde);
   if (!istekNo.ok) return istekNo;
   const g = govde as Record<string, unknown>;
   const ham = g.davet ?? [];
   if (!Array.isArray(ham) || ham.length > DAVET_EN_COK || !ham.every((x) => typeof x === "string" && x.length > 0 && x.length <= 128) || (cagri && ham.length === 0)) return hata("gecersiz_istek");
   const anahtar = KUR_ISTEK + istekNo.deger;
-  const kayitli = await b.depo.al<Sonuc<{ masa: number; davetli: number }>>(anahtar);
+  const kayitli = await b.depo.al<Sonuc<KurSonucu>>(anahtar);
   if (kayitli) return kayitli;
   const yer = await hanYeri(b, g.han);
   if (!yer.ok) return yer;
@@ -477,33 +501,102 @@ async function hanMasasiKurSirada(b: HanHesapBaglami, govde: unknown, cagri: boo
     hesaplar = r.deger.hesaplar;
     if (cagri && hesaplar.length === 0) return hata("hedef_masada_degil");
   }
-  let masa: number | undefined;
+  let sonDeger: KurSonucu;
+  let ad = "";
+  let bekleyenAnahtar: string | undefined;
   if (verilen !== undefined) {
-    const ad = masaAdiYer(yer.deger, verilen);
-    const r = await b.masaCagir(ad, { islem: "masayaCagir", masa: ad, hesap: b.hesapId, davet: hesaplar });
+    const adi = masaAdiYer(yer.deger, verilen);
+    const r = (await b.masaCagir(adi, { islem: "masayaCagir", masa: adi, hesap: b.hesapId, davet: hesaplar })) as Sonuc<{ davet: string[]; ad?: string; pay?: number }>;
     if (!r.ok) return r;
-    masa = verilen;
+    ad = r.deger.ad ?? "";
+    sonDeger = { masa: verilen, davetli: 0, ...(r.deger.pay ? { pay: r.deger.pay } : {}) };
   } else {
-    for (let no = 1; no <= yer.deger.masa && masa === undefined; no++) {
-      const ad = masaAdiYer(yer.deger, no);
-      const r = await b.masaCagir(ad, { islem: "masaKur", masa: ad, hesap: b.hesapId, davet: hesaplar });
-      if (r.ok) masa = no;
-      else if (r.hata !== "masa_mesgul") return r;
-    }
-    if (masa === undefined) return hata("bos_masa_yok");
+    bekleyenAnahtar = `${KUR_BEKLE}${yer.deger.yerlesim}:${yer.deger.han}`;
+    const r = await ucretliKur(b, g, yer.deger, istekNo.deger, bekleyenAnahtar, hesaplar);
+    if (!r.ok) return r;
+    ad = r.deger.ad;
+    sonDeger = r.deger.kur;
   }
-  let davetli = 0;
   if (hesaplar.length) {
     try {
-      const r = (await b.masaCagir(salon, { islem: "masaDaveti", masa: salon, hesap: b.hesapId, no: masa, hedefler: hesaplar })) as Sonuc<{ ulasan: number }>;
-      if (r.ok) davetli = r.deger.ulasan;
+      const r = (await b.masaCagir(salon, { islem: "masaDaveti", masa: salon, hesap: b.hesapId, no: sonDeger.masa, hedefler: hesaplar, ...(ad ? { ad } : {}), ...(sonDeger.pay ? { pay: sonDeger.pay } : {}) })) as Sonuc<{ ulasan: number }>;
+      if (r.ok) sonDeger.davetli = r.deger.ulasan;
     } catch {
       // en iyi çaba: masa kuruldu, davetli listede; çağrı masadan yinelenebilir
     }
   }
-  const sonuc = basarili({ masa, davetli });
-  await b.depo.koy({ [anahtar]: sonuc, [sayacAdi]: sayac.durum });
+  const sonuc = basarili(sonDeger);
+  // Sonuç, sayaç ve bekleyen kaydın silinmesi arada beklemeden yazılır (DO bunları tek işlemde birleştirir).
+  await Promise.all([b.depo.koy({ [anahtar]: sonuc, [sayacAdi]: sayac.durum }), ...(bekleyenAnahtar ? [b.depo.sil([bekleyenAnahtar])] : [])]);
   return sonuc;
+}
+
+/** Masayı tutar, ücreti ödetir; ödeme olmazsa masayı bırakır. */
+async function ucretliKur(b: HanHesapBaglami, g: Record<string, unknown>, yer: HanYeri, istekNo: string, bekleyenAnahtar: string, hesaplar: string[]): Promise<Sonuc<{ kur: KurSonucu; ad: string }>> {
+  const gorulen = typeof g.ucret === "number" && Number.isInteger(g.ucret) && g.ucret >= 0 && g.ucret <= 1000 ? g.ucret : -1;
+  const eski = await b.depo.al<BekleyenKurulus>(bekleyenAnahtar);
+  const surer_ = eski !== undefined && b.simdi - eski.z < KUR_BEKLE_MS;
+  const kurNo = surer_ ? eski.kurNo : `km-${istekNo}`;
+  const bolus = g.bolus === true && hesaplar.length > 0;
+  const profil = await profilGetir(b.depo);
+  const adim = profil.ok ? profil.deger.ad : "";
+  const pay = b.masaUcretiOde && bolus ? masaPayi(Math.max(0, gorulen), hesaplar.length) : 0;
+  const oz: OzelMasa = { no: kurNo, h: b.hesapId, ad: adim, u: Math.max(0, gorulen), ...(pay ? { pay } : {}), ...(g.gizli === true ? { gizli: true as const } : {}) };
+  const sira = Array.from({ length: yer.masa }, (_, i) => i + 1);
+  // Yarıda kalan kuruluşun masası hâlâ onun için tutuluyorsa önce o denenir.
+  if (surer_ && eski.masa) sira.sort((x, y) => Number(y === eski.masa) - Number(x === eski.masa));
+  let masa: number | undefined;
+  for (const no of sira) {
+    const adi = masaAdiYer(yer, no);
+    const r = await b.masaCagir(adi, { islem: "masaKur", masa: adi, hesap: b.hesapId, davet: hesaplar, oz });
+    if (r.ok) {
+      masa = no;
+      break;
+    }
+    if (r.hata !== "masa_mesgul") return r;
+  }
+  if (masa === undefined) return hata("bos_masa_yok");
+  if (!b.masaUcretiOde) return basarili({ kur: { masa, davetli: 0 }, ad: adim });
+  await b.depo.koy({ [bekleyenAnahtar]: { kurNo, z: surer_ ? eski.z : b.simdi, masa } satisfies BekleyenKurulus });
+  const odeme = await b.masaUcretiOde(yer.yerlesim, { kurNo, han: yer.han, gorulen, cagrilan: bolus ? hesaplar.length : 0, istekNo });
+  if (!odeme.ok) {
+    const adi = masaAdiYer(yer, masa);
+    try {
+      await b.masaCagir(adi, { islem: "masaBirak", masa: adi, hesap: b.hesapId, kurNo });
+    } catch {
+      // en iyi çaba: tutulan masa KUR_SURE_MS sonra kendiliğinden açılır
+    }
+    await b.depo.sil([bekleyenAnahtar]);
+    return odeme;
+  }
+  // Sürdürülen kuruluşta ücret ilk denemede ödendi: masanın kaydı gerçekten ödenenle eşitlenir.
+  if (odeme.deger.fiyat !== oz.u || odeme.deger.pay !== pay) {
+    const adi = masaAdiYer(yer, masa);
+    const { pay: _p, ...kalan } = oz;
+    await b.masaCagir(adi, { islem: "masaKur", masa: adi, hesap: b.hesapId, davet: hesaplar, oz: { ...kalan, u: odeme.deger.fiyat, ...(odeme.deger.pay ? { pay: odeme.deger.pay } : {}) } });
+  }
+  return basarili({ kur: { masa, davetli: 0, ucret: odeme.deger.fiyat, pay: odeme.deger.pay, para: odeme.deger.para }, ad: adim });
+}
+
+/** POST /v1/han/masa/yer {masa, istekNo, han?}: açık özel masadan yer ister; yanıtı masanın sahibi içeriden verir. */
+export function hanYerIste(b: HanHesapBaglami, govde: unknown): Promise<Sonuc<Record<string, never>>> {
+  return sirayla(b.depo, async () => {
+    const istekNo = istekNoCoz(govde);
+    if (!istekNo.ok) return istekNo;
+    const yer = await hanYeri(b, hanAlani(govde));
+    if (!yer.ok) return yer;
+    const no = masaNoCoz((govde as Record<string, unknown>).masa, yer.deger.masa);
+    if (no === undefined) return hata("masa_gecersiz");
+    const sayac = gunlukSay(await b.depo.al<GunlukSayac>(YER_SAYAC), b.simdi, CAGRI_GUNLUK);
+    if (!sayac.izin) return hata("eylem_siniri");
+    const profil = await profilGetir(b.depo);
+    if (!profil.ok) return profil;
+    const ad = masaAdiYer(yer.deger, no);
+    const r = await b.masaCagir(ad, { islem: "yerIste", masa: ad, hesap: b.hesapId, ad: profil.deger.ad });
+    if (!r.ok) return r;
+    await b.depo.koy({ [YER_SAYAC]: sayac.durum });
+    return basarili({});
+  });
 }
 
 /**

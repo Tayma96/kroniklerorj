@@ -16,6 +16,7 @@ import { ayniKume } from "../yerlesim/teveccuh.ts";
 import { olduMu } from "../yerlesim/hanedan.ts";
 import { npcAdi } from "../yerlesim/ortak.ts";
 import { HEDIYE_ALMA_AYLIK, HEDIYE_VERME_AYLIK, aylik } from "../yerlesim/teklif.ts";
+import type { MasaKaydi } from "./masa-kaydi.ts";
 import { IKRAM_MENUSU, type IkramId } from "../han/ikram.ts";
 import type { Karakter, Kasaba, OlayTaslagi, Sakin } from "../yerlesim/tipler.ts";
 import type { Kademe, MeslekId } from "../icerik/meslekler.ts";
@@ -200,6 +201,8 @@ export interface MulkDefteri {
   ia?: Record<string, IadeKaydi>;
   /** Mülk olayları kuyruğu (devralma bildirimleri): motor bir sonraki yazımda olay akışına boşaltır. */
   ob?: OlayTaslagi[];
+  /** Özel masa kuruluşları (src/mulk/masa-kaydi.ts): kuruluş no → ücret, pay, ödeyenler. Para tutmaz. */
+  om?: Record<string, MasaKaydi>;
   /** Toplu sipariş defteri (Dilim 2: atölye). */
   tsp?: TopluDefter;
 }
@@ -510,7 +513,7 @@ export function mulkluIkram(k: Kasaba, kar: Karakter, ikram: IkramId, an: number
  * Han ödemesi (ikram, H7 ziyafet): NPC hanında akçe dünyadan çıkar (batak); oyuncu hanında fiyat çarpanlı, vergi
  * ayrılır ve net tutar işletme kasasına çıkış kutusuyla gider. `islem`: tekrar güvenli çıkış kimliği.
  */
-export function mulkluHanOdemesi(k: Kasaba, kar: Karakter, taban: number, an: number, islem: string, vergiOrani = 0, npcIndirim = false, han = NPC_HAN_NO): Sonuc<{ fiyat: number; batak: number; kasaya: number; vergi: number; islem?: string }> {
+export function mulkluHanOdemesi(k: Kasaba, kar: Karakter, taban: number, an: number, islem: string, vergiOrani = 0, npcIndirim = false, han = NPC_HAN_NO, neden: "ikram" | "masa" = "ikram"): Sonuc<{ fiyat: number; batak: number; kasaya: number; vergi: number; islem?: string }> {
   // 4.9: ödeme masanın bulunduğu hanın kasasına gider; sahipsiz arsada masa yoktur.
   if (!hanVar(k, han)) return hata("han_yok");
   const oh = oyuncuHani(k, han);
@@ -521,7 +524,8 @@ export function mulkluHanOdemesi(k: Kasaba, kar: Karakter, taban: number, an: nu
     return basarili({ fiyat, batak: fiyat, kasaya: 0, vergi: 0 });
   }
   if (oh.kapasite === 0) return hata("han_kapali");
-  const fiyat = Math.max(1, Math.ceil((taban * oh.fc) / 100 - 1e-9));
+  // Özel masa ücreti sahibin seçtiği kademedir; menü çarpanı ona uygulanmaz.
+  const fiyat = neden === "masa" ? taban : Math.max(1, Math.ceil((taban * oh.fc) / 100 - 1e-9));
   // Küme (aynı hane/hesap kümesi) kendi hanına ödeyerek akçe aktaramaz: ödeme kasaya girmez, dünyadan çıkar.
   const sahipS = k.sakin.find((x) => x.o === oh.sahip);
   if (!sahipS || ayniKume(kar, sahipS)) {
@@ -540,7 +544,7 @@ export function mulkluHanOdemesi(k: Kasaba, kar: Karakter, taban: number, an: nu
   const md = mulkDefteri(k);
   const vergiPay = vergiAyir(md, oh.isletme, fiyat, oran);
   const { vergi, net } = vergiPay;
-  const c = kasayaCikis(k, kar, oh.isletme, net, "ikram", an, islem, true);
+  const c = kasayaCikis(k, kar, oh.isletme, net, neden, an, islem, true);
   if (!c.ok) return c;
   hanHediyesiYaz(k, kar, sahipKar, oh.isletme, fiyat, hd.deger);
   (md.vergiKesir ??= {})[oh.isletme] = vergiPay.kalan;

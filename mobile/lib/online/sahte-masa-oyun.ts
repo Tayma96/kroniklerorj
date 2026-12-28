@@ -1,7 +1,7 @@
 // Geliştirici oturumu için sahte masa oyunları (Çanak Zarı, Dokuz Taş): sahte han soketi (sahte-han.ts) masa oyunu
 // iletilerini buraya devreder. Sunucunun çatı ve kural motorunu (online-server/src/han/oyun/) kabaca taklit eder; yalnız
 // önizleme içindir, gerçek oyunda sonuç ve geçerlilik sunucudadır. Bellekte masa başına bir oyun; sahte rakipler
-// birkaç saniye düşünüp oynar. Önizleme: 1. hanın 2. masasında süren bir Dokuz Taş (izle), 2. hanın 1. masasında
+// birkaç saniye düşünüp oynar. Önizleme: 1. hanın 3. masasında süren bir Dokuz Taş (izle), 2. hanın 1. masasında
 // oyuncu bekleyen bir Çanak Zarı (katıl; rakiplerden biri masadan ayrılmış: "sırasını geç" görünür).
 import {
   KOMSU, NOKTA, UCLEMELER, sha256Hex, type ElTuru, type OyunAdimi, type OyunGorunumu, type OyunIletisi, type OyunSonucTuru, type OyunTuru,
@@ -226,22 +226,20 @@ function onizleme() {
   d.oyuncular.push({ hesap: "oy-e5", ad: "Davud" });
   baslat(d);
   for (let k = 0; k < 7; k++) { const i = d.d!.sira; const h = dokuzBot(d.d!, i); d.kayit.push([i, h]); dokuzOyna(d.d!, i, h); d.n += 1; }
-  oyunlar.set("1:2", d);
+  oyunlar.set("1:3", d);
   const c = yeniOyun("canak", { hesap: "oy-hatice", ad: "Hatice Kadın" });
   c.oyuncular.push({ hesap: "oy-osman", ad: "Osman Kalfa" });
   oyunlar.set("2:1", c);
-  if (/kalabalik=(1&|1$|akis)/.test((globalThis as { location?: { search?: string } }).location?.search ?? "")) { oyunlar.delete("1:2"); return; } // boş han: oyun da yok
-  const z = yeniOyun("canak", { hesap: "oy-e2", ad: "Halil" });
-  z.oyuncular.push({ hesap: "oy-e4", ad: "Nesrin Hatun" });
-  oyunlar.set("1:1", z);
+  if (/kalabalik=(1&|1$|akis)/.test((globalThis as { location?: { search?: string } }).location?.search ?? "")) oyunlar.delete("1:3"); // boş han: oyun da yok
 }
 
 /** Sahte vitrin: bellekteki bekleyen ve süren oyunlar (önce katılınabilir). */
-export function sahteVitrin(): VitrinSatiri[] {
+/** `ozel`: salondaki özel masa sırası için hepsi; vitrinde özel masanın oyunu görünmez. */
+export function sahteVitrin(ozel = false): VitrinSatiri[] {
   onizleme();
   const l: VitrinSatiri[] = [];
   for (const [a, o] of oyunlar) {
-    if (o.asama === "bitti") continue;
+    if (o.asama === "bitti" || (!ozel && a.startsWith("1:"))) continue;
     const [han, masa] = a.split(":").map(Number) as [number, number];
     const enCok = EN[o.tur][1];
     const bos = o.asama === "bekleme" ? Math.max(0, enCok - o.oyuncular.length) : 0;

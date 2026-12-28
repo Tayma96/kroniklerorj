@@ -35,7 +35,7 @@ async function bundle(entry, context) {
   const mix = new SesMikser(id => { const p = player(id, defer); made.push(p); return p; }, timer);
   mix.setPlan({ music: 'a', ambiance: 'wind' }); mix.setPreferences({ music:true, ambiance:true, effects:true }); assert.equal(made.length,0);
   mix.setActive(true); timer.step(850); assert.equal(mix.snapshot().loops,2);
-  assert(Math.abs(made[0].volume-.23)<1e-9); assert(Math.abs(made[1].volume-.12)<1e-9);
+  assert(Math.abs(made[0].volume-.23)<1e-9); assert(Math.abs(made[1].volume-.2)<1e-9); // ortam 0,12 → 0,20 (28 Aralık kararı): ölçümde müziğin 15 dB altında kalıp telefonda duyulmuyordu
   for (let i=0;i<200;i++) { mix.setPlan({music:'m'+i,ambiance:'w'+i}); assert(mix.snapshot().loops<=4); assert(made.filter(p=>!p.removed).length<=4); timer.step(3); }
   timer.step(850); assert.equal(mix.snapshot().loops,2); assert.equal(made.filter(p=>!p.removed).length,2);
   defer=true; mix.effect('race',1000); const delayed=made.at(-1); mix.setPreferences({music:true,ambiance:true,effects:false}); delayed.resolve(); await flush(); assert.equal(delayed.played,0); assert.equal(delayed.removed,1);
@@ -43,6 +43,7 @@ async function bundle(entry, context) {
   mix.setActive(true); defer=false;
   for(let i=0;i<20;i++) mix.effect('fx'+i,1000); await flush(); assert.equal(mix.snapshot().voices,4); assert(made.filter(p=>!p.removed).length<=6);
   timer.step(850); assert(Math.abs(made.filter(p=>!p.removed && p.loop)[0].volume-.085)<1e-9);
+  assert(Math.abs(made.filter(p=>!p.removed && p.loop)[1].volume-.055)<1e-9); // söz ve büyük efekt varken ortam yer açar
   timer.step(1000); assert.equal(mix.snapshot().voices,0); timer.step(850); assert(Math.abs(made.filter(p=>!p.removed && p.loop)[0].volume-.23)<1e-9);
   // Anlatım: efekt kapalıyken de müzikle çalar, müziği kısar; bütün ses kapanınca susar.
   mix.setPreferences({music:true,ambiance:true,effects:false}); timer.step(150); mix.effect('vo',1000,true,'narration'); await flush();
@@ -92,7 +93,7 @@ async function bundle(entry, context) {
   for(const [age,music] of [[7,'cocukluk'],[13,'genclik'],[18,'ciraklik'],[25,'ustalik'],[40,'olgunluk'],[60,'yaslilik']]) assert.equal(plans.ekranSes({...bctx,age}).music,music);
   assert.equal(plans.ekranSes({...bctx,path:'/oyun/mulkler'}).ambiance,'ocak'); assert.equal(plans.ekranSes({...bctx,path:'/oyun/mulkler',propertyTypes:['degirmen']}).ambiance,'degirmen');
   assert.equal(plans.olayEfekti([{k:'yanki.comert.0'},{k:'hatir.kin.ad.1'}]),'cip_kin'); assert.equal(plans.olayEfekti([{k:'dunya.foo'}]),null);
-  const catalog=await bundle('lib/ses-katalog.ts',{}); assert.equal(Object.keys(catalog.MUZIK).length,21);assert.equal(Object.keys(catalog.ORTAM).length,16);assert.equal(Object.keys(catalog.EFEKT).length,57); // 27 + arayüz varyantları (3) + Aralık 2026 dalgası (20; ortama han) + gece işi (bekci_adim, nefes)
+  const catalog=await bundle('lib/ses-katalog.ts',{}); assert.equal(Object.keys(catalog.MUZIK).length,21);assert.equal(Object.keys(catalog.ORTAM).length,16);assert.equal(Object.keys(catalog.EFEKT).length,59); // 27 + arayüz varyantları (3) + Aralık 2026 dalgası (20; ortama han) + gece işi (bekci_adim, nefes)
   for(const key of Object.keys(catalog.EFEKT)) assert(catalog.EFEKT_SURE[key]>0);
   process.stdout.write('SES: TEMİZ · 200 geçiş · ilk efekt 17→1 oynatıcı · sürekli 2 döngü, geçişte ≤4, efekt ≤4 · yarış/katman/temizleme · 66 kayıt\n');
 })().catch(e=>{console.error(e);process.exitCode=1;});

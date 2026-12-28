@@ -8,7 +8,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { GameIcon } from "../../icons";
 import { Portre, PressableScale } from "../../ui";
 import { KenBurns } from "../../fx";
-import { useI18n } from "../../i18n";
+import { applyParams, useI18n } from "../../i18n";
 import { useSadeMod } from "../../use-sade-mod";
 import { EASE } from "../../motion";
 import { playTap, playEffect } from "../../sound";
@@ -95,7 +95,7 @@ function Nabiz({ deger, rtl, children }: { deger: string; rtl: boolean; children
 // sığdırma küçültmesi göstergeleri okunmaz hale getiriyordu).
 // `yer`: Tek Sahne'den uçan değerlerin iniş yerleri (portre ve göstergeler); değeri değişen gösterge bir kez parlayıp büyür.
 export function MkIdentity({ age, gender, name, role, stats, rtl, onPortrait, portraitLabel, yer }: { age: number; gender: "erkek" | "kadın"; name: string; role: string; stats: { icon: string; label: string; value: string; tone?: string; yer?: RefObject<View | null> }[]; rtl: boolean; onPortrait: () => void; portraitLabel: string; yer?: RefObject<View | null> }) {
-  const { lang } = useI18n();
+  const { t, lang } = useI18n();
   // 2×2 düzen: dar ekranda ya da etiket dört sütuna sığmayacak kadar uzunsa (RU "Здоровье" gibi) — etiketler üst üste binmesin.
   const narrow = useWindowDimensions().width < 360 || stats.some((s) => s.label.length > 7);
   const align = rtl ? "right" as const : "left" as const;
@@ -104,7 +104,11 @@ export function MkIdentity({ age, gender, name, role, stats, rtl, onPortrait, po
       <View ref={yer} collapsable={false}><Portre age={age} gender={gender} size={80} ring={false} /></View>
     </PressableScale>
     <View style={{ flex: 1, minWidth: 0, marginTop: 30, paddingHorizontal: 11, paddingTop: 8, paddingBottom: 9, borderRadius: 10, borderWidth: 1, borderColor: "rgba(201,162,78,0.5)", backgroundColor: "#16100A", shadowColor: "#000", shadowOpacity: 0.55, shadowRadius: 8, elevation: 5 }}>
-      <Text numberOfLines={2} style={{ fontFamily: F.serif, fontSize: 19, lineHeight: 23, color: "#F7EBD2", textAlign: align }}>{adBicim(name, lang)}</Text>
+      {/* Yaş adın yanında ayrı durur: uzun ad kısalsa da yaş kesilmez. */}
+      <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "flex-start", gap: 8 }}>
+        <Text numberOfLines={2} style={{ flexShrink: 1, minWidth: 0, fontFamily: F.serif, fontSize: 19, lineHeight: 23, color: "#F7EBD2", textAlign: align }}>{adBicim(name, lang)}</Text>
+        <Text accessibilityLabel={applyParams(t("ana.akis.yas"), [age])} style={{ fontFamily: F.serif, fontSize: 15.5, lineHeight: 24, color: C.goldBright }}>{lang === "ru" || lang === "ar" ? age : applyParams(t("ana.akis.yas"), [age])}</Text>
+      </View>
       <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 14, lineHeight: 18, color: C.gold, textAlign: align }}>{role}</Text>
       <View style={{ height: 1, backgroundColor: "rgba(201,162,78,0.4)", marginTop: 6, marginBottom: 7 }} />
       <View style={{ flexDirection: rtl ? "row-reverse" : "row", flexWrap: narrow ? "wrap" : "nowrap", rowGap: 7 }}>
@@ -118,21 +122,6 @@ export function MkIdentity({ age, gender, name, role, stats, rtl, onPortrait, po
       </View>
     </View>
   </View>;
-}
-
-// Kırmızı uyarı afişi (56 pt).
-/** Bekleyen her şey tek ince satırda: en acili başta ve kırmızı. Tek başınaysa ne olduğu da aynı satırda yazar. */
-export function MkUyariSatiri({ items, rtl }: { items: { key: string; icon: string; title: string; sub: string; red: boolean; onPress: () => void }[]; rtl: boolean }) {
-  if (!items.length) return null;
-  const tek = items.length === 1;
-  return <MkPanel style={{ marginBottom: 10 }}><View style={{ flexDirection: rtl ? "row-reverse" : "row", minHeight: 44 }}>
-    {items.map((it, i) => <PressableScale key={it.key} haptic="tap" accessibilityLabel={`${it.title}. ${it.sub}`} onPress={() => { playTap(); it.onPress(); }}
-      style={{ flexGrow: i ? 1 : 1.5, flexShrink: 1, flexBasis: 0, minWidth: 44, minHeight: 44, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 7, paddingHorizontal: 12, backgroundColor: it.red ? "rgba(122,30,20,0.34)" : undefined, borderColor: "rgba(140,107,55,0.45)", [rtl ? "borderRightWidth" : "borderLeftWidth"]: i ? 1 : 0 }}>
-      <GameIcon name={it.icon} size={16} color={it.red ? "#F0A080" : MK.gold} />
-      <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, color: it.red ? "#FBE3D2" : MK.ink, textAlign: rtl ? "right" : "left" }}>{it.title}{tek ? <Text style={{ fontSize: 13.5, color: it.red ? "#E9CBB6" : MK.muted }}>{"  ·  " + it.sub}</Text> : null}</Text>
-      {tek ? <Chevron rtl={rtl} color={it.red ? "#FBE3D2" : undefined} /> : null}
-    </PressableScale>)}
-  </View></MkPanel>;
 }
 
 // Son Gelişmeler: başlık + iç kutuda satırlar (ikon · cümle · zaman).
