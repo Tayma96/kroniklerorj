@@ -20,6 +20,7 @@ import { IkramUcusu, OdaAlti, Serit, mikDugmesi } from "../../../lib/online/han-
 import { DurumSatiri, OdaBasi } from "../../../lib/online/han-bas";
 import { MasaPanelleri, OrtakPaneller } from "../../../lib/online/han-panel";
 import { MasaOyunPaneli, OyunSecici } from "../../../lib/online/masa-oyun-ui";
+import { useOzelMasaSesi } from "../../../lib/ses-insan-kanca";
 import { OdaPerdesi, OturPaneli } from "../../../lib/online/han-ozel";
 import { CizgiDugme } from "../../../lib/online/ui";
 import type { Dil } from "../../../lib/online/protokol";
@@ -51,6 +52,7 @@ function MasaEkran() {
   useEffect(() => { if (oturNiyeti.current && oda.acik) { oturNiyeti.current = false; if (!oda.oturuyor) oda.otur(undefined, Number(tek(p.pay)) || 0); } }, [oda.acik]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ozel = masa?.ayar.tur === "ozel", davetli = !!ben && !!masa?.ayar.davet?.includes(ben);
+  useOzelMasaSesi(ozel);
   // Masa sohbetle açılır. Oyunu açan ya da katılan tahtayı görür, istemeyen sohbette kalır; oyun kapanınca sofraya dönülür.
   const [oyunda, setOyunda] = useState(tek(p.oyun) === "katil");
   const oyunId = d.oyun?.id, acan = !!ben && d.oyun?.kurucu === ben, yerli = masa?.npc?.[0];
