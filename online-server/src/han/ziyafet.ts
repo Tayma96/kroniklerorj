@@ -7,7 +7,7 @@
 
 import { istekNoCoz } from "../mantik.ts";
 import { basarili, hata, type Sonuc } from "../tipler.ts";
-import { HAN_MASA_EN_COK, masaNoCoz } from "./kurallar.ts";
+import { HAN_MASA_EN_COK, odaNoCoz } from "./kurallar.ts";
 
 /** [PARAMETRE] Bedel = taban + konuk başına × konuk sayısı (ziyafet veren hariç oturanlar), en çok tavan (akçe). */
 export const ZIYAFET_TABAN = 4;
@@ -33,7 +33,7 @@ export function ziyafetGirdisiCoz(govde: unknown): Sonuc<{ masa: number; istekNo
   if (!nesneMi(govde)) return hata("gecersiz_istek");
   const istekNo = istekNoCoz(govde);
   if (!istekNo.ok) return istekNo;
-  const masa = masaNoCoz(govde.masa, HAN_MASA_EN_COK);
+  const masa = odaNoCoz(govde.masa, HAN_MASA_EN_COK);
   if (masa === undefined) return hata("masa_gecersiz");
   return basarili({ masa, istekNo: istekNo.deger });
 }

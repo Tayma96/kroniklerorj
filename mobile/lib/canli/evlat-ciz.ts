@@ -23,7 +23,7 @@ function ara(c: SkCanvas, l: SkImage[], u: number, x: number, y: number, en: num
   isikKati(c, l[i], x, y, en, boy, a * (1 - k)); isikKati(c, l[i + 1], x, y, en, boy, a * k);
 }
 /** Resmin dört kenarı karanlığa erir. */
-function cerceve(c: SkCanvas, x: number, y: number, en: number, boy: number) {
+export function cerceve(c: SkCanvas, x: number, y: number, en: number, boy: number) {
   "worklet";
   const p = Skia.Paint(), e = en * 0.16, on = Float32Array.of(0.0275, 0.0157, 0.0118, 1), yok = Float32Array.of(0.0275, 0.0157, 0.0118, 0);
   const serit = (x0: number, y0: number, x1: number, y1: number, r: [number, number, number, number]) => { p.setShader(Skia.Shader.MakeLinearGradient({ x: x0, y: y0 }, { x: x1, y: y1 }, [on, yok], null, TileMode.Clamp)); c.drawRect(Skia.XYWHRect(r[0], r[1], r[2], r[3]), p); };
@@ -47,7 +47,7 @@ export function evlatKaresi(c: SkCanvas, k: Ates, im: EvlatResim, d: EvlatDuzen,
     const gel = yum(E.el, E.el + 800, v), q = 0.10 * yum(E.el + 500, E.el + 900, v) * (1 - yum(E.el + 900, E.kavra, v)) + yum(E.kavra, E.tuttu, v) - 0.13 * Math.sin(Math.PI * yum(E.tuttu + 500, E.tuttu + 1150, v)) - 0.09 * Math.sin(Math.PI * yum(E.tuttu + 1500, E.tuttu + 2100, v));
     const sic = yum(E.kavra + 300, E.tuttu + 200, v) * (1 - 0.55 * yum(E.tuttu + 200, E.tuttu + 1800, v)), s = 1.10 - 0.10 * gel + 0.05 * yum(E.kavra, E.kavra + 5200, v), ox = d.W / 2, oy = d.gy + d.h * 0.5;
     c.save(); c.translate(ox, oy); c.scale(s, s); c.translate(-ox, -oy);
-    ara(c, im.el, q, d.gx, d.gy, d.G, d.h, gel * (0.96 + 0.05 * titre(t, 0.8))); if (sic > 0) isikKati(c, im.el[im.el.length - 1], d.gx, d.gy, d.G, d.h, 0.22 * sic);
+    ara(c, im.el, q, d.gx, d.gy, d.G, d.h, gel * (0.84 + 0.05 * titre(t, 0.8))); if (sic > 0) isikKati(c, im.el[im.el.length - 1], d.gx, d.gy, d.G, d.h, 0.1 * sic);
     cerceve(c, d.gx, d.gy, d.G, d.h); hale(c, ox, oy, d.W * 0.62, [1, 0.55, 0.22], 0.05 * gel + 0.13 * sic);
     suzulenKoz(c, ox, d.gy + d.h * 0.72, d.W * 0.8, d.h * 0.6, t, 0.25 * gel + 0.75 * sic, 12, 3);
     c.restore();

@@ -6,7 +6,7 @@
 import { istekNoCoz } from "../mantik.ts";
 import { basarili, hata, type Sonuc } from "../tipler.ts";
 import { hesapIdCoz } from "../yonetim/yaptirim.ts";
-import { HAN_MASA_EN_COK, masaNoCoz } from "./kurallar.ts";
+import { HAN_MASA_EN_COK, odaNoCoz } from "./kurallar.ts";
 
 /** [PARAMETRE] NPC hancının sabit menüsü (akçe). Bilerek pahalı: başlangıç parası 5 akçe, alet tabanı 14. */
 export const IKRAM_MENUSU = {
@@ -36,7 +36,7 @@ export function ikramGirdisiCoz(govde: unknown): Sonuc<IkramGirdisi> {
   if (!nesneMi(govde)) return hata("gecersiz_istek");
   const istekNo = istekNoCoz(govde);
   if (!istekNo.ok) return istekNo;
-  const masa = masaNoCoz(govde.masa, HAN_MASA_EN_COK);
+  const masa = odaNoCoz(govde.masa, HAN_MASA_EN_COK);
   if (masa === undefined) return hata("masa_gecersiz");
   const hedef = hesapIdCoz(govde.hedef);
   if (!hedef) return hata("kisi_yok");

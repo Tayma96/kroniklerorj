@@ -27,9 +27,8 @@ export interface MasaAyari {
   kilitli: boolean;
   /** H9 özel masanın davetlileri (hesap kimlikleri; masa başı yazar, masa boşalınca silinir). Eski kayıtta yok. */
   davet?: string[];
-  /** H8: masa başı ozan sahnesini yasakladı (yalnız true iken yazılır; yok → sahne açılabilir). Son oturan kalkınca
-   *  silinir. Atışmayı etkilemez. */
-  sahneYasak?: boolean;
+  /** Özel masa kuruldu, kuranı bekleniyor (kim, ne zamana kadar). Yalnız sunucuda; istemciye gitmez. */
+  kur?: { h: string; z: number };
   /** Hancı kilidi (src/han/hanci.ts): kilidi hanın masa yetkilisi koydu; masa başı açamaz, masa boşalınca da sürer.
    *  Yalnız true iken yazılır; hancı kilidi açınca silinir. */
   hk?: true;
@@ -50,7 +49,7 @@ export interface Plaka {
   masaSusu?: string;
   /** H4: bu yerleşimin hanının müdavimi (rozet; oyun mantığı okumaz, yalnız plakada görünür). */
   mudavim?: true;
-  /** H8: ana mesleği ozan (yalnız görünür işaret; hiçbir yetki ya da güç vermez). */
+  /** Ana mesleği ozan: salonda otururken saz çalabilir (yalnız ses ve ışık; güç vermez). */
   ozan?: true;
   /** Kişi kartı: oyuncunun bu yerleşimdeki karakter kimliği ("o123"; /v1/oyuncu/:id) ve namı (dört eksen toplamı,
    * 0–400). Yalnız herkese açık oyuncu sayfasındaki bilgiler; yoksa istemci "Profile git/Engelle"yi kapalı tutar. */
@@ -63,9 +62,9 @@ export interface Plaka {
 
 export interface MasaGorunumu {
   no: number;
-  /** Koltuk dizini 0..KOLTUK_SAYISI-1; boş koltuk null. */
+  /** Koltuk dizini (masada 6, salonda 9 yer); boş koltuk null. */
   koltuklar: (Plaka | null)[];
-  /** Masa başı: en eski oturan (ayrılınca bir sonrakine geçer). */
+  /** Masa başı: en eski oturan (ayrılınca bir sonrakine geçer). Salonda baş köşede (0. yer) oturan. */
   masaBasi: string | null;
   /** Koltuk bekleme sırası (herkese görünür; para sırayı değiştirmez). */
   sira: Plaka[];
@@ -77,12 +76,12 @@ export interface MasaGorunumu {
 }
 
 /** Butonlu eylemler (GDD §16 "Konuşma oyun durumunu bağlamaz"); `kabul` sözleşme/ittifak teklifine onaydır. */
-export const HAN_EYLEMLERI = ["yemin", "sozlesme", "ittifak", "ihbar", "meydanOku", "atisma", "kabul"] as const;
+export const HAN_EYLEMLERI = ["yemin", "sozlesme", "ittifak", "ihbar", "meydanOku", "kabul"] as const;
 export type HanEylemi = (typeof HAN_EYLEMLERI)[number];
-/** Olay türleri: butonlu eylemler + masa başının çıkarması + H8 atışma sonucu (sunucu yazar; istemci gönderemez). */
-export type MasaOlayTuru = HanEylemi | "atma" | "atismaSonuc";
+/** Olay türleri: butonlu eylemler + masa başının çıkarması (sunucu yazar; istemci gönderemez). */
+export type MasaOlayTuru = HanEylemi | "atma";
 /** Karşı tarafın onayını bekleyen teklif türleri. */
-export type TeklifTuru = "sozlesme" | "ittifak" | "meydanOku" | "atisma";
+export type TeklifTuru = "sozlesme" | "ittifak" | "meydanOku";
 
 /**
  * Masa olayı: eylemin kendisi (kim, kime, neyi) ve o anda oturanların katılım listesi (yalnız kimlikler).
@@ -107,10 +106,6 @@ export interface MasaOlayi {
   kabulOlay?: number;
   /** `kabul`: onaylanan teklifin türü (yerleşimdeki etki için). */
   teklifTur?: TeklifTuru;
-  /** H8 `atismaSonuc`: sonuç ve oylar [teklif edenin (a), kabul edenin (b)]. `kim` kazanan (berabere/hükümsüzde a),
-   *  `hedef` öteki taraf, `olay` atışma teklifinin numarası. */
-  sonuc?: AtismaSonucTuru;
-  oy?: [number, number];
   /** `atma`: hancı yetkisiyle çıkarıldı (masa başının değil). */
   hanci?: true;
 }
@@ -145,18 +140,11 @@ export type IstemciIletisi =
   | { t: "sozGeri" }
   | { t: "sozVer"; hedef: string; kabul?: boolean }
   // H2: masa başı ayarı (en az bir alan)
-  | { t: "ayar"; kavgaYasak?: boolean; kilitli?: boolean; sesli?: boolean; tur?: "acik" | "ozel"; sahneYasak?: boolean }
+  | { t: "ayar"; kavgaYasak?: boolean; kilitli?: boolean; sesli?: boolean; tur?: "acik" | "ozel" }
   // H9: masa başı özel masaya davet eder (ya da `kaldir: true` ile daveti geri alır)
   | { t: "davet"; hedef: string; kaldir?: boolean }
-  // H8 ozan sahnesi: oturan biri açar (anlatıcı olur); anlatıcı ya da masa başı kapatır. Sahnede söz `sozIste`/
-  // `sozGeri`/`sozVer` ile (oturanlar için) yürür.
-  | { t: "sahneAc" }
-  | { t: "sahneKapat" }
-  // H8 ozan atışması (teklif/kabul `/v1/han/eylem` ile, tur "atisma"): sırası gelen taraf kıtasını yazar; oylamada
-  // oy hakkı olan bir kez oy verir; taraf ya da masa başı kapatır (kıta aşamasında iptal, oylamada sonuçlandırır).
-  | { t: "kita"; metin: string }
-  | { t: "oy"; hedef: string }
-  | { t: "atismaKapat" }
+  // Salon: ozan saz çalar
+  | { t: "saz" }
   // Masa oyunları (src/han/oyun/): oturan açar/katılır; kurucu başlatır; `n` görülen adım numarası (tekrar güvenliği).
   | { t: "oyunAc"; oyun: string }
   | { t: "oyunKatil" }
@@ -166,49 +154,6 @@ export type IstemciIletisi =
   | { t: "oyunPas"; n: number }
   | { t: "oyunDagit" }
   | { t: "oyunKapat" };
-
-/** H8 sahne görünümü (herkese aynı). */
-export interface SahneGorunumu {
-  anlatici: string;
-  /** Anlatıcının söz verdiği oturanlar (yazabilirler). */
-  soz: string[];
-  /** Söz isteyen oturanlar, istek sırasıyla. */
-  istek: string[];
-  acilis: number;
-}
-
-export type AtismaSonucTuru = "kazandi" | "berabere" | "hukumsuz" | "iptal";
-
-/** H8 atışma görünümü. Oyların dağılımı oylama bitene kadar gösterilmez; kimin oy verdiği görünür. */
-export interface AtismaGorunumu {
-  /** Atışma teklifinin olay numarası. */
-  olay: number;
-  /** a: teklif eden (ilk kıta onun), b: kabul eden. */
-  a: string;
-  b: string;
-  /** Yazılmış kıta sayısı ve toplam (2 × ATISMA_KITA). */
-  kita: number;
-  toplam: number;
-  /** Kıta sırası kimde (oylamada null). */
-  sira: string | null;
-  asama: "kita" | "oylama";
-  /** Oylamada oy hakkı olanlar ve oy verenler (oylama açılmadıysa boş). */
-  hak: string[];
-  oyVeren: string[];
-  /** Yalnız hoş geldin iletisinde, yeni hesaba (24 sa): kıta harf sınırı (yoksa KITA_EN_UZUN). */
-  kitaEnCok?: number;
-}
-
-/** H8 atışmanın bitişi (herkese yayınlanır). `kazanan`: kazandıda bir, berabere ikisi, hükümsüz/iptalde boş. */
-export interface AtismaSonucu {
-  olay: number;
-  a: string;
-  b: string;
-  sonuc: AtismaSonucTuru;
-  kazanan: string[];
-  /** [a'nın oyu, b'nin oyu]. */
-  oy: [number, number];
-}
 
 /**
  * Masanın ses durumu (Faz 16). Yalnız kimlikler ve iz adları; ses verisi ve kayıt yoktur.
@@ -230,17 +175,19 @@ export interface SesDurumu {
 
 /** Sunucu → istemci. */
 export type SunucuIletisi =
-  | { t: "hosgeldin"; ben: Plaka; susturma: { bitis: number | null } | null; masa: MasaGorunumu; ses?: SesDurumu; sahne?: SahneGorunumu; atisma?: AtismaGorunumu; /** Yeni hesapta (24 sa) atışma kıtası harf sınırı; yoksa KITA_EN_UZUN. */ kitaEnCok?: number; /** Masa oyunu (izleyene özel görünüm). */ oyun?: OyunGorunumu }
+  | { t: "hosgeldin"; ben: Plaka; susturma: { bitis: number | null } | null; masa: MasaGorunumu; ses?: SesDurumu; /** Salonda: içerideki herkes (oturan ve dinleyen); sonrası `giren`/`cikan` ile sürer. */ kisiler?: Plaka[]; /** Masa oyunu (izleyene özel görünüm). */ oyun?: OyunGorunumu }
   /** Masa oyunu değişti (izleyene özel; null: oyun kalktı). src/han/oyun/. */
   | { t: "oyun"; oyun: OyunGorunumu | null }
-  /** H8: sahne açıldı/değişti (null: kapandı). */
-  | { t: "sahne"; sahne: SahneGorunumu | null }
-  /** H8: atışma başladı/ilerledi (null: bitti; `son` bitişin sonucu). */
-  | { t: "atisma"; atisma: AtismaGorunumu | null; son?: AtismaSonucu }
-  /** H8: atışma kıtası (sohbet gibi saklanmaz; `sira` 1..toplam). */
-  | { t: "kita"; hesap: string; ad: string; koltuk: number; metin: string; sira: number; zaman: number; balon?: string }
+  /** Salona biri geldi (`yeni`: duyurulacak giriş; kopup dönen değil) ya da ayrıldı. */
+  | { t: "giren"; kisi: Plaka; yeni?: true }
+  | { t: "cikan"; hesap: string }
+  /** Ozan saz çaldı (ezgi 0..SAZ_EZGI_SAYISI-1). */
+  | { t: "saz"; hesap: string; ad: string; ezgi: number; zaman: number }
+  /** Salondakine: biri seni masasına çağırdı. */
+  | { t: "masaDaveti"; kim: string; ad: string; masa: number }
   | { t: "sesDurum"; ses: SesDurumu }
   | { t: "durum"; masa: MasaGorunumu }
+  /** `koltuk` -1: salonda ayakta yazan. */
   | { t: "ileti"; hesap: string; ad: string; koltuk: number; metin: string; zaman: number; balon?: string }
   | { t: "olay"; olay: MasaOlayi }
   | { t: "anons"; anons: MasaAnonsu }
@@ -259,7 +206,8 @@ export interface SoketEki {
   cf?: string;
   /** Müdavim rozeti (plaka; oyun mantığı okumaz). */
   md?: 1;
-  /** H8 ozan işareti (plaka; oyun mantığı okumaz). */
+  /** Ozan işareti (salonda saz çalabilir) ve son saz anı. */
+  sz?: number;
   oz?: 1;
   /** Kişi kartı: karakter kimliği ve nam (plaka; oyun mantığı okumaz). */
   ki?: string;
@@ -313,6 +261,14 @@ export type MasaIleti =
   | { islem: "ikramKontrol"; masa: string; hesap: string; hedef: string }
   /** Masaya anons: saklanmaz, katılım listesi yoktur. */
   | { islem: "anons"; masa: string; anons: MasaAnonsu }
+  /** Salonda: takma kimliklerden içeride olanların hesapları (davet öncesi). */
+  | { islem: "salonKisileri"; masa: string; hesap: string; hedefler: string[] }
+  /** Boş masayı `hesap` ve davetlileri için tutar. */
+  | { islem: "masaKur"; masa: string; hesap: string; davet: string[] }
+  /** Masada oturan, salondakileri çağırır. */
+  | { islem: "masayaCagir"; masa: string; hesap: string; davet: string[] }
+  /** Salondakilere masa çağrısını iletir. */
+  | { islem: "masaDaveti"; masa: string; hesap: string; no: number; hedefler: string[] }
   /** Oyuncu masadayken engel listesi değişti (HesapDO bildirir; iki yönlü liste). */
   | { islem: "engel"; masa: string; hesap: string; liste: string[] }
   /** H7 ziyafet öncesi: veren oturuyor ve susturulmamış mı; oturanlar (hesap kimlikleri) döner. */
@@ -362,6 +318,8 @@ export interface MasaOzeti {
   ayakta: number;
   sira: number;
   ayar: MasaAyari;
+  /** İsteyen bu özel masaya davetli. */
+  davetli?: true;
 }
 
 /** MasaDO → HesapDO iç özeti: oturan hesaplar yalnız tanıdık sayımı içindir, istemciye gönderilmez. */
@@ -386,7 +344,7 @@ export interface HanKarti {
   oda: { dolu: number; kapasite: number } | null;
   /** İsteyenin bu handaki müdavim rozeti (yoksa null). */
   mudavim: string | null;
-  masa?: { sayi: number; acik: number; oturan: number };
+  masa?: { sayi: number; acik: number; oturan: number; salon?: number };
   /** Tezgâh modeli: son ay dönümündeki yolcu payı dökümü (yalnız hanın sahibi ve oyuncu çalışanı görür). */
   yolcu?: YolcuKarti;
 }
@@ -404,6 +362,8 @@ export interface HanOzeti {
   /** `no`: seçili han (4.9; eski istemci yok sayar). */
   han: { tur: HanTuru; ad: string; no: number; isletme: string };
   koltuk: number;
+  /** Hanın salonu (bağlanma numarası, yer sayıları, içeridekiler). */
+  salon: { no: number; koltuk: number; dinleyici: number; kisi: number };
   masalar: MasaOzeti[];
   /** İkram menüsü (fiyat akçe; ödeme YerlesimDO'da). Oyuncu hanında fiyat çarpanla değişir (`hanlar[].fc`). */
   menu: { id: string; fiyat: number }[];

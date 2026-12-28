@@ -1,5 +1,8 @@
 // Suç ekranının parçaları: tek ana kart (fırsat / sonuç / zindan / ortağın sözü), kapalı başlıklar ve iki karar sahnesi.
 // Hesap yapmaz: bütün oran, bedel ve nedenler motorun aynı fonksiyonlarından okunur.
+import { anSun, useAnOynar } from "./an-sahnesi";
+import { geceKisa } from "./canli/gece";
+import { sucSesSus } from "./suc-ses";
 import { useEffect, useState, type ReactNode } from "react";
 import { View, Text, ScrollView, useWindowDimensions } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -93,12 +96,20 @@ export function Dokum({ kal }: { kal: SucKalem[] }) {
 
 // ── Yaklaşım seçimi: üç satır, ortak anahtarı ve isteyene üç sütunlu döküm ──
 export function YaklasimSecimi({ kind, buyuk = false, bitti }: { kind: CrimeKind; buyuk?: boolean; bitti?: () => void }) {
-  const { state, apply, t, P, R, yz, row, ta } = useSuc(); const [ortakli, setOrtakli] = useState(true); const [dokum, setDokum] = useState(false); const [usul, setUsul] = useState<TarzId | undefined>();
+  const { state, apply, t, P, R, yz, row, ta } = useSuc(); const [ortakli, setOrtakli] = useState(true); const [dokum, setDokum] = useState(false); const [usul, setUsul] = useState<TarzId | undefined>(), oynar = useAnOynar();
   useEffect(() => { playSneak(); }, []); // hazırlık açıldı
   const ortak = ortakKatilir(state, kind); const birlikte = buyuk || ortakli; const ct = CRIME_TYPES[kind]; const inf = inflationFactor(state); const pay = ortak && birlikte ? ortakPayi(ortak, state.player) : 0; const { lang } = useI18n();
   const planlar = CRIME_APPROACHES.map((yol) => ({ yol, d: crimePlanDetay(state, kind, yol, birlikte, buyuk, usul) }));
   const usuller = buyuk ? [] : tarzlar(state, kind, birlikte); const genelBlok = usul ? tarzBlok(state, kind, usul, birlikte) : null; const tuzak = usul === "cifte" ? tuzakKisi(state) : undefined;
   const yolNeden = (yol: CrimeApproach) => { const b = crimeBlock(state, kind, yol) || (usul ? tarzBlok(state, kind, usul, birlikte, yol) : null); return !b ? undefined : b === "tarzAra" ? P("suc.kapali.tarzAra", [tarzKalan(state, usul!)]) : P("suc.kapali." + b, [sucKapaliSayi(state, b)]); };
+  // Ev ve dükkân işi gece sokakta oynar (lib/canli/gece.tsx): iş önce kayda geçer, sokak yalnız sonucu gösterir. Yankesicilik ve yol soygunu sokak işi değildir.
+  const isle = (yol: CrimeApproach) => {
+    const r = doCrime(state, kind, yol, birlikte, buyuk, usul), son = r.player.suc_son, hedef = kind === "konak_soygunu" ? "konak" : kind === "dukkan_soyma" ? "dukkan" : null;
+    const an = oynar && hedef && son && son !== state.player.suc_son && r.player.last_crime_turn === state.turn, uygula = () => apply((s) => doCrime(s, kind, yol, birlikte, buyuk, usul));
+    if (!an) { uygula(); return; }
+    sucSesSus(); uygula(); // önce kayıt, sonra gösteri
+    anSun({ key: `gece:${state.turn}`, gorsel: "mahzen", ikon: "hood", baslik: t("suc.is." + kind), gece: { hedef, iyi: son.son === "basari", yazi: t("suc.son." + son.son), kisa: geceKisa(`${state.seed}:${state.player.generation || 1}`) && !buyuk } });
+  };
   const aralik = (l: number) => [ct.lootMin, ct.lootMax].map((x) => Math.round(x * inf * l * (1 - pay)));
   const adlar = [...new Map(planlar.flatMap((x) => x.d.kalemler).filter((x) => Math.abs(x.v) >= 0.5).map((x) => [x.k, x])).values()];
   return (
@@ -120,7 +131,7 @@ export function YaklasimSecimi({ kind, buyuk = false, bitti }: { kind: CrimeKind
           {usul && <Metin size={14} mt={4} tone={genelBlok ? C.roseDim : C.parchmentMuted}>{genelBlok ? (genelBlok === "tarzAra" ? P("suc.kapali.tarzAra", [tarzKalan(state, usul)]) : t("suc.kapali." + genelBlok)) : P(`suc.tarz.${usul}.d`, [tuzak ? kisiAdi(tuzak, lang) : ""])}</Metin>}
         </View>
       )}
-      {planlar.map(({ yol, d }) => { const [a, b] = aralik(d.loot); return <KararSatiri key={yol} ad={t("crime.plan." + yol)} sag={yz(d.success)} alt={P("suc.yol.satir", [a, b, d.heatGain])} neden={yolNeden(yol)} onPress={() => { bitti?.(); apply((s) => doCrime(s, kind, yol, birlikte, buyuk, usul)); }} />; })}
+      {planlar.map(({ yol, d }) => { const [a, b] = aralik(d.loot); return <KararSatiri key={yol} ad={t("crime.plan." + yol)} sag={yz(d.success)} alt={P("suc.yol.satir", [a, b, d.heatGain])} neden={yolNeden(yol)} onPress={() => { bitti?.(); isle(yol); }} />; })}
       <MetinDugme onPress={() => setDokum((x) => !x)}>{t(dokum ? "suc.son.gizle" : "suc.son.dokum")}</MetinDugme>
       {dokum && (
         <View>

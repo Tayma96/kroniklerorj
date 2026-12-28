@@ -4,7 +4,7 @@
 // depoya hiçbir şey yazılmaz; yalnız soket ekinde oturum/iz kimlikleri durur.
 
 import { basarili, hata, type Sonuc } from "../tipler.ts";
-import { ILETI_PENCERESI_MS, KOLTUK_SAYISI, KOMUT_SINIRI, pencereSay, surer } from "./kurallar.ts";
+import { ILETI_PENCERESI_MS, koltukSayisi, KOMUT_SINIRI, pencereSay, surer } from "./kurallar.ts";
 import { kayitlar, sesYayinla, yayiniKes, type Kayit, type MasaBaglami } from "./masa.ts";
 import { midCoz, sdpCoz, type IceSunucusu, type Realtime, type Sdp } from "./realtime.ts";
 import type { SesAlt, SoketEki } from "./tipler.ts";
@@ -122,7 +122,7 @@ async function yayin(b: MasaBaglami, rt: Realtime, kayit: Kayit, ek: SoketEki, g
 /** Masadaki yayınları çeker (istenen iz adları; kendisi ve engelli çiftler hariç). SFU offer döner. */
 async function dinle(b: MasaBaglami, rt: Realtime, ek: SoketEki, g: Record<string, unknown>): Promise<Sonuc<SesDinleme>> {
   if (!ek.ses) return hata("ses_oturumu_yok");
-  const istenen = Array.isArray(g.izler) ? [...new Set(g.izler.filter((i): i is string => typeof i === "string"))].slice(0, KOLTUK_SAYISI) : [];
+  const istenen = Array.isArray(g.izler) ? [...new Set(g.izler.filter((i): i is string => typeof i === "string"))].slice(0, koltukSayisi(b.no)) : [];
   const cekilecek: { oturum: string; iz: string; hesap: string }[] = [];
   for (const r of kayitlar(b.soketler)) {
     const s = r.ek.ses;
@@ -163,7 +163,7 @@ async function kapat(b: MasaBaglami, rt: Realtime, kayit: Kayit, ek: SoketEki, g
   if (yayinKapandi) sesYayinla(b, kayitlar(b.soketler));
   if (mids.size === 0) return basarili({ sdp: null });
   const teklif = tum ? undefined : sdpCoz(g.sdp, "offer");
-  const r = await rt.izKapat(s.o, [...mids].slice(0, KOLTUK_SAYISI + 1), teklif);
+  const r = await rt.izKapat(s.o, [...mids].slice(0, koltukSayisi(b.no) + 1), teklif);
   // Kendi yayını yerelde zaten kapandı sayılır; SFU hatası istemciye bildirilir.
   return r.ok ? basarili({ sdp: r.deger }) : r;
 }

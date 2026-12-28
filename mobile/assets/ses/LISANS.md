@@ -128,6 +128,8 @@ Model `eleven_text_to_sound_v3` (24 aday, sayaçta 40 kredi; `eleven_v4` yalnız
 |---|---|---|---|---|---|---|
 | `efekt/gizli_adim.m4a` | thick woolen cloak rustling softly, one gentle swish | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 9 KB |
 | `efekt/gizli_adim_2.m4a` | thick woolen cloak rustling softly (variant) | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 8 KB |
+| `efekt/bekci_adim.m4a` | Bekçinin dar sokakta yaklaşan üç adımı | kayıt yok, sentez (`scripts/ses/gece_sentez.py`) | Kronikler | CC0 1.0 | — | 21 KB |
+| `efekt/nefes.m4a` | Tutulup bırakılan soluk | kayıt yok, sentez (`scripts/ses/gece_sentez.py`) | Kronikler | CC0 1.0 | — | 16 KB |
 | `efekt/kilit.m4a` | small wooden door bolt lifted and slid open, soft low double clack | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 6 KB |
 | `efekt/asa.m4a` | wooden walking staff tapped twice on a stone street, distant and muted | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 8 KB |
 | `efekt/zindan_kapi.m4a` | thick heavy wooden cellar door pushed shut, deep soft thud with a muffled latch | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 9 KB |
@@ -145,3 +147,12 @@ Model `eleven_text_to_sound_v3` (24 aday, sayaçta 40 kredi; `eleven_v4` yalnız
 ## Giriş sinematiği (`giris/`)
 
 Altı dilde tam miks (`giris_<dil>.m4a`, 56,36 sn, ortak çizelge `zaman.json`). Anlatı metni Berkay'ın (`docs/ANLATI_GIRIS.md`); anlatıcı sesi Berkay'ın ElevenLabs sesi **Kronks** (Arapçada aynı sesin Arapça aksanlı remix'i). Anlatı (`eleven_v4`), özgün müzik (`music_v1`) ve efektler ElevenLabs ile Kronikler için üretildi; ücretli plan, ticari kullanım. İstem, model ve maliyetler `uretim.json`'da.
+
+## Sözsüz insan sesleri (`insan/`, 28 Aralık 2026)
+
+| Dosya | İçerik | Kaynak | Lisans |
+|---|---|---|---|
+| `insan/gulus_<ses>_1.m4a` (7) | kısa gülüş | `npc/<ses>_11.m4a` kaydının söz öncesi bölümü (`uretim.json`) | ElevenLabs ücretli plan, ticari kullanım |
+| `insan/*` öbürleri (64) | nefes, nida, acı, iç çekme, kalabalık, bebek; kılıç, kalkan, gövde teması; hanenin üç ezgisi | ElevenLabs üretimi, dosya dosya `uretim.json` (28 Aralık 2026) | ElevenLabs ücretli plan, ticari kullanım |
+| `ortam/cenk_alani.m4a`, `ortam/yagmur.m4a` | uzak cenk uğultusu, dama vuran yağmur | ElevenLabs üretimi (`uretim.json`) | ElevenLabs ücretli plan, ticari kullanım |
+| `ortam/han_duvar.m4a` | duvar arkasından salon | `ortam/han.m4a` kaydından süzüldü | ElevenLabs ücretli plan, ticari kullanım |

@@ -1,7 +1,7 @@
 // Hayatın kilit anlarında anlatıcı (Kronks): kısa sinematik cümle + altyazı. Plan: docs/ANLATI_ANLAR.md.
 // Durumdaki geçişleri izler (evlilik, ilk evlat, ebeveyn ölümü, 13 yaş, ilk meslek, ustalık, şöhret, yerleşim, taç,
 // ölüm, vâris); savaş gibi ekran anları anlat() ile gelir. Her an hayat başına bir kez (cihazda kayıtlı).
-import { sahnedeMi } from "./sayfa/ana/karar-sirasi";
+import { sahnedeMi, sahneGelecekMi, useSahnede } from "./sayfa/ana/karar-sirasi";
 import { useEffect, useRef, useState } from "react";
 import { Text } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
@@ -69,7 +69,7 @@ export function AnlarKatmani() {
   const { state } = useGame();
   const { lang, langChosen } = useI18n();
   const insets = useSafeAreaInsets();
-  const altyazi = useAltyazi();
+  const altyazi = useAltyazi(), sahnede = useSahnede(!!altyazi); // söz sürerken sahne açılırsa yazı çekilir, şıkları örtmez
   const setAltyazi = (a: Altyazi) => { sonAltyazi = a; duyur(); };
   const kuyruk = useRef<AnId[]>([]);
   const caliyor = useRef(false);
@@ -83,7 +83,7 @@ export function AnlarKatmani() {
     const id = kuyruk.current.shift(); if (!id) { caliyor.current = false; return; }
     caliyor.current = true;
     const oku = () => {
-      if (sahnedeMi() || susan > 0) { setTimeout(oku, 300); return; } // karar sahnesinin sonucu okunurken üstüne konuşmaz
+      if (sahnedeMi() || susan > 0 || (sahneGelecekMi() && !yuvaSayisi)) { setTimeout(oku, 300); return; } // karar sahnesi açılırken ve okunurken üstüne konuşmaz
       const L = ["tr", "en", "es", "pt", "ar", "ru"].includes(dil.current) ? dil.current : "tr"; // dil çalma anında okunur
       const parca = `an.${id}.${L}`; const ms = ANLATIM[parca]?.ms ?? 4000;
       playNarration(parca);
@@ -122,7 +122,7 @@ export function AnlarKatmani() {
     if (simdi.crowned && !o.crowned) void tetikle("tac");
   }, [state]);
 
-  if (!altyazi || yuvaSayisi > 0) return null;
+  if (!altyazi || sahnede || yuvaSayisi > 0) return null;
   return <Animated.View key={altyazi.tick} pointerEvents="none" entering={FadeIn.duration(500)} exiting={FadeOut.duration(400)}
     style={{ position: "absolute", left: 18, right: 18, bottom: insets.bottom + 118, alignItems: "center" }}><Serit metin={altyazi.metin} /></Animated.View>;
 }
