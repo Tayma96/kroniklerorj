@@ -1,7 +1,7 @@
 // Hanın yerleri: konuşma sediri (baş köşe + 8), özel masanın 6 yeri ve dinleyen sırası. Yerler hanın resmindeki ocağa
 // (salon) ya da sofraya (özel masa) göre dizilir. Konuşanın halkası sesinin düzeyiyle büyür; boş yer dokununca oturulan yerdir.
-import { createContext, memo, useContext, useEffect, type ReactNode } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { createContext, memo, useContext, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { ScrollView, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
@@ -183,8 +183,11 @@ export const salonOlcusu = (en: number, boy: number) => { const kucuk = en < 350
 
 /** Yerliler boş yerlere oturur, yer tutmaz: dokunan oraya oturur, yerli kayar. Salonda ilki ocağın yanındadır (ateşe o bakar). */
 export function yerleriDiz(koltuklar: (Plaka | null)[], npc: NpcMudavim[] | undefined): YerGorunumu[] {
-  const l: YerGorunumu[] = koltuklar.map((p) => ({ p })); let k = 0;
-  for (const i of l.length === SALON_KOLTUK ? [3, 8, 5, 1, 6, 4, 7, 2] : [5, 3, 4, 2, 1]) if (npc && k < npc.length && l[i] && !l[i]!.p) l[i]!.npc = npc[k++]!;
+  const l: YerGorunumu[] = koltuklar.map((p) => ({ p })), sira = l.length === SALON_KOLTUK ? [3, 8, 5, 1, 6, 4, 7, 2] : [5, 3, 4, 2, 1];
+  const bos = (i: number | undefined) => i !== undefined && !!l[i] && !l[i]!.p && !l[i]!.npc;
+  // önce herkes kendi yerinde kalır, yalnız yeri alınan kayar
+  const kayan = (npc ?? []).filter((n, k) => { if (!bos(sira[k])) return true; l[sira[k]!]!.npc = n; return false; });
+  for (const n of kayan) { const i = sira.find(bos); if (i !== undefined) l[i]!.npc = n; }
   return l;
 }
 const birim = (x: number, y: number): [number, number] => { const u = Math.hypot(x, y) || 1; return [x / u, y / u]; };
@@ -215,22 +218,37 @@ export const salonAlti = (en: number, boy: number, ust: number) => ust + 18 + sa
 /** Özel masa: altı yer, sofranın çevresindeki minderlerin üstünde (resimdeki yerleri: han-ic.ts). */
 const masaBoyutu = (en: number, boy: number) => (en < 350 || boy < 640 ? 54 : 64);
 export const masaYerNoktasi = (i: number, en: number, boy: number, rtl: boolean) => { const [x, y] = SOFRA_YERI[i % 6]!, o = icOlcusu(en, boy, true), px = Math.max(48, Math.min(en - 48, o.x + x * o.w)); return { x: rtl ? en - px : px, y: y * o.h }; };
-export function MasaDuzeni({ yerler, en, boy, ...o }: DuzenProps & { boy: number }) {
-  const b = masaBoyutu(en, boy), hucre = b + 34, orta = { x: en / 2, y: icOlcusu(en, boy, true).eksenY };
+/** Yeri değişen koltuk yeni yerine kayar (sofradan üst sıraya ve geri), zıplamaz. */
+function Kayan({ x, y, boyut, children }: { x: number; y: number; boyut: number; children: ReactNode }) {
+  const canli = useCanli(), son = useRef({ x, y, boyut }), k = useSharedValue(0), dx = useSharedValue(0), dy = useSharedValue(0), ds = useSharedValue(1);
+  useLayoutEffect(() => {
+    const e = son.current; son.current = { x, y, boyut };
+    if (!canli || (e.x === x && e.y === y)) return;
+    dx.value = e.x - x; dy.value = e.y - y; ds.value = e.boyut / boyut; k.value = 1;
+    k.value = withTiming(0, { duration: 460, easing: Easing.inOut(Easing.cubic) });
+  }, [x, y, boyut, canli, k, dx, dy, ds]);
+  const s = useAnimatedStyle(() => ({ transform: [{ translateX: dx.value * k.value }, { translateY: dy.value * k.value }, { scale: 1 + (ds.value - 1) * k.value }] }));
+  return <Animated.View pointerEvents="box-none" style={s}>{children}</Animated.View>;
+}
+/** `sira`: oyun sürerken altı yer bu yükseklikte tek sıra olur. */
+export function MasaDuzeni({ yerler, en, boy, sira, ...o }: DuzenProps & { boy: number; sira?: number }) {
+  const ust = sira !== undefined, b = ust ? 44 : masaBoyutu(en, boy), hucre = ust ? Math.min(76, Math.floor(en / 6)) : b + 34, orta = { x: en / 2, y: icOlcusu(en, boy, true).eksenY };
+  const nokta = (i: number) => (ust ? masaSirasiNoktasi(i, en, sira, o.rtl) : masaYerNoktasi(i, en, boy, o.rtl));
   return <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-    {yerler.map((y, i) => { const n = masaYerNoktasi(i, en, boy, o.rtl); return <View key={i} style={{ position: "absolute", left: n.x - hucre / 2, top: n.y - b / 2 }}>
-      <Yer yer={y} no={i + 1} boyut={b} en={hucre} bas={false} salon={false} i={y.p ? o.isaretBul(y.p) : undefined} yon={birim((orta.x - n.x) * 0.8, orta.y - n.y - 90)} {...o} onPress={() => o.onYer(i, y)} />
-    </View>; })}
-    <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: en, height: boy }}>{balon(yerler, o.soz, (i) => masaYerNoktasi(i, en, boy, o.rtl), b / 2, en, boy)}</View>
+    {yerler.map((y, i) => { const n = nokta(i); return <View key={i} pointerEvents="box-none" style={{ position: "absolute", left: n.x - hucre / 2, top: n.y - b / 2 }}><Kayan x={n.x} y={n.y} boyut={b}>
+      <Yer yer={y} no={i + 1} boyut={b} en={hucre} bas={false} salon={false} i={y.p ? o.isaretBul(y.p) : undefined} yon={ust ? undefined : birim((orta.x - n.x) * 0.8, orta.y - n.y - 90)} {...o} onPress={() => o.onYer(i, y)} />
+    </Kayan></View>; })}
+    <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: en, height: boy }}>{balon(yerler, o.soz, nokta, b / 2, en, boy)}</View>
   </View>;
+}
+/** Yumuşakça beliren katman (oyun başlarken karartı ve oyun paneli). */
+export function Beliren({ children, stil, kay = 0 }: { children?: ReactNode; stil?: ViewStyle; kay?: number }) {
+  const canli = useCanli(), a = useSharedValue(canli ? 0 : 1);
+  useEffect(() => { a.value = canli ? withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) }) : 1; }, [a, canli]);
+  const s = useAnimatedStyle(() => ({ opacity: a.value, transform: [{ translateY: kay * (1 - a.value) }] }));
+  return <Animated.View pointerEvents="box-none" style={[stil, s]}>{children}</Animated.View>;
 }
 export const masaAlti = (en: number, boy: number) => masaYerNoktasi(4, en, boy, false).y + masaBoyutu(en, boy) / 2 + 28;
-/** Oyun sürerken altı yer tek sırada. */
-export function MasaSirasi({ yerler, en, boy: _, ust, ...o }: DuzenProps & { boy: number; ust: number }) {
-  return <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, top: ust, flexDirection: yon(o.rtl), justifyContent: "center" }}>
-    {yerler.map((y, i) => <Yer key={i} yer={y} no={i + 1} boyut={44} en={Math.min(76, Math.floor(en / 6))} bas={false} salon={false} i={y.p ? o.isaretBul(y.p) : undefined} {...o} onPress={() => o.onYer(i, y)} />)}
-  </View>;
-}
 export const masaSirasiNoktasi = (i: number, en: number, ust: number, rtl: boolean) => { const h = Math.min(76, Math.floor(en / 6)), x = en / 2 + (i - 2.5) * h; return { x: rtl ? en - x : x, y: ust + 22 }; };
 
 /** Dinleyenler: tek sıra küçük portre ve sayı. Portreye dokununca kişi, sayıya dokununca hepsi. */

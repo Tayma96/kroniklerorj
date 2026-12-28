@@ -13,7 +13,7 @@ import { hanNoCoz, seciliKart, useHanIstemci, type HanOzeti } from "../../../lib
 import { hanKartAdi } from "../../../lib/online/han-secici";
 import { hanHavasi } from "../../../lib/online/han-ic";
 import { HanMekani, useHanIsigi } from "../../../lib/online/han-mekan";
-import { AtesBaglami, DinleyenSirasi, MasaDuzeni, MasaSirasi, masaAlti, masaSirasiNoktasi, masaYerNoktasi, yerleriDiz } from "../../../lib/online/han-yer-ui";
+import { AtesBaglami, Beliren, DinleyenSirasi, MasaDuzeni, masaAlti, masaSirasiNoktasi, masaYerNoktasi, yerleriDiz } from "../../../lib/online/han-yer-ui";
 import { useHanOda } from "../../../lib/online/han-oda";
 import { IkramUcusu, OdaAlti, Serit, mikDugmesi } from "../../../lib/online/han-sohbet";
 import { DurumSatiri, OdaBasi } from "../../../lib/online/han-bas";
@@ -67,14 +67,14 @@ function MasaEkran() {
 
   return <View style={{ flex: 1, overflow: "hidden", backgroundColor: "#0E0906" }}>
     <HanMekani en={en} boy={boy} hanNo={hanNo} gece={handaGece()} mevsim={o.yerlesim?.saat.mevsim} isik={isik} ozel sessiz={!d.akis.some((a) => a.tur === "ileti")} />
-    {suren && oynaniyor ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(9,9,15,0.60)" }]} /> : null}
+    {suren && oynaniyor ? <Beliren stil={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "rgba(9,9,15,0.72)" }} /> : null}
     <OdaAlti oda={oda} ust={alti} bos={d.bag === "acik" ? t("onl.han.sessizMasa") : t("onl.han.baglaniyor")}
       orta={<>
         {!oyunda && oda.dinleyenler.length ? <DinleyenSirasi kisiler={oda.dinleyenler} toplam={oda.toplam} ben={ben} rtl={rtl} t={t} onKisi={(x) => oda.kartAc(x.hesap)} /> : null}
         <DurumSatiri oda={oda} onCik={salona} kalan={ozel && !oda.oturuyor && !davetli && !oda.basBen ? <Serit ikon="ring" metin={t("onl.han.ozelNot")} rtl={rtl} />
           : oda.oturuyor && !oyunda && oda.oturanlar.length < 2 ? <Serit simge="arti" metin={t("onl.sl.cagir")} rtl={rtl} onPress={() => oda.panelAc("cagir")} /> : null} />
       </>}
-      yerine={oyunda ? <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 16 }}><MasaOyunPaneli m={m} ben={ben} oturuyor={oda.oturuyor} acik={oda.acik} rtl={rtl} t={t} kisiBul={(h) => oda.plakaBul(h)?.kisi} /></ScrollView> : undefined}
+      yerine={oyunda ? <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 16 }}><Beliren key={oynaniyor ? "oyun" : "bekle"} kay={26}><MasaOyunPaneli m={m} ben={ben} oturuyor={oda.oturuyor} acik={oda.acik} rtl={rtl} t={t} kisiBul={(h) => oda.plakaBul(h)?.kisi} /></Beliren></ScrollView> : undefined}
       dugmeler={(yazAc) => [
         mikDugmesi(oda),
         { id: "ikram", simge: "ikram", ad: t("onl.sl.ikram"), kapali: !oda.acik || !oda.oturuyor, onPress: () => oda.armaganAc("ikram") },
@@ -83,7 +83,7 @@ function MasaEkran() {
         { id: "oyun", simge: "zar", ad: t("onl.sl.oyun"), erisim: t(oyunda ? "onl.sl.sohbetGec" : "onl.sl.oyunAc"), etkin: oyunda, kapali: !oda.acik, onPress: oyunAc },
       ]} />
     <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, top: 0, height: alti }}>
-      <AtesBaglami.Provider value={isik.ates}>{suren ? <MasaSirasi {...duzen} ust={sira} /> : <MasaDuzeni {...duzen} />}</AtesBaglami.Provider>
+      <AtesBaglami.Provider value={isik.ates}><MasaDuzeni {...duzen} sira={suren ? sira : undefined} /></AtesBaglami.Provider>
       <OdaBasi ust={ins.top + 2} baslik={hanAd} alt={altYazi} sahip={kart?.sahipKisi?.id} vurgu={hava.vurgu} rtl={rtl} geriEtiket={t("onl.sl.salonaDon")} dahaEtiket={t("onl.sl.daha")} onGeri={salona} onDaha={() => oda.panelAc("daha")} />
     </View>
     <IkramUcusu oda={oda} nokta={nokta} />
