@@ -59,10 +59,7 @@ const VEKIL = `const f=function(){return v};const v=new Proxy(f,{getPrototypeOf:
   oynat("beşik/hiç dokunulmaz", besik, [["ac"], 20000], "uzan"); oynat("beşik/kapandı", besik, [["ac"], 100, ["kapat"], 20000, ["dokun"]], "");
   const as = oku("lib/an-sahnesi.tsx");
   if (!/okuyucu \? null/.test(as) || !/useState\(canli\)/.test(as)) hata.add("düğün/evlat: sade modda ve ekran okuyucuda durağan sahne kalmalı");
-  const anlar = ["dugun", "evlat"];
-  anlar.push("ustalik");
-  anlar.push("gece");
-  for (const f of anlar) { const m = oku(`lib/canli/${f}.tsx`); if (!/useAnKapisi\(/.test(m)) hata.add(f + ": geri tuşu ve arka plan bağlı değil"); if (/\bapply\(|useGame/.test(m)) hata.add(f + ": gösteri kayda dokunuyor"); }
+  for (const f of ["dugun", "evlat"]) { const m = oku(`lib/canli/${f}.tsx`); if (!/useAnKapisi\(/.test(m)) hata.add(f + ": geri tuşu ve arka plan bağlı değil"); if (/\bapply\(|useGame/.test(m)) hata.add(f + ": gösteri kayda dokunuyor"); }
 
   // ── 1c) Üç vuruş: tam üç kez vurur, hızlı dokunuş vuruş kaçırmaz da çoğaltmaz da; dokunulmazsa kendi biter ──
   const orse = (s, ol) => cek.vuruslar(s, { dus: 240, tur: 740, son: 760, bos: 3200, erken: 1000 }, { indir: () => {}, vur: (n) => ol.push(n), son: () => ol.push("son"), bitir: () => ol.push("bitir") });
@@ -83,6 +80,8 @@ const VEKIL = `const f=function(){return v};const v=new Proxy(f,{getPrototypeOf:
     sokak("dükkân", "dukkan", 0.30, false, uslu, kare, "1,0,1,1"); sokak("dokunulmaz", "konak", 0.62, false, () => null, kare, "2,0,2,1");
     const k = sokak("kısa", "dukkan", 1.21, true, () => null, kare, "0,0,0,1"); if (k > 1.2) hata.add(`gece: kısa yol ${k.toFixed(1)} sn`);
   }
+  if (!/okuyucu \? null : ustaMi/.test(as)) hata.add("ustalık/gece: ekran okuyucuda canlı an açılmamalı");
+  for (const f of ["ustalik", "gece"]) { const m = oku(`lib/canli/${f}.tsx`); if (!/useAnKapisi\(/.test(m)) hata.add(f + ": geri tuşu ve arka plan bağlı değil"); if (/\bapply\(|useGame/.test(m)) hata.add(f + ": gösteri kayda dokunuyor"); }
   const su = oku("lib/suc-ui.tsx"), ka = oku("lib/sayfa/meslek/kariyer.tsx");
   if (!/uygula\(\); \/\/ önce kayıt[^\n]*\n\s*anSun\(/.test(su)) hata.add("gece işi kayıttan önce oynuyor");
   if (!/apply\(\(s\) => \{ const q = ustalikSinavi[\s\S]{0,700}anSun\(/.test(ka) || !/saheserYap\(s, sec\.id\)\)[^\n]*anSun\(/.test(ka)) hata.add("ustalık anı kayıttan önce oynuyor");

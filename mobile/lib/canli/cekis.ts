@@ -24,12 +24,6 @@ export function cekis(s: Saat, w: number, bos: number, o: { basla: () => void; q
     kapat: () => { z.forEach((x) => s.iptal(x)); z.clear(); bagli = true; },
   };
 }
-/** Beşik: ilk dokunuş (ya da `bos` ms bekleyiş) eli uzatır, bir kez; el tutulmadan (`erken` ms) gelen dokunuş anı kapatmaz. */
-export function uzanis(s: Saat, bos: number, erken: number, o: { uzan: () => void; bitir: () => void }) {
-  let uzandi = false, an = 0, b: unknown = null;
-  const uzan = () => { if (uzandi) return; uzandi = true; an = s.simdi(); if (b) s.iptal(b); o.uzan(); };
-  return { ac: () => { if (!b) b = s.kur(uzan, bos); }, dokun: () => { if (!uzandi) uzan(); else if (s.simdi() - an > erken) o.bitir(); }, kapat: () => { if (b) s.iptal(b); uzandi = true; an = Infinity; } };
-}
 /** Üç vuruş: her dokunuş aleti bir kez indirir; alet inerken gelen dokunuş bir kez sıraya girer; `bos` ms dokunulmazsa kendi vurur. Üçüncüden sonra `son` bir kez, ardından dokunuş `bitir`. */
 export function vuruslar(s: Saat, sure: { dus: number; tur: number; son: number; bos: number; erken: number }, o: { indir: (n: number) => void; vur: (n: number) => void; son: () => void; bitir: () => void }) {
   let n = 0, inen = false, sira = false, bitti = false, an = 0, kapali = false; const z = new Set<unknown>(); let b: unknown = null;
@@ -41,4 +35,10 @@ export function vuruslar(s: Saat, sure: { dus: number; tur: number; son: number;
     if (k < 3) kur(() => { inen = false; if (sira) { sira = false; indir(); } else bekle(); }, sure.tur);
   };
   return { ac: bekle, dokun: () => { if (kapali) return; if (bitti) { if (s.simdi() - an > sure.erken) o.bitir(); } else if (n >= 3) return; else if (inen) sira = true; else indir(); }, kapat: () => { kapali = true; z.forEach((x) => s.iptal(x)); z.clear(); } };
+}
+/** Beşik: ilk dokunuş (ya da `bos` ms bekleyiş) eli uzatır, bir kez; el tutulmadan (`erken` ms) gelen dokunuş anı kapatmaz. */
+export function uzanis(s: Saat, bos: number, erken: number, o: { uzan: () => void; bitir: () => void }) {
+  let uzandi = false, an = 0, b: unknown = null;
+  const uzan = () => { if (uzandi) return; uzandi = true; an = s.simdi(); if (b) s.iptal(b); o.uzan(); };
+  return { ac: () => { if (!b) b = s.kur(uzan, bos); }, dokun: () => { if (!uzandi) uzan(); else if (s.simdi() - an > erken) o.bitir(); }, kapat: () => { if (b) s.iptal(b); uzandi = true; an = Infinity; } };
 }

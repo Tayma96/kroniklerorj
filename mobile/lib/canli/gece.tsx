@@ -52,7 +52,7 @@ export function GeceAni({ k, hedef, iyi, yazi, kisa, baslik, onBitti }: GeceBilg
   const ciz = useCallback((c: SkCanvas, t0: number) => { "worklet"; if (im) geceKaresi(c, k, im, d, t0, y.value, hd, iyi, iz.value); }, [im, k, d, hd, iyi, y, iz]);
   const tasi = (e: { nativeEvent: { pageX: number; pageY: number } }) => { parmak.value = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }; if (!dokundu.current) { dokundu.current = true; iz.value = withTiming(0, { duration: 200 }); } }, birak = () => { parmak.value = null; };
   return <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { backgroundColor: "#000" }]}>
-    {im ? <CanliTuval w={w} h={h} ms={ms} ciz={ciz} /> : null}
+    {im ? <CanliTuval w={w} h={h} ms={ms} ciz={ciz} kat={1.5} /> : null}
     <View accessible accessibilityLabel={baslik} style={StyleSheet.absoluteFill} onStartShouldSetResponder={() => true} onResponderTerminationRequest={() => false}
       onResponderGrant={(e) => { if (ses === "son" || kisa) { if (ms.value > 500) bitirRef.current(); return; } tasi(e); }} onResponderMove={(e) => { if (ses !== "son" && !kisa) tasi(e); }} onResponderRelease={birak} onResponderTerminate={birak} />
     <View pointerEvents="none" style={{ position: "absolute", left: 20, right: 20, top: d.metin, minHeight: 56, alignItems: "center" }}>

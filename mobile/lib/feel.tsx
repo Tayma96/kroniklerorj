@@ -12,7 +12,7 @@ import { hap } from "./haptics";
 import { playFanfare, playTap, playToll, playVictory, playLullaby } from "./sound";
 import { C, F } from "./theme";
 import { GameIcon } from "./icons";
-import { AnSahnesi, anSunucusu, type An } from "./an-sahnesi";
+import { SiraAni, anSunucusu, type SayfaAn as An } from "./an-sahnesi";
 import { useSahnede } from "./sayfa/ana/karar-sirasi";
 import { kademeBildir } from "./sayfa/ana/duyuru";
 import { TEZGAH_YERI } from "./sayfa/ana/sahne-model";
@@ -230,7 +230,7 @@ export function StatDeltaOverlay() {
 
   if (toasts.length === 0 && !anlar.length) return null;
   return (<>
-    {anlar[0] && !sahnede ? <AnSahnesi key={anlar[0].key} an={anlar[0]} onBitti={() => setAnlar((q) => q.slice(1))} /> : null}
+    {anlar[0] && !sahnede ? <SiraAni key={anlar[0].key} an={anlar[0]} onBitti={() => setAnlar((q) => q.slice(1))} /> : null}
     <View pointerEvents="none" style={{ position: "absolute", top: insets.top + 8, left: 0, right: 0, alignItems: "center", zIndex: 999 }}>
       {toasts.map((tt) => (
         <Animated.View key={tt.id} entering={FadeInUp.duration(220)} exiting={FadeOutUp.duration(260)} layout={Layout.springify().damping(18)}
