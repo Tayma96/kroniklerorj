@@ -155,18 +155,3 @@ export function HanSecici({ hanlar, sira, secili, turAdi, rtl, t, onSec, onSahip
     </ScrollView>
   </Animated.View>;
 }
-
-/** Han değişirken masaların yerine iskelet (eski hanın masaları yanlış başlıkla görünmez). */
-export function MasaIskeleti({ rtl, etiket }: { rtl: boolean; etiket: string }) {
-  return <View accessibilityRole="progressbar" accessibilityLabel={etiket} style={{ gap: 10 }}>
-    {[0, 1, 2].map((i) => <Animated.View key={i} entering={belir()}>
-      <Cerceve ic={{ flexDirection: yon(rtl), alignItems: "center", gap: 12, paddingVertical: 12, paddingHorizontal: 12, minHeight: 76 }}>
-        <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(201,162,78,0.14)" }} />
-        <View style={{ flex: 1, gap: 8, alignItems: rtl ? "flex-end" : "flex-start" }}>
-          <View style={{ width: "42%", height: 12, borderRadius: 6, backgroundColor: "rgba(201,162,78,0.18)" }} />
-          <View style={{ width: "70%", height: 10, borderRadius: 5, backgroundColor: "rgba(201,162,78,0.1)" }} />
-        </View>
-      </Cerceve>
-    </Animated.View>)}
-  </View>;
-}

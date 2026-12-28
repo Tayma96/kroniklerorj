@@ -91,8 +91,8 @@ const ULASMAZ = {
 };
 const ULASMAZ_KALIP = [
   [/^onl\.eko\.q\.[456]$|^onl\.es\.q\.[0-3]$/, "kademeAdi 0–3 ve 4–6'yı ayrı tablodan okur"],
-  [/^onl\.han\.olay\.(sozlesme|ittifak|ihbar|meydanOku|atisma)Yalniz$/, "bu eylemlerde hedef zorunlu"],
-  [/^onl\.han\.sartIpucu\.(ittifak|ihbar|meydanOku|atisma)$/, "şart alanı yalnız yemin ve sözleşmede"],
+  [/^onl\.han\.olay\.(sozlesme|ittifak|ihbar|meydanOku)Yalniz$/, "bu eylemlerde hedef zorunlu"],
+  [/^onl\.han\.sartIpucu\.(ittifak|ihbar|meydanOku)$/, "şart alanı yalnız yemin ve sözleşmede"],
   [/^onl\.ug\.sonuc\.(\w+\.(evet|hayir)|arabulucu|kiskirt|katil)$/, "evet/hayır yalnız katil'de; öbür türler kendi sonucuyla"],
   [/^dlg\.cb\..*1(\.f)?$|^(dlg\.cb|mem\.witness)\..*\.f$/, "varyant numarası 2'den başlar; .f yoksa ortak metin"],
   [/^isl\.k\..*\.r[01]x$/, "zarsız karar başarısız olmaz"],

@@ -20,6 +20,29 @@ export const HAN_DUZENI: Readonly<Record<YerlesimTuru, { tur: HanTuru; masa: num
 };
 /** [PARAMETRE] Masa başına koltuksuz (ayakta) dinleyici sınırı. */
 export const AYAKTA_EN_COK = 24;
+/**
+ * Hanın salonu: masalarla aynı DO deseni, ayrı numara ("masa:<y>:<tür>[han]:90"). Ad kalıbı 1..99 kabul ettiğinden
+ * doluluk, engel, yaptırım ve hesap silme yolları değişmeden çalışır; masa numaraları 1..HAN_MASA_EN_COK kalır.
+ */
+export const SALON_NO = 90;
+/** [PARAMETRE] Salonda konuşma yeri: baş köşe (0) ve sekiz yer. */
+export const SALON_KOLTUK = 9;
+/** [PARAMETRE] Salonda en çok dinleyen. Yük hesabı: test/han-salon-yuk.test.ts. */
+export const SALON_DINLEYICI_EN_COK = 60;
+/** [PARAMETRE] Kopup bu süre içinde dönen, salona "yeni girdi" sayılmaz. */
+export const GIRIS_ARALIK_MS = 60_000;
+/** [PARAMETRE] Salonda iki saz arası en az süre ve ezgi sayısı (istemcideki kayıtlar). */
+export const SAZ_ARALIK_MS = 90_000;
+export const SAZ_EZGI_SAYISI = 3;
+/** [PARAMETRE] Kurulan özel masa, kuranı bu süre bekler; oyuncu başına günlük kurma ve çağırma sınırı. */
+export const KUR_SURE_MS = 3 * 60_000;
+export const KUR_GUNLUK = 30;
+export const CAGRI_GUNLUK = 60;
+
+/** Odanın koltuk ve ayakta dinleyen sınırı (salon ya da masa). */
+export const koltukSayisi = (no: number): number => (no === SALON_NO ? SALON_KOLTUK : KOLTUK_SAYISI);
+export const ayaktaSiniri = (no: number): number => (no === SALON_NO ? SALON_DINLEYICI_EN_COK : AYAKTA_EN_COK);
+
 /** [PARAMETRE] Sohbet iletisinin en çok uzunluğu (harf, temizlikten sonra). */
 export const ILETI_EN_UZUN = 240;
 /** [PARAMETRE] İleti hız sınırı: pencere başına en çok ileti. */
@@ -85,6 +108,11 @@ export function hanMasaAdi(yerlesim: string, tur: HanTuru, han: number, no: numb
 export function masaNoCoz(ham: unknown, sayi: number): number | undefined {
   const n = typeof ham === "number" ? ham : typeof ham === "string" && /^\d{1,2}$/.test(ham) ? Number(ham) : NaN;
   return Number.isInteger(n) && n >= 1 && n <= sayi ? n : undefined;
+}
+
+/** Masa numarası ya da salon (bağlanma, ses, ikram, armağan, ziyafet; butonlu eylemler yalnız masadadır). */
+export function odaNoCoz(ham: unknown, sayi: number): number | undefined {
+  return masaNoCoz(ham, SALON_NO) === SALON_NO ? SALON_NO : masaNoCoz(ham, sayi);
 }
 
 /** Tek satırlık metin: görünmez/bidi karakterleri atar, satır sonlarını boşluğa çevirir, boşlukları daraltır. */

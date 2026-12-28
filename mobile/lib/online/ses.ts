@@ -1,4 +1,4 @@
-// Faz 16 handa sesli sohbet (WePlay tarzı): masaya oturan mikrofonunu açar, masadakiler duyar.
+// Faz 16 handa sesli sohbet (WePlay tarzı): yere oturan mikrofonunu açar, odadaki herkes duyar (salonda dinleyen de).
 // Ses Cloudflare Realtime SFU'dan geçer; sunucu (MasaDO) yetki kapısıdır ve Realtime'a vekildir: uygulama anahtarı
 // istemciye hiç gelmez, Realtime oturum kimlikleri de gelmez. Ses kaydedilmez, saklanmaz; bu dosya hiçbir yere yazmaz.
 // Yerel modül (`react-native-webrtc`) yalnız yeni APK'da vardır: Expo Go'da/eski sürümde düğme gizlenir ve neden yazılır.
@@ -13,6 +13,19 @@ import type { HanIstemci, IceSunucusu, IstemciIletisi, SdpYaniti, SesDurumu } fr
 const KONUSMA_ESIGI = 0.035;
 const OLCUM_MS = 400;
 const SUSMA_MS = 900;
+/** [PARAMETRE] Konuşanların halkası için düzey ölçümü (ms); yalnız biri konuşurken döner. */
+const DUZEY_MS = 200;
+/** [PARAMETRE] Konuşma için yeterli opus hızı (bit/sn); sessizlikte paket gitmez (DTX). */
+const OPUS_BIT = 24_000;
+
+/** SFU yanıtındaki opus satırına konuşma ayarı yazar: gönderen buna uyar, salonun ses gideri düşer. */
+export function opusAyarla(sdp: string): string {
+  const pt = /a=rtpmap:(\d+) opus\/48000/i.exec(sdp)?.[1];
+  if (!pt) return sdp;
+  const ek = `usedtx=1;maxaveragebitrate=${OPUS_BIT};stereo=0`, satir = new RegExp(`(a=fmtp:${pt} )([^\\r\\n]*)`);
+  if (!satir.test(sdp)) return sdp.replace(new RegExp(`(a=rtpmap:${pt} [^\\r\\n]*)(\\r?\\n)`), `$1$2a=fmtp:${pt} ${ek}$2`);
+  return sdp.replace(new RegExp(satir.source, "g"), (_, bas: string, ham: string) => bas + [...ham.split(";").map((x) => x.trim()).filter((x) => x && !/^(usedtx|maxaveragebitrate|stereo)=/.test(x)), ek].join(";"));
+}
 
 type Rn = typeof Webrtc;
 let yuklu: Rn | null | undefined;
@@ -104,7 +117,7 @@ class SesMotoru {
         const teklif = await pc.createOffer({});
         await pc.setLocalDescription(teklif);
         const r = await this.#cagir("yayin", { sdp: pc.localDescription?.sdp ?? teklif.sdp, mid: verici.mid });
-        if (sdpMi(r.sdp)) await pc.setRemoteDescription(new this.rn.RTCSessionDescription(r.sdp));
+        if (sdpMi(r.sdp)) await pc.setRemoteDescription(new this.rn.RTCSessionDescription({ ...r.sdp, sdp: opusAyarla(r.sdp.sdp) }));
       } catch (e) {
         this.#yerelMikKapat();
         throw e;
@@ -205,6 +218,21 @@ class SesMotoru {
     }
   }
 
+  /** Duyulan herkesin (ve benim) ses düzeyi (0–1), hesaba göre. */
+  async duzeyler(ben: string | null): Promise<Map<string, number>> {
+    const l = new Map<string, number>(), pc = this.#pc;
+    if (!pc) return l;
+    try {
+      const mid = new Map([...this.cekilen.values()].map((c) => [c.mid, c.hesap]));
+      ((await pc.getStats()) as Map<string, Record<string, unknown>>).forEach((r) => {
+        if (typeof r.audioLevel !== "number") return;
+        const h = r.type === "inbound-rtp" ? mid.get(String(r.mid)) : r.type === "media-source" ? ben : undefined;
+        if (h) l.set(h, r.audioLevel);
+      });
+    } catch { /* ölçülemezse halka sabit kalır */ }
+    return l;
+  }
+
   /** Bağlantıyı tümden bırakır (ekrandan çıkış, masa değişimi). */
   kapat(): void {
     if (this.#kapandi) return;
@@ -246,6 +274,8 @@ export interface SesKancasi {
   mikAcik: (hesap: string) => boolean;
   kesik: (hesap: string) => boolean;
   sozIstedi: (hesap: string) => boolean;
+  /** Konuşanın ses düzeyi (0–1, görünüş için yumuşatılmış); aboneliği bırakan işlevi döner. */
+  duzeyDinle: (hesap: string, f: (duzey: number) => void) => () => void;
 }
 
 export function useSes(g: SesGirdisi): SesKancasi {
@@ -331,6 +361,30 @@ export function useSes(g: SesGirdisi): SesKancasi {
     return () => clearInterval(z);
   }, [mik, sahte]);
 
+  // Ses düzeyi: yalnız biri konuşurken ve halkası ekrandayken ölçülür.
+  const dinleyen = useRef(new Map<string, Set<(d: number) => void>>());
+  const duzeyDinle = useCallback((h: string, f: (d: number) => void) => {
+    const k = dinleyen.current.get(h) ?? new Set();
+    dinleyen.current.set(h, k.add(f));
+    return () => { k.delete(f); };
+  }, []);
+  const konusanVar = !!ses?.konusan.length;
+  useEffect(() => {
+    if (!konusanVar) return;
+    let mesgul = false;
+    const z = setInterval(() => {
+      if (sahte) {
+        const s = Date.now() / 1000;
+        for (const [h, k] of dinleyen.current) { const n = h.charCodeAt(h.length - 1); k.forEach((f) => f(Math.min(1, Math.max(0.05, 0.45 + 0.35 * Math.sin(s * 7 + n) + 0.25 * Math.sin(s * 17 + n * 3))))); }
+        return;
+      }
+      if (mesgul || !motor.current) return;
+      mesgul = true;
+      void motor.current.duzeyler(ben).then((l) => { for (const [h, d] of l) dinleyen.current.get(h)?.forEach((f) => f(Math.min(1, Math.sqrt(d) * 1.6))); }).finally(() => { mesgul = false; });
+    }, DUZEY_MS);
+    return () => clearInterval(z);
+  }, [konusanVar, sahte, ben]);
+
   const mikDegistir = useCallback(() => {
     if (bekliyor || !uygun) return;
     if (mik) { kapatYerel(true); return; }
@@ -358,5 +412,6 @@ export function useSes(g: SesGirdisi): SesKancasi {
     mikAcik: (h) => !!ses?.yayin.some((y) => y.hesap === h),
     kesik: (h) => !!ses?.kapali.includes(h),
     sozIstedi: (h) => !!ses?.soz.some((p) => p.hesap === h),
+    duzeyDinle,
   };
 }
