@@ -10,6 +10,8 @@ import { atesKaynagi } from "./canli/cizim";
 import { DugunAni } from "./canli/dugun";
 import { dugunKaynagi } from "./canli/dugun-ciz";
 import { EvlatAni } from "./canli/evlat";
+import { GeceAni, type GeceBilgi } from "./canli/gece";
+import { sokakKaynagi } from "./canli/gece-ciz";
 import { UstalikAni, type UstalikBilgi } from "./canli/ustalik";
 import { hap } from "./haptics";
 import { GameIcon } from "./icons";
@@ -29,21 +31,24 @@ export type An = { key: string; gorsel: SahneTema; ikon: string; baslik: string;
 /** Sayfadan başlatılan anların bilgisi. */
 type EkAn = {
   usta?: UstalikBilgi;
+  gece?: GeceBilgi;
 };
-/** Sayfadan başlatılan an (peştamal sınavı, şaheser): kayıt yazıldıktan SONRA çağrılır; kökteki sıra (feel.tsx) oynatır. */
+/** Sayfadan başlatılan an (peştamal sınavı, şaheser, gece işi): kayıt yazıldıktan SONRA çağrılır; kökteki sıra (feel.tsx) oynatır. */
 let sunucu: ((a: An) => void) | null = null;
 export const anSunucusu = (f: ((a: An) => void) | null) => { sunucu = f; };
 export const anSun = (a: An): boolean => { sunucu?.(a); return !!sunucu; };
 /** Sayfadan başlatılan an canlı oynayabilir mi: sade modda, ekran okuyucuda ve çizim motoru yokken sayfa eski, yazılı hâlinde kalır. */
-export function useAnOynar(): boolean { const canli = useCanli(), okuyucu = useEkranOkuyucu(); return canli && !okuyucu && !!atesKaynagi(); }
+export function useAnOynar(): boolean { const canli = useCanli(), okuyucu = useEkranOkuyucu(); return canli && !okuyucu && !!sokakKaynagi(); }
 const EN_AZ = 5200, EN_COK = 14000;
 
 export function AnSahnesi(p: { an: An; onBitti: () => void }) {
   const canli = useCanli(), okuyucu = useEkranOkuyucu(), { an, onBitti } = p;
   const [canliMi] = useState(canli), [dk] = useState(() => (canliMi && an.key === "dugun" && an.kisiler ? dugunKaynagi() : null)), [ek] = useState(() => (canliMi && an.key === "evlat" && an.ad ? atesKaynagi() : null)); // an ortasında ayar değişse de sahne değişmez
+  const [gk] = useState(() => (canliMi && an.gece ? sokakKaynagi() : null));
   const ic = okuyucu ? null : dk && an.kisiler ? <DugunAni k={dk} {...an.kisiler} baslik={an.baslik} onBitti={onBitti} /> : ek && an.ad ? <EvlatAni k={ek} ad={an.ad} baslik={an.baslik} onBitti={onBitti} /> : null;
   const usta = !okuyucu && canliMi && an.usta ? <UstalikAni {...an.usta} baslik={an.baslik} onBitti={onBitti} /> : null;
-  if (ic || usta) return <View style={[StyleSheet.absoluteFill, { zIndex: 998, elevation: 20 }]}>{ic || usta}</View>;
+  const gece = !okuyucu && gk && an.gece ? <GeceAni k={gk} {...an.gece} baslik={an.baslik} onBitti={onBitti} /> : null;
+  if (ic || usta || gece) return <View style={[StyleSheet.absoluteFill, { zIndex: 998, elevation: 20 }]}>{ic || usta || gece}</View>;
   return <ResimAni {...p} />;
 }
 function ResimAni({ an, onBitti }: { an: An; onBitti: () => void }) {

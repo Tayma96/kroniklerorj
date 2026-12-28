@@ -128,6 +128,8 @@ Model `eleven_text_to_sound_v3` (24 aday, sayaçta 40 kredi; `eleven_v4` yalnız
 |---|---|---|---|---|---|---|
 | `efekt/gizli_adim.m4a` | thick woolen cloak rustling softly, one gentle swish | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 9 KB |
 | `efekt/gizli_adim_2.m4a` | thick woolen cloak rustling softly (variant) | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 8 KB |
+| `efekt/bekci_adim.m4a` | Bekçinin dar sokakta yaklaşan üç adımı | kayıt yok, sentez (`scripts/ses/gece_sentez.py`) | Kronikler | CC0 1.0 | — | 21 KB |
+| `efekt/nefes.m4a` | Tutulup bırakılan soluk | kayıt yok, sentez (`scripts/ses/gece_sentez.py`) | Kronikler | CC0 1.0 | — | 16 KB |
 | `efekt/kilit.m4a` | small wooden door bolt lifted and slid open, soft low double clack | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 6 KB |
 | `efekt/asa.m4a` | wooden walking staff tapped twice on a stone street, distant and muted | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 8 KB |
 | `efekt/zindan_kapi.m4a` | thick heavy wooden cellar door pushed shut, deep soft thud with a muffled latch | ElevenLabs ses efekti üretimi (`uretim.json`) | ElevenLabs, Kronikler için üretildi | ElevenLabs ücretli plan, ticari kullanım | — | 9 KB |

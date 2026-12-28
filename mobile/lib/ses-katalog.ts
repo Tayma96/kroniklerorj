@@ -97,6 +97,8 @@ export const EFEKT = {
   gizli_adim_2: require('../assets/ses/efekt/gizli_adim_2.m4a'),
   kilit: require('../assets/ses/efekt/kilit.m4a'),
   asa: require('../assets/ses/efekt/asa.m4a'),
+  bekci_adim: require('../assets/ses/efekt/bekci_adim.m4a'),
+  nefes: require('../assets/ses/efekt/nefes.m4a'),
   zindan_kapi: require('../assets/ses/efekt/zindan_kapi.m4a'),
 } as const;
 export type MuzikId = keyof typeof MUZIK;
@@ -157,5 +159,7 @@ export const EFEKT_SURE: Record<EfektId, number> = {
   "gizli_adim_2": 710,
   "kilit": 490,
   "asa": 690,
+  "bekci_adim": 2090,
+  "nefes": 1680,
   "zindan_kapi": 790
 };

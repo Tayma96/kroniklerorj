@@ -1657,5 +1657,39 @@
   "lisans_url": "https://elevenlabs.io/terms-of-use",
   "site": "ElevenLabs",
   "aciklama": "Thick heavy wooden cellar door pushed shut slowly, deep soft dull thud with a low muffled iron latch, no creak, stone room"
+ },
+ {
+  "id": "bekci_adim",
+  "tur": "efekt",
+  "dosya": "assets/ses/efekt/bekci_adim.m4a",
+  "kaynak": "sentez:scripts/ses/gece_sentez.py",
+  "kanal": 1,
+  "sure": 2.09,
+  "lufs": -25.0,
+  "bayt": 22433,
+  "not": "Bekçinin dar sokakta yaklaşan üç adımı; kayıt kullanılmadan üretildi",
+  "yazar": "Kronikler (scripts/ses/gece_sentez.py)",
+  "baslik": "bekci_adim",
+  "lisans": "CC0 1.0",
+  "lisans_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "site": "Kronikler",
+  "aciklama": "Bekçinin dar sokakta yaklaşan üç adımı"
+ },
+ {
+  "id": "nefes",
+  "tur": "efekt",
+  "dosya": "assets/ses/efekt/nefes.m4a",
+  "kaynak": "sentez:scripts/ses/gece_sentez.py",
+  "kanal": 1,
+  "sure": 1.68,
+  "lufs": -31.0,
+  "bayt": 17280,
+  "not": "Tutulup bırakılan soluk; kayıt kullanılmadan üretildi",
+  "yazar": "Kronikler (scripts/ses/gece_sentez.py)",
+  "baslik": "nefes",
+  "lisans": "CC0 1.0",
+  "lisans_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "site": "Kronikler",
+  "aciklama": "Tutulup bırakılan soluk"
  }
 ]
