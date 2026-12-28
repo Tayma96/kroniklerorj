@@ -1,6 +1,6 @@
 // Hanın yerleri: konuşma sediri (baş köşe + 8), özel masanın 6 yeri ve dinleyen sırası. Yerler hanın resmindeki ocağa
 // (salon) ya da sofraya (özel masa) göre dizilir. Konuşanın halkası sesinin düzeyiyle büyür; boş yer dokununca oturulan yerdir.
-import { createContext, memo, useContext, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { createContext, memo, useContext, useEffect, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
@@ -103,12 +103,13 @@ function BasHalkasi({ boyut, renk }: { boyut: number; renk: string }) {
 function kisaAd(ad: string, en: number): string {
   const [ilk, ...kalan] = ad.trim().split(/\s+/);
   if (en < 50) return ilk!; // dar flama: yalnız ilk ad
-  return [...ad].length > Math.floor(en / 6.3) && kalan.length ? `${ilk} ${[...kalan[kalan.length - 1]!][0]}.` : ad;
+  const sigan = Math.floor(en / (en < 62 ? 6.6 : 6.3)), kisa = kalan.length ? `${ilk} ${[...kalan[kalan.length - 1]!][0]}.` : ad;
+  return [...ad].length <= sigan ? ad : [...kisa].length <= sigan || !kalan.length ? kisa : ilk!;
 }
 /** Özel masada ad, açık halının üstünde de okunsun. */
 const ETIKET = { paddingHorizontal: 7, borderRadius: 9, overflow: "hidden" as const, backgroundColor: "rgba(9,9,15,0.58)" };
 /** Yerlinin adı: sığmazsa mesleği düşer, adı kalır ("Innkeeper Nuri" → "Nuri"). */
-const yerliAd = (ad: string, en: number) => ([...ad].length > Math.floor(en / 6.3) ? ad.trim().split(/\s+/).pop()! : ad);
+const yerliAd = (ad: string, en: number) => ([...ad].length > Math.floor(en / 6.3) ? ad.trim().split(/\s+/).filter((k) => !/^\p{Ll}/u.test(k)).pop() ?? ad : ad);
 
 /** Yerlinin o anda söylediği kısa söz (hoş geldin, yer verdi). */
 export interface YerliSozu { id: string; metin: string; selam?: boolean }
@@ -132,11 +133,11 @@ function Yerli({ npc, ad, boyut, yon: d, selam }: { npc: NpcMudavim; ad: string;
 }
 /** Yerlinin söz balonu: başının üstünde, ekranın içinde kalır. */
 function YerliBalonu({ metin, x, y, en }: { metin: string; x: number; y: number; en: number }) {
-  const g = Math.min(212, en - 24), sol = Math.max(10, Math.min(en - g - 10, x - g / 2)), a = useSharedValue(0), canli = useCanli();
+  const g = Math.min(232, en - 24), sol = Math.max(10, Math.min(en - g - 10, x - g / 2)), a = useSharedValue(0), canli = useCanli();
   useEffect(() => { a.value = canli ? withDelay(420, withTiming(1, { duration: 280, easing: Easing.out(Easing.cubic) })) : 1; }, [a, canli]);
   const s = useAnimatedStyle(() => ({ opacity: a.value, transform: [{ translateY: 8 * (1 - a.value) }] }));
   return <Animated.View pointerEvents="none" accessibilityLiveRegion="polite" style={[{ position: "absolute", left: sol, width: g, bottom: y, alignItems: "center" }, s]}>
-    <View style={{ borderRadius: 13, paddingHorizontal: 12, paddingVertical: 7, backgroundColor: "#F1E2BE", borderWidth: 1, borderColor: "#B98B3C" }}>
+    <View style={{ borderRadius: 13, paddingHorizontal: 11, paddingVertical: metin.includes("\n") ? 7 : 4, backgroundColor: "#F1E2BE", borderWidth: 1, borderColor: "#B98B3C" }}>
       <Text style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, color: "#2B1A0C", textAlign: "center" }}>{metin}</Text>
     </View>
     <View style={{ position: "absolute", bottom: -4.5, left: x - sol - 5, width: 10, height: 10, transform: [{ rotate: "45deg" }], backgroundColor: "#F1E2BE", borderRightWidth: 1, borderBottomWidth: 1, borderColor: "#B98B3C" }} />
@@ -194,7 +195,7 @@ const birim = (x: number, y: number): [number, number] => { const u = Math.hypot
 /** Söz balonu, sözü söyleyen yerlinin yerinde. */
 function balon(yerler: YerGorunumu[], soz: YerliSozu | null | undefined, nokta: (i: number) => { x: number; y: number }, yaricap: number, en: number, boy: number): ReactNode {
   const i = soz ? yerler.findIndex((y) => !y.p && y.npc?.id === soz.id) : -1; if (!soz || i < 0) return null;
-  const n = nokta(i); return <YerliBalonu key={soz.metin} metin={soz.metin} x={n.x} y={boy - n.y + yaricap + 9} en={en} />;
+  const n = nokta(i); return <YerliBalonu key={soz.metin} metin={boy < 740 ? soz.metin.split("\n")[0]! : soz.metin} x={n.x} y={boy - n.y + yaricap + 9} en={en} />;
 }
 
 /** Salon: ocağın iki yanında ikişer yer, önünde baş köşe ve iki yanında ikişer yer. `ust` ocağın ekrandaki yeridir. */
@@ -219,25 +220,23 @@ export const salonAlti = (en: number, boy: number, ust: number) => ust + 18 + sa
 const masaBoyutu = (en: number, boy: number) => (en < 350 || boy < 640 ? 54 : 64);
 export const masaYerNoktasi = (i: number, en: number, boy: number, rtl: boolean) => { const [x, y] = SOFRA_YERI[i % 6]!, o = icOlcusu(en, boy, true), px = Math.max(48, Math.min(en - 48, o.x + x * o.w)); return { x: rtl ? en - px : px, y: y * o.h }; };
 /** Yeri değişen koltuk yeni yerine kayar (sofradan üst sıraya ve geri), zıplamaz. */
-function Kayan({ x, y, boyut, children }: { x: number; y: number; boyut: number; children: ReactNode }) {
-  const canli = useCanli(), son = useRef({ x, y, boyut }), k = useSharedValue(0), dx = useSharedValue(0), dy = useSharedValue(0), ds = useSharedValue(1);
-  useLayoutEffect(() => {
-    const e = son.current; son.current = { x, y, boyut };
-    if (!canli || (e.x === x && e.y === y)) return;
-    dx.value = e.x - x; dy.value = e.y - y; ds.value = e.boyut / boyut; k.value = 1;
-    k.value = withTiming(0, { duration: 460, easing: Easing.inOut(Easing.cubic) });
-  }, [x, y, boyut, canli, k, dx, dy, ds]);
-  const s = useAnimatedStyle(() => ({ transform: [{ translateX: dx.value * k.value }, { translateY: dy.value * k.value }, { scale: 1 + (ds.value - 1) * k.value }] }));
-  return <Animated.View pointerEvents="box-none" style={s}>{children}</Animated.View>;
+function Kayan({ x, y, boyut, en, children }: { x: number; y: number; boyut: number; en: number; children: ReactNode }) {
+  const canli = useCanli(), px = useSharedValue(x), py = useSharedValue(y), pb = useSharedValue(boyut);
+  useEffect(() => {
+    const git = (v: number) => (canli ? withTiming(v, { duration: 460, easing: Easing.inOut(Easing.cubic) }) : v);
+    px.value = git(x); py.value = git(y); pb.value = git(boyut);
+  }, [x, y, boyut, canli, px, py, pb]);
+  const s = useAnimatedStyle(() => ({ transform: [{ translateX: px.value - en / 2 }, { translateY: py.value - boyut / 2 }, { scale: pb.value / boyut }] }), [en, boyut]);
+  return <Animated.View pointerEvents="box-none" style={[{ position: "absolute", left: 0, top: 0, width: en }, s]}>{children}</Animated.View>;
 }
 /** `sira`: oyun sürerken altı yer bu yükseklikte tek sıra olur. */
 export function MasaDuzeni({ yerler, en, boy, sira, ...o }: DuzenProps & { boy: number; sira?: number }) {
   const ust = sira !== undefined, b = ust ? 44 : masaBoyutu(en, boy), hucre = ust ? Math.min(76, Math.floor(en / 6)) : b + 34, orta = { x: en / 2, y: icOlcusu(en, boy, true).eksenY };
   const nokta = (i: number) => (ust ? masaSirasiNoktasi(i, en, sira, o.rtl) : masaYerNoktasi(i, en, boy, o.rtl));
   return <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-    {yerler.map((y, i) => { const n = nokta(i); return <View key={i} pointerEvents="box-none" style={{ position: "absolute", left: n.x - hucre / 2, top: n.y - b / 2 }}><Kayan x={n.x} y={n.y} boyut={b}>
+    {yerler.map((y, i) => { const n = nokta(i); return <Kayan key={i} x={n.x} y={n.y} boyut={b} en={hucre}>
       <Yer yer={y} no={i + 1} boyut={b} en={hucre} bas={false} salon={false} i={y.p ? o.isaretBul(y.p) : undefined} yon={ust ? undefined : birim((orta.x - n.x) * 0.8, orta.y - n.y - 90)} {...o} onPress={() => o.onYer(i, y)} />
-    </Kayan></View>; })}
+    </Kayan>; })}
     <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: en, height: boy }}>{balon(yerler, o.soz, nokta, b / 2, en, boy)}</View>
   </View>;
 }
