@@ -4,7 +4,7 @@ import { usePathname } from 'expo-router';
 import { useGame } from './store';
 import { currentCalendar } from './calendar';
 import { dertSesi, ekranSes, hayatEvre, olayEfekti, sahneAcilisEfekti, sahneSecimEfekti, type SahneOzet } from './ses-plan';
-import { setSoundscape, playEffect } from './sound';
+import { setSoundscape, playEffect, haneEzgisi } from './sound';
 import { insanSesi, insanSesiAyi } from './ses-insan';
 import { hanGelisi } from './ses-insan-han';
 export function SesYonetmen() {
@@ -17,6 +17,13 @@ export function SesYonetmen() {
   useEffect(() => { setSoundscape(ekranSes({ path, age, dead, season, profession, propertyTypes })); }, [path, age, dead, season, profession, propertyKey]);
   useEffect(() => { insanSesiAyi(path.startsWith('/online') ? null : state?.turn ?? null); }, [state?.turn, path.startsWith('/online')]);
   // Hancı tanıdığını selamlar: ilk gelişte susar, sonraki gelişlerde kapıdan girerken bir kez.
+  // Soy sayfaları ilk açıldığında hanenin kendi ezgisi duyulur (kuşak başına ve oturumda bir kez).
+  const ezgi = useRef(''), soy = /^\/oyun\/(nesil|hanedan|roman)$/.test(path) && state ? `${state.seed}:${state.player.generation || 1}` : '';
+  useEffect(() => {
+    if (!soy || ezgi.current === soy) return;
+    const z = setTimeout(() => { if (haneEzgisi(soy.split(':')[0]!, Number(soy.split(':')[1]), 0.4)) ezgi.current = soy; }, 900);
+    return () => clearTimeout(z);
+  }, [soy]);
   const handa = path === '/online/han';
   useEffect(() => {
     if (!handa) return;

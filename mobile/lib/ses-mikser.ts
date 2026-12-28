@@ -62,11 +62,11 @@ export class SesMikser {
     this.nefesSaat = this.clock.later(cek, cal);
   }
   /** Müzik ve ortam `ms` boyunca neredeyse susar, sonra yavaşça döner (ölüm, taç, mühür öncesi). */
-  sus(ms: number) {
+  sus(ms: number, inis = 260) {
     if (!this.active) return;
     if (this.susSaat != null) this.clock.cancel(this.susSaat);
     this.susSaat = this.clock.later(() => { this.susSaat = undefined; this.fade('music', AGIR_SONME); this.fade('ambiance', AGIR_SONME); }, ms);
-    this.fade('music', 260); this.fade('ambiance', 260);
+    this.fade('music', inis); this.fade('ambiance', inis);
   }
   private susBirak() { if (this.susSaat != null) this.clock.cancel(this.susSaat); this.susSaat = undefined; }
   /** Anlatıcı ya da kişi sözü sürüyor mu (söz varken nida susar). */
@@ -88,8 +88,9 @@ export class SesMikser {
   private sync() {
     for (const name of ['music', 'ambiance'] as const) {
       const wanted = this.active && this.prefs[name] ? this.plan[name] : null;
-      if (!wanted) { this.clearChannel(name); continue; }
       const c = this.channels[name];
+      // Sahne bilerek sessizse (plan boş) ses kesilmez, çekilir; ayar kapandıysa ya da uygulama arkadaysa hemen susar.
+      if (!wanted) { if (this.active && this.prefs[name] && (c.current || c.retiring)) this.cek(name); else this.clearChannel(name); continue; }
       if (c.current?.id !== wanted) {
         let player: SesOynatici | undefined;
         try { player = this.create(wanted); player.loop = true; player.volume = 0; player.play(); }
@@ -101,6 +102,15 @@ export class SesMikser {
       }
       this.fade(name);
     }
+  }
+  private cek(name: 'music' | 'ambiance') {
+    const p = this.channels[name].current; if (!p) return; // zaten çekiliyor
+    this.remove(this.channels[name].retiring?.player); this.channels[name].retiring = undefined;
+    const ilk = p.player.volume, bas = this.clock.now(); this.channels[name].current = undefined;
+    if (this.channels[name].fade != null) this.clock.stopRepeat(this.channels[name].fade);
+    if (name === 'music') { if (this.nefesSaat != null) this.clock.cancel(this.nefesSaat); this.nefesSaat = undefined; this.dinleniyor = false; }
+    const c = this.channels[name]; c.retiring = p;
+    c.fade = this.clock.repeat(() => { const k = Math.min(1, (this.clock.now() - bas) / SONME); this.safe(() => { p.player.volume = ilk * (1 - k); }); if (k >= 1) this.clearChannel(name); }, 50);
   }
   private fade(name: 'music' | 'ambiance', sure = SONME) {
     const c = this.channels[name]; if (!c.current) return;

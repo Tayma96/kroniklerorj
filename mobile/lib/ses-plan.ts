@@ -20,7 +20,7 @@ export function cevrimiciSes(path: string): OrtamPlan {
 export function ekranSes(b: SesBaglam): OrtamPlan {
   const screen = b.path.split('/').filter(Boolean).pop() || '';
   if (b.path.startsWith('/online')) return cevrimiciSes(b.path);
-  if (b.path.startsWith('/meydan')) return { music: 'akin', ambiance: 'bozkir' }; // ordu savaşı kendi yolunda açılır
+  if (b.path.startsWith('/meydan')) return { music: 'akin', ambiance: 'cenk_alani' }; // ordu savaşı kendi yolunda açılır; uzaktan insan uğultusu gelir
   if (!b.path.startsWith('/oyun')) return { music: b.path.includes('yeni-oyun') ? 'cocukluk' : 'ana_tema', ambiance: 'ocak' };
   if (b.dead) return { music: 'cenaze', ambiance: 'ocak' };
   if (screen === 'savas') return { music: 'gerilim', ambiance: 'bozkir' };
@@ -30,7 +30,7 @@ export function ekranSes(b: SesBaglam): OrtamPlan {
   if (screen === 'mektep') return { music: 'genclik', ambiance: 'avlu' };
   if (screen === 'divan') return { music: 'divan', ambiance: 'avlu' };
   if (screen === 'harita' || b.path.includes('/diyar/')) return { music: 'yolculuk', ambiance: b.season === 'Kış' ? 'kis_ruzgar' : 'kervan' };
-  if (['nesil', 'roman', 'kronik', 'tarih', 'hanedan'].includes(screen)) return { music: 'miras', ambiance: 'ocak' };
+  if (['nesil', 'roman', 'kronik', 'tarih', 'hanedan'].includes(screen)) return { music: 'miras', ambiance: b.season === 'Sonbahar' ? 'yagmur' : 'ocak' }; // güzün eski defterler yağmur altında okunur
   if (screen === 'mulkler') return { music: 'gunluk', ambiance: b.propertyTypes?.includes('degirmen') ? 'degirmen' : 'ocak' };
   if (screen === 'sehir') return { music: 'carsi', ambiance: 'avlu' };
   return { music: hayatEvre(b.age), ambiance: SEZON[b.season] || 'bahar_kus' };

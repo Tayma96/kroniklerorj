@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { insanSesi, type InsanAn, type SesKisisi } from './ses-insan';
 import { npcSoyle } from './npc-ses';
+import { playEffect, pushSoundscape } from './sound';
 
 /** Kapıya gelen kişinin ilk tepkisi; türü olmayan kart sessizdir. */
 const KAPI: Record<string, InsanAn> = {
@@ -29,4 +30,11 @@ export function useKararSesi(model: Kart | null | undefined, sonuc: { iyi?: bool
 export function kisiTepkisi(npc: { id: string; gender: string; age: number }, satir: string, lang: string, fark: number) {
   if (npcSoyle(npc, satir, lang)) return;
   if (fark > 0) insanSesi('gulus', npc); else if (fark < 0) insanSesi('kizgin', npc);
+}
+/** Özel masa: kapı kapanır, salonun uğultusu duvarın ardında kalır, müzik susar. Masadan kalkınca salon geri gelir. */
+export function useOzelMasaSesi(ozel: boolean) {
+  useEffect(() => {
+    if (!ozel) return;
+    playEffect('kapi'); return pushSoundscape({ music: null, ambiance: 'han_duvar' });
+  }, [ozel]);
 }

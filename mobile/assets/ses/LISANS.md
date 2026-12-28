@@ -151,3 +151,6 @@ Altı dilde tam miks (`giris_<dil>.m4a`, 56,36 sn, ortak çizelge `zaman.json`).
 | Dosya | İçerik | Kaynak | Lisans |
 |---|---|---|---|
 | `insan/gulus_<ses>_1.m4a` (7) | kısa gülüş | `npc/<ses>_11.m4a` kaydının söz öncesi bölümü (`uretim.json`) | ElevenLabs ücretli plan, ticari kullanım |
+| `insan/*` öbürleri (64) | nefes, nida, acı, iç çekme, kalabalık, bebek; kılıç, kalkan, gövde teması; hanenin üç ezgisi | ElevenLabs üretimi, dosya dosya `uretim.json` (28 Aralık 2026) | ElevenLabs ücretli plan, ticari kullanım |
+| `ortam/cenk_alani.m4a`, `ortam/yagmur.m4a` | uzak cenk uğultusu, dama vuran yağmur | ElevenLabs üretimi (`uretim.json`) | ElevenLabs ücretli plan, ticari kullanım |
+| `ortam/han_duvar.m4a` | duvar arkasından salon | `ortam/han.m4a` kaydından süzüldü | ElevenLabs ücretli plan, ticari kullanım |

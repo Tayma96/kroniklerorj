@@ -3,7 +3,7 @@ import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { sesKapaliBaslar } from './perf';
-import { MUZIK, ORTAM, EFEKT, EFEKT_SURE, type EfektId } from './ses-katalog';
+import { MUZIK, ORTAM, SAHNE_ORTAM, EFEKT, EFEKT_SURE, type EfektId } from './ses-katalog';
 import { INSAN, INSAN_HAVUZ } from './ses-insan-katalog';
 import { SesMikser, type SesAyar, type SesOynatici, type SesPlan, type SesTercih } from './ses-mikser';
 import type { OrtamPlan } from './ses-plan';
@@ -16,7 +16,7 @@ const writes: Partial<Record<keyof SesTercih, Promise<void>>> = {};
 const listeners = new Set<() => void>();
 const sources: Record<string, number> = Object.fromEntries([
   ...Object.entries(MUZIK).map(([id, source]) => ['music:' + id, source]),
-  ...Object.entries(ORTAM).map(([id, source]) => ['ambiance:' + id, source]),
+  ...Object.entries({ ...ORTAM, ...SAHNE_ORTAM }).map(([id, source]) => ['ambiance:' + id, source]),
   ...Object.entries(EFEKT).map(([id, source]) => ['effect:' + id, source]),
   ...Object.entries(INSAN).map(([id, a]) => ['insan:' + id, a.kaynak]),
   ...Object.entries(ANLATIM).map(([id, a]) => ['narration:' + id, a.kaynak]),
@@ -135,10 +135,16 @@ export function insanCal(havuz: string, ayar: SesAyar & { kis?: boolean } = {}):
   if (!mixer.effect('insan:' + id, INSAN[id]!.ms, ayar.kis ?? true, 'effect', 0, ayar)) return false;
   sonInsan[havuz] = id; return true;
 }
+/** Hanenin ezgisi: her soyun (tohumun) kendi ezgisi vardır; kuşak ilerledikçe biraz kalınlaşır ve ağırlaşır. */
+export function haneEzgisi(tohum: number | string, nesil = 1, ses = 0.5): boolean {
+  let h = 0; for (const c of String(tohum)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const id = 'hane_ezgisi_' + (h % 3 + 1); if (!INSAN[id]) return false;
+  return mixer.effect('insan:' + id, INSAN[id]!.ms, true, 'effect', 0, { ses, hiz: 1 - 0.015 * Math.min(6, Math.max(0, nesil - 1)) });
+}
 const sonInsan: Record<string, string> = {};
 export function sozVarMi() { return mixer.konusuyor(); }
-/** Dünya susar: müzik ve ortam `ms` boyunca neredeyse duyulmaz, sonra yavaşça döner. */
-export function ortamiSus(ms: number) { mixer.sus(ms); }
+/** Dünya susar: müzik ve ortam `ms` boyunca neredeyse duyulmaz, sonra yavaşça döner. `inis`: susma süresi (ocak yavaş söner). */
+export function ortamiSus(ms: number, inis?: number) { mixer.sus(ms, inis); }
 // Temas efekti: yeni kayıtlar varsa çeşitlerinden biri hafif perde farkıyla çalar, müziği kısmaz; yoksa eski tek kayıt.
 function temas(havuz: string, eski: () => void, ses = 0.56) { if (insanVarMi(havuz)) insanCal(havuz, { ses, kis: false, hiz: 0.95 + Math.random() * 0.1 }); else eski(); }
 export function playTap() { playEffect('ui_dokun'); }

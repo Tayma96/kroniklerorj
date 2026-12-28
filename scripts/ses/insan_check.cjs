@@ -23,6 +23,8 @@ async function paket(giris, taklit, s) {
     m.sus(2000); s.adim(400); assert(muz.volume < .03 && ort.volume < .02); s.adim(5000); yakin(muz.volume, .23);
     m.effect('soz', 9000, true, 'narration'); for (let i = 0; i < 9; i++) { s.adim(120); m.effect('v' + i, 300, false); } assert(m.konusuyor()); assert.equal(m.snapshot().voices, 4);
     m.effect('ince', 300, false, 'effect', 0, { ses: .4, hiz: 1.04 }); await Promise.resolve(); await Promise.resolve(); const p = hepsi.at(-1); assert.equal(p.volume, .4); assert.equal(p.hiz, 1.04);
+    m.setPlan({ music: null, ambiance: 'o' }); s.adim(400); assert(muz.volume > .02 && muz.volume < .2 && !muz.sil, 'müzik çekilerek susar'); s.adim(600); assert.equal(muz.sil, 1);
+    m.setPlan({ music: 'm2', ambiance: 'o' }); s.adim(300); m.setPlan({ music: null, ambiance: 'o' }); m.setPlan({ music: 'm3', ambiance: 'o' }); s.adim(900); assert.equal(hepsi.filter(x => x.loop && !x.sil).length, 2);
     m.sus(3000); m.dispose(); assert.equal(s.g.size, 0); assert(hepsi.every(x => x.sil === 1)); }
   // Kapı: yaş ve cinsiyet, susma, aylık sınır, kişi arası, söz önceliği.
   const s = saat(), calan = []; let soz = false, var_ = new Set(['rica_e', 'rica_k', 'rica_ye', 'gulus_M_genc', 'kizgin_e', 'aci_e', 'hamle_e', 'agir_e', 'dusus_e', 'sonnefes_n', 'bekci_e', 'irkil_e', 'selam_ye']);

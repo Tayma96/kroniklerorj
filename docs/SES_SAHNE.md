@@ -76,4 +76,8 @@ Uygulama, gradyan ve ses yaşam döngüsü için sürüme uygun resmi [Expo Audi
 - **Tek kapı:** `lib/ses-insan.ts` `insanSesi(an, kisi)`. Sözsüz nefes, nida, iç çekme, gülüş; altı dilde aynı dosya. Kişinin yaşına ve cinsiyetine uyan kayıt yoksa susar. Ayda en çok iki kişi sesi, aynı kişi 20 sn'de bir, söz sürerken nida yok, kişiye özgü sabit perde (`kisiPerdesi`).
 - **Kancalar:** `lib/ses-insan-kanca.tsx` (karar kartı, kişi sayfası), `olumSesi`/`tacSesi`/`dovusSesi`; han selamı ve salgın, kıtlık sesi `SesYonetmen`'de.
 - **Mikser:** müzik 150 sn çalar, 50 sn çekilir (ortam açıksa); `ortamiSus(ms)` büyük an öncesi sessizlik; dolu mikserde anlatıcı ve kişi sözü kesilmez.
-- **Dosya hattı:** ham → `scripts/ses/insan_isle.py` → `assets/ses/insan/` → `scripts/ses/insan_katalog.py`; denetim `scripts/ses/insan_check.cjs`. Üst sınır 60 dosya, 1,5 MB.
+- **Dosya hattı:** ham → `scripts/ses/insan_isle.py` → `assets/ses/insan/` → `scripts/ses/insan_katalog.py`; denetim `scripts/ses/insan_check.cjs`. İnsan sesi en çok 60 dosya, klasör 1,5 MB.
+- **Aynı klasörde:** temas efektleri (`kilic_vur`, `savur`, `et_darbe`, `kalkan_vur`; `playClash/playThud/playShield/playWhoosh` çeşitlerini döndürür) ve hanenin ezgisi (`haneEzgisi(tohum, nesil)`; soy sayfalarında bir kez).
+- **Yeni ortamlar** (`SAHNE_ORTAM`): `cenk_alani` (/meydan), `yagmur` (güzün soy sayfaları), `han_duvar` (`useOzelMasaSesi`). Döngü aracı `scripts/ses/ortam_dongu.py`.
+- **Telefon ölçüsü:** 400 Hz altı atılınca kalan yükseklik ölçülür; `bozkir`, `kis_ruzgar`, `dokuma`, `suru`, `bahar_kus` küçük hoparlörde duyulmaz, yenilenmeli.
+- **Açık:** kulakla dinlenmedi; dövüş, tören, han ve karar kartı çağrıları ana oturumda bağlanacak.
