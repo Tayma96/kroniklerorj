@@ -4,7 +4,7 @@ import { AppState, BackHandler, Pressable, StyleSheet, Text, View, type GestureR
 import { Easing, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
-import { router } from "expo-router";
+import { router, useIsFocused } from "expo-router";
 import { meydanBitir, meydanKaydet, meydanSuren, playerArmyWar, type GameState } from "../lib/game";
 import { EN_COK_EMIR, meydanYurut, type MeydanSon } from "../lib/meydan";
 import { boruCal, emirVer, kaciyor, NITELIK, sagMi, YARI_BOY, YARI_EN, type Birlik, type EmirTur, type Komut, type Sim, type Tur } from "../lib/meydan-sim";
@@ -54,6 +54,7 @@ const cik = () => { if (router.canGoBack()) router.back(); else router.replace("
 type El = { px: number; py: number; tur: "emir" | "kay" | "cimdik" | "bos"; x: number; y: number; oynadi: boolean; b: number; kx: number; ky: number; kz: number; ara: number };
 function Meydan({ sim, ilk, state, apply, en, boy, sade, liste, mevsim }: { sim: Sim; ilk: Komut[]; state: GameState; apply: (f: (s: GameState) => GameState) => void; en: number; boy: number; sade: boolean; liste: boolean; mevsim: Mevsim }) {
   const { t, rtl } = useI18n(), tp = (k: string, p: string[]) => applyParams(t(k), p), pay = useSafeAreaInsets(), rol = sim.k.oyuncu, tek = rol === "birlik" || rol === "manga";
+  const onde = useIsFocused(); // üstüne başka ekran açılınca sayaçlar durur
   const komuta = useMemo(() => sim.b.filter(b => b.oyuncu).map(b => b.i), [sim]), yan = useMemo(() => sim.b.map(b => b.yan === 1 ? 1 : b.i === sim.ben ? 2 : 0), [sim]), yn = YER_NO[sim.k.yer];
   const [evre, setEvre] = useState<"hazir" | "cenk" | "son">(sim.t ? "cenk" : "hazir"), [duruyor, setDuruyor] = useState(sim.t > 0), [emin, setEmin] = useState(false), [bitiyor, setBitiyor] = useState(false), [hiz, setHiz] = useState(1), [secili, setSecili] = useState<number[]>(rol === "birlik" ? komuta : []), [, tikla] = useState(0), [ipucu, setIpucu] = useState(ipucuGoruldu || rol === "yok" ? 3 : 0);
   const gunluk = useRef<Komut[]>(ilk), izle = useRef(true), dokunT = useRef(0), ipBas = useRef(0), el = useRef<El | null>(null), odak = pay.top + 64 + (boy - pay.top - pay.bottom - 64 - 150) * 0.6;
@@ -116,7 +117,7 @@ function Meydan({ sim, ilk, state, apply, en, boy, sade, liste, mevsim }: { sim:
   useEffect(() => { ipBas.current = sim.t; ipucuNo.current = ipucu === 3 ? 0 : ipucu; if (ipucu === 3) ipucuGoruldu = true; }, [ipucu, sim]);
 
   // "Subaylara bırak": gün hızlanarak akşama varır; hesap aynı, ödül aynı
-  useEffect(() => { if (!bitiyor) return; const iv = setInterval(() => { atla(sade ? 400 : 24); if (sim.son) clearInterval(iv); }, 33); return () => clearInterval(iv); }, [bitiyor, atla, sim, sade]);
+  useEffect(() => { if (!bitiyor || !onde) return; const iv = setInterval(() => { atla(sade ? 400 : 24); if (sim.son) clearInterval(iv); }, 33); return () => clearInterval(iv); }, [bitiyor, onde, atla, sim, sade]);
   const ver = (k: Omit<Komut, "t">) => { if (!k.b.length && k.e !== "manga" || sim.son || bitiyor || gunluk.current.length >= EN_COK_EMIR) return; const km: Komut = { t: sim.t, ...k }; gunluk.current.push(km); emirVer(sim, km); birazdan(); tazele(); playTap(); hap("selection"); tikla(n => n + 1); if (k.e !== "serbest" && ipucu === 0) setIpucu(1); };
   const canli = (l: number[]) => l.filter(i => sagMi(sim.b[i]));
   const yerE = (b: Birlik) => ekranda(b.x, b.y, yukseklik(yn, b.x, b.y), kam.current.x, kam.current.y, kam.current.z, en, odak);
@@ -131,11 +132,11 @@ function Meydan({ sim, ilk, state, apply, en, boy, sade, liste, mevsim }: { sim:
   const taslakYaz = (q: El) => { const u = emirUcu(q.px, q.py); akis.taslak.value = [1, u.x, u.y, u.h >= 0 ? 1 : 0]; };
   const kenar = useRef(taslakYaz); kenar.current = taslakYaz;
   useEffect(() => {
-    const iv = setInterval(() => {
+    if (!onde) return; const iv = setInterval(() => {
       const q = el.current; if (!q || q.tur !== "emir" || !q.oynadi) return; const ust = pay.top + 118, sx = q.px < 34 ? -1 : q.px > en - 34 ? 1 : 0, sy = q.py < ust ? 1 : q.py > boy - pay.bottom - 90 ? -1 : 0; if (!sx && !sy) return;
       const k = kam.current; izle.current = false; git(k.x + sx * 0.45, k.y + sy * 0.45, k.z, 0); kenar.current(q);
     }, 33); return () => clearInterval(iv);
-  }, [en, boy, pay.top, pay.bottom, git]);
+  }, [en, boy, pay.top, pay.bottom, git, onde]);
   const oynat = (e: GestureResponderEvent) => {
     const p = nokta(e), q = el.current; if (!q) return; if (p.length > 1 && q.tur !== "cimdik") { dokun(e); return; }
     if (q.tur === "cimdik") { if (p.length < 2) return; const ort = [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2], kz = q.kz * Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) / q.ara; git(q.kx - (ort[0] - q.x) / kz, q.ky + (ort[1] - q.y) / kz / EGIK, kz, 0); return; }
