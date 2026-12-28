@@ -10,6 +10,7 @@ import { C, F } from "../theme";
 import { DesignPressable as Pressable } from "../design-pressable";
 import { hap } from "../haptics";
 import { npcPortreFrame } from "../npc-portre";
+import { insanSesi } from "../ses-insan";
 import { playEffect } from "../sound";
 import { portreImage } from "../assets";
 import { useSadeMod } from "../use-sade-mod";
@@ -137,6 +138,7 @@ export function ArmaganToreni({ t: k, onBitti }: { t: Toren; onBitti: () => void
       zaman.push(setTimeout(() => bitir.current(), s.toplam + 60));
     }
     for (const [id, an] of ses) zaman.push(setTimeout(() => playEffect(id), sade ? 0 : an));
+    zaman.push(setTimeout(() => insanSesi("ooo"), sade ? 300 : 1900)); // masanın nidası
     hap("success");
     return () => { zaman.forEach(clearTimeout); cancelAnimation(ms); };
   }, [basladi]); // eslint-disable-line react-hooks/exhaustive-deps

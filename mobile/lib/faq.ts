@@ -658,12 +658,12 @@ const BOLUMLER: readonly Bolum[] = [
       {
         q: ["Handa ne yapılır?", "What can I do at the inn?", "¿Qué se hace en la posada?", "O que se faz na estalagem?", "ماذا يُفعل في الخان؟", "Чем заняться на постоялом дворе?"],
         a: [
-          "Salonda herkesle yazışır, bir yere oturunca sesli konuşursun. Özel masada Çanak Zarı ve Dokuz Taş oynanır; bahis yoktur.",
-          "Write to everyone in the hall, or take a seat to speak. At a private table you can play Bowl Dice and Nine Men's Morris, with no betting.",
-          "En la sala escribes a todos y, si te sientas, hablas. En una mesa privada se juega a los Dados al cuenco y al Molino, sin apuestas.",
-          "No salão escreves a todos e, se te sentares, falas. Numa mesa privada joga-se Dados na tigela e Moinho, sem apostas.",
-          "في القاعة الكتابة للجميع، ومن يجلس يتكلم بصوته. وعلى مائدة خاصة نرد الصحن والقرق بلا رهان.",
-          "В зале можно писать всем, а сев на место — говорить. За своим столом играют в Кости в чаше и Мельницу, без ставок.",
+          "Salonda herkesle yazışır, bir yere oturunca sesli konuşursun. Az bir akçeyle özel masa kurar, istersen perdeyi çekip gizli oda yaparsın. Masada sohbet edilir; isteyen Çanak Zarı ya da Dokuz Taş açar, bahis yoktur.",
+          "Write to everyone in the hall, or take a seat to speak. For a few akçe you can set a private table, and draw the curtain to hide it. Tables are for talk; anyone may open Bowl Dice or Nine Men's Morris, with no betting.",
+          "En la sala escribes a todos y, si te sientas, hablas. Por unas pocas akçe montas una mesa privada y, si quieres, corres la cortina para ocultarla. En la mesa se charla; quien quiera abre los Dados al cuenco o el Molino, sin apuestas.",
+          "No salão escreves a todos e, se te sentares, falas. Por poucas akçe montas uma mesa privada e, se quiseres, fechas a cortina para a esconder. À mesa conversa-se; quem quiser abre Dados na tigela ou Moinho, sem apostas.",
+          "في القاعة الكتابة للجميع، ومن يجلس يتكلم بصوته. وبأقجات قليلة تُجهَّز مائدة خاصة، ويمكن إسدال الستارة لتصير غرفة مستورة. المائدة للحديث، ولمن شاء نرد الصحن أو القرق بلا رهان.",
+          "В зале можно писать всем, а сев на место — говорить. За несколько акче можно накрыть свой стол и задёрнуть занавес, чтобы его скрыть. За столом беседуют; желающие открывают Кости в чаше или Мельницу, без ставок.",
         ],
       },
       {

@@ -199,6 +199,10 @@ export const HATA_DURUMU = {
   masa_kilitli: 409,
   /** H9: özel masada oturmak için masa başının daveti gerekir. */
   davet_gerekli: 403,
+  /** Gösterilen ücret ya da pay artık geçerli değil: para çekilmedi, istemci yeni tutarı gösterir. */
+  ucret_degisti: 409,
+  /** Kasabaya duyurulan eylem (söz, meydan okuma, ziyafet) gizli odada yapılmaz. */
+  gizli_oda: 409,
   masada_degil: 409,
   ses_oturumu_yok: 409,
   sesi_kesildi: 403,
@@ -635,7 +639,7 @@ export type HesapIleti = (
   // 4.9 Çoklu han: `han` seçili han numarası (sorgudan; yoksa 1. han). Gövdeli uçlarda `han` gövdededir.
   | { islem: "han"; hesapId: string; dil?: string | null; han?: string | null }
   | { islem: "masaBilet"; hesapId: string; masa: string; han?: string | null }
-  | { islem: "hanEylem" | "hanIkram" | "hanZiyafet" | "hanMasaKur" | "hanMasaDavet"; hesapId: string; govde: unknown }
+  | { islem: "hanEylem" | "hanIkram" | "hanZiyafet" | "hanMasaKur" | "hanMasaDavet" | "hanMasaYer"; hesapId: string; govde: unknown }
   // H10 han ilan panosu
   | { islem: "hanPano"; hesapId: string; han?: string | null }
   // Canlı masalar vitrini: GET /v1/han/masalar
@@ -880,6 +884,8 @@ export type YerlesimIleti =
   | { islem: "duelloKapisi"; yerlesim: string; hesapId: string; hedef: string }
   /** H7: HesapDO → YerlesimDO ziyafet ödemesi ve etkisi (masa kontrolünden sonra; istekNo ile tekrar güvenli). */
   | { islem: "hanZiyafet"; yerlesim: string; hesapId: string; govde: unknown }
+  /** Özel masa ücreti (kuran, HesapDO'dan) ve çağrılanın payı (oturan, MasaDO'dan): src/mulk/masa-kaydi.ts. */
+  | { islem: "hanMasaUcreti" | "hanMasaPayi"; yerlesim: string; hesapId: string; govde: unknown }
   /** H10: ilan panosu (oku/yaz/sil; yazma ve silme istekNo ile tekrar güvenli). */
   | { islem: "hanPano"; yerlesim: string; hesapId: string; alt: "oku" | "yaz" | "sil"; govde?: unknown; han?: unknown }
   /** H10 şikâyet: ilan kimliği → sahibinin hesap kimliği ve metni (yalnız sakin sorar). */

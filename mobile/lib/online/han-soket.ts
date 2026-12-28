@@ -6,7 +6,7 @@ import { istekNoUret } from "./depo";
 import { ekHataMi, type EkHata } from "./ek-istemci";
 import { hataKoduMu } from "./protokol";
 import {
-  KAPANIS, useHanIstemci, type HamSoket, type IstemciIletisi, type MasaAnonsu, type MasaGorunumu, type MasaOlayi, type Plaka,
+  KAPANIS, useHanIstemci, type HamSoket, type IstemciIletisi, type MasaAnonsu, type MasaGorunumu, type MasaOlayi, type OzelMasaSatiri, type Plaka,
   type SesDurumu, type SikayetNedeni, type SunucuIletisi,
 } from "./han-veri";
 import { OYUN_KOMUTLARI, oyunHatasiCoz, type OyunGorunumu, type OyunHatasi, type OyunIletisi, type OyunTuru } from "./masa-oyun-veri";
@@ -56,7 +56,9 @@ export interface MasaDurumu {
   /** Salonda son giriş, son saz ve bana gelen son masa çağrısı. */
   sonGiris: { id: string; kisi: Plaka } | null;
   sonSaz: { id: string; hesap: string; ezgi: number; an: number } | null;
-  davet: { id: string; kim: string; ad: string; masa: number } | null;
+  davet: { id: string; kim: string; ad: string; masa: number; pay?: number; kabul?: true } | null;
+  /** Salonda: özel masalar sırası. */
+  ozelMasalar: OzelMasaSatiri[];
   /** Masa oyunu görünümü (kişiye özel; yeniden bağlanınca hosgeldin ile geri gelir). */
   oyun: OyunGorunumu | null;
   /** Son masa oyunu hatası (yalnız oyun komutlarının hatası; masa bandına düşmez). */
@@ -65,7 +67,7 @@ export interface MasaDurumu {
   oyunBekle: boolean;
 }
 
-const BASLANGIC: MasaDurumu = { bag: "baglaniyor", deneme: 0, kapanis: null, ben: null, masa: null, susturma: null, akis: [], kabuller: {}, sessiz: [], sonAnons: null, hata: null, raporlandi: 0, ses: null, kisiler: [], sonGiris: null, sonSaz: null, davet: null, oyun: null, oyunHata: null, oyunBekle: false };
+const BASLANGIC: MasaDurumu = { bag: "baglaniyor", deneme: 0, kapanis: null, ben: null, masa: null, susturma: null, akis: [], kabuller: {}, sessiz: [], sonAnons: null, hata: null, raporlandi: 0, ses: null, kisiler: [], ozelMasalar: [], sonGiris: null, sonSaz: null, davet: null, oyun: null, oyunHata: null, oyunBekle: false };
 
 type Eylem =
   | { t: "bag"; bag: BagDurumu; deneme?: number; kapanis?: number | null }
@@ -96,11 +98,12 @@ function indirge(d: MasaDurumu, e: Eylem): MasaDurumu {
     case "sunucu": {
       const v = e.v;
       switch (v.t) {
-        case "hosgeldin": return { ...d, bag: "acik", deneme: 0, kapanis: null, ben: v.ben, masa: v.masa, susturma: v.susturma, hata: null, ses: v.ses ?? null, kisiler: v.kisiler ?? [], oyun: v.oyun ?? null, oyunBekle: false };
+        case "hosgeldin": return { ...d, bag: "acik", deneme: 0, kapanis: null, ben: v.ben, masa: v.masa, susturma: v.susturma, hata: null, ses: v.ses ?? null, kisiler: v.kisiler ?? [], ozelMasalar: v.ozelMasalar ?? [], oyun: v.oyun ?? null, oyunBekle: false };
         case "giren": return { ...d, kisiler: [...d.kisiler.filter((k) => k.hesap !== v.kisi.hesap), v.kisi], ...(v.yeni && !d.sessiz.includes(v.kisi.hesap) ? { sonGiris: { id: e.id, kisi: v.kisi }, akis: girisEkle(d.akis, v.kisi, e.id) } : {}) };
         case "cikan": return { ...d, kisiler: d.kisiler.filter((k) => k.hesap !== v.hesap) };
         case "saz": return { ...d, sonSaz: { id: e.id, hesap: v.hesap, ezgi: v.ezgi, an: Date.now() }, akis: ekle(d.akis, { tur: "saz", id: e.id, hesap: v.hesap, ad: v.ad }) };
-        case "masaDaveti": return { ...d, davet: { id: e.id, kim: v.kim, ad: v.ad, masa: v.masa } };
+        case "masaDaveti": return { ...d, davet: { id: e.id, kim: v.kim, ad: v.ad, masa: v.masa, ...(v.pay ? { pay: v.pay } : {}), ...(v.kabul ? { kabul: true } : {}) } };
+        case "ozelMasalar": return { ...d, ozelMasalar: v.liste };
         case "oyun": {
           const sira = oyunSirasi(v.oyun) !== oyunSirasi(d.oyun);
           const ilerledi = sira || oyunImzasi(v.oyun) !== oyunImzasi(d.oyun);
@@ -249,7 +252,10 @@ export function useMasa(no: number | undefined, hanNo = 1) {
     oyunDagit: () => oyunGonder({ t: "oyunDagit" }),
     oyunKapat: () => oyunGonder({ t: "oyunKapat" }),
     oyunHataTemizle: () => gonderD({ t: "oyunKilit", acik: d.oyunBekle, temizle: true }),
-    otur: (koltuk?: number) => gonder(koltuk === undefined ? { t: "otur" } : { t: "otur", koltuk }),
+    otur: (koltuk?: number, pay?: number) => gonder({ t: "otur", ...(koltuk === undefined ? {} : { koltuk }), ...(pay ? { pay } : {}) }),
+    /** Özel masanın sahibi: perde ve yer isteyenin yanıtı. */
+    gizli: (acik: boolean) => gonder({ t: "gizli", acik }),
+    yerYanit: (hedef: string, kabul: boolean) => gonder({ t: "yerYanit", hedef, kabul }),
     kalk: () => gonder({ t: "kalk" }),
     yaz: (metin: string) => gonder({ t: "yaz", metin }),
     sustur: (hedef: string) => gonder({ t: "sustur", hedef }),

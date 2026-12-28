@@ -23,9 +23,9 @@ export function sahteMulkIstemci(baslangicPara: number, yer: string): MulkIstemc
   const han: IsletmePaneli = {
     id: HAN, tur: "han", ad: "Kervan Konağı", durum: "acik", sahip: { id: "o1", ad: "Elif Nur" },
     seviye: { ad: "gelisen", sira: 1, puan: 48, dokum: { itibar: 26, faaliyet: 14, gelir: 8 }, sonrakiEsik: 65 }, itibar: 26, kapasite: 5,
-    tezyin: { mimari: "ahsap", aydinlatma: "kandil" }, fiyatCarpani: 100, kapi: true,
+    tezyin: { mimari: "ahsap", aydinlatma: "kandil" }, fiyatCarpani: 100, kapi: true, masaUcreti: { kademe: 1, tutarlar: [4, 8, 14] },
     kasa: 86, emanet: 30, borc: 0, borcAy: 0,
-    defter: [[AY, "npcMusteri", 12], [AY, "kira", 8, "o4"], [AY, "ikram", 3, "o9"], [AY, "bakim", -6], [AY, "maas", -9, "1"], [AY - 1, "npcMusteri", 11], [AY - 1, "tezyin", -5, "aydinlatma:kandil"], [AY - 1, "cek", -20, "o1"]],
+    defter: [[AY, "npcMusteri", 12], [AY, "kira", 8, "o4"], [AY, "ikram", 3, "o9"], [AY, "masa", 8, "o9"], [AY, "bakim", -6], [AY, "maas", -9, "1"], [AY - 1, "npcMusteri", 11], [AY - 1, "tezyin", -5, "aydinlatma:kandil"], [AY - 1, "cek", -20, "o1"]],
     maasYuku: 15, kalite: { toplam: 3, dokum: [{ rol: "hanci", kademe: 1, kaynak: "sahip" }, { rol: "asci", kademe: 1, kaynak: "personel" }, { rol: "ozan", kademe: 1, kaynak: "personel" }] },
     npcGeliri: { tutar: 12, taban: 6, itibarYuzde: 26, kaliteYuzde: 15, teveccuhYuzde: 5, tavan: 16 }, bakim: 6,
     personel: [soz(1, "Fadime Ana", "n14", "npc", "asci", 9, 1), soz(2, "Zeynep", "o4", "oyuncu", "ozan", 6, 1)],
@@ -122,6 +122,7 @@ export function sahteMulkIstemci(baslangicPara: number, yer: string): MulkIstemc
         case "ad": if (han.adUcretsizKalan! <= 0) return ekBasarisiz("ad_jetonu_yok"); if (typeof g.ad !== "string" || g.ad.trim().length < 3) return ekBasarisiz("ad_karakter"); han.ad = g.ad.trim(); han.adUcretsizKalan = 0; break;
         case "tezyin": { const f = TEZ_FIYAT[String(g.secim)] ?? 0; if (han.kasa! < f) return ekBasarisiz("kasa_yetersiz"); han.kasa! -= f; han.tezyin[g.grup as TezyinGrubu] = String(g.secim); han.tezyinKalan! -= 1; break; }
         case "fiyat": han.fiyatCarpani = Number(g.carpan); break;
+        case "masa": han.masaUcreti = { ...han.masaUcreti!, kademe: Number(g.kademe) }; han.defter!.unshift([AY, "masaUcreti", 0]); break;
         case "kapi": han.kapi = g.acik === true; if (han.npcGeliri) han.npcGeliri.tutar = han.kapi ? 12 : 0; break;
         case "personel": {
           const sz = han.personel!.find((x) => x.no === g.sozlesme);

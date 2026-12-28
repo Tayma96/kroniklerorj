@@ -130,7 +130,7 @@ export class YerlesimDO {
       // Kervan iç iletileri (başka YerlesimDO'dan) geri çağrı yapmaz: kaynak hedefi beklerken döngü olmaz.
       if (ileti.islem === "kervanVaris" || ileti.islem === "fiyatOzeti") return jsonYanit(sonuc);
       await this.#kervanUzlastir(simdi, false);
-      await this.#mulkUzlastir(simdi, ileti.islem === "hanIkram" || ileti.islem === "hanZiyafet" || ileti.islem === "barinmaKira");
+      await this.#mulkUzlastir(simdi, ileti.islem === "hanIkram" || ileti.islem === "hanZiyafet" || ileti.islem === "hanMasaUcreti" || ileti.islem === "barinmaKira");
       await this.#vergiUzlastir(simdi);
       return jsonYanit(sonuc);
     } catch (e) {
@@ -272,7 +272,7 @@ export class YerlesimDO {
     const tezgahVergi = ileti.islem === "mulk" && VERGI_ALT.includes(ileti.alt) ? await this.#vergiOraniBelki(ileti.yerlesim) : undefined;
     // Sultan'ın Fermanı etkinliği (src/etkinlik/): han ikramı, ziyafet ve oda kirasından vergi alınmaz.
     const vergisiz = motor.kasaba.pr?.ETK?.vergisiz === true;
-    const vergiOrani = vergisiz ? 0 : ileti.islem === "hanIkram" || ileti.islem === "hanZiyafet" || ileti.islem === "barinmaKira"
+    const vergiOrani = vergisiz ? 0 : ileti.islem === "hanIkram" || ileti.islem === "hanZiyafet" || ileti.islem === "hanMasaUcreti" || ileti.islem === "barinmaKira"
       ? await this.#vergiOrani(ileti.yerlesim)
       : (tezgahVergi ?? 0);
     switch (ileti.islem) {
@@ -363,6 +363,10 @@ export class YerlesimDO {
       }
       case "hanPanoIlan":
         return motor.hanPanoIlan(ileti.hesapId, ileti.ilan);
+      case "hanMasaUcreti":
+        return motor.hanMasaUcretiOde(ileti.hesapId, ileti.govde, vergiOrani);
+      case "hanMasaPayi":
+        return motor.hanMasaPayiOde(ileti.hesapId, ileti.govde);
       case "hanZiyafet":
         return motor.hanZiyafet(ileti.hesapId, ileti.govde, vergiOrani);
       // Debdebe armağanı (HesapDO'dan; tutar değer olarak gelir, cosmetic okunmaz)

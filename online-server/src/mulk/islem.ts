@@ -13,6 +13,7 @@ import {
   devirOnizleme,
   emanetIslem,
   fiyatAyarla,
+  masaUcretiAyarla,
   isletmeKur,
   kapiAyarla,
   kasayaGir,
@@ -46,7 +47,7 @@ export interface TapuOzeti {
   dv?: 1;
 }
 
-export const KOMUTLAR = ["ad", "tezyin", "fiyat", "kapi", "cek", "emanet", "personel"] as const;
+export const KOMUTLAR = ["ad", "tezyin", "fiyat", "masa", "kapi", "cek", "emanet", "personel"] as const;
 export type Komut = (typeof KOMUTLAR)[number];
 
 export type IsletmeIleti =
@@ -193,6 +194,8 @@ export function isletmeIsle(onceki: Isletme | undefined, ileti: IsletmeIleti, an
             ? tezyinAl(is, b, g, ay)
             : ileti.alt === "fiyat"
               ? fiyatAyarla(is, b, g, ay)
+              : ileti.alt === "masa"
+              ? masaUcretiAyarla(is, b, g, ay)
               : ileti.alt === "kapi"
                 ? kapiAyarla(is, b, g, ay)
                 : ileti.alt === "cek"
