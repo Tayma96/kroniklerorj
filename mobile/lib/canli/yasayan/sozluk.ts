@@ -2,12 +2,13 @@
 // Kapıya gelen teklifler (komşu borcu, kardeş isteği …) kendiliğinden düşer: sonuç şıkkın kesedeki etkisinden okunur. İkilemlerde kapıdaki yabancının yüzü burada sabittir
 // (kart onu adıyla anmaz) ve şıkların karşılığı yazılıdır; motor değişirse scripts/_smoke/yasayan-check.cjs uyarır.
 import { npcKimlik } from "../../npc-portre";
+import type { SesKisisi } from "../../ses-insan";
 import type { SahneModel, SahneSonuc } from "../../sayfa/ana/sahne-model";
 import { kisiYuzu, type KisiYuz } from "./kisi-ciz";
 import type { KapiEylem } from "./kapi-ciz";
 import type { KeseEylem } from "./kese-ciz";
 
-export type CanliSahne = { yer: "kapi"; yuz: KisiYuz; iz: number } | { yer: "kese"; dusen: boolean };
+export type CanliSahne = { yer: "kapi"; yuz: KisiYuz; iz: number; kisi: SesKisisi; /** kartta adı geçmeyen yabancı: açılış sesi buradan gelir */ yabanci: boolean } | { yer: "kese"; dusen: boolean };
 export type Eylem = KapiEylem | KeseEylem;
 
 /** Kapıda karşılıklı konuşulan teklifler. Dünür heyeti, hakemlik (iki kişi) ve haber gönderen tanıdık kapıda değildir. */
@@ -29,12 +30,12 @@ const ikilemAdi = (m: SahneModel): string | null => (m.olay && (m.olay in KAPI_I
 export function canliSahne(m: SahneModel): CanliSahne | null {
   if (m.tur === "teklif") {
     if (!m.kisi || !KAPI_TEKLIF.includes(m.tur2 ?? "")) return null;
-    const yuz = kisiYuzu(m.kisi); return yuz && { yer: "kapi", yuz, iz: (m.kisi.seed.length * 1.7) % 5 };
+    const yuz = kisiYuzu(m.kisi); return yuz && { yer: "kapi", yuz, iz: (m.kisi.seed.length * 1.7) % 5, kisi: m.kisi, yabanci: false };
   }
   const ad = ikilemAdi(m); if (!ad) return null;
   if (ad in KESE_IKILEM) return { yer: "kese", dusen: KESE_IKILEM[ad].dusen };
-  const [c, yas, y] = KAPI_IKILEM[ad], cins = c === "e" ? "erkek" as const : "kadın" as const, yuz = kisiYuzu({ yas, cins, seed: tohum(y, cins) });
-  return yuz && { yer: "kapi", yuz, iz: ad.length % 5 };
+  const [c, yas, y] = KAPI_IKILEM[ad], cins = c === "e" ? "erkek" as const : "kadın" as const, kisi = { yas, cins, seed: tohum(y, cins) }, yuz = kisiYuzu(kisi);
+  return yuz && { yer: "kapi", yuz, iz: ad.length % 5, kisi, yabanci: true };
 }
 /** Seçilen şıkkın sahnedeki karşılığı. Teklifte: para çıktıysa kese verilir, girdiyse alınır, geri çekilme kapıyı kapatır, gerisi söz ve baş selamıdır. */
 export function eylemi(m: SahneModel, i: number, s: Pick<SahneSonuc, "etki">): Eylem {

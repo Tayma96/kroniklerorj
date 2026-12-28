@@ -15,6 +15,7 @@ import { eylemSuresi, useSonucSaati, YasayanKarar, yasayanVar } from "../../canl
 import { SAHNE_GORSEL, type SahneTema } from "../../sahne-tema";
 import { sahneSes } from "../../ses-plan";
 import { pushSoundscape, playEffect, playTap } from "../../sound";
+import { useKararSesi } from "../../ses-insan-kanca";
 import { useSadeMod } from "../../use-sade-mod";
 import { hap } from "../../haptics";
 import { applyParams, yuzdeL } from "../../i18n";
@@ -56,7 +57,7 @@ const olc = (ref: { current: View | null } | undefined) => new Promise<{ x: numb
 });
 
 // ── Görüntü: üst görselin yerinden büyüyen pencere + altında aynı sahnenin bulanık zemini ──
-function Goruntu({ tema, canli, eylem, v, hava, gece, p, w, h, heroH, sahneH, sade, ilk }: { tema: SahneTema; canli: CanliSahne | null; eylem: Eylem | null; v: SharedValue<number>; hava: number; gece?: SharedValue<number>; p: SharedValue<number>; w: number; h: number; heroH: number; sahneH: number; sade: boolean; ilk: boolean }) {
+function Goruntu({ tema, canli, eylem, hizli, v, hava, gece, p, w, h, heroH, sahneH, sade, ilk }: { tema: SahneTema; canli: CanliSahne | null; eylem: Eylem | null; hizli: boolean; v: SharedValue<number>; hava: number; gece?: SharedValue<number>; p: SharedValue<number>; w: number; h: number; heroH: number; sahneH: number; sade: boolean; ilk: boolean }) {
   const solma = useSharedValue(sade ? 1 : 0), kamera = useSharedValue(sade ? 1 : 0), basladi = useRef(false);
   const basla = useCallback(() => {
     if (basladi.current || sade) return; basladi.current = true;
@@ -78,7 +79,7 @@ function Goruntu({ tema, canli, eylem, v, hava, gece, p, w, h, heroH, sahneH, sa
       <LinearGradient colors={[Z(1), Z(1), Z(0.78)]} locations={[0, Math.min(0.96, sahneH / h), 1]} style={StyleSheet.absoluteFill} />
     </Animated.View>
     <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: w, height: sahneH, overflow: "hidden" }, dis]}>
-      <Animated.View style={ic}><Animated.View style={kam}>{canli ? <View style={{ width: w, height: sahneH, backgroundColor: "#0B0806" }}><YasayanKarar s={canli} w={w} h={sahneH} hava={hava} eylem={eylem} v={v} onHazir={basla} /></View> : <YasayanSahne source={kaynak} width={w} height={sahneH} onHazir={basla} />}</Animated.View></Animated.View>
+      <Animated.View style={ic}><Animated.View style={kam}>{canli ? <View style={{ width: w, height: sahneH, backgroundColor: "#0B0806" }}><YasayanKarar s={canli} w={w} h={sahneH} hava={hava} eylem={eylem} hizli={hizli} v={v} onHazir={basla} /></View> : <YasayanSahne source={kaynak} width={w} height={sahneH} onHazir={basla} />}</Animated.View></Animated.View>
       {gece ? <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: "#070B1A" }, ortu]} /> : null}
       <LinearGradient colors={[Z(0), Z(0.5), Z(1), Z(1)]} locations={[0, 0.55, 0.96, 1]} style={{ position: "absolute", left: 0, right: 0, bottom: -1, height: Math.min(sahneH, 210) }} />
     </Animated.View>
@@ -376,13 +377,14 @@ export function TekSahne({ model, gece, ay, p, yukseklik, heroH, ust, tarih, rtl
     return () => h.remove();
   }, [acik, odak]);
 
+  useKararSesi(an ? null : icerik?.model, icerik?.sonuc?.s); // yüz belirirken kişinin sesi
   const cik = useAnimatedStyle(() => ({ opacity: cikis.value }));
   const kis = ay % 12 /* 0 ocak */, hava = kis === 11 || kis <= 1 ? 1 : icerik?.model.olay === "gece_misafiri" || kis >= 9 ? 2 : 0; // kapının dışı: kışın kar, güzün yağmur
   const ustSt = useAnimatedStyle(() => ({ opacity: Math.max(0, p.value * 2 - 1) }));
   const sahneH = Math.round(Math.max(heroH + 40, Math.min(yukseklik * 0.68, w * 1.25)));
   if (!acik && !ucanlar.length) return <View ref={kok} pointerEvents="none" style={StyleSheet.absoluteFill} />;
   return <View ref={kok} collapsable={false} pointerEvents={acik && simdi.current ? "auto" : "none"} accessibilityViewIsModal={acik} style={StyleSheet.absoluteFill}>
-    {goruntu.map((x, i) => <Goruntu gece={gece} key={x.id} tema={x.tema} canli={x.canli} hava={hava} v={sonucSaati.v} eylem={icerik?.model.id === x.id ? icerik.sonuc?.eylem ?? null : null} p={p} w={w} h={yukseklik} heroH={heroH} sahneH={sahneH} sade={sade} ilk={i === 0 && goruntu.length === 1} />)}
+    {goruntu.map((x, i) => <Goruntu gece={gece} key={x.id} tema={x.tema} canli={x.canli} hava={hava} hizli={hizli} v={sonucSaati.v} eylem={icerik?.model.id === x.id ? icerik.sonuc?.eylem ?? null : null} p={p} w={w} h={yukseklik} heroH={heroH} sahneH={sahneH} sade={sade} ilk={i === 0 && goruntu.length === 1} />)}
     {acik ? <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, right: 0, top: 0 }, ustSt]}>
       <LinearGradient colors={["rgba(10,7,4,0.62)", "rgba(10,7,4,0)"]} style={{ height: ust + 70 }} />
       <Text style={{ position: "absolute", top: ust + 14, left: 20, right: 20, fontFamily: F.serif, fontSize: 14, lineHeight: 18, letterSpacing: 0.4, color: "#E6D8BC", textAlign: "center", ...GOLGE }}>{tarih}</Text>
