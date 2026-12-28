@@ -56,7 +56,7 @@ export default function Haberler() {
             <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 6, marginTop: 14, marginBottom: 8 }}><GameIcon name="banner" size={12} color={C.goldDim} /><Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 1, color: C.goldDim }}>{buyuk(t("hab.realm"), lang)}</Text></View>
             {realm.map((e, i) => {
               const evLoc = e.type === "dunya_olayi" ? (e.p || []).map((x: any) => x && typeof x === "object" && "pl" in x ? x.pl : null).find(Boolean) : null;
-              const dest = e.type === "ocak_savasi" ? "/oyun/orgutler" : e.type === "piyasa" ? "/oyun/pazar" : evLoc ? "/oyun/diyar/" + evLoc : "/oyun/hanedan"; // haberden ilgili ekrana köprü (salt gezinme; şehir olayı kendi şehrine)
+              const dest = /^(md|army)\./.test(e.k || "") ? "/oyun/savas" : e.type === "ocak_savasi" ? "/oyun/orgutler" : e.type === "piyasa" ? "/oyun/pazar" : evLoc ? "/oyun/diyar/" + evLoc : "/oyun/hanedan"; // haberden ilgili ekrana köprü (salt gezinme; şehir olayı kendi şehrine)
               return (
               <Pressable key={"realm" + i} onPress={() => { router.push(dest as any); }} style={({ pressed }) => ({ backgroundColor: pressed ? C.cardHi : C.card, borderWidth: 1, borderColor: C.border, borderLeftColor: e.type === "ocak_savasi" ? C.blood : C.sage, borderLeftWidth: 2.5, borderRadius: 5, padding: 12, marginBottom: 8 })}>
                 <Text style={{ fontFamily: F.serif, fontSize: 15, color: C.parchment, lineHeight: 22 }}>{renderEvt(e.k, e.text, e.p, lang, t, state.player.gender === "kadın")}</Text>
