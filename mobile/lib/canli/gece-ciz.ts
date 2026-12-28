@@ -77,6 +77,22 @@ function kediGozu(c: SkCanvas, x: number, y: number, o: number, t: number, lx: n
     p.setColor(Float32Array.of(0.02, 0.03, 0.01, a)); c.drawOval(Skia.XYWHRect(gx - r * 0.20 + bak * r * 0.35, gy - r * 0.80 * kirp, r * 0.42, r * 1.60 * kirp), p);
   }
 }
+/** Kapıdaki demir asma kilit: ışığı fenerin geldiği yandan alır; iş tutarsa halkası atar, gövdesi sallanır. */
+function kilit(c: SkCanvas, x: number, y: number, o: number, isik: number, yan: number, ac: number) {
+  "worklet";
+  const g = 0.043 * o, h = 0.046 * o, p = Skia.Paint(), i = Math.min(1.25, isik), renk = (k: number) => Float32Array.of(Math.min(1, 0.98 * k * i + 0.018), Math.min(1, 0.66 * k * i + 0.020), Math.min(1, 0.40 * k * i + 0.030), 1);
+  p.setColor(Float32Array.of(0.01, 0.007, 0.01, 0.62)); p.setMaskFilter(Skia.MaskFilter.MakeBlur(BlurStyle.Normal, 0.012 * o, true)); c.drawRRect(Skia.RRectXY(Skia.XYWHRect(x - g * 1.15 - yan * 0.018 * o, y - h * 1.5, g * 2.3, h * 2.7), g * 0.5, g * 0.5), p); p.setMaskFilter(null); // gölgesi ışığın karşısına düşer
+  c.save(); c.translate(x, y - h); c.rotate(-13 * ac + 3 * ac * Math.sin(ac * 9), 0, 0);
+  const l = Skia.Paint(), hr = Skia.XYWHRect(-g * 0.60, -g * 1.02 - 0.020 * o * ac, g * 1.2, g * 1.5); l.setStyle(1);
+  for (const [en, k, kay] of [[0.017, 0.10, 0], [0.011, 0.24, 0], [0.004, 0.60, 0.0022]] as const) { l.setStrokeWidth(en * o); l.setColor(renk(k)); c.save(); c.translate(yan * kay * o, 0); c.drawArc(hr, 180, 180, false, l); c.drawLine(-g * 0.60, -g * 0.27 - 0.020 * o * ac, -g * 0.60, g * 0.15, l); c.drawLine(g * 0.60, -g * 0.27 - 0.020 * o * ac, g * 0.60, ac > 0.5 ? -g * 0.10 : g * 0.15, l); c.restore(); }
+  const b = Skia.RRectXY(Skia.XYWHRect(-g, 0, g * 2, h * 2), g * 0.34, g * 0.34);
+  p.setShader(Skia.Shader.MakeLinearGradient({ x: yan * g, y: 0 }, { x: -yan * g, y: h * 2 }, [renk(0.42), renk(0.22), renk(0.07)], [0, 0.45, 1], TileMode.Clamp)); c.drawRRect(b, p); p.setShader(null);
+  l.setStrokeWidth(0.0042 * o); l.setColor(renk(0.62)); c.drawLine(yan * g * 0.93, h * 0.35, yan * g * 0.93, h * 1.6, l); c.drawLine(-g * 0.72, 0.002 * o, g * 0.72, 0.002 * o, l);
+  l.setStrokeWidth(0.0030 * o); l.setColor(renk(0.09)); c.drawLine(-g * 0.9, h * 0.44, g * 0.9, h * 0.44, l); c.drawLine(-g * 0.9, h * 1.62, g * 0.9, h * 1.62, l);
+  for (const sx of [-1, 1]) for (const sy of [0.23, 1.80]) { p.setColor(renk(0.50)); c.drawCircle(sx * g * 0.72, h * sy, 0.0042 * o, p); }
+  p.setColor(Float32Array.of(0.006, 0.004, 0.006, 1)); c.drawCircle(0, h * 0.88, 0.0088 * o, p); c.drawRRect(Skia.RRectXY(Skia.XYWHRect(-0.0042 * o, h * 0.9, 0.0084 * o, 0.021 * o), 1, 1), p);
+  c.restore();
+}
 /** İş bozulunca: bekçinin ışığı arkandan vurur, kendi gölgen (sarık, omuz) duvara düşer. */
 function govdeGolgesi(c: SkCanvas, x: number, y: number, o: number, a: number, t: number) {
   "worklet";
@@ -102,7 +118,8 @@ export function geceKaresi(c: SkCanvas, k: SokakKaynagi, im: GeceResim, d: GeceD
   const kendi = (r: SkImage) => r.makeShaderOptions(TileMode.Clamp, TileMode.Clamp, FilterMode.Linear, MipmapMode.None, Skia.Matrix().translate(-bx * o, Y(UST)).scale(en / r.width(), en / r.width()));
   p.setShader(k.sokak.makeShaderWithChildren([sx, sy, 0.27 * o, 0.92 * isik, Bx, By, 0.42 * o, 0.88 * Bg * (1 + 0.05 * titre(t, 5.1)), 0.9 * adim, o, 0.74 * ac * (1 - 0.30 * yum(0, 1, Bg)), hx, hy, iyi && f >= 0 ? yum(620, 1500, f) : 0, hedef.ust, hedef.alt], [kendi(im.renk), kendi(im.yon), kendi(im.yuk), kendi(im.ay)]));
   c.drawRect(Skia.XYWHRect(-d.W * 0.5, -40, d.W * 2, d.h + 40), p);
-  if (kap > 0) govdeGolgesi(c, hx - (0.86 - 0.40 * yum(300, 1300, f)) * o, Y(0.98), o * (1.02 + 0.10 * kap), 0.62 * kap, t);
+  kilit(c, hx, hy, o, 0.10 + 0.95 * isik * Math.exp(-Math.pow(Math.hypot(sx - hx, sy - hy) / (0.62 * o), 2)) + 0.42 * Bg * Math.exp(-Math.pow((Bx - hx) / (0.8 * o), 2)), sx < hx ? -1 : 1, iyi && f >= 0 ? yum(480, 700, f) : 0);
+  if (kap > 0) govdeGolgesi(c, hx + (1.05 - 0.94 * yum(350, 1350, f)) * o, Y(0.95), o * (0.80 + 0.08 * kap), 0.72 * kap, t);
   kediGozu(c, X(1.60), Y(0.335), o, t, sx, sy, isik * g0, Math.max(kap, Bg), s.x);
   // fener: elde salınır; dur deyince pelerinin altına iner
   const fb = 0.62 * o, fe = fb * im.fener.width() / im.fener.height(), g = g0;
