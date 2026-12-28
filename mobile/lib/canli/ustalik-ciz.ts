@@ -6,7 +6,7 @@ import { hale, isikKati, sac, suzulenKoz, titre, yum, zemin } from "./cizim";
 
 export type ZanaatTuru = "cekic" | "tokmak" | "kirkit" | "davul";
 /** Zaman (ms). hazir: dokununca alet önce bir karış daha kalkar; dus: değene dek; tut: değme; kalk: geri kalkış; son: üçüncü vuruştan finale; pest: peştamalın açılışı; ad: altın yazı. */
-export const U = { yan: 380, dus: 240, hazir: 90, tut: 70, kalk: 430, son: 760, pest: 420, acil: 1250, ad: 1500, enAz: 4200, kisa: 3000 } as const;
+export const U = { yan: 380, dus: 240, hazir: 90, tut: 70, kalk: 430, son: 760, pest: 420, acil: 960, ad: 1500, enAz: 4200, kisa: 3000 } as const;
 /** Vuruşun resimdeki yeri (zanaat.py kamerası). */
 const YER: Record<ZanaatTuru, [number, number]> = { cekic: [0.328, 0.623], tokmak: [0.315, 0.569], kirkit: [0.333, 0.557], davul: [0.300, 0.554] };
 /** kor: yalnız kızgın demirin ışığı (örs); ısısı ve rengi oyunda değişir. */
@@ -36,17 +36,17 @@ function korKati(c: SkCanvas, im: SkImage, x: number, y: number, en: number, boy
 function sacilan(c: SkCanvas, tur: ZanaatTuru, x: number, y: number, G: number, v: number, guc: number, iz: number) {
   "worklet";
   if (v <= 0 || v > 1300) return;
-  const p = Skia.Paint(), kor = tur === "cekic", n = Math.round((kor ? 64 : tur === "tokmak" ? 15 : 26) * (0.3 + 0.7 * guc));
+  const p = Skia.Paint(), kor = tur === "cekic", n = Math.round((kor ? 78 : tur === "tokmak" ? 15 : 26) * (0.3 + 0.7 * guc));
   if (kor) p.setBlendMode(BlendMode.Plus);
   for (let i = 0; i < n; i++) {
     const om = (kor ? 520 : 700) + (kor ? 760 : 560) * sac(i, 21 + iz), q = v / om; if (q >= 1) continue;
-    const a = -Math.PI * (0.03 + 0.94 * sac(i, 22 + iz)), hiz = G * (kor ? 0.30 + 0.95 * sac(i, 23 + iz) * sac(i, 26 + iz) : 0.10 + 0.20 * sac(i, 23 + iz)), s = v / 1000, sol = (1 - q) * (1 - q);
+    const a = -Math.PI * (0.03 + 0.94 * sac(i, 22 + iz)), hiz = G * (kor ? 0.42 + 1.75 * sac(i, 23 + iz) * sac(i, 26 + iz) : 0.10 + 0.20 * sac(i, 23 + iz)), s = v / 1000, sol = (1 - q) * (1 - q);
     if (kor) {
       // Kıvılcım: atılır, yer çekimiyle düşer, örsün yüzüne değerse seker; yolu boyunca soğur (sarı, turuncu, kızıl).
       const g = 2.1 * G, vx = Math.cos(a) * hiz, vy = Math.sin(a) * hiz * 0.95, ta = G * (0.015 + 0.05 * sac(i, 27 + iz)), sur = 0.55;
       const yer = (u: number): [number, number] => { "worklet"; const kx = vx * (1 - Math.exp(-sur * u)) / sur, t1 = (-vy + Math.sqrt(vy * vy + 2 * g * ta)) / g, xt = vx * (1 - Math.exp(-sur * t1)) / sur; if (u < t1 || Math.abs(xt) > 0.30 * G) return [kx, vy * u + 0.5 * g * u * u]; const w = u - t1, v2 = -(vy + g * t1) * (0.30 + 0.22 * sac(i, 28 + iz)), t2 = -2 * v2 / g; return [xt + vx * 0.6 * w, w < t2 ? ta + v2 * w + 0.5 * g * w * w : ta]; };
-      const p0 = yer(s), p1 = yer(Math.max(0, s - 0.030 * (1 - 0.6 * q))), r = korRengi(1.05 - 0.85 * q);
-      p.setColor(Float32Array.of(r[0], r[1], r[2], Math.min(1, sol * 1.7))); p.setStrokeWidth((1.1 + 1.3 * sac(i, 24 + iz)) * (1 - 0.55 * q)); c.drawLine(x + p0[0], y + p0[1], x + p1[0], y + p1[1], p);
+      const p0 = yer(s), p1 = yer(Math.max(0, s - 0.046 * (1 - 0.6 * q))), r = korRengi(1.05 - 0.85 * q);
+      p.setColor(Float32Array.of(r[0], r[1], r[2], Math.min(1, sol * 1.7))); p.setStrokeWidth((1.2 + 1.7 * sac(i, 24 + iz)) * (1 - 0.6 * q)); c.drawLine(x + p0[0], y + p0[1], x + p1[0], y + p1[1], p);
       continue;
     }
     const yol = hiz * (1 - Math.exp(-4.5 * s)) / 1.1, px = x + Math.cos(a) * yol, py = y + Math.sin(a) * yol * 0.72 + G * (tur === "tokmak" ? 0.62 : 0.05) * s * s;
@@ -83,12 +83,13 @@ export function ustalikKaresi(c: SkCanvas, im: UstalikResim, tur: ZanaatTuru, d:
     const yakin = 1 + (f >= 0 && eser ? 0.16 * yum(0, 3600, f) : 0) + 0.012 * sarsi, z = im.zemin[Math.min(im.zemin.length - 1, hal)];
     c.save(); c.translate(ex + Math.sin(vur * 0.09) * 3 * sarsi, ey + Math.cos(vur * 0.11) * 6 * sarsi); c.scale(yakin, yakin); c.translate(-ex, -ey);
     isikKati(c, z, d.gx, d.gy, d.G, d.h, isik * 0.94);
+    if (!im.kor && isi > 0.01) isikKati(c, z, d.gx, d.gy, d.G, d.h, 0.50 * isi * isik); // vuruşta tezgâh bir an aydınlanır
     if (!im.kor) cerceve(c, d.gx, d.gy, d.G, d.h);
     arka(c, tur, d, t, isik, vur >= 0 && degdi ? Math.exp(-vur / 700) : 0);
     if (im.kor) { // kızgın demir: ısısı düştükçe rengi ve odaya verdiği ışık değişir
       const T = demirIsisi(ms, degdi ? vur : -1, son, f), r = korRengi(T), k = im.kor[Math.min(im.kor.length - 1, hal)]; korKati(c, k, d.gx, d.gy, d.G, d.h, T, Math.min(1, isik * (0.92 + 0.05 * titre(t, 3.1)))); if (T > 0.9) korKati(c, k, d.gx, d.gy, d.G, d.h, T, Math.min(1, (T - 0.9) * 3 * isik));
       hale(c, ex + d.G * 0.02, ey, d.G * (0.34 + 0.12 * T), [r[0], 0.25 + 0.3 * r[1], 0.06 + 0.2 * r[2]], (0.05 + 0.16 * T + 0.24 * isi) * isik);
-    } else if (isi > 0.01) isikKati(c, z, d.gx, d.gy, d.G, d.h, 0.55 * isi * isik);
+    }
     if (tur === "davul" && degdi && vur < 620) { // derinin dalgası
       const p = Skia.Paint(); p.setStyle(1); p.setBlendMode(BlendMode.Plus);
       for (let i = 0; i < 3; i++) { const q = (vur - i * 90) / 430; if (q <= 0 || q >= 1) continue; const r = d.G * 0.46 * q; p.setStrokeWidth(3.2 * (1 - q) + 0.6); p.setColor(Float32Array.of(1, 0.78, 0.5, 0.26 * (1 - q) * (0.4 + 0.6 * son))); c.drawOval(Skia.XYWHRect(ex - r, ey - r * 0.63, r * 2, r * 1.26), p); }
@@ -103,10 +104,10 @@ export function ustalikKaresi(c: SkCanvas, im: UstalikResim, tur: ZanaatTuru, d:
     suzulenKoz(c, ex, ey + d.h * 0.1, d.W * 0.7, d.h * 0.5, t, (tur === "cekic" ? 0.55 : 0.28) * isik + (f >= 0 && eser ? 0.6 * yum(0, 900, f) : 0), 12, 5);
   }
   if (f > U.pest - 200 && gecti && !eser) {
-    const gel = yum(U.pest - 200, U.pest + 360, f), ac = Math.min(1, Math.max(0, (f - U.pest - 180) / U.acil)), k = Math.min(im.pest.length - 1.0001, ac * (im.pest.length - 1)), i = Math.floor(k), a = yum(0.1, 0.9, k - i), g = gel * (0.92 + 0.04 * titre(t, 2.2)), s = 1.07 - 0.07 * yum(U.pest, U.pest + 2600, f), ox = d.W / 2, oy = d.gy + d.h * 0.5;
+    const gel = yum(U.pest - 200, U.pest + 360, f), ac = Math.min(1, Math.max(0, (f - U.pest - 180) / U.acil)), k = Math.min(im.pest.length - 1.0001, ac * (im.pest.length - 1)), i = Math.floor(k), a = k - i > 0.5 ? 1 : 0, g = gel * (0.92 + 0.04 * titre(t, 2.2)), s = 1.07 - 0.07 * yum(U.pest, U.pest + 2600, f), ox = d.W / 2, oy = d.gy + d.h * 0.5;
     c.save(); c.translate(ox, oy); c.scale(s, s); c.translate(-ox, -oy);
     isikKati(c, im.pest[i], d.gx, d.gy, d.G, d.h, g * (1 - a)); isikKati(c, im.pest[i + 1], d.gx, d.gy, d.G, d.h, g * a);
-    c.restore(); cerceve(c, d.gx, d.gy, d.G, d.h);
+    cerceve(c, d.gx, d.gy, d.G, d.h); c.restore();
     const par = Math.sin(Math.PI * yum(U.ad - 300, U.ad + 1500, f)); hale(c, ox, d.gy + d.h * 0.72, d.W * 0.6, [1, 0.58, 0.24], 0.16 * par);
     suzulenKoz(c, ox, d.gy + d.h * 0.95, d.W * 0.8, d.h * 0.7, t, 0.75 * yum(U.ad - 500, U.ad + 300, f), 16, 9);
   }
