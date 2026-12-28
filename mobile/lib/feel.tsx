@@ -12,7 +12,7 @@ import { hap } from "./haptics";
 import { playFanfare, playTap, playToll, playVictory, playLullaby } from "./sound";
 import { C, F } from "./theme";
 import { GameIcon } from "./icons";
-import { AnSahnesi, type An } from "./an-sahnesi";
+import { AnSahnesi, anSunucusu, type An } from "./an-sahnesi";
 import { useSahnede } from "./sayfa/ana/karar-sirasi";
 import { kademeBildir } from "./sayfa/ana/duyuru";
 import { TEZGAH_YERI } from "./sayfa/ana/sahne-model";
@@ -39,7 +39,11 @@ export function StatDeltaOverlay() {
   const [anlar, setAnlar] = useState<An[]>([]); // ömrün büyük anları: sırayla tam ekran (lib/an-sahnesi.tsx)
   const sahnede = useSahnede();
   const anEkle = (a: An) => setAnlar((q) => [...q, a]);
-  const kucukHap = (x: Omit<Toast, "id">, ms = 2600) => { const id = ++_id; setToasts((cur) => [...cur, { ...x, id }].slice(-5)); setTimeout(() => setToasts((cur) => cur.filter((y) => y.id !== id)), ms); };
+  const zirveAni = useRef(false); // zirve sınavı canlı oynadıysa ustalık resmi ayrıca açılmaz
+  useEffect(() => { anSunucusu((a) => { anVar.current = true; zirveAni.current = !!a.usta?.zirve; setAnlar((q) => [...q, a]); }); return () => anSunucusu(null); }, []);
+  const anVar = useRef(false), bekleyen = useRef<[Omit<Toast, "id">, number][]>([]); // an oynarken sayılar susar (sonucu önceden söylemesin), bitince gelir
+  const kucukHap = (x: Omit<Toast, "id">, ms = 2600) => { if (anVar.current) { bekleyen.current.push([x, ms]); return; } const id = ++_id; setToasts((cur) => [...cur, { ...x, id }].slice(-5)); setTimeout(() => setToasts((cur) => cur.filter((y) => y.id !== id)), ms); };
+  useEffect(() => { if (anlar.length) return; anVar.current = false; const b = bekleyen.current.splice(0); b.forEach(([x, ms]) => kucukHap(x, ms)); }, [anlar.length]);
   const yol = usePathname(), ayRef = useRef<number | undefined>(state?.turn), kademeAy = useRef<number | undefined>(state?.turn);
   const prev = useRef<Record<string, number> | null>(null);
   const gen = useRef(""); // hayat kimliği: yeni nesil de, aynı nesilden yakılan yeni ocak da ayrı hayattır
@@ -113,7 +117,8 @@ export function StatDeltaOverlay() {
     if (!state) return;
     const n = (state.player.capstones || []).length;
     if (capstoneCount.current < 0 || gen.current !== hayat(state)) { capstoneCount.current = n; return; }
-    if (n > capstoneCount.current) { if (n === 1) anEkle({ key: "usta", gorsel: TEZGAH_YERI[state.player.profession] ?? "lonca_avlu", ikon: "anvil", baslik: t("ana.an.usta") }); else kucukHap({ text: t("feel.capstone"), color: C.gold, icon: "anvil" }); hap("success"); playVictory(); }
+    if (n > capstoneCount.current && zirveAni.current) zirveAni.current = false;
+    else if (n > capstoneCount.current) { if (n === 1) anEkle({ key: "usta", gorsel: TEZGAH_YERI[state.player.profession] ?? "lonca_avlu", ikon: "anvil", baslik: t("ana.an.usta") }); else kucukHap({ text: t("feel.capstone"), color: C.gold, icon: "anvil" }); hap("success"); playVictory(); }
     capstoneCount.current = n;
   }, [state?.player.capstones?.length]);
 
@@ -217,7 +222,7 @@ export function StatDeltaOverlay() {
     // Ana sayfada değer kendi göstergesine uçar, ayın farkı Ayın Hesabı'nda durur: aynı sayı bir de yukarıdan düşmesin.
     const ayGecti = ayRef.current !== state.turn; ayRef.current = state.turn;
     if (fresh.length === 0 || ayGecti || yol === "/oyun") return;
-
+    if (anVar.current) { fresh.forEach(({ text, color, icon, alt }) => kucukHap({ text, color, icon, alt }, alt ? 2600 : 1750)); return; }
     setToasts((cur) => [...cur, ...fresh].slice(-5));
     const ids = fresh.map((f) => f.id);
     setTimeout(() => setToasts((cur) => cur.filter((tt) => !ids.includes(tt.id))), fresh.some((f) => f.alt) ? 2600 : 1750); // sonraki kademe satırı okunacak kadar kalır

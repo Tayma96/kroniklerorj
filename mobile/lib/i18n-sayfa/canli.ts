@@ -1,4 +1,4 @@
-// Canlı anlar (lib/canli): mühür, kül anısı, düğün, ilk evlat.
+// Canlı anlar (lib/canli): mühür, kül anısı, düğün, ilk evlat, ustalık.
 export const rows: Record<string, [string, string, string, string, string, string]> = {
   "muhur.bas": ["Basılı tut", "Press and hold", "Mantén pulsado", "Mantém premido", "اضغط مطوّلًا", "Нажми и удерживай"],
   "muhur.nikah": ["Nikâh sözü", "Marriage vow", "Promesa de matrimonio", "Promessa de casamento", "عهد الزواج", "Обет брака"],
@@ -6,5 +6,6 @@ export const rows: Record<string, [string, string, string, string, string, strin
   "muhur.kefil": ["Kefalet", "Surety", "Fianza", "Fiança", "كفالة", "Поручительство"],
   "ani.ust": ["%1 yaşındaydın", "You were %1", "Tenías %1 años", "Tinhas %1 anos", "كان عمرك %1", "Тебе было %1"],
   "evlat.uzan": ["Elini uzat", "Reach out your hand", "Extiende la mano", "Estende a mão", "مُدّ يدك", "Протяни руку"],
+  "ustalik.vur": ["Vur", "Strike", "Golpea", "Bate", "طرقة", "Удар"],
   "dugun.cek": ["Kuşağı çek, bağla", "Pull the sash to tie it", "Tira de la faja y anúdala", "Puxa a faixa e dá o nó", "اسحب الوشاح لعقده", "Потяни кушак и завяжи"],
 };

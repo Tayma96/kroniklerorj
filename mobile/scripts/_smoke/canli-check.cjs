@@ -1,4 +1,5 @@
 // Canlı anlar denetimi (lib/canli). MÜHÜR: yarım basış söz vermez, tam basış bir kez işler, sonrası sözü bozamaz; söz gösteriden önce kayda geçer.
+// USTALIK: gösteri sonucu değiştirmez, her yolla bir kez biter.
 // KÜL ANISI: yalnız iki yıldan eski ağır kararın döndüğü ay, yılda en çok bir; kapanıp açılınca yinelemez; hesaba dokunmaz.
 // Kullanım: node scripts/_smoke/canli-check.cjs  [CC_HAYAT=6] [CC_AY=500] → "CANLI ANLAR: TEMİZ"
 const fs = require("fs"), path = require("path"), os = require("os");
@@ -58,7 +59,18 @@ const VEKIL = `const f=function(){return v};const v=new Proxy(f,{getPrototypeOf:
   oynat("beşik/hiç dokunulmaz", besik, [["ac"], 20000], "uzan"); oynat("beşik/kapandı", besik, [["ac"], 100, ["kapat"], 20000, ["dokun"]], "");
   const as = oku("lib/an-sahnesi.tsx");
   if (!/okuyucu \? null/.test(as) || !/useState\(canli\)/.test(as)) hata.add("düğün/evlat: sade modda ve ekran okuyucuda durağan sahne kalmalı");
-  for (const f of ["dugun", "evlat"]) { const m = oku(`lib/canli/${f}.tsx`); if (!/useAnKapisi\(/.test(m)) hata.add(f + ": geri tuşu ve arka plan bağlı değil"); if (/\bapply\(|useGame/.test(m)) hata.add(f + ": gösteri kayda dokunuyor"); }
+  const anlar = ["dugun", "evlat"];
+  anlar.push("ustalik");
+  for (const f of anlar) { const m = oku(`lib/canli/${f}.tsx`); if (!/useAnKapisi\(/.test(m)) hata.add(f + ": geri tuşu ve arka plan bağlı değil"); if (/\bapply\(|useGame/.test(m)) hata.add(f + ": gösteri kayda dokunuyor"); }
+
+  // ── 1c) Üç vuruş: tam üç kez vurur, hızlı dokunuş vuruş kaçırmaz da çoğaltmaz da; dokunulmazsa kendi biter ──
+  const orse = (s, ol) => cek.vuruslar(s, { dus: 240, tur: 740, son: 760, bos: 3200, erken: 1000 }, { indir: () => {}, vur: (n) => ol.push(n), son: () => ol.push("son"), bitir: () => ol.push("bitir") });
+  oynat("örs/ritimle", orse, [["ac"], ["dokun"], 800, ["dokun"], 800, ["dokun"], 1200, ["dokun"], 1200, ["dokun"]], "1,2,3,son,bitir");
+  oynat("örs/art arda hızlı", orse, [["ac"], ["dokun"], ["dokun"], ["dokun"], ["dokun"], 700, ["dokun"], ["dokun"], 700, ["dokun"], 5000], "1,2,3,son");
+  oynat("örs/hiç dokunulmaz", orse, [["ac"], 20000], "1,2,3,son"); oynat("örs/kapandı", orse, [["ac"], ["dokun"], 100, ["kapat"], 20000, ["dokun"]], "");
+
+  const ka = oku("lib/sayfa/meslek/kariyer.tsx");
+  if (!/apply\(\(s\) => \{ const q = ustalikSinavi[\s\S]{0,700}anSun\(/.test(ka) || !/saheserYap\(s, sec\.id\)\)[^\n]*anSun\(/.test(ka)) hata.add("ustalık anı kayıttan önce oynuyor");
 
   // ── 2) Mühürlü şıklar: vazgeçilirse hiçbir şey değişmez, tam basınca söz bir kez işler ──
   const gorulen = new Set();
