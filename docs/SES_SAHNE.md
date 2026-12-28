@@ -70,3 +70,10 @@ Uygulama, gradyan ve ses yaşam döngüsü için sürüme uygun resmi [Expo Audi
 - Mevcut `kapi` zindanda kullanılmadı: iki vuruşlu, gıcırtılı köy evi kapısı; usta kapısının anlamını taşıyor.
 - Mevcut efektlerin ortancası 0,80 sn, -24,2 LUFS, -6,1 dBTP; yeni dosyaların hepsi bunun altında.
 - **Açık:** kulakla dinlenmedi; seçim dalga biçimi, tayf, yükseklik ve kuyruk ölçümüyle yapıldı.
+
+## İnsan sesi (28 Aralık 2026)
+
+- **Tek kapı:** `lib/ses-insan.ts` `insanSesi(an, kisi)`. Sözsüz nefes, nida, iç çekme, gülüş; altı dilde aynı dosya. Kişinin yaşına ve cinsiyetine uyan kayıt yoksa susar. Ayda en çok iki kişi sesi, aynı kişi 20 sn'de bir, söz sürerken nida yok, kişiye özgü sabit perde (`kisiPerdesi`).
+- **Kancalar:** `lib/ses-insan-kanca.tsx` (karar kartı, kişi sayfası), `olumSesi`/`tacSesi`/`dovusSesi`; han selamı ve salgın, kıtlık sesi `SesYonetmen`'de.
+- **Mikser:** müzik 150 sn çalar, 50 sn çekilir (ortam açıksa); `ortamiSus(ms)` büyük an öncesi sessizlik; dolu mikserde anlatıcı ve kişi sözü kesilmez.
+- **Dosya hattı:** ham → `scripts/ses/insan_isle.py` → `assets/ses/insan/` → `scripts/ses/insan_katalog.py`; denetim `scripts/ses/insan_check.cjs`. Üst sınır 60 dosya, 1,5 MB.

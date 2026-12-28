@@ -145,3 +145,9 @@ Model `eleven_text_to_sound_v3` (24 aday, sayaçta 40 kredi; `eleven_v4` yalnız
 ## Giriş sinematiği (`giris/`)
 
 Altı dilde tam miks (`giris_<dil>.m4a`, 56,36 sn, ortak çizelge `zaman.json`). Anlatı metni Berkay'ın (`docs/ANLATI_GIRIS.md`); anlatıcı sesi Berkay'ın ElevenLabs sesi **Kronks** (Arapçada aynı sesin Arapça aksanlı remix'i). Anlatı (`eleven_v4`), özgün müzik (`music_v1`) ve efektler ElevenLabs ile Kronikler için üretildi; ücretli plan, ticari kullanım. İstem, model ve maliyetler `uretim.json`'da.
+
+## Sözsüz insan sesleri (`insan/`, 28 Aralık 2026)
+
+| Dosya | İçerik | Kaynak | Lisans |
+|---|---|---|---|
+| `insan/gulus_<ses>_1.m4a` (7) | kısa gülüş | `npc/<ses>_11.m4a` kaydının söz öncesi bölümü (`uretim.json`) | ElevenLabs ücretli plan, ticari kullanım |

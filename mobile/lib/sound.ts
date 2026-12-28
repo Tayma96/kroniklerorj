@@ -4,7 +4,8 @@ import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { sesKapaliBaslar } from './perf';
 import { MUZIK, ORTAM, EFEKT, EFEKT_SURE, type EfektId } from './ses-katalog';
-import { SesMikser, type SesOynatici, type SesPlan, type SesTercih } from './ses-mikser';
+import { INSAN, INSAN_HAVUZ } from './ses-insan-katalog';
+import { SesMikser, type SesAyar, type SesOynatici, type SesPlan, type SesTercih } from './ses-mikser';
 import type { OrtamPlan } from './ses-plan';
 import { ANLATIM } from './sinematik/anlatim';
 
@@ -17,19 +18,22 @@ const sources: Record<string, number> = Object.fromEntries([
   ...Object.entries(MUZIK).map(([id, source]) => ['music:' + id, source]),
   ...Object.entries(ORTAM).map(([id, source]) => ['ambiance:' + id, source]),
   ...Object.entries(EFEKT).map(([id, source]) => ['effect:' + id, source]),
+  ...Object.entries(INSAN).map(([id, a]) => ['insan:' + id, a.kaynak]),
   ...Object.entries(ANLATIM).map(([id, a]) => ['narration:' + id, a.kaynak]),
 ]);
 function nativePlayer(id: string): SesOynatici {
   const source = sources[id]; if (source == null) throw new Error('Ses kaynağı yok');
-  const p = createAudioPlayer(source, { updateInterval: id.startsWith('effect:') ? 100 : 500 });
+  const p = createAudioPlayer(source, { updateInterval: id.startsWith('effect:') || id.startsWith('insan:') ? 100 : 500 });
   return {
     get volume() { return p.volume; }, set volume(v) { p.volume = v; },
     get loop() { return p.loop; }, set loop(v) { p.loop = v; },
     play: () => p.play(), pause: () => p.pause(), remove: () => p.remove(), seekTo: sec => p.seekTo(sec),
+    setRate: hiz => { p.shouldCorrectPitch = false; p.setPlaybackRate(hiz); },
     onEnd: fn => { const sub = p.addListener('playbackStatusUpdate', status => { if (status.didJustFinish) fn(); }); return () => sub.remove(); },
   };
 }
 const mixer = new SesMikser(nativePlayer);
+mixer.nefesAl(150_000, 50_000); // müzik üç dört tekrardan sonra çekilir, yalnız ortam kalır, yumuşakça döner
 let base: OrtamPlan = { music: 'ana_tema', ambiance: 'ocak' };
 const scenes = new Map<symbol, OrtamPlan>();
 let eventPlan: OrtamPlan | null = null, eventTimer: ReturnType<typeof setTimeout> | undefined;
@@ -123,6 +127,20 @@ export function playEffect(id: EfektId) { const v = varyant(id); mixer.effect('e
 // Sinematik anlatıcısı: müzik ya da efekt açıksa çalar, konuşurken müziği kısar.
 export function playNarration(id: string, baslaMs = 0) { const a = ANLATIM[id]; if (a) mixer.effect('narration:' + id, a.ms, true, 'narration', baslaMs); }
 export function stopNarration(id: string) { mixer.stop('narration:' + id); }
+// Sözsüz insan sesi ve temas efektinin çalgıcısı; kimin ne zaman ses çıkaracağına lib/ses-insan.ts karar verir.
+export function insanVarMi(havuz: string) { return !!INSAN_HAVUZ[havuz]?.length; }
+export function insanCal(havuz: string, ayar: SesAyar & { kis?: boolean } = {}): boolean {
+  const v = INSAN_HAVUZ[havuz]; if (!v?.length) return false;
+  const aday = v.length > 1 ? v.filter((x) => x !== sonInsan[havuz]) : v, id = aday[Math.floor(Math.random() * aday.length)]!;
+  if (!mixer.effect('insan:' + id, INSAN[id]!.ms, ayar.kis ?? true, 'effect', 0, ayar)) return false;
+  sonInsan[havuz] = id; return true;
+}
+const sonInsan: Record<string, string> = {};
+export function sozVarMi() { return mixer.konusuyor(); }
+/** Dünya susar: müzik ve ortam `ms` boyunca neredeyse duyulmaz, sonra yavaşça döner. */
+export function ortamiSus(ms: number) { mixer.sus(ms); }
+// Temas efekti: yeni kayıtlar varsa çeşitlerinden biri hafif perde farkıyla çalar, müziği kısmaz; yoksa eski tek kayıt.
+function temas(havuz: string, eski: () => void, ses = 0.56) { if (insanVarMi(havuz)) insanCal(havuz, { ses, kis: false, hiz: 0.95 + Math.random() * 0.1 }); else eski(); }
 export function playTap() { playEffect('ui_dokun'); }
 export function playAdvance() { playEffect('ui_ilerle'); }
 export function playFanfare() { playEffect('zafer'); cue({ music: 'zafer', ambiance: 'avlu' }); }
@@ -130,9 +148,11 @@ export function playVictory() { playFanfare(); }
 export function playToll() { playEffect('matem'); cue({ music: 'cenaze', ambiance: 'ocak' }); }
 export function playChime() { playEffect('zil'); }
 export function playWarDrum() { playEffect('davul_cenk'); cue({ music: 'akin', ambiance: 'bozkir' }, 12000); }
-export function playClash() { playEffect('kilic'); }
+export function playClash() { temas('kilic_vur', () => playEffect('kilic')); }
 export function playBeast() { playEffect('tehlike'); } // hayvan pençesi/dişi: çelik sesi değil tehlike vurgusu
-export function playThud() { playEffect('tas_koy'); } // silahsız darbe: tok vuruş
+export function playThud() { temas('et_darbe', () => playEffect('tas_koy')); } // silahsız darbe: tok vuruş
+export function playShield() { temas('kalkan_vur', playThud); } // kalkan: tok tahta
+export function playWhoosh() { temas('savur', () => playEffect('gizli_adim'), 0.4); } // ıska: boş havayı kesen kılıç
 export function playDefeat() { playEffect('yenilgi'); }
 export function playCoin() { playEffect('akce_kese'); }
 export function playLullaby() { playEffect('dogum'); cue({ music: 'dogum', ambiance: 'ocak' }, 8000); }

@@ -3,8 +3,10 @@ import { useEffect, useRef } from 'react';
 import { usePathname } from 'expo-router';
 import { useGame } from './store';
 import { currentCalendar } from './calendar';
-import { ekranSes, hayatEvre, olayEfekti, sahneAcilisEfekti, sahneSecimEfekti, type SahneOzet } from './ses-plan';
+import { dertSesi, ekranSes, hayatEvre, olayEfekti, sahneAcilisEfekti, sahneSecimEfekti, type SahneOzet } from './ses-plan';
 import { setSoundscape, playEffect } from './sound';
+import { insanSesi, insanSesiAyi } from './ses-insan';
+import { hanGelisi } from './ses-insan-han';
 export function SesYonetmen() {
   const path = usePathname(), { state } = useGame();
   const age = state?.player.age ?? 7, dead = state?.player.dead ?? false;
@@ -13,6 +15,15 @@ export function SesYonetmen() {
   const history = useRef<{ q: number; identity: string; offer?: string; sahne?: string; secim?: string } | null>(null);
   const previous = useRef<{ age: number; turn: number; name: string; path: string } | null>(null);
   useEffect(() => { setSoundscape(ekranSes({ path, age, dead, season, profession, propertyTypes })); }, [path, age, dead, season, profession, propertyKey]);
+  useEffect(() => { insanSesiAyi(path.startsWith('/online') ? null : state?.turn ?? null); }, [state?.turn, path.startsWith('/online')]);
+  // Hancı tanıdığını selamlar: ilk gelişte susar, sonraki gelişlerde kapıdan girerken bir kez.
+  const handa = path === '/online/han';
+  useEffect(() => {
+    if (!handa) return;
+    let z: ReturnType<typeof setTimeout> | undefined, on = true;
+    void hanGelisi().then(g => { if (on && g) z = setTimeout(() => insanSesi('selam', null, { pay: g === 'ozledi' ? 1.15 : 0.9 }), 1300); });
+    return () => { on = false; if (z) clearTimeout(z); };
+  }, [handa]);
   useEffect(() => {
     if (!state) { previous.current = null; return; }
     const old = previous.current;
@@ -29,7 +40,9 @@ export function SesYonetmen() {
     const old = history.current;
     if (path !== '/oyun/ayarlar' && old && old.identity === identity && q >= old.q && !dead) {
       // Tek durum değişiminde en çok bir efekt: büyük an > kart seçimi sonucu > kart açılışı > NPC kapıda.
-      const effect = olayEfekti(state.history.filter(e => (e.q || 0) > old.q))
+      const yeni = state.history.filter(e => (e.q || 0) > old.q), dert = dertSesi(yeni);
+      if (dert) setTimeout(() => insanSesi(dert), 1600); // ay sesinden sonra, uzaktan
+      const effect = olayEfekti(yeni)
         ?? (m?.secim && secim !== old.secim ? sahneSecimEfekti(m.secim) : null)
         ?? (m && sahne !== old.sahne ? sahneAcilisEfekti(m) : null);
       if (effect) playEffect(effect);
