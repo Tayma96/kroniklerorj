@@ -658,12 +658,12 @@ const BOLUMLER: readonly Bolum[] = [
       {
         q: ["Handa ne yapılır?", "What can I do at the inn?", "¿Qué se hace en la posada?", "O que se faz na estalagem?", "ماذا يُفعل في الخان؟", "Чем заняться на постоялом дворе?"],
         a: [
-          "Salonda herkesle yazışır, bir yere oturunca sesli konuşursun. Özel masada Çanak Zarı ve Dokuz Taş oynanır; bahis yoktur.",
-          "Write to everyone in the hall, or take a seat to speak. At a private table you can play Bowl Dice and Nine Men's Morris, with no betting.",
-          "En la sala escribes a todos y, si te sientas, hablas. En una mesa privada se juega a los Dados al cuenco y al Molino, sin apuestas.",
-          "No salão escreves a todos e, se te sentares, falas. Numa mesa privada joga-se Dados na tigela e Moinho, sem apostas.",
-          "في القاعة الكتابة للجميع، ومن يجلس يتكلم بصوته. وعلى مائدة خاصة نرد الصحن والقرق بلا رهان.",
-          "В зале можно писать всем, а сев на место — говорить. За своим столом играют в Кости в чаше и Мельницу, без ставок.",
+          "Salonda herkesle yazışır, bir yere oturunca sesli konuşursun. Az bir akçeyle özel masa kurar; ister sohbet eder, ister oyun açar, ister perdeyi çekip gizlenirsin.",
+          "Write to everyone in the hall, or take a seat to speak. A few akçe set a private table: talk, open a game, or draw the curtain to hide it.",
+          "En la sala escribes a todos y, si te sientas, hablas. Por unas pocas akçe montas una mesa privada: charla, juego o cortina cerrada.",
+          "No salão escreves a todos e, se te sentares, falas. Por poucas akçe montas uma mesa privada: conversa, jogo ou cortina fechada.",
+          "في القاعة الكتابة للجميع، ومن يجلس يتكلم بصوته. وبأقجات قليلة تُجهَّز مائدة خاصة: حديث أو لعبة أو ستارة مسدلة.",
+          "В зале можно писать всем, а сев на место — говорить. За несколько акче можно накрыть свой стол: для беседы, игры или за занавесом.",
         ],
       },
       {

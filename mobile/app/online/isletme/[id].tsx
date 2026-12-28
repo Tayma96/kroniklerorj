@@ -287,6 +287,12 @@ function IsletmeEkran() {
     {yetki("fiyat") && is.tur === "han" ? <Cerceve ic={{ padding: 12, gap: 8 }}>
       <Sayac etiket={t("onl.isl.fiyatCarpani")} deger={carpan ?? is.fiyatCarpani} en={SINIR.fiyatEnAz} cok={SINIR.fiyatEnCok} adim={5} birim="%" onDegis={setCarpan} />
       <CizgiDugme etiket={t("onl.isl.fiyatKaydet")} icon="scales" rtl={rtl} kucuk kapali={bekliyor || (carpan ?? is.fiyatCarpani) === is.fiyatCarpani} onPress={() => { void komut("fiyat", { carpan: carpan ?? is.fiyatCarpani }); }} />
+      {is.masaUcreti ? <>
+        <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.parchmentDim, textAlign: hiza(rtl), marginTop: 6 }}>{t("onl.isl.masaUcreti")}</Text>
+        <Secenekler secenekler={is.masaUcreti.tutarlar.map((_, i) => String(i))} secili={String(is.masaUcreti.kademe)} onSec={(k) => { if (Number(k) !== is.masaUcreti!.kademe) void komut("masa", { kademe: Number(k) }); }}
+          etiket={(k) => applyParams(t("onl.isl.mu." + k), [is.masaUcreti!.tutarlar[Number(k)]!])} kilit={() => (bekliyor ? t("onl.isl.bekle") : null)} />
+        <Not metin={t("onl.isl.masaUcretiNot")} rtl={rtl} />
+      </> : null}
     </Cerceve> : null}
     {yetki("musteri") && is.tur === "han" ? <Cerceve ic={{ padding: 12, gap: 8 }}>
       <Not metin={t(is.kapi ? "onl.isl.kapiAcikNot" : "onl.isl.kapiKapaliNot")} rtl={rtl} />

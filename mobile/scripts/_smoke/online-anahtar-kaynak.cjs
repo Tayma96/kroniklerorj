@@ -96,6 +96,7 @@ module.exports = {
   "onl.es.h.*": { ozet: "yedekli zincir: bilinmeyen kod genel hata tablosuna düşer (HATA-YOK denetimi)" }, "onl.atl.h.*": { ozet: "aynı zincir" },
   "onl.tz.neden.*": "mulk/hane-butcesi.ts:Neden",
   "onl.isl.konum.*": "mulk/isletme.ts:Konum", "onl.isl.sv.*": "mulk/kurallar.ts:SEVIYELER",
+  "onl.isl.mu.*": { kos: async (S) => (await S("han/masa-ucreti.ts")).MASA_UCRETLERI.map((_, i) => String(i)) }, "onl.mo.oyun.*": { kos: async (S) => Object.keys((await S("han/oyun/cati.ts")).OYUNLAR) },
   "onl.isl.tz.*": { kos: async (S) => Object.values((await S("mulk/kurallar.ts")).TEZYIN).flatMap((x) => Object.keys(x)) },
   "onl.isl.df.*": { cagri: ["mulk/isletme.ts:defterYaz", 2] },
   "onl.atl.kk.*": ["kademe", "zanaat", "beceri", "arac", "zar", "atolye", "npcEmegi"], "onl.atl.neden.*": "mulk/uretim-emri.ts:BeklemeNedeni",

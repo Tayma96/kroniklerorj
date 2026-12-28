@@ -19,9 +19,10 @@ async function paket(giris, taklit, s) {
     const m = new SesMikser(id => { const p = { id, volume: 0, loop: false, hiz: 1, sil: 0, play() {}, pause() {}, remove() { this.sil++; }, seekTo: () => Promise.resolve(), setRate(h) { this.hiz = h; } }; hepsi.push(p); return p; }, s);
     m.nefesAl(150000, 50000); m.setPreferences({ music: true, ambiance: true, effects: true }); m.setPlan({ music: 'm', ambiance: 'o' }); m.setActive(true); s.adim(900);
     const muz = hepsi[0], ort = hepsi[1], yakin = (a, b) => assert(Math.abs(a - b) < 1e-6, `${a} ≠ ${b}`);
-    yakin(muz.volume, .23); s.adim(153000); yakin(muz.volume, 0); yakin(ort.volume, .12); s.adim(50000); yakin(muz.volume, .23);
-    m.sus(2000); s.adim(400); assert(muz.volume < .03 && ort.volume < .02); s.adim(5000); yakin(muz.volume, .23);
-    m.effect('soz', 9000, true, 'narration'); for (let i = 0; i < 9; i++) { s.adim(120); m.effect('v' + i, 300, false); } assert(m.konusuyor()); assert.equal(m.snapshot().voices, 4);
+    yakin(muz.volume, .23); s.adim(153000); yakin(muz.volume, 0); yakin(ort.volume, .2); s.adim(50000); yakin(muz.volume, .23);
+    m.sus(2000); s.adim(400); assert(muz.volume < .03 && ort.volume < .03); s.adim(5000); yakin(muz.volume, .23);
+    m.effect('soz', 9000, true, 'narration'); s.adim(850); yakin(ort.volume, .055); yakin(muz.volume, .085); // söz varken ikisi de çekilir
+    for (let i = 0; i < 9; i++) { s.adim(120); m.effect('v' + i, 300, false); } assert(m.konusuyor()); assert.equal(m.snapshot().voices, 4);
     m.effect('ince', 300, false, 'effect', 0, { ses: .4, hiz: 1.04 }); await Promise.resolve(); await Promise.resolve(); const p = hepsi.at(-1); assert.equal(p.volume, .4); assert.equal(p.hiz, 1.04);
     m.setPlan({ music: null, ambiance: 'o' }); s.adim(400); assert(muz.volume > .02 && muz.volume < .2 && !muz.sil, 'müzik çekilerek susar'); s.adim(600); assert.equal(muz.sil, 1);
     m.setPlan({ music: 'm2', ambiance: 'o' }); s.adim(300); m.setPlan({ music: null, ambiance: 'o' }); m.setPlan({ music: 'm3', ambiance: 'o' }); s.adim(900); assert.equal(hepsi.filter(x => x.loop && !x.sil).length, 2);

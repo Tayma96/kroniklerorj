@@ -10,7 +10,7 @@ import { girisKaydet, hesapKaydi, hizKontrol, istekNoCoz, profilGetir, profilOlu
 import { basarili, hata, type Env, type HesapIleti, type HesapYaptirimi, type Profil, type Sonuc, type YerlesimIleti } from "./tipler.ts";
 import type { MasaIleti } from "./han/tipler.ts";
 import { uzaklastirmaBilgisi, yaptirimEngeli } from "./yonetim/yaptirim.ts";
-import { SON_MASA, engeliMasayaBildir, hanEylemi, hanIkrami, hanMasasiKur, hanPanoYaz, hanZiyafeti, hanListesi, hanSesi, masaBileti, yaptirimiMasayaBildir, type HanHesapBaglami } from "./han/hesap-kopru.ts";
+import { SON_MASA, engeliMasayaBildir, hanEylemi, hanIkrami, hanMasasiKur, hanPanoYaz, hanYerIste, hanZiyafeti, hanListesi, hanSesi, masaBileti, yaptirimiMasayaBildir, type HanHesapBaglami } from "./han/hesap-kopru.ts";
 import { masaCagir } from "./han/ic.ts";
 import { ikramOdeyici } from "./han/yerlesim-kopru.ts";
 import * as debdebe from "./debdebe/hesap.ts";
@@ -600,6 +600,8 @@ export class HesapDO {
       case "hanMasaKur":
       case "hanMasaDavet":
         return hanMasasiKur(await this.#han(ileti.hesapId, simdi), ileti.govde, ileti.islem === "hanMasaDavet");
+      case "hanMasaYer":
+        return hanYerIste(await this.#han(ileti.hesapId, simdi), ileti.govde);
       case "hanMasalar":
         return this.#yerlesime({ islem: "masaVitrin", hesapId: ileti.hesapId });
       case "hanPano":
@@ -738,6 +740,7 @@ export class HesapDO {
       tanidikSor: (yerlesim) => yerlesimCagir(env, { islem: "hanTanidiklar", yerlesim, hesapId }),
       hesapOlusturma: async () => (await hesapKaydi(this.#depo))?.olusturma,
       ziyafetOde: (yerlesim, govde) => yerlesimCagir(env, { islem: "hanZiyafet", yerlesim, hesapId, govde }),
+      masaUcretiOde: (yerlesim, govde) => yerlesimCagir(env, { islem: "hanMasaUcreti", yerlesim, hesapId, govde }),
       hanOlayiGonder: (yerlesim, govde) => yerlesimCagir(env, { islem: "hanOlayi", yerlesim, hesapId, govde }),
       plakaCerçevesi: () => debdebe.plakaCerçevesi(this.#depo, simdi),
       plakaSusleri: () => debdebe.plakaSusleri(this.#depo, simdi),

@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { applyParams, useI18n } from "../i18n";
 import { hap } from "../haptics";
+import { playCoin, playSneak } from "../sound";
 import { useOnline } from "./durum";
 import { istekNoUret } from "./depo";
 import { hataAnahtari, istekTekrarMi } from "./hata";
@@ -19,7 +20,7 @@ import { useToplum } from "./toplum-durum";
 import { useSes } from "./ses";
 
 export type SecimEylemi = Exclude<HanEylemi, "kabul">;
-export type Panel = null | "eylem" | "armagan" | "rapor" | "kime" | "kisiler" | "daha" | "masa" | "cagir" | "pano" | "hanlar" | "oyunlar";
+export type Panel = null | "eylem" | "armagan" | "rapor" | "kime" | "kisiler" | "daha" | "masa" | "cagir" | "pano" | "hanlar" | "oyunlar" | "sofra" | "otur" | "oyunSec";
 /** Sunucu kurallarının görünür kopyası (yalnız formu kurmak için; doğrulama sunucuda). */
 export const EYLEM_FORM: Record<SecimEylemi, { hedef: "zorunlu" | "secimli"; sart: boolean }> = {
   yemin: { hedef: "secimli", sart: true }, sozlesme: { hedef: "zorunlu", sart: true }, ittifak: { hedef: "zorunlu", sart: false },
@@ -28,6 +29,12 @@ export const EYLEM_FORM: Record<SecimEylemi, { hedef: "zorunlu" | "secimli"; sar
 /** Salonda son görülenler: özel masadan "salondan çağır" listesi buradan dolar (yalnız bellekte). */
 let salondakiler: { han: number; kisiler: Plaka[] } = { han: 0, kisiler: [] };
 export const salondaGorulenler = (han: number): Plaka[] => (salondakiler.han === han ? salondakiler.kisiler : []);
+
+/** [PARAMETRE] Boşalan özel masa kuranını bu kadar bekler (sunucu KUR_SURE_MS). Kuran salona dönünce "Masan duruyor" görür. */
+const MASAM_MS = 3 * 60_000;
+let masam: { han: number; no: number; an: number } | null = null;
+export const masamBekliyor = (han: number): number | null => (masam && masam.han === han && Date.now() - masam.an < MASAM_MS ? masam.no : null);
+export const masamiBirak = () => { masam = null; };
 
 export function useHanOda({ no, hanNo, salon, etkin = true, ozet }: { no: number; hanNo: number; salon: boolean; etkin?: boolean; ozet: HanOzeti | null }) {
   const { t, rtl, lang } = useI18n();
@@ -48,6 +55,10 @@ export function useHanOda({ no, hanNo, salon, etkin = true, ozet }: { no: number
   const [ekMenu, setEkMenu] = useState<MenuSatiri[]>([]);
   const [kilitBekle, setKilitBekle] = useState(false);
   const [, setSaat] = useState(0);
+  /** Salonda bakılan açık özel masa ve bu oturumda yer istediklerim. */
+  const [sofraNo, setSofraNo] = useState(0);
+  const [istenen, setIstenen] = useState<ReadonlySet<number>>(new Set());
+  const oturKoltuk = useRef<number | undefined>(undefined);
   const istekNo = useRef(istekNoUret()), ziyafetNo = useRef(istekNoUret()), masaNo = useRef(istekNoUret());
   const panelRef = useRef<Panel>(null), panelNo = useRef(0), kilit = useRef(false);
   const kabulNo = useRef(new Map<number, string>()), kabulKilit = useRef(new Set<number>());
@@ -109,6 +120,32 @@ export function useHanOda({ no, hanNo, salon, etkin = true, ozet }: { no: number
   const benKesik = !!ben && ses.kesik(ben), sozIstedim = !!ben && ses.sozIstedi(ben);
   const hata = (kod: Parameters<typeof hanHataAnahtari>[0]) => t(hanHataAnahtari(kod));
 
+  // Bölüşülen özel masada ilk oturuşta pay ödenir: tutarı düğmede görüp onaylamadan ne oturulur ne akçe çıkar.
+  const ozel = masa?.ozel, sahibim = !!ozel && ozel.sahip === ben;
+  const borc = ozel && ben && !sahibim && !oturuyor && !ozel.odeyen.includes(ben) ? ozel.pay : 0;
+  const otur = (koltuk?: number, onay?: number): boolean => {
+    if (borc > 0 && (onay ?? 0) < borc) { oturKoltuk.current = koltuk; panelAc("otur"); return false; }
+    return m.otur(koltuk, borc > 0 ? borc : undefined);
+  };
+  /** "Otur · payın N akçe" düğmesi. */
+  const payOtur = () => { if (m.otur(oturKoltuk.current, borc || undefined)) { oturKoltuk.current = undefined; setPanel(null); } };
+  const odedim = !!ben && !!ozel?.odeyen.includes(ben), odemeBekler = useRef(false);
+  useEffect(() => {
+    if (borc > 0) odemeBekler.current = true;
+    else if (odedim && odemeBekler.current) { odemeBekler.current = false; playCoin(); void o.yerlesimYukle(true); }
+  }, [borc, odedim]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Kuranın masası: salona dönerse kısa süre yerinde bulur.
+  useEffect(() => { if (!salon && sahibim) masam = { han: hanNo, no, an: Date.now() }; }, [salon, sahibim, masa, hanNo, no]);
+  const masamRef = useRef(false); masamRef.current = !salon && sahibim;
+  useEffect(() => () => { if (masamRef.current && masam) masam.an = Date.now(); }, []);
+  // Perde çekilip açılınca kumaş hışırtısı ve masadakilere kısa bilgi.
+  const gizli = !!ozel?.gizli, gizliEski = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (!ozel) { gizliEski.current = null; return; }
+    if (gizliEski.current !== null && gizliEski.current !== gizli) { playSneak(); setBilgi(t(gizli ? "onl.sl.perdeCekildi" : "onl.sl.perdeAcildi")); }
+    gizliEski.current = gizli;
+  }, [!!ozel, gizli]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Mikrofon düğmesi oturmayanı önce oturtur, sonra mikrofonunu açar.
   const mikIstegi = useRef(false);
   const mikDegistir = ses.mikDegistir;
@@ -117,7 +154,7 @@ export function useHanOda({ no, hanNo, salon, etkin = true, ozet }: { no: number
     if (oturuyor) { mikIstegi.current = false; if (ses.gorunur) ses.mikDegistir(); else if (ses.neden) setBilgi(t(ses.neden)); return; }
     if (siradaYer >= 0) { mikIstegi.current = false; m.kalk(); return; }
     mikIstegi.current = true;
-    if (m.otur() && !bosVar) setBilgi(t("onl.sl.yerDolu"));
+    if (otur() && !bosVar) setBilgi(t("onl.sl.yerDolu"));
   };
   useEffect(() => { if (ses.mik) setBilgi(t("onl.sl.mikOldu")); }, [ses.mik]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -212,16 +249,31 @@ const y = o.yerlesim?.ben;
     } else if (istekTekrarMi(s.hata)) { setPanel(null); setBilgi(t("onl.h.istekTekrar")); ziyafetNo.current = istekNoUret(); }
     else { hap("error"); setPanelHata(hata(s.hata)); }
   };
-  /** Boş bir masayı özel açar; masanın numarasını döner. */
-  const masaKur = async (davet: string[]): Promise<number | null> => {
+  /** Boş bir masayı özel açar; masanın numarasını döner. `ucret` düğmede yazan tutardır, sunucu farklıysa çekmez. */
+  const masaKur = async (g: { davet: string[]; ucret: number; bolus: boolean; gizli: boolean }): Promise<number | null> => {
     if (kilit.current) return null;
     kilit.current = true; setBekliyor(true); setPanelHata(null);
-    const s = await istemci.masaKur({ davet, istekNo: masaNo.current });
+    const s = await istemci.masaKur({ davet: g.davet, ucret: g.ucret, ...(g.bolus ? { bolus: true } : {}), ...(g.gizli ? { gizli: true } : {}), istekNo: masaNo.current });
     kilit.current = false; setBekliyor(false);
-    if (s.ok) { masaNo.current = istekNoUret(); hap("success"); setPanel(null); return s.deger.masa; }
-    if (istekTekrarMi(s.hata)) masaNo.current = istekNoUret();
+    if (s.ok) {
+      masaNo.current = istekNoUret(); hap("success"); setPanel(null); masam = { han: hanNo, no: s.deger.masa, an: Date.now() };
+      if (s.deger.ucret) { playCoin(); void o.yerlesimYukle(true); }
+      return s.deger.masa;
+    }
+    // Sonucu belli olmayan istek aynı numarayla yinelenir (ikinci kez ödenmez); reddedilen istek yeni numara alır.
+    if (s.hata !== "ag_yok" && s.hata !== "zaman_asimi" && s.hata !== "sunucu_hatasi") masaNo.current = istekNoUret();
     hap("error"); setPanelHata(hata(s.hata));
     return null;
+  };
+  /** Salondan açık bir özel masaya bakar; yer ister. */
+  const sofraAc = (n: number) => { setSofraNo(n); panelAc("sofra"); };
+  const yerIste = async (n: number) => {
+    if (kilit.current) return;
+    kilit.current = true; setBekliyor(true); setPanelHata(null);
+    const s = await istemci.yerIste({ masa: n, istekNo: istekNo.current });
+    kilit.current = false; setBekliyor(false);
+    if (s.ok || istekTekrarMi(s.hata)) { istekNo.current = istekNoUret(); hap("success"); setIstenen((x) => new Set(x).add(n)); }
+    else { hap("error"); setPanelHata(hata(s.hata)); }
   };
   const masayaCagir = async (davet: string[]) => {
     if (kilit.current) return;
@@ -258,7 +310,7 @@ const y = o.yerlesim?.ben;
   return {
     t, rtl, lang, o, toplum, istemci, m, d, no, hanNo, salon, masa, ben, oturanlar, dinleyenler, kisiler, toplam, plakaBul, adBul, oturuyor, siradaYer, hanciBen, basBen, yonetir, bosVar,
     susturuldu, acik, ses, isaretBul, benKesik, sozIstedim, hata, mikrofon, kisi, kartAc, kartKapat, toren, panel, setPanel, panelAc, panelNo: panelNo.current, hedef, sekme, armaganAc, eylemAc, eylemTur,
-    eylemGonder, kabulEt, armaganSonucu, armaganDene, ziyafetVer, masaKur, masayaCagir, raporGonder, raporBekliyor, setRaporBekliyor, engelle, dostlukIste, sazCal, sazIstendi, kilitle, kilitBekle, bekliyor, bilgi, setBilgi, panelHata,
+    eylemGonder, kabulEt, armaganSonucu, armaganDene, ziyafetVer, masaKur, masayaCagir, ozel, sahibim, borc, otur, payOtur, gizli, sofraNo, sofraAc, yerIste, istenen, raporGonder, raporBekliyor, setRaporBekliyor, engelle, dostlukIste, sazCal, sazIstendi, kilitle, kilitBekle, bekliyor, bilgi, setBilgi, panelHata,
     yaz, menu, onMenu: (s: MenuSatiri) => setEkMenu((x) => (x.some((y) => y.id === s.id) ? x : [...x, s])),
   };
 }

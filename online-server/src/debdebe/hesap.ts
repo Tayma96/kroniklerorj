@@ -361,12 +361,15 @@ export async function armaganVer(b: DebdebeBaglami, govde: unknown): Promise<Son
   if (han === undefined) return hata("han_gecersiz");
   let masa: string | undefined;
   let masaNo: number | undefined;
+  /** Gizli oda: büyük armağan da odanın içinde kalır. */
+  let gizli = false;
   if (g.masa !== undefined) {
     masaNo = odaNoCoz(g.masa, masaSayisi(y.tur));
     if (masaNo === undefined || !b.masaCagir) return hata("masa_gecersiz");
     masa = hanMasaAdi(y.id, HAN_DUZENI[y.tur].tur, han, masaNo);
     const k = await b.masaCagir(masa, { islem: "ikramKontrol", masa, hesap: b.hesapId, hedef });
     if (!k.ok) return k;
+    gizli = (k.deger as { gizli?: boolean } | undefined)?.gizli === true;
   }
   const u = urun(id);
   const gosteri = u.gosteri ?? { olcek: 1 as const };
@@ -407,7 +410,7 @@ export async function armaganVer(b: DebdebeBaglami, govde: unknown): Promise<Son
   if (gosteri.olcek === 4) await levhayaBildir(b, c, 0, 1);
   if (b.masaCagir) {
     // Ölçek 3+: hanın salonu ve bütün masaları; masasız verilen büyük armağan yerleşimin ilk hanında duyulur.
-    const masalar = gosteri.olcek >= 3
+    const masalar = gosteri.olcek >= 3 && !gizli
       ? [...Array.from({ length: masaSayisi(y.tur) }, (_, i) => i + 1), SALON_NO].map((no) => hanMasaAdi(y.id, HAN_DUZENI[y.tur].tur, masa ? han : 1, no))
       : masa ? [masa] : [];
     await Promise.all(masalar.map((ad) => b.masaCagir!(ad, { islem: "anons", masa: ad, anons }).catch(() => undefined))); // en iyi çaba

@@ -26,6 +26,7 @@ export const DEFTER_KALEMLERI = [
   "ismarlamaIade",
   "teklif",
   "ikram",
+  "masa",
   "eylem",
   "beceri",
   "hanedan",

@@ -1,5 +1,7 @@
 // Canlı meydanın tuvali ve oynatma döngüsü. Benzetim JS'te saniyede 10 adım yürür; çizim arayüz iş parçacığında akar.
-import { memo, useCallback, useEffect, useMemo, useRef } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AppState } from "react-native";
+import { useIsFocused } from "expo-router";
 import { BlendMode, Canvas, FilterMode, MipmapMode, PaintStyle, Picture, Skia, StrokeCap, TileMode, useImage, VertexMode, type SkCanvas, type SkHostRect, type SkImage, type SkPaint, type SkPath, type SkRSXform, type SkVertices } from "@shopify/react-native-skia";
 import { Easing, useDerivedValue, useSharedValue, withRepeat, withTiming, cancelAnimation, type SharedValue } from "react-native-reanimated";
 import { ADIM, GECE, NITELIK, simAdim, type Sim } from "./meydan-sim";
@@ -28,6 +30,9 @@ export function useMuharebe(sim: Sim, { hiz, duruyor, sade, mevsim, ben, adim }:
   const an = useSharedValue(sim.t), saat = useSharedValue(0), etki = useSharedValue<number[]>([]), yerde = useSharedValue<number[]>([]), sars = useSharedValue([-999, 0, 0, 0]), secili = useSharedValue<number[]>([]), taslak = useSharedValue([0, 0, 0, 0]);
   const akis = useMemo<Akis>(() => ({ kare: [k0, k1, k2, k3], an, saat, etki, yerde, sars, secili, taslak }), []); // eslint-disable-line react-hooks/exhaustive-deps
   const son = useRef(adim); son.current = adim;
+  // Ekran arkadayken ya da uygulama arka plandayken ne savaş yürür ne sancak dalgalanır
+  const odak = useIsFocused(), [onde, setOnde] = useState(AppState.currentState !== "background"), canli = !sade && odak && onde;
+  useEffect(() => { const a = AppState.addEventListener("change", st => setOnde(st === "active")); return () => a.remove(); }, []);
   /** Dururken verilen emir de hemen görünsün: son kare yeniden yazılır. */
   const tazele = useCallback(() => { akis.kare[sim.t % 4].value = kareAl(sahne.current!); }, [sim, akis]);
   const ilerle = useCallback((ms: number) => {
@@ -37,13 +42,13 @@ export function useMuharebe(sim: Sim, { hiz, duruyor, sade, mevsim, ben, adim }:
     if (!bitti) son.current(sim); return true;
   }, [sim, akis]);
   useEffect(() => {
-    if (sade) return; saat.value = withRepeat(withTiming(600, { duration: 600000, easing: Easing.linear }), -1, false); return () => cancelAnimation(saat);
-  }, [sade, saat]);
+    if (!canli) return; saat.value = 0; saat.value = withRepeat(withTiming(600, { duration: 600000, easing: Easing.linear }), -1, false); return () => cancelAnimation(saat);
+  }, [canli, saat]);
   useEffect(() => {
-    if (duruyor) return; const ms = 1000 / ADIM / hiz; let t0 = Date.now(), n = 0;
+    if (duruyor || !canli) return; const ms = 1000 / ADIM / hiz; let t0 = Date.now(), n = 0;
     const iv = setInterval(() => { let k = 0; while (n < (Date.now() - t0) / ms && k++ < 4) { n++; if (!ilerle(ms)) { clearInterval(iv); return; } } if (k > 4) { t0 = Date.now(); n = 0; } }, ms / 2);
     return () => clearInterval(iv);
-  }, [duruyor, hiz, ilerle]);
+  }, [duruyor, canli, hiz, ilerle]);
   const atla = useCallback((n: number) => { for (let i = 0; i < n && ilerle(0); i++); }, [ilerle]);
   return { akis, sahne: sahne.current, tazele, atla };
 }
