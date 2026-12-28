@@ -11199,10 +11199,11 @@ export function resolveOpportunity(prev: GameState, opp: Opportunity, forced?: b
 export const COCUK_GUNDELIK = 0.5;
 const KESE_13 = 100;
 export function opportunitiesFor(s: GameState): Opportunity[] {
-  const pool: Omit<Opportunity, "id">[] = [
+  // `aylar`: işin yapıldığı aylar (1 Ocak); yazılmayan iş her ay çıkar.
+  const pool: (Omit<Opportunity, "id"> & { aylar?: number[] })[] = [
     { key: "pazar_duzen", minAge: 14, title: "Pazarda Düzen", desc: "Voyvoda kavgayı yatıştırmanı istiyor.", reward: 30, risk: 0.4, stat: "charisma" },
     { key: "kervan_muhafiz", minAge: 15, title: "Kervan Muhafızlığı", desc: "Tehlikeli yolda kervana eşlik et.", reward: 60, risk: 0.6, stat: "strength" },
-    { key: "sifa_ot", title: "Şifalı Ot Topla", desc: "Şifacı için dağdan ot getir.", reward: 20, risk: 0.25, stat: "stamina" },
+    { key: "sifa_ot", aylar: [3, 4, 5, 6, 7, 8, 9, 10], title: "Şifalı Ot Topla", desc: "Şifacı için dağdan ot getir.", reward: 20, risk: 0.25, stat: "stamina" },
     { key: "hesap_tut", minAge: 13, title: "Hesap Tut", desc: "Tüccarın defterini düzelt.", reward: 25, risk: 0.3, stat: "intelligence" },
     // ── Vercel opportunities.py'den ek fırsatlar ──
     { key: "kurt_avi", minAge: 15, title: "Kurt Avı", desc: "Köyü basan kurt sürüsünü avla.", reward: 55, risk: 0.55, stat: "strength" },
@@ -11217,23 +11218,24 @@ export function opportunitiesFor(s: GameState): Opportunity[] {
     { key: "miras_katibi", minAge: 15, title: "Miras Kâtibi", desc: "Vefat eden bir konak sahibinin mirasını adilce paylaştır.", reward: 42, risk: 0.4, stat: "intelligence" },
     { key: "dugun_sazi", title: "Düğün Sazı", desc: "Bir düğünde saz çalıp meclisi şenlendir.", reward: 30, risk: 0.3, stat: "charisma" },
     { key: "yetime_kanat", minAge: 14, title: "Yetime Kanat", desc: "Kimsesiz kalmış bir çocuğa kol kanat ger.", reward: 24, risk: 0.3, stat: "charisma" },
-    { key: "hasat_imece", title: "Hasat İmecesi", desc: "Köyün hasadına imece ile omuz ver.", reward: 28, risk: 0.35, stat: "stamina" },
+    { key: "hasat_imece", aylar: [6, 7, 8, 9], title: "Hasat İmecesi", desc: "Köyün hasadına imece ile omuz ver.", reward: 28, risk: 0.35, stat: "stamina" },
     { key: "kayip_cocuk", title: "Kayıp Çocuk", desc: "Pazarda kaybolan bir çocuğu bul.", reward: 34, risk: 0.45, stat: "intelligence" },
     { key: "esnaf_arasi", minAge: 14, title: "Esnaf Arası", desc: "Kavgaya tutuşan iki esnafı ayır.", reward: 30, risk: 0.45, stat: "strength" },
     { key: "degirmen_tamiri", minAge: 14, title: "Değirmen Tamiri", desc: "Kırılan değirmen çarkını suya inip onar.", reward: 36, risk: 0.45, stat: "strength" },
     { key: "muneccim_ciragi", minAge: 15, title: "Müneccim Çıraklığı", desc: "Müneccimin gece ölçümlerinde rakamları tut.", reward: 30, risk: 0.3, stat: "intelligence" },
     { key: "can_dokumu", minAge: 15, title: "Çanların Dili", desc: "Dökümcünün yeni çanını dinleyip çatlağını bul.", reward: 40, risk: 0.5, stat: "intelligence" },
     { key: "gece_sali", minAge: 14, title: "Gece Salı", desc: "Irmaktan gece inen kereste salına kılavuzluk et.", reward: 44, risk: 0.55, stat: "stamina" },
-    { key: "harman_bekcisi", minAge: 13, title: "Harman Bekçiliği", desc: "Geceyi harman başında geçir, kuş ve hırsız sokma.", reward: 26, risk: 0.35, stat: "stamina" },
+    { key: "harman_bekcisi", minAge: 13, aylar: [7, 8, 9], title: "Harman Bekçiliği", desc: "Geceyi harman başında geçir, kuş ve hırsız sokma.", reward: 26, risk: 0.35, stat: "stamina" },
     { key: "kitabe_yazisi", minAge: 15, title: "Kitabe Yazısı", desc: "Caminin silinen kitabesini eski kayıttan yeniden yaz.", reward: 34, risk: 0.4, stat: "intelligence" },
-    { key: "buz_kesimi", minAge: 14, title: "Buz Kesimi", desc: "Kış gölünden konak kileri için buz kes.", reward: 36, risk: 0.45, stat: "strength" },
+    { key: "buz_kesimi", minAge: 14, aylar: [12, 1, 2], title: "Buz Kesimi", desc: "Kış gölünden konak kileri için buz kes.", reward: 36, risk: 0.45, stat: "strength" },
     { key: "panayir_tellali", minAge: 13, title: "Panayır Tellallığı", desc: "Panayır boyunca tellallık et, kalabalığı meydana topla.", reward: 28, risk: 0.3, stat: "charisma" },
   ];
   const seed = (s.turn * 2654435761) >>> 0;
-  const eligible = pool.filter((o) => !o.minAge || s.player.age >= o.minAge); // çocuğa çocuk işi: yaşına uymayan fırsat hiç gösterilmez
+  const ay = currentCalendar(s.turn).month_no;
+  const eligible = pool.filter((o) => (!o.minAge || s.player.age >= o.minAge) && (!o.aylar || o.aylar.includes(ay))); // çocuğa çocuk işi: yaşına ve mevsimine uymayan fırsat hiç gösterilmez
   const taze = enTaze(eligible, s, (o) => "opp." + o.key); // önce görülmemiş iş, sonra en eski görülen
   return taze.filter((_, i) => ((seed >> i) & 1) === 1 || i === seed % taze.length) // garanti indeksi filtrelenmiş uzunluğa göre — boş liste imkânsız
-    .map((o, i) => ({ ...o, reward: s.player.age < 13 ? Math.round(o.reward * COCUK_GUNDELIK) : o.reward, id: `opp_${s.turn}_${i}` }));
+    .map(({ aylar: _, ...o }, i) => ({ ...o, reward: s.player.age < 13 ? Math.round(o.reward * COCUK_GUNDELIK) : o.reward, id: `opp_${s.turn}_${i}` }));
 }
 
 // Mülk satın al

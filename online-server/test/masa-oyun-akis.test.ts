@@ -1,5 +1,5 @@
 // Han masa oyunları, masa akışı: soket komutları, kişiye özel yayın ve gizli bilgi sızmazlığı (izin listesi),
-// yeniden bağlanma, kopma/terk, tekrar güvenliği, sahne/atışma ile çakışma, canlı masalar vitrini (saf + uçtan uca).
+// yeniden bağlanma, kopma/terk, tekrar güvenliği, canlı masalar vitrini (saf + uçtan uca).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ayril, baglan, iletiIsle, type MasaBaglami } from "../src/han/masa.ts";
@@ -200,18 +200,6 @@ test("Masa oyunu: oyuncu çekilir (iki kişilikte oyun sonuçsuz dağılır); be
   assert.equal(sonOyun(a)?.ben, undefined, "dokuz taşta gizli bilgi yok");
   await x.yolla(a, { t: "oyunAyril" });
   assert.deepEqual(x.oyun?.sonuc, { tur: "dagildi", kazanan: [] });
-});
-
-test("Masa oyunu: sahne/atışma ile aynı anda olmaz", async () => {
-  const { x, ss } = await canakKur();
-  await x.yolla(ss[0]!, { t: "sahneAc" });
-  assert.equal(hataKodu(ss[0]!), "masa_mesgul");
-  const y = oyunluMasa();
-  const a = y.gir("ali");
-  await y.yolla(a, { t: "otur" });
-  await y.yolla(a, { t: "sahneAc" });
-  await y.yolla(a, { t: "oyunAc", oyun: "canak" });
-  assert.equal(hataKodu(a), "masa_mesgul");
 });
 
 // ---------------------------------------------------------------- vitrin

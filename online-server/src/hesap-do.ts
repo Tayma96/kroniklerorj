@@ -10,7 +10,7 @@ import { girisKaydet, hesapKaydi, hizKontrol, istekNoCoz, profilGetir, profilOlu
 import { basarili, hata, type Env, type HesapIleti, type HesapYaptirimi, type Profil, type Sonuc, type YerlesimIleti } from "./tipler.ts";
 import type { MasaIleti } from "./han/tipler.ts";
 import { uzaklastirmaBilgisi, yaptirimEngeli } from "./yonetim/yaptirim.ts";
-import { SON_MASA, engeliMasayaBildir, hanEylemi, hanIkrami, hanPanoYaz, hanZiyafeti, hanListesi, hanSesi, masaBileti, yaptirimiMasayaBildir, type HanHesapBaglami } from "./han/hesap-kopru.ts";
+import { SON_MASA, engeliMasayaBildir, hanEylemi, hanIkrami, hanMasasiKur, hanPanoYaz, hanZiyafeti, hanListesi, hanSesi, masaBileti, yaptirimiMasayaBildir, type HanHesapBaglami } from "./han/hesap-kopru.ts";
 import { masaCagir } from "./han/ic.ts";
 import { ikramOdeyici } from "./han/yerlesim-kopru.ts";
 import * as debdebe from "./debdebe/hesap.ts";
@@ -597,6 +597,9 @@ export class HesapDO {
       }
       case "hanEylem":
         return hanEylemi(await this.#han(ileti.hesapId, simdi), ileti.govde);
+      case "hanMasaKur":
+      case "hanMasaDavet":
+        return hanMasasiKur(await this.#han(ileti.hesapId, simdi), ileti.govde, ileti.islem === "hanMasaDavet");
       case "hanMasalar":
         return this.#yerlesime({ islem: "masaVitrin", hesapId: ileti.hesapId });
       case "hanPano":

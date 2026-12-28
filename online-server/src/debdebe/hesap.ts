@@ -10,7 +10,7 @@ import { b64urlKodla, utf8 } from "../b64.ts";
 import type { Depo } from "../depo.ts";
 import { yerlesimBul } from "../dunya-veri.ts";
 import { sohbetMaskele } from "../han/filtre.ts";
-import { HAN_DUZENI, hanMasaAdi, masaNoCoz, masaSayisi, surer, tekSatir } from "../han/kurallar.ts";
+import { HAN_DUZENI, hanMasaAdi, masaSayisi, odaNoCoz, SALON_NO, surer, tekSatir } from "../han/kurallar.ts";
 import type { MasaAnonsu } from "../han/tipler.ts";
 import { hanNoCoz } from "../mulk/tapu.ts";
 import { ARMAGAN_NOTU_EN_COK } from "../yerlesim/gosteri.ts";
@@ -362,7 +362,7 @@ export async function armaganVer(b: DebdebeBaglami, govde: unknown): Promise<Son
   let masa: string | undefined;
   let masaNo: number | undefined;
   if (g.masa !== undefined) {
-    masaNo = masaNoCoz(g.masa, masaSayisi(y.tur));
+    masaNo = odaNoCoz(g.masa, masaSayisi(y.tur));
     if (masaNo === undefined || !b.masaCagir) return hata("masa_gecersiz");
     masa = hanMasaAdi(y.id, HAN_DUZENI[y.tur].tur, han, masaNo);
     const k = await b.masaCagir(masa, { islem: "ikramKontrol", masa, hesap: b.hesapId, hedef });
@@ -406,9 +406,9 @@ export async function armaganVer(b: DebdebeBaglami, govde: unknown): Promise<Son
   await gorunusEsitle(b);
   if (gosteri.olcek === 4) await levhayaBildir(b, c, 0, 1);
   if (b.masaCagir) {
-    // Ölçek 3+: hanın bütün masaları; masasız verilen büyük armağan yerleşimin ilk hanında duyulur.
+    // Ölçek 3+: hanın salonu ve bütün masaları; masasız verilen büyük armağan yerleşimin ilk hanında duyulur.
     const masalar = gosteri.olcek >= 3
-      ? Array.from({ length: masaSayisi(y.tur) }, (_, i) => hanMasaAdi(y.id, HAN_DUZENI[y.tur].tur, masa ? han : 1, i + 1))
+      ? [...Array.from({ length: masaSayisi(y.tur) }, (_, i) => i + 1), SALON_NO].map((no) => hanMasaAdi(y.id, HAN_DUZENI[y.tur].tur, masa ? han : 1, no))
       : masa ? [masa] : [];
     await Promise.all(masalar.map((ad) => b.masaCagir!(ad, { islem: "anons", masa: ad, anons }).catch(() => undefined))); // en iyi çaba
   }

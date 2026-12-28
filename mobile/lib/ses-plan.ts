@@ -45,6 +45,7 @@ export function sahneSes(theme: SahneTema, festival = false): OrtamPlan {
     ev_yoksul: { music: 'gunluk', ambiance: 'ocak' }, ev_varlikli: { music: 'olgunluk', ambiance: 'ocak' },
     pazar_yeri: { music: 'carsi', ambiance: 'carsi' }, mahalle_sokak: { music: 'gunluk', ambiance: 'avlu' }, konak_avlu: { music: 'miras', ambiance: 'avlu' },
     tellal_meydan: { music: 'gunluk', ambiance: 'carsi' }, komsu_sofra: { music: 'gunluk', ambiance: 'ocak' }, yazi_masasi: { music: 'miras', ambiance: 'ocak' },
+    taskin: { music: 'gerilim', ambiance: 'dere' }, kuyu_basi: { music: 'gunluk', ambiance: 'avlu' }, camur_kese: { music: 'gunluk', ambiance: 'carsi' }, zar_masasi: { music: 'gerilim', ambiance: 'han' },
     lonca_avlu: { music: 'ustalik', ambiance: 'ors' }, is_ambar: { music: 'gunluk', ambiance: 'suru' }, hayrat_cesme: { music: 'tekke', ambiance: 'dere' }, arazi_tapu: { music: 'gunluk', ambiance: 'suru' },
     han_ici: { music: 'gunluk', ambiance: 'ocak' }, haydut_pususu: { music: 'gerilim', ambiance: 'bozkir' }, hilat: { music: 'olgunluk', ambiance: 'avlu' },
     atolye_demirci: { music: 'ustalik', ambiance: 'ors' }, hasat: { music: 'gunluk', ambiance: 'suru' },

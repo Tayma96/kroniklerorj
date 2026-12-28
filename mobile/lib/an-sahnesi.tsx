@@ -10,9 +10,11 @@ import { atesKaynagi } from "./canli/cizim";
 import { DugunAni } from "./canli/dugun";
 import { dugunKaynagi } from "./canli/dugun-ciz";
 import { EvlatAni } from "./canli/evlat";
+import { TacAni } from "./canli/tac";
+import { tacKaynagi } from "./canli/tac-ciz";
 import { hap } from "./haptics";
 import { GameIcon } from "./icons";
-import { playLullaby, playWedding } from "./sound";
+import { playFanfare, playLullaby, playWedding } from "./sound";
 import type { Kisi } from "./sayfa/toren/mum-sahnesi";
 import { YasayanSahne } from "./yasayan-sahne";
 import { SAHNE_GORSEL, type SahneTema } from "./sahne-tema";
@@ -26,14 +28,20 @@ import { GeceAni, type GeceBilgi } from "./canli/gece";
 import { sokakKaynagi } from "./canli/gece-ciz";
 import { UstalikAni, type UstalikBilgi } from "./canli/ustalik";
 
-/** Düğün ve ilk evlat canlı an olarak oynar (lib/canli); sade modda, ekran okuyucuda ve çizim motoru yokken aşağıdaki resim. */
-export type An = { key: string; gorsel: SahneTema; ikon: string; baslik: string; ad?: string; kisiler?: { ben: Kisi; es: Kisi } };
+/** Düğün, ilk evlat ve taç canlı an olarak oynar (lib/canli); sade modda, ekran okuyucuda ve çizim motoru yokken aşağıdaki resim. */
+export type An = { key: string; gorsel: SahneTema; ikon: string; baslik: string; ad?: string; kisiler?: { ben: Kisi; es: Kisi };
+  /** taç: tahta çıkan ve hanesi */ ben?: Kisi; hane?: string;
+};
 const EN_AZ = 5200, EN_COK = 14000;
 
 export function AnSahnesi(p: { an: An; onBitti: () => void }) {
   const canli = useCanli(), okuyucu = useEkranOkuyucu(), { an, onBitti } = p;
   const [canliMi] = useState(canli), [dk] = useState(() => (canliMi && an.key === "dugun" && an.kisiler ? dugunKaynagi() : null)), [ek] = useState(() => (canliMi && an.key === "evlat" && an.ad ? atesKaynagi() : null)); // an ortasında ayar değişse de sahne değişmez
-  const ic = okuyucu ? null : dk && an.kisiler ? <DugunAni k={dk} {...an.kisiler} baslik={an.baslik} onBitti={onBitti} /> : ek && an.ad ? <EvlatAni k={ek} ad={an.ad} baslik={an.baslik} onBitti={onBitti} /> : null;
+  const [tk] = useState(() => (canliMi && an.key === "tac" && an.ben ? tacKaynagi(dugunKaynagi()) : null));
+  const ic = okuyucu ? null : dk && an.kisiler ? <DugunAni k={dk} {...an.kisiler} baslik={an.baslik} onBitti={onBitti} />
+    : tk && an.ben ? <TacAni k={tk} ben={an.ben} hane={an.hane ?? an.ben.ad} ad={an.ad ?? an.ben.ad} baslik={an.baslik} onBitti={onBitti} />
+    : ek && an.ad ? <EvlatAni k={ek} ad={an.ad} baslik={an.baslik} onBitti={onBitti} /> : null;
+  useEffect(() => { if (an.key === "tac" && !ic) { hap("success"); playFanfare(); } }, []); // canlı taçta ses, taht aydınlanınca
   if (ic) return <View style={[StyleSheet.absoluteFill, { zIndex: 998, elevation: 20 }]}>{ic}</View>;
   return <ResimAni {...p} />;
 }

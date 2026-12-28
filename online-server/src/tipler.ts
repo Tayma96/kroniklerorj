@@ -203,17 +203,10 @@ export const HATA_DURUMU = {
   ses_oturumu_yok: 409,
   sesi_kesildi: 403,
   soz_istegi_yok: 404,
-  // H8 ozan sahnesi ve atışma
-  sahne_acik: 409,
-  sahne_yok: 404,
-  sahne_yasak: 403,
-  soz_verilmedi: 403,
   masa_mesgul: 409,
-  atisma_yok: 404,
-  atisma_suruyor: 409,
+  /** Özel masa kurulacak boş masa kalmadı. */
+  bos_masa_yok: 409,
   sira_degil: 409,
-  oylama_kapali: 409,
-  oy_verildi: 409,
   kuyruk_dolu: 503,
   parametre_gecersiz: 400,
   deger_sinir_disi: 400,
@@ -642,7 +635,7 @@ export type HesapIleti = (
   // 4.9 Çoklu han: `han` seçili han numarası (sorgudan; yoksa 1. han). Gövdeli uçlarda `han` gövdededir.
   | { islem: "han"; hesapId: string; dil?: string | null; han?: string | null }
   | { islem: "masaBilet"; hesapId: string; masa: string; han?: string | null }
-  | { islem: "hanEylem" | "hanIkram" | "hanZiyafet"; hesapId: string; govde: unknown }
+  | { islem: "hanEylem" | "hanIkram" | "hanZiyafet" | "hanMasaKur" | "hanMasaDavet"; hesapId: string; govde: unknown }
   // H10 han ilan panosu
   | { islem: "hanPano"; hesapId: string; han?: string | null }
   // Canlı masalar vitrini: GET /v1/han/masalar

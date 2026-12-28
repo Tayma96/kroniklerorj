@@ -9,6 +9,8 @@ import { currentCalendar } from "../../calendar";
 import { heroImage, heroMaske } from "../../assets";
 import { hap } from "../../haptics";
 import { useCanli } from "../../use-canli";
+import { FelaketHavasi } from "../../canli/felaket";
+import type { Felaket } from "../../canli/felaket-ciz";
 import { geceMi, gokKaynagi, mevsimNo, RESIM } from "./gok-ciz";
 
 // Aylar akarken gece-gündüz saniyede ikiyi geçmez (ışığa duyarlı göz için sınır 3).
@@ -57,7 +59,7 @@ const GokTuvali = memo(function GokTuvali({ kaynak, g, w, h, kare, pay, kam }: {
 });
 
 /** Hero resmi: hafif kamera süzülüşü ve üstünde ay geçişinin göğü. Çizim motoru yoksa yalnız gece örtüsü geçer. */
-export function HeroGok({ g, w, h }: { g: AyGecisi; w: number; h: number }) {
+export function HeroGok({ g, w, h, felaket = null }: { g: AyGecisi; w: number; h: number; /** şehirdeki felaket göğe siner */ felaket?: Felaket | null }) {
   const canli = useCanli(), sc = useSharedValue(1), tx = useSharedValue(0), ty = useSharedValue(0), pay = 24, kare = w + pay * 2, [kaynak] = useState(gokKaynagi);
   const eski = heroImage(g.yas, currentCalendar(g.once).season), yeni = heroImage(g.yas, currentCalendar(g.turn).season), alt = g.acik && kaynak ? eski : yeni;
   useEffect(() => {
@@ -68,9 +70,10 @@ export function HeroGok({ g, w, h }: { g: AyGecisi; w: number; h: number }) {
   }, [canli]);
   const st = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }, { translateX: tx.value }, { translateY: ty.value }] }));
   const ortu = useAnimatedStyle(() => ({ opacity: g.gece.value * 0.72 }));
-  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: "hidden" }]}>
+  return <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { overflow: "hidden" }]}>
     <Animated.Image accessible={false} source={alt} resizeMode="cover" fadeDuration={0} style={[{ position: "absolute", top: 0, left: -pay, width: kare, height: kare }, st]} />
     {kaynak ? <GokTuvali kaynak={kaynak} g={g} w={w} h={h} kare={kare} pay={pay} kam={{ sc, tx, ty }} /> : <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: "#0A1026" }, ortu]} />}
+    <FelaketHavasi tur={felaket} yas={g.yas} ay={g.turn} w={w} h={h} kare={kare} pay={pay} kam={{ sc, tx, ty }} />
   </View>;
 }
 

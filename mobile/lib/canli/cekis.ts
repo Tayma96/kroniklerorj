@@ -42,3 +42,16 @@ export function uzanis(s: Saat, bos: number, erken: number, o: { uzan: () => voi
   const uzan = () => { if (uzandi) return; uzandi = true; an = s.simdi(); if (b) s.iptal(b); o.uzan(); };
   return { ac: () => { if (!b) b = s.kur(uzan, bos); }, dokun: () => { if (!uzandi) uzan(); else if (s.simdi() - an > erken) o.bitir(); }, kapat: () => { if (b) s.iptal(b); uzandi = true; an = Infinity; } };
 }
+/** Basamak: her dokunuş ya da yukarı doğru `yol` px sürükleyiş bir basamak ilerletir (en sık `ara` ms); `bos` ms beklenirse kendi yürür. Son basamaktan `erken` ms sonra dokunuş `bitir`. */
+export function basamak(s: Saat, n: number, yol: number, ara: number, bos: number, erken: number, o: { adim: (i: number) => void; bitir: () => void }) {
+  let i = 0, an = -Infinity, y0 = 0, yurudu = false, basili = false, kapali = false, b: unknown = null;
+  const bekle = () => { if (b) s.iptal(b); b = i < n && !kapali ? s.kur(ilerle, bos) : null; };
+  const ilerle = () => { if (kapali || i >= n || s.simdi() - an < ara) return false; an = s.simdi(); o.adim(i++); bekle(); return true; };
+  return {
+    ac: bekle,
+    bas: (y: number) => { basili = true; y0 = y; yurudu = false; },
+    surukle: (y: number) => { if (!basili || y0 - y < yol) return; if (ilerle()) { y0 = y; yurudu = true; } },
+    birak: () => { if (!basili) return; basili = false; if (i >= n) { if (!yurudu && !kapali && s.simdi() - an > erken) o.bitir(); } else if (!yurudu) ilerle(); },
+    kapat: () => { kapali = true; if (b) s.iptal(b); },
+  };
+}

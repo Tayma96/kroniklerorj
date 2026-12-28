@@ -14,11 +14,14 @@ import { karma } from "../yerlesim/rastgele.ts";
 import { GUVEN_ESIGI, SOYLENTI_OMUR } from "../yerlesim/soylenti.ts";
 import type { SoylentiTuru } from "../yerlesim/toplum.ts";
 import type { Kasaba } from "../yerlesim/tipler.ts";
+import { SALON_NO } from "./kurallar.ts";
 
 /** [PARAMETRE] Bir masada en çok görünen NPC müdavim. */
 export const NPC_MUDAVIM_EN_COK = 2;
 /** [PARAMETRE] Oturan gerçek oyuncu bu sayının altındaysa NPC'ler görünür (0 oyuncu: 2 NPC, 1 oyuncu: 1 NPC). */
 export const NPC_MUDAVIM_ESIK = 2;
+/** [PARAMETRE] Salonda en çok NPC ve eşik: boş salonda dört kişi oturur, her oyuncuyla biri yer açar. */
+export const NPC_SALON_EN_COK = 4;
 /** [PARAMETRE] Seçim ve sözün değiştiği zaman dilimi (gerçek zaman, ms). */
 export const NPC_DILIM_MS = 3 * 60 * 60 * 1000;
 /** [PARAMETRE] Yerleşim yanıt vermezse yeniden sormadan önce bekleme (ms). */
@@ -28,7 +31,7 @@ export const NPC_SOZ_SAYISI = 8;
 /** [PARAMETRE] NPC'nin söylentiyi anması için en az yaşı. */
 export const NPC_MUDAVIM_YAS = 16;
 /** Söylenti repliği olabilen han söylentileri (istemci `onl.han.npc.y.<tur>`; %1 konu oyuncunun adı). */
-export const NPC_SOYLENTI_TURLERI = ["hanYemin", "hanAnlasma", "hanIhbar", "hanDuello", "hanAtisma"] as const satisfies readonly SoylentiTuru[];
+export const NPC_SOYLENTI_TURLERI = ["hanYemin", "hanAnlasma", "hanIhbar", "hanDuello"] as const satisfies readonly SoylentiTuru[];
 /** İstemcinin tanıdığı söz anahtarlarının öneki (başka anahtar gönderilmez). */
 export const NPC_SOZ_ONEKI = "onl.han.npc.";
 
@@ -50,10 +53,14 @@ export function npcDilimi(simdi: number): number {
   return Math.floor(simdi / NPC_DILIM_MS);
 }
 
+/** Bu kadar oyuncu oturunca NPC kalmaz. */
+export const npcEsigi = (salon: boolean): number => (salon ? NPC_SALON_EN_COK : NPC_MUDAVIM_ESIK);
+
 /** Masada görünen NPC'ler: oturan gerçek oyuncu sayısına göre (eşik ve üstünde hiç). */
-export function gorunenNpc(liste: readonly NpcMudavim[] | undefined, oturan: number): NpcMudavim[] {
-  if (!liste?.length || oturan >= NPC_MUDAVIM_ESIK) return [];
-  return liste.slice(0, Math.min(NPC_MUDAVIM_EN_COK, NPC_MUDAVIM_ESIK - oturan));
+export function gorunenNpc(liste: readonly NpcMudavim[] | undefined, oturan: number, salon = false): NpcMudavim[] {
+  const esik = npcEsigi(salon);
+  if (!liste?.length || oturan >= esik) return [];
+  return liste.slice(0, Math.min(salon ? NPC_SALON_EN_COK : NPC_MUDAVIM_EN_COK, esik - oturan));
 }
 
 /**
@@ -65,7 +72,7 @@ export function npcMudavimSec(k: Kasaba, han: number, masa: number, dilim: numbe
   const aday = k.npc.filter((n) => yas(n.d, k.ay) >= NPC_MUDAVIM_YAS && npcMekani(k, n, k.ay) === "han").map((n) => n);
   aday.sort((a, b) => karma(tohum, a.i) - karma(tohum, b.i) || a.i - b.i);
   const soylentiler = (k.tp?.sy ?? []).filter((s) => !s.y && k.ay - s.a < SOYLENTI_OMUR && (NPC_SOYLENTI_TURLERI as readonly string[]).includes(s.t));
-  return aday.slice(0, NPC_MUDAVIM_EN_COK).map((n) => {
+  return aday.slice(0, masa === SALON_NO ? NPC_SALON_EN_COK : NPC_MUDAVIM_EN_COK).map((n) => {
     const bilinen = soylentiler
       .filter((s) => (s.b[String(n.i)] ?? 0) >= GUVEN_ESIGI)
       .sort((a, b) => karma(tohum, n.i, a.i) - karma(tohum, n.i, b.i) || a.i - b.i);
@@ -86,10 +93,10 @@ export function npcMudavimSec(k: Kasaba, han: number, masa: number, dilim: numbe
 const SOZ_ANAHTARI = new RegExp(`^${NPC_SOZ_ONEKI.replace(/\./g, "\\.")}(s[0-9]{1,2}|y\\.[A-Za-z]{1,24})$`);
 
 /** MasaDO: yerleşimden gelen listeyi doğrular (bozuksa boş liste; masa bozulmaz). */
-export function npcListesiCoz(ham: unknown): NpcMudavim[] {
+export function npcListesiCoz(ham: unknown, enCok = NPC_MUDAVIM_EN_COK): NpcMudavim[] {
   if (!Array.isArray(ham)) return [];
   const sonuc: NpcMudavim[] = [];
-  for (const v of ham.slice(0, NPC_MUDAVIM_EN_COK)) {
+  for (const v of ham.slice(0, enCok)) {
     if (typeof v !== "object" || v === null) continue;
     const o = v as Record<string, unknown>;
     const adlar = o.adlar as Record<string, unknown> | undefined;

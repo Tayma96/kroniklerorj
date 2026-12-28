@@ -80,6 +80,12 @@
    "istem_ozeti": "Hillside vineyard, late afternoon, no people; old bush vine with dark grapes, wicker basket, dry-stone wall, small flat-roofed hut."
   },
   {
+   "dosya": "assets/arka/han_ic_{gece,gunduz}{,_har}.webp, assets/arka/han_sofra_{gece,gunduz}{,_har}.webp",
+   "uretim": "Blender 4.2 (Cycles), kendi sahnemiz: scripts/blender/han-ici.py + han-isik.py",
+   "dugum": "-",
+   "istem_ozeti": "İnsansız kervansaray içi: taş kemerler, yaşmaklı ocak, kandiller, sedirler, Selçuklu halısı, bakır sini. Doku ve kaplar Poly Haven (CC0): medieval_blocks_03, yellow_stone_wall, red_sandstone_pavement, weathered_brown_planks, brass_pot_01, brass_vase_01, wicker_basket_01, brass_pan_01. Kilimler scripts/blender/han-kilim.py."
+  },
+  {
    "dosya": "assets/arka/dugun.webp",
    "model": "gpt-image-2.5-sunburst",
    "akis": "LquCl82GKVycrrJftNve",
@@ -203,5 +209,18 @@
    "dugum": "xd2QzOO0FHNaVNpDxOQm",
    "istem_ozeti": "Vertical title key art of the same town at golden hour (winter image as reference); open sky on top, hearth-lit windows, golden river, traveller with donkey seen from behind, small campfire."
   }
- ]
+ ],
+ "blender": {
+  "arac": "Blender 4.2 LTS, Cycles (yerel, ücretsiz)",
+  "varlik": "Poly Haven taramaları (CC0)",
+  "betik": "scripts/gorsel/sahne3d/*.py (tohum 7)",
+  "islem": "1344x896, 72 örnek, webp",
+  "gorseller": [
+   "kuyu_basi (kuyu.py)",
+   "camur_kese (kese.py; bağcık ucundaki delik elle kapatıldı)",
+   "zar_masasi (zar.py)",
+   "taskin (taskin.py, 40 örnek; gün batımı tonu, güneş parıltısı ve korkuluk derzleri renk düzeltmede)"
+  ],
+  "canli_tac": "assets/canli/tac: salonun beş ışık katı taht.py, sancak sancak.py + desen.py, diz çöken halk halk.py (MPFB/MakeHuman gövdesi, CC0; INSAN ortam değişkeni), yüz maskesi scripts/gorsel/portre_maske.py"
+ }
 }

@@ -27,7 +27,7 @@ export const SOYLENTI_YUK: Readonly<Record<SoylentiTuru, number>> = {
   hanIhbar: -3,
   // H6 düello: konusu kazanan (olumlu); kaybedene söylenti yazılmaz.
   hanDuello: 2,
-  // H8 ozan atışması: yalnız anılma (konusu kazanan); bakışa etkisi bilerek 0 (sayısal kazanç yok, farm yüzeyi yok).
+  // Kaldırılan ozan atışmasından kalan eski söylentiler (yenisi üretilmez, ömrü dolunca düşer).
   hanAtisma: 0,
 };
 
