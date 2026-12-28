@@ -3,6 +3,7 @@
 // ya da başka oyuna geçince geçmiş hamleler çalınmaz. Efekt ayarı kapalıysa mikser zaten çalmaz.
 import { useEffect, useRef } from 'react';
 import { playEffect } from './sound';
+import { insanSesi } from './ses-insan';
 import type { OyunGorunumu } from './online/masa-oyun-veri';
 
 export function useMasaOyunSesi(o: OyunGorunumu | null | undefined, ben: string | null) {
@@ -14,6 +15,7 @@ export function useMasaOyunSesi(o: OyunGorunumu | null | undefined, ben: string 
     if (!once || once.id !== o.id) return;
     if (o.asama === 'bitti' && once.asama !== 'bitti') {
       if (ben && o.sonuc?.kazanan.includes(ben)) playEffect('basari');
+      setTimeout(() => insanSesi('ooo', null, { pay: 0.8 }), 350); // masadakiler
       return;
     }
     if (o.asama !== 'oyun' || o.n <= once.n) return;
