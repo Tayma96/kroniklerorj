@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAnlatimMetni } from "../../anlar";
 import { hap } from "../../haptics";
 import { useI18n } from "../../i18n";
-import { playEffect, pushSoundscape } from "../../sound";
+import { ortamiSus, playEffect, pushSoundscape } from "../../sound";
 import { C, F } from "../../theme";
 import { useSadeMod } from "../../use-sade-mod";
 import { useAnKapisi } from "../../canli/tuval";
@@ -40,6 +40,7 @@ export function MumGecisi({ olen, varis, soz, sahne = "gecis", resimler, onBitti
     if (!basladi) return;
     if (duragan) { kara.value = 0; return; }
     const zaman = [
+      setTimeout(() => ortamiSus(Z.tutusma - Z.kisilma, 2200), Z.kisilma), // ocak mumla birlikte söner, tutuşunca döner
       setTimeout(() => playEffect("ney_nefes"), Z.kisilma + 150), setTimeout(() => hap("tap"), Z.sonus),
       setTimeout(() => { playEffect("zil"); hap("success"); }, Z.tutusma), setTimeout(() => bitirRef.current(), Z.kapanis + 200),
     ];

@@ -8,7 +8,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { armaImage, armaYeri } from "../assets";
 import { hap } from "../haptics";
 import { useI18n } from "../i18n";
-import { playEffect } from "../sound";
+import { ortamiSus, playEffect } from "../sound";
+import { insanSesi } from "../ses-insan";
 import { C, F } from "../theme";
 import { useCanli } from "../use-canli";
 import { CanliTuval, useDonguSaati } from "./tuval";
@@ -33,7 +34,7 @@ function Sahne({ k, w, h, soz, alt, hane, pay = 0, onVur, onBitti, onVazgec }: O
   const [bitti, setBitti] = useState(false), z = useRef<ReturnType<typeof setTimeout>[]>([]), son = useRef({ onVur, onBitti, onVazgec }); son.current = { onVur, onBitti, onVazgec };
   const kur = (f: () => void, ms: number) => { z.current.push(setTimeout(f, ms)); };
   const [m1] = useState(() => muhurBasisi({ simdi: Date.now, kur: setTimeout, iptal: (x) => clearTimeout(x as ReturnType<typeof setTimeout>) }, sure, {
-    bastir: () => { hap("selection"); basi.value = withTiming(1, { duration: sure, easing: Easing.in(Easing.quad) }); },
+    bastir: () => { hap("selection"); ortamiSus(sure + 500); insanSesi("tutma", null, { kesin: true }); basi.value = withTiming(1, { duration: sure, easing: Easing.in(Easing.quad) }); },
     gevset: () => { basi.value = withTiming(0, { duration: 180 }); },
     vazgec: () => { hap("tap"); basi.value = withTiming(0, { duration: 160 }); ortu.value = withTiming(0, { duration: 200 }); kur(() => son.current.onVazgec(), 210); },
     vur: () => {
