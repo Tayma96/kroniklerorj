@@ -24,6 +24,9 @@ const GUN_MS = 86_400_000, AY_MS = GUN_MS / 2; // bir oyun ayı 12 saattir (sunu
 const YOKKEN_KAYDIR = 5;
 /** Başka ekranda yapılan iş, sayfa geri gelince (geçiş bittikten sonra) düşer. */
 const DUSME_MS = 420;
+/** Ayların üstündeki "Daha eskisi" satırı (AkisBagi dokunma yüksekliği). */
+const BAG_H = 44;
+const OTURMA_MS = 900;
 
 /** Sayfa arkadayken yeni satır eklenmez; öne gelince birlikte düşer (oyuncu sonucu görür). */
 function useOndeki<T>(deger: T): T {
@@ -63,21 +66,24 @@ export function OnlineAkisi<Id extends string>({ y, dugmeler, onDugme, ust, alt 
   const dibe = useRef(true); // oyuncu yukarı kaydırdıysa sessiz yenileme onu yerinden etmez
   const sona = (anim: boolean) => kaydir.current?.scrollToEnd({ animated: anim });
   // İlk açılış: okunacak çok şey biriktiyse "Sen yokken" ayracından, yoksa en son satırdan başlar.
-  const defterVar = o.defter.length > 0;
+  // Yerine oturana kadar satırlar görünmez: baştan sona sıçrama görünmesin (defter gecikirse en çok OTURMA_MS).
+  const defterVar = o.defter.length > 0, [oturdu, setOturdu] = useState(false);
+  useEffect(() => { const z = setTimeout(() => setOturdu(true), OTURMA_MS); return () => clearTimeout(z); }, []);
   useEffect(() => {
     if (!defterVar) return;
     const z = setTimeout(() => {
       const a = ayracY.current;
-      if (a && yokken >= YOKKEN_KAYDIR) { dibe.current = false; kaydir.current?.scrollTo({ y: Math.max(0, (ayY.current[a.ay] ?? 0) + a.y - 8), animated: false }); }
+      if (a && yokken >= YOKKEN_KAYDIR) { dibe.current = false; kaydir.current?.scrollTo({ y: Math.max(0, (ayY.current[a.ay] ?? 0) + a.y + BAG_H - 8), animated: false }); }
       else sona(false);
+      setOturdu(true);
     }, 120);
     return () => clearTimeout(z);
   }, [defterVar]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (oncekiIz.current === sonIz) return;
     oncekiIz.current = sonIz; dibe.current = true;
-    const z = setTimeout(() => { sona(!sade); gorulen.current = new Set(anahtarlar); }, 80);
-    return () => clearTimeout(z);
+    const z = setTimeout(() => sona(!sade), 80), g = setTimeout(() => { gorulen.current = new Set(anahtarlar); }, 600); // belirme bitmeden görülmüş sayılmaz
+    return () => { clearTimeout(z); clearTimeout(g); };
   }, [sonIz]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Oyun ayının gerçek günü: bugün, dün, n gün önce. */
@@ -115,7 +121,7 @@ export function OnlineAkisi<Id extends string>({ y, dugmeler, onDugme, ust, alt 
     onKaydir={(e) => { const n = e.nativeEvent; dibe.current = n.contentOffset.y + n.layoutMeasurement.height > n.contentSize.height - 40; }}
     dugmeler={<AkisDugmeleri items={dugmeler} onSec={onDugme} rtl={rtl} />} ustSatir={ust} alt={alt}>
     <AkisBagi metin={`${t("ana.akis.eski")}  ${rtl ? "‹" : "›"}`} onPress={() => git("/online/kronik")} />
-    {aylar.map(ayCiz)}
+    <View style={{ opacity: oturdu ? 1 : 0 }}>{aylar.map(ayCiz)}</View>
     {o.defterDahaVar ? <AkisBagi metin={t("onl.ya.devami")} kapali={o.islem === "olaylar"} onPress={() => { dibe.current = false; void o.olaylarYukle(true); }} /> : null}
   </AkisPenceresi>;
 }
