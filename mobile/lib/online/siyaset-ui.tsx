@@ -591,26 +591,19 @@ const haberAnahtari = (h: { bolge: string; koltuk: string; ay: number; tur: stri
  * Ana ekranda okunmamış makam haberleri: seçildin, makamın düştü (neden), iade. Her haberin kendi "Divan'a git" ve
  * "Kapat" eylemi var; Divan açılınca sunucu hepsini okunmuş sayar.
  */
-export function SiyasetHaberBandi({ ham }: { ham: unknown }) {
-  const { t, rtl } = useI18n();
-  const router = useRouter();
+export function useSiyasetHaberleri(ham: unknown): { anahtar: string; metin: string; kapat: () => void }[] {
+  const { t } = useI18n();
   const online = useOnline();
   const [, setSurum] = useState(0);
-  const haberler = siyasetHaberleri(ham).filter((h) => !KAPATILAN_HABER.has(haberAnahtari(h))).slice(-2);
-  if (haberler.length === 0) return null;
   const yerAdi = (id: string) => {
     for (const b of online.dunya?.beylikler ?? []) { const y = b.yerlesimler.find((x) => x.id === id); if (y) return y.ad; }
     return id;
   };
-  return <View style={{ gap: 8, marginTop: 12 }}>
-    {haberler.map((h, i) => {
-      const makam = makamAdi(t, h.koltuk, yerAdi);
-      const metin = h.tur === "atandi" ? applyParams(t(h.gecici ? "onl.sy.haber.atandiGecici" : "onl.sy.haber.atandi"), [makam])
-        : h.tur === "iade" ? applyParams(t("onl.sy.haber.iade"), [makam])
-        : applyParams(t("onl.sy.haber.dustu"), [makam, t("onl.sy.neden." + (h.neden ?? "olum"))]);
-      return <Bant key={haberAnahtari(h) + ":" + i} tur="bilgi" rtl={rtl} metin={metin}
-        eylem={t("onl.sy.haber.git")} onEylem={() => router.push("/online/siyaset")}
-        eylem2={t("onl.kapat")} onEylem2={() => { KAPATILAN_HABER.add(haberAnahtari(h)); setSurum((n) => n + 1); }} />;
-    })}
-  </View>;
+  return siyasetHaberleri(ham).filter((h) => !KAPATILAN_HABER.has(haberAnahtari(h))).slice(-2).map((h) => {
+    const makam = makamAdi(t, h.koltuk, yerAdi);
+    const metin = h.tur === "atandi" ? applyParams(t(h.gecici ? "onl.sy.haber.atandiGecici" : "onl.sy.haber.atandi"), [makam])
+      : h.tur === "iade" ? applyParams(t("onl.sy.haber.iade"), [makam])
+      : applyParams(t("onl.sy.haber.dustu"), [makam, t("onl.sy.neden." + (h.neden ?? "olum"))]);
+    return { anahtar: haberAnahtari(h), metin, kapat: () => { KAPATILAN_HABER.add(haberAnahtari(h)); setSurum((n) => n + 1); } };
+  });
 }

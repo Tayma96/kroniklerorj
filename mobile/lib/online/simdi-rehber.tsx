@@ -113,7 +113,7 @@ function rehberYukle(hesap: string, mist: ReturnType<typeof useMulkIstemci>, tzi
 }
 
 /** Mülk listesi ve kendi tezgâhlarım bellekte yoksa hesap başına bir kez alınır; bitince rehber yeniden çizilir. */
-function useRehberVerisi(): void {
+export function useRehberVerisi(): void {
   const o = useOnline();
   const mist = useMulkIstemci();
   const tzi = useTezgahIstemci();
@@ -129,7 +129,7 @@ function useRehberVerisi(): void {
 }
 
 /** Yaşam'ın üstündeki rehber: öneri kartları ya da sakin "her şey yolunda" satırı. */
-export function SimdiRehberi({ onBarinma }: { onBarinma?: () => void }) {
+export function SimdiRehberi({ onBarinma, onGit }: { onBarinma?: () => void; /** Çekmece kapanır. */ onGit?: () => void }) {
   const router = useRouter();
   const { t, rtl } = useI18n();
   useRehberVerisi();
@@ -139,7 +139,7 @@ export function SimdiRehberi({ onBarinma }: { onBarinma?: () => void }) {
     {oneriler.length ? <View style={{ gap: 8 }}>
       {oneriler.map((x, i) => <Animated.View key={x.id} entering={belir()}>
         <Pressable accessibilityRole="button" accessibilityLabel={`${x.metin} ${x.dugme}`}
-          onPress={() => { if (x.onPress) x.onPress(); else if (x.yol) router.push(x.yol); }}
+          onPress={() => { if (x.onPress) x.onPress(); else if (x.yol) { onGit?.(); router.push(x.yol); } }}
           style={({ pressed }) => ({ transform: [{ scale: pressed ? BASMA_OLCEK : 1 }] })}>
           <Cerceve aktif={i === 0} ic={{ flexDirection: yon(rtl), alignItems: "center", gap: 12, paddingVertical: 10, paddingHorizontal: 12, minHeight: 64 }}>
             <Madalyon icon={x.icon} size={40} aktif={i === 0} />

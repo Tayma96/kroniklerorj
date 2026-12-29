@@ -15,6 +15,7 @@ const TASLAK = ONEK + "taslak";
 const SINEMATIK = ONEK + "sinematik";
 const IMLEC = ONEK + "imlec";
 const MESLEK = ONEK + "meslek";
+const AKIS_IZI = ONEK + "akis_izi";
 const TEST_CIHAZ = ONEK + "testCihaz";
 const KURULUM = ONEK + "kurulum";
 const HATIRLATMA = ONEK + "hatirlatma";
@@ -162,6 +163,20 @@ export async function meslekOku(hesapId: string): Promise<{ m: unknown; k: unkno
 }
 export const meslekYaz = (hesapId: string, m: unknown, k: unknown, e: unknown) => yaz(MESLEK, JSON.stringify({ h: hesapId, m, k, e }));
 
+/** Akışın "yaptıkların" satırları (akis-izi.ts): yalnız bu cihazda, bu hesap için. Biçim denetimi çağırandadır. */
+export async function akisIziOku(hesapId: string): Promise<unknown[]> {
+  const ham = await oku(AKIS_IZI);
+  if (!ham) return [];
+  try {
+    const v: unknown = JSON.parse(ham);
+    const { h, l } = (typeof v === "object" && v !== null ? v : {}) as Record<string, unknown>;
+    return h === hesapId && Array.isArray(l) ? l : [];
+  } catch {
+    return [];
+  }
+}
+export const akisIziYaz = (hesapId: string, l: unknown[]) => yaz(AKIS_IZI, JSON.stringify({ h: hesapId, l }));
+
 const TEST_CIHAZ_BICIMI = /^test-[A-Za-z0-9_-]{16,64}$/;
 
 /**
@@ -285,6 +300,6 @@ export async function yerelTemizle(): Promise<void> {
     const anahtarlar = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(ONEK));
     if (anahtarlar.length) await AsyncStorage.multiRemove(anahtarlar);
   } catch { /* depo okunamadı: tek tek bilinenler silinir */
-    for (const k of [TASLAK, SINEMATIK, IMLEC, MESLEK, HATIRLATMA, HAN_SECIMI]) await sil(k);
+    for (const k of [TASLAK, SINEMATIK, IMLEC, MESLEK, AKIS_IZI, HATIRLATMA, HAN_SECIMI]) await sil(k);
   }
 }

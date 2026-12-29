@@ -78,12 +78,13 @@ export function AkisBagi({ metin, onPress, kapali }: { metin: string; onPress: (
 }
 
 /** Pencerenin kendisi: başlık, sağında düğmeler, altında kendi içinde kayan akış. Yüksekliği yalnız boş alandan gelir; uzun hayat sayfayı büyütmez. */
-export function AkisPenceresi({ baslik, dugmeler, kaydir, onBoyut, onKaydir, rtl, alt, ust = 0, children }: { baslik: string; dugmeler: ReactNode; kaydir: RefObject<ScrollView | null>; onBoyut: () => void; onKaydir?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void; rtl: boolean; alt?: ReactNode; /** Üst boşluk (sayfanın kimlik panelinden sonra). */ ust?: number; children: ReactNode }) {
+export function AkisPenceresi({ baslik, dugmeler, kaydir, onBoyut, onKaydir, rtl, ustSatir, alt, ust = 0, children }: { baslik: string; dugmeler: ReactNode; kaydir: RefObject<ScrollView | null>; onBoyut: () => void; onKaydir?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void; rtl: boolean; /** Başlıkla akış arasında duran ince satır. */ ustSatir?: ReactNode; /** Akışın altında duran ince satır. */ alt?: ReactNode; /** Üst boşluk (sayfanın kimlik panelinden sonra). */ ust?: number; children: ReactNode }) {
   return <MkPanel style={{ ...(ust ? { marginTop: ust } : {}), marginBottom: 8, flex: 1, minHeight: 230 }}>
     <View style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 6, minHeight: 46, paddingLeft: rtl ? 6 : 14, paddingRight: rtl ? 14 : 6, borderBottomWidth: 1, borderColor: "rgba(140,107,55,0.4)" }}>
       <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flex: 1, minWidth: 0, fontFamily: F.serif, fontSize: 17, lineHeight: 22, color: MK.gold, textAlign: rtl ? "right" : "left" }}>{baslik}</Text>
       {dugmeler}
     </View>
+    {ustSatir}
     <View style={{ flex: 1 }}><ScrollView ref={kaydir} nestedScrollEnabled style={StyleSheet.absoluteFill} contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 2, paddingBottom: 12 }} onContentSizeChange={onBoyut} onScroll={onKaydir} scrollEventThrottle={onKaydir ? 100 : undefined}>
       {children}
     </ScrollView>

@@ -16,12 +16,12 @@ import { useEkonomiIstemci } from "./ekonomi-veri";
 import { isletmeYolu, useMulkIstemci } from "./mulk-veri";
 import type { Olay } from "./protokol";
 
-interface Bekleyen { id: string; icon: string; metin: string; yol: "/online/topluluk" | "/online/ismarlama" | `/online/isletme/${string}` }
+export interface Bekleyen { id: string; icon: string; metin: string; yol: "/online/topluluk" | "/online/ismarlama" | `/online/isletme/${string}` }
 const varMi = (l: Olay[], on: string[]) => l.some((o) => on.some((x) => o.ozet.k.startsWith(x)));
 
-export function BekleyenlerKarti({ olaylar, ust = 14 }: { olaylar: Olay[]; ust?: number }) {
-  const { t, rtl } = useI18n();
-  const router = useRouter();
+/** Ana sayfadaki "Gelen" düğmesi sayıyı, çekmecesi listeyi buradan alır. */
+export function useBekleyenler(olaylar: Olay[]): Bekleyen[] {
+  const { t } = useI18n();
   const o = useOnline();
   const eko = useEkonomiIstemci();
   const mulk = useMulkIstemci();
@@ -51,13 +51,19 @@ export function BekleyenlerKarti({ olaylar, ust = 14 }: { olaylar: Olay[]; ust?:
     })();
     return () => { canli = false; };
   }, [topluluk, ismarlama, isTeklifi, alindi, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  return liste;
+}
+
+export function BekleyenlerKarti({ liste, ust = 14, onGit }: { liste: Bekleyen[]; ust?: number; /** Çekmece kapanır. */ onGit?: () => void }) {
+  const { t, rtl } = useI18n();
+  const router = useRouter();
   if (!liste.length) return null;
   return <Cerceve aktif style={{ marginTop: ust }} ic={{ paddingHorizontal: 12, paddingVertical: 6 }}>
     <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8, paddingVertical: 6 }}>
       <Text accessibilityRole="header" style={{ flex: 1, fontFamily: F.display, fontSize: 14, color: C.goldBright, textAlign: hiza(rtl) }}>{t("onl.yb.baslik")}</Text>
       <Rozet metin={String(liste.length)} renk={C.goldBright} dolu />
     </View>
-    {liste.map((x) => <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={x.metin} accessibilityHint={t("onl.yb.git")} onPress={() => { hap("tap"); router.push(x.yol); }}
+    {liste.map((x) => <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={x.metin} accessibilityHint={t("onl.yb.git")} onPress={() => { hap("tap"); onGit?.(); router.push(x.yol); }}
       style={({ pressed }) => ({ minHeight: 52, flexDirection: yon(rtl), alignItems: "center", gap: 10, paddingVertical: 7, borderTopWidth: 1, borderColor: C.border, opacity: pressed ? 0.75 : 1 })}>
       <Madalyon icon={x.icon} size={34} aktif />
       <Text style={{ flex: 1, fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, color: C.parchment, textAlign: hiza(rtl) }}>{x.metin}</Text>
