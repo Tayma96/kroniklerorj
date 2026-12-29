@@ -23,8 +23,8 @@ export interface Akis {
 }
 
 /** Muharebeyi yürütür. `adim` her benzetim adımından sonra JS'te çağrılır (ses, arayüz, kamera, kayıt). */
-export function useMuharebe(sim: Sim, { hiz, duruyor, sade, mevsim, ben, adim }: { hiz: number; duruyor: boolean; sade: boolean; mevsim: Mevsim; ben: number; adim: (s: Sim) => void }) {
-  const sahne = useRef<Sahnem | null>(null); if (!sahne.current || sahne.current.asil !== sim) sahne.current = sahneAc(sim, mevsim, ben);
+export function useMuharebe(sim: Sim, { hiz, duruyor, sade, mevsim, ben, alinan = 0, adim }: { hiz: number; duruyor: boolean; sade: boolean; mevsim: Mevsim; ben: number; alinan?: number; adim: (s: Sim) => void }) {
+  const sahne = useRef<Sahnem | null>(null); if (!sahne.current || sahne.current.asil !== sim) sahne.current = sahneAc(sim, mevsim, ben, alinan);
   const ilk = useMemo(() => kareAl(sahne.current!), [sim]); // eslint-disable-line react-hooks/exhaustive-deps
   const k0 = useSharedValue(ilk), k1 = useSharedValue(ilk), k2 = useSharedValue(ilk), k3 = useSharedValue(ilk);
   const an = useSharedValue(sim.t), saat = useSharedValue(0), etki = useSharedValue<number[]>([]), yerde = useSharedValue<number[]>([]), sars = useSharedValue([-999, 0, 0, 0]), secili = useSharedValue<number[]>([]), taslak = useSharedValue([0, 0, 0, 0]);

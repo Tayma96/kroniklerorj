@@ -5,6 +5,7 @@ import { useGame } from "./store";
 import { useI18n, applyParams } from "./i18n";
 import { playerArmyWar, canJoinArmy, joinArmy, canServeArmy, serveArmy, DefenseOrder, canCommandDefense, commandDefense, defenseOrderCost, canMeydan, meydanBaslat, meydanBirak, meydanHali, meydanRol, meydanTarafi } from "./game";
 import { FrontMove } from "./army";
+import { ganimetParcalari, ParcaResim, PayKararlari, PaySonucu } from "./ganimet-ui";
 import { router } from "expo-router";
 import { GameIcon } from "./icons";
 import { GameButton } from "./ui";
@@ -61,6 +62,8 @@ export function ArmyFront() {
         <Pressable accessibilityLabel={`${t("cm.birak")}. ${t("cm.birak.a")}`} onPress={() => apply(meydanBirak)} style={{ minHeight: 48, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: C.borderHi, borderRadius: 6, paddingHorizontal: 10 }}><Text style={{ fontFamily: F.display, fontSize: 14, color: C.parchment }}>{t("cm.birak")}</Text><Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentMuted }}>{t("cm.birak.a")}</Text></Pressable>
       </>}
       {hal === "bitti" && !!war.meydan?.son && <Text accessibilityLiveRegion="polite" style={{ fontFamily: F.serif, fontSize: 15, lineHeight: 21, color: C.parchment, textAlign: "center" }}>{t("md.son." + war.meydan.son.galip)} · {text("cm.ozet", war.meydan.son.dusen || [Math.round(war.meydan.son.kayip * 100), Math.round(war.meydan.son.dkayip * 100)])}</Text>}
+      {hal === "bitti" && !!war.meydan?.gan && <View style={{ flexDirection: satir, justifyContent: "center", gap: 4 }}>{ganimetParcalari(war.meydan.gan).map(([k, n]) => <View key={k} accessible accessibilityLabel={k === "sancak" ? t("sv.g.sancak") : `${n} ${t("sv.g." + k)}`} style={{ alignItems: "center", flex: 1, maxWidth: 60 }}><ParcaResim ad={k} boy={42} /><Text style={{ fontFamily: F.display, fontSize: 14, lineHeight: 18, color: C.parchment }}>{k === "sancak" ? " " : n}</Text></View>)}</View>}
+      {hal === "bitti" && !!war.meydan?.pay && (war.meydan.karar ? <PaySonucu state={state} /> : <PayKararlari state={state} apply={apply} />)}
       {hal === "acik" && !cikabilir && <Text style={{ fontFamily: F.serif, fontSize: 14, color: C.parchmentMuted, textAlign: "center" }}>{rounds >= 1 ? t("md.gorevBitti") : text("md.sart", [15])}</Text>}
     </View>}
     {!war.winner && state.player.crowned && war === state.realmArmyWar && <View style={{ flexDirection: satir, flexWrap: "wrap", gap: 6, marginTop: 12 }}>
@@ -70,7 +73,7 @@ export function ArmyFront() {
     </View>}
     {!war.winner && !state.player.crowned && (!duty ? <View style={{ marginTop: 12, gap: 6 }}>
       <GameButton disabled={!joinable} onPress={() => apply(joinArmy)} icon="shield" rtl={rtl}><Text style={{ fontFamily: F.display, fontSize: 15, color: C.inkOnGold, textAlign: "center" }}>{t("army.join")}</Text></GameButton>
-      {!joinable && <Text style={{ fontFamily: F.serif, color: C.parchmentMuted, fontSize: 14, textAlign: "center" }}>{text("md.sart", [25])}</Text>}
+      {!joinable && <Text style={{ fontFamily: F.serif, color: C.parchmentMuted, fontSize: 14, textAlign: "center" }}>{state.player.tutsak ? state.player.tutsak.soz ? text("sv.esir.soz", [state.player.tutsak.soz]) : t("sv.esir.kisa") : text("md.sart", [25])}</Text>}
     </View> : !(hal === "acik" && cikabilir) && hal !== "surer" && hal !== "bitti" && <View style={{ marginTop: 12, gap: 6 }}>
       <View style={{ flexDirection: satir, alignItems: "center", gap: 8 }}>
         <Text style={{ fontFamily: F.display, color: C.goldDim, fontSize: 13 }}>{text("md.temas", [rounds])}</Text>

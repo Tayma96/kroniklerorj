@@ -52,7 +52,7 @@ function yuvaYeri(b: Birlik, yuva: number, n: number): [number, number] {
 const onSaf = (b: Birlik, yuva: number, n: number) => yuva < Math.max(2, Math.ceil(n / SIRA[b.tur]));
 
 /** Meydanın ağacı, çalısı, kayası, otu ve ufuktaki çadırlar: tohumdan, her kuruluşta aynı yerde. */
-function dogaKur(sim: Sim, mevsim: Mevsim): number[] {
+function dogaKur(sim: Sim, mevsim: Mevsim, alinan = 0): number[] {
   const z = { tohum: sim.k.tohum ^ 0x5bd1 }, yer = sim.k.yer, l: number[] = [], bas = B0[`doga.${mevsim}`]; // agac0 agac1 servi cali0 cali1 kaya0 kaya1 | gölgeleri | ot0-2
   const koy = (i: number, x: number, y: number, o: number) => { if (yer === "dere" && Math.abs(y - dereY(x)) < 4.4 && i < 7) return; l.push(bas + (i < 7 ? i : i + 7), i < 7 ? bas + 7 + i : -1, x, y, o * (0.85 + zar(z) * 0.35), Math.floor(zar(z) * 3)); };
   const yan = () => zar(z) * 2 - 1;
@@ -64,6 +64,8 @@ function dogaKur(sim: Sim, mevsim: Mevsim): number[] {
   if (yer === "tepe") for (let i = 0; i < 13; i++) koy(5 + Math.floor(zar(z) * 2), yan() * 36, yan() * 3, 1.35);
   if (yer === "dere") for (let i = 0; i < 60; i++) { const x = yan() * 42, s = zar(z) < 0.5 ? 1 : -1; koy(7 + Math.floor(zar(z) * 3), x, dereY(x) + s * (3.5 + zar(z) * 1.3), 1.5); }
   for (let i = 0; i < 40; i++) { const x = yan() * 80, y = 56 + zar(z) * 90; koy(zar(z) < 0.45 ? 2 : Math.floor(zar(z) * 2), x, y, 1.15); } // köyün ağaçları
+  // Önceki savaşlarda alınan düşman sancakları bizim beyin ardında dikili durur (en çok üçü)
+  const bey = sim.b.find(b => b.yan === 0 && b.tur === "sancak"); if (bey) for (let i = 0; i < Math.min(3, alinan); i++) l.push(B0.sancak + 8, -1, bey.x + [0, -2.7, 2.7][i], bey.y - 8.4 - (i ? 0.8 : 0), 1.2, 0);
   // Ordugâhlar: ortada otağ; çadırlar yer buldukça kurulmuş, boyu ve baktığı yön birbirini tutmaz
   for (const s of [0, 1]) {
     const c = B0.cadir + s * 4, g = s ? 1 : -1, kon: [number, number][] = [[yan() * 1.6, 3]]; l.push(c + 1, c + 9, kon[0][0], g * 48.5, 1.45, 0);
@@ -75,8 +77,8 @@ function dogaKur(sim: Sim, mevsim: Mevsim): number[] {
   return l;
 }
 
-export function sahneAc(sim: Sim, mevsim: Mevsim = "yaz", ben = -1): Sahnem {
-  const s: Sahnem = { sim, mevsim, fig: [], cins: [], tur: sim.b.map(b => TUR_NO[b.tur]), doga: dogaKur(sim, mevsim), etki: [], yerde: [], sars: [-999, 0, 0, 0], sancak: sim.b.map(() => 1), tohum: sim.k.tohum | 1, gor: sim.b.map(b => b.yan === 0 || b.gorunur ? 1 : 0), ben, coskun: sim.b.map(() => -99), er: -1, asil: sim, zafer: 0, bosat: [] };
+export function sahneAc(sim: Sim, mevsim: Mevsim = "yaz", ben = -1, alinan = 0): Sahnem {
+  const s: Sahnem = { sim, mevsim, fig: [], cins: [], tur: sim.b.map(b => TUR_NO[b.tur]), doga: dogaKur(sim, mevsim, alinan), etki: [], yerde: [], sars: [-999, 0, 0, 0], sancak: sim.b.map(() => 1), tohum: sim.k.tohum | 1, gor: sim.b.map(b => b.yan === 0 || b.gorunur ? 1 : 0), ben, coskun: sim.b.map(() => -99), er: -1, asil: sim, zafer: 0, bosat: [] };
   for (const b of sim.b) {
     const n = kis(Math.round(b.er0 / 8.5), NITELIK[b.tur].at ? 8 : 10, 21);
     for (let i = 0; i < n; i++) { const [a, g] = yuvaYeri(b, i, n); s.fig.push({ b: b.i, yuva: i, x: b.x + b.fy * a - b.fx * g, y: b.y - b.fx * a - b.fy * g, vx: 0, vy: 0, dusman: -1, diri: true, r1: zar(s) * 2 - 1, r2: zar(s) * 2 - 1, alfa: 1, bak: b.yan ? 4 : 0 });
@@ -89,6 +91,12 @@ export function sahneAc(sim: Sim, mevsim: Mevsim = "yaz", ben = -1): Sahnem {
 const etkiKoy = (s: Sahnem, ...e: number[]) => { if (s.etki.length < E_BOY * 190) s.etki.push(...e); };
 const izKoy = (s: Sahnem, ...e: number[]) => { s.yerde.push(...e); };
 
+/** Meydanda kalanların yeri: ganimet düştüğü yerden toplanır, dönmeyenlerin kandili düştükleri yerde yanar. */
+export function dusenYerler(s: Sahnem) {
+  const q = { er: [] as [number, number][], at: [] as [number, number][], sancak: [] as [number, number][], biz: [] as [number, number][] };
+  for (let i = 0; i < s.yerde.length; i += Y_BOY) { const h = s.yerde[i], p: [number, number] = [s.yerde[i + 1], s.yerde[i + 2]]; if (s.yerde[i + 6] === 1) { if (h === B0.kirik + 1) q.sancak.push(p); } else if (s.yerde[i + 6] === 0) { const k = h - B0.yer; if (k >= 0 && k < 4) q.biz.push(p); else if (k < 8) (k === 7 ? q.at : q.er).push(p); } }
+  return q;
+}
 /** Muharebe bitince birkaç saniye daha: yenilen kaçar, sancakları devrilir; yenen durur, kılıçlar havaya kalkar. Hesap değişmez. */
 export function sahneSon(s: Sahnem): boolean {
   const son = s.asil.son; if (!son || son.galip === "yok") return false; const yenen = son.galip === "biz" ? 0 : 1;
@@ -255,7 +263,7 @@ export function kareCiz(a: Kare, b: Kare, g: Bakis, cins: number[], tur: number[
   // 3) Askerler ve doğa, uzaktan yakına
   for (let j = 0; j < sn; j++) {
     const i = sira[j];
-    if (i >= 2000) { const q = (i - 2000) * 6, sal = 0.012 + 0.02 * Math.sin(saat * 1.4 - doga[q + 2] * 0.16); yaz(doga[q], doga[q + 2], doga[q + 3], 0, doga[q + 4], 1, sal, 1, doga[q + 5]); continue; }
+    if (i >= 2000) { const q = (i - 2000) * 6, sal = 0.012 + 0.02 * Math.sin(saat * 1.4 - doga[q + 2] * 0.16); yaz(doga[q] + (doga[q] === SANCAK + 8 ? (Math.floor(saat * 7) + i) % 4 : 0), doga[q + 2], doga[q + 3], 0, doga[q + 4], 1, sal, 1, doga[q + 5]); continue; }
     const o = i * 5, d = f2[o + 3], kos = d === 2 || d === 6, zip = kos && cins[i] % 8 < 2 ? 0.04 * Math.abs(Math.sin(adimSaat * 11 + i)) : d === 8 ? 0.34 * Math.abs(Math.sin(saat * 5 + i)) : 0;
     // Kimse kalıptan çıkmış gibi durmaz: boy ve duruş farkı, bekleyende ağırlık aktarma, dövüşende yüklenme
     const eg = ((i * 104729 % 17) / 8 - 1) * 0.035 + (d === 3 ? 0.07 * Math.sin(adimSaat * 5.2 + i * 2.4) : d < 1 || d === 5 ? 0.014 * Math.sin(saat * 1.1 + i * 1.7) : 0);

@@ -290,6 +290,8 @@ export function darbeGorunumu(d: BolgeDurumu, kimlik?: SiyasiKimlik) {
       benimTalimat: p.talimat?.[kimlik.kisi] ?? null,
       // Bu hesabın işlenmemiş ganimet adımı var mı (göç kapısı: kesintiden göçle kaçılmasın).
       benimGanimet: (d.ganimetGiden ?? []).some((is) => [...is.kaybedenler, ...is.kazananlar].some((x) => x.hesap === kimlik.hesap && !x.bitti)),
+      // Bu hesabın gerçekleşen payı (+) ya da kaybı (−); iş kapanmadıysa ya da akçesi değişmediyse alan yoktur.
+      ...(p.paylar && Object.hasOwn(p.paylar, kimlik.hesap) ? { benimPay: p.paylar[kimlik.hesap] } : {}),
     } : {}),
     ...(ileriGelen && !katilimci ? { davet: true, esik } : {}),
     ...(katilimci ? { esik, destekler: p.destekler.length, savunma: (p.savunma ?? []).length, garnizonSadakati: p.garnizonSadakati, yatirilan: p.yatirilan, izler: p.izler } : {}),

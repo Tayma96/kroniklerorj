@@ -1,7 +1,7 @@
 // Yalnız tasarım önizlemesi: Divan ekranını sunucunun GERÇEK siyaset motoruyla (online-server/src/siyaset) besler.
 // Uygulama paketine ve tsc'ye girmez (.mjs); design-preview.cjs `osiyaset=` parametresi varken istemcinin yerine takar.
 // osiyaset: sade (makamsız, oy/adaylık açık) · bey (şehir beyi, azil+onay+darbe daveti) · vali (yetkiler, hazırlık) ·
-// darbe (ilan edilmiş, savunan, ateşkes teklifi) · devlet (bağımsız beyliğin beyi, ittifaklar) · devletuye (vali, vergisi beyde) · divan (divan dileği).
+// darbe (ilan edilmiş, savunan, ateşkes teklifi) · darbeson (sonuç ve kendi kaybı) · devlet (bağımsız beyliğin beyi, ittifaklar) · devletuye (vali, vergisi beyde) · divan (divan dileği).
 import { bolgeAyi, bolgeEylem, bolgeGorunumu, bolgeKur } from "@sunucu/siyaset/bolge.ts";
 import { koltukBul, oyuncuTutucu } from "@sunucu/siyaset/makam.ts";
 import { darbeDestekle, darbeHazirla, darbeSavunmaYaz } from "@sunucu/siyaset/darbe.ts";
@@ -42,6 +42,10 @@ export function siyasetTohumu(tur) {
     Object.assign(d.darbe, { mod: "acik", durum: "ilan", ilanAy: d.ay, cozumAy: d.ay + 2 });
     darbeSavunmaYaz(d, ben, `sehirBeyi:${BOLGE}`, "garnizon", d.ay);
     d.darbe.barisTeklifi = { taraf: "saldiran", kisi: a.kisi, hesap: a.hesap, istekId: "onizleme-1", ay: d.ay, durum: "bekliyor" };
+  }
+  if (tur === "darbeson") { // sonuçlanmış darbe: oyuncu kaybeden tarafta, kesesinden pay gitmiş
+    otur(`sehirBeyi:${BOLGE}`, ben); otur(`vali:${BOLGE}`, a); darbeHazirla(d, a, d.ay); darbeSavunmaYaz(d, ben, `sehirBeyi:${BOLGE}`, "garnizon", d.ay);
+    Object.assign(d.darbe, { mod: "acik", durum: "basarili", ilanAy: d.ay, cozumAy: d.ay, sonuc: { tur: "basarili", saldiran: 118, savunan: 74, ay: d.ay }, savunma: [{ kisi: ben.kisi, hesap: ben.hesap, ad: ben.ad, rol: "garnizon" }], paylar: { [ben.hesap]: -46 } });
   }
   if (tur === "divan") { otur(`divanTemsilcisi:${BOLGE}`, ben); d.kasa += 320; d.giren += 320; }
   if (tur === "devlet" || tur === "devletuye") {

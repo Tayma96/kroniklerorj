@@ -5,10 +5,12 @@ import { Easing, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { router, useIsFocused } from "expo-router";
-import { meydanBitir, meydanKaydet, meydanSuren, playerArmyWar, type GameState } from "../lib/game";
-import { EN_COK_EMIR, meydanYurut, type MeydanSon } from "../lib/meydan";
+import { meydanBitir, meydanKaydet, meydanSuren, type GameState } from "../lib/game";
+import { EN_COK_EMIR, meydanYurut } from "../lib/meydan";
+import { BOZGUN_ESIR, BOZGUN_ESYA } from "../lib/ganimet";
+import { Akibet, type Kaynak } from "../lib/meydan-akibet";
 import { boruCal, emirVer, kaciyor, NITELIK, sagMi, YARI_BOY, YARI_EN, type Birlik, type EmirTur, type Komut, type Sim, type Tur } from "../lib/meydan-sim";
-import { EGIK, ekranda, toprakta, YER_NO, yukseklik, type Mevsim } from "../lib/meydan-figur";
+import { dusenYerler, EGIK, ekranda, toprakta, YER_NO, yukseklik, type Mevsim } from "../lib/meydan-figur";
 import { MeydanTuvali, useMuharebe, type Kamera } from "../lib/meydan-tuval";
 import { useGame } from "../lib/store";
 import { currentCalendar } from "../lib/calendar";
@@ -76,7 +78,7 @@ function Meydan({ sim, ilk, state, apply, en, boy, sade, liste, mevsim }: { sim:
     const cenk = hepsi || tek || rol === "kol" ? [] : [...biz, ...on].filter(b => b.temas > 0), odakta = cenk.length > 1, sicak = odakta ? Math.min(1, cenk.length / 8) : 0, er = cenk.reduce((a, b) => a + b.er, 0) || 1, mx = cenk.reduce((a, b) => a + b.x * b.er, 0) / er, my = cenk.reduce((a, b) => a + b.y * b.er, 0) / er;
     if (hepsi && !on.length) p.push([0, 26, 0]);
     if (!hepsi && !bak.some(b => u(b) < 34)) p.push([ox, oy + 17, 0]); // düşman henüz görünmüyor: önünü göster
-    const ust = pay.top + 112, alt = boy - pay.bottom - (hepsi ? 330 : tek ? 138 : 176); let k = { x: ox, y: oy, z: 9 };
+    const ust = pay.top + 112, alt = boy - pay.bottom - (hepsi ? s.son?.galip === "biz" ? rol === "ordu" ? 430 : 372 : 270 : tek ? 138 : 176); let k = { x: ox, y: oy, z: 9 };
     for (let i = 0; i < 9; i++) {
       const e = p.map(([x, y, h]) => ekranda(x, y, yukseklik(yn, x, y) + h, k.x, k.y, k.z, en, odak)), xs = e.map(q => q[0]), ys = e.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
       const z = Math.max(en / (hepsi ? 104 : 88), Math.min(rol === "manga" ? 24 : tek ? 17 : 14.5, k.z * Math.min((en - 20) / (x1 - x0), (alt - ust) / (y1 - y0)))); const o = odakta ? ekranda(mx, my, yukseklik(yn, mx, my), k.x, k.y, k.z, en, odak) : [(x0 + x1) / 2, (y0 + y1) / 2]; k = { x: k.x + (o[0] - en / 2) / k.z, y: k.y - (o[1] - (hepsi ? (ust + alt) / 2 : ust + (alt - ust) * (odakta ? 0.62 : 0.68))) / k.z / EGIK, z: k.z + (Math.max(z, odakta ? (en / 60) * (1 + 0.22 * sicak) : 0) - k.z) * 0.8 };
@@ -98,7 +100,7 @@ function Meydan({ sim, ilk, state, apply, en, boy, sade, liste, mevsim }: { sim:
   const bitir = useCallback(() => {
     if (!sim.son || yazildi.current) return; yazildi.current = true; const g = gunluk.current; apply(s => meydanBitir(s, sim, g)); setSecili([]); setDuruyor(false); setBitiyor(false);
     if (sim.son.galip === "biz") { playVictory(); hap("success"); nida("halk", 700, 0.9); } else playDefeat();
-    izle.current = false; cerceve(sim, 3000, true); setTimeout(() => setEvre("son"), sade ? 0 : 2800);
+    izle.current = false; cerceve(sim, sade ? 0 : 3000, true); setTimeout(() => setEvre("son"), sade ? 0 : 2800);
   }, [sim, apply, cerceve, sade, nida]);
   const ipucuNo = useRef(0), ses = useRef({ ok: -99, carp: -99, at: -99 });
   useEffect(() => { if (evre === "hazir") cerceve(sim, 0, true); else if (sim.t && !sim.son) cerceve(sim, 0); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -116,7 +118,7 @@ function Meydan({ sim, ilk, state, apply, en, boy, sade, liste, mevsim }: { sim:
     if (s.son) bitir();
     if (s.t % 5 === 0 || s.son) tikla(n => n + 1);
   }, [cerceve, bitir, tek, nida]);
-  const { akis, sahne, tazele, atla } = useMuharebe(sim, { hiz, duruyor: duruyor || sade || bitiyor || evre === "hazir", sade, mevsim, ben: rol === "manga" ? -1 : sim.ben, adim });
+  const { akis, sahne, tazele, atla } = useMuharebe(sim, { hiz, duruyor: duruyor || sade || bitiyor || evre === "hazir", sade, mevsim, ben: rol === "manga" ? -1 : sim.ben, alinan: state.player.sancaklar || 0, adim });
   useEffect(() => { akis.secili.value = rol === "manga" ? [sim.ben] : secili; }, [secili, akis, rol, sim]);
   useEffect(() => { ipBas.current = sim.t; ipucuNo.current = ipucu === 3 ? 0 : ipucu; if (ipucu === 3) ipucuGoruldu = true; }, [ipucu, sim]);
 
@@ -125,6 +127,11 @@ function Meydan({ sim, ilk, state, apply, en, boy, sade, liste, mevsim }: { sim:
   const ver = (k: Omit<Komut, "t">) => { if (!k.b.length && k.e !== "manga" || sim.son || bitiyor || gunluk.current.length >= EN_COK_EMIR) return; const km: Komut = { t: sim.t, ...k }; gunluk.current.push(km); emirVer(sim, km); birazdan(); tazele(); playTap(); hap("selection"); tikla(n => n + 1); if (k.e !== "serbest" && ipucu === 0) setIpucu(1); };
   const canli = (l: number[]) => l.filter(i => sagMi(sim.b[i]));
   const yerE = (b: Birlik) => ekranda(b.x, b.y, yukseklik(yn, b.x, b.y), kam.current.x, kam.current.y, kam.current.z, en, odak);
+  /** Akıbet ekranı düşenleri ve ordugâhı meydandaki yerinden alır; görünmeyen yer ekranın kenarına çekilir. */
+  const kaynak = (): Kaynak => {
+    const d = dusenYerler(sahne), e = (l: [number, number][]) => l.map(([px, py]) => { const q = ekranda(px, py, yukseklik(yn, px, py), kam.current.x, kam.current.y, kam.current.z, en, odak); return [q[0], q[1]] as [number, number]; }), ic = (l: [number, number][]) => l.filter(q => q[0] > 14 && q[0] < en - 14 && q[1] > pay.top + 70 && q[1] < boy - pay.bottom - 60), kis = (l: [number, number][]) => l.map(q => [Math.max(30, Math.min(en - 30, q[0])), Math.max(pay.top + 96, Math.min(boy * 0.6, q[1]))] as [number, number]);
+    return { er: ic(e(d.er)), at: ic(e(d.at)), sancak: kis(e(d.sancak.length ? d.sancak : sim.b.filter(b => b.yan && b.tur === "sancak").map(b => [b.x, b.y] as [number, number]))), ordugah: kis(e([[-3, 46], [3, 47]])), biz: e(d.biz) };
+  };
   /** Parmağın altındaki birlik: gövdesi ya da sancağı. */
   const bul = (px: number, py: number, f: (b: Birlik) => boolean) => { let en_: Birlik | null = null, m = 1e9; for (const b of sim.b) if (f(b)) { const e = yerE(b), dx = Math.abs(px - e[0]) / Math.max(30, NITELIK[b.tur].en * e[2] * 0.9), dy = Math.abs(py - (e[1] - 16)) / Math.max(38, 3 * e[2]), d = dx * dx + dy * dy; if (d < 1 && d < m) { m = d; en_ = b; } } return en_; };
   const emirUcu = (px: number, py: number) => { const h = bul(px, py, b => b.yan === 1 && sagMi(b) && b.gorunur); if (h) return { h: h.i, x: h.x, y: h.y }; const [gx, gy] = toprakta(px, py, kam.current.x, kam.current.y, kam.current.z, en, odak); return { h: -1, x: Math.max(-YARI_EN + 3, Math.min(YARI_EN - 3, gx)), y: Math.max(-YARI_BOY + 3, Math.min(YARI_BOY - 3, gy)) }; };
@@ -171,10 +178,11 @@ function Meydan({ sim, ilk, state, apply, en, boy, sade, liste, mevsim }: { sim:
   const basla = () => { playWarDrum(); nida("hucum", 1500); hap("heavy"); setEvre("cenk"); if (sade) atla(100); };
   const birakT = () => { playTap(); setEmin(false); setEvre("cenk"); const b = canli(komuta); if (b.length) ver({ b, e: "serbest" }); setSecili([]); setDuruyor(false); setBitiyor(true); };
   const boruT = () => { if (!emin) { playTap(); setEmin(true); return; } playWarDrum(); boruCal(sim); tazele(); bitir(); };
+  const risk = rol === "ordu" ? tp("sv.risk.ordu", [String(BOZGUN_ESYA)]) : tp("sv.risk", [String(BOZGUN_ESYA), String(BOZGUN_ESIR)]); // bedel savaştan önce, sayısıyla yazar
   const menu = duruyor && evre === "cenk" && !bitiyor && !sim.son, sahnede = evre === "cenk" && !sim.son && !bitiyor, on = sim.b.filter(b => b.yan === 1 && b.gorunur && sagMi(b));
   return <View style={StyleSheet.absoluteFill}>
     <MeydanTuvali sahne={sahne} akis={akis} kamera={kamera} yan={yan} komuta={komuta} en={en} boy={boy} odak={odak} bitti={!!sim.son} />
-    {!!sim.son && evre === "cenk" && <Pressable style={StyleSheet.absoluteFill} onPress={() => setEvre("son")} accessible={false} />}
+    {!!sim.son && evre === "cenk" && <Pressable style={StyleSheet.absoluteFill} onPress={() => { cerceve(sim, 0, true); setEvre("son"); }} accessible={false} />}
     <View style={StyleSheet.absoluteFill} pointerEvents={sahnede ? "auto" : "none"} onStartShouldSetResponder={() => true} onMoveShouldSetResponder={() => true} onResponderGrant={dokun} onResponderMove={oynat} onResponderRelease={birak} onResponderTerminate={() => { el.current = null; akis.taslak.value = [0, 0, 0, 0]; }} importantForAccessibility="no" />
     {/* Üst: rütbe ve yetki, iki ordunun gücü, dur/hız */}
     <View pointerEvents="box-none" style={{ position: "absolute", top: pay.top + 8, left: 10, right: 10 }}>
@@ -209,24 +217,12 @@ function Meydan({ sim, ilk, state, apply, en, boy, sade, liste, mevsim }: { sim:
         <Text accessibilityRole="header" style={S.baslik}>{t("md.title")}</Text>
         <Text style={S.satir}>{t(rol === "yok" ? "cm.rol.yok" : "cm.hazir." + rol)}</Text>
         <Text style={[S.satir, { color: C.parchmentMuted, fontSize: 15 }]}>{t("cm.arazi." + sim.k.yer)}</Text>
+        {rol !== "yok" && !!risk && <Text style={[S.satir, { color: C.ember, fontSize: 15, lineHeight: 20 }]}>{risk}</Text>}
         <GameButton icon="crossed-swords" rtl={rtl} onPress={basla}><Text style={S.dugme}>{t("cm.basla")}</Text></GameButton>
         <Pressable onPress={birakT} accessibilityRole="button" accessibilityLabel={`${t("cm.birak")}. ${t("cm.birak.a")}`} style={{ minHeight: 48, alignItems: "center", justifyContent: "center" }}><Text style={[S.emirYazi, { fontSize: 15 }]}>{t("cm.birak")}</Text><Text style={{ fontFamily: F.serif, fontSize: 13, color: C.parchmentMuted }}>{t("cm.birak.a")}</Text></Pressable>
       </View>}
-      {evre === "son" && sim.son && <Akibet sim={sim} kayit={playerArmyWar(state)?.meydan?.son} rol={rol} t={t} rtl={rtl} />}
     </View>
-  </View>;
-}
-/** Günün sonu: üç sayı, bir cümle, en iyi birlik. Meydan arkada olduğu gibi durur. */
-function Akibet({ sim, kayit, rol, t, rtl }: { sim: Sim; kayit?: MeydanSon; rol: string; t: (k: string) => string; rtl: boolean }) {
-  const son = sim.son!, g = son.galip, m = kayit?.manga, bey = kayit?.bey, biz = sim.b.filter(b => b.yan === 0), dus = kayit?.dusen || [0, 0], emirli = !!bey && (rol === "birlik" || rol === "kol");
-  const cumle = son.sebep === "boru" ? t("cm.s.boru") : m && m[2] ? applyParams(t("cm.s.tasi"), [m[2]]) : emirli && bey![0] === bey![1] ? t("cm.s.uydu") : emirli && kayit?.inisiyatif ? t("cm.s.iyi") : emirli && kayit?.kirik ? t("cm.s.azar") : t("md.son." + g + ".a");
-  const uc: [string, string][] = [[String(dus[0]), "cm.n.biz"], [String(dus[1]), "cm.n.dusman"], m ? [String(m[2]), "cm.n.tasi"] : bey ? [`${bey[0]}/${bey[1]}`, "cm.n.bey"] : [`${biz.filter(sagMi).length}/${biz.length}`, "cm.n.dayanan"]];
-  return <View style={S.pano} accessibilityLiveRegion="polite">
-    <Text accessibilityRole="header" style={[S.baslik, { fontSize: 26, lineHeight: 34, color: g === "biz" ? C.goldBright : g === "dusman" ? C.ember : C.parchment }]}>{t("md.son." + g)}</Text>
-    <View style={{ flexDirection: rtl ? "row-reverse" : "row", gap: 8 }}>{uc.map(([n, k]) => <View key={k} accessible accessibilityLabel={`${t(k)} ${n}`} style={{ flex: 1, alignItems: "center" }}><Text style={{ fontFamily: F.display, fontSize: 24, lineHeight: 30, color: C.parchment }}>{n}</Text><Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 17, color: C.parchmentMuted, textAlign: "center" }}>{t(k)}</Text></View>)}</View>
-    <Text style={S.satir}>{cumle}</Text>
-    <Text style={[S.satir, { color: C.gold, fontSize: 15 }]}>{m && m[3] ? applyParams(t("cm.s.yara"), [m[3]]) : sim.b[son.enIyi].vurdu > 1 ? applyParams(t("cm.eniyi"), [t("cm.t." + sim.b[son.enIyi].tur)]) : ""}</Text>
-    <GameButton icon="banner" rtl={rtl} onPress={() => { playTap(); cik(); }}><Text style={S.dugme}>{t("cm.don2")}</Text></GameButton>
+    {evre === "son" && sim.son && <Akibet sim={sim} state={state} apply={apply} rol={rol} sade={sade} onde={onde} kaynak={kaynak} en={en} boy={boy} alt={pay.bottom + 10} ust={pay.top + 62} cik={() => { playTap(); cik(); }} />}
   </View>;
 }
 function Hap({ yazi, bas, kizil }: { yazi: string; bas: () => void; kizil?: boolean }) {

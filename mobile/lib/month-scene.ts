@@ -1,4 +1,4 @@
-import { GameState, advance, applyDilemma, resolveOpportunity, gameRandom, gunlukDuzen, notIzle, duzenYemek, kirilmaSec, mektepKartSec, ustaKapisiYenile, danisanSesleri, danisanEtkisi, husumetSec, kancaSec, kancaSecilebilir, GURES_KART, guresHamlesi, pencereAni, MEVSIM_AY } from "./game";
+import { GameState, advance, applyDilemma, resolveOpportunity, gameRandom, gunlukDuzen, notIzle, duzenYemek, kirilmaSec, mektepKartSec, ustaKapisiYenile, danisanSesleri, danisanEtkisi, husumetSec, kancaSec, kancaSecilebilir, GURES_KART, guresHamlesi, esirKarari, pencereAni, MEVSIM_AY } from "./game";
 import { ayinSahnesi, guresKarti } from "./events";
 import { pendingMonthScene, ayKilitli, repairMonthScene, MonthScene, mektepSahneGecerli } from "./month-scene-state";
 import { tFor, applyParams } from "./i18n";
@@ -13,7 +13,8 @@ export function prepareMonthScene(prev: GameState, since?: number, ilkAy = false
     const dil = (prev.dil || "tr") as Lang, id = rolled.dilemma.id;
     rolled.dilemma = { ...rolled.dilemma, text: applyParams(tFor(dil, "ata.x"), [rolled.ata.ad, tFor(dil, rolled.ata.kart)], dil) + " " + tFor(dil, `ata.${id.slice(4)}`) };
   }
-  const danis = rolled.dilemma ? danisanSesleri(s, rolled.dilemma.choices) : []; // F6a: yakın çevrenin tavsiyesi (tohumlu, kart açılırken bir kez)
+  if (rolled.dilemma?.id === "esir") { const dil = (prev.dil || "tr") as Lang, k = prev.player.tutsak!, y = (a: string, q: (string | number)[] = []) => applyParams(tFor(dil, "sv.esir." + a), q, dil); rolled.dilemma = { ...rolled.dilemma, title: y("t"), text: y("x", [tFor(dil, "beylik." + k.bey)]), choices: rolled.dilemma.choices.map(c => ({ ...c, label: y("c." + c.label, c.label === "fidye" ? [k.fidye] : []) })) }; }
+  const danis = rolled.dilemma && rolled.dilemma.id !== "esir" ? danisanSesleri(s, rolled.dilemma.choices) : []; // F6a: yakın çevrenin tavsiyesi (tohumlu, kart açılırken bir kez)
   const raw: MonthScene = { id: `month:${generation}:${prev.turn}`, generation, turn: prev.turn, kind: rolled.tur, done: !rolled.dilemma && !rolled.opp && !rolled.kir && !rolled.mek && !rolled.hus && !rolled.kan, ...(rolled.kir ? { kir: { ...rolled.kir } } : {}), ...(rolled.mek ? { mek: { ...rolled.mek } } : {}), ...(rolled.hus ? { hus: { ...rolled.hus } } : {}), ...(rolled.kan ? { kan: { ...rolled.kan } } : {}),
     ...(rolled.dilemma ? { dilemma: JSON.parse(JSON.stringify(rolled.dilemma)) } : {}), ...(danis.length ? { danis } : {}), ...(rolled.opp ? { opp: { ...rolled.opp }, stage: "intro" } : {}) };
   return { ...s, monthScene: repairMonthScene(raw, s) };
@@ -33,6 +34,11 @@ export function chooseMonthDilemma(prev: GameState, id: string, index: number): 
     const r = guresHamlesi(prev, d.id, index, !choice.rk);
     if (r.sonraki) { const no = d.id === "gures_1" ? 2 : 3, w = r.s; return { ...w, monthScene: { ...m, id: `month:${m.generation}:${m.turn}:${no}`, dilemma: guresKarti(w, r.sonraki, () => gameRandom(w)) } }; }
     const s = finish(r.s); return { ...s, monthScene: { ...s.monthScene!, secim: { id: d.id, i: index, label: choice.label, etki: { fame: Math.round((s.player.fame || 0) - (prev.player.fame || 0)) } } } };
+  }
+  if (d.id === "esir") { // bozgun esareti: seçim motorda; dayanağı kalmayan kart kapanır, ay kilitli kalmaz
+    const r = esirKarari(prev, index, !choice.rk); if (r === prev) return finish(prev);
+    const s = finish(r), etki: Record<string, number> = {}; for (const k of ["money", "reputation", "fame", "health"] as const) { const v = Math.round(s.player[k] - prev.player[k]); if (v) etki[k] = v; }
+    return { ...s, monthScene: { ...s.monthScene!, secim: { id: d.id, i: index, label: choice.label, etki } } };
   }
   const key = choice.rk || `dil.${d.id}.r${index}`, translated = tFor((prev.dil || "tr") as Lang, key);
   const s0 = applyDilemma(prev, choice.gercek || choice.delta, translated === key ? choice.result : translated, `${d.id}:${index}`, d.id.startsWith("fest_"), key);
