@@ -9,6 +9,7 @@ import { yanitOlayi, yenilemeOlayi } from "./oturum-olay";
 import { surumBasligi } from "./surum";
 import { ekMetinAnahtari } from "./hata-kodlari";
 import { izAl, izKapat } from "./istek-izi";
+import { izDus } from "./akis-izi";
 import {
   basarili, basarisiz, davetBilgisiMi, davetKoduYanitiMi, dunyaMi, eylemYanitiMi, girisYanitiMi, hataKoduMu, kisiYanitiMi,
   loncaYanitiMi, meslekYanitiMi, oturumlarKapatYanitiMi, satYanitiMi, siparislerYanitiMi, siparisTeslimYanitiMi, tarifYanitiMi,
@@ -145,6 +146,7 @@ export function httpIstemci(ayar: HttpAyari): OnlineIstemci {
       if (sonuc.ok || !geciciMi(sonuc.hata, durum)) break;
     }
     if (!son.ok) return son;
+    if (istek.yontem === "POST") izDus(istek.yol, izli.govde, son.deger);
     return bicim(son.deger) ? basarili(son.deger) : basarisiz("gecersiz_yanit");
   }
 

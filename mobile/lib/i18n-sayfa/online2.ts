@@ -486,12 +486,12 @@ export const rows: Record<string, string[]> = {
   "onl.ta.bosSuzgec": ["Bu süzgeçte kimse yok.", "No one matches this filter.", "Nadie coincide con este filtro.", "Ninguém corresponde a este filtro.", "لا أحد ضمن هذا التصنيف.", "Под этот фильтр никто не подходит."],
   "onl.ta.oneri": ["LİSTENE EKLE?", "ADD TO YOUR LIST?", "¿AÑADIR A TU LISTA?", "ADICIONAR À TUA LISTA?", "إضافة إلى قائمتك؟", "ДОБАВИТЬ В СПИСОК?"],
   "onl.ta.not": [
-    "Kimin önemli olduğunu sen seçersin. Dönüş Kartı ve gerilimler önce bu listeden beslenir.",
-    "You choose who matters. The return card and tensions draw on this list first.",
-    "Tú eliges quién importa. La tarjeta de regreso y las tensiones salen primero de esta lista.",
-    "És tu quem escolhe quem importa. O cartão de regresso e as tensões vêm primeiro desta lista.",
-    "اختيار من يهمّ بيدك. بطاقة العودة والتوتّرات تأتي أوّلًا من هذه القائمة.",
-    "Кто важен — решаешь ты. Карточка возвращения и раздоры берутся сначала из этого списка.",
+    "Kimin önemli olduğunu sen seçersin. Akışta onların yüzü görünür; gerilimler de önce bu listeden gelir.",
+    "You choose who matters. Their faces show in your feed, and tensions draw on this list first.",
+    "Tú eliges quién importa. Sus rostros aparecen en tus novedades y las tensiones salen primero de esta lista.",
+    "És tu quem escolhe quem importa. Os seus rostos aparecem nas novidades e as tensões vêm primeiro desta lista.",
+    "اختيار من يهمّ بيدك. وجوههم تظهر في آخر التطورات، والتوتّرات تأتي أوّلًا من هذه القائمة.",
+    "Кто важен — решаешь ты. Их лица видны в событиях, а раздоры берутся сначала из этого списка.",
   ],
 
   // --- karakter

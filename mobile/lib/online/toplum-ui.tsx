@@ -441,7 +441,7 @@ export function OlaganDuzenKarti() {
 // ---------------------------------------------------------------- gelen kutusu kısayolu
 
 /** Yaşam ve karakter ekranlarında gelen kutusu: cevap bekleyen sayısı rozetle (sessiz yükleme; kilitlemez). */
-export function GelenKutusuKarti({ ust = 8 }: { ust?: number }) {
+export function GelenKutusuKarti({ ust = 8, onGit }: { ust?: number; onGit?: () => void }) {
   const { t, rtl } = useI18n();
   const router = useRouter();
   const toplum = useToplum();
@@ -450,7 +450,7 @@ export function GelenKutusuKarti({ ust = 8 }: { ust?: number }) {
   const n = toplum.bekleyen;
   const g = toplum.gelen;
   const alt = !g ? t("onl.tp.gk.alt") : n ? applyParams(t("onl.tp.gk.bekleyen"), [n]) : g.suren.length ? applyParams(t("onl.tp.gk.suren"), [g.suren.length]) : t("onl.tp.gk.bos");
-  return <Pressable accessibilityRole="button" accessibilityLabel={`${t("onl.tp.gk.baslik")}: ${alt}`} onPress={() => { hap("tap"); router.push("/online/gelen"); }}
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${t("onl.tp.gk.baslik")}: ${alt}`} onPress={() => { hap("tap"); onGit?.(); router.push("/online/gelen"); }}
     style={({ pressed }) => ({ marginTop: ust, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
     <Cerceve aktif={n > 0} ic={{ flexDirection: yon(rtl), alignItems: "center", gap: 10, paddingVertical: 10, paddingHorizontal: 12, minHeight: 64 }}>
       <Madalyon icon="scroll" size={38} aktif={n > 0} />

@@ -3,7 +3,6 @@
 // yargılamaz: "ceza" değil "durum" anlatılır, her etkinin nasıl kalkacağı yazılır. Bütün değerler sunucudan gelir.
 import { useCallback, useEffect, useState } from "react";
 import { View, Text } from "react-native";
-import { useRouter } from "expo-router";
 import { useSimdi } from "../use-simdi";
 import Animated from "react-native-reanimated";
 import { useI18n, applyParams } from "../i18n";
@@ -22,7 +21,7 @@ import { AltPanel, Baslik2, Rozet, Yukleniyor } from "./yasam-ui";
 import { useHanIstemci, type HanKarti } from "./han-veri";
 import { fiyatSozu, hanKartAdi, hanSirala } from "./han-secici";
 import {
-  KIRA_SURELERI, OTOMATIK_MODLAR, hanKodundanNo, useBarinmaIstemci, useSunucuFarki, yerlesimBarinma, yerlesimDonus,
+  KIRA_SURELERI, OTOMATIK_MODLAR, hanKodundanNo, useBarinmaIstemci, useSunucuFarki, yerlesimBarinma,
   type BarinmaGorunumu, type Konaklama, type KiraSuresi, type OdaId, type OtomatikMod, type Zincir,
 } from "./barinma-veri";
 
@@ -71,8 +70,6 @@ export function ZincirGostergesi({ z, simdi, rtl, t, toparlanmaNotu = true }: { 
   </View>;
 }
 
-/** Yaşam ekranındaki dönüş yönlendirmesi: aynı yokluk için oturumda bir kez. */
-const gosterilen = new Set<number>();
 
 /**
  * 4.9: yerleşimin han listesi (oda hangi handa, kiralarken han seçimi). GET /v1/han ağır bir çağrıdır; yaşam ekranına
@@ -226,9 +223,8 @@ function BarinmaPaneli({ g, hanNo, hanlar, odaHanNo, odaHanAd, katalogBekliyor, 
   </>;
 }
 
-/** Yaşam ekranı barınma kartı. 24 saati aşan yoklukta dönüş ekranını bir kez açar. */
-export function BarinmaKarti() {
-  const router = useRouter();
+/** Barınma kartı (ana sayfada Gündem ve Acil çekmecesinde). `gizli`: çizmez, yalnız hatırlatma bildirimini güncel tutar. */
+export function BarinmaKarti({ gizli = false }: { gizli?: boolean }) {
   const { t, rtl, lang } = useI18n();
   const o = useOnline();
   const ist = useBarinmaIstemci();
@@ -271,8 +267,6 @@ export function BarinmaKarti() {
   };
 
   useEffect(() => {
-    const d = yerlesimDonus(o.yerlesim);
-    if (d && !gosterilen.has(d.yokluk.baslangic)) { gosterilen.add(d.yokluk.baslangic); router.push("/online/donus"); }
     const yb = yerlesimBarinma(o.yerlesim);
     if (yb) { setG(yb); setAlindi(Date.now()); }
   }, [o.yerlesim]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -295,7 +289,7 @@ export function BarinmaKarti() {
     setHatirlat(true);
   };
 
-  if (!g || !g.acik) return null;
+  if (gizli || !g || !g.acik) return null;
   const simdi = simdiYerel + fark;
   const gecen = simdiYerel - alindi;
   const k = g.konaklama;

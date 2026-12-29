@@ -39,5 +39,6 @@ import { rows as onlineTur4 } from "./i18n-sayfa/online-tur4";
 import { rows as onlineTur5 } from "./i18n-sayfa/online-tur5";
 import { rows as onlineSuc } from "./i18n-sayfa/online-suc";
 import { rows as online35 } from "./i18n-sayfa/online35";
+import { rows as online36 } from "./i18n-sayfa/online36";
 
-export const ONLINE_METIN: Record<string, string[]> = { ...online, ...online2, ...online3, ...online4, ...online5, ...onlineToplum, ...online6, ...online7, ...online8, ...online9, ...online10, ...online11, ...online12, ...online13, ...online14, ...online15, ...online16, ...online17, ...online18, ...online19, ...online20, ...online21, ...online22, ...online24, ...online25, ...online26, ...online27, ...online28, ...online29, ...online30, ...online31, ...online32, ...online33, ...online34, ...onlineSiyasetUi, ...onlineTur3, ...onlineTur4, ...onlineTur5, ...onlineSuc, ...online35 };
+export const ONLINE_METIN: Record<string, string[]> = { ...online, ...online2, ...online3, ...online4, ...online5, ...onlineToplum, ...online6, ...online7, ...online8, ...online9, ...online10, ...online11, ...online12, ...online13, ...online14, ...online15, ...online16, ...online17, ...online18, ...online19, ...online20, ...online21, ...online22, ...online24, ...online25, ...online26, ...online27, ...online28, ...online29, ...online30, ...online31, ...online32, ...online33, ...online34, ...onlineSiyasetUi, ...onlineTur3, ...onlineTur4, ...onlineTur5, ...onlineSuc, ...online35, ...online36 };
