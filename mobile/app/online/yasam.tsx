@@ -27,7 +27,8 @@ import { useRehberVerisi, useSimdiOnerileri } from "../../lib/online/simdi-rehbe
 import { useToplum } from "../../lib/online/toplum-durum";
 import { BarinmaKarti } from "../../lib/online/barinma-ui";
 import { hataAnahtari, istekTekrarMi } from "../../lib/online/hata";
-import type { EylemYaniti, OgrenmeGunu } from "../../lib/online/protokol";
+import { NAM_IKON } from "../../lib/online/metin";
+import { NAMLAR, type EylemYaniti, type OgrenmeGunu } from "../../lib/online/protokol";
 import { sayi } from "../../lib/para";
 
 const SAAT_MS = 3_600_000;
@@ -89,11 +90,12 @@ function YasamEkran() {
   const kalanMetin = applyParams(t("onl.v.kalan"), [Math.floor(kalan / SAAT_MS), Math.floor((kalan % SAAT_MS) / 60_000)]);
   const meslek = o.meslekDurumu?.kayit.a || null;
   const rol = meslek ? t("onl.mes." + meslek) : applyParams(t("onl.ana.sakin"), [y.yerlesim.ad]);
-  // Tek oyunculu ana sayfanın kimlik paneli: dört gösterge (akçe, takat, öğrenme günü ya da yaş, yeni aya kalan).
+  // Tek oyunculu ana sayfanın kimlik paneli: dört gösterge (akçe, takat, öğrenme günü ya da en bilinen namı, yeni aya kalan); yaş adın yanında yazar.
+  const nam = NAMLAR.reduce((a, b) => ((ben.nam[b] ?? 0) > (ben.nam[a] ?? 0) ? b : a));
   const gostergeler = [
     { icon: "coins", label: t("onl.ana.akce"), value: sayi(ben.para, lang) },
     { icon: "flame", label: t("onl.ana.takat"), value: `${ben.takat.kalan}/${ben.takat.tavan}`, tone: ben.takat.kalan > 0 ? undefined : C.ember },
-    og.suruyor ? { icon: "graduate-cap", label: t("onl.ana.gun"), value: `${og.gun}/${og.gunler.length}` } : { icon: "hourglass", label: t("onl.ana.yas"), value: String(ben.yas) },
+    og.suruyor ? { icon: "graduate-cap", label: t("onl.ana.gun"), value: `${og.gun}/${og.gunler.length}` } : { icon: NAM_IKON[nam] ?? "star", label: t("onl.nam." + nam), value: String(ben.nam[nam] ?? 0) },
     { icon: "hourglass", label: t("onl.ana.yeniAy"), value: kalanMetin },
   ];
 
