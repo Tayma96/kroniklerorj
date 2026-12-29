@@ -1,6 +1,6 @@
 // Geç oyun denetimi (çığır Sütun 5: asabiye ve veraset):
 //  1) 50+ yaşı yaşayan her hayatta SON_YAS destesinden en az bir soru gelir; asabiye o hayatlar arasında en az 3 farklı banda yayılır
-//     ve haneyi birleştiren seçimler gevşetenlerden hep yüksek bantta biter (on hayatlık salt zar, bandı değil örneklem şansını ölçüyordu).
+//     ve haneyi birleştiren seçimler gevşetenlerden hep yüksek bantta biter (40 hayat: on hayatta 56 yaşını görenlerin sayısı şansa kalıyordu).
 //  2) Vasiyet kartı veraset kararını gerçekten yazar (ilk/gözde/eşit); asabiye vârise yarı yarıya söner.
 //  3) Parite: heirPreview'un gösterdiği itibar = continueAsHeir'in verdiği itibar (asabiye dahil), uç asabiye değerlerinde.
 // Kullanım: node scripts/_smoke/gec-check.cjs → "GEÇ OYUN: TEMİZ" ya da ihlal listesi (exit 1)
@@ -12,7 +12,7 @@ try { execSync(`${ESBUILD} ${giris} --bundle --platform=node --format=cjs --outf
 const g = require(paket); fs.unlinkSync(paket); const hata = [];
 function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const asil = Math.random; const SON = new Set(g.SON_YAS.map((d) => d.id));
-const N = parseInt(process.env.GEC_N || "10", 10); const bant = {}; let yasli = 0, sonGoren = 0, sonKart = 0; const kartSay = {}, uc = { 0: [], 1: [], [-1]: [] };
+const N = parseInt(process.env.GEC_N || "40", 10); const bant = {}; let yasli = 0, sonGoren = 0, sonKart = 0; const kartSay = {}, uc = { 0: [], 1: [], [-1]: [] };
 for (let i = 0; i < N; i++) {
   Math.random = mulberry(9000 + i * 7919);
   try {
