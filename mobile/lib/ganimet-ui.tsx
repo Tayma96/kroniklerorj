@@ -29,7 +29,7 @@ export function PayKararlari({ state, apply, oldu }: { state: GameState; apply: 
 /** Verilen kararın tek satırlık sonucu; günlükteki satırın kendisi. */
 export function PaySonucu({ state }: { state: GameState }) {
   const { t, lang } = useI18n(); if (!state.history.length) return null;
-  for (let i = state.history.length - 1, son = Math.max(0, i - 12); i >= son; i--) { const e = state.history[i]; if (e.k?.startsWith("sv.pay.")) return <Text accessibilityLiveRegion="polite" style={S.sonuc}>{renderEvt(e.k, e.text, e.p, lang, t)}</Text>; }
+  for (let i = state.history.length - 1, son = Math.max(0, i - 12); i >= son; i--) { const e = state.history[i]; if (e.k && /^sv\.(pay|donen)\./.test(e.k)) return <Text accessibilityLiveRegion="polite" style={S.sonuc}>{renderEvt(e.k, e.text, e.p, lang, t)}</Text>; }
   return null;
 }
 const S = StyleSheet.create({

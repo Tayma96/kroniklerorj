@@ -65,7 +65,7 @@ function dogaKur(sim: Sim, mevsim: Mevsim, alinan = 0): number[] {
   if (yer === "dere") for (let i = 0; i < 60; i++) { const x = yan() * 42, s = zar(z) < 0.5 ? 1 : -1; koy(7 + Math.floor(zar(z) * 3), x, dereY(x) + s * (3.5 + zar(z) * 1.3), 1.5); }
   for (let i = 0; i < 40; i++) { const x = yan() * 80, y = 56 + zar(z) * 90; koy(zar(z) < 0.45 ? 2 : Math.floor(zar(z) * 2), x, y, 1.15); } // köyün ağaçları
   // Önceki savaşlarda alınan düşman sancakları bizim beyin ardında dikili durur (en çok üçü)
-  const bey = sim.b.find(b => b.yan === 0 && b.tur === "sancak"); if (bey) for (let i = 0; i < Math.min(3, alinan); i++) l.push(B0.sancak + 8, -1, bey.x + [0, -4.2, 4.2][i], bey.y - 6.5 - (i ? 1.2 : 0), 0.95, 0);
+  const bey = sim.b.find(b => b.yan === 0 && b.tur === "sancak"); if (bey) for (let i = 0; i < Math.min(3, alinan); i++) l.push(B0.sancak + 8, -1, bey.x + [0, -2.7, 2.7][i], bey.y - 8.4 - (i ? 0.8 : 0), 1.2, 0);
   // Ordugâhlar: ortada otağ; çadırlar yer buldukça kurulmuş, boyu ve baktığı yön birbirini tutmaz
   for (const s of [0, 1]) {
     const c = B0.cadir + s * 4, g = s ? 1 : -1, kon: [number, number][] = [[yan() * 1.6, 3]]; l.push(c + 1, c + 9, kon[0][0], g * 48.5, 1.45, 0);
