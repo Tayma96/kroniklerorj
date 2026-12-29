@@ -62,7 +62,7 @@ Ve bir yemin taşı: ölüm döşeğindeki bir ihtiyarın avucundan kül rengi b
 | es | Kronikler Online | Vive en una Anatolia medieval compartida con jugadores reales. | [`cevrimici/es.md`](store/listing/cevrimici/es.md) |
 | pt | Kronikler Online | Viva numa Anatólia medieval partilhada com jogadores reais. | [`cevrimici/pt.md`](store/listing/cevrimici/pt.md) |
 | ar | كرونيكلر أونلاين | حياة في أناضول العصور الوسطى داخل عالم مشترك مع لاعبين حقيقيين. | [`cevrimici/ar.md`](store/listing/cevrimici/ar.md) |
-| ru | Kronikler Online | Живи в средневековой Анатолии в одном мире с живыми игроками. | [`cevrimici/ru.md`](store/listing/cevrimici/ru.md) |
+| ru | Kronikler Онлайн | Живи в средневековой Анатолии в одном мире с живыми игроками. | [`cevrimici/ru.md`](store/listing/cevrimici/ru.md) |
 
 Sürüm notu (ilk yayın) — TR: "İlk sürüm: yedi beylik, gerçek oyuncular, tek dünya." · EN: "First release: seven beyliks, real players, one world."
 

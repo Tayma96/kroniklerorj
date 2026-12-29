@@ -14,7 +14,7 @@ export const rows: Record<string, string[]> = {
   "onl.kb.sadeAlt": ["Süs animasyonlarını kapatır, eski telefonu rahatlatır", "Turns off ornamental animation, easier on older phones", "Apaga las animaciones y alivia teléfonos antiguos", "Desliga animações e alivia telefones antigos", "يوقف الحركات الزخرفية ويخفف عن الهواتف القديمة", "Отключает украшения, легче старым телефонам"],
   "onl.kb.bilgi": ["Yardım ve Belgeler", "Help & Documents", "Ayuda y documentos", "Ajuda e documentos", "المساعدة والوثائق", "Помощь и документы"],
   "onl.kb.sssAlt": ["Zaman, geçim, han ve hesap", "Time, living, the inn and your account", "Tiempo, sustento, posada y cuenta", "Tempo, sustento, estalagem e conta", "الزمن والرزق والخان والحساب", "Время, заработок, двор и аккаунт"],
-  "onl.kb.obur": ["Kronikler: Küllerin Mirası", "Kronikler: Küllerin Mirası", "Kronikler: Küllerin Mirası", "Kronikler: Küllerin Mirası", "Kronikler: Küllerin Mirası", "Kronikler: Küllerin Mirası"],
+  "onl.kb.obur": ["Kronikler: Küllerin Mirası", "Kronikler: Legacy of Ashes", "Kronikler: Legado de Cenizas", "Kronikler: Legado das Cinzas", "كرونيكلر: ميراث الرماد", "Kronikler: Наследие пепла"],
   "onl.kb.oburAlt": ["Tek kişilik, internetsiz ayrı oyun", "Single-player, offline, a separate game", "Un jugador, sin conexión, juego aparte", "Um jogador, offline, um jogo à parte", "لعبة منفصلة للاعب واحد دون إنترنت", "Отдельная игра для одного, без сети"],
   "onl.kb.oburAcilmadi": ["Mağaza açılamadı", "The store could not be opened", "No se pudo abrir la tienda", "Não foi possível abrir a loja", "تعذّر فتح المتجر", "Не удалось открыть магазин"],
 };
