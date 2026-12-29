@@ -1,6 +1,6 @@
-# Google Play mağaza metni (es) — çevrimdışı ilk yükleme
+# Kronikler (tek oyunculu) · Google Play mağaza metni (es)
 
-Sayım: ad 28/30 · kısa 80/80 · tam 1517/4000 karakter.
+Sayım: ad 28/30 · kısa 80/80 · tam 1552/4000 karakter.
 
 ## Nombre
 Kronikler: Legado de Cenizas
@@ -29,4 +29,4 @@ El juego funciona sin internet. No necesitas cuenta y tus partidas se guardan en
 6 IDIOMAS
 Turco, inglés, español, portugués, árabe y ruso.
 
-Sin anuncios. Kronikler es una historia anatolia en la que lees cada suceso como una página y decides, y donde tu tiempo y tu esfuerzo importan. Toma la pluma; es tu turno.
+Sin anuncios ni compras dentro de la aplicación. Kronikler es una historia anatolia en la que lees cada suceso como una página y decides, y donde tu tiempo y tu esfuerzo importan. Toma la pluma; es tu turno.

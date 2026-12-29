@@ -586,133 +586,6 @@ const BOLUMLER: readonly Bolum[] = [
     ],
   },
   {
-    icon: "banner",
-    title: ["Çevrimiçi Dünya", "Online World", "Mundo en línea", "Mundo online", "العالم الإلكتروني", "Онлайн-мир"],
-    items: [
-      {
-        q: ["Çevrimiçi dünya nedir?", "What is the online world?", "¿Qué es el mundo en línea?", "O que é o mundo online?", "ما العالم الإلكتروني؟", "Что такое онлайн-мир?"],
-        a: [
-          "Gerçek oyuncularla paylaştığın ayrı bir dünyadır; tek oyunculu kaydını etkilemez. Girişte “Yakında” yazıyorsa bu sürümde kapalıdır.",
-          "A separate world shared with real players; it does not affect your single-player save. If the title screen says “Coming soon”, it is closed in this version.",
-          "Un mundo aparte, compartido con jugadores reales; no afecta a tu partida de un jugador. Si en el inicio pone «Próximamente», está cerrado en esta versión.",
-          "Um mundo à parte, partilhado com jogadores reais; não afeta a tua partida a solo. Se no início disser «Em breve», está fechado nesta versão.",
-          "عالم منفصل يجمع لاعبين حقيقيين ولا يمسّ حفظ اللعب الفردي. وإذا ظهرت كلمة «قريبًا» في شاشة البداية فهو مغلق في هذا الإصدار.",
-          "Отдельный мир с живыми игроками; на одиночное сохранение он не влияет. Если на главном экране написано «Скоро», в этой версии он закрыт.",
-        ],
-      },
-      {
-        q: ["Nasıl başlarım?", "How do I start?", "¿Cómo empiezo?", "Como começo?", "كيف تكون البداية؟", "С чего начать?"],
-        a: [
-          "Google hesabınla girer, karakterini ve yerleşimini seçersin. Hayata 12 yaşında başlarsın.",
-          "Sign in with your Google account and choose your character and settlement. You begin life there at age 12.",
-          "Entra con tu cuenta de Google y elige personaje y asentamiento. Empiezas allí con 12 años.",
-          "Entra com a tua conta Google e escolhe a personagem e a povoação. Começas lá com 12 anos.",
-          "بالدخول بحساب Google ثم اختيار الشخصية والمستوطنة. وتبدأ الحياة هناك في سن 12.",
-          "Войди через аккаунт Google, выбери персонажа и поселение. Жизнь там начинается в 12 лет.",
-        ],
-      },
-      {
-        q: ["Orada zaman nasıl akar?", "How does time pass there?", "¿Cómo pasa el tiempo allí?", "Como passa o tempo lá?", "كيف يمضي الزمن هناك؟", "Как там идёт время?"],
-        a: [
-          "Gerçek 12 saat, bir oyun ayıdır; dünya sen yokken de sürer. Bir günden uzun ayrılıktan dönünce olanların özetini görürsün.",
-          "Twelve real hours make one game month, and the world goes on without you. Return after more than a day and you see a summary.",
-          "Doce horas reales son un mes de juego, y el mundo sigue sin ti. Si vuelves tras más de un día, ves un resumen.",
-          "Doze horas reais são um mês de jogo, e o mundo continua sem ti. Se voltares após mais de um dia, vês um resumo.",
-          "كل 12 ساعة حقيقية تساوي شهرًا في اللعبة، والعالم يستمر في الغياب. وبعد غياب يزيد على يوم يظهر ملخص لما جرى.",
-          "Двенадцать реальных часов — это один игровой месяц, и мир живёт без тебя. После отлучки дольше суток появится сводка событий.",
-        ],
-      },
-      {
-        q: ["Uzun süre girmezsem ne olur?", "What if I stay away for long?", "¿Y si tardo en volver?", "E se ficar muito tempo fora?", "ماذا لو طال الغياب؟", "Что будет при долгом отсутствии?"],
-        a: [
-          "Konaklaman biterse hâlin yavaş yavaş kötüleşir ama bundan ölmezsin. Handa oda tutabilir ya da otomatik konaklamayı açabilirsin.",
-          "If your lodging runs out, your condition slowly worsens, but this will not kill you. Rent a room at the inn or turn on automatic lodging.",
-          "Si se acaba tu alojamiento, tu estado empeora poco a poco, pero no mueres por ello. Alquila un cuarto en la posada o activa el alojamiento automático.",
-          "Se o alojamento acabar, o teu estado piora aos poucos, mas não morres por isso. Aluga um quarto na estalagem ou ativa a hospedagem automática.",
-          "إذا انتهى المبيت ساءت الحال ببطء، لكن ذلك لا يسبب الموت. ويمكن استئجار غرفة في الخان أو تفعيل الإيواء التلقائي.",
-          "Если жильё закончится, состояние начнёт понемногу ухудшаться, но от этого не умирают. Можно снять комнату на постоялом дворе или включить автоночлег.",
-        ],
-      },
-      {
-        q: ["Neyi nerede bulurum?", "Where do I find things?", "¿Dónde está cada cosa?", "Onde está cada coisa?", "أين يوجد كل شيء؟", "Где что находится?"],
-        a: [
-          "Yaşam günün işlerini, Sokak mekânları, İşim geçimini, Çevrem insanları gösterir. Ben sekmesinde karakterin ve hesabın var.",
-          "Life shows the day's matters, Street the places, Work your living, Circle the people. The Me tab holds your character and account.",
-          "Vida muestra lo del día, Calle los lugares, Oficio tu sustento y Círculo a la gente. En Yo están tu personaje y tu cuenta.",
-          "Vida mostra o que há no dia, Rua os lugares, Ofício o teu sustento e Círculo as pessoas. Em Eu estão a personagem e a conta.",
-          "«الحياة» لشؤون اليوم، و«الشارع» للأماكن، و«عملي» للرزق، و«محيطي» للناس. وفي «أنا» الشخصية والحساب.",
-          "«Жизнь» — дела дня, «Улица» — места, «Дело» — заработок, «Круг» — люди. Во вкладке «Я» персонаж и аккаунт.",
-        ],
-      },
-      {
-        q: ["Orada nasıl kazanırım?", "How do I earn there?", "¿Cómo gano dinero allí?", "Como ganho dinheiro lá?", "كيف يُكسب المال هناك؟", "Как там зарабатывать?"],
-        a: [
-          "Mesleğinde çalışır, siparişleri karşılar, pazarda oyuncularla alıp satarsın. Zamanla mülk ve işletme de edinebilirsin.",
-          "Work your profession, fill orders and trade with players at the market. In time you can own property and a business too.",
-          "Trabaja en tu oficio, cumple pedidos y comercia con jugadores en el mercado. Con el tiempo puedes tener propiedades y un negocio.",
-          "Trabalha no teu ofício, cumpre encomendas e negoceia com jogadores no mercado. Com o tempo podes ter propriedades e um negócio.",
-          "بالعمل في المهنة وتلبية الطلبات والتجارة مع اللاعبين في السوق. ومع الوقت يمكن امتلاك عقار ومشروع.",
-          "Работай по профессии, выполняй заказы и торгуй с игроками на рынке. Со временем можно завести владение и своё дело.",
-        ],
-      },
-      {
-        q: ["Handa ne yapılır?", "What can I do at the inn?", "¿Qué se hace en la posada?", "O que se faz na estalagem?", "ماذا يُفعل في الخان؟", "Чем заняться на постоялом дворе?"],
-        a: [
-          "Salonda herkesle yazışır, bir yere oturunca sesli konuşursun. Az bir akçeyle özel masa kurar; ister sohbet eder, ister oyun açar, ister perdeyi çekip gizlenirsin.",
-          "Write to everyone in the hall, or take a seat to speak. A few akçe set a private table: talk, open a game, or draw the curtain to hide it.",
-          "En la sala escribes a todos y, si te sientas, hablas. Por unas pocas akçe montas una mesa privada: charla, juego o cortina cerrada.",
-          "No salão escreves a todos e, se te sentares, falas. Por poucas akçe montas uma mesa privada: conversa, jogo ou cortina fechada.",
-          "في القاعة الكتابة للجميع، ومن يجلس يتكلم بصوته. وبأقجات قليلة تُجهَّز مائدة خاصة: حديث أو لعبة أو ستارة مسدلة.",
-          "В зале можно писать всем, а сев на место — говорить. За несколько акче можно накрыть свой стол: для беседы, игры или за занавесом.",
-        ],
-      },
-      {
-        q: ["Sesim kaydedilir mi?", "Is my voice recorded?", "¿Se graba mi voz?", "A minha voz é gravada?", "هل يُسجَّل الصوت؟", "Записывается ли голос?"],
-        a: [
-          "Hayır. Mikrofon yalnız sen açınca çalışır ve sesini yalnız o an handa olanlar duyar.",
-          "No. The microphone works only when you turn it on, and only those in the inn at that moment hear you.",
-          "No. El micrófono solo funciona si lo activas, y solo te oyen quienes están en la posada en ese momento.",
-          "Não. O microfone só funciona se o ligares, e só te ouve quem está na estalagem nesse momento.",
-          "لا. الميكروفون لا يعمل إلا بعد تشغيله باليد، ولا يسمعه إلا من في الخان في تلك اللحظة.",
-          "Нет. Микрофон работает только после включения вручную, и голос слышат лишь те, кто сейчас на дворе.",
-        ],
-      },
-      {
-        q: ["Siyasete nasıl girerim?", "How do I enter politics?", "¿Cómo entro en política?", "Como entro na política?", "كيف يكون دخول السياسة؟", "Как заняться политикой?"],
-        a: [
-          "16 yaşından sonra, iki aydır yaşadığın yerleşimin seçiminde oy verirsin. Makamın şartını karşılarsan aday da olursun.",
-          "From age 16 you vote in the settlement where you have lived for two game months. Meet an office's terms and you can run for it.",
-          "Desde los 16 años votas en el asentamiento donde lleves dos meses de juego. Si cumples los requisitos de un cargo, puedes presentarte.",
-          "A partir dos 16 anos votas na povoação onde vivas há dois meses de jogo. Se cumprires os requisitos de um cargo, podes candidatar-te.",
-          "من سن 16 يحق التصويت في المستوطنة بعد الإقامة فيها شهرين من أشهر اللعبة. ومع استيفاء شروط المنصب يُفتح الترشّح.",
-          "С 16 лет можно голосовать в поселении, прожив там два игровых месяца. Выполнив условия должности, можно и выдвинуться на неё.",
-        ],
-      },
-      {
-        q: ["Biri beni rahatsız ederse?", "What if someone bothers me?", "¿Y si alguien me molesta?", "E se alguém me incomodar?", "ماذا لو أزعجني أحد؟", "А если кто-то мешает?"],
-        a: [
-          "Oyuncunun sayfasından ya da handa portresine dokunup onu engelle veya şikâyet et. Şikâyetin oyun yönetimine gider.",
-          "Block or report them from their page, or tap their portrait at the inn. Your report goes to the game's moderators.",
-          "Bloquéalo o denúncialo desde su página o tocando su retrato en la posada. Tu denuncia llega a la administración del juego.",
-          "Bloqueia ou denuncia a pessoa na página dela ou tocando no retrato na estalagem. A denúncia chega à administração do jogo.",
-          "الحظر أو الإبلاغ متاح من صفحة اللاعب أو بلمس صورته في الخان. ويصل البلاغ إلى إدارة اللعبة.",
-          "Заблокируй игрока или пожалуйся на него с его страницы либо нажав на портрет на дворе. Жалоба попадёт к администрации игры.",
-        ],
-      },
-      {
-        q: ["Hesabımı nasıl silerim?", "How do I delete my account?", "¿Cómo elimino mi cuenta?", "Como elimino a minha conta?", "كيف يُحذف الحساب؟", "Как удалить аккаунт?"],
-        a: [
-          "Ben sekmesindeki Hesap bölümünden silersin. Bu kalıcıdır; paran, mülkün ve eşyaların geri gelmez.",
-          "In the Account section of the Me tab. It is permanent: your money, property and items do not come back.",
-          "En la sección Cuenta de la pestaña Yo. Es definitivo: tu dinero, propiedades y objetos no vuelven.",
-          "Na secção Conta do separador Eu. É definitivo: o teu dinheiro, propriedades e objetos não voltam.",
-          "من قسم الحساب في تبويب «أنا». والحذف نهائي، فلا يعود المال ولا الأملاك ولا الأغراض.",
-          "В разделе «Аккаунт» на вкладке «Я». Это навсегда: деньги, владения и вещи не вернутся.",
-        ],
-      },
-    ],
-  },
-  {
     icon: "lyre",
     title: ["Ayarlar & Gizlilik", "Settings & Privacy", "Ajustes y privacidad", "Definições e privacidade", "الإعدادات والخصوصية", "Настройки и приватность"],
     items: [
@@ -741,12 +614,12 @@ const BOLUMLER: readonly Bolum[] = [
       {
         q: ["Oyun veri topluyor mu?", "Does the game collect data?", "¿El juego recopila datos?", "O jogo recolhe dados?", "هل تجمع اللعبة بيانات؟", "Собирает ли игра данные?"],
         a: [
-          "Çevrimdışı oyun veri toplamaz; kayıt telefonunda durur, açıksa telefonunun yedeğine de girebilir. Çevrimiçi dünyanın işlediği veriler Ayarlar'daki Gizlilik Politikası'nda yazar.",
-          "Offline play collects nothing; saves stay on your phone and may enter its backup if that is on. What the online world processes is in the Privacy Policy in Settings.",
-          "El juego sin conexión no recopila nada; la partida queda en tu teléfono y puede entrar en su copia de seguridad. Lo que trata el mundo en línea está en la Política de privacidad, en Ajustes.",
-          "O jogo offline não recolhe nada; a partida fica no telefone e pode entrar na cópia de segurança. O que o mundo online trata está na Política de Privacidade, nas Definições.",
-          "اللعب دون اتصال لا يجمع شيئًا؛ يبقى الحفظ على الهاتف وقد يدخل في نسخته الاحتياطية إن كانت مفعّلة. وما يعالجه العالم الإلكتروني مذكور في سياسة الخصوصية ضمن الإعدادات.",
-          "Игра без сети ничего не собирает: сохранение лежит на телефоне и может попасть в его резервную копию. Что обрабатывает онлайн-мир, сказано в Политике конфиденциальности в настройках.",
+          "Hayır; oyun internetsiz çalışır ve veri toplamaz. Kaydın telefonunda durur, açıksa telefonunun yedeğine de girebilir.",
+          "No; the game runs offline and collects nothing. Your save stays on your phone and may enter its backup if that is on.",
+          "No; el juego funciona sin conexión y no recopila nada. Tu partida queda en el teléfono y puede entrar en su copia de seguridad.",
+          "Não; o jogo funciona offline e não recolhe nada. A partida fica no telefone e pode entrar na cópia de segurança.",
+          "لا؛ تعمل اللعبة دون اتصال ولا تجمع شيئًا. يبقى الحفظ على الهاتف وقد يدخل في نسخته الاحتياطية إن كانت مفعّلة.",
+          "Нет: игра работает без сети и ничего не собирает. Сохранение лежит на телефоне и может попасть в его резервную копию.",
         ],
       },
     ],

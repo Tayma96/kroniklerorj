@@ -1,6 +1,6 @@
-# Google Play mağaza metni (pt) — çevrimdışı ilk yükleme
+# Kronikler (tek oyunculu) · Google Play mağaza metni (pt)
 
-Sayım: ad 28/30 · kısa 76/80 · tam 1503/4000 karakter.
+Sayım: ad 28/30 · kısa 76/80 · tam 1529/4000 karakter.
 
 ## Nome
 Kronikler: Legado das Cinzas
@@ -29,4 +29,4 @@ O jogo funciona sem internet. Não é preciso conta, e seus saves ficam no seu a
 6 IDIOMAS
 Turco, inglês, espanhol, português, árabe e russo.
 
-Sem anúncios. Kronikler é uma história anatólia em que você lê cada acontecimento como uma página e decide, e onde seu tempo e seu esforço importam. Pegue a pena; é a sua vez.
+Sem anúncios nem compras no aplicativo. Kronikler é uma história anatólia em que você lê cada acontecimento como uma página e decide, e onde seu tempo e seu esforço importam. Pegue a pena; é a sua vez.

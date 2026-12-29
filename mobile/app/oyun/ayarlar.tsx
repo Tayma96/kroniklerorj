@@ -13,11 +13,13 @@ import { isHapticsEnabled, setHapticsEnabled, hap } from "../../lib/haptics";
 import { isOgreticiEnabled, setOgreticiEnabled, loadOgreticiSetting } from "../../lib/ogretici";
 import { BackLabel, ScreenFresk } from "../../lib/ui";
 import { isReduceMotion, setReduceMotion } from "../../lib/perf";
-import { GIZLILIK_URL } from "../../lib/online/ayar";
 import { C, F } from "../../lib/theme";
 import { GameIcon } from "../../lib/icons";
 import { oturumOzeti, oturumSil, OturumOzeti } from "../../lib/oturum";
 import { buyuk } from "../../lib/ad-bicim";
+
+// Tam politika adresi (derlemede verilirse); yoksa kısa metin ekranda açılır.
+const GIZLILIK_URL = (process.env.EXPO_PUBLIC_GIZLILIK_URL ?? "").trim();
 
 // Oturum kaydındaki ekran adı → ekranın kendi başlığı
 const EKRAN_ADI: Record<string, string> = { index: "tab.home", karakter: "tab.character", iliskiler: "tab.relations", menu: "tab.menu", copcatan: "cc.title" };

@@ -1,14 +1,7 @@
 // Kronikler Online istemci ayarları.
 
 /**
- * Yeni çevrimiçi akışın (/online) geliştirici kapısı. Kapalıyken /online rotaları "Yakında" gösterir; açıkken
- * geliştirici oturumu sahte veriyle sunucusuz denenebilir. Ana menüdeki "beta"/"yakında" etiketi de bu kapıya bakar.
- */
-export const ONLINE_GELISTIRME = process.env.EXPO_PUBLIC_ONLINE_GELISTIRME === "1";
-
-/**
- * Sahte verili geliştirici oturumu düğmesi. Rota kapısından (ONLINE_GELISTIRME) ayrıdır: test girişi açık APK'da
- * rotalar açılır ama sahte oturum yalnız bu bayrak (iş akışında online_gelistirme girdisi) ya da __DEV__ ile görünür.
+ * Sahte verili geliştirici oturumu düğmesi. Test girişi açık APK'da sahte oturum yalnız bu bayrak (iş akışında online_gelistirme girdisi) ya da __DEV__ ile görünür.
  */
 export const ONLINE_SAHTE_OTURUM = process.env.EXPO_PUBLIC_ONLINE_SAHTE_OTURUM === "1";
 
@@ -37,11 +30,11 @@ export function sunucuAdresi(ham: string = ONLINE_SUNUCU_URL): string | undefine
 
 // ---- Play uyumu (docs/yayin/denetim-online.md ENGEL 2–4)
 
-/** Google Sign-In web istemci kimliği (build-time). Boşsa Google düğmesi "Yakında" kalır. */
+/** Google Sign-In web istemci kimliği (build-time). Boşsa Google düğmesi kapalı kalır. */
 export const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? "";
 
-/** Play paket adı (app.json android.package); "Güncelle" bağlantısı. */
-export const PLAY_PAKET = "com.kronikler.app";
+/** Play paket adı (app.config.js); "Güncelle" bağlantısı. */
+export const PLAY_PAKET = "com.kronikler.online";
 export const PLAY_MARKET_URL = `market://details?id=${PLAY_PAKET}`;
 export const PLAY_WEB_URL = `https://play.google.com/store/apps/details?id=${PLAY_PAKET}`;
 

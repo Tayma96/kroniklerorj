@@ -9,8 +9,9 @@ adim('yazı tavanı', () => {
   const dosyalar = [];
   const tara = d => { for (const g of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, g.name); if (g.isDirectory()) tara(p); else if (p.endsWith('.tsx')) dosyalar.push(p); } };
   tara(path.join(kok, 'app')); tara(path.join(kok, 'lib'));
-  const ayar = require(path.join(kok, 'babel.config.js'))({ cache() {} });
-  assert((ayar.plugins || []).includes('./scripts/babel/yazi-tavani.cjs'), 'yazı tavanı eklentisi babel.config.js içinde değil');
+  const api = { cache: Object.assign(() => {}, { using() {}, forever() {}, never() {} }), caller: f => f({ isDev: false }) };
+  const ayar = require(path.join(kok, 'babel.config.js'))(api);
+  assert((ayar.plugins || []).flat().includes('./scripts/babel/yazi-tavani.cjs'), 'yazı tavanı eklentisi babel.config.js içinde değil');
   let yazi = 0;
   for (const dosya of dosyalar) {
     const { ast } = babel.transformFileSync(dosya, { cwd: kok, babelrc: false, configFile: false, code: false, ast: true,
@@ -113,39 +114,73 @@ adim('süs animasyonları', () => {
 });
 
 adim('mağaza simgesi', () => {
-  const b = fs.readFileSync(path.join(kok, 'store/icon-512.png'));
-  assert.equal(b.readUInt32BE(16), 512); assert.equal(b.readUInt32BE(20), 512);
-  assert.equal(b[24], 8); assert.equal(b[25], 6, 'simge 32 bit (RGBA) PNG olmalı');
-  assert(b.length <= 1048576, 'simge 1 MB sınırını aşıyor');
+  const ikon = ['store/icon-512.png', 'store/icon-online-512.png'].map(f => fs.readFileSync(path.join(kok, f)));
+  for (const b of ikon) {
+    assert.equal(b.readUInt32BE(16), 512); assert.equal(b.readUInt32BE(20), 512);
+    assert.equal(b[24], 8); assert.equal(b[25], 6, 'simge 32 bit (RGBA) PNG olmalı');
+    assert(b.length <= 1048576, 'simge 1 MB sınırını aşıyor');
+  }
+  assert(!ikon[0].equals(ikon[1]), 'iki oyunun simgesi aynı');
 });
 
 adim('mağaza metinleri', () => {
   const diller = ['tr', 'en', 'es', 'pt', 'ar', 'ru'], cevrimici = { tr: /çevrimiçi|sesli sohbet/i, en: /online|voice chat/i, es: /en línea|chat de voz/i, pt: /online|chat de voz/i, ar: /عبر الإنترنت|صوتية/, ru: /онлайн|голосов/i };
-  for (const klasor of ['store/listing', 'store/listing/cevrimdisi']) for (const d of diller) {
+  for (const klasor of ['store/listing/cevrimici', 'store/listing/tek']) for (const d of diller) {
     const m = oku(`${klasor}/${d}.md`), b = m.split(/^## .*\n/m).slice(1).map(x => [...x.trim()].length), yer = `${klasor}/${d}.md`;
     assert.equal(b.length, 3, yer); assert(b[0] <= 30 && b[1] <= 80 && b[2] <= 4000, `${yer}: Play karakter sınırı aşıldı ${b}`);
     assert(m.includes(`Sayım: ad ${b[0]}/30 · kısa ${b[1]}/80 · tam ${b[2]}/4000 karakter.`), `${yer}: sayım satırı eski (${b})`);
-    if (klasor.endsWith('cevrimdisi')) assert(!cevrimici[d].test(m), `${yer}: çevrimdışı sürüm çevrimiçi özellik vaat ediyor`);
-    else assert(/13/.test(m), `${yer}: "13 yaş ve üstü" notu yok`);
+    assert(!/\b30 ?TL|₺|\$ ?1\b|1 ?(USD|dolar)/i.test(m), `${yer}: açıklamada fiyat yazılmaz`);
+    if (klasor.endsWith('tek')) assert(!cevrimici[d].test(m), `${yer}: tek oyunculu sayfa çevrimiçi özellik vaat ediyor`);
+    else assert(!/internetsiz oyna|playable offline|sin conexión|jogue offline|офлайн/i.test(m) && /13/.test(m), `${yer}: "13 yaş ve üstü" notu yok`);
   }
   // Uygulama yaş sormaz, sesli sohbet herkese açıktır: hiçbir yayın belgesi aksini söylememeli.
   const beyan = fs.readFileSync(path.join(kok, '../docs/yayin/play-konsol-cevaplari.md'), 'utf8');
   assert(!/yaş beyanı vardır|sesli sohbet yalnız 18|18 yaş altına kapalı/i.test(beyan));
 });
 
+// İki oyunun gerçek yapılandırması ayrı süreçte okunur (config eklentileri süreçte önbelleklenir).
+const yapilandir = (oyun, ek = {}) => JSON.parse(require('node:child_process').execFileSync(process.execPath, ['node_modules/expo/bin/cli', 'config', '--type', 'introspect', '--json'],
+  { cwd: kok, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 26, env: { ...process.env, EXPO_OFFLINE: '1', KRONIKLER_GELISTIRME: '', EAS_BUILD_PROFILE: '', KRONIKLER_OYUN: oyun, ...ek } }));
+const izinler = c => { const m = c._internal.modResults.android.manifest.manifest, ad = x => x.$['android:name'].split('.').pop();
+  return { var: (m['uses-permission'] || []).filter(x => x.$['tools:node'] !== 'remove').map(ad), yok: (m['uses-permission'] || []).filter(x => x.$['tools:node'] === 'remove').map(ad) }; };
+
+adim('iki uygulamanın kimliği ve izinleri', () => {
+  const t = yapilandir('tek'), o = yapilandir('cevrimici'), g = yapilandir('tek', { KRONIKLER_GELISTIRME: '1' });
+  assert.deepEqual([t.android.package, t.scheme, t.name], ['com.kronikler.app', 'kronikler', 'Kronikler']);
+  assert.deepEqual([o.android.package, o.scheme, o.name], ['com.kronikler.online', 'kronikleronline', 'Kronikler Online']);
+  assert.equal(yapilandir('').android.package, 'com.kronikler.app', 'seçici verilmeyince tek oyunculu derlenmeli');
+  assert.equal(t.version, o.version); assert.notEqual(t.icon, o.icon);
+  const it = izinler(t), io = izinler(o);
+  for (const y of ['INTERNET', 'RECORD_AUDIO', 'CAMERA', 'POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMPLETED', 'READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE']) assert(it.yok.includes(y) && !it.var.includes(y), `tek oyunculuda ${y} kaldırılmıyor`);
+  for (const y of ['INTERNET', 'RECORD_AUDIO']) assert(io.var.includes(y) && !io.yok.includes(y), `çevrimiçide ${y} yok`);
+  assert(io.yok.includes('CAMERA')); assert(izinler(g).var.includes('INTERNET'), 'geliştirme derlemesi Metro\'ya bağlanamaz');
+  for (const f of [t.icon, t.android.adaptiveIcon.foregroundImage, o.icon, ...['foregroundImage', 'backgroundImage', 'monochromeImage'].map(k => o.android.adaptiveIcon[k])]) assert(fs.existsSync(path.join(kok, f)), `${f} yok`);
+  assert(oku('lib/online/ayar.ts').includes(`PLAY_PAKET = "${o.android.package}"`), 'güncelleme düğmesi yanlış mağaza sayfasını açıyor');
+  return `tek: ${it.var.join(', ')} · çevrimiçi: ${io.var.join(', ')}`;
+});
+
+adim('öbür oyunun kodu sızmıyor', () => {
+  const { graf, rotalar } = require(path.join(kok, 'scripts/oyun/graf.cjs')), { YALNIZ_CEVRIMICI } = require(path.join(kok, 'scripts/oyun/secici.cjs'));
+  const g = Object.fromEntries(['tek', 'cevrimici'].map(o => { const x = graf(o), k = f => path.relative(kok, f).replace(/\\/g, '/'); return [o, { kod: [...x.kod].map(k), varlik: [...x.varlik].map(k), paket: [...x.paket] }]; }));
+  const yok = (oyun, liste, re, ne) => { const s = liste.filter(f => re.test(f)); assert(!s.length, `${oyun} pakete ${ne} giriyor: ${s.slice(0, 5).join(', ')}`); };
+  yok('tek oyunculu', g.tek.kod.filter(f => f !== 'lib/i18n-sayfa-online.tek.ts'), /online|\.cevrimici\.|ses-masa/i, 'çevrimiçi kod');
+  yok('tek oyunculu', g.tek.varlik, /assets\/online\/|armagan|han_sofra/, 'çevrimiçi görsel');
+  yok('tek oyunculu', g.tek.paket, new RegExp([...YALNIZ_CEVRIMICI.expo, ...YALNIZ_CEVRIMICI.reactNative].join('|')), 'çevrimiçi yerel modül');
+  yok('çevrimiçi', g.cevrimici.kod, /^app\/(oyun|meydan|yeni-oyun|sinematik)|^lib\/(game|store|events|month-scene|meydan|faq|giris|kabuk|ses-yonetmen|ekran-tek)\.tsx?$|^lib\/(uc|kart|meydan)\/|\.tek\./, 'tek oyunculu kod');
+  yok('çevrimiçi', g.cevrimici.varlik, /assets\/ses\/(anlar|npc)\//, 'tek oyunculu ses');
+  // Ağ: tek oyunculunun internet izni yok; kodunda çağrı da olmamalı.
+  for (const f of g.tek.kod.filter(f => /\.tsx?$/.test(f))) assert(!/\bfetch\(|new (WebSocket|XMLHttpRequest|EventSource)\b/.test(oku(f)), `${f}: tek oyunculuda ağ çağrısı`);
+  // Ölü bağlantı: her sabit rota kendi oyununda var olmalı.
+  const metro = o => rotalar(o).map(f => path.relative(path.join(kok, 'app'), f).replace(/\\/g, '/').replace(/\.tsx$/, '')).filter(f => !/_layout$/.test(f)).map(f => ('/' + f).replace(/\/index$/, '') || '/');
+  let bag = 0;
+  for (const o of ['tek', 'cevrimici']) { const r = metro(o); assert(r.includes('/'), `${o}: kök ekran yok`);
+    for (const f of g[o].kod.filter(f => /\.tsx?$/.test(f) && !/i18n/.test(f))) for (const m of oku(f).matchAll(/["'`](\/(?:oyun|online|meydan|yeni-oyun|sinematik)(?:\/[\w-]+)*)(?=["'`?])/g)) {
+      bag++; assert(r.some(x => new RegExp('^' + x.replace(/\[[^\]]+\]/g, '[^/]+') + '$').test(m[1])), `${o}: ${f} olmayan ekrana gidiyor: ${m[1]}`); } }
+  return `tek ${g.tek.kod.length} kod/${g.tek.varlik.length} varlık · çevrimiçi ${g.cevrimici.kod.length}/${g.cevrimici.varlik.length} · ${bag} bağlantı`;
+});
+
 adim('Android bildirimi', () => {
   const eklenti = require(path.join(kok, 'plugins/withoutRecordAudio.js'));
-  const kur = acik => {
-    const once = process.env.EXPO_PUBLIC_ONLINE_GELISTIRME;
-    process.env.EXPO_PUBLIC_ONLINE_GELISTIRME = acik;
-    try { return eklenti({ name: 'k', slug: 'k', android: { permissions: ['android.permission.RECORD_AUDIO', 'android.permission.CAMERA', 'android.permission.INTERNET'] } }); }
-    finally { if (once === undefined) delete process.env.EXPO_PUBLIC_ONLINE_GELISTIRME; else process.env.EXPO_PUBLIC_ONLINE_GELISTIRME = once; }
-  };
-  const kapali = kur(''), acik = kur('1');
-  assert.deepEqual(kapali.android.permissions, ['android.permission.INTERNET']);
-  assert(kapali.android.blockedPermissions.includes('android.permission.RECORD_AUDIO'));
-  assert.deepEqual(acik.android.permissions, ['android.permission.RECORD_AUDIO', 'android.permission.INTERNET']);
-  assert(!(acik.android.blockedPermissions || []).includes('android.permission.RECORD_AUDIO'), 'çevrimiçi derlemede mikrofon engellenmiş');
   assert(oku('plugins/withoutRecordAudio.js').includes('"android:appCategory": "game"'));
   // Ekran yakalama servisi: iki derlemede de atılır; oyun ekran paylaşmadıkça ve kütüphane servisi seçime bağladıkça güvenlidir.
   const b = eklenti.ekranServisiniAt({ manifest: { $: {}, application: [{ $: {}, service: [{ $: { 'android:name': eklenti.EKRAN_SERVISI } }, { $: { 'android:name': 'baska' } }] }] } });
@@ -159,11 +194,12 @@ adim('Android bildirimi', () => {
   assert.equal((servis.match(/if \(!WebRTCModuleOptions\.getInstance\(\)\.enableMediaProjectionService\)/g) || []).length, 2, 'kütüphane servisi artık koşulsuz başlatıyor olabilir');
 });
 
-adim('oyun içi SSS', () => {
+for (const dosya of ['lib/faq.ts', 'lib/faq.cevrimici.ts']) adim(`oyun içi SSS (${dosya})`, () => {
   const ts = require('typescript'), m = { exports: {} };
-  new Function('module', 'exports', ts.transpileModule(oku('lib/faq.ts'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText)(m, m.exports);
+  new Function('module', 'exports', ts.transpileModule(oku(dosya), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText)(m, m.exports);
   // Kaldırılan eski çok oyunculunun adları (Kasım 2026): yeniden yazılırsa oyunda olmayan şeyi anlatır.
   const eski = /Dönüş Parşömeni|Meclis Reisi|Meclis şeridi|ortak kumpas|gözcü nöbeti|Yılın Beyi|omuz ver|Çok Oyunculu/i;
+  const obur = dosya === 'lib/faq.ts' ? /çevrimiçi|online|onlayn|онлайн/i : /tek oyunculu|yakında|coming soon|single.player/i;
   let soru = 0;
   for (const dil of ['tr', 'en', 'es', 'pt', 'ar', 'ru']) {
     const b = m.exports.faqFor(dil), sorular = b.flatMap(x => x.items.map(i => i.q)); soru = sorular.length;
@@ -172,7 +208,7 @@ adim('oyun içi SSS', () => {
     for (const { q, a } of b.flatMap(x => x.items)) {
       const cumle = a.replace(/(\d+)\. (?=seviye)/g, '$1 ').split(/[.!?؟…]+(?:\s|$)/).filter(x => x.trim()).length;
       assert(cumle <= 2 && a.length <= 200, `${dil} "${q}": cevap uzun (${cumle} cümle, ${a.length} karakter)`);
-      assert(!eski.test(q + a), `${dil} "${q}": kaldırılmış özelliği anlatıyor`);
+      assert(!eski.test(q + a), `${dil} "${q}": kaldırılmış özelliği anlatıyor`); assert(!obur.test(q + a), `${dil} "${q}": öbür oyunu anlatıyor`);
     }
   }
   return `${soru} soru × 6 dil`;

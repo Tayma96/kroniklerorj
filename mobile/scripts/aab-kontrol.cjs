@@ -51,9 +51,12 @@ function denetle(buf, cevrimici) {
   if (!bildirim) hatalar.push("Android bildirimi bulunamadı.");
   else {
     const metin = bildirim.oku().toString("latin1");
-    const yasak = ["CAMERA", "SYSTEM_ALERT_WINDOW", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", ...(cevrimici ? [] : ["RECORD_AUDIO"])];
+    const yasak = ["CAMERA", "SYSTEM_ALERT_WINDOW", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", ...(cevrimici ? [] : ["RECORD_AUDIO", "INTERNET", "POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED", "BLUETOOTH"])];
     for (const y of yasak) if (metin.includes(`android.permission.${y}`)) hatalar.push(`İstenmeyen izin: ${y}`);
   }
+  // Paket adı bildirimdedir (protobuf): yanlış oyunun AAB'si yanlış sayfaya yüklenmesin.
+  const paket = cevrimici ? "com.kronikler.online" : "com.kronikler.app";
+  if (bildirim && !bildirim.oku().toString("latin1").includes(paket)) hatalar.push(`Paket adı ${paket} değil: yanlış oyun derlenmiş.`);
   // Tek telefona inen yaklaşık boyut: ortak dosyalar + arm64 kitaplıkları (sıkışık).
   const inen = girdiler.filter((g) => !/\/lib\//.test(g.ad) || g.ad.includes("/lib/arm64-v8a/")).filter((g) => !g.ad.startsWith("BUNDLE-METADATA/")).reduce((t, g) => t + g.sikisik, 0);
   if (inen > TABAN_SINIR) hatalar.push(`Yaklaşık indirme ${(inen / MB).toFixed(1)} MB; Play sınırı ${TABAN_SINIR / MB} MB.`);
@@ -65,7 +68,7 @@ module.exports = { zipOku, elfHizasi, denetle };
 if (require.main === module) {
   const dosya = process.argv[2];
   if (!dosya || !fs.existsSync(dosya)) { console.log("::error::AAB bulunamadı: " + (dosya || "(yol verilmedi)")); process.exit(1); }
-  const s = denetle(fs.readFileSync(dosya), process.env.EXPO_PUBLIC_ONLINE_GELISTIRME === "1");
+  const s = denetle(fs.readFileSync(dosya), require("./oyun/secici.cjs").oyun() === "cevrimici");
   for (const u of s.uyarilar) console.log(`::warning::${u}`);
   for (const h of s.hatalar) console.log(`::error::${h}`);
   console.log(`AAB ${(fs.statSync(dosya).size / MB).toFixed(1)} MB; bir telefona inen yaklaşık ${(s.inen / MB).toFixed(1)} MB; denetlenen 64 bit kitaplık: ${s.kitaplik}.`);

@@ -62,6 +62,8 @@ yerine geçmez.
 - Nüfus/NPC: `mobile/lib/nufus.ts`
 - Ekranlar: `mobile/app/`
 - Çok oyunculu (çevrimiçi): `mobile/app/online/`, `mobile/lib/online/`, sunucu `online-server/`
+- İki uygulama tek kod: `KRONIKLER_OYUN=tek|cevrimici`. `x.tek.ts` / `x.cevrimici.ts` yalnız o oyunun paketine girer (`app/` altında kullanma);
+  birinin kodu öbürünü içe aktaramaz, `yayin-check` durdurur. Ayrıntı: `mobile/YAYIN.md`.
 
 Tasarım kararlarını kısa `TASARIM_PUSULASI.md` süzgecinden geçir. Eski gerekçeleri aramak
 yerine güncel kısa özetleri esas al; arşiv okumak için kullanıcıdan açık izin iste.

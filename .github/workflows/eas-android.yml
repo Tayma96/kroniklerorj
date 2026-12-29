@@ -5,6 +5,11 @@ name: Android Derleme (EAS)
 on:
   workflow_dispatch:
     inputs:
+      oyun:
+        description: "tek = Kronikler (tek oyunculu) · cevrimici = Kronikler Online"
+        type: choice
+        options: [tek, cevrimici]
+        default: tek
       profile:
         description: "preview = test APK · production = Play AAB"
         type: choice
@@ -14,6 +19,11 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      KRONIKLER_OYUN: ${{ inputs.oyun }}
+      PROFIL: ${{ inputs.oyun == 'cevrimici' && format('{0}-cevrimici', inputs.profile) || inputs.profile }}
+      # Kronikler Online'in ayri EAS projesi (kimlik gizli degildir); bossa app.config.js baglanti yazmaz.
+      KRONIKLER_ONLINE_EAS_PROJE: ${{ vars.KRONIKLER_ONLINE_EAS_PROJE }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,7 +35,11 @@ jobs:
           token: ${{ secrets.EXPO_TOKEN }}
       - name: Projeyi Expo hesabına bağla (ilk seferde oluşturur)
         working-directory: mobile
-        run: eas init --non-interactive --force || true
+        # Tek oyunculunun kimligi app.json'da, cevrimicininki KRONIKLER_ONLINE_EAS_PROJE'dedir; yanlis projeye derlenmesin.
+        run: |
+          if [ "$KRONIKLER_OYUN" = "cevrimici" ]; then
+            [ -n "$KRONIKLER_ONLINE_EAS_PROJE" ] || { echo "::error::KRONIKLER_ONLINE_EAS_PROJE degiskeni bos: Kronikler Online icin ayri EAS projesi acin."; exit 1; }
+          else eas init --non-interactive --force || true; fi
       - name: EAS build (Android)
         working-directory: mobile
-        run: eas build --platform android --profile ${{ github.event.inputs.profile }} --non-interactive --no-wait
+        run: eas build --platform android --profile "$PROFIL" --non-interactive --no-wait
