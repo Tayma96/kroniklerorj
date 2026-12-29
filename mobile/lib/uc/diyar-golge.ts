@@ -90,14 +90,15 @@ void main() {
   kar *= 1.0 - uMevsim.w * max(0.75 * gec(0.2, 0.7, ze.b), max(0.30 * gec(0.25, 0.6, or_.g), mix(0.30, 0.58, uYakin) * gec(0.50, 0.68, d1.r * 0.55 + d2.g * 0.45) * gec(0.26, 0.10, h))); al = mix(al, vec3(0.80, 0.83, 0.88), kar * 0.94);
 
   // ── yerleşim izi: beylik boyası üstüne binmez; altı basılmış koyu toprak, çevresi ince açık hale ──
-  vec3 yi = texture2D(tYer, uv).rgb; float yq = yi.r * 1.5 / mix(yi.g, yi.b * 1.15, gec(0.12, 0.62, uYakin)) + (d2.g - 0.5) * 0.30 + (d1.g - 0.5) * 0.55, uzk = 1.0 - uYakin;
-  float yic = gec(1.34, 0.84, yq), yhale = gec(1.02, 1.18, yq) * gec(1.42, 1.20, yq);
+  vec3 yi = texture2D(tYer, uv).rgb; float yr = mix(yi.g, yi.b, gec(0.0, 0.8, uYakin)), uzk = 1.0 - uYakin, yp = (texture2D(tDoku, p * 0.83 + 0.3).g - 0.5) * 1.5 + (d1.g - 0.5) * 0.9 + (d2.g - 0.5) * mix(0.45, 0.20, uYakin), yq = yi.r * 1.5 / yr + yp;
+  float yic = gec(1.55, 0.45, yq), ygol = gec(1.20, 0.40, texture2D(tYer, uvAl(p + GUNES.xz * yr * 0.42)).r * 1.5 / yr + yp * 0.35) * (1.0 - uGece);
 
   // ── beylik boyası ve sınır ──
   float su = si.g * 31.875; // piksel
   float kal = mix(5.2, 1.7, uYakin); float ince = gec(kal, kal * 0.35, su), yay = exp(-su * 0.060);
   al = mix(al, tn * (0.28 + dot(al, vec3(0.5))), (0.25 + 0.40 * yay + 0.14 * sec) * (1.0 - 0.18 * kar) * mix(1.0, 0.45, uYakin) * mix(0.10, 1.0, gec(0.75, 1.25, yq)));
-  al = mix(al, vec3(0.024, 0.013, 0.008), yic * mix(0.42, 0.95, uzk)); al = mix(al, vec3(0.66, 0.57, 0.40), yhale * mix(0.06, 0.24, uzk) * (1.0 - 0.6 * kar));
+  // basılmış toprak: arazinin dokusu altından görünür; güneşin karşı yanına yapıların ortak gölgesi düşer
+  al = mix(al, mix(vec3(0.105, 0.060, 0.034), vec3(0.120, 0.068, 0.036), uYakin) * (0.55 + 0.9 * d2.g), yic * (mix(0.64, 0.86, uYakin) + 0.5 * uYakin * uzk) * (1.0 - uMevsim.w * uYakin * mix(0.12, 0.62, gec(0.42, 0.60, texture2D(tDoku, p * 1.15).b)))); al *= 1.0 - ygol * mix(0.72, 0.52, uYakin);
 
   // ── ışık ──
   float gol_ = golgeAl(uv) * bulutGolge(p), ndl = max(0.0, dot(nn, GUNES)), ao = ze.r;
@@ -201,12 +202,12 @@ void main() {
 // Yapılar ve kervan: köşe renkli, pencere ışıklı tek ağ. aKok = oturduğu nokta (x, taban yüksekliği, z).
 export const YAPI_V = /* glsl */`
 ${ORTAK}
-attribute vec4 aKok; attribute vec3 aRenk; attribute float aIsik; varying vec3 vN, vR, vW; varying float vIs, vG, vE;
-// Yaklaşınca iri siluet toprağa çöker, yerinden gerçek boydaki evler yükselir.
+attribute vec4 aKok, aEv; attribute vec3 aRenk; attribute float aIsik; varying vec3 vN, vR, vW; varying float vIs, vG, vE;
+// İskelet her uzaklıkta aynı ağ, yalnız ölçüsü değişir; iri çatılar tek tek sönerken yerlerine evler tek tek yükselir.
 vec3 kat(vec3 p) {
   if (aKok.w == 0.0) return p * mix(1.75, 1.0, uYakin);
-  float t = gec(0.12, 0.62, uYakin); if (aKok.w > 0.0) { t = 1.0 - t; p *= aKok.w * mix(0.62, 1.0, t); } else p *= mix(1.45, 1.0, uYakin);
-  return t <= 0.0 ? vec3(0.0) : vec3(p.x, p.y * t - 0.05 * (1.0 - t), p.z);
+  float e = 1.0; if (aEv.z > 0.5) { float s = 0.10 + 0.33 * fract(sin(dot(aEv.xy, vec2(127.1, 311.7))) * 43758.5); e = gec(s, s + 0.22, uYakin); if (aEv.z < 1.5) e = 1.0 - e; if (e <= 0.0) return vec3(0.0, -1.0, 0.0); }
+  p.xz = aEv.xy + (p.xz - aEv.xy) * e; p.y *= e * mix(1.0, 0.86, uYakin); return p * aKok.w * mix(1.0, aEv.w, gec(0.0, 0.8, uYakin));
 }
 void main() {
   float k = yuksel(aKok.xz); vec3 q = vec3(aKok.x, aKok.y * k, aKok.z) + kat(position) * gec(0.55, 1.0, k); vN = normal; vR = aRenk; vIs = aIsik; vW = q; vE = evde(aKok.xz);
@@ -217,7 +218,9 @@ ${ORTAK}
 varying vec3 vN, vR, vW; varying float vIs, vG, vE;
 void main() {
   vec3 n = normalize(vN); float g = mix(0.30, 1.0, vG) * bulutGolge(vW.xz), dk = texture2D(tDoku, vW.xz * 6.0 + vW.y * 5.0).g;
-  vec3 al = vR * (0.80 + 0.42 * dk); al = mix(al, vec3(0.80, 0.83, 0.88), uMevsim.w * gec(0.45, 0.9, n.y) * mix(0.08, 0.62, gec(0.46, 0.60, dk)) * 0.68 * (1.0 - 0.45 * gec(1.6, 3.2, vR.r / max(vR.g, 0.01)))); // rüzgâr karı yer yer süpürür, kiremit görünür
+  // yakında taş örgü: sıralar ve tek tek taşlar; uzakta düz renk kalır
+  float yatay = (abs(n.x) > abs(n.z) ? vW.z : vW.x) * 26.0, sira = vW.y * 52.0, tas = fract(sin(floor(sira) * 12.7 + floor(yatay + 0.5 * mod(floor(sira), 2.0)) * 78.2) * 437.5), duv = uYakin * step(n.y, 0.4) * step(0.42, vR.g);
+  vec3 al = vR * (0.80 + 0.42 * dk) * mix(vec3(1.0), vec3(0.90, 0.82, 0.71) * (0.80 + 0.36 * tas) * (0.74 + 0.26 * gec(0.0, 0.22, fract(sira))), duv); al = mix(al, vec3(0.80, 0.83, 0.88), uMevsim.w * gec(0.45, 0.9, n.y) * mix(0.08, 0.62, gec(0.46, 0.60, dk)) * 0.68 * (1.0 - 0.45 * gec(1.6, 3.2, vR.r / max(vR.g, 0.01)))); // rüzgâr karı yer yer süpürür, kiremit görünür
   vec3 c = al * (GUN_R * 3.3 * max(0.0, dot(n, GUNES)) * g + GOK_R * (0.62 + 0.38 * n.y) * 1.25 + vec3(0.62, 0.38, 0.19) * 0.42 * (1.0 - 0.7 * uGece)
     + uGece * (AY_R * (0.22 + 0.85 * max(0.0, dot(n, AY))) + OCAK * (0.10 + 0.34 * (1.0 - uYakin) + 0.55 * vE) * (1.15 - 0.8 * n.y)));
   // pencereler hep birden değil, ev ev yanar; oyuncunun yurdu ilk ve en sıcak
