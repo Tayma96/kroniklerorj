@@ -279,6 +279,7 @@ function KarakterEkran() {
       <GirisSatiri rtl={rtl} icon="trophy" baslik={t("onl.lv.baslik")} alt={t("onl.eko.levha.alt")} onPress={() => router.push("/online/levha")} />
       <GirisSatiri rtl={rtl} icon="book" baslik={t("onl.kr.baslik")} alt={t("onl.bn.kronik.alt")} onPress={() => router.push("/online/kronik")} />
       <GirisSatiri rtl={rtl} icon="camel" baslik={t("onl.goc.baslik")} alt={t("onl.bn.goc.alt")} onPress={() => router.push("/online/goc")} />
+      <GirisSatiri rtl={rtl} icon="ayarlar" baslik={t("settings.title")} alt={t("onl.kb.ayarlarAlt")} onPress={() => router.push("/online/ayarlar")} />
     </View>
 
     {/* Hesap: bütün cihazlardaki oturumları kapatma */}

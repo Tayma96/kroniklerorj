@@ -4,22 +4,8 @@ export function hayatEvre(age: number): MuzikId { return age < 13 ? 'cocukluk' :
 export type OrtamPlan = { music: MuzikId | null; ambiance: OrtamId | null }; // music null: sessiz (ör. kendi müziğini taşıyan giriş sinematiği)
 export type SesBaglam = { path: string; age: number; dead?: boolean; season: string; profession?: string; propertyTypes?: readonly string[] };
 const SEZON: Record<string, OrtamId> = { 'İlkbahar': 'bahar_kus', 'Yaz': 'yaz_cayir', 'Sonbahar': 'guz_ruzgar', 'Kış': 'kis_ruzgar' };
-// Çevrimiçi ekranlar: eskiden hepsi ana tema + ocak çalıyordu; artık mekâna göre (han, çarşı, atölye, yol, kronik).
-export function cevrimiciSes(path: string): OrtamPlan {
-  const p = path.split('/').filter(Boolean); const s = p[1] || '';
-  if (s === 'han' || s === 'debdebe') return { music: 'senlik', ambiance: 'han' };
-  if (s === 'pazar' || s === 'carsi' || s === 'siparisler' || s === 'ismarlama') return { music: 'carsi', ambiance: 'carsi' };
-  if (s === 'meslek' || s === 'isletme' || s === 'lonca' || s === 'hizmet' || s === 'beceri-agaci') return { music: 'ustalik', ambiance: 'ors' };
-  if (s === 'kervan' || s === 'goc') return { music: 'yolculuk', ambiance: 'kervan' };
-  if (['kronik', 'hanedan', 'defter', 'varis', 'levha', 'kunye'].includes(s)) return { music: 'miras', ambiance: 'ocak' };
-  if (s === 'siyaset') return { music: 'divan', ambiance: 'avlu' };
-  if (s === 'yeralti') return { music: 'gerilim', ambiance: 'yaz_gece' };
-  if (s === 'mulk' || s === 'yasam' || s === 'mahalle' || s === 'sokak' || s === 'yerlesim') return { music: 'gunluk', ambiance: 'avlu' };
-  return { music: 'ana_tema', ambiance: 'ocak' };
-}
 export function ekranSes(b: SesBaglam): OrtamPlan {
   const screen = b.path.split('/').filter(Boolean).pop() || '';
-  if (b.path.startsWith('/online')) return cevrimiciSes(b.path);
   if (b.path.startsWith('/meydan')) return { music: 'akin', ambiance: 'cenk_alani' }; // ordu savaşı kendi yolunda açılır; uzaktan insan uğultusu gelir
   if (!b.path.startsWith('/oyun')) return { music: b.path.includes('yeni-oyun') ? 'cocukluk' : 'ana_tema', ambiance: 'ocak' };
   if (b.dead) return { music: 'cenaze', ambiance: 'ocak' };

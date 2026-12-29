@@ -15,7 +15,7 @@ for (const m of ana.matchAll(/<GameSheet visible=\{([^}]*)\}/g)) if (!/^sheet ==
 for (const m of ana.matchAll(/setSheet\((?!null)([^)]*)\)/g)) if (!/^(alert|a)\.id$/.test(m[1])) hata.add("çekmece dokunuş dışında açılıyor: " + m[1]);
 if (!/<TekSahne\b/.test(ana)) hata.add("ana sayfa Tek Sahne'yi kullanmıyor");
 const IZINLI = { // dosya: [sayı, neden]
-  "app/index.tsx": [1, "ayarlar, oyuncu açar"], "lib/ui.tsx": [1, "mersiye (ölüm, tam ekran an)"], "lib/kart3d.tsx": [1, "meslek ekranında oyuncunun açtığı sınav ve meydan okuma"],
+  "lib/giris.tsx": [1, "ayarlar, oyuncu açar"], "lib/ui.tsx": [1, "mersiye (ölüm, tam ekran an)"], "lib/kart3d.tsx": [1, "meslek ekranında oyuncunun açtığı sınav ve meydan okuma"],
   "lib/home-hud.tsx": [1, "oyuncunun açtığı çekmece"], "lib/emek-ui.tsx": [1, "oyuncunun açtığı döküm"], "lib/sayfa/pazar/pazarlik.tsx": [1, "oyuncunun başlattığı pazarlık"],
   "lib/sayfa/mulkler/isletme-karti.tsx": [2, "oyuncunun açtığı işletme panelleri"], "lib/online/yasam-ui.tsx": [1, "oyuncunun açtığı alt panel"], "lib/online/play-ui.tsx": [1, "zorunlu koşul onayı / güncelleme"],
 };

@@ -1,5 +1,5 @@
 // Geliştirici oturumu ve tasarım önizlemesi için sahte istemci: sunucuya hiç bağlanmaz, bellekte çalışır.
-// Yalnız ONLINE_GELISTIRME açıkken (ya da önizlemede) kullanılır. Dünya verisi online-server/src/dunya-veri.ts'in
+// Yalnız geliştirici oturumunda (ya da önizlemede) kullanılır. Dünya verisi online-server/src/dunya-veri.ts'in
 // kopyasıdır (sunucu paketi içe aktarılmaz); doluluk sayıları uydurmadır.
 import { sahteBeceriIstemci } from "./beceri-agaci/sahte-beceri";
 import type { OnlineIstemci } from "./istemci";

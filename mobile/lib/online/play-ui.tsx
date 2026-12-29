@@ -8,8 +8,7 @@
 //     "Hesabı sil" (POST /v1/hesap/sil). Ağ düğmeleri ref kilidiyle çift dokunuşa kapalıdır.
 // Hareket yalnız ui.tsx belir/HAREKET; renk/yazı lib/theme.ts; dokunma alanı ≥ 44 px.
 import { useEffect, useRef, useState } from "react";
-import { Linking, Modal, Platform, ScrollView, Share, Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import { BackHandler, Linking, Modal, Platform, ScrollView, Share, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { DesignPressable as Pressable } from "../design-pressable";
 import { useI18n } from "../i18n";
@@ -86,10 +85,9 @@ function onayYanitiMi(v: unknown): v is { onay: OnayDurumu } {
   return typeof v === "object" && v !== null && typeof (v as { onay?: { gecerli?: unknown } }).onay?.gecerli === "boolean";
 }
 
-// Geri tuşu oyuncuyu kapıda kilitli bırakmaz: ana menüye döner, çevrimdışı oyun açık kalır.
+// Geri tuşu oyuncuyu kapıda kilitli bırakmaz: uygulamadan çıkar (Android).
 function TamEkran({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
-  return <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={() => router.dismissTo("/")}>
+  return <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={() => BackHandler.exitApp()}>
     <Animated.View entering={belir()} accessibilityViewIsModal style={{ flex: 1, backgroundColor: "rgba(10,7,4,0.96)", justifyContent: "center", padding: 18 }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
     </Animated.View>
