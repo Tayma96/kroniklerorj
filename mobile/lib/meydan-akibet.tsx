@@ -67,7 +67,7 @@ function Belir({ sade, ms, bekle = 0, kay = 0, dokun, style, children }: { sade:
 }
 /** Ganimet rafa inmeden soru sorulmaz: kararın yeri baştan ayrılıdır, son parça konunca (ya da dokununca) belirir. */
 function Karar({ acik, sade, children }: { acik: boolean; sade: boolean; children: ReactNode }) {
-  const g = useSharedValue(acik ? 1 : 0); useEffect(() => { if (acik) g.value = sade ? 1 : withTiming(1, { duration: 260 }); }, [acik, sade, g]);
+  const g = useSharedValue(acik ? 1 : 0.26); useEffect(() => { if (acik) g.value = sade ? 1 : withTiming(1, { duration: 260 }); }, [acik, sade, g]);
   const st = useAnimatedStyle(() => ({ opacity: g.value }));
   return <Animated.View style={st} pointerEvents={acik ? "auto" : "none"} accessibilityElementsHidden={!acik} importantForAccessibility={acik ? "auto" : "no-hide-descendants"}>{children}</Animated.View>;
 }

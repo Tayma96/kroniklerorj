@@ -100,7 +100,7 @@ function Meydan({ sim, ilk, state, apply, en, boy, sade, liste, mevsim }: { sim:
   const bitir = useCallback(() => {
     if (!sim.son || yazildi.current) return; yazildi.current = true; const g = gunluk.current; apply(s => meydanBitir(s, sim, g)); setSecili([]); setDuruyor(false); setBitiyor(false);
     if (sim.son.galip === "biz") { playVictory(); hap("success"); nida("halk", 700, 0.9); } else playDefeat();
-    izle.current = false; cerceve(sim, 3000, true); setTimeout(() => setEvre("son"), sade ? 0 : 2800);
+    izle.current = false; cerceve(sim, sade ? 0 : 3000, true); setTimeout(() => setEvre("son"), sade ? 0 : 2800);
   }, [sim, apply, cerceve, sade, nida]);
   const ipucuNo = useRef(0), ses = useRef({ ok: -99, carp: -99, at: -99 });
   useEffect(() => { if (evre === "hazir") cerceve(sim, 0, true); else if (sim.t && !sim.son) cerceve(sim, 0); }, []); // eslint-disable-line react-hooks/exhaustive-deps
