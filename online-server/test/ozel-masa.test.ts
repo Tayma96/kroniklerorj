@@ -103,7 +103,8 @@ test("pay kuralı: yukarı yuvarlanır, kuran hiçbir çağrılı sayısında ka
   for (const u of MASA_UCRETLERI) {
     for (let n = 1; n <= 12; n++) {
       const pay = masaPayi(u, n);
-      assert.equal(pay, Math.ceil(u / (n + 1)));
+      assert.equal(pay, Math.max(1, Math.floor(u / (n + 1))));
+      if (u > n) { let top = 0; for (let i = 0; i < n; i++) { const p = sonrakiPay(u, pay, top); assert.equal(p, pay, "oturan herkes aynı payı verir"); top += p; } }
       let t = 0;
       for (let i = 0; i < n + 5; i++) t += sonrakiPay(u, pay, t);
       assert.ok(t <= u - pay, `${u} akçe ${n} çağrılı: toplanan ${t}`);
@@ -198,7 +199,7 @@ test("sahipli han: ücret kasaya; sahip kademeyi seçer; kendi hanında ücretsi
   const ds = (await baglan(d, SALON_NO)).soket!;
   const r = await cagir("POST", "/v1/han/masa/kur", kuran.oturum, { davet: [c.takma, d.takma], bolus: true, ucret: U, istekNo: no() });
   assert.equal(r.durum, 200, r.ham);
-  const pay = Math.ceil(U / 3);
+  const pay = Math.floor(U / 3);
   assert.deepEqual([r.govde.ucret, r.govde.pay, r.govde.davetli, para("o2")], [U, pay, 2, 40 - U]);
   assert.deepEqual([cs.son("masaDaveti")?.pay, ds.son("masaDaveti")?.pay], [pay, pay], "pay davette yazar");
   const panel = async () => (await cagir("GET", ID, sahip.oturum)).govde.isletme;

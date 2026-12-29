@@ -192,8 +192,8 @@ export function KurPaneli({ oda, ozet, onYukle, onMasa }: { oda: HanOda; ozet: H
   useEffect(() => { if (acik && oda.panelHata) onYukle(); }, [acik, oda.panelHata]); // eslint-disable-line react-hooks/exhaustive-deps
   const digerleri = oda.kisiler.filter((p) => p.hesap !== oda.ben), davet = [...secili].filter((h) => oda.plakaBul(h));
   const degistir = (p: Plaka) => setSecili((s) => { const y = new Set(s); if (!y.delete(p.hesap) && y.size < MASA_KISI) y.add(p.hesap); return y; });
-  // Pay yukarı yuvarlanır; yalnız gösterim, tahsil edilen payı sunucu hesaplar (han/masa-ucreti.ts masaPayi).
-  const pay = ucret && davet.length ? Math.ceil(ucret / (davet.length + 1)) : 0, bolusur = bolus && pay > 0;
+  // Pay aşağı yuvarlanır, küsurat kuranda kalır; yalnız gösterim, tahsil edilen payı sunucu hesaplar (han/masa-ucreti.ts masaPayi).
+  const pay = ucret && davet.length ? Math.max(1, Math.floor(ucret / (davet.length + 1))) : 0, bolusur = bolus && pay > 0;
   return <AltPanel acik={acik} onKapat={() => oda.setPanel(null)} etiket={t("onl.sl.masaKur")} rtl={rtl} t={t}>
     <View style={{ gap: 3 }}>
       <Text accessibilityRole="header" style={baslikStil(rtl)}>{t("onl.sl.masaKur")}</Text>

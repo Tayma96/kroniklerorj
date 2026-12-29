@@ -526,7 +526,7 @@ export function sahteHanIstemci(hesap: string, ad: string, hanNo = 1): HanIstemc
       if (!hanVarMi(han)) return yok();
       const l = dunyaAl(han).masalar, i = l.findIndex((m) => !m.koltuklar.some(Boolean) && !m.ayar?.tur);
       if (i < 0) return gecikme(ekBasarisiz("bos_masa_yok"));
-      const ucret = SAHTE_UCRET[han] ?? 8, pay = g.bolus && g.davet.length ? Math.ceil(ucret / (g.davet.length + 1)) : 0;
+      const ucret = SAHTE_UCRET[han] ?? 8, pay = g.bolus && g.davet.length ? Math.max(1, Math.floor(ucret / (g.davet.length + 1))) : 0;
       if (g.ucret !== ucret) return gecikme(ekBasarisiz("ucret_degisti"));
       if (cuzdan < ucret) return gecikme(ekBasarisiz("para_yok"));
       cuzdan -= ucret;
