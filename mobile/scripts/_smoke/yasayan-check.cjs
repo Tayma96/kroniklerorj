@@ -20,7 +20,7 @@ fs.writeFileSync(giris, ["lib/events", "lib/canli/yasayan/sozluk", "lib/canli/ya
   }
   for (const e of new Set([...Object.values(s.KAPI_IKILEM).flatMap((v) => v[3])])) if (!kapi.KV[e]) hata.push("kapıda süresi olmayan eylem: " + e);
   for (const e of new Set(Object.values(s.KESE_IKILEM).flatMap((v) => v.sonuc))) if (!kese.KSV[e]) hata.push("kesede süresi olmayan eylem: " + e);
-  let yuz = 0; for (const cins of ["erkek", "kadın"]) for (const yas of [15, 25, 45, 70]) for (let i = 0; i < 60; i++) { const y = kisi.kisiYuzu({ yas, cins, seed: "t" + i }); if (!y || y.h[0] < 0 || y.n.length !== 35) hata.push(`yüz eksik: ${cins} ${yas} t${i}`); else yuz++; }
+  let yuz = 0; for (const cins of ["erkek", "kadın"]) for (const yas of [15, 25, 45, 70]) for (let i = 0; i < 60; i++) { const y = kisi.kisiYuzu({ yas, cins, seed: "t" + i }); if (!y || y.h[0] < 0 || y.n.length !== 39) hata.push(`yüz eksik: ${cins} ${yas} t${i}`); else yuz++; }
   for (const id in s.KAPI_IKILEM) if (!s.canliSahne({ tur: "ay", olay: id, id, siklar: [] })) hata.push(id + ": sahne kurulamadı");
   if (kisi.kisiYuzu({ yas: 8, cins: "erkek", seed: "x" })) hata.push("çocukta sahne eski hâliyle kalmalı");
   console.log(`${hepsi.length} ikilemden ${ikilem} tanesi, ${s.KAPI_TEKLIF.length} teklif türü yaşayan sahnede (kapı ${Object.keys(s.KAPI_IKILEM).length}, kese ${Object.keys(s.KESE_IKILEM).length}); ${yuz} yüz sınandı`);

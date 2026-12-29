@@ -3,7 +3,7 @@
 // Saf kare: (t sahne saati, v karardan beri geçen süre) → resim. Zemin resimleri scripts/gorsel/sahne3d/kapi.py, eller el-kese.py.
 import { Skia, BlendMode, ClipOp, FilterMode, MipmapMode, TileMode, type SkCanvas, type SkImage, type SkRuntimeEffect } from "@shopify/react-native-skia";
 import { sac, titre, yum } from "../cizim";
-import { EL, elCiz, elKaresi, golge, hale } from "./el-ciz";
+import { EL, elCiz, elKaresi, golge, hale, KARSI, type ElYer } from "./el-ciz";
 import { kar, kisiCiz, kisiOlcu, sakin, type Hal, type KisiYuz } from "./kisi-ciz";
 
 export type KapiEylem = "ver" | "al" | "kabul" | "buyur" | "reddet";
@@ -11,7 +11,7 @@ export type KapiEylem = "ver" | "al" | "kabul" | "buyur" | "reddet";
 export const K = { vur1: 90, vur2: 330, ac: 520, acik: 1240 } as const;
 /** Karardan sonraki anlar (ms). `soz`: sonucun yazısı ne zaman gelir; `son`: gösterinin bittiği yer. */
 export const KV: Record<KapiEylem, { soz: number; son: number; temas: number }> = { ver: { temas: 900, soz: 1500, son: 3000 }, al: { temas: 980, soz: 1650, son: 2900 }, kabul: { temas: 420, soz: 700, son: 1900 }, buyur: { temas: 420, soz: 1500, son: 2900 }, reddet: { temas: 1560, soz: 1750, son: 3700 } };
-export interface KapiResim { duvar: SkImage; kanat: SkImage; dis: SkImage; el: SkImage; foto: SkImage; maske: SkImage }
+export interface KapiResim { duvar: SkImage; kanat: SkImage; dis: SkImage; el: SkImage; elYer: ElYer; karsi: SkImage; karsiYer: ElYer; foto: SkImage; maske: SkImage }
 export interface KapiDuzen { W: number; H: number; s: number; x0: number; y0: number; yx: number; yy: number; yb: number; alt: number }
 const RW = 800, RH = 1000, KX = 114, KEN = 555, KY = 203, ACX = 122, ACEN = 556, ACY = 205; // resim pikseli: kanadın yeri ve açıklık
 export function kapiDuzeni(W: number, H: number, f?: KisiYuz): KapiDuzen { const s = Math.max(W / RW, H / RH), x0 = (W - RW * s) / 2; return { W, H, s, x0, y0: 0, yx: x0 + 398 * s, yy: 506 * s, yb: (f ? kisiOlcu(f, 206, 506 - ACY + 6, 398 - ACX, ACX + ACEN - 398) : 206) * s, alt: f?.n[29] ? 0.45 : 1 }; }
@@ -127,14 +127,14 @@ export function kapiKaresi(c: SkCanvas, kk: SkRuntimeEffect, ke: SkRuntimeEffect
   toz(c, d, t - K.vur1, 9, 1, isik); toz(c, d, t - K.vur2, 13, 2, isik); if (carp > 0) toz(c, d, carp, 34, 3, isik);
   // ── eller ve kese
   if (ey === "ver" || ey === "al") {
-    const buy = d.yb / (206 * d.s), mx = d.W * 0.51, my = (380 + 46 * (buy - 1)) * u, boy = 372 * Math.pow(buy, 0.6) * u, l: [number, number, number] = [1.12 * isik, 1.06 * isik, 1.0 * isik], alir = ey === "ver", T = alir ? 900 : 980;
+    const buy = d.yb / (206 * d.s), mx = d.W * 0.51, my = (404 + 40 * (buy - 1)) * u, boy = 318 * Math.pow(buy, 0.6) * u, l: [number, number, number] = [1.12 * isik, 1.06 * isik, 1.0 * isik], alir = ey === "ver", T = alir ? 900 : 980;
     const o1 = yum(alir ? 60 : 420, T, v), o2 = yum(alir ? 460 : 120, T - 80, v), s1 = yum(T + 130, T + 560, v), s2 = yum(T + 260, T + 1000, v), otur = v > T ? 5 * Math.exp(-(v - T) / 90) * Math.sin((v - T) / 30) : 0;
-    const onX = mx + (1 - o1) * 130 * u + s1 * 150 * u, onY = my + (1 - o1) * 190 * u + s1 * 210 * u - 22 * u * Math.sin(Math.PI * o1) + otur, oX = mx - (1 - o2) * 10 * u - s2 * 8 * u, oY = my + (1 - o2) * 200 * u + s2 * s2 * 215 * u - 12 * u * Math.sin(Math.PI * Math.min(1, s2 * 1.6)) + otur;
+    const onX = mx + (1 - o1) * 130 * u + s1 * 200 * u, onY = my + (1 - o1) * 190 * u + s1 * 260 * u - 22 * u * Math.sin(Math.PI * o1) + otur, oX = mx - (1 - o2) * 10 * u - s2 * 8 * u, oY = my + (1 - o2) * 200 * u + s2 * s2 * 215 * u - 12 * u * Math.sin(Math.PI * Math.min(1, s2 * 1.6)) + otur;
     const kes = alir ? v >= T : v < T, a2 = o2 > 0.004 && v < T + 1010 ? 1 : 0;
     golge(c, oX - 6 * u, oY + 40 * u, 62 * u, 26 * u, 0.42 * a2);
     c.save(); c.clipRect(Skia.XYWHRect(d.x0 + (ACX + 2) * o, 0, d.W, d.H + 9), ClipOp.Intersect, true); // kol kapının içinden uzanır
-    elCiz(c, ke, im.el, kes ? EL.a3 : EL.a0, oX, oY, boy * (0.98 - 0.10 * s2), 0, l, a2, [f.n[26], f.n[27], f.n[28]]); c.restore();
-    const tut = alir ? v < T : v >= T; elCiz(c, ke, im.el, tut ? EL.u4 : elKaresi(alir ? 1 - (v - T) / 260 : (v - T + 300) / 300), onX, onY, boy * 1.03, 0, l, yum(0, 60, v));
+    elCiz(c, ke, im.karsi, im.karsiYer, (kes ? KARSI.a3 : KARSI.a0)[f.h[1] === 432 ? 1 : 0], oX, oY, boy * (0.98 - 0.10 * s2), 0, l, a2, [f.n[26], f.n[27], f.n[28]], 1); c.restore();
+    const tut = alir ? v < T : v >= T; elCiz(c, ke, im.el, im.elYer, tut ? EL.u4 : elKaresi(alir ? 1 - (v - T) / 200 : (v - T + 170) / 170), onX, onY, boy * 1.03, 0, l, yum(0, 60, v));
   }
   c.restore();
 }

@@ -37,7 +37,7 @@ export type SahneSonuc = { secilen: string; metin: string; etki: { k: string; ic
   /** Şanslı yol: önce ibre tartar, sonra sonuç yazılır. `sans` görünen yüzde, `iyi` motorun verdiği sonuç. */ sans?: number; iyi?: boolean;
   /** Olay doğurmayan seçim (geç, sonra): sonuç okunmadan sahne kapanır. */ sessiz?: boolean };
 export type SahneModel = { /** Metin belirmeden önce oynayan an (ör. kül anısı). */ girisAni?: SahneAni;
-  id: string; tur: KararTur; tur2?: string; /** ikilemin adı: yaşayan sahne buradan seçilir */ olay?: string; ay: number; gorsel: SahneTema; baslik?: string; metin: string; notlar?: { metin: string; renk?: "ember" | "sage" | "dim" }[];
+  id: string; tur: KararTur; tur2?: string; /** ikilemin adı: yaşayan sahne buradan seçilir */ olay?: string; /** oyuncunun yaşı: sahnede kendi eli buna göre seçilir */ benYas?: number; ay: number; gorsel: SahneTema; baslik?: string; metin: string; notlar?: { metin: string; renk?: "ember" | "sage" | "dim" }[];
   kisi?: SahneKisi; siklar: SahneSik[]; sec: (i: number) => SahneSonuc | null;
   /** Android geri tuşu: "olagan" (kayıp yok, ekranın kendi geri yolu), "yut" (karar zorunlu) ya da vazgeçme işi. */
   geri: "olagan" | "yut" | (() => void);
@@ -216,8 +216,9 @@ function teklifModeli(s: GameState, id: string, apply: Uygula, d: Dil): SahneMod
 }
 
 function modelSec(s: GameState, karar: Karar, apply: Uygula, d: Dil): SahneModel | null {
-  if (karar.tur === "ay") { const m = pendingMonthScene(s); return m ? ayModeli(s, m, apply, d) : null; }
-  return { tezgah: tezgahModeli, hesap: hesapModeli, teklif: teklifModeli, yaris: yarisModeli }[karar.tur](s, karar.key, apply, d);
+  const ayM = karar.tur === "ay" ? pendingMonthScene(s) : null;
+  const m = karar.tur === "ay" ? ayM && ayModeli(s, ayM, apply, d) : { tezgah: tezgahModeli, hesap: hesapModeli, teklif: teklifModeli, yaris: yarisModeli }[karar.tur](s, karar.key, apply, d);
+  return m ? { ...m, benYas: s.player.age } : null;
 }
 /** Kışın kasaba karlı görünür. */
 export function sahneModeli(s: GameState, karar: Karar, apply: Uygula, d: Dil): SahneModel | null {

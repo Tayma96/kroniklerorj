@@ -8,7 +8,7 @@ import NOKTA from "./yuz-nokta.json";
 const KISI = `uniform shader foto;uniform shader maske;
 uniform float2 yer;uniform float olc;uniform float2 kare;uniform float boy;uniform float2 hucre;
 uniform float4 g1;uniform float4 g2;uniform float2 gy;uniform float4 kas;uniform float4 agz;uniform float4 bas;
-uniform float4 dur;uniform float4 goz;uniform float4 duygu;uniform float nefes;uniform float3 sicak;uniform float3 soguk;uniform float poz;uniform float ac;uniform float4 ust;
+uniform float4 dur;uniform float4 goz;uniform float4 duygu;uniform float nefes;uniform float3 sicak;uniform float3 soguk;uniform float poz;uniform float ac;uniform float4 ust;uniform float4 gul;
 float yu(float a,float b,float x){float k=clamp((x-a)/(b-a),0.,1.);return k*k*(3.-2.*k);}
 float ga(float2 d,float s){return exp(-dot(d,d)/(s*s));}
 float ma(float2 u){u=clamp(u,float2(.006),float2(.994));return maske.eval(hucre+u*144.).r;}
@@ -43,6 +43,14 @@ half4 main(float2 p){
  u.x+=duygu.y*.022*R*(ga(u-kas.zw,s)-ga(u-kas.xy,s));
  u.y+=duygu.z*.034*R*(ga(u-agz.xy,s*.85)+ga(u-agz.zw,s*.85));
  u.x+=duygu.z*.020*R*(ga(u-agz.xy,s)-ga(u-agz.zw,s));
+ // portredeki gülüş geri alınır: ağız köşeleri iner, daralır, dişler kapanan dudakların arasında kalır (gul: güç, üst ve alt iç dudak, köşe payı)
+ float dud=0.,dis_=0.;if(gul.x>.01){float2 ao=(agz.xy+agz.zw)*.5;float aw=abs(agz.z-agz.x)*.5;
+  u.y-=gul.x*gul.w*R*1.15*(ga(u-agz.xy-float2(0.,gul.w*R*.5),.15*R)+ga(u-agz.zw-float2(0.,gul.w*R*.5),.15*R));
+  float dx=(u.x-ao.x)/aw,dy=(u.y-ao.y)/(.17*R);u.x+=gul.x*.13*(u.x-ao.x)*exp(-dy*dy)*yu(2.1,.9,abs(dx));
+  float x=(u.x-ao.x)/aw,w=pow(max(0.,1.-x*x),.62),cy=mix(agz.y,agz.w,clamp(x*.5+.5,0.,1.)),pay=.014*R*w*yu(.02,.06,(gul.z-gul.y)/R),a1=mix(cy,gul.y,w)-pay,b1=mix(cy,gul.z,w)+pay,mm=mix(a1,b1,.40),r=.15*R;
+  float qy=(u.y-mm)/(.044*R);dud=gul.x*yu(.004,.03,(b1-a1)/R)*exp(-qy*qy*16.);
+  dis_=gul.x*yu(.02,.05,(gul.z-gul.y)/R)*exp(-qy*qy)*yu(1.25,1.0,abs(x));
+  if(u.y<mm)u.y-=gul.x*(mm-a1)*yu(r,0.,mm-u.y);else u.y+=gul.x*(b1-mm)*yu(r,0.,u.y-mm);}
  float c1=0.,c2=0.;
  u=gozBuk(u,g1,gy.x,goz.x,goz.yz,c1,R);u=gozBuk(u,g2,gy.y,goz.x,goz.yz,c2,R);
  float alt=yu(.80,1.0,u.y);float ox=max(0.,max(-u.x,u.x-1.)),tepe=1.;
@@ -51,7 +59,8 @@ half4 main(float2 p){
  float dol=yu(.84,.96,u.y);if(dol>0.){float x=u.x,q=.97;float y=max(max(ma(float2(x-.07,q)),ma(float2(x+.07,q))),max(ma(float2(x-.15,q)),ma(float2(x+.15,q))));m=max(m,dol*y);}
  m=yu(.42,.94,m);if(m<=.002)return half4(0);
  float3 c=foto.eval(kare+clamp(u,float2(.004),float2(.996))*boy).rgb;c*=c;
- c*=1.-.72*clamp(c1+c2,0.,1.);
+ if(dis_>.01){float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b));c=mix(c,float3(.17,.062,.045),dis_*yu(.72,.52,(mx-mn)/max(mx,.001)));} // kalan diş ışığı dudağın gölgesine iner
+ c*=1.-.72*clamp(c1+c2+dud*1.1,0.,1.);
  float l=dot(c,float3(.3,.59,.11));c=mix(float3(l),c,.90)*poz;c=mix(c,float3(.010,.007,.006),alt);
  // ışık: ocak önden soldan aşağıdan (sıcak), dışarının soğuğu arkadan kenara vurur; göğüs karanlığa iner
  float yan=.80-.55*d.x*.5+.22*clamp(d.y,-1.,1.);
@@ -90,9 +99,9 @@ export function kisiOlcu(f: KisiYuz, yuzBoy: number, ustA: number, sol: number, 
 export function kisiCiz(c: SkCanvas, k: SkRuntimeEffect, foto: SkImage, maske: SkImage, f: KisiYuz, h: Hal, x: number, y: number, yuzBoy: number, isik: number, dis: number, ac: number, alan: { x: number; y: number; w: number; h: number }) {
   "worklet";
   const n = f.n, hw = foto.width() / f.sutun, hh = foto.height() / f.satir, boy = Math.min(hw, hh) - (f.sutun > 1 ? 2 : 0), R = Math.hypot(n[19] - n[21], n[20] - n[22]), o = yuzBoy / R, ox = x - ((n[19] + n[21]) / 2) * o, oy = y - ((n[20] + n[22]) / 2) * o;
-  const p = Skia.Paint(), i = isik;
+  const p = Skia.Paint(), i = isik, gg = n[35] > 0 ? (n[37] - n[36] > 0.045 * R ? 0.35 : 1) * (1 - yum(0.15, 0.8, h.gulus)) : 0; // gülen portre isterken durgundur; gülüşü ancak iyilik görünce geri gelir. Dişi görünen ağız kapatılmaz (çarpılır), çekingen bir gülümsemeye iner
   p.setShader(k.makeShaderWithChildren([ox, oy, o, f.sx * hw + (f.sutun > 1 ? 1 : n[0] * hw), f.sy * hh + (f.sutun > 1 ? 1 : 0), boy, f.h[0], f.h[1], n[1], n[2], n[3], n[4], n[6], n[7], n[8], n[9], n[5], n[10], n[11], n[12], n[13], n[14], n[15], n[16], n[17], n[18], n[19], n[20], n[21], n[22],
-    h.egim, h.don, h.bas, h.kay, h.kapak, h.bakX, h.bakY, 0, h.uzgun, h.catik, h.gulus, 0, h.nefes, 1.12 * i, 0.72 * i, 0.42 * i, 0.26 * dis, 0.37 * dis, 0.60 * dis, 0.155 / n[25], ac, n[29], n[32], n[33], n[34]],
+    h.egim, h.don, h.bas, h.kay, h.kapak, h.bakX, h.bakY, 0, h.uzgun + 0.45 * gg, h.catik, n[35] > 0 && h.gulus > 0 ? h.gulus * (1 - n[35]) : h.gulus, 0, h.nefes, 1.12 * i, 0.72 * i, 0.42 * i, 0.26 * dis, 0.37 * dis, 0.60 * dis, 0.155 / n[25], ac, n[29], n[32], n[33], n[34], gg, n[36], n[37], n[38]],
     [foto.makeShaderOptions(TileMode.Clamp, TileMode.Clamp, FilterMode.Linear, MipmapMode.None), maske.makeShaderOptions(TileMode.Clamp, TileMode.Clamp, FilterMode.Linear, MipmapMode.None)]));
   c.drawRect(Skia.XYWHRect(alan.x, alan.y, alan.w, alan.h), p);
 }
