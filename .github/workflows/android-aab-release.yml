@@ -4,6 +4,12 @@ name: AAB (Play Store - imzali derleme)
 # (varsayilan dal: apk). Kod TETIKLENEN daldan alinir; kalite kapisi gecmeden AAB derlenmez.
 on:
   workflow_dispatch:
+    inputs:
+      oyun:
+        description: "tek = Kronikler (tek oyunculu) · cevrimici = Kronikler Online"
+        type: choice
+        options: [tek, cevrimici]
+        default: tek
 
 permissions:
   contents: write
@@ -63,13 +69,17 @@ jobs:
     needs: [kalite]   # kalite kapisi gecmeden AAB derlenmez
     env:
       GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false"
-      # Cevrimici ayarlar: GitHub -> Settings -> Secrets and variables -> Actions -> Variables (gizli degil).
-      # Hicbiri tanimli degilse cevrimdisi AAB cikar (menude Yakinda, mikrofon izni yok). Bkz. mobile/YAYIN.md
-      EXPO_PUBLIC_ONLINE_GELISTIRME: ${{ vars.EXPO_PUBLIC_ONLINE_GELISTIRME }}
-      EXPO_PUBLIC_ONLINE_SUNUCU_URL: ${{ vars.EXPO_PUBLIC_ONLINE_SUNUCU_URL }}
-      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
-      # Istege bagli: cevrimdisi surumde de Ayarlar > Gizlilik politikasi bu adresi acar (bossa gomulu kisa metin).
-      EXPO_PUBLIC_GIZLILIK_URL: ${{ vars.EXPO_PUBLIC_GIZLILIK_URL }}
+      KRONIKLER_OYUN: ${{ inputs.oyun }}
+      DOSYA: ${{ inputs.oyun == 'cevrimici' && 'Kronikler-Online' || 'Kronikler' }}
+      # Kronikler Online ayarlari: GitHub -> Settings -> Secrets and variables -> Actions -> Variables (gizli degil).
+      # Tek oyunculu pakete hicbiri girmez. Bkz. mobile/YAYIN.md
+      EXPO_PUBLIC_ONLINE_SUNUCU_URL: ${{ inputs.oyun == 'cevrimici' && vars.EXPO_PUBLIC_ONLINE_SUNUCU_URL || '' }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ inputs.oyun == 'cevrimici' && vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '' }}
+      # Istege bagli gizlilik adresi, oyuna gore (tek: bossa gomulu kisa metin; cevrimici: bossa sunucudaki sayfa).
+      EXPO_PUBLIC_GIZLILIK_URL: ${{ inputs.oyun == 'cevrimici' && vars.EXPO_PUBLIC_GIZLILIK_URL || inputs.oyun == 'tek' && vars.EXPO_PUBLIC_TEK_GIZLILIK_URL || '' }}
+      # Obur oyunun magaza sayfasi; bossa o satir hic gorunmez.
+      EXPO_PUBLIC_ONLINE_MAGAZA_URL: ${{ inputs.oyun == 'tek' && vars.EXPO_PUBLIC_ONLINE_MAGAZA_URL || '' }}
+      EXPO_PUBLIC_TEK_MAGAZA_URL: ${{ inputs.oyun == 'cevrimici' && vars.EXPO_PUBLIC_TEK_MAGAZA_URL || '' }}
 
     steps:
       - uses: actions/checkout@v4
@@ -137,17 +147,17 @@ jobs:
         run: node mobile/scripts/aab-kontrol.cjs mobile/android/app/build/outputs/bundle/release/app-release.aab
 
       - name: AAB'yi yeniden adlandir
-        run: cp mobile/android/app/build/outputs/bundle/release/app-release.aab Kronikler.aab
+        run: cp mobile/android/app/build/outputs/bundle/release/app-release.aab "$DOSYA.aab"
 
       - name: Artefakt (yedek indirme)
         uses: actions/upload-artifact@v4
         with:
-          name: kronikler-aab
-          path: Kronikler.aab
+          name: ${{ env.DOSYA }}-aab
+          path: ${{ env.DOSYA }}.aab
 
       - name: Release'e yukle (dogrudan indirme linki)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: aab-latest
-          name: Kronikler - guncel AAB (Play Store)
-          files: Kronikler.aab
+          tag_name: ${{ inputs.oyun == 'cevrimici' && 'aab-online-latest' || 'aab-latest' }}
+          name: ${{ env.DOSYA }} - guncel AAB (Play Store)
+          files: ${{ env.DOSYA }}.aab
