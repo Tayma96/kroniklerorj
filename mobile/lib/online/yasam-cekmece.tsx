@@ -3,7 +3,7 @@
 //  Gelen   : yanıt bekleyen teklif, dostluk, davet, ısmarlama, iş
 //  Gündem  : "Şimdi" önerileri, öğrenme dönemi, etkinlik, gerilimler, seni fark edenler, takat, barınma, kasabanın nabzı
 // Ayrıca akışın başındaki ince duyuru satırı ile altındaki "bugünün hedefi" satırı.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { applyParams, useI18n } from "../i18n";
@@ -37,7 +37,8 @@ import {
 import type { Isaret, OgrenmeGunu, Olay, YerlesimDurumu } from "./protokol";
 
 type Ceviri = (k: string) => string;
-export type Cekmece = "acil" | "gelen" | "gundem";
+/** `barinma`: "Şimdi" önerisinden açılan barınma kartı (acil sayılmasa da). */
+export type Cekmece = "acil" | "gelen" | "gundem" | "barinma";
 /** Bir öğrenme günü kaç oyun ayı (sunucu yerlesim/ogrenme.ts GUN_BASINA_AY). */
 const GUN_BASINA_AY = 2;
 const GERILIM_EN_COK = 5;
@@ -128,7 +129,7 @@ export function HedefSatiri({ y, bekliyor, onAc, onGit }: { y: YerlesimDurumu; b
 
 /** Akışın başındaki ince satır: makam haberi, yönetim duyurusu ya da canlı etkinlik (sırayla, tek satır). Dokununca tamamı okunur. */
 export function InceSatir({ y, onGundem }: { y: YerlesimDurumu; onGundem: () => void }) {
-  const { t, rtl } = useI18n(), router = useRouter(), { duyuru, kapat } = useDuyuru(), haber = useSiyasetHaberleri(y.siyasetHaber)[0];
+  const { t, rtl } = useI18n(), router = useRouter(), { duyuru, kapat } = useDuyuru(), haber = useSiyasetHaberleri(y.siyasetHaber).at(-1);
   const etkinlik = yerlesimEtkinlikleri(y).find((e) => !e.katildin);
   const [acik, setAcik] = useState(false);
   const s = haber ? { icon: "banner", metin: haber.metin, git: () => router.push("/online/siyaset"), ipucu: t("onl.sy.haber.git"), kapat: haber.kapat, kapatAd: t("onl.kapat") }
@@ -155,16 +156,21 @@ export function YasamCekmeceleri({ y, acik, setAcik, acil, bekleyen, gerilim, be
   const ben = y.ben, og = ben.ogrenme, gun = og.gunler.find((g) => g.gun === secGun) ?? siradakiHedef(og.gunler);
   const kacan = og.gunler.filter((g) => g.gun !== gun.gun && gunDurumu(g, og.gun) === "kacti"), fark = y.oneriler.filter((x) => x.gorus > 0);
   const takat = <MkPanel style={PANEL}><View style={{ padding: 14 }}><TakatGostergesi kalan={ben.takat.kalan} tavan={ben.takat.tavan} aylik={ben.takat.aylik} rtl={rtl} t={t} /></View></MkPanel>;
+  // Çekmece açıkken iş çözülürse (oda tutuldu) kart ve sonucu yerinde kalır; kapanınca düşer.
+  const acilde = useRef(new Map<AcilIs["id"], AcilIs>());
+  if (acik !== "acil") acilde.current.clear();
+  for (const x of acil) if (acik === "acil") acilde.current.set(x.id, x);
+  const teklif = acilde.current.get("teklif"), ilkIs = [...acilde.current.values()][0];
   const ic = { fontFamily: F.serif, fontSize: 14, lineHeight: 19, color: MK.muted, textAlign: hiza(rtl) } as const;
 
   return <>
-    <GameSheet visible={acik === "acil"} onClose={kapat} title={t("onl.akis.acil")} icon={acil[0]?.icon ?? "hourglass"}>
-      {acil.some((x) => x.id === "teklif") ? acil.filter((x) => x.id === "teklif").map((x) => <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={x.alt} onPress={() => { hap("tap"); kapat(); router.push("/online/gelen"); }}
+    <GameSheet visible={acik === "acil" || acik === "barinma"} onClose={kapat} title={t(acik === "barinma" ? "onl.br.baslik" : "onl.akis.acil")} icon={acik === "barinma" ? "house" : ilkIs?.icon ?? "hourglass"}>
+      {teklif ? <Pressable accessibilityRole="button" accessibilityLabel={teklif.alt} onPress={() => { hap("tap"); kapat(); router.push("/online/gelen"); }}
         style={({ pressed }) => ({ minHeight: 56, flexDirection: yon(rtl), alignItems: "center", gap: 12, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: "#C2553F", backgroundColor: pressed ? "rgba(122,30,20,0.5)" : "rgba(122,30,20,0.32)" })}>
-        <Madalyon icon={x.icon} size={36} aktif /><Text style={{ flex: 1, fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{x.alt}</Text><SatirOku rtl={rtl} />
-      </Pressable>) : null}
-      {acil.some((x) => x.id === "barinma") ? <BarinmaKarti /> : null}
-      {acil.some((x) => x.id === "takat") ? takat : null}
+        <Madalyon icon={teklif.icon} size={36} aktif /><Text style={{ flex: 1, fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{teklif.alt}</Text><SatirOku rtl={rtl} />
+      </Pressable> : null}
+      {acik === "barinma" || acilde.current.has("barinma") ? <BarinmaKarti /> : null}
+      {acilde.current.has("takat") ? takat : null}
     </GameSheet>
 
     <GameSheet visible={acik === "gelen"} onClose={kapat} title={t("onl.akis.gelen")} icon="scroll">
@@ -174,7 +180,7 @@ export function YasamCekmeceleri({ y, acik, setAcik, acil, bekleyen, gerilim, be
     </GameSheet>
 
     <GameSheet visible={acik === "gundem"} onClose={kapat} title={t("home.gundem")} icon="compass">
-      <SimdiRehberi onBarinma={() => setAcik("acil")} onGit={kapat} />
+      <SimdiRehberi onBarinma={() => setAcik("barinma")} onGit={kapat} />
       <View style={{ marginTop: 14 }}><EtkinlikBandi /></View>
       {/* Öğrenme dönemi: ne olduğu tek cümleyle, altı gün şeridi ve günün hedefi */}
       {og.suruyor ? <MkPanel style={PANEL}>

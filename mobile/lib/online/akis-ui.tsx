@@ -10,7 +10,7 @@ import { MK } from "../mk-sus";
 import { useSadeMod } from "../use-sade-mod";
 import { useSimdi } from "../use-simdi";
 import { AkisAyBasligi, AkisBagi, AkisDugmeleri, AkisPenceresi, AkisSatir, type AkisDugmesi } from "../sayfa/ana/akis-parca";
-import { onlineAkis, type OnlineAy } from "./akis-veri";
+import { onlineAkis, type OnlineAy, type OnlineSatir } from "./akis-veri";
 import { useAkisIzi } from "./akis-izi";
 import { useOnline } from "./durum";
 import { DuelloSahne } from "./duello-sahne";
@@ -48,10 +48,10 @@ export function OnlineAkisi<Id extends string>({ y, dugmeler, onDugme, ust, alt 
   // "Sen yokken": geçen açılışta okunan son sıra ile bu açılışın ilk sırası arası.
   const ilkImlec = useRef({ yer: y.yerlesim.id, son: y.imlec });
   if (ilkImlec.current.yer !== y.yerlesim.id) ilkImlec.current = { yer: y.yerlesim.id, son: y.imlec };
-  const okunan = o.defterOkunan, yokkenMi = (sira: number) => okunan >= 0 && sira > okunan && sira <= ilkImlec.current.son;
+  const okunan = o.defterOkunan, yokkenMi = (r: OnlineSatir) => r.key[0] === "o" && !r.benim && okunan >= 0 && r.sira > okunan && r.sira <= ilkImlec.current.son;
   const donus = yerlesimDonus(y);
-  const yokken = aylar.reduce((n, a) => n + a.satir.filter((r) => yokkenMi(r.sira)).length, 0);
-  const ayrac = yokken || donus ? aylar.flatMap((a) => a.satir).find((r) => yokkenMi(r.sira))?.key ?? null : null;
+  const yokken = aylar.reduce((n, a) => n + a.satir.filter((r) => yokkenMi(r)).length, 0);
+  const ayrac = yokken || donus ? aylar.flatMap((a) => a.satir).find((r) => yokkenMi(r))?.key ?? null : null;
 
   // Yeni satır (yaptığın iş) belirir ve akış ona iner; yukarıda okuyan oyuncu yalnız kendi işiyle aşağı alınır.
   const gorulen = useRef<Set<string> | null>(null);
@@ -95,23 +95,23 @@ export function OnlineAkisi<Id extends string>({ y, dugmeler, onDugme, ust, alt 
     return <View key={a.ay} onLayout={(e) => { ayY.current[a.ay] = e.nativeEvent.layout.y; }}>
       <AkisAyBasligi yas={a.yas === null ? null : applyParams(t("ana.akis.yas"), [a.yas], lang)} ay={a.ad} canli={canli} rtl={rtl}
         sag={gun !== onceki ? <Text style={{ fontFamily: F.serifItalic, fontSize: 12.5, lineHeight: 17, color: MK.muted }}>{gun}</Text> : undefined} />
+      {a.gizli ? <AkisBagi metin={applyParams(t("onl.akis.haber"), [a.gizli], lang)} onPress={() => { dibe.current = false; setAcik((s) => new Set(s).add(a.ay)); }} /> : null}
       {a.satir.map((r) => <Fragment key={r.key}>
         {r.key === ayrac ? <View onLayout={(e) => { ayracY.current = { ay: a.ay, y: e.nativeEvent.layout.y }; }} style={{ flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 9, marginTop: 4, minHeight: donus ? 44 : 26 }}>
-          <Text accessibilityRole="header" style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, color: C.goldBright }}>{donus ? applyParams(t("onl.dn.yokluk"), [sureYaz(donus.yokluk.ms, t)]) : t("onl.akis.yokken")}</Text>
+          <Text accessibilityRole="header" style={{ fontFamily: F.serif, fontSize: 14.5, lineHeight: 19, color: C.goldBright }}>{donus ? (donus.yokluk.ms >= GUN_MS ? applyParams(t("onl.akis.yoklukGun"), [Math.floor(donus.yokluk.ms / GUN_MS)], lang) : applyParams(t("onl.dn.yokluk"), [sureYaz(donus.yokluk.ms, t)])) : t("onl.akis.yokken")}</Text>
           <View style={{ flex: 1, height: 1, backgroundColor: "rgba(243,210,122,0.4)" }} />
           {donus ? <AkisBagi metin={`${t("onl.akis.donus")}  ${rtl ? "‹" : "›"}`} onPress={() => git("/online/donus")} /> : null}
         </View> : null}
-        <AkisSatir r={r} canli={canli || yokkenMi(r.sira)} yeni={yeniMi(r.key)} rtl={rtl} lang={lang} soluk={r.soluk}
+        <AkisSatir r={r} canli={canli || yokkenMi(r)} yeni={yeniMi(r.key)} rtl={rtl} lang={lang} soluk={r.soluk}
           git={r.yol ? () => git(r.yol!) : undefined} ipucu={r.yol ? t(r.kisiye ? "onl.ya.kisiyeGit" : "onl.yb.git") : undefined}
           resim={r.yuz ? <KisiYuzu id={r.yuz.id} ad={r.yuz.ad} boyut={26} isaret={r.yuz.isaret} oyuncu={r.yuz.id[0] === "o"} {...yuzBilgisi(o.kisiler, r.yuz.id)} /> : undefined} />
         {r.duello ? <DuelloSahne ozet={r.duello} /> : null}
       </Fragment>)}
-      {a.gizli ? <AkisBagi metin={applyParams(t("onl.akis.haber"), [a.gizli], lang)} onPress={() => { dibe.current = false; setAcik((s) => new Set(s).add(a.ay)); }} /> : null}
       {canli && !a.satir.length && !a.gizli ? <Text style={{ fontFamily: F.serifItalic, fontSize: 14.5, lineHeight: 20, color: MK.muted, textAlign: ta, paddingVertical: 4 }}>{t(o.islem === "olaylar" ? "onl.yukleniyor" : "onl.akis.bos")}</Text> : null}
     </View>;
   };
 
-  return <AkisPenceresi ust={6} baslik={t("flow.recent")} kaydir={kaydir} rtl={rtl} onBoyut={() => { if (dibe.current) sona(false); }}
+  return <AkisPenceresi ust={6} baslikSatir={2} baslik={t("flow.recent")} kaydir={kaydir} rtl={rtl} onBoyut={() => { if (dibe.current) sona(false); }}
     onKaydir={(e) => { const n = e.nativeEvent; dibe.current = n.contentOffset.y + n.layoutMeasurement.height > n.contentSize.height - 40; }}
     dugmeler={<AkisDugmeleri items={dugmeler} onSec={onDugme} rtl={rtl} />} ustSatir={ust} alt={alt}>
     <AkisBagi metin={`${t("ana.akis.eski")}  ${rtl ? "‹" : "›"}`} onPress={() => git("/online/kronik")} />

@@ -19,6 +19,8 @@ const ETKI: readonly (readonly [EtkiTuru, string, string])[] = [["gorus", "famil
 export interface OnlineSatir extends AkisSatiri {
   soluk: boolean;
   sira: number;
+  /** Oyuncunun kendi yaptığı (defterden): "Sen yokken" ayracı buradan başlamaz. */
+  benim?: boolean;
   yol?: string;
   /** Satır kişiye mi götürür (ekran okuyucu ipucu). */
   kisiye?: boolean;
@@ -72,7 +74,7 @@ export function onlineAkis({ y, defter, iz, isaretler, acik, t, lang }: AkisGird
     ham.push({ ay: o.ay, sira: devir ? -1 : o.sira, an: 0, onem: o.onem, r: {
       key: "o" + o.sira, sira: o.sira, icon: olayIkonu(o), metin, soz: false, kac: 1, etki: [],
       renk: isaret ? ISARET_RENK[isaret] : ilgili ? C.goldBright : MK.gold,
-      buyuk: devir || (ilgili && (yanitBekler(o, ben.id) || o.onem >= 6)), soluk: !ilgili && !isaret,
+      buyuk: devir || (ilgili && (yanitBekler(o, ben.id) || o.onem >= 6)), soluk: !ilgili && !isaret, ...(benim ? { benim } : {}),
       ...(ekran ? { yol: ekran } : baska ? { yol: kisiYolu(baska), kisiye: true } : {}),
       ...(yapan ? { yuz: { ...yapan, isaret } } : {}), ...(k === "olay.han.duello" ? { duello: o.ozet } : {}),
     } });
@@ -100,7 +102,8 @@ export function onlineAkis({ y, defter, iz, isaretler, acik, t, lang }: AkisGird
     let j = i;
     while (j < ham.length && Math.min(ham[j].ay, buAy) === ay) j++;
     const grup = ham.slice(i, j), haber = grup.filter((h) => h.r.soluk);
-    const kalan = acik.has(ay) ? null : new Set([...haber].sort((a, b) => b.onem - a.onem || b.sira - a.sira).slice(0, HABER_EN_COK));
+    const kalan = acik.has(ay) || haber.length <= HABER_EN_COK + 1 ? null : // tek haber için "daha" düğmesi açılmaz
+      new Set([...haber].sort((a, b) => b.onem - a.onem || b.sira - a.sira).slice(0, HABER_EN_COK));
     ayAc(ay);
     const a = aylar[aylar.length - 1];
     for (const h of grup) {

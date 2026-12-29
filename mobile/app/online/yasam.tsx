@@ -4,7 +4,7 @@
 // Mekânlar Sokak, geçim İşim, insanlar Çevrem, karakter Ben sekmesindedir; burada bağlantı ızgarası yoktur.
 // Veri sunucudan (GET /v1/yerlesim, /v1/olaylar); tek oyunculu motor ya da kayıt okunmaz.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView, View, useWindowDimensions } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useKokeGit } from "../../lib/online/gezinme";
@@ -33,6 +33,8 @@ import { sayi } from "../../lib/para";
 const SAAT_MS = 3_600_000;
 /** Sayfaya dönünce defter en sık bu aralıkla sessizce tazelenir. */
 const YOKLA_MS = 20_000;
+/** Bundan kısa ekranda sahne alçalır; yer akışa kalır. */
+const KISA_EKRAN = 740;
 /** Mevsim simgesi: tek oyunculu ana sayfanın sahne başlığıyla aynı. */
 const MEVSIM_IKON: Record<string, string> = { kis: "flame", ilkbahar: "leaf", yaz: "sun", sonbahar: "wheat" };
 
@@ -48,6 +50,7 @@ function YasamEkran() {
   const [cekmece, setCekmece] = useState<Cekmece | null>(null);
   const [sonuc, setSonuc] = useState<EylemYaniti | null>(null);
   const [eylemHata, setEylemHata] = useState<string | null>(null);
+  const ekranH = useWindowDimensions().height;
   const [govdeH, setGovdeH] = useState(0);
   const yoklandi = useRef(Date.now());
 
@@ -98,7 +101,7 @@ function YasamEkran() {
   const gelenSay = toplum.bekleyen + bekleyen.length;
   const gundemSay = oneriler.filter((x) => x.id !== "gelen" && x.id !== "barinma").length + Number(gerilim.length > 0) + Number(y.oneriler.some((x) => x.gorus > 0));
   const dugmeler: AkisDugmesi<Cekmece>[] = [
-    ...(acil.length ? [{ id: "acil" as const, icon: acil[0].icon, ad: acil[0].ad, alt: acil.map((x) => x.alt).join(" "), kirmizi: true, sayi: acil.length }] : []),
+    ...(acil.length ? [{ id: "acil" as const, icon: acil[0].icon, ad: acil[0].ad, alt: acil.map((x) => x.alt).join(" "), kirmizi: true }] : []),
     ...(gelenSay ? [{ id: "gelen" as const, icon: "scroll", ad: t("onl.akis.gelen"), alt: applyParams(t("onl.akis.gelenAlt"), [gelenSay], lang), kirmizi: false, sayi: gelenSay }] : []),
     { id: "gundem", icon: "compass", ad: t("home.gundem"), alt: gundemSay ? applyParams(t("home.alertsSub"), [gundemSay]) : t("home.istegeBagli"), kirmizi: false, sayi: gundemSay },
   ];
@@ -107,7 +110,7 @@ function YasamEkran() {
     <AnaZemin source={sahne} />
     <ScrollView style={{ flex: 1 }} onLayout={(e) => setGovdeH(e.nativeEvent.layout.height)} contentContainerStyle={{ flexGrow: 1, minHeight: govdeH || undefined }}>
       {/* Sahne ve kimlik: tek oyunculu ana sayfayla aynı paneller (lib/sayfa/ana/paneller) */}
-      <MkHero source={sahne} topInset={ins.top} seasonIcon={MEVSIM_IKON[saat.mevsim] ?? "sun"} rtl={rtl}
+      <MkHero source={sahne} topInset={ins.top} seasonIcon={MEVSIM_IKON[saat.mevsim] ?? "sun"} rtl={rtl} kisalt={ekranH < KISA_EKRAN ? 56 : 0}
         title={y.yerlesim.ad} sub={`${t("onl.tur." + y.yerlesim.tur)}  •  ${t("onl.mevsim." + saat.mevsim)} ${saat.yil}`}
         onBook={() => router.push("/online/kronik")} bookLabel={t("onl.kr.baslik")} bookIcon="book" />
       <MkIdentity age={ben.yas} gender={ben.cinsiyet} name={ben.ad} role={rol} stats={gostergeler} rtl={rtl}

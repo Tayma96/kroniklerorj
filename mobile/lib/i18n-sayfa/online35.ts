@@ -45,8 +45,9 @@ export const rows: Record<string, string[]> = {
   "onl.akis.ben.yeni": v("Buraya yerleştin. Hikâyen burada başlıyor.", "You settled here. Your story begins.", "Te instalaste aquí. Empieza tu historia.", "Instalaste-te aqui. Começa a tua história.", "استقرار في هذا المكان. هنا تبدأ حكايتك.", "Вы поселились здесь. История начинается."),
 
   // Akış
-  "onl.akis.haber": v("%1 küçük haber daha", "%1 more small news", "%1 noticias menores más", "Mais %1 notícias menores", "أخبار صغيرة أخرى: %1", "Ещё мелкие новости: %1"),
+  "onl.akis.haber": v("%1 küçük haber daha", "More small news: %1", "Más noticias menores: %1", "Mais notícias menores: %1", "أخبار صغيرة أخرى: %1", "Ещё мелкие новости: %1"),
   "onl.akis.yokken": v("Sen yokken", "While you were away", "En tu ausencia", "Na tua ausência", "في غيابك", "Без вас"),
+  "onl.akis.yoklukGun": v("%1 gün uzaktaydın", "Days away: %1", "Días fuera: %1", "Dias fora: %1", "أيام الغياب: %1", "Дней без вас: %1"),
   "onl.akis.bugun": v("Bugün", "Today", "Hoy", "Hoje", "اليوم", "Сегодня"),
   "onl.akis.dun": v("Dün", "Yesterday", "Ayer", "Ontem", "أمس", "Вчера"),
   "onl.akis.gunOnce": v("%1 gün önce", "%1 days ago", "Hace %1 días", "Há %1 dias", "قبل %1 أيام", "Дней назад: %1"),
@@ -55,11 +56,11 @@ export const rows: Record<string, string[]> = {
 
   // Başlıktaki düğmeler ve çekmeceler
   "onl.akis.gelen": v("Gelen", "Inbox", "Recibidos", "Recebidos", "الوارد", "Входящие"),
-  "onl.akis.gelenAlt": v("%1 yanıt bekliyor", "%1 awaiting your answer", "%1 esperan respuesta", "%1 à espera de resposta", "بانتظار ردّك: %1", "Ждут ответа: %1"),
+  "onl.akis.gelenAlt": v("%1 yanıt bekliyor", "Awaiting your answer: %1", "Esperan tu respuesta: %1", "À espera de resposta: %1", "بانتظار ردّك: %1", "Ждут ответа: %1"),
   "onl.akis.gelenBos": v("Yanıt bekleyen bir şey yok.", "Nothing awaits your answer.", "Nada espera tu respuesta.", "Nada espera a tua resposta.", "لا شيء بانتظار ردّك.", "Ничто не ждёт ответа."),
   "onl.akis.acil": v("Acil", "Urgent", "Urgente", "Urgente", "عاجل", "Срочно"),
   "onl.akis.acil.teklif": v("Teklif", "Offer", "Oferta", "Proposta", "عرض", "Сделка"),
-  "onl.akis.acil.teklifAlt": v("%1 teklifin süresi bu ay doluyor.", "%1 offers expire this month.", "%1 ofertas vencen este mes.", "%1 propostas expiram este mês.", "عروض تنتهي هذا الشهر: %1.", "Истекают в этом месяце: %1."),
+  "onl.akis.acil.teklifAlt": v("%1 teklifin süresi bu ay doluyor.", "Offers expiring this month: %1.", "Ofertas que vencen este mes: %1.", "Propostas que expiram este mês: %1.", "عروض تنتهي هذا الشهر: %1.", "Истекают в этом месяце: %1."),
   "onl.akis.acil.takatAlt": v("Takatin bitti; yeni ayda dolar.", "Out of stamina; it refills next month.", "Sin energía; vuelve el mes que viene.", "Sem energia; volta no próximo mês.", "نفدت الطاقة؛ تعود مع الشهر الجديد.", "Силы кончились; вернутся в новом месяце."),
 
   // Öğrenme dönemi: akışın altındaki tek satır
