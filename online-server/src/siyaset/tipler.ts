@@ -278,6 +278,8 @@ export interface DarbePlani {
   cozumAy?: number;
   sonuc?: { tur: "bastirildi" | "pat" | "basarili" | "mogol"; saldiran: number; savunan: number; ay: number };
   izler: DarbeIzi[];
+  /** Ganimet işi kapanınca hesap → akçe farkı (kazanan +, kaybeden −). Görünümde herkes yalnız kendi satırını görür. */
+  paylar?: Record<string, number>;
 }
 
 /** Ganimet işinin bir tarafı: `bitti` yerleşim yanıtı işlendi demektir; `tutar` kesilen ya da ödenecek akçedir. */

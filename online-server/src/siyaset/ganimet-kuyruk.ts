@@ -56,6 +56,12 @@ export function ganimetSiradaki(d: BolgeDurumu): { adim: GanimetAdimi | null; de
         p: { tutar: toplam, kaybeden: is.kaybedenler.filter((x) => (x.tutar ?? 0) > 0).length, kazanan: is.kazananlar.filter((x) => (x.tutar ?? 0) > 0 && !x.ulasilamadi).length },
       });
     }
+    if (d.darbe?.id === is.darbeId) {
+      const paylar: Record<string, number> = {};
+      for (const x of is.kaybedenler) if (!x.ulasilamadi && (x.tutar ?? 0) > 0) paylar[x.hesap] = -x.tutar!;
+      for (const x of is.kazananlar) if (!x.ulasilamadi && (x.tutar ?? 0) > 0) paylar[x.hesap] = x.tutar!;
+      d.darbe.paylar = paylar;
+    }
     d.ganimetGiden!.shift();
     degisti = true;
   }

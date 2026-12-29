@@ -9,6 +9,7 @@ import { hataAnahtari } from "./hata";
 import { hataKoduMu, type OnlineHata } from "./protokol";
 import { EK_HATALAR, ekHataMi, ekMetinAnahtari, ozelHataMi } from "./hata-kodlari";
 import { izAl, izKapat } from "./istek-izi";
+import { izDus } from "./akis-izi";
 export { EK_HATALAR, ekHataMi } from "./hata-kodlari";
 
 export type EkHataKodu = (typeof EK_HATALAR)[number];
@@ -90,6 +91,7 @@ export async function ekCagir<T>(istek: EkIstek, bicim: (v: unknown) => v is T):
     if (son.ok || !gecici(son.hata, durum)) break;
   }
   if (!son.ok) return son;
+  if (istek.yontem === "POST") izDus(istek.yol, izli.govde, son.deger);
   return bicim(son.deger) ? ekBasarili(son.deger) : ekBasarisiz("gecersiz_yanit");
 }
 

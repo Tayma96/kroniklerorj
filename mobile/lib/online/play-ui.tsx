@@ -8,8 +8,7 @@
 //     "Hesabı sil" (POST /v1/hesap/sil). Ağ düğmeleri ref kilidiyle çift dokunuşa kapalıdır.
 // Hareket yalnız ui.tsx belir/HAREKET; renk/yazı lib/theme.ts; dokunma alanı ≥ 44 px.
 import { useEffect, useRef, useState } from "react";
-import { Linking, Modal, Platform, ScrollView, Share, Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import { BackHandler, Linking, Modal, Platform, ScrollView, Share, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { DesignPressable as Pressable } from "../design-pressable";
 import { useI18n } from "../i18n";
@@ -86,10 +85,9 @@ function onayYanitiMi(v: unknown): v is { onay: OnayDurumu } {
   return typeof v === "object" && v !== null && typeof (v as { onay?: { gecerli?: unknown } }).onay?.gecerli === "boolean";
 }
 
-// Geri tuşu oyuncuyu kapıda kilitli bırakmaz: ana menüye döner, çevrimdışı oyun açık kalır.
+// Geri tuşu oyuncuyu kapıda kilitli bırakmaz: uygulamadan çıkar (Android).
 function TamEkran({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
-  return <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={() => router.dismissTo("/")}>
+  return <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={() => BackHandler.exitApp()}>
     <Animated.View entering={belir()} accessibilityViewIsModal style={{ flex: 1, backgroundColor: "rgba(10,7,4,0.96)", justifyContent: "center", padding: 18 }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
     </Animated.View>
@@ -170,8 +168,7 @@ function duyurularMi(v: unknown): v is { duyurular: Duyuru[] } {
 const kapatilan = kapatilanDuyurular;
 
 /** Yönetimin son duyurusu (varsa) kapatılabilir bant olarak. */
-export function DuyuruBandi({ rtl }: { rtl: boolean }) {
-  const { t } = useI18n();
+export function useDuyuru(): { duyuru: Duyuru | null; kapat: () => void } {
   const o = useOnline();
   const [duyuru, setDuyuru] = useState<Duyuru | null>(null);
   useEffect(() => {
@@ -182,11 +179,17 @@ export function DuyuruBandi({ rtl }: { rtl: boolean }) {
     });
     return () => { canli = false; };
   }, [o.oturum?.tur]);
+  return { duyuru, kapat: () => { if (duyuru) kapatilan.add(duyuru.id); setDuyuru(null); } };
+}
+
+export function DuyuruBandi({ rtl }: { rtl: boolean }) {
+  const { t } = useI18n();
+  const { duyuru, kapat } = useDuyuru();
   if (!duyuru) return null;
   return <Animated.View entering={belir()} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 10, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: "rgba(201,162,78,0.5)", backgroundColor: "rgba(201,162,78,0.12)" }}>
     <GameIcon name="scroll" size={18} color={C.goldBright} />
     <Text accessibilityRole="text" accessibilityLabel={`${t("onl.play.duyuru")}: ${duyuru.metin}`} style={{ flex: 1, fontFamily: F.serif, fontSize: 14.5, lineHeight: 20, color: C.parchment, textAlign: hiza(rtl) }}>{duyuru.metin}</Text>
-    <Pressable onPress={() => { kapatilan.add(duyuru.id); setDuyuru(null); }} accessibilityRole="button" accessibilityLabel={t("onl.play.duyuruKapat")}
+    <Pressable onPress={kapat} accessibilityRole="button" accessibilityLabel={t("onl.play.duyuruKapat")}
       style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
       <Carpi size={14} color={C.parchmentDim} />
     </Pressable>

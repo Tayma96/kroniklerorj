@@ -6,10 +6,11 @@
 3. **GitHub gizli anahtarı** ekle: bu repo → **Settings → Secrets and variables → Actions → New repository secret**
    - Name: `EXPO_TOKEN`
    - Value: (2. adımdaki token)
-4. **Proje bağlama** (bir kez): `mobile/app.json` içine `extra.eas.projectId` gerekir. Bunu ben senin token'ınla bağlarım ya da ilk derlemede oluşur.
+4. **Kronikler Online** ayrı bir EAS projesidir: expo.dev'de ikinci projeyi aç, kimliğini GitHub değişkeni `KRONIKLER_ONLINE_EAS_PROJE` olarak ekle.
+5. **Proje bağlama** (tek oyunculu, bir kez): `mobile/app.json` içine `extra.eas.projectId` gerekir. Bunu ben senin token'ınla bağlarım ya da ilk derlemede oluşur.
 
 ## Derleme (her seferinde)
-- GitHub → **Actions** → "Android Derleme (EAS)" → **Run workflow** → profil seç:
+- GitHub → **Actions** → "Android Derleme (EAS)" → **Run workflow** → oyunu (`tek` / `cevrimici`) ve profili seç:
   - **preview** → kurulabilir test `.apk` (Android cihazda).
   - **production** → Play Store için `.aab`.
 - Derleme **Expo bulutunda** çalışır; bittiğinde **expo.dev → Projects → Builds** altında indirme bağlantısı çıkar (telefondan da indirilir).

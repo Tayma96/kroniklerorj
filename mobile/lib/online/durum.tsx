@@ -23,6 +23,7 @@ import type { ToplumIstemci } from "./toplum-istemci";
 import { sahteOturumAcik } from "./kapi";
 import { onizlemeTohumu, type Tohum } from "./onizleme";
 import { sahteIstemci } from "./sahte";
+import { izUnut, izliIstemci, useIzBaglami } from "./akis-izi";
 import {
   basarisiz, meslekKaydiMi,
   type Envanter, type IsId, type LoncaSatiri, type MalId, type MeslekIslemi, type MeslekId, type MeslekKaydi, type MeslekYaniti,
@@ -56,6 +57,8 @@ export interface EylemGirdisi { tur: EylemTuru; hedef?: string; secim?: string; 
 const DEFTER_EN_COK = 60;
 const DEFTER_PENCERE = 40;
 const DEFTER_SAYFA = 3;
+/** Bellekte duran satır: ana sayfanın akışı geriye doğru kayar, okunan kadarı durur. */
+const DEFTER_TUT = 180;
 /** Ağ ya da sunucu kaynaklı (geçici) hata: aynı istekNo ile yeniden denemek güvenlidir. */
 const geciciHata = (h: OnlineHata) => h === "ag_yok" || h === "zaman_asimi" || h === "sunucu_hatasi" || h === "gecersiz_yanit" || h === "hiz_siniri";
 
@@ -203,10 +206,16 @@ export function OnlineDurumSaglayici({ children, tohum }: { children: ReactNode;
   const belirtec = useRef<string | null>(null);
   const mesgul = useRef(false);
   const http = useMemo(() => httpIstemci({ adres: sunucu, oturum: () => belirtec.current }), [sunucu]);
-  const sahte = useRef<OnlineIstemci | null>(tohum?.gelistirici ? sahteIstemci(tohum.gecikme ?? 450, tohum.profil ?? null, { yas: tohum.yas, meslek: tohum.meslek }) : null);
+  const sahte = useRef<OnlineIstemci | null>(tohum?.gelistirici ? izliIstemci(sahteIstemci(tohum.gecikme ?? 450, tohum.profil ?? null, { yas: tohum.yas, meslek: tohum.meslek })) : null);
   const istemci = (): OnlineIstemci => (oturum?.tur === "gelistirici" && sahte.current ? sahte.current : http);
 
   yerlesimKimlik.current = yerlesim?.yerlesim.id ?? null;
+  // Akışın "yaptıkların" izi: her başarılı yazma yanıtı bu bağlama (ay, yer, işten önceki akçe ve takat) göre satır olur.
+  useIzBaglami(yerlesim && profil ? {
+    hesap: profil.hesapId, kalici: !tohum && oturum?.tur === "sunucu", y: yerlesim.yerlesim.id, ay: yerlesim.saat.oyunAyi, sira: yerlesim.imlec,
+    para: yerlesim.ben.para, takat: yerlesim.ben.takat.kalan, donum: yerlesimAlindi + Math.max(0, yerlesim.saat.sonrakiDonum - yerlesim.saat.simdi),
+    ad: (id) => kisiler[id]?.ad ?? [...yerlesim.ben.tanidiklar, ...yerlesim.harita.flatMap((m) => m.kisiler)].find((k) => k.id === id)?.ad,
+  } : null);
   const yerlesimiBirak = () => {
     defterNesil.current += 1;
     defterUcus.current = null;
@@ -231,6 +240,7 @@ export function OnlineDurumSaglayici({ children, tohum }: { children: ReactNode;
     setOturum(null);
     setProfil(null);
     yerlesimiBirak();
+    izUnut();
     await oturumSil();
   }, []);
   /**
@@ -422,7 +432,7 @@ export function OnlineDurumSaglayici({ children, tohum }: { children: ReactNode;
     setDefter((eski) => {
       const harita = new Map((devam ? eski : []).map((o) => [o.sira, o]));
       for (const o of gelen) harita.set(o.sira, o);
-      return [...harita.values()].sort((a, b) => a.sira - b.sira).slice(-DEFTER_EN_COK);
+      return [...harita.values()].sort((a, b) => a.sira - b.sira).slice(-DEFTER_TUT);
     });
     setDefterOkunan(okunan);
     if (!devam) setDefterYeni(okunan >= 0 ? gelen.filter((o) => o.sira > okunan).length : 0);
@@ -511,7 +521,7 @@ export function OnlineDurumSaglayici({ children, tohum }: { children: ReactNode;
       }, true),
     gelistiriciGiris: () => {
       if (!sahteOturumAcik()) return;
-      sahte.current = sahteIstemci();
+      sahte.current = izliIstemci(sahteIstemci());
       yerlesimiBirak();
       setProfil(null);
       setDavet(null);

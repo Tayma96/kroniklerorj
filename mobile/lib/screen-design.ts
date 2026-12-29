@@ -1,94 +1,13 @@
-import { SAHNE_GORSEL, type SahneTema } from "./sahne-tema";
+import { SAHNE_GORSEL } from "./sahne-tema";
+import { SCREEN_DESIGNS } from "./ekran-listesi";
+import type { ScreenDesign } from "./ekran-tipi";
 
-// Her gerçek rota tasarım envanterinde yer alır. Mekanik/MP protokolü burada yoktur.
-export type DesignFamily = "life" | "craft" | "people" | "realm" | "journey" | "book" | "system";
-export type ScreenDesign = { route: string; titleKey: string; family: DesignFamily; scene: SahneTema | null; icon: string };
-const page = (route: string, titleKey: string, family: DesignFamily, scene: SahneTema | null, icon: string): ScreenDesign => ({ route, titleKey, family, scene, icon });
-export const SCREEN_DESIGNS: readonly ScreenDesign[] = [
-  page("/", "menu.title", "life", "gurbet_yol", "book"),
-  page("/yeni-oyun", "new.title", "life", "dogum", "leaf"),
-  page("/sinematik", "sin.baslik", "life", "dogum", "scroll"),
-  page("/oyun", "flow.anotherMonth", "life", "gurbet_yol", "hourglass"),
-  page("/oyun/karakter", "tab.character", "life", "ev_varlikli", "karakter"),
-  page("/oyun/sehir", "scr.sehir", "journey", "cami_avlu", "castle"),
-  page("/oyun/npc/[id]", "tab.relations", "people", "ev_yoksul", "family"),
-  page("/oyun/atolye", "scr.atolye", "craft", "atolye_demirci", "anvil"),
-  page("/oyun/pazar", "scr.pazar", "craft", "pazar_yeri", "scales"),
-  page("/oyun/meslek", "scr.meslek", "craft", "ahi_tekke", "anvil"),
-  page("/oyun/emek", "scr.emek", "system", null, "book"),
-  page("/oyun/mulkler", "scr.mulkler", "craft", "arazi_tapu", "house"),
-  page("/oyun/beceriler", "scr.beceriler", "craft", "atolye_demirci", "medal"),
-  page("/oyun/mektep", "scr.mektep", "craft", "medrese", "mektep"),
-  page("/oyun/gorevler", "scr.gorevler", "craft", "is_ambar", "scroll-open"),
-  page("/oyun/iliskiler", "rel.headTitle", "people", "komsu_sofra", "family"),
-  page("/oyun/mahalle", "scr.mahalle", "people", "mahalle_sokak", "house"),
-  page("/oyun/sosyal", "scr.sosyal", "people", "hayrat_cesme", "family"),
-  page("/oyun/copcatan", "cc.title", "people", "dugun", "ring"),
-  page("/oyun/ocak", "scr.ocak", "people", "ev_varlikli", "family"),
-  page("/oyun/nesil", "scr.nesil", "people", "dogum", "leaf"),
-  page("/oyun/hanedan", "scr.hanedan", "realm", "konak_avlu", "crown"),
-  page("/oyun/diplomasi", "dp.title", "realm", "kadi_divan", "scroll-open"),
-  page("/oyun/orgutler", "scr.orgutler", "realm", "lonca_avlu", "banner"),
-  page("/oyun/savas", "scr.savas", "realm", "haydut_pususu", "crossed-swords"),
-  page("/meydan", "md.title", "realm", null, "banner"),
-  page("/oyun/suc", "scr.suc", "realm", "mahzen", "scales"),
-  page("/oyun/harita", "scr.harita", "journey", "gurbet_yol", "map"),
-  page("/oyun/diyar/[name]", "city.localInfo", "journey", "cami_avlu", "castle"),
-  page("/oyun/haberler", "scr.haberler", "book", "tellal_meydan", "speaker"),
-  page("/oyun/tarih", "scr.tarih", "book", "yazi_masasi", "scroll-open"),
-  page("/oyun/kronik", "scr.kronik", "book", "yazi_masasi", "book"),
-  page("/oyun/roman", "rom.eyebrow", "book", "ev_varlikli", "book"),
-  page("/oyun/hikayeler", "scr.hikayeler", "book", "gurbet_yol", "book"),
-  page("/oyun/divan", "divan.title", "book", "kadi_divan", "scroll-open"),
-  page("/oyun/basarimlar", "scr.basarimlar", "book", "hilat", "medal"),
-  page("/oyun/menu", "menu.title", "system", "ev_varlikli", "compass"),
-  page("/oyun/ayarlar", "settings.title", "system", null, "ayarlar"),
-  page("/oyun/sss", "scr.sss", "system", null, "book"),
-  page("/online", "onl.g.baslik", "system", "gurbet_yol", "compass"),
-  page("/online/profil", "onl.adim.kimlik", "life", "dogum", "karakter"),
-  page("/online/yerlesim", "onl.adim.yerlesim", "journey", "gurbet_yol", "map"),
-  page("/online/davet", "onl.d.ust", "people", "cami_avlu", "family"),
-  page("/online/varis", "onl.adim.varis", "life", "hasat", "house"),
-  page("/online/yasam", "onl.nav.yasam", "life", "cami_avlu", "house"),
-  page("/online/mahalle", "onl.nav.mahalle", "people", "mahalle_sokak", "map"),
-  page("/online/kisi/[id]", "onl.ki.ust", "people", "ev_yoksul", "family"),
-  page("/online/tanidiklar", "onl.nav.tanidiklar", "people", "komsu_sofra", "family"),
-  page("/online/karakter", "onl.nav.karakter", "life", "medrese", "hood"),
-  page("/online/meslek", "onl.ms.ust", "craft", "atolye_demirci", "anvil"),
-  page("/online/isler", "onl.is.kisa", "life", "is_ambar", "saw"),
-  page("/online/lonca", "onl.lo.kisa", "people", "lonca_avlu", "banner"),
-  page("/online/siparisler", "onl.sp.kisa", "people", "ahi_tekke", "scroll-open"),
-  page("/online/oyuncu/[id]", "onl.tp.ust", "people", "cami_avlu", "family"),
-  page("/online/gelen", "onl.tp.gk.baslik", "people", "yazi_masasi", "scroll"),
-  page("/online/beceri-agaci", "onl.ba.ust", "craft", "atolye_demirci", "anvil"),
-  page("/online/han", "onl.han.kisa", "people", "han_ici", "flame"),
-  page("/online/han/[masa]", "onl.han.masaKisa", "people", "han_ici", "flame"),
-  page("/online/hanedan", "onl.hd.kisa", "realm", "konak_avlu", "banner"),
-  page("/online/kronik", "onl.kr.baslik", "book", "medrese", "book"),
-  page("/online/donus", "onl.dn.ust", "life", "gurbet_yol", "house"),
-  page("/online/sokak", "onl.nav.sokak", "journey", "mahalle_sokak", "map"),
-  page("/online/cevrem", "onl.nav.cevrem", "people", "komsu_sofra", "family"),
-  page("/online/carsi", "onl.sk.m.carsi", "craft", "pazar_yeri", "coins"),
-  page("/online/pazar", "onl.sk.m.pazar", "craft", "pazar_yeri", "scales"),
-  page("/online/hizmet", "onl.sk.m.hizmet", "craft", "lonca_avlu", "backpack"),
-  page("/online/ismarlama", "onl.is.kisa", "craft", "atolye_demirci", "anvil"),
-  page("/online/isletme/[id]", "onl.is.kisa", "craft", "atolye_demirci", "anvil"),
-  page("/online/mulk", "onl.is.kisa", "craft", "arazi_tapu", "house"),
-  page("/online/kervan", "onl.sk.m.kervansaray", "journey", "gurbet_yol", "camel"),
-  page("/online/goc", "onl.adim.yerlesim", "journey", "gurbet_yol", "walk"),
-  page("/online/siyaset", "onl.sk.m.divan", "realm", "kadi_divan", "castle"),
-  page("/online/topluluk", "onl.sk.m.zaviye", "people", "hayrat_cesme", "prayer-beads"),
-  page("/online/yeralti", "onl.sk.m.arka", "realm", "mahzen", "hood"),
-  page("/online/levha", "onl.lv.baslik", "book", "tellal_meydan", "speaker"),
-  page("/online/defter", "onl.kr.baslik", "book", "medrese", "book"),
-  page("/online/debdebe", "onl.db.baslik", "life", "ev_varlikli", "crown"),
-  page("/online/isim", "onl.nav.isim", "life", "atolye_demirci", "karakter"),
-  page("/online/kunye/[no]", "onl.kr.baslik", "book", "medrese", "book"),
-];
+export { SCREEN_DESIGNS };
+export type { DesignFamily, ScreenDesign } from "./ekran-tipi";
 export function screenDesign(path: string): ScreenDesign {
   const route = path.replace(/\/$/, "") || "/";
-  const key = route.startsWith("/oyun/npc/") ? "/oyun/npc/[id]" : route.startsWith("/oyun/diyar/") ? "/oyun/diyar/[name]" : route.startsWith("/online/kisi/") ? "/online/kisi/[id]" : route.startsWith("/online/oyuncu/") ? "/online/oyuncu/[id]" : route.startsWith("/online/han/") ? "/online/han/[masa]" : route;
-  return SCREEN_DESIGNS.find(d => d.route === key) || SCREEN_DESIGNS[2];
+  // Önce tam yol, sonra değişkenli rota ("/oyun/npc/[id]").
+  return SCREEN_DESIGNS.find(d => d.route === route) || SCREEN_DESIGNS.find(d => d.route.includes("[") && route.startsWith(d.route.slice(0, d.route.indexOf("[")))) || SCREEN_DESIGNS[2];
 }
 /** Sayfanın üst bant resmi; ayar ve yardım sayfalarında yoktur. */
 export function screenArt(path: string) { const s = screenDesign(path).scene; return s ? SAHNE_GORSEL[s] : null; }

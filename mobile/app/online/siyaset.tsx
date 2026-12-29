@@ -206,6 +206,9 @@ function SiyasetEkran() {
         {darbe.sonuc ? <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>
           {applyParams(t("onl.sy.darbeSonuc"), [darbe.sonuc.saldiran, darbe.sonuc.savunan])}
         </Text> : null}
+        {darbe.benimPay ? <View style={{ flexDirection: yon(rtl), alignItems: "center", gap: 8 }}><GameIcon name="coins" size={18} color={darbe.benimPay > 0 ? C.sage : C.ember} /><Text style={{ flex: 1, fontFamily: F.serif, fontSize: 15, lineHeight: 20, color: darbe.benimPay > 0 ? C.sage : C.ember, textAlign: hiza(rtl) }}>
+          {applyParams(t(darbe.benimPay > 0 ? "onl.sy.darbePay" : "onl.sy.darbeKayip"), [Math.abs(darbe.benimPay)], lang)}
+        </Text></View> : null}
         {pencereAcik ? <Text style={{ fontFamily: F.serif, fontSize: 12, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza(rtl) }}>{applyParams(t("onl.sy.cozumAyi"), [ayFarki(t, darbe.cozumAy, durum?.ay ?? darbe.cozumAy)])}</Text> : null}
         {baris ? <Text style={{ fontFamily: F.serif, fontSize: 13, lineHeight: 19, color: C.parchmentDim, textAlign: hiza(rtl) }}>
           {applyParams(t("onl.siyaset.barisDurum"), [t("onl.siyaset.taraf." + baris.taraf), t("onl.siyaset.baris." + baris.durum)])}

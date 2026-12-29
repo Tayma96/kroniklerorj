@@ -12,7 +12,7 @@ while yigin:
     d,ata=yigin.pop()
     if d in gor: continue
     gor[d]=ata
-    src=open(d).read()
+    src=open(d,errors="ignore").read()
     for m in re.finditer(r'^\s*import\s+(?!type\b)[^;]*?from\s+["\']([^"\']+)["\']|^\s*export\s+[^;]*?from\s+["\']([^"\']+)["\']|require\(["\'](\.[^"\']+)["\']\)', src, re.M):
         y=m.group(1) or m.group(2) or m.group(3)
         h=coz(d,y)

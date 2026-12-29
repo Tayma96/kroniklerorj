@@ -12,6 +12,7 @@
 - Hareket yalnız `lib/online/ui.tsx` sabitleriyle. Hiçbir meslek/beceri kancası boşta kalmaz.
 
 ## Durum
+- Tek depo, iki uygulama: `KRONIKLER_OYUN=tek|cevrimici` (`mobile/YAYIN.md`, `MAGAZA.md`).
 - Yayın hazırlığının kod kısmı bitti. 23 Aralık ikinci tur: yeni simge ve açılış (`lib/acilis.tsx`, közden yanan taş mühür; `scripts/gorsel/muhur.py`), 12 hareketli çekimlik sinematik (`assets/sinematik/KAYNAK.md`), yaşayan sahneler (`lib/yasayan-sahne.tsx`), tek oyunculu yeraltı ağacı ve çevrimiçi Arka Sokak (suç, iz sürme, kadı).
 - Bağımsız oyun testleri: tek oyunculu 4, çevrimiçi 4 tur; bulgular kapatıldı. Sayfa resimleri `lib/screen-design.ts` ve `lib/online/sayfa-gorsel.ts`te (27 sahne, `assets/arka/KAYNAK.json`).
 - Son kurallar: oyuncu evliliği; kişi çifti ayda 60, kişi başı toplam 300 akçe serbest aktarma; eş payı ve ortak çocuk emaneti aynı sınırda; mülk yarı değerine satılır; darbeci vali 12 ay dönemez; teveccüh yalnız uygulanan etkiyi gösterir.

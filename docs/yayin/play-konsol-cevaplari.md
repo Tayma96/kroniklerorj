@@ -1,16 +1,16 @@
 # Play Console form cevapları (23 Aralık 2026)
 
-Uygulama: `com.kronikler.app`, oyun, ücretsiz. Kaynaklar: `docs/yayin/play-hazirlik.md` §1.8-1.12, `mobile/store/GIZLILIK.md`, `docs/yayin/denetim-online.md`. `<worker>` = herkese açık Worker alanı adı (Berkay verir). Mağaza metinleri: çevrimdışı ilk yükleme için `mobile/store/listing/cevrimdisi/`, çevrimiçi sürüm için `mobile/store/listing/` (ikisi de 6 dil).
+İki ayrı uygulama: **Kronikler** `com.kronikler.app` (ücretli, 30 TL / 1 USD, çevrimdışı) ve **Kronikler Online** `com.kronikler.online` (ücretsiz). Kaynaklar: `docs/yayin/play-hazirlik.md` §1.8-1.12, `mobile/store/GIZLILIK.md`, `docs/yayin/denetim-online.md`. `<worker>` = herkese açık Worker alanı adı (Berkay verir). Mağaza metinleri ve fiyat: `mobile/MAGAZA.md`.
 
-## 0. Hangi sürüm için doldurulur
-Aşağıdaki bölümler çevrimiçi açık sürüm (Yol B) içindir. **Yalnız çevrimdışı AAB yüklenecekse (Yol A) farklar:**
-- Veri Güvenliği: "Veri toplanmıyor, paylaşılmıyor" (çevrimiçi kapalıyken istemci hiçbir istek atmaz; Android'in oyuncunun kendi Google yedeğine aldığı kayıt bize ulaşmaz, beyan gerektirmez).
+## 0. Hangi uygulama için doldurulur
+Aşağıdaki bölümler **Kronikler Online** içindir. **Kronikler (tek oyunculu) için farklar:**
+- Fiyat ilk yayından ÖNCE girilir; ücretsiz yayımlanan uygulama sonradan ücretliye çevrilemez.
+- Veri Güvenliği: "Veri toplanmıyor, paylaşılmıyor" (kodda ağ çağrısı, pakette internet izni yok; Android'in oyuncunun kendi Google yedeğine aldığı kayıt bize ulaşmaz, beyan gerektirmez).
 - IARC: kullanıcı etkileşimi, kullanıcı içeriği ve kişisel bilgi paylaşımı **Hayır**. Uygulama erişimi: "Tüm işlevler kısıtlama olmadan kullanılabilir". Hesap silme adresi istenmez (hesap yok).
-- Mağaza metni: `mobile/store/listing/cevrimdisi/`. Mikrofon izni bu derlemede yoktur.
-Çevrimiçi açılınca Veri Güvenliği, IARC, uygulama erişimi ve mağaza metni birlikte güncellenir.
+- Mikrofon, internet ve bildirim izni bu pakette yoktur. Dijital satın alma: **Hayır**.
 
 ## 1. Veri Güvenliği
-Genel: Veri topluyor musunuz: **Evet**. Veriyi üçüncü taraflarla paylaşıyor musunuz: **Hayır** (Cloudflare barındırma/ses aktarımı ve Google girişi hizmet sağlayıcı sayılır, "paylaşım" değil). Aktarımda şifreleme: **Evet** (HTTPS/WSS, ses SRTP). Silme isteği yolu: **Evet** (uygulama içi "Hesabı sil" + `<worker>/hesap-sil`). Çevrimdışı mod veri toplamaz; sunucuya hiçbir şey göndermez.
+Genel: Veri topluyor musunuz: **Evet**. Veriyi üçüncü taraflarla paylaşıyor musunuz: **Hayır** (Cloudflare barındırma/ses aktarımı ve Google girişi hizmet sağlayıcı sayılır, "paylaşım" değil). Aktarımda şifreleme: **Evet** (HTTPS/WSS, ses SRTP). Silme isteği yolu: **Evet** (uygulama içi "Hesabı sil" + `<worker>/hesap-sil`).
 
 | Veri türü (Play kategorisi) | Toplanıyor | Paylaşılıyor | Zorunlu/isteğe bağlı | Amaç | Gerekçe |
 |---|---|---|---|---|---|
@@ -25,7 +25,7 @@ Genel: Veri topluyor musunuz: **Evet**. Veriyi üçüncü taraflarla paylaşıyo
 | Satın alma geçmişi | Şimdilik hayır | - | - | - | Debdebe mağazası kapalı; açılınca eklenir ve form güncellenir |
 | Konum, rehber, kamera, fotoğraf, finansal bilgi, sağlık, analitik, reklam kimliği | **Hayır** | - | - | - | Toplanmaz |
 
-Silme: uygulama içi Çevrimiçi → Karakter → "Hesabı sil"; web `<worker>/hesap-sil`. Yasal/güvenlik gerekçesiyle şikâyet ve yönetim kayıtları, hesap kimliği rastgele kimlikle değiştirilerek tutulur.
+Silme: uygulama içi Ben → "Hesabı sil"; web `<worker>/hesap-sil`. Yasal/güvenlik gerekçesiyle şikâyet ve yönetim kayıtları, hesap kimliği rastgele kimlikle değiştirilerek tutulur.
 
 ## 2. İçerik derecelendirme (IARC) anketi
 Kategori: **Oyun**. Beklenen sonuç: PEGI 16 / ESRB Teen-Mature civarı.
@@ -49,7 +49,7 @@ Kategori: **Oyun**. Beklenen sonuç: PEGI 16 / ESRB Teen-Mature civarı.
 
 ## 4. Diğer beyanlar
 - **Reklam**: uygulama reklam içermiyor (**Hayır**). Reklam SDK'sı, reklam kimliği yok.
-- **Uygulama erişimi**: çevrimiçi kısım girişle kısıtlı. İncelemeciler için "Tüm işlevler giriş olmadan kullanılamıyor" seçilir ve talimat girilir: "Tek oyunculu mod girişsiz açılır. Çevrimiçi mod için test girişi/davet kodu: **<<BERKAY test hesabını/davet kodunu verecek>>**; uygulamada Çevrimiçi → Test girişi." Sır bu belgeye yazılmaz, yalnız konsola girilir.
+- **Uygulama erişimi**: çevrimiçi kısım girişle kısıtlı. İncelemeciler için "Tüm işlevler giriş olmadan kullanılamıyor" seçilir ve talimat girilir: "Oyun Google ile girişle açılır. Test Google hesabı: **<<BERKAY verecek>>**." (Mağaza derlemesinde davet kodlu test girişi yoktur.) Sır bu belgeye yazılmaz, yalnız konsola girilir.
 - **Hesap silme URL'si**: `<worker>/hesap-sil`
 - **Gizlilik politikası URL'si**: `<worker>/gizlilik`
 - **Haber uygulaması**: Hayır.
@@ -61,7 +61,7 @@ Kategori: **Oyun**. Beklenen sonuç: PEGI 16 / ESRB Teen-Mature civarı.
 
 ## 5. Berkay'a kalanlar
 1. `<worker>` alan adını ve `/gizlilik`, `/hesap-sil` sayfalarının canlıya çıktığını doğrulamak.
-2. Test hesabı/davet kodunu konsola girmek.
+2. İnceleme için bir test Google hesabını konsola girmek (yalnız Kronikler Online).
 3. Hedef kitle kararı (13+ ya da yalnız 18+).
 4. Debdebe açılınca: Veri Güvenliği (satın alma geçmişi), IARC (dijital satın alma), Play Billing.
 5. Ekran görüntüleri (cihazdan).

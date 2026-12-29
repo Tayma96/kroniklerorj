@@ -14,7 +14,7 @@ import { GameIcon } from "../../icons";
 import { effStat, type GameState } from "../../game";
 import { MK } from "../../home-mockup-ui";
 import { F } from "../../theme";
-import { sayi as binlik } from "../../para";
+import { kisaSayi as sayi } from "./akis-parca";
 
 export type AyKalem = "money" | "health" | "fame" | "rep" | "str" | "int";
 export type AyFarki = Partial<Record<AyKalem, number>>;
@@ -42,10 +42,7 @@ export function useAyFarki(state: GameState | null): AyFarki {
   return ref.current?.fark ?? BOS;
 }
 
-export function sayi(n: number, lang: string) {
-  if (Math.abs(n) < 10000) return binlik(n, lang);
-  return new Intl.NumberFormat(lang, { notation: "compact", maximumFractionDigits: 1 }).format(n).replace(/[\s ]/g, "");
-}
+export { sayi };
 
 // Duyuru satırı: tek satır; dokununca devamı yerinde açılır. İlk göründüğünde üzerinden bir kez ışık geçer.
 const isiyan = new Set<string>();

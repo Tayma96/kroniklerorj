@@ -12,7 +12,7 @@ function collect(dir) {
   }
 }
 collect(path.join(root, 'app'));
-const source = fs.readFileSync(path.join(root, 'lib/screen-design.ts'), 'utf8');
+const source = ['lib/ekran-tek.ts', 'lib/ekran-online.ts'].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
 const designs = [...source.matchAll(/page\("([^"]+)", "([^"]+)", "([^"]+)", (?:"([^"]+)"|null), "([^"]+)"\)/g)];
 assert.equal(new Set(designs.map(x => x[1])).size, designs.length, 'Tekrarlı tasarım rotası');
 assert.deepEqual(designs.map(x => x[1]).sort(), routes.sort(), 'Tasarımsız sayfa veya artık var olmayan rota');

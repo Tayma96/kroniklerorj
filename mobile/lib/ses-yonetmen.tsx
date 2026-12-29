@@ -1,4 +1,4 @@
-// Ses bağlamı oyun durumunu okur; motora, kayda ve zar akışına dokunmaz.
+// Tek oyunculu (çevrimiçininki ses-yonetmen.cevrimici.tsx). Ses bağlamı oyun durumunu okur; motora, kayda ve zar akışına dokunmaz.
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'expo-router';
 import { useGame } from './store';
@@ -6,7 +6,6 @@ import { currentCalendar } from './calendar';
 import { dertSesi, ekranSes, hayatEvre, olayEfekti, sahneAcilisEfekti, sahneSecimEfekti, type SahneOzet } from './ses-plan';
 import { setSoundscape, playEffect, haneEzgisi } from './sound';
 import { ataYankisi, insanSesi, insanSesiAyi } from './ses-insan';
-import { hanGelisi } from './ses-insan-han';
 export function SesYonetmen() {
   const path = usePathname(), { state } = useGame();
   const age = state?.player.age ?? 7, dead = state?.player.dead ?? false;
@@ -15,8 +14,7 @@ export function SesYonetmen() {
   const history = useRef<{ q: number; identity: string; offer?: string; sahne?: string; secim?: string } | null>(null);
   const previous = useRef<{ age: number; turn: number; name: string; path: string } | null>(null);
   useEffect(() => { setSoundscape(ekranSes({ path, age, dead, season, profession, propertyTypes })); }, [path, age, dead, season, profession, propertyKey]);
-  useEffect(() => { insanSesiAyi(path.startsWith('/online') ? null : state?.turn ?? null); }, [state?.turn, path.startsWith('/online')]);
-  // Hancı tanıdığını selamlar: ilk gelişte susar, sonraki gelişlerde kapıdan girerken bir kez.
+  useEffect(() => { insanSesiAyi(state?.turn ?? null); }, [state?.turn]);
   // Soy sayfaları ilk açıldığında hanenin kendi ezgisi duyulur (kuşak başına ve oturumda bir kez).
   const ezgi = useRef(''), soy = /^\/oyun\/(nesil|hanedan|roman)$/.test(path) && state ? `${state.seed}:${state.player.generation || 1}` : '';
   useEffect(() => {
@@ -24,13 +22,6 @@ export function SesYonetmen() {
     const z = setTimeout(() => { if (haneEzgisi(soy.split(':')[0]!, Number(soy.split(':')[1]), 0.4)) ezgi.current = soy; }, 900);
     return () => clearTimeout(z);
   }, [soy]);
-  const handa = path === '/online/han';
-  useEffect(() => {
-    if (!handa) return;
-    let z: ReturnType<typeof setTimeout> | undefined, on = true;
-    void hanGelisi().then(g => { if (on && g) z = setTimeout(() => insanSesi('selam', null, { pay: g === 'ozledi' ? 1.15 : 0.9 }), 1300); });
-    return () => { on = false; if (z) clearTimeout(z); };
-  }, [handa]);
   useEffect(() => {
     if (!state) { previous.current = null; return; }
     const old = previous.current;

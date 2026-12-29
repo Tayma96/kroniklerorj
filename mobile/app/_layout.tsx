@@ -5,14 +5,12 @@ import { StatusBar } from "expo-status-bar";
 import { NavigationBar } from "expo-navigation-bar";
 import { View, ActivityIndicator, Text, Pressable } from "react-native";
 import { useEffect, useState } from "react";
-import { GameProvider } from "../lib/store";
+import { OyunKabugu, OZEL_EKRANLAR } from "../lib/kabuk";
 import { LanguageProvider, tFor } from "../lib/i18n";
 import type { Lang } from "../lib/locale-data";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Acilis, sistemPerdesiniKaldir } from "../lib/acilis";
 import { initializeAudio } from "../lib/sound";
-import { SesYonetmen } from "../lib/ses-yonetmen";
-import { KayitDurum, KayitGecisi } from "../lib/kayit-durum";
 import { loadHapticsSetting } from "../lib/haptics";
 import { loadReduceMotion } from "../lib/perf";
 import { C } from "../lib/theme";
@@ -44,16 +42,14 @@ export default function RootLayout() {
     <View style={{ flex: 1, backgroundColor: C.bg }}>
     {yazi ? <SafeAreaProvider>
       <LanguageProvider>
-        <GameProvider>
-          <StatusBar style="light" />
-          <SesYonetmen />
-          {/* Android sistem gezinme çubuğunu gizle (tam ekran / immersive); yukarı kaydırınca geçici görünür */}
-          <NavigationBar hidden />
-          <View style={{ flex: 1 }}>
-            <KayitDurum />
-            <KayitGecisi><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: "slide_from_right" }}><Stack.Screen name="meydan" options={{ gestureEnabled: false, animation: "fade" }} /></Stack></KayitGecisi>
-          </View>
-        </GameProvider>
+        <StatusBar style="light" />
+        {/* Android sistem gezinme çubuğunu gizle (tam ekran / immersive); yukarı kaydırınca geçici görünür */}
+        <NavigationBar hidden />
+        <OyunKabugu>
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: "slide_from_right" }}>
+            {OZEL_EKRANLAR.map((e) => <Stack.Screen key={e.name} name={e.name} options={e.options} />)}
+          </Stack>
+        </OyunKabugu>
       </LanguageProvider>
     </SafeAreaProvider> : null}
     <Acilis yaziHazir={yazi} />

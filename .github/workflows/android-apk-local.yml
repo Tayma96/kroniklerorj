@@ -2,12 +2,17 @@ name: APK (yerel derleme - hesapsiz)
 
 # Elle tetiklenir: GitHub -> Actions -> "APK (yerel derleme - hesapsiz)" -> Run workflow -> dal: apk
 # EXPO_TOKEN / Expo hesabi GEREKMEZ. GitHub runner'inda expo prebuild + gradle ile derler,
-# APK'yi indirilebilir artefakt olarak yukler (run sayfasi altinda "kronikler-apk").
+# APK'yi indirilebilir artefakt olarak yukler (run sayfasi altinda "Kronikler-apk" ya da "Kronikler-Online-apk").
 # Hiz: npm + Gradle onbellekli; kalite kapisi (tsc + smoke) DERLEMEYLE PARALEL kosar,
 # yayin adimi ikisini de bekler — sure toplam degil, en uzun bacak kadar.
 on:
   workflow_dispatch:
     inputs:
+      oyun:
+        description: "tek = Kronikler (tek oyunculu) · cevrimici = Kronikler Online"
+        type: choice
+        options: [tek, cevrimici]
+        default: tek
       kisa_kontrol:
         description: "Uzun smoke yerine tip ve hedefli savaş/kayıt/dil kontrolleri"
         type: boolean
@@ -18,15 +23,15 @@ on:
         options: [latest, test]
         default: latest
       online_gelistirme:
-        description: "Yalnız test APK'sında /online ekranlarını ve sahte veriyle geliştirici oturumunu aç"
+        description: "Yalnız Kronikler Online test APK'sı: sahte veriyle geliştirici oturumunu göster"
         type: boolean
         default: false
       online_test_giris:
-        description: "Yalnız test APK'sında davet koduyla Google'sız giriş göster"
+        description: "Yalnız Kronikler Online test APK'sı: davet koduyla Google'sız giriş göster"
         type: boolean
         default: false
       online_sunucu_url:
-        description: "Test Worker adresi (online_gelistirme veya online_test_giris açıkken zorunlu)"
+        description: "Yalnız Kronikler Online test APK'sı: deneme Worker adresi (bossa depo degiskeni)"
         type: string
         default: ""
 
@@ -104,10 +109,14 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false"
-      EXPO_PUBLIC_ONLINE_GELISTIRME: ${{ inputs.kanal == 'test' && (inputs.online_gelistirme || inputs.online_test_giris) && '1' || '0' }}
-      EXPO_PUBLIC_ONLINE_SAHTE_OTURUM: ${{ inputs.kanal == 'test' && inputs.online_gelistirme && '1' || '0' }}
-      EXPO_PUBLIC_ONLINE_TEST_GIRIS: ${{ inputs.kanal == 'test' && inputs.online_test_giris && '1' || '0' }}
-      EXPO_PUBLIC_ONLINE_SUNUCU_URL: ${{ inputs.kanal == 'test' && inputs.online_sunucu_url || '' }}
+      KRONIKLER_OYUN: ${{ inputs.oyun }}
+      DOSYA: ${{ inputs.oyun == 'cevrimici' && 'Kronikler-Online' || 'Kronikler' }}
+      EXPO_PUBLIC_ONLINE_SAHTE_OTURUM: ${{ inputs.oyun == 'cevrimici' && inputs.kanal == 'test' && inputs.online_gelistirme && '1' || '0' }}
+      EXPO_PUBLIC_ONLINE_TEST_GIRIS: ${{ inputs.oyun == 'cevrimici' && inputs.kanal == 'test' && inputs.online_test_giris && '1' || '0' }}
+      EXPO_PUBLIC_ONLINE_SUNUCU_URL: ${{ inputs.oyun == 'cevrimici' && (inputs.kanal == 'test' && inputs.online_sunucu_url || vars.EXPO_PUBLIC_ONLINE_SUNUCU_URL) || '' }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ inputs.oyun == 'cevrimici' && vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '' }}
+      EXPO_PUBLIC_ONLINE_MAGAZA_URL: ${{ inputs.oyun == 'tek' && vars.EXPO_PUBLIC_ONLINE_MAGAZA_URL || '' }}
+      EXPO_PUBLIC_TEK_MAGAZA_URL: ${{ inputs.oyun == 'cevrimici' && vars.EXPO_PUBLIC_TEK_MAGAZA_URL || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -133,17 +142,10 @@ jobs:
       - name: Surum (tek kaynak mobile/app.json — ezilmez; artirmak icin scripts/surum-artir.cjs)
         working-directory: mobile
         run: node scripts/surum-artir.cjs --goster
-      - name: Validate test online settings
-        if: inputs.kanal == 'test' && (inputs.online_gelistirme || inputs.online_test_giris)
+      - name: Cevrimici secenekleri yalniz Kronikler Online test kanalinda (yok sayilmasin, acikca dursun)
+        if: (inputs.oyun != 'cevrimici' || inputs.kanal != 'test') && (inputs.online_gelistirme || inputs.online_test_giris || inputs.online_sunucu_url != '')
         run: |
-          if [ -z "$EXPO_PUBLIC_ONLINE_SUNUCU_URL" ]; then
-            echo "::error::Online test ekranlarını açmak için online_sunucu_url girilmeli."
-            exit 1
-          fi
-      - name: Kalici kanalda cevrimici secimi (yok sayilmasin, acikca dursun)
-        if: inputs.kanal != 'test' && (inputs.online_gelistirme || inputs.online_test_giris || inputs.online_sunucu_url != '')
-        run: |
-          echo "::error::Cevrimici secenekleri yalniz test kanalinda gecerli; latest derlemesi cevrimiciyi kapali gosterir. Kanal 'test' secin ya da secenekleri bosaltin."
+          echo "::error::Cevrimici secenekleri yalniz oyun 'cevrimici' ve kanal 'test' iken gecerli. Secimi duzeltin ya da secenekleri bosaltin."
           exit 1
       - name: Cevrimici ortam denetimi (sunucu adresi yoksa derleme durur)
         working-directory: mobile
@@ -155,7 +157,7 @@ jobs:
         working-directory: mobile/android
         run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --stacktrace
       - name: APK'yi temiz isimle kopyala
-        run: cp mobile/android/app/build/outputs/apk/release/app-release.apk Kronikler.apk
+        run: cp mobile/android/app/build/outputs/apk/release/app-release.apk "$DOSYA.apk"
       - name: Kalici imza (KEYSTORE secret'lari varsa; yoksa debug imza aynen kalir)
         # Secret adlari AAB workflow'uyla AYNI: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
         # KEY_ALIAS bossa 'kronikler', KEY_PASSWORD bossa KEYSTORE_PASSWORD kullanilir.
@@ -171,34 +173,38 @@ jobs:
           export KEY_PASSWORD="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
           echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$BT/zipalign" -f -p 4 Kronikler.apk Kronikler-hizali.apk
-          "$BT/apksigner" sign --ks release.keystore --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD --out Kronikler-imzali.apk Kronikler-hizali.apk
-          mv Kronikler-imzali.apk Kronikler.apk
-          rm -f release.keystore Kronikler-hizali.apk
+          "$BT/zipalign" -f -p 4 $DOSYA.apk $DOSYA-hizali.apk
+          "$BT/apksigner" sign --ks release.keystore --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD --out $DOSYA-imzali.apk $DOSYA-hizali.apk
+          mv $DOSYA-imzali.apk $DOSYA.apk
+          rm -f release.keystore $DOSYA-hizali.apk
           echo "Kalici imza uygulandi (alias: $KEY_ALIAS)"
       - name: APK'yi yukle (artefakt)
         uses: actions/upload-artifact@v4
         with:
-          name: kronikler-apk
-          path: Kronikler.apk
+          name: ${{ env.DOSYA }}-apk
+          path: ${{ env.DOSYA }}.apk
           if-no-files-found: error
 
   yayinla:
     runs-on: ubuntu-latest
     needs: [kalite, derle]   # kalite kapisi gecmeden hicbir APK linke dusmez
+    env:
+      KRONIKLER_OYUN: ${{ inputs.oyun }}
+      DOSYA: ${{ inputs.oyun == 'cevrimici' && 'Kronikler-Online' || 'Kronikler' }}
     permissions:
       contents: write   # apk-latest Release olusturmak/guncellemek icin
     steps:
       - name: APK artefaktini indir
         uses: actions/download-artifact@v4
         with:
-          name: kronikler-apk
+          name: ${{ env.DOSYA }}-apk
       - name: Release'e yukle (dogrudan indirme linki)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: "${{ inputs.kanal == 'test' && 'apk-test' || 'apk-latest' }}"
-          name: "${{ inputs.kanal == 'test' && 'Kronikler APK (test)' || 'Kronikler APK (guncel)' }}"
+          # Tek oyunculunun kalici linki degismedi (apk-latest / apk-test); Kronikler Online'inki ayri.
+          tag_name: "${{ inputs.oyun == 'cevrimici' && 'apk-online' || 'apk' }}-${{ inputs.kanal == 'test' && 'test' || 'latest' }}"
+          name: "${{ inputs.oyun == 'cevrimici' && 'Kronikler Online' || 'Kronikler' }} APK (${{ inputs.kanal == 'test' && 'test' || 'guncel' }})"
           prerelease: "${{ inputs.kanal == 'test' }}"
-          body: "${{ inputs.kanal == 'test' && 'Deneme derlemesi - kalici linkten ayri. Dogrudan indirme: Kronikler.apk' || 'En guncel derleme. Dogrudan indirme: Kronikler.apk (girissiz, herkese acik).' }}"
-          files: Kronikler.apk
+          body: "${{ inputs.kanal == 'test' && 'Deneme derlemesi - kalici linkten ayri.' || 'En guncel derleme (girissiz, herkese acik).' }} Dogrudan indirme: ${{ env.DOSYA }}.apk"
+          files: ${{ env.DOSYA }}.apk
           fail_on_unmatched_files: true

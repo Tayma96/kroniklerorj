@@ -106,6 +106,25 @@ test("ganimet kuyruğu: adımlar, sıfır pay, ulaşılamayan taraf ve kapanış
   assert.deepEqual(darbeGorunumu(d)!.ganimet, { akceYuzde: GANIMET_AKCE_YUZDE, pencereAy: GANIMET_PENCERE_AY });
 });
 
+test("darbe sonucu kartı: herkes yalnız kendi payını ya da kaybını görür", () => {
+  const d = bolgeKur("demirhan", 5);
+  d.darbe = plan("basarili");
+  ganimetIsiAc(d, 6);
+  const is = structuredClone(d.ganimetGiden![0]!);
+  const gor = (h: { kisi: string; hesap: string }) => darbeGorunumu(d, h as never) as { benimPay?: number } | null;
+  assert.equal("benimPay" in gor(is.kaybedenler[0]!)!, false, "iş bitmeden pay yazılmaz");
+  let a, no = 0;
+  while ((a = ganimetSiradaki(d).adim)) a.tur === "kes" ? ganimetKesildi(a, no++ ? 0 : 101) : ganimetOdendi(a);
+  assert.equal(gor(is.kaybedenler[0]!)!.benimPay, -101);
+  assert.equal("benimPay" in gor(is.kaybedenler[1]!)!, false, "kesilmeyen kayıp görmez");
+  assert.deepEqual(is.kazananlar.map((x) => gor(x)!.benimPay), [51, 50]);
+  assert.equal(Object.values(d.darbe.paylar!).reduce((t, x) => t + x, 0), 0, "paylar kayba eşittir");
+  assert.equal("benimPay" in gor({ kisi: "develi/yabanci", hesap: "h-yabanci" })!, false);
+  assert.ok(!JSON.stringify(darbeGorunumu(d)).includes("h-savunan"), "başkasının payı sızmaz");
+  delete d.darbe.paylar;
+  assert.equal("benimPay" in gor(is.kazananlar[0]!)!, false, "eski kayıtta alan yok");
+});
+
 /** Gerçek YerlesimDO + BolgeDO; yerleşim çağrıları sayılır ve istenirse düşürülür. */
 async function dunya() {
   const saat = Date.now();

@@ -1,4 +1,24 @@
-# Yayın Rehberi — Kronikler: Küllerin Mirası
+# Yayın Rehberi — Kronikler ve Kronikler Online
+
+## İki oyun, tek depo
+`KRONIKLER_OYUN` hangi oyunun derleneceğini söyler; verilmezse `tek`.
+
+| | `tek` | `cevrimici` |
+|---|---|---|
+| Uygulama | Kronikler · `com.kronikler.app` · `kronikler://` | Kronikler Online · `com.kronikler.online` · `kronikleronline://` |
+| Ekranlar | `app/` (`online/` hariç) | `app/online/` + kök giriş |
+| Geliştirme | `npm run start:tek` | `npm run start:cevrimici` |
+| Yerel derleme | `npm run prebuild:tek`, sonra `android:tek` | `prebuild:cevrimici`, `android:cevrimici` |
+| Paket denemesi | `npm run paket:tek` | `npm run paket:cevrimici` |
+
+- **Ayrım nasıl işler:** Metro öbür oyunun rotalarını görmez (`scripts/oyun/secici.cjs`). `x.ts` yanında `x.tek.ts` ya da `x.cevrimici.ts`
+  varsa o oyunun paketine o girer; yalın dosya ortak hâldir. `app/` altında bu ekler **kullanılmaz** (rota sayılır).
+- **Yeni çevrimiçi metin dosyası** `lib/i18n-sayfa-online.ts`e, yeni ekran `lib/ekran-online.ts` ya da `lib/ekran-tek.ts`e eklenir.
+- Çevrimiçi **yayın** paketinde tek oyunculunun metinleri düşer (`metin-budama.cjs`); anahtar kodda sabit ya da `"önek." + x` biçiminde geçmeli.
+- Oyun değişince yerel `android/` klasörü eskir: `prebuild:*` `--clean` ile yeniden kurar. Gradle adımında da `KRONIKLER_OYUN` ortamda olmalı.
+- Denetim: `node scripts/_smoke/yayin-check.cjs` iki oyunun paket adını, izinlerini, sızıntısını ve ölü bağlantılarını ayrı ayrı sınar.
+- Öbür oyunun mağaza satırı yalnız adres verilirse görünür: `EXPO_PUBLIC_ONLINE_MAGAZA_URL` (tek), `EXPO_PUBLIC_TEK_MAGAZA_URL` (çevrimiçi).
+- İki uygulama aynı sürüm numarasını (`app.json`) ve aynı yükleme anahtarını kullanabilir; Play'de iki ayrı kayıttır.
 
 ## GÜNCEL BORU HATTI: Doğrudan APK (GitHub Actions — EAS/hesap gerekmez)
 - **Tetikleme:** GitHub → Actions → "APK (yerel derleme - hesapsiz)" → Run workflow → branch `apk`.
@@ -27,15 +47,19 @@
 - **Kalite kapısı:** APK workflow'undakiyle aynı (`npm ci`, `tsc`, esbuild paketi + 300-hayat smoke, eski kayıt göçü);
   geçmeden `bundleRelease` başlamaz.
 - Çıktı `aab-latest` Release'ine ve `kronikler-aab` artefaktına düşer. İmza secret'ları zorunludur (aşağıda).
-- **Çevrimiçi ayarları** GitHub Actions **Variables** sekmesinden gelir (gizli değil). Hiçbiri yoksa çevrimdışı AAB çıkar
-  (menüde Yakında, mikrofon izni yok); biri eksik ya da hatalıysa `scripts/online-env-kontrol.cjs --magaza` derlemeyi başta durdurur:
+- **Oyun seçimi:** iş akışını başlatırken `oyun` = `tek` ya da `cevrimici`. Çıktı tek için `aab-latest`/`apk-latest`, çevrimiçi için
+  `aab-online-latest`/`apk-online-latest` Release'ine düşer.
+- **Değişkenler** GitHub Actions **Variables** sekmesinden gelir (gizli değil). Eksik ya da yanlışsa `scripts/online-env-kontrol.cjs --magaza` derlemeyi başta durdurur:
 
-  | Değişken | Değer |
-  |---|---|
-  | `EXPO_PUBLIC_ONLINE_GELISTIRME` | `1` = çevrimiçi açık |
-  | `EXPO_PUBLIC_ONLINE_SUNUCU_URL` | üretim Worker adresi (`https://`) |
-  | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Google Web istemci kimliği (mağazada tek giriş yolu) |
-  | `EXPO_PUBLIC_GIZLILIK_URL` | isteğe bağlı; çevrimdışı sürümde de Ayarlar'daki gizlilik satırı bu adresi açar |
+  | Değişken | Hangi oyun | Değer |
+  |---|---|---|
+  | `EXPO_PUBLIC_ONLINE_SUNUCU_URL` | çevrimiçi (zorunlu) | üretim Worker adresi (`https://`) |
+  | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | çevrimiçi (mağazada zorunlu) | Google Web istemci kimliği |
+  | `EXPO_PUBLIC_GIZLILIK_URL` | çevrimiçi, isteğe bağlı | boşsa sunucudaki `/gizlilik` |
+  | `EXPO_PUBLIC_TEK_GIZLILIK_URL` | tek, isteğe bağlı | boşsa kısa metin uygulamanın içinde açılır |
+  | `EXPO_PUBLIC_ONLINE_MAGAZA_URL` | tek, isteğe bağlı | Kronikler Online'ın mağaza sayfası |
+  | `EXPO_PUBLIC_TEK_MAGAZA_URL` | çevrimiçi, isteğe bağlı | Kronikler'in mağaza sayfası |
+  | `KRONIKLER_ONLINE_EAS_PROJE` | çevrimiçi, yalnız EAS | ayrı EAS projesinin kimliği |
 
 - **AAB denetimi** (`scripts/aab-kontrol.cjs`): derlemeden sonra 64 bit kitaplıkların 16 KB bellek sayfası hizasını, istenmeyen
   izinleri ve yaklaşık indirme boyutunu (sınır 200 MB) ölçer; Play'in geri çevireceği paket yüklenmeden durur.
@@ -43,29 +67,29 @@
 ## GELECEK: Google Play (EAS ile)
 
 ## Yapı (build)
-- **AAB üret:** `eas build --platform android --profile production`
+- **AAB üret:** `eas build --platform android --profile production` (çevrimiçi: `production-cevrimici`)
   - `production` profili App Bundle (.aab) üretir; versionCode `app.json`'dan okunur (`appVersionSource: local`, `autoIncrement` yok).
-- **Test APK:** `eas build --platform android --profile preview` (cihaza doğrudan kurulur).
+- **Test APK:** `eas build --platform android --profile preview` (çevrimiçi: `preview-cevrimici`; cihaza doğrudan kurulur).
 - Token: EAS hesabına bağlı `EXPO_TOKEN` ya da `eas login`.
 
 ## İzinler
-`plugins/withoutRecordAudio.js` şu izinleri kaldırır: `CAMERA`, `SYSTEM_ALERT_WINDOW`, `READ/WRITE_EXTERNAL_STORAGE`;
-çevrimdışı derlemede ayrıca `RECORD_AUDIO`. Uygulamayı `appCategory="game"` olarak işaretler.
-Kalanlar: `INTERNET`, `ACCESS_NETWORK_STATE`, `VIBRATE`, `MODIFY_AUDIO_SETTINGS`, `WAKE_LOCK`, `BLUETOOTH`; çevrimiçi derlemede
-`RECORD_AUDIO` (handa sesli sohbet; yalnız mikrofon açılınca sorulur, ses kaydedilmez). `expo-notifications` derlemede
-`POST_NOTIFICATIONS` ve `RECEIVE_BOOT_COMPLETED` ekler (yerel hatırlatma). `FOREGROUND_SERVICE*` izni istenmez.
-- Doğrulama: `npx expo config --type introspect` (bir kez de `EXPO_PUBLIC_ONLINE_GELISTIRME=1` ile); kütüphanelerin
-  birleştirme sırasında eklediği izinler yalnız derlenmiş pakette görünür, onu AAB denetimi yakalar.
+Liste `app.config.js`'te, kaldırma `plugins/withoutRecordAudio.js`'te. Uygulama `appCategory="game"` işaretlidir.
+- **Tek oyunculu:** `VIBRATE`, `MODIFY_AUDIO_SETTINGS`. İnternet, mikrofon, bildirim, kamera ve depolama kaldırılır; webrtc, google-signin,
+  notifications, secure-store ve crypto yerel modülleri derlemeye girmez. Geliştirme derlemesinde (`KRONIKLER_GELISTIRME=1`) internet kalır.
+- **Çevrimiçi:** `INTERNET`, `ACCESS_NETWORK_STATE`, `VIBRATE`, `MODIFY_AUDIO_SETTINGS`, `WAKE_LOCK`, `BLUETOOTH`, `RECORD_AUDIO` (yalnız mikrofon açılınca
+  sorulur, kaydedilmez); `expo-notifications` derlemede `POST_NOTIFICATIONS` ve `RECEIVE_BOOT_COMPLETED` ekler. `FOREGROUND_SERVICE*` istenmez.
+- Doğrulama: `KRONIKLER_OYUN=tek npx expo config --type introspect` (bir de `cevrimici`); kütüphanelerin birleştirmede eklediği izni AAB denetimi yakalar.
 
 ## Play Console'a yüklemeden önce gerekenler (repo dışı, senin hazırlaman gereken)
 - [ ] **Google Play Developer hesabı** (tek seferlik 25$).
 - [ ] **Uygulama imzalama:** EAS "Google Play App Signing" ile uyumlu; ilk yüklemede yönergeleri izle.
-- [ ] **Mağaza listesi:** metinler `mobile/store/listing/` (çevrimdışı ilk yükleme: `cevrimdisi/`), form cevapları `docs/yayin/play-konsol-cevaplari.md`.
+- [ ] **Mağaza listesi:** iki ayrı sayfa, `mobile/MAGAZA.md` (metinler `store/listing/tek/` ve `store/listing/cevrimici/`), form cevapları `docs/yayin/play-konsol-cevaplari.md`.
 - [x] **Görseller:** 512×512 simge → `mobile/store/icon-512.png` (`assets/icon.png`den üretildi) · 1024×500 öne çıkan görsel → `mobile/store/feature-graphic.png` · telefon ekran görüntüleri sende.
 - [ ] **Gizlilik politikası adresi:** metin `mobile/store/GIZLILIK.md`; Worker dağıtılınca `https://<worker>/gizlilik` herkese açıktır.
   Bu depo özel olduğu için GitHub bağlantısı Play'e verilemez. İletişim adresi `online-server/wrangler.toml` → `ILETISIM_EPOSTA`;
   boşken üretim dağıtımı `online-server/scripts/yayin-kontrol.mjs` denetiminde durur.
-- [ ] **Veri Güvenliği formu:** çevrimdışı sürümde "veri toplanmıyor"; çevrimiçi sürümde `play-konsol-cevaplari.md` §1.
+- [ ] **Fiyat:** tek oyunculu ilk yayından ÖNCE ücretli işaretlenir; ücretsiz yayımlanan uygulama sonradan ücretliye çevrilemez.
+- [ ] **Veri Güvenliği formu:** Kronikler "veri toplanmıyor"; Kronikler Online `play-konsol-cevaplari.md` §1.
 - [ ] **Hedef API seviyesi:** Expo sürümünün varsayılanı; yüklemede Play Console uyarısına bak.
 
 ## Sürüm numarası (tek kaynak)
@@ -85,7 +109,7 @@ Kalanlar: `INTERNET`, `ACCESS_NETWORK_STATE`, `VIBRATE`, `MODIFY_AUDIO_SETTINGS`
   Sonra APK/AAB workflow'u o commit'ten tetiklenir. Test APK'ları için artırmak gerekmez.
 
 ## Notlar
-- Tek oyunculu hayat **çevrimdışı**; sunucu/hesap gerektirmez, kayıt AsyncStorage'da (`kronikler_save_v1`). Çevrimiçi dünya ayrı ve isteğe bağlıdır. Android otomatik yedekleme açıktır (`allowBackup`): kayıt oyuncunun kendi Google yedeğine girebilir.
+- Tek oyunculu **çevrimdışı**; kayıt AsyncStorage'da (`kronikler_save_v1`), anahtar değişmedi: eski APK'nın üstüne kurulunca kayıt açılır. Kronikler Online ayrı pakettir. Android otomatik yedekleme açıktır (`allowBackup`): kayıt oyuncunun kendi Google yedeğine girebilir.
 - Ses efektleri varsayılan **kapalı** (Ayarlar'dan açılır); arka plan müziği varsayılan **açık**, arka planda susar.
 - Sade mod: oyuncu seçmediyse telefonda animasyonlar kapalıysa ya da Android 8.1 ve öncesiyse açık başlar (`lib/perf.ts`); eski telefonda müzik de kapalı başlar. Bellek ölçümü yoktur.
 - Yazı ölçeği tavanı %125 derlemede eklenir (`scripts/babel/yazi-tavani.cjs`). Bu dosya ya da `babel.config.js` değişince yerelde `npx expo start -c`.
