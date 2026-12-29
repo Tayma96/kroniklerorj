@@ -15,7 +15,7 @@ const BOLUMLER: readonly Bolum[] = [
       {
         q: ["Bu oyun nedir?", "What is this game?", "¿Qué es este juego?", "O que é este jogo?", "ما هذه اللعبة؟", "Что это за игра?"],
         a: [
-          "13. yüzyıl Anadolu'sunda gerçek oyuncularla paylaştığın bir dünya. Oynamak için internet ve bir hesap gerekir.",
+          "On üçüncü yüzyıl Anadolu'sunda gerçek oyuncularla paylaştığın bir dünya. Oynamak için internet ve bir hesap gerekir.",
           "A world set in 13th-century Anatolia, shared with real players. You need the internet and an account to play.",
           "Un mundo en la Anatolia del siglo XIII, compartido con jugadores reales. Para jugar necesitas internet y una cuenta.",
           "Um mundo na Anatólia do século XIII, partilhado com jogadores reais. Para jogar precisas de internet e de uma conta.",
