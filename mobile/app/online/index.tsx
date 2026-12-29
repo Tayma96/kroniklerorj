@@ -5,20 +5,22 @@ import { View, Text, TextInput, ScrollView, ActivityIndicator, useWindowDimensio
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated from "react-native-reanimated";
+import { LinearGradient } from "expo-linear-gradient";
 import { DesignPressable as Pressable } from "../../lib/design-pressable";
 import { useI18n } from "../../lib/i18n";
 import { C, F } from "../../lib/theme";
 import { GameIcon } from "../../lib/icons";
 import { hap } from "../../lib/haptics";
+import { YasayanSahne } from "../../lib/yasayan-sahne";
 import { OnlineYakinda } from "../../lib/online-yakinda";
 import { OnlineKapisi, useOnline } from "../../lib/online/durum";
 import { onlineEkranAcik } from "../../lib/online/kapi";
 import { ONLINE_TEST_GIRIS, TEST_KOD_EN_AZ } from "../../lib/online/ayar";
 import { genelHataMi, hataAnahtari, profilBelirsizMi } from "../../lib/online/hata";
 import { googleAcik, googleIleGiris } from "../../lib/online/google";
-import { AltinDugme, Bant, Cerceve, CizgiDugme, giris, Madalyon, Ornament, ONL, Sahne, hiza, yon } from "../../lib/online/ui";
+import { AltinDugme, Bant, Cerceve, CizgiDugme, giris, Madalyon, Ornament, ONL, hiza, yon } from "../../lib/online/ui";
 
-const SAHNE = require("../../assets/tasarim/v4/town-yaz.webp");
+const SAHNE = require("../../assets/hero/genc_sonbahar.webp"); // akşam vakti hana inen kervan: herkesin buluştuğu kapı
 const VAATLER = [
   { icon: "castle", key: "onl.g.vaat1" },
   { icon: "hourglass", key: "onl.g.vaat2" },
@@ -78,7 +80,14 @@ function GirisEkran() {
   const devam = () => profilBelirsiz ? void o.geriYukle() : router.push(o.profil ? "/online/varis" : "/online/profil");
   const gelistirici = () => { o.gelistiriciGiris(); router.push("/online/profil"); };
 
-  return <Sahne gorsel={SAHNE} oran={0.56} koyu={0.12}>
+  const gorselBoy = Math.round(Math.max(H * 0.62, W * 1.12));
+  return <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: gorselBoy }}>
+      <YasayanSahne source={SAHNE} width={W} height={gorselBoy} />
+      {/* Logo gökyüzünde okunsun; kervan ve han kapısı açık kalsın; alt kenar zemine erisin */}
+      <LinearGradient colors={["rgba(10,7,4,0.74)", "rgba(10,7,4,0.5)", "rgba(10,7,4,0)"]} style={{ position: "absolute", top: 0, left: 0, right: 0, height: ins.top + 190 }} />
+      <LinearGradient colors={["rgba(13,10,6,0)", "rgba(13,10,6,0.5)", C.bg]} style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: Math.round(gorselBoy * 0.36) }} />
+    </View>
     <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: ins.top + 6, paddingBottom: ins.bottom + 20, paddingHorizontal: 16 }} keyboardShouldPersistTaps="handled">
       <View style={{ flexDirection: yon(rtl), alignItems: "center", justifyContent: "space-between", minHeight: 46 }}>
         {agYok ? <View accessible accessibilityLabel={t("onl.kb.baglantiYok")} style={{ flexDirection: yon(rtl), alignItems: "center", gap: 7, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: "rgba(201,162,78,0.45)", backgroundColor: "rgba(14,10,6,0.8)" }}>
@@ -186,7 +195,7 @@ function GirisEkran() {
         </Animated.View>
       ) : null}
     </ScrollView>
-  </Sahne>;
+  </View>;
 }
 
 export default function OnlineGiris() {

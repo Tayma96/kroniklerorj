@@ -125,12 +125,13 @@ adim('mağaza simgesi', () => {
 
 adim('mağaza metinleri', () => {
   const diller = ['tr', 'en', 'es', 'pt', 'ar', 'ru'], cevrimici = { tr: /çevrimiçi|sesli sohbet/i, en: /online|voice chat/i, es: /en línea|chat de voz/i, pt: /online|chat de voz/i, ar: /عبر الإنترنت|صوتية/, ru: /онлайн|голосов/i };
-  for (const klasor of ['store/listing', 'store/listing/cevrimdisi']) for (const d of diller) {
+  for (const klasor of ['store/listing/cevrimici', 'store/listing/tek']) for (const d of diller) {
     const m = oku(`${klasor}/${d}.md`), b = m.split(/^## .*\n/m).slice(1).map(x => [...x.trim()].length), yer = `${klasor}/${d}.md`;
     assert.equal(b.length, 3, yer); assert(b[0] <= 30 && b[1] <= 80 && b[2] <= 4000, `${yer}: Play karakter sınırı aşıldı ${b}`);
     assert(m.includes(`Sayım: ad ${b[0]}/30 · kısa ${b[1]}/80 · tam ${b[2]}/4000 karakter.`), `${yer}: sayım satırı eski (${b})`);
-    if (klasor.endsWith('cevrimdisi')) assert(!cevrimici[d].test(m), `${yer}: çevrimdışı sürüm çevrimiçi özellik vaat ediyor`);
-    else assert(/13/.test(m), `${yer}: "13 yaş ve üstü" notu yok`);
+    assert(!/\b30 ?TL|₺|\$ ?1\b|1 ?(USD|dolar)/i.test(m), `${yer}: açıklamada fiyat yazılmaz`);
+    if (klasor.endsWith('tek')) assert(!cevrimici[d].test(m), `${yer}: tek oyunculu sayfa çevrimiçi özellik vaat ediyor`);
+    else assert(!/internetsiz oyna|playable offline|sin conexión|jogue offline|офлайн/i.test(m) && /13/.test(m), `${yer}: "13 yaş ve üstü" notu yok`);
   }
   // Uygulama yaş sormaz, sesli sohbet herkese açıktır: hiçbir yayın belgesi aksini söylememeli.
   const beyan = fs.readFileSync(path.join(kok, '../docs/yayin/play-konsol-cevaplari.md'), 'utf8');

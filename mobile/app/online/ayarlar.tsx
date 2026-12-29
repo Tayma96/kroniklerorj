@@ -79,11 +79,11 @@ export default function OnlineAyarlar() {
 
       <View style={{ height: 14 }} />
       <Cerceve ic={{ paddingHorizontal: 14, paddingVertical: 4 }}>
-        <Anahtar rtl={rtl} ad={t("settings.sound")} alt={t("settings.soundDesc")} acik={ses} degis={(v) => { setSes(v); void setSoundEnabled(v).then(() => { if (v) playTap(); }); }} />
-        <Anahtar rtl={rtl} ad={t("settings.music")} alt={t("settings.musicSceneDesc")} acik={muzik} degis={(v) => { setMuzik(v); void setMusicEnabled(v); }} />
-        <Anahtar rtl={rtl} ad={t("settings.ambiance")} alt={t("settings.ambianceDesc")} acik={ortam} degis={(v) => { setOrtam(v); void setAmbianceEnabled(v); }} />
-        <Anahtar rtl={rtl} ad={t("settings.haptics")} alt={t("settings.hapticsDesc")} acik={titresim} degis={(v) => { setTitresim(v); void setHapticsEnabled(v).then(() => { if (v) hap("selection"); }); }} />
-        <Anahtar rtl={rtl} ad={t("settings.perf")} alt={t("settings.perfDesc")} acik={sade} degis={(v) => { setSade(v); void setReduceMotion(v); }} son />
+        <Anahtar rtl={rtl} ad={t("onl.kb.ses")} alt={t("onl.kb.sesAlt")} acik={ses} degis={(v) => { setSes(v); void setSoundEnabled(v).then(() => { if (v) playTap(); }); }} />
+        <Anahtar rtl={rtl} ad={t("settings.music")} alt={t("onl.kb.muzikAlt")} acik={muzik} degis={(v) => { setMuzik(v); void setMusicEnabled(v); }} />
+        <Anahtar rtl={rtl} ad={t("settings.ambiance")} alt={t("onl.kb.ortamAlt")} acik={ortam} degis={(v) => { setOrtam(v); void setAmbianceEnabled(v); }} />
+        <Anahtar rtl={rtl} ad={t("onl.kb.titresim")} alt={t("settings.hapticsDesc")} acik={titresim} degis={(v) => { setTitresim(v); void setHapticsEnabled(v).then(() => { if (v) hap("selection"); }); }} />
+        <Anahtar rtl={rtl} ad={t("onl.kb.sade")} alt={t("onl.kb.sadeAlt")} acik={sade} degis={(v) => { setSade(v); void setReduceMotion(v); }} son />
       </Cerceve>
 
       <Bolum metin={t("onl.kb.bilgi")} rtl={rtl} />

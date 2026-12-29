@@ -1,6 +1,6 @@
-# Google Play mağaza metni (en) — çevrimdışı ilk yükleme
+# Kronikler (tek oyunculu) · Google Play mağaza metni (en)
 
-Sayım: ad 26/30 · kısa 72/80 · tam 1446/4000 karakter.
+Sayım: ad 26/30 · kısa 72/80 · tam 1470/4000 karakter.
 
 ## App name
 Kronikler: Legacy of Ashes
@@ -29,4 +29,4 @@ The game works without internet. No account is needed, and your saves stay on yo
 6 LANGUAGES
 Turkish, English, Spanish, Portuguese, Arabic and Russian.
 
-No ads. Kronikler is an Anatolian story where you read each event like a page and decide, and where your time and effort matter. Pick up the quill; it is your turn.
+No ads and no in-app purchases. Kronikler is an Anatolian story where you read each event like a page and decide, and where your time and effort matter. Pick up the quill; it is your turn.

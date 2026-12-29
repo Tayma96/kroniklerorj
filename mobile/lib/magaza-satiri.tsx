@@ -20,7 +20,7 @@ export function MagazaSatiri() {
     style={{ minHeight: 48, flexDirection: rtl ? "row-reverse" : "row", alignItems: "center", gap: 12, paddingHorizontal: 10, paddingVertical: 4 }}>
     <View style={{ width: 42, alignItems: "center" }}><GameIcon name={OBUR_OYUN.icon} size={18} color={C.goldDim} /></View>
     <View style={{ flex: 1, minWidth: 0 }}>
-      <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 14, lineHeight: 19, letterSpacing: rtl ? 0 : 0.6, color: C.parchmentDim, textAlign: hiza }}>{t(OBUR_OYUN.ad)}</Text>
+      <Text numberOfLines={1} style={{ fontFamily: F.display, fontSize: 13.5, lineHeight: 19, letterSpacing: 0, color: C.parchmentDim, textAlign: hiza }}>{t(OBUR_OYUN.ad)}</Text>
       <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.serif, fontSize: 13.5, lineHeight: 18, color: C.parchmentMuted, textAlign: hiza }}>{t(acilmadi ? OBUR_OYUN.acilmadi : OBUR_OYUN.alt)}</Text>
     </View>
   </Pressable>;
