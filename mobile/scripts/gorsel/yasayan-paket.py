@@ -8,7 +8,7 @@ def yaz(im, ad, q): im.save(O + ad, quality=q, alpha_quality=80, method=6); prin
 # eller: 900'lük kareler içeriğine kırpılıp atlasa dizilir; yerleri el-yer.json'a yazılır [atlas x, y, en, boy, hücredeki x, y].
 # Oyuncunun yeni (sağ alt köşe) ve karşıdakinin yeni (sol kenar) her karede aynıdır: bir kez saklanır, kareye yalnız el girer.
 if EL != '-':
-    N = 900; YC, XC, XA, P2 = 505, 565, 128, 3; Y_ = {}
+    N = 900; YC, XC, XA, P2 = 505, 565, 128, 16; Y_ = {}
     ac_ = lambda f: np.array(Image.open(f'{EL}/{f}.png').convert('RGBA').resize((N, N), Image.LANCZOS))
     def kirp(a): ys, xs = np.where(a[:, :, 3] > 8); b = (max(0, xs.min() - 2), max(0, ys.min() - 2), min(N, xs.max() + 3), min(N, ys.max() + 3)); return a[b[1]:b[3], b[0]:b[2]], b
     def diz(ad, L, sut, q):
@@ -21,9 +21,10 @@ if EL != '-':
         for (a, _), k in zip(L, yer): A[k[1]:k[1] + k[3], k[0]:k[0] + k[2]] = a
         A[A[:, :, 3] == 0] = 0; yaz(Image.fromarray(A), f'el-{ad}.webp', q); Y_[ad] = yer
     def sil(a, kos): a = a.copy(); a[kos] = 0; return a
+    def yum(a, m): a = a.copy(); a[:, :, 3] = (a[:, :, 3] * np.clip(m, 0, 1)).astype('u1'); return a # el parçasının kenarı yenin üstünde erir: ek yeri görünmez
     y, x = np.mgrid[0:N, 0:N]; yen = (x >= XC) & (y >= YC); dis = (x >= XC + P2) & (y >= YC + P2)
-    for ad in ('cocuk', 'yetiskin', 'yasli'): diz(ad, [sil(ac_(f'{ad}-u4'), ~yen)] + [sil(ac_(f'{ad}-{f}'), dis) for f in ('u0', 'u1', 'u2', 'u4')], (3, 2), int(os.environ.get('EQ', 72)))
-    diz('karsi', [ac_('yetiskin-k')] + [q for ad in ('yetiskin', 'yasli') for q in (sil(ac_(f'{ad}-a3'), x >= XA), sil(ac_(f'{ad}-a0'), x < XA - P2), sil(ac_(f'{ad}-a3'), x < XA - P2))], (3, 2, 2), int(os.environ.get('EQ', 72)))
+    for ad in ('cocuk', 'yetiskin', 'yasli'): diz(ad, [sil(ac_(f'{ad}-u4'), ~yen)] + [yum(sil(ac_(f'{ad}-{f}'), dis), np.maximum(YC + P2 - 1 - y, XC + P2 - 1 - x) / 10) for f in ('u0', 'u1', 'u2', 'u4')], (3, 2), int(os.environ.get('EQ', 50)))
+    diz('karsi', [ac_('yetiskin-k')] + [q for ad in ('yetiskin', 'yasli') for q in (sil(ac_(f'{ad}-a3'), x >= XA), yum(ac_(f'{ad}-a0'), (x - XA + P2) / 10), yum(ac_(f'{ad}-a3'), (x - XA + P2) / 10))], (3, 2, 2), int(os.environ.get('EQ', 50)))
     open(M + '/lib/canli/yasayan/el-yer.json', 'w').write(str(Y_).replace("'", '"').replace(' ', '') + '\n')
 if KP != '-':
     d = Image.open(KP + '-duvar.png').convert('RGBA').resize((800, 1000), Image.LANCZOS); d = ac(d)

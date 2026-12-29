@@ -23,7 +23,7 @@ export const KESE_EN = 0.322, KESE_ALT = 0.106;
 const YEN = `uniform shader im;uniform float2 hucre;uniform float3 renk;uniform float boya;uniform float son;uniform float3 isik;uniform float ac;
 half4 main(float2 p){half4 s=im.eval(p+hucre);float a=s.a;if(a<=.004)return half4(0);float3 c=s.rgb/a;
  float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),l=dot(c,float3(.3,.59,.11));
- float k=smoothstep(.19,.10,(mx-mn)/max(mx,.02))*smoothstep(.60,.44,l)*smoothstep(250.,190.,p.x)*boya;c=mix(c,l*renk*2.4+.03*l,k)*isik;
+ float k=smoothstep(.19,.10,(mx-mn)/max(mx,.02))*smoothstep(.62,.50,l)*smoothstep(250.,190.,p.x)*boya;c=mix(c,l*renk*2.4+.03*l,k)*isik;
  a*=mix(1.,smoothstep(4.,150.,p.x),son);return half4(half3(c*a*ac),a*ac);}`;
 export const elKaynagi: () => { yen: SkRuntimeEffect } | null = derle({ yen: YEN });
 
