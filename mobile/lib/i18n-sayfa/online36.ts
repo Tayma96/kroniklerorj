@@ -4,6 +4,11 @@ export const rows: Record<string, string[]> = {
   // Yaptığın iş ve sonucu (%1 mal/iş/ad, %2 adet)
   "onl.akis.iz.is": v("Çalıştın: %1.", "You worked: %1.", "Trabajaste: %1.", "Trabalhaste: %1.", "عمل منجز: %1.", "Работа сделана: %1."),
   "onl.akis.iz.isMal": v("Çalıştın: %1. %3 × %2 çıktı.", "You worked: %1. It brought %3 × %2.", "Trabajaste: %1. Salió %3 × %2.", "Trabalhaste: %1. Rendeu %3 × %2.", "عمل منجز: %1. الناتج %3 × %2.", "Работа сделана: %1. Вышло %3 × %2."),
+  "onl.akis.iz.is.odun": v("Odun kestin: +%1.", "You chopped wood: +%1.", "Cortaste leña: +%1.", "Cortaste lenha: +%1.", "حطب من الغابة: +%1.", "Дрова нарублены: +%1."),
+  "onl.akis.iz.is.ot": v("Ot topladın: +%1.", "You gathered herbs: +%1.", "Recogiste hierbas: +%1.", "Colheste ervas: +%1.", "أعشاب من البرية: +%1.", "Травы собраны: +%1."),
+  "onl.akis.iz.is.su": v("Su taşıdın: +%1.", "You carried water: +%1.", "Llevaste agua: +%1.", "Carregaste água: +%1.", "ماء من العين: +%1.", "Вода принесена: +%1."),
+  "onl.akis.iz.is.tas": v("Taş topladın: +%1.", "You gathered stone: +%1.", "Recogiste piedra: +%1.", "Apanhaste pedra: +%1.", "حجارة من التل: +%1.", "Камень собран: +%1."),
+  "onl.akis.iz.is.yun": v("Yün kırktın: +%1.", "You sheared wool: +%1.", "Esquilaste lana: +%1.", "Tosquiaste lã: +%1.", "صوف من الجزّ: +%1.", "Шерсть настрижена: +%1."),
   "onl.akis.iz.onarim": v("Aletini onardın: %1.", "You mended your tool: %1.", "Reparaste tu herramienta: %1.", "Consertaste a ferramenta: %1.", "أُصلحت الأداة: %1.", "Инструмент починен: %1."),
   "onl.akis.iz.ortak": v("%1 ile ortak işte payını yaptın. Sıra onda.", "You did your share with %1. Their turn now.", "Hiciste tu parte con %1. Ahora le toca.", "Fizeste a tua parte com %1. Agora é a outra parte.", "تمّ نصيبك من العمل مع %1. بقي نصيب الطرف الآخر.", "Ваша доля общего дела с %1 сделана. Очередь за другой стороной."),
   "onl.akis.iz.ortakBitti": v("%1 ile ortak işiniz bitti.", "You and %1 finished your shared work.", "Tú y %1 terminasteis el trabajo común.", "Tu e %1 terminaram o trabalho comum.", "انتهى العمل المشترك مع %1.", "Общее дело с %1 завершено."),

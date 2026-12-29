@@ -44,6 +44,9 @@ type Anlatim = Pick<IzSatiri, "k" | "p" | "ikon"> & Partial<Pick<IzSatiri, "ozet
 const iz = (k: string, ikon: string, p: IzDegeri[] = [], ek: Partial<Anlatim> = {}): Anlatim => ({ k: "onl.akis.iz." + k, p, ikon, ...ek });
 const mal = (v: unknown): IzDegeri => ({ a: "onl.mal." + metin(v) });
 
+/** Düğmede emir kipiyle duran işler ("Odun kes"); akışta kendi cümlesiyle anlatılır. */
+const EMIR_ADLI = new Set(["odun", "ot", "su", "tas", "yun"]);
+
 const ANLAT: Record<string, (g: Nesne, y: Nesne) => Anlatim | null> = {
   "/v1/eylem": (g, y) => {
     const tur = metin(y.tur), o = y.sonuc;
@@ -54,6 +57,7 @@ const ANLAT: Record<string, (g: Nesne, y: Nesne) => Anlatim | null> = {
     };
   },
   "/v1/temel-is": (_g, y) => (y.is === "onarim" ? iz("onarim", "anvil", [mal(ic(y, "onarim", "mal"))])
+    : EMIR_ADLI.has(metin(y.is)) && y.mal && sayi(y.adet) ? iz("is." + metin(y.is), "saw", [sayi(y.adet)])
     : y.mal && sayi(y.adet) ? iz("isMal", "saw", [{ a: "onl.is." + metin(y.is) }, mal(y.mal), sayi(y.adet)]) : iz("is", "saw", [{ a: "onl.is." + metin(y.is) }], { etki: { akce: sayi(y.ucret) } })),
   "/v1/ayak-isi": (_g, y) => {
     if (y.is === "ortak") return iz(y.bitti ? "ortakBitti" : "ortak", "family", [metin(ic(y, "kisi", "ad"))], { kisi: metin(ic(y, "kisi", "id")), etki: { akce: sayi(y.akce) } });
