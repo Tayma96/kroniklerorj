@@ -35,8 +35,8 @@ const kisiMi = (v: unknown): v is { id: string; ad: string } => typeof v === "ob
 const kisiler = (o: Olay) => Object.values(o.ozet.p).filter(kisiMi);
 /** Kendi eylemin deftere üçüncü kişiyle yazılır ("Elif, Hasan ile sohbet etti."); akışta sana seslenir. */
 const BEN_METNI: Record<string, string> = {
-  "olay.eylem.sohbet": "sohbet", "olay.eylem.yardim": "yardim", "olay.eylem.hediye": "hediye", "olay.eylem.ayakIsi": "ayakIsi", "olay.eylem.mektep": "mektep",
-  "olay.eylem.cirakRed": "cirakRed", "olay.ciraklik": "cirak", "olay.ciraklik.oyuncu": "cirak", "olay.ciraklik.kalfa": "kalfa", "olay.yeniSakin": "yeni",
+  "olay.eylem.sohbet": "onl.akis.ben.sohbet", "olay.eylem.yardim": "onl.akis.ben.yardim", "olay.eylem.hediye": "onl.akis.ben.hediye", "olay.eylem.ayakIsi": "onl.akis.ben.ayakIsi", "olay.eylem.mektep": "onl.akis.ben.mektep",
+  "olay.eylem.cirakRed": "onl.akis.ben.cirakRed", "olay.ciraklik": "onl.akis.ben.cirak", "olay.ciraklik.oyuncu": "onl.akis.ben.cirak", "olay.ciraklik.kalfa": "onl.akis.ben.kalfa", "olay.yeniSakin": "onl.akis.ben.yeni",
 };
 
 function etkiler(e: IzSatiri["etki"], t: Ceviri, metin: string): Etki[] {
@@ -69,7 +69,7 @@ export function onlineAkis({ y, defter, iz, isaretler, acik, t, lang }: AkisGird
     const isaret = (o.kim && isaretler.get(o.kim)) || (o.hedef && isaretler.get(o.hedef)) || undefined;
     const ilgili = devir || benim || bana || o.gorunurluk === "ozel" || kisi.some((x) => x.id === ben.id);
     const benKey = benim ? BEN_METNI[k] : undefined;
-    const metin = benKey ? applyParams(t("onl.akis.ben." + benKey), [kisi.find((x) => x.id !== ben.id)?.ad ?? ""], lang) : ozetYaz(o.ozet, t, lang);
+    const metin = benKey ? applyParams(t(benKey), [kisi.find((x) => x.id !== ben.id)?.ad ?? ""], lang) : ozetYaz(o.ozet, t, lang);
     const ekran = olayYolu(o), yapan = o.kim && o.kim !== ben.id && (bana || isaret) ? kisi.find((x) => x.id === o.kim) : undefined;
     ham.push({ ay: o.ay, sira: devir ? -1 : o.sira, an: 0, onem: o.onem, r: {
       key: "o" + o.sira, sira: o.sira, icon: olayIkonu(o), metin, soz: false, kac: 1, etki: [],

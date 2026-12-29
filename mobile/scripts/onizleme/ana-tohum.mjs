@@ -10,7 +10,7 @@ let olaylar = null, sonD = null, ilkImlec = 0;
 
 function kur(d) {
   const ay = d.saat.oyunAyi, ben = d.ben.id, npc = d.ben.tanidiklar.filter((x) => !x.oyuncu).map((x) => x.id), [a, b, c] = npc;
-  const l = []; let s = 0; // sahte kasabanın kendi olayları 31'den başlar
+  const l = []; let s = hal === "yeni" ? 24 : 0; // sahte kasabanın kendi olayları 31'den başlar
   const e = (geri, k, kim, hedef, p, onem = 3, ozel = false) => l.push({ sira: ++s, ay: ay - geri, tur: "x", kim, hedef, gorunurluk: ozel ? "ozel" : "herkes", onem, ozet: { k, p } });
   const R = (id) => ref(d, id), koy = d.harita.flatMap((m) => m.kisiler).filter((x) => !x.oyuncu && !npc.includes(x.id)).slice(0, 14).map((x) => x.id);
   const haber = (geri, i) => { e(geri, "olay.gundem", koy[i], null, { kisi: R(koy[i]), gundem: "gecim" }, 2); e(geri, "olay.dostluk", koy[i + 1], koy[i + 2], { a: R(koy[i + 1]), b: R(koy[i + 2]) }, 1); e(geri, "olay.isBuldu", koy[i + 3], null, { kisi: R(koy[i + 3]), meslek: "çoban" }, 2); };
