@@ -1,5 +1,5 @@
 // İkilemler — ay ilerlerken çıkan anlatısal seçimler. Saf veri; etki applyDilemma ile uygulanır.
-import { ataKapisi, ataKapisiGoruldu, esYabanci, izBaslik, GURES_KART, guresSansi, MEVSIM_AY, enTaze, kartTaze, kartGoruldu, kapiKartId, buAyKarar, GameState, Delta, Player, effEtki, statEtki, Opportunity, opportunitiesFor, kapiyaGelen, donumAni, inJail, acikIpler, senlikAni, kirilmaSahnesi, KirSahne, mektepSahnesi, husumetSahnesi, kancaSahnesi, KancaId } from "./game";
+import { esirYollari, kacisSansi, ataKapisi, ataKapisiGoruldu, esYabanci, izBaslik, GURES_KART, guresSansi, MEVSIM_AY, enTaze, kartTaze, kartGoruldu, kapiKartId, buAyKarar, GameState, Delta, Player, effEtki, statEtki, Opportunity, opportunitiesFor, kapiyaGelen, donumAni, inJail, acikIpler, senlikAni, kirilmaSahnesi, KirSahne, mektepSahnesi, husumetSahnesi, kancaSahnesi, KancaId } from "./game";
 
 export interface Choice { label: string; delta: Delta; result: string; rk?: string; sans?: number; risk?: { taban: number; ticaret?: number; zeka?: number; kayip: Delta; metin: string }; gercek?: Delta; } // rk: sonuç metni anahtarı (riskli yolun kötü sonucu) · sans: görünür başarı şansı % · risk: kart açılırken zar atılır (şans = taban + ticaret×beceri + zekâ×stat), tutmazsa kayıp uygulanır · gercek: uygulanacak delta (delta kartta gösterilen)
 export interface Dilemma {
@@ -1454,6 +1454,10 @@ export const GURES_YAZI: Record<string, { x: string; c: string[] }> = {
   gures_2b: { x: "Dizin tozlandı, akranlar gülüyor.", c: ["Kündeye al", "Bekle, yorulsun", "Sağa bak, soldan dal"] },
   gures_3: { x: "Bir o, bir sen. Son tutuş.", c: ["Var gücünle yüklen", "Ayakta kal", "Yana kaç, boşa düşür"] },
 };
+function esirKarti(s: GameState, random: () => number): Dilemma {
+  const sans = kacisSansi(s), kacti = random() * 100 < sans, fidye = s.player.tutsak!.fidye;
+  return { id: "esir", icon: "prisoner", title: "", text: "", choices: esirYollari(s).map(y => ({ label: y, result: "", delta: y === "fidye" ? { money: -fidye } : y === "hane" ? { reputation: -1 } : {}, ...(y === "kac" ? { sans, ...(kacti ? {} : { rk: "dil.esir.yakalandi" }) } : {}) })) };
+}
 export function guresKarti(s: GameState, id: string, random: () => number = Math.random): Dilemma {
   const y = GURES_YAZI[id];
   return { id, icon: "fist", title: "Akran Güreşi", text: y.x, choices: GURES_KART[id].map((h) => {
@@ -1747,6 +1751,7 @@ export function ayinSahnesi(prev: GameState, sonSeq?: number, random: () => numb
   if (prev.npcTeklif?.turn === prev.turn) { prev = { ...prev }; kartGoruldu(prev, kapiKartId(prev.npcTeklif!)); }
   const kararVar = buAyKarar(prev); // ayda en çok bir karar
   if (p.dead || hapis || (kararVar && ortaGecen < ORTA_ARA)) return { s: ortaSon !== prev.orta_son ? { ...prev, orta_son: ortaSon } : prev, tur: "bos" };
+  if (prev.player.tutsak && !prev.player.tutsak.soz) return yaz("ikilem", prev, { dilemma: esirKarti(prev, random) }); // esaret bekletilmez; kart metnini month-scene oyunun diliyle yazar
   // Kader kırılması (radikal sonuçlar, aşama 3): vadesi gelen kırılma anı her karttan önce gelir; teklif ayında başka karar yoksa.
   if (!kararVar) { const kir = kirilmaSahnesi(prev, random); if (kir) return yaz("kirilma", prev, { kir }); }
   // F3 mektep: 12 yaş yol kararı, 17 yaş kılıç icazeti, sıbyanda yılda en çok iki seçimli kart (takvimli, tekrar etmez)

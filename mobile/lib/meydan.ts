@@ -1,6 +1,7 @@
 // Meydan günü: savaşın tek muharebesinin kaydı ve orduya işleyişi. Muharebenin kendisi lib/meydan-sim.ts'te yürür; kayıt yalnız
 // kuruluş (tohum) + emir günlüğü + son adımdır: kapatıp açmak aynı günü aynı yerden sürdürür, zarı yenilemez.
 import type { ArmyWar } from "./army";
+import { PAY_KARARLARI, repairBedel, repairGanimet, repairPay, type Bedel, type Ganimet, type Pay, type PayKarari } from "./ganimet";
 import { boruCal, emirVer, GECE, HUYLAR, komutaBirlikleri, komutaVer, simAdim, simKur, sagMi, TURLER, type Komut, type Kurulus, type Sim, type Tur, type Yer } from "./meydan-sim";
 
 /** er: yalnız mangası · birlik: sipahinin bölüğü · kol: beyin güvendiği komutan · ordu: hükümdar. */
@@ -18,6 +19,7 @@ export interface Meydan {
   k?: Kurulus; gunluk: Komut[]; t: number; // gün bitince kuruluş ve günlük silinir
   yoldas?: string; yoldasHal?: "yanda" | "kurtuldu" | "yarali";
   son?: MeydanSon;
+  gan?: Ganimet; pay?: Pay; karar?: PayKarari; bedel?: Bedel; // zaferin ganimeti, oyuncuya düşen pay ve verdiği karar; karar yazılınca pay bir daha ödenmez · bedel: bozgunda yitirilen at, silah ya da özgürlük
 }
 export const EN_COK_EMIR = 600;
 
@@ -86,7 +88,7 @@ export function repairMeydan(raw: unknown, turn: number, kur: (taraf: "a" | "b",
     if (s.dusen && !ikili(s.dusen, 0, 1e6)) delete s.dusen; if (s.bey && !ikili(s.bey, 0, 9)) delete s.bey; if (s.enIyi && !TURLER.includes(s.enIyi)) delete s.enIyi; if (s.manga && !(Array.isArray(s.manga) && s.manga.length === 4 && s.manga.every(n => sayi(n, 0, 999)))) delete s.manga;
   }
   const ortak = { v: 2 as const, tur: m.tur, nesil: m.nesil, taraf: m.taraf, rol, ...(typeof m.yoldas === "string" ? { yoldas: m.yoldas, ...(["yanda", "kurtuldu", "yarali"].includes(m.yoldasHal as string) ? { yoldasHal: m.yoldasHal } : {}) } : {}) };
-  if (s) return { ...ortak, gunluk: [], t: 0, son: s };
+  if (s) { const gan = repairGanimet(m.gan), pay = gan && repairPay(m.pay), karar = PAY_KARARLARI[rol].includes(m.karar as PayKarari) ? m.karar : undefined; return { ...ortak, gunluk: [], t: 0, son: s, ...(gan ? { gan } : {}), ...(pay ? { pay } : {}), ...(karar ? { karar } : {}), ...(repairBedel(m.bedel) ? { bedel: repairBedel(m.bedel) } : {}) }; }
   if (m.v !== 2) { const k = sayi(m.rng_state, 1, 0xffffffff) ? kur(m.taraf, rol, m.rng_state) : undefined; return k ? { ...ortak, rol: k.oyuncu as Rol, k, gunluk: [], t: 0 } : undefined; }
   if (!kurSaglam(m.k!) || !sayi(m.t, 0, GECE + 1) || !Array.isArray(m.gunluk) || m.gunluk.length > EN_COK_EMIR) return undefined;
   if (!m.gunluk.every(e => e && sayi(e.t, 0, m.t) && Array.isArray(e.b) && e.b.length <= 20 && e.b.every(n => sayi(n, 0, 40)) && EMIRLER.includes(e.e) && [e.x, e.y, e.h].every(n => n === undefined || sayi(n, -100, 100)))) return undefined;
