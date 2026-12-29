@@ -1,47 +1,5 @@
 // Çevrimiçi dünya metinleri ("Yakında" ekranı + Faz 1 giriş akışı): [tr, en, es, pt, ar, ru]. AR/RU nötr anlatım.
 export const rows: Record<string, string[]> = {
-  "gir.yakinda": ["YAKINDA", "COMING SOON", "PRÓXIMAMENTE", "EM BREVE", "قريبًا", "СКОРО"],
-  "onl.baslik": ["Çevrimiçi Dünya Hazırlanıyor", "The Online World Is Coming", "El mundo en línea está en camino", "O mundo online está a caminho", "العالم الإلكتروني قيد الإعداد", "Онлайн-мир готовится"],
-  "onl.metin": [
-    "Gerçek oyuncularla aynı kasabada yaşayacaksın: komşun, ustan, rakibin ya da beyin gerçek insanlar olacak.",
-    "You will live in the same town as real players: your neighbour, your master, your rival or your bey will be real people.",
-    "Vivirás en la misma villa que jugadores reales: tu vecino, tu maestro, tu rival o tu bey serán personas de verdad.",
-    "Vais viver na mesma vila que jogadores reais: o vizinho, o mestre, o rival ou o bei serão pessoas de verdade.",
-    "ستعيش الحياة في البلدة نفسها مع لاعبين حقيقيين: الجار والمعلّم والخصم والبيك سيكونون بشرًا حقيقيين.",
-    "Жизнь пойдёт в одном городке с настоящими игроками: соседом, мастером, соперником или беем будут живые люди.",
-  ],
-  "onl.madde1": [
-    "Küçük kasaba dünyaları — herkes birbirini tanır",
-    "Small town worlds — everyone knows everyone",
-    "Mundos de pequeñas villas: todos se conocen",
-    "Mundos de pequenas vilas — todos se conhecem",
-    "عوالم بلدات صغيرة — الجميع يعرف بعضهم",
-    "Маленькие городские миры — все знают друг друга",
-  ],
-  "onl.madde2": [
-    "Google hesabınla güvenli giriş",
-    "Secure sign-in with your Google account",
-    "Inicio de sesión seguro con tu cuenta de Google",
-    "Início de sessão seguro com a conta Google",
-    "تسجيل دخول آمن بحساب Google",
-    "Безопасный вход через аккаунт Google",
-  ],
-  "onl.madde3": [
-    "Sen yokken dünya yaşar; ama hayatını kaçırmazsın",
-    "The world lives on while you're away, yet you never miss your life",
-    "El mundo sigue vivo cuando no estás, pero no te pierdes tu vida",
-    "O mundo continua quando não estás, mas não perdes a tua vida",
-    "يستمر العالم في غيابك، لكن حياتك لا تفوتك",
-    "Мир живёт и без тебя, но своя жизнь не ускользнёт",
-  ],
-  "onl.simdilik": [
-    "Şimdilik tek oyunculu hikâyende hanedanını kur.",
-    "For now, build your dynasty in your single-player story.",
-    "Por ahora, levanta tu dinastía en tu historia de un jugador.",
-    "Por agora, ergue a tua dinastia na história a solo.",
-    "حاليًا، ابنِ سلالتك في حكايتك الفردية.",
-    "А пока создавай свою династию в одиночной истории.",
-  ],
   "onl.geri": ["Geri Dön", "Go Back", "Volver", "Voltar", "رجوع", "Назад"],
 
   // ── Çevrimiçi Faz 1: ortak ──
@@ -58,7 +16,6 @@ export const rows: Record<string, string[]> = {
   "onl.mevsim.yaz": ["Yaz", "Summer", "Verano", "Verão", "الصيف", "Лето"],
   "onl.mevsim.sonbahar": ["Sonbahar", "Autumn", "Otoño", "Outono", "الخريف", "Осень"],
   // ── Giriş ──
-  "onl.g.ust": ["ÇEVRİMİÇİ DÜNYA", "ONLINE WORLD", "MUNDO EN LÍNEA", "MUNDO ONLINE", "العالم الإلكتروني", "ОНЛАЙН-МИР"],
   "onl.g.baslik": ["Anadolu Seni Bekliyor", "Anatolia Awaits", "Anatolia te espera", "A Anatólia espera-te", "الأناضول بالانتظار", "Анатолия ждёт"],
   "onl.g.metin": [
     "Yedi beylik, gerçek insanlar, tek bir dünya. On iki yaşında bir yerleşime inersin; gerisini sen yazarsın.",
@@ -72,9 +29,6 @@ export const rows: Record<string, string[]> = {
   "onl.g.vaat2": ["12 saat = 1 oyun ayı", "12 hours = 1 game month", "12 horas = 1 mes de juego", "12 horas = 1 mês de jogo", "12 ساعة = شهر في اللعبة", "12 часов = 1 игровой месяц"],
   "onl.g.vaat3": ["Davetle aynı yerleşimde", "Invites start side by side", "Con invitación, juntos", "Com convite, lado a lado", "البداية مع الدعوة في المكان نفسه", "По приглашению — рядом"],
   "onl.g.google": ["Google ile Giriş", "Sign in with Google", "Entrar con Google", "Entrar com Google", "الدخول عبر Google", "Войти через Google"],
-  "onl.g.googleYakinda": ["Google girişi yakında açılıyor.", "Google sign-in is coming soon.", "El inicio de sesión con Google llegará pronto.", "O início de sessão com Google chega em breve.", "تسجيل الدخول عبر Google قريبًا.", "Вход через Google скоро откроется."],
-  "onl.g.sunucuAcik": ["DÜNYA AÇIK", "WORLD OPEN", "MUNDO ABIERTO", "MUNDO ABERTO", "العالم مفتوح", "МИР ОТКРЫТ"],
-  "onl.g.sunucuHazirlaniyor": ["DÜNYA HAZIRLANIYOR", "WORLD IN PREPARATION", "MUNDO EN PREPARACIÓN", "MUNDO EM PREPARAÇÃO", "العالم قيد الإعداد", "МИР ГОТОВИТСЯ"],
   "onl.g.oturumVar": ["Oturum açık", "Signed in", "Sesión iniciada", "Sessão iniciada", "تم تسجيل الدخول", "Вход выполнен"],
   "onl.g.devamProfil": ["Yerleşimin seni bekliyor.", "Your settlement awaits.", "Tu asentamiento te espera.", "A tua povoação espera-te.", "المستوطنة بالانتظار.", "Поселение ждёт."],
   "onl.g.devamYeni": ["Kimliğini kur, yerleşimini seç.", "Set your identity, choose your settlement.", "Define tu identidad y elige tu asentamiento.", "Define a tua identidade e escolhe a povoação.", "تحديد الهوية واختيار المستوطنة.", "Осталось задать имя и выбрать поселение."],

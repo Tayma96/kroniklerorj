@@ -1,14 +1,12 @@
 // Android bildirimi: istenmeyen izinleri kaldırır (ekran-üstü, eski depolama, kamera) ve uygulamayı "oyun" olarak işaretler.
-// Ses çalma için gerekenler (MODIFY_AUDIO_SETTINGS) ve INTERNET/VIBRATE bırakılır.
-// Mikrofon (RECORD_AUDIO) yalnız çevrimiçi açık derlemede kalır: handa sesli sohbet (react-native-webrtc) ister,
-// izin oyuncu masada mikrofonu açınca sorulur, ses kaydedilmez. Çevrimdışı derlemede sesli sohbet hiç yoktur;
-// izin blockedPermissions ile engellenir ki kütüphanelerin kendi bildirimlerinden de geri gelmesin.
+// Oyuna göre izin listesi app.config.js'tedir (android.blockedPermissions); burası onu yapılandırmadaki izinlerden de düşer.
+// Mikrofon yalnız çevrimiçi oyunda kalır: handa sesli sohbet (react-native-webrtc) ister, izin oyuncu masada mikrofonu
+// açınca sorulur, ses kaydedilmez.
 // Dosya adı geriye uyum için korunur. Kalıcı denetim: scripts/_smoke/yayin-check.cjs
 // Ekran paylaşımı oyunda yoktur: react-native-webrtc'nin ön plan servisi (mediaProjection) birleşik bildirimden atılır.
 // Kütüphane servisi yalnız ekran yakalamada ve enableMediaProjectionService açıkken başlatır; mikrofon ona dokunmaz.
 const { AndroidConfig, withAndroidManifest } = require("@expo/config-plugins");
 const EKRAN_SERVISI = "com.oney.WebRTCModule.MediaProjectionService";
-const MIKROFON = "android.permission.RECORD_AUDIO";
 const TEMEL = [
   "android.permission.CAMERA",
   "android.permission.SYSTEM_ALERT_WINDOW",
@@ -26,17 +24,12 @@ function ekranServisiniAt(m) {
 }
 
 module.exports = function withoutUnneededPermissions(config) {
-  const cevrimici = process.env.EXPO_PUBLIC_ONLINE_GELISTIRME === "1";
-  const STRIP = cevrimici ? TEMEL : [...TEMEL, MIKROFON];
+  const STRIP = [...new Set([...TEMEL, ...(config.android?.blockedPermissions ?? [])])];
   const bare = STRIP.map((p) => p.replace("android.permission.", ""));
   if (config.android && Array.isArray(config.android.permissions)) {
     config.android.permissions = config.android.permissions.filter(
       (p) => !STRIP.includes(p) && !bare.includes(p)
     );
-  }
-  if (!cevrimici) {
-    config.android = config.android || {};
-    config.android.blockedPermissions = [...new Set([...(config.android.blockedPermissions || []), MIKROFON])];
   }
   return withAndroidManifest(config, (cfg) => {
     const m = cfg.modResults;

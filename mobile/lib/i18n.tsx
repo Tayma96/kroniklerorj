@@ -659,7 +659,7 @@ const DIL: Record<Lang, Dict> = {
 const TR: Dict = {
   "app.subtitle": "Kül & Köz · çevrimdışı",
   "menu.continue": "Devam Et", "menu.newGame": "Yeni Oyun", "menu.settings": "Ayarlar", "menu.language": "Dil",
-  "menu.single": "Tek Oyuncu", "menu.multi": "Çok Oyuncu", "menu.singleHint": "Çevrimdışı — kendi hanedanın", "menu.multiHint": "Çevrimiçi — paylaşımlı diyar",
+  "menu.single": "Tek Oyuncu", "menu.singleHint": "Çevrimdışı — kendi hanedanın",
   "menu.title": "Menü",
   "common.back": "‹ Geri", "common.continue": "DEVAM", "common.cancel": "Vazgeç",
   "act.eat": "YE", "act.work": "ÇALIŞ", "act.workedThisTurn": "BU AY ÇALIŞTIN", "work.ahilik": "Sözü senet esnafa müşteri koşar: şerefin kazancı %10 artırıyor.", "work.adKotu": "Adın kötüye çıktı; müşteri kapından dönüyor (kazanç −%10).", "act.advance": "AYI İLERLE",
@@ -684,7 +684,7 @@ const TR: Dict = {
 const EN: Dict = {
   "app.subtitle": "Ash & Ember · offline",
   "menu.continue": "Continue", "menu.newGame": "New Game", "menu.settings": "Settings", "menu.language": "Language",
-  "menu.single": "Single Player", "menu.multi": "Multiplayer", "menu.singleHint": "Offline — your own dynasty", "menu.multiHint": "Online — a shared realm",
+  "menu.single": "Single Player", "menu.singleHint": "Offline — your own dynasty",
   "menu.title": "Menu",
   "common.back": "‹ Back", "common.continue": "CONTINUE", "common.cancel": "Cancel",
   "act.eat": "EAT", "act.work": "WORK", "act.workedThisTurn": "WORKED THIS MONTH", "work.ahilik": "Customers flock to a trader whose word is a bond: your honour adds 10% to your pay.", "work.adKotu": "Your name has gone bad; customers turn away at your door (pay −10%).", "act.advance": "ADVANCE MONTH",
@@ -709,7 +709,7 @@ const EN: Dict = {
 const ES: Dict = {
   "app.subtitle": "Ceniza y Brasa · sin conexión",
   "menu.continue": "Continuar", "menu.newGame": "Nueva Partida", "menu.settings": "Ajustes", "menu.language": "Idioma",
-  "menu.single": "Un Jugador", "menu.multi": "Multijugador", "menu.singleHint": "Sin conexión — tu propia dinastía", "menu.multiHint": "En línea — un reino compartido",
+  "menu.single": "Un Jugador", "menu.singleHint": "Sin conexión — tu propia dinastía",
   "menu.title": "Menú",
   "common.back": "‹ Atrás", "common.continue": "CONTINUAR", "common.cancel": "Cancelar",
   "act.eat": "COMER", "act.work": "TRABAJAR", "act.workedThisTurn": "YA TRABAJASTE", "work.ahilik": "Los clientes acuden a quien cumple su palabra: tu honor suma un 10% a tu paga.", "work.adKotu": "Tu nombre está manchado; los clientes se dan la vuelta en tu puerta (paga −10%).", "act.advance": "AVANZAR MES",
@@ -728,7 +728,7 @@ const ES: Dict = {
 const PT: Dict = {
   "app.subtitle": "Cinza e Brasa · offline",
   "menu.continue": "Continuar", "menu.newGame": "Novo Jogo", "menu.settings": "Definições", "menu.language": "Idioma",
-  "menu.single": "Um Jogador", "menu.multi": "Multijogador", "menu.singleHint": "Offline — a tua própria dinastia", "menu.multiHint": "Online — um reino partilhado",
+  "menu.single": "Um Jogador", "menu.singleHint": "Offline — a tua própria dinastia",
   "menu.title": "Menu",
   "common.back": "‹ Voltar", "common.continue": "CONTINUAR", "common.cancel": "Cancelar",
   "act.eat": "COMER", "act.work": "TRABALHAR", "act.workedThisTurn": "JÁ TRABALHASTE", "work.ahilik": "Os clientes acorrem a quem cumpre a palavra: a tua honra soma 10% à paga.", "work.adKotu": "O teu nome ficou manchado; os clientes viram costas à tua porta (paga −10%).", "act.advance": "AVANÇAR MÊS",
@@ -747,7 +747,7 @@ const PT: Dict = {
 const AR: Dict = {
   "app.subtitle": "رماد وجمر · بلا اتصال",
   "menu.continue": "متابعة", "menu.newGame": "لعبة جديدة", "menu.settings": "الإعدادات", "menu.language": "اللغة",
-  "menu.single": "لاعب واحد", "menu.multi": "متعدد اللاعبين", "menu.singleHint": "دون اتصال — سلالتك الخاصة", "menu.multiHint": "متصل — ديارٌ مشتركة",
+  "menu.single": "لاعب واحد", "menu.singleHint": "دون اتصال — سلالتك الخاصة",
   "menu.title": "القائمة",
   "common.back": "‹ رجوع", "common.continue": "متابعة", "common.cancel": "إلغاء",
   "act.eat": "كُل", "act.work": "اعمل", "act.workedThisTurn": "عملت هذا الشهر", "work.ahilik": "يقصد الزبائن من كلمته عهد: شرفك يزيد كسبك 10%.", "work.adKotu": "ساءت سمعتك؛ والزبائن يرجعون عن بابك (الكسب −10%).", "act.advance": "تقدّم شهرًا",
@@ -766,7 +766,7 @@ const AR: Dict = {
 const RU: Dict = {
   "app.subtitle": "Пепел и Жар · офлайн",
   "menu.continue": "Продолжить", "menu.newGame": "Новая игра", "menu.settings": "Настройки", "menu.language": "Язык",
-  "menu.single": "Один игрок", "menu.multi": "Сетевая игра", "menu.singleHint": "Офлайн — твоя династия", "menu.multiHint": "Онлайн — общий край",
+  "menu.single": "Один игрок", "menu.singleHint": "Офлайн — твоя династия",
   "menu.title": "Меню",
   "common.back": "‹ Назад", "common.continue": "ДАЛЕЕ", "common.cancel": "Отмена",
   "act.eat": "ЕСТЬ", "act.work": "РАБОТА", "act.workedThisTurn": "УЖЕ РАБОТАЛ", "work.ahilik": "К мастеру, чьё слово крепко, идут покупатели: честь прибавляет 10% к заработку.", "work.adKotu": "Имя твоё ославлено; покупатели поворачивают от двери (заработок −10%).", "act.advance": "СЛЕД. МЕСЯЦ",

@@ -7,17 +7,24 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "android": { "buildType": "apk" }
+      "android": { "buildType": "apk" },
+      "env": { "KRONIKLER_OYUN": "tek", "KRONIKLER_GELISTIRME": "1" }
     },
     "preview": {
       "distribution": "internal",
-      "android": { "buildType": "apk" }
+      "android": { "buildType": "apk" },
+      "env": { "KRONIKLER_OYUN": "tek" }
     },
     "production": {
-      "android": { "buildType": "app-bundle" }
-    }
+      "android": { "buildType": "app-bundle" },
+      "env": { "KRONIKLER_OYUN": "tek" }
+    },
+    "development-cevrimici": { "extends": "development", "env": { "KRONIKLER_OYUN": "cevrimici", "KRONIKLER_GELISTIRME": "1" } },
+    "preview-cevrimici": { "extends": "preview", "env": { "KRONIKLER_OYUN": "cevrimici" } },
+    "production-cevrimici": { "extends": "production", "env": { "KRONIKLER_OYUN": "cevrimici" } }
   },
   "submit": {
-    "production": {}
+    "production": {},
+    "production-cevrimici": {}
   }
 }

@@ -33,7 +33,7 @@ the end of the story: your oaths, your feuds, and your unfinished saga pass to y
 | Platform | Android (doğrudan APK; Play Store hazırlığı tamam) |
 | Fiyat | Ücretsiz — reklamsız, IAP'siz |
 | Diller | TR, EN, ES, PT, AR, RU |
-| Bağlantı | Tamamen çevrimdışı (isteğe bağlı MP diyarı — BETA, kendi sunucunla) |
+| Bağlantı | Tamamen çevrimdışı (çok oyunculusu ayrı uygulama: Kronikler Online) |
 | Motor | React Native / Expo; tek kişilik geliştirme |
 | İçerik | 100+ ikilem, 29 hikâye yayı, 16 sahnelik ana destan + 3 kuşaklık Kan Defteri, çift yönlü entrika, veraset krizi, kadı duruşması, saray heyeti, maiyet, takı yuvası, 15 meslek, 5 lonca, 24 arzuhal, 39 mikro an (çocukluğun kendi anları dahil), 16 efsane karşılaşması, 96 başarım, 42 yerleşim; MP: defneler, reis seçimi, ortak sefer, rehin & fidye, gözcü nöbeti, kervan pususu, ortak kumpas (saray darbesi), diyar veraseti |
 | İndirme | github.com/Tayma96/kroniklerorj/releases/download/apk-latest/Kronikler.apk (depo özel — basına vermeden önce herkese açık bir indirme sayfası gerekir) |

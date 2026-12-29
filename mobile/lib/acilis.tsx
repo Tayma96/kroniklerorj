@@ -4,13 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
+import { KIMLIK } from "./acilis-kimlik";
 import * as SplashScreen from "expo-splash-screen";
 import { isReduceMotion } from "./perf";
 import { C, F } from "./theme";
 
 const SONUK = require("../assets/acilis/sonuk.webp");
 const ALEV = require("../assets/acilis/alev.webp");
-const YILDIZ = require("../assets/acilis/yildiz.webp");
 const BOY = 200;        // app.json splash imageWidth ile aynı: devir anında mühür kımıldamaz
 const EN_AZ = 1900;     // ateşin tutuşup adın okunmasına yeten süre
 const EN_COK = 9000;    // hiçbir koşulda perde kapalı kalmaz
@@ -40,13 +40,13 @@ function Kivilcim({ saat, k }: { saat: SharedValue<number>; k: (typeof KIVILCIM)
     const p = Math.min(1, Math.max(0, (saat.value - faz * 0.55) / 0.45));
     return { opacity: p <= 0 || p >= 1 ? 0 : Math.sin(p * Math.PI) * 0.95, transform: [{ translateX: x * BOY + sapma * p }, { translateY: -20 - 150 * hiz * p }, { scale: 1 - 0.55 * p }] };
   });
-  return <Animated.View style={[{ position: "absolute", left: BOY / 2 - 2, top: BOY / 2 - 2, width: 4, height: 4, borderRadius: 2, backgroundColor: "#FFC46B" }, st]} />;
+  return <Animated.View style={[{ position: "absolute", left: BOY / 2 - 2, top: BOY / 2 - 2, width: 4, height: 4, borderRadius: 2, backgroundColor: KIMLIK.kivilcim }, st]} />;
 }
 
 function Hale({ boy }: { boy: number }) {
   return <Svg width={boy} height={boy}>
     <Defs><RadialGradient id="acilisHale" cx="50%" cy="50%" rx="50%" ry="50%">
-      <Stop offset="0" stopColor="#E0701E" stopOpacity="0.5" /><Stop offset="0.45" stopColor="#B24A12" stopOpacity="0.2" /><Stop offset="1" stopColor="#7A2C08" stopOpacity="0" />
+      <Stop offset="0" stopColor={KIMLIK.hale[0]} stopOpacity="0.5" /><Stop offset="0.45" stopColor={KIMLIK.hale[1]} stopOpacity="0.2" /><Stop offset="1" stopColor={KIMLIK.hale[2]} stopOpacity="0" />
     </RadialGradient></Defs>
     <Rect x="0" y="0" width={boy} height={boy} fill="url(#acilisHale)" />
   </Svg>;
@@ -109,17 +109,17 @@ export function Acilis({ yaziHazir }: { yaziHazir: boolean }) {
   const hale = BOY * 2.1;
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: C.bg, zIndex: 50, elevation: 50 }, sPerde]}>
-      <Pressable accessibilityRole="image" accessibilityLabel="Kronikler: Küllerin Mirası" onPress={() => { if (hazir && basladi) kapat(); }} style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }]}>
+      <Pressable accessibilityRole="image" accessibilityLabel={KIMLIK.tam} onPress={() => { if (hazir && basladi) kapat(); }} style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }]}>
         <Animated.View style={[{ width: BOY, height: BOY }, sMuhur]}>
           <Animated.View pointerEvents="none" style={[{ position: "absolute", left: (BOY - hale) / 2, top: (BOY - hale) / 2 }, sHale]}><Hale boy={hale} /></Animated.View>
           <Image source={SONUK} fadeDuration={0} onLoad={resim} onError={resim} style={s.kat} />
-          <Animated.Image source={YILDIZ} fadeDuration={0} onLoad={resim} onError={resim} style={[s.kat, sYildiz]} />
+          <Animated.Image source={KIMLIK.yildiz} fadeDuration={0} onLoad={resim} onError={resim} style={[s.kat, sYildiz]} />
           <Animated.Image source={ALEV} fadeDuration={0} onLoad={resim} onError={resim} style={[s.kat, sAlev]} />
           {KIVILCIM.map((k) => <Kivilcim key={k[1]} saat={saat} k={k} />)}
         </Animated.View>
         {yaziHazir ? <Animated.View pointerEvents="none" style={[{ position: "absolute", top: H / 2 + BOY / 2 + 14, left: 16, right: 16, alignItems: "center" }, sAd]}>
-          <Animated.Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 5, color: C.parchmentDim }}>KRONİKLER</Animated.Text>
-          <Animated.Text numberOfLines={1} adjustsFontSizeToFit style={{ marginTop: 6, fontFamily: F.display, fontSize: 27, lineHeight: 34, letterSpacing: 1.5, color: C.goldBright, textAlign: "center" }}>KÜLLERİN MİRASI</Animated.Text>
+          <Animated.Text style={{ fontFamily: F.display, fontSize: 13, letterSpacing: 5, color: C.parchmentDim }}>{KIMLIK.ust}</Animated.Text>
+          <Animated.Text numberOfLines={1} adjustsFontSizeToFit style={{ marginTop: 6, fontFamily: F.display, fontSize: 27, lineHeight: 34, letterSpacing: 1.5, color: C.goldBright, textAlign: "center" }}>{KIMLIK.ad}</Animated.Text>
         </Animated.View> : null}
       </Pressable>
     </Animated.View>

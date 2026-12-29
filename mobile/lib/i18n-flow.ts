@@ -1,10 +1,9 @@
 import type { Lang } from "./locale-data";
 const rows: Record<string, string[]> = {
-  "flow.pending": ["Karara dön", "Return to decision", "Volver a la decisión", "Voltar à decisão", "العودة إلى القرار", "Вернуться к решению"],
+  "flow.pending": ["Karara dön", "Decide", "Decidir", "Decidir", "إلى القرار", "К решению"],
   "gir.slogan": ["Bir ömür. Bir ocak. Bir destan.", "One life. One hearth. One legend.", "Una vida. Un hogar. Una leyenda.", "Uma vida. Um lar. Uma lenda.", "عمرٌ واحد. موقدٌ واحد. ملحمةٌ واحدة.", "Одна жизнь. Один очаг. Одна легенда."],
   "gir.devamAlt": ["%1 · %2 yaşında", "%1 · age %2", "%1 · %2 años", "%1 · %2 anos", "%1 · العمر %2", "%1 · возраст %2"],
   "gir.yeniAlt": ["Yeni bir soy başlat", "Begin a new bloodline", "Comienza un nuevo linaje", "Comece uma nova linhagem", "ابدأ سلالة جديدة", "Начни новый род"],
-  "gir.beta": ["BETA", "BETA", "BETA", "BETA", "تجريبي", "БЕТА"],
   "flow.pendingHint": ["Bu ayın bekleyen kararını aç", "Open this month's pending decision", "Abrir la decisión pendiente de este mes", "Abrir a decisão pendente deste mês", "فتح قرار هذا الشهر المعلّق", "Открыть ожидающее решение этого месяца"],
   "visual.ruler": ["Hükümdar", "Ruler", "Gobernante", "Governante", "الحاكم", "Правитель"],
   "visual.ruler.f": ["Hükümdar", "Ruler", "Gobernante", "Governante", "الحاكمة", "Правительница"],

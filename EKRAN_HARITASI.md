@@ -11,7 +11,7 @@ Uygulamada iki alan var; eski üçüncü alan (`cok-oyunculu/`, `lib/mp/`, `serv
 | Alan | Klasör | Ekran | Durum |
 |---|---|---|---|
 | Tek oyunculu | `app/oyun/` | 35 | Çalışıyor, internet gerekmez. |
-| Çok oyunculu (çevrimiçi) | `app/online/` | 32 | Kapalı (`ONLINE_GELISTIRME = false`); girişteki "Çok Oyuncu" düğmesi buraya gelir ve "Yakında" gösterir. Sunucu (`online-server/`) yazılı ama yayında değil. |
+| Çok oyunculu (çevrimiçi) | `app/online/` | 32 | Ayrı uygulama: Kronikler Online (`KRONIKLER_OYUN=cevrimici`); girişi `lib/giris.cevrimici.tsx` ve "Yakında" gösterir. Sunucu (`online-server/`) yazılı ama yayında değil. |
 | Kök | `app/` | 3 | Giriş, yeni oyun, sinematik. |
 
 İki oyun birbirinden bağımsızdır: ayrı kayıt, ayrı karakter.

@@ -23,8 +23,16 @@ DEMIR="""
 shader demir(vector Yer=0,float Kor=0,color Boya=.2,output color Renk=.3,output float Yuk=0,output float Puruz=.4,output color Isi=0,output float Metal=1){
   point p=(point)(Yer*1000); float n=noise("perlin",p*.12),m=noise("perlin",p*.7),k=noise("perlin",p*2.6); float pas=smoothstep(.05,.45,n+.5*m); float ciz=pow(noise("uperlin",p*color(.4,7,7)),4);
   Renk=mix(Boya*(1+.5*m),color(.12,.065,.04),pas*.55); Puruz=.34+.25*pas+.15*m; Yuk=.4*m+.3*k+.5*ciz-.6*pas; Metal=1-.6*pas;
-  if(Kor>0){ float s=Kor*(.25+.75*smoothstep(-100,5,p[0])); float tuf=smoothstep(.12,.42,noise("perlin",p*.22)+.45*noise("perlin",p*.9)); float e=clamp(s*(1-.72*tuf)+.12*m,0,1.2);
-    Isi=mix(color(.35,.012,.0),mix(color(1,.13,.012),color(1,.52,.12),smoothstep(.45,1,e)),smoothstep(.05,.55,e))*pow(e,2.4)*1.5; Renk*=.5; Metal=.2; Puruz=.75; Yuk=1.6*tuf+.4*m; } }"""
+  if(Kor>0){ float s=Kor*(.25+.75*smoothstep(-100,5,p[0])); point q=p*color(.34,.62,.6)+.9*(vector)noise("perlin",p*.35); float pul=1e3,ic=0; // tufal: ince, kenarı çatlamış pullar; benek değil
+    for(int i=-1;i<2;i++) for(int j=-1;j<2;j++){ float a=floor(q[0])+i,b=floor(q[1])+j; float d=hypot(q[0]-a-.1-.8*cellnoise(a,b),q[1]-b-.1-.8*cellnoise(b+17,a)); if(d<pul){ pul=d; ic=cellnoise(a+5,b+9); } }
+    float tuf=(ic>.62?1:0)*(1-smoothstep(.16+.22*ic,.34+.22*ic,pul+.16*noise("perlin",p*1.9)))*(.45+.55*ic); float e=clamp(s*(1-.42*tuf)+.10*m-.05*smoothstep(.55,.8,pul),0,1.2);
+    Isi=mix(color(.35,.012,.0),mix(color(1,.13,.012),color(1,.52,.12),smoothstep(.45,1,e)),smoothstep(.05,.55,e))*pow(e,2.4)*1.5; Renk*=.5; Metal=.2; Puruz=.75; Yuk=.75*tuf+.35*m; } }"""
+ORSYUZ="""
+shader orsyuz(vector Yer=0,output color Renk=.1,output float Yuk=0,output float Puruz=.4,output float Metal=1){ // dövülmüş koyu demir: örtüşen çekiç yuvaları, işin döndüğü yerde cilalı orta, kenara doğru mat ve isli
+  point p=(point)(Yer*1000); float n=noise("perlin",p*.03),m=noise("perlin",p*.16),k=noise("perlin",p*1.4); float yuva=1e3;
+  for(int i=-1;i<2;i++) for(int j=-1;j<2;j++){ float a=floor(p[0]/15)+i,b=floor(p[1]/15)+j; float d=hypot(p[0]-(a+.2+.6*cellnoise(a,b))*15,p[1]-(b+.2+.6*cellnoise(b+31,a))*15); yuva=min(yuva,d*d/170); }
+  float cila=(1-smoothstep(30,120,abs(p[0]-10)*(1+.5*n)))*(1-smoothstep(22,46,abs(p[1]-2)*(1+.7*n))); float ciz=pow(noise("uperlin",p*color(.035,.8,.8)+2*n),5); float is=smoothstep(.0,.6,n+.4*m)*(1-.85*cila);
+  Renk=mix(color(.060,.057,.057),color(.19,.186,.183),cila*(.7+.6*m))*(1-.30*is); Puruz=clamp(.46-.16*cila+.10*m+.12*is+.05*k,.24,.8); Yuk=.30*min(yuva,1)+.08*m+.10*k-.07*ciz*cila; Metal=1-.25*is; }"""
 KILIM="""
 shader kilim(vector Yer=0,output color Renk=.5,output float Yuk=0){
   point p=(point)(Yer*1000); float x=p[0],z=p[2]; float sat=floor(z/1.9),s2=mod(sat,2); float cx=x/5.0+.5*s2; float bx=abs(sin(M_PI*cx)),bz=abs(sin(M_PI*z/1.9));
@@ -50,7 +58,7 @@ def osl(ad,kod,**giris):
     if 'Isi' in q.outputs: L.new(q.outputs['Isi'],p.inputs['Emission Color']); p.inputs['Emission Strength'].default_value=1
     return m
 CEVIZ=lambda **k: osl('ceviz',AHSAP,Koy=(.055,.022,.010),Acik=(.20,.095,.042),**k)
-SAP=osl('sap',AHSAP,Koy=(.16,.080,.035),Acik=(.42,.25,.12),kab=.00016); CELIK=osl('celik',DEMIR,Boya=(.33,.31,.29),kab=.00012); ORS=osl('ors',DEMIR,Boya=(.17,.16,.155),kab=.0003)
+SAP=osl('sap',AHSAP,Koy=(.16,.080,.035),Acik=(.42,.25,.12),kab=.00016); CELIK=osl('celik',DEMIR,Boya=(.33,.31,.29),kab=.00012); ORS=osl('orsyuz',ORSYUZ,kab=.0004)
 
 # ── geometri ──
 def nesne(ad,V,Y,mal,yum=True,sub=0,pah=0):
