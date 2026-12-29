@@ -20,7 +20,11 @@ if EL != '-':
     A = Image.new('RGBA', (en, Y)); [A.paste(im, tuple(k[:2])) for (im, _), k in zip(P, kon)]
     yaz(A, 'el.webp', 78); open(M + '/lib/canli/yasayan/el-yer.json', 'w').write(str(kon).replace(' ', '') + '\n')
 if KP != '-':
-    d = Image.open(KP + '-duvar.png').convert('RGBA').resize((800, 1000), Image.LANCZOS); d = ac(d); yaz(d, 'kapi-duvar.webp', 74)
+    d = Image.open(KP + '-duvar.png').convert('RGBA').resize((800, 1000), Image.LANCZOS); d = ac(d)
+    # lentonun altı dışarının göğünü olduğu gibi yansıtıyordu (açık mavi şerit): ahşabın koyu altına iner, yalnız dış kenarında soğuk bir çizgi kalır
+    a = np.array(d).astype(np.float32); y = np.arange(1000)[:, None]; so = np.clip((a[..., 2] - a[..., 0] + 14) / 26, 0, 1) * (y > 192) * (y < 250) * np.clip((a[..., 2] - 40) / 50, 0, 1); kis = .17 + .30 * np.clip((y - 224) / 14, 0, 1) ** 2
+    a[..., :3] = a[..., :3] * (1 - so[..., None]) + so[..., None] * a[..., :3] * kis[..., None] * (1.12, .98, .88); d = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    yaz(d, 'kapi-duvar.webp', 74)
     al = np.array(d)[:, :, 3] < 128; ys, xs = np.where(al[:, 100:700]); print('aciklik', (xs.min() + 100) / 800, (xs.max() + 101) / 800, ys.min() / 1000)
     k = Image.open(KP + '-kanat.png').convert('RGB').resize((800, 1000), Image.LANCZOS); k = ac(k); x0, x1, y0 = [int(v) for v in (os.environ.get('KANAT', '114,669,203')).split(',')]; yaz(k.crop((x0, y0, x1, 1000)), 'kapi-kanat.webp', 76)
     s = Image.open(M + '/assets/arka/mahalle_sokak.webp').convert('RGB').crop((0, 0, 330, 412)).filter(ImageFilter.GaussianBlur(3.2)).resize((110, 137), Image.LANCZOS); yaz(s, 'kapi-dis.webp', 92)

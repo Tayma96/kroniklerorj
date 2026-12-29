@@ -8,7 +8,7 @@ import NOKTA from "./yuz-nokta.json";
 const KISI = `uniform shader foto;uniform shader maske;
 uniform float2 yer;uniform float olc;uniform float2 kare;uniform float boy;uniform float2 hucre;
 uniform float4 g1;uniform float4 g2;uniform float2 gy;uniform float4 kas;uniform float4 agz;uniform float4 bas;
-uniform float4 dur;uniform float4 goz;uniform float4 duygu;uniform float nefes;uniform float3 sicak;uniform float3 soguk;uniform float poz;uniform float ac;uniform float3 ust;
+uniform float4 dur;uniform float4 goz;uniform float4 duygu;uniform float nefes;uniform float3 sicak;uniform float3 soguk;uniform float poz;uniform float ac;uniform float4 ust;
 float yu(float a,float b,float x){float k=clamp((x-a)/(b-a),0.,1.);return k*k*(3.-2.*k);}
 float ga(float2 d,float s){return exp(-dot(d,d)/(s*s));}
 float ma(float2 u){u=clamp(u,float2(.006),float2(.994));return maske.eval(hucre+u*144.).r;}
@@ -46,7 +46,7 @@ half4 main(float2 p){
  float c1=0.,c2=0.;
  u=gozBuk(u,g1,gy.x,goz.x,goz.yz,c1,R);u=gozBuk(u,g2,gy.y,goz.x,goz.yz,c2,R);
  float alt=yu(.80,1.0,u.y);float ox=max(0.,max(-u.x,u.x-1.)),tepe=1.;
- if(ust.z>.02&&u.y<.02){float k=clamp((.02-u.y)/(ust.z*.80),0.,1.),w=ust.z*pow(1.-k,.52);tepe=yu(w+.006,w-.010,abs(u.x-ust.y))*(1.-step(1.,k));u.y=.02+(.02-u.y)*.5;}else tepe=yu(-.004,.016,u.y);
+ if(ust.z>.02&&u.y<.02){float k=clamp((.02-u.y)/ust.w,0.,1.),w=ust.z*pow(1.-k,.52);tepe=yu(w+.006,w-.010,abs(u.x-ust.y))*(1.-step(1.,k));u.y=.02+(.02-u.y)*.5;}else tepe=yu(-.004,.016,u.y);
  float m=ma(float2(u.x,min(u.y-1.1*ox-6.*ox*ox,.97)))*tepe;
  float dol=yu(.84,.96,u.y);if(dol>0.){float x=u.x,q=.97;float y=max(max(ma(float2(x-.07,q)),ma(float2(x+.07,q))),max(ma(float2(x-.15,q)),ma(float2(x+.15,q))));m=max(m,dol*y);}
  m=yu(.42,.94,m);if(m<=.002)return half4(0);
@@ -92,7 +92,7 @@ export function kisiCiz(c: SkCanvas, k: SkRuntimeEffect, foto: SkImage, maske: S
   const n = f.n, hw = foto.width() / f.sutun, hh = foto.height() / f.satir, boy = Math.min(hw, hh) - (f.sutun > 1 ? 2 : 0), R = Math.hypot(n[19] - n[21], n[20] - n[22]), o = yuzBoy / R, ox = x - ((n[19] + n[21]) / 2) * o, oy = y - ((n[20] + n[22]) / 2) * o;
   const p = Skia.Paint(), i = isik;
   p.setShader(k.makeShaderWithChildren([ox, oy, o, f.sx * hw + (f.sutun > 1 ? 1 : n[0] * hw), f.sy * hh + (f.sutun > 1 ? 1 : 0), boy, f.h[0], f.h[1], n[1], n[2], n[3], n[4], n[6], n[7], n[8], n[9], n[5], n[10], n[11], n[12], n[13], n[14], n[15], n[16], n[17], n[18], n[19], n[20], n[21], n[22],
-    h.egim, h.don, h.bas, h.kay, h.kapak, h.bakX, h.bakY, 0, h.uzgun, h.catik, h.gulus, 0, h.nefes, 1.12 * i, 0.72 * i, 0.42 * i, 0.26 * dis, 0.37 * dis, 0.60 * dis, 0.155 / n[25], ac, n[29], n[32], n[33]],
+    h.egim, h.don, h.bas, h.kay, h.kapak, h.bakX, h.bakY, 0, h.uzgun, h.catik, h.gulus, 0, h.nefes, 1.12 * i, 0.72 * i, 0.42 * i, 0.26 * dis, 0.37 * dis, 0.60 * dis, 0.155 / n[25], ac, n[29], n[32], n[33], n[34]],
     [foto.makeShaderOptions(TileMode.Clamp, TileMode.Clamp, FilterMode.Linear, MipmapMode.None), maske.makeShaderOptions(TileMode.Clamp, TileMode.Clamp, FilterMode.Linear, MipmapMode.None)]));
   c.drawRect(Skia.XYWHRect(alan.x, alan.y, alan.w, alan.h), p);
 }

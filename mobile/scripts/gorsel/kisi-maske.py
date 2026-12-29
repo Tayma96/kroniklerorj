@@ -34,8 +34,10 @@ else: T = {k: v[:25] for k, v in json.load(open(JS)).items()}
 # 29–31: figür karenin üstünden / solundan / sağından taşıyor mu (sahne kesik kenarı kapının pervazına saklar)
 # ışık ve kumaş: yüzün ortalama parlaklığı (doğrusal) ve göğüsteki kumaşın rengi; sahne her portreyi aynı ışığa getirir, uzanan yen aynı kumaştan olur
 A = np.array(Image.open(AT).convert('L')); lin = lambda a: (a / 255.) ** 2.2
-def tepe(m): # başlığın karenin üst kenarındaki ortası ve yarı eni
-    x = np.where(m[1:4].mean(0) > .5)[0]; return [round(float(x.min() + x.max()) / 2 / H, 3), round(float(x.max() - x.min()) / 2 / H, 3)] if len(x) else [.5, 0]
+def tepe(m): # başlığın karenin üst kenarındaki ortası, yarı eni ve kesilen tepenin yüksekliği (kenarın eğiminden süren yay)
+    en = lambda a, b: (lambda x: (x.max() - x.min()) / 2 / H if len(x) else 0)(np.where(m[a:b].mean(0) > .5)[0]); x = np.where(m[1:4].mean(0) > .5)[0]
+    if not len(x): return [.5, 0, .02]
+    w = float(x.max() - x.min()) / 2 / H; e = max(0., (en(7, 10) - w) / (6 / H)); return [round(float(x.min() + x.max()) / 2 / H, 3), round(w, 3), round(max(.02, w * min(.8, max(.2, (1 + e * e) ** .5 - e))), 3)]
 for x, k in enumerate(KM):
     for y, ev in enumerate(EV):
         im, _ = tam(k, ev); n = T[f'{k}_{ev}']; w, h = im.size; b = min(w, h); a = np.array(im.crop((int(n[0] * w), 0, int(n[0] * w) + b, b)).resize((H, H), Image.LANCZOS)).astype(np.float32); m = A[y * H:(y + 1) * H, x * H:(x + 1) * H] > 150
