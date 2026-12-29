@@ -1749,9 +1749,9 @@ export function ayinSahnesi(prev: GameState, sonSeq?: number, random: () => numb
   };
   const ortaGecen = orta && ortaSon != null ? prev.turn - ortaSon : 0;
   if (prev.npcTeklif?.turn === prev.turn) { prev = { ...prev }; kartGoruldu(prev, kapiKartId(prev.npcTeklif!)); }
+  if (!p.dead && !hapis && prev.player.tutsak && !prev.player.tutsak.soz) return yaz("ikilem", prev, { dilemma: esirKarti(prev, random) }); // esaret bekletilmez; kart metnini month-scene oyunun diliyle yazar
   const kararVar = buAyKarar(prev); // ayda en çok bir karar
   if (p.dead || hapis || (kararVar && ortaGecen < ORTA_ARA)) return { s: ortaSon !== prev.orta_son ? { ...prev, orta_son: ortaSon } : prev, tur: "bos" };
-  if (prev.player.tutsak && !prev.player.tutsak.soz) return yaz("ikilem", prev, { dilemma: esirKarti(prev, random) }); // esaret bekletilmez; kart metnini month-scene oyunun diliyle yazar
   // Kader kırılması (radikal sonuçlar, aşama 3): vadesi gelen kırılma anı her karttan önce gelir; teklif ayında başka karar yoksa.
   if (!kararVar) { const kir = kirilmaSahnesi(prev, random); if (kir) return yaz("kirilma", prev, { kir }); }
   // F3 mektep: 12 yaş yol kararı, 17 yaş kılıç icazeti, sıbyanda yılda en çok iki seçimli kart (takvimli, tekrar etmez)

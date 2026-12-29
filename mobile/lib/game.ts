@@ -16302,6 +16302,7 @@ export function migrate(s: GameState): GameState {
   if (p.yadigar !== undefined && typeof p.yadigar !== "string") delete p.yadigar;
   if (p.yitik !== undefined) { const y = p.yitik as Player["yitik"]; if (!y || typeof y !== "object" || !(typeof y.id === "string" && ITEMS[y.id] || typeof y.at === "string" && y.at.length <= 40)) delete p.yitik; else p.yitik = y.id ? { id: y.id, ...(typeof y.q === "string" && y.q in QUALITY_COMBAT ? { q: y.q } : {}) } : { at: y.at }; }
   if (p.tutsak !== undefined) { const t = p.tutsak as Player["tutsak"]; if (!t || typeof t !== "object" || !BEYLIKS.some(b => b.id === t.bey) || !Number.isFinite(t.fidye) || t.fidye < 0 || t.fidye > 1e6 || t.soz !== undefined && (!Number.isInteger(t.soz) || t.soz < 1 || t.soz > ESIR_SOZ_AY)) delete p.tutsak; }
+  for (const key of ["savas_kan", "sancaklar"] as const) if (p[key] !== undefined && (p[key]! < 0 || key === "savas_kan" && p[key]! > 1 || key === "sancaklar" && !Number.isInteger(p[key]))) delete p[key];
   if (p.asker_gonlu !== undefined && p.asker_gonlu !== 1 && p.asker_gonlu !== -1) delete p.asker_gonlu;
   if (p.husumet_bekle !== undefined && !(p.husumet_bekle && typeof p.husumet_bekle.a === "string" && typeof p.husumet_bekle.b === "string")) delete p.husumet_bekle;
   if (p.husumet_gor !== undefined) { if (Array.isArray(p.husumet_gor)) p.husumet_gor = p.husumet_gor.filter((v: unknown) => typeof v === "string").slice(-20); else delete p.husumet_gor; }
