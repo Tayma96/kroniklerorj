@@ -102,7 +102,7 @@ export function OnlineAkisi<Id extends string>({ y, dugmeler, onDugme, ust, alt 
           <View style={{ flex: 1, height: 1, backgroundColor: "rgba(243,210,122,0.4)" }} />
           {donus ? <AkisBagi metin={`${t("onl.akis.donus")}  ${rtl ? "‹" : "›"}`} onPress={() => git("/online/donus")} /> : null}
         </View> : null}
-        <AkisSatir r={r} canli={canli || yokkenMi(r)} yeni={yeniMi(r.key)} rtl={rtl} lang={lang} soluk={r.soluk}
+        <AkisSatir r={r} canli={canli || yokkenMi(r)} yeni={yeniMi(r.key)} rtl={rtl} lang={lang} soluk={r.soluk} ikili
           git={r.yol ? () => git(r.yol!) : undefined} ipucu={r.yol ? t(r.kisiye ? "onl.ya.kisiyeGit" : "onl.yb.git") : undefined}
           resim={r.yuz ? <KisiYuzu id={r.yuz.id} ad={r.yuz.ad} boyut={26} isaret={r.yuz.isaret} oyuncu={r.yuz.id[0] === "o"} {...yuzBilgisi(o.kisiler, r.yuz.id)} /> : undefined} />
         {r.duello ? <DuelloSahne ozet={r.duello} /> : null}

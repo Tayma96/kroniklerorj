@@ -38,14 +38,14 @@ export function AkisDugmeleri<Id extends string>({ items, onSec, rtl }: { items:
 }
 
 /** Akış satırı. `git`: dokununca işin yerine ya da kişiye götürür; `resim`: simge yerine küçük yüz; `soluk`: seni doğrudan ilgilendirmeyen haber. */
-export function AkisSatir({ r, canli, yeni, rtl, lang, git, ipucu, resim, soluk = false }: { r: AkisSatiri; canli: boolean; yeni: boolean; rtl: boolean; lang: string; git?: () => void; ipucu?: string; resim?: ReactNode; soluk?: boolean }) {
+export function AkisSatir({ r, canli, yeni, rtl, lang, git, ipucu, resim, soluk = false, ikili = false }: { /** üç çip iki sütuna dizilir (satır uzamaz) */ ikili?: boolean; r: AkisSatiri; canli: boolean; yeni: boolean; rtl: boolean; lang: string; git?: () => void; ipucu?: string; resim?: ReactNode; soluk?: boolean }) {
   const row = rtl ? "row-reverse" as const : "row" as const, renk = soluk ? MK.muted : r.buyuk ? C.goldBright : canli ? MK.ink : "#CDBE9F";
   const etki = r.etki.filter((x) => x.v);
   const etiket = [r.metin, r.kac > 1 ? `×${r.kac}` : "", ...etki.map((x) => `${x.ad} ${x.v > 0 ? "+" : "−"}${Math.abs(x.v)}`)].filter(Boolean).join(". ");
   const govde = <>
     <View style={{ width: 18, alignItems: "center", paddingTop: 2 }}>{resim ? <View style={{ width: 26, height: 26, marginTop: -4 }}>{resim}</View> : <GameIcon name={r.icon} size={15} color={soluk ? MK.muted : r.buyuk ? C.goldBright : canli ? r.renk : MK.muted} />}</View>
     <Text numberOfLines={r.soz ? 3 : undefined} style={{ flex: 1, minWidth: 0, fontFamily: F.serif, fontSize: soluk ? 14 : 15, lineHeight: soluk ? 19 : 20, color: renk, textAlign: rtl ? "right" : "left" }}>{r.metin}{r.kac > 1 ? <Text style={{ color: MK.gold }}>{`  ×${r.kac}`}</Text> : null}</Text>
-    {etki.length ? <View style={{ alignItems: rtl ? "flex-start" : "flex-end", gap: 1 }}>{etki.slice(0, 3).map((x) => <View key={x.icon} style={{ flexDirection: row, alignItems: "center", gap: 3, height: 20 }}>
+    {etki.length ? <View style={ikili && etki.length > 2 ? { flexDirection: row, flexWrap: "wrap", justifyContent: "flex-end", width: 86, columnGap: 8, rowGap: 1 } : { alignItems: rtl ? "flex-start" : "flex-end", gap: 1 }}>{etki.slice(0, 3).map((x) => <View key={x.icon} style={{ flexDirection: row, alignItems: "center", gap: 3, height: 20 }}>
       <GameIcon name={x.icon} size={12} color={MK.gold} />
       <Text style={{ fontFamily: F.display, fontSize: 13, lineHeight: 17, color: x.v > 0 ? ARTI : EKSI }}>{x.v > 0 ? "+" : "−"}{kisaSayi(Math.abs(x.v), lang)}</Text>
     </View>)}</View> : null}

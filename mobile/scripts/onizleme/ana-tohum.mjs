@@ -6,11 +6,11 @@
 const q = new URLSearchParams(location.search), hal = q.get("oana");
 const GUN = 86_400_000;
 const ref = (d, id) => { const k = [...d.ben.tanidiklar, ...d.ben.hane, ...d.harita.flatMap((m) => m.kisiler)].find((x) => x.id === id); return { id, ad: k?.ad ?? "?" }; };
-let olaylar = null, sonD = null;
+let olaylar = null, sonD = null, ilkImlec = 0;
 
 function kur(d) {
   const ay = d.saat.oyunAyi, ben = d.ben.id, npc = d.ben.tanidiklar.filter((x) => !x.oyuncu).map((x) => x.id), [a, b, c] = npc;
-  const l = []; let s = 40;
+  const l = []; let s = 0; // sahte kasabanın kendi olayları 31'den başlar
   const e = (geri, k, kim, hedef, p, onem = 3, ozel = false) => l.push({ sira: ++s, ay: ay - geri, tur: "x", kim, hedef, gorunurluk: ozel ? "ozel" : "herkes", onem, ozet: { k, p } });
   const R = (id) => ref(d, id), koy = d.harita.flatMap((m) => m.kisiler).filter((x) => !x.oyuncu && !npc.includes(x.id)).slice(0, 14).map((x) => x.id);
   const haber = (geri, i) => { e(geri, "olay.gundem", koy[i], null, { kisi: R(koy[i]), gundem: "gecim" }, 2); e(geri, "olay.dostluk", koy[i + 1], koy[i + 2], { a: R(koy[i + 1]), b: R(koy[i + 2]) }, 1); e(geri, "olay.isBuldu", koy[i + 3], null, { kisi: R(koy[i + 3]), meslek: "çoban" }, 2); };
@@ -31,7 +31,7 @@ function kur(d) {
 
 export function anaDurum(d) {
   if (!hal || !d?.ben) return d;
-  if (!olaylar) { olaylar = kur(d); if (hal === "donus") window.__OKUNAN = olaylar.filter((o) => o.ay <= d.saat.oyunAyi - 6).pop().sira; else if (hal !== "yeni") window.__OKUNAN = olaylar[olaylar.length - 1].sira; }
+  if (!olaylar) { olaylar = kur(d); ilkImlec = d.imlec; if (hal === "donus") window.__OKUNAN = olaylar.filter((o) => o.ay <= d.saat.oyunAyi - 6).pop().sira; else if (hal !== "yeni") window.__OKUNAN = olaylar[olaylar.length - 1].sira; }
   const og = d.ben.ogrenme, simdi = d.saat.simdi, son = olaylar[olaylar.length - 1].sira;
   const benim = olaylar.filter((o) => o.gorunurluk === "ozel");
   let ben = d.ben, ek = {};
@@ -48,8 +48,8 @@ export function anaDurum(d) {
 /** Sahte kasabanın kendi yeni olayları (31+) akışa eklenmeye devam eder; geçmişi buradaki defter verir. */
 export function anaOlaylar(r, imlec) {
   if (!hal || !olaylar) return r;
-  const l = olaylar.filter((o) => o.sira > imlec);
-  return { ...r, olaylar: l, imlec: olaylar[olaylar.length - 1].sira, dahaVar: false };
+  const l = [...olaylar, ...r.olaylar.filter((o) => o.sira > ilkImlec)].filter((o) => o.sira > imlec);
+  return { ...r, olaylar: l, imlec: Math.max(ilkImlec, r.imlec), dahaVar: false };
 }
 /** Gelen kutusu: yeni oyuncuda boş; süresi bu ay dolan teklif yalnız `acil`de. */
 export const anaGelen = (d) => (!hal || !Array.isArray(d?.gelen) ? d : { ...d, gelen: hal === "yeni" ? [] : hal === "acil" ? d.gelen : d.gelen.map((x) => ({ ...x, sonAy: x.sonAy + 1 })), ...(hal === "yeni" ? { dostluk: { ...d.dostluk, gelen: [] } } : {}) });
@@ -61,11 +61,11 @@ export function anaIz(m, d) {
   const bag = (geri, sira) => m.izBaglami({ ...asil, ay: ay - geri, sira, para, takat });
   const dus = (yol, govde, y) => { para = y.para ?? para + (y.degisim?.para ?? 0); m.izDus(yol, { ...govde, istekNo: "onizleme-" + ++n }, y); };
   const eylem = (tur, kisi, gorus, p = 0, basari = true) => dus("/v1/eylem", {}, { tur, hedef: kisi?.id, hedefAd: kisi?.ad, basari, sonuc: { k: `sonuc.${tur}.${basari ? "basari" : "basarisiz"}`, p: {} }, degisim: { gorus, para: p }, takat: { kalan: (takat -= 1), tavan: 18 } });
-  bag(6, 44.2); dus("/v1/temel-is", { is: "odun" }, { is: "odun", mal: "odun", adet: 3, para, takat: (takat -= 2) }); dus("/v1/sat", {}, { mal: "odun", adet: 3, tutar: 6, para: para + 6, takat });
-  bag(hal === "donus" ? 6 : 4, hal === "donus" ? 44.4 : 52); eylem("sohbet", b, 4); eylem("sohbet", b, 3); 
+  bag(6, 4.2); dus("/v1/temel-is", { is: "odun" }, { is: "odun", mal: "odun", adet: 3, para, takat: (takat -= 2) }); dus("/v1/sat", {}, { mal: "odun", adet: 3, tutar: 6, para: para + 6, takat });
+  bag(hal === "donus" ? 6 : 4, hal === "donus" ? 4.4 : 12); eylem("sohbet", b, 4); eylem("sohbet", b, 3); 
   if (hal === "donus") return;
-  bag(2, 65); dus("/v1/barinma/kira", {}, { kira: { oda: "oda", fiyat: 6 }, para: para - 6, takat });
+  bag(2, 25); dus("/v1/barinma/kira", {}, { kira: { oda: "oda", fiyat: 6 }, para: para - 6, takat });
   
-  bag(0, 200); dus("/v1/temel-is", { is: "odun" }, { is: "odun", mal: "odun", adet: 3, para, takat: (takat -= 2) }); dus("/v1/temel-is", { is: "odun" }, { is: "odun", mal: "odun", adet: 3, para, takat: (takat -= 2) });
+  bag(0, d.imlec); dus("/v1/temel-is", { is: "odun" }, { is: "odun", mal: "odun", adet: 3, para, takat: (takat -= 2) }); dus("/v1/temel-is", { is: "odun" }, { is: "odun", mal: "odun", adet: 3, para, takat: (takat -= 2) });
   eylem("yardim", a, 8); dus("/v1/siparis/teslim", {}, { mal: "ekmek", adet: 4, odul: 12, gorus: { n1: 5 }, para: para + 12, takat });
 }
