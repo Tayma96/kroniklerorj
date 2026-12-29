@@ -32,6 +32,8 @@ const N = BEYLIKS.length, YAKIN_N = Math.max(...BEYLIKS.map((b) => PLACES.filter
 const ADLAR = BEYLIKS.map((b) => PLACES.filter((p) => p.region === b.id).sort((a, z) => ONEM[a.kind] - ONEM[z.kind]).map((p) => p.name));
 /** Okunurluk koyu kutudan değil, yazının kendi gölgesinden gelir; arazi görünür kalır. */
 const GOLGE = { textShadowColor: "rgba(0,0,0,0.95)", textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } } as const;
+/** Yapıların yakın bakıştaki yarı eni (birim). */
+const YARI: Record<string, number> = { "şehir": 0.40, "kale": 0.27, "köy": 0.25 };
 /** Uzak şehir adları: beylik adlarına ve birbirine değmeyen yere (altına, üstüne, yanlarına) konur; yer yoksa gizlenir. */
 function sehirKoy(ham: number[], en: number, boy: number, lang: Lang, yer: (i: number) => readonly [number, number, number], son: number[], G: number[], engel: readonly (readonly number[])[]) {
   const dolu: number[][] = [], sehir = SEHIRLER.map((_, i) => yer(i)); // dolu: [x, y, yarı en, yarı boy]
@@ -63,19 +65,22 @@ export function DiyarMaketi({ state, en, boy, sel, onSel, onYer, onTut }: { stat
   useEffect(() => { if (son.ilk) { son.ilk = false; return; } if (son.sel !== sel) git(selNo); son.sel = sel; }, [sel]);
 
   const kare = (s: DiyarSahne) => {
-    const u = s.bak().uzak, y0 = Math.min(1, Math.max(0, (14.5 - u) / 3)); const dolu: number[][] = [];
+    const u = s.bak().uzak, gec = Math.min(1, Math.max(0, (14.5 - u) / 3)), y0 = Math.max(0, gec * 2 - 1), uz = Math.max(0, 1 - gec * 2); const dolu: number[][] = [];
     // Kenara gelen beylik adı yarım kesilmeden söner.
-    for (let i = 0; i < N; i++) { const [x, z, y] = YER[MERKEZ[i]], [a, b] = s.izdusum(x, y + 0.05, z); ham[i * 3] = a * en + KAYX[i]; ham[i * 3 + 1] = b * boy + KAY[i]; ham[i * 3 + 2] = s.canli(x, z) * (1 - y0) * Math.min(1, Math.max(0, (Math.min(a, 1 - a) * en - 30) / 16)); }
+    for (let i = 0; i < N; i++) { const [x, z, y] = YER[MERKEZ[i]], [a, b] = s.izdusum(x, y + 0.05, z); ham[i * 3] = a * en + KAYX[i]; ham[i * 3 + 1] = b * boy + KAY[i]; ham[i * 3 + 2] = s.canli(x, z) * uz * Math.min(1, Math.max(0, (Math.min(a, 1 - a) * en - 30) / 16)); }
     // Döndürürken yan yana gelen iki beylik adı birbirini yumuşakça iter.
     for (let i = 1; i < N; i++) for (let k = 0; k < i; k++) { const dx = Math.abs(ham[i * 3] - ham[k * 3]), dy = ham[i * 3 + 1] - ham[k * 3 + 1], pay = Math.min(1, Math.max(0, (122 - dx) / 14)) * Math.max(0, 27 - Math.abs(dy)); if (pay > 0) { const y = dy < 0 ? -1 : 1; ham[i * 3 + 1] += y * pay / 2; ham[k * 3 + 1] -= y * pay / 2; } }
     const ad = son.yakin >= 0 ? ADLAR[son.yakin] : null;
-    // Ad yerleşimin altında durur; orası doluysa üstüne çıkar, o da doluysa yaklaşılana dek gizlenir. Son yeri önceliklidir (titremesin).
+    // Ad yerleşimin altında durur; orası doluysa üstüne, sağına, soluna geçer. Başka yerin yapısını örtmez; sancağın üstüne çıkmaz; hiç yer yoksa köy adı yaklaşılana dek gizlenir. Son yeri önceliklidir (titremesin).
+    const px = en / (u * 0.6233), yapi = ad && y0 >= 0.05 ? Object.keys(YER).map((k) => { const [x, z, y] = YER[k], [a, b] = s.izdusum(x, y, z), R = YARI[durum.turler[k] ?? "köy"] * px; return [a * en, b * boy, R, R * 0.7, k] as const; }) : [];
     for (let i = 0; i < YAKIN_N; i++) {
-      const j = (N + i) * 3; ham[j + 2] = 0; if (!ad || i >= ad.length || y0 < 0.05) continue;
-      const [x, z, y] = YER[ad[i]], [a, b] = s.izdusum(x, y, z), X = a * en, g = 12 + placeName(ad[i], lang).length * 3.9; if (X < g || X > en - g) continue;
-      for (const ust of ustte[i] ? [1, 0] : [0, 1]) { const Y = b * boy + (ust ? -44 : 7); if (Y < 2 || Y > boy - 34 || dolu.some(([p, q, r]) => Math.abs(p - X) < g + r && Math.abs(q - Y) < 22)) continue; ustte[i] = ust; dolu.push([X, Y, g]); ham[j] = X; ham[j + 1] = Y; ham[j + 2] = y0; break; }
+      const j = (N + i) * 3; ham[j + 2] = 0; if (!ad || i >= ad.length || !yapi.length) continue;
+      const [x, y, R, B] = yapi.find((k) => k[4] === ad[i])!, g = 9 + placeName(ad[i], lang).length * 3.7, buyukYer = ONEM_BUYUK(ad[i]); const aday = [[0, B + 9], [0, -B - (buyukYer ? 22 : 15)], [R + g - 8, 0], [8 - R - g, 0]]; // yazının ortası; dokunma alanı 44 olduğundan kutu 24 yukarıdan başlar
+      const sigar = ([dx, dy]: number[], siki: boolean) => { const X = x + dx, Y = y + dy; return !(ad![i] === durum.ev && dy < 0) && X > g && X < en - g && Y > 12 && Y < boy - 14 && !dolu.some(([p, q, r]) => Math.abs(p - X) < g + r && Math.abs(q - Y) < 20) && !(siki && yapi.some(([p, q, r, h, k]) => k !== ad[i] && Math.abs(p - X) < g + r * 0.8 && Math.abs(q - r * 0.3 - Y) < h * 0.8 + 8)); };
+      const sira = [ustte[i] ?? 0, 0, 1, 2, 3]; let k = sira.find((n) => sigar(aday[n], true)); if (k === undefined && buyukYer) k = sira.find((n) => sigar(aday[n], false)); if (k === undefined) continue;
+      ustte[i] = k; const X = x + aday[k][0], Y = y + aday[k][1]; dolu.push([X, Y, g]); ham[j] = X; ham[j + 1] = Y - 24; ham[j + 2] = y0;
     }
-    sehirKoy(ham, en, boy, lang, (i) => { const [x, z, y] = YER[SEHIRLER[i]], [a, b] = s.izdusum(x, y, z); return [a * en, b * boy, s.canli(x, z) * (1 - y0)]; }, sehirde, G, engeller((i) => { const [x, z, y] = YER[i < 0 ? durum.ev : MERKEZ[i]], [a, b] = s.izdusum(x, y, z); return [a * en, b * boy]; }, true));
+    sehirKoy(ham, en, boy, lang, (i) => { const [x, z, y] = YER[SEHIRLER[i]], [a, b] = s.izdusum(x, y, z); return [a * en, b * boy, s.canli(x, z) * uz]; }, sehirde, G, engeller((i) => { const [x, z, y] = YER[i < 0 ? durum.ev : MERKEZ[i]], [a, b] = s.izdusum(x, y, z); return [a * en, b * boy]; }, true));
     yer.value = ham.slice();
   };
   // Haritaya dokunuş: en yakın yerleşim. Uzaktayken beyliğine yaklaşır; yakındayken künyesini açar; boşluğa dokununca geri çekilir.
