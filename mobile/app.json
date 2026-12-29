@@ -19,12 +19,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.kronikler.app",
-      "versionCode": 101,
-      "blockedPermissions": [
-        "android.permission.CAMERA",
-        "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE"
-      ]
+      "versionCode": 101
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -55,15 +50,6 @@
           "hidden": true
         }
       ],
-      [
-        "@config-plugins/react-native-webrtc",
-        {
-          "microphonePermission": "Kronikler uses the microphone only for voice chat at inn tables; audio is never recorded."
-        }
-      ],
-      "expo-secure-store",
-      "expo-notifications",
-      "./plugins/withoutRecordAudio",
       "expo-video"
     ],
     "scheme": "kronikler",
