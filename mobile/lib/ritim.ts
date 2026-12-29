@@ -1,4 +1,4 @@
-// Gerçek takvimin yumuşak ritmi: ana ekranda tek satır, "dışarıda" ne mevsim/bayram olduğunu kasabaya yansıtır.
+// Gerçek takvimin yumuşak ritmi: giriş ekranında, yalnız özel günlerde sloganın yerinde tek satır, "dışarıda" ne mevsim/bayram olduğunu kasabaya yansıtır.
 // Yalnızca söz: ödül, bonus, süre, seri, kaçırılacak bir şey YOK (TASARIM_PUSULASI — FOMO yok). Oyun durumunu
 // okumaz/yazmaz; tarih dışarıdan verilir (ekran kendi saatini okur, oyun mantığı saat okumaz).
 export const RITIM_GUNLER: { k: string; ay: number; gun: number }[] = [

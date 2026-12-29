@@ -2,7 +2,7 @@
 //  1) 2026–2031 her günü bir satır anahtarı alır ve anahtar 6 dilde var; özel gün pencereleri kısa (yılda ≤ 30 gün).
 //  2) Hiçbir ödül zamana kilitli değil: ritim.ts yalnızca anahtar döndürür, oyun modülü içe aktarmaz; oyun mantığı
 //     (game/events/arcs/npc-mind/nufus/world/defter/roman/dialogue/divan) saat okumaz (Date.now / new Date yok).
-//  3) Ana ekranda satır yalnızca t() ile yazılır; apply/eylem çağrısına girmez.
+//  3) Giriş ekranında satır (yalnız özel günlerde, sloganın yerinde) t() ile yazılır; apply/eylem çağrısına girmez.
 // Kullanım: node scripts/_smoke/ritim-check.cjs → "RİTİM: TEMİZ" ya da ihlal listesi (exit 1)
 const ESBUILD = require("./esbuild-yolu.cjs");
 const { execSync } = require("child_process"); const os = require("os"); const fs = require("fs"); const path = require("path");
@@ -30,9 +30,9 @@ for (const f of ["game", "events", "arcs", "npc-mind", "nufus", "world", "defter
   const s = fs.readFileSync(p, "utf8").replace(/\/\/.*$/gm, "");
   if (/Date\.now\(|new Date\(|getHours\(|getDay\(/.test(s)) hata.push(`lib/${f}.ts saat okuyor (zamana kilitli mantık riski)`);
 }
-const ekran = fs.readFileSync(path.join(mobile, "app/oyun/index.tsx"), "utf8");
+const ekran = fs.readFileSync(path.join(mobile, "lib/giris.tsx"), "utf8");
 const satir = ekran.split("\n").filter((l) => l.includes("gercekRitim"));
-if (!satir.length) hata.push("ana ekran ritim satırını göstermiyor");
+if (!satir.length) hata.push("giriş ekranı özel gün satırını göstermiyor");
 for (const l of satir) if (/apply\(|setState|AsyncStorage/.test(l)) hata.push("ritim satırı bir eyleme bağlı: " + l.trim().slice(0, 80));
 console.log(`ritim: ${Object.keys(say).length} farklı satır · özel günler: ${Object.entries(say).filter(([k]) => !/\.\d$/.test(k)).map(([k, v]) => k.slice(6) + " " + v).join(", ")}`);
 if (hata.length) { console.log("RİTİM: İHLAL\n" + [...new Set(hata)].slice(0, 30).join("\n")); process.exit(1); }

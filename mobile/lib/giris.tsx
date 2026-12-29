@@ -23,6 +23,7 @@ import { MagazaSatiri } from "./magaza-satiri";
 import { MK, Ornament } from "./home-mockup-ui";
 import { C, F, T, L } from "./theme";
 import { buyuk } from "./ad-bicim";
+import { gercekRitim } from "./ritim";
 
 const SAHNE = require("../assets/giris/kasaba.webp"); // dikey vitrin karesi; mevsimden bağımsız
 const GOK = "#1D4384";   // karenin en üst satırı: durum çubuğunun ardında gök sürer
@@ -113,6 +114,7 @@ export default function MainMenu() {
   const reduced = useSadeMod();
 
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [slogan] = useState(() => { const k = gercekRitim(new Date()); return /\.\d$/.test(k) ? "gir.slogan" : k; }); // bayram, Nevruz gibi özel günlerde slogan yerine kasabadan bir cümle
   const [sound, setSound] = useState(isSoundEnabled());
   const [haptics, setHaptics] = useState(isHapticsEnabled());
   const toggleSound = async (v: boolean) => { setSound(v); await setSoundEnabled(v); if (v) playTap(); };
@@ -174,7 +176,7 @@ export default function MainMenu() {
             <Ornament size={18} color={C.gold} />
             <FadeLine id="girDivR" width={70} />
           </View>
-          <Text style={{ marginTop: 10, fontFamily: F.serifItalic, fontSize: 18, lineHeight: 24, color: C.parchment, textAlign: "center", textShadowColor: "rgba(0,0,0,0.95)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 8 }}>{t("gir.slogan")}</Text>
+          <Text style={{ marginTop: 10, maxWidth: 330, fontFamily: F.serifItalic, fontSize: slogan === "gir.slogan" ? 18 : 16, lineHeight: slogan === "gir.slogan" ? 24 : 21, color: C.parchment, textAlign: "center", textShadowColor: "rgba(0,0,0,0.95)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 8 }}>{t(slogan)}</Text>
         </Animated.View>
 
         <View style={{ flex: 1 }} />

@@ -133,7 +133,8 @@ function gorselBilgi(b) {
     }
   }
   const tags = fs.readFileSync(path.join(root, 'assets/arka/TAGS.txt'), 'utf8').trim().split('\n');
-  assert.equal(tags.length, 27);
+  // Sayı sabit değil: klasördeki her sahne arka planı etiket listesinde, listedeki her ad klasörde olmalı (hanın katmanlı salon görselleri ayrı: lib/online/han-ic.ts).
+  assert.deepEqual(tags.map(l => l.split(':')[0]).sort(), fs.readdirSync(path.join(root, 'assets/arka')).filter(f => f.endsWith('.webp') && !/^han_(ic|sofra)_/.test(f)).map(f => f.slice(0, -5)).sort());
   for (const line of tags) assert(fs.existsSync(path.join(root, 'assets/arka', line.split(':')[0] + '.webp')));
-  console.log(`KURTARMA: TEMİZ — 14 oyuncu, 48 yetişkin NPC + 32 çocuk/ergen karesi, ${sources.length} ses kaynağı, 27 arka plan; kayıtlı yüz kimlikleri aynı.`);
+  console.log(`KURTARMA: TEMİZ — 14 oyuncu, 48 yetişkin NPC + 32 çocuk/ergen karesi, ${sources.length} ses kaynağı, ${tags.length} arka plan; kayıtlı yüz kimlikleri aynı.`);
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -124,9 +124,9 @@
   "dosya": "assets/ses/muzik/gunluk.m4a",
   "kaynak": "elevenlabs:music_v1",
   "kanal": 2,
-  "sure": 44.75,
+  "sure": 44.77,
   "lufs": -18.0,
-  "bayt": 549739,
+  "bayt": 547450,
   "not": "everyday life, fields, harvest, river, property — Ussak makam, pastoral, peaceful village morning",
   "yazar": "ElevenLabs music_v1, Kronikler için bestelendi (plan: scripts/ses/muzik_plan.py, kayıt: uretim.json)",
   "baslik": "gunluk",
@@ -160,7 +160,7 @@
   "kanal": 2,
   "sure": 45.09,
   "lufs": -18.0,
-  "bayt": 556969,
+  "bayt": 554142,
   "not": "village wedding celebration — Hicaz makam, festive, joyful, outdoor",
   "yazar": "ElevenLabs music_v1, Kronikler için bestelendi (plan: scripts/ses/muzik_plan.py, kayıt: uretim.json)",
   "baslik": "dugun",
@@ -294,9 +294,9 @@
   "dosya": "assets/ses/muzik/yolculuk.m4a",
   "kaynak": "elevenlabs:music_v1",
   "kanal": 2,
-  "sure": 50.65,
+  "sure": 50.67,
   "lufs": -18.0,
-  "bayt": 625571,
+  "bayt": 623630,
   "not": "travel on the roads, caravans, the map — Rast makam, adventurous, wide horizon, steady journey",
   "yazar": "ElevenLabs music_v1, Kronikler için bestelendi (plan: scripts/ses/muzik_plan.py, kayıt: uretim.json)",
   "baslik": "yolculuk",
@@ -362,9 +362,9 @@
   "dosya": "assets/ses/ortam/bahar_kus.m4a",
   "kaynak": "elevenlabs:sound-generation",
   "kanal": 2,
-  "sure": 30.0,
+  "sure": 18.48,
   "lufs": -27,
-  "bayt": 366963,
+  "bayt": 226282,
   "not": "early spring morning in a medieval Anatolian village, gentle songbirds at a distance, light breeze, peaceful, no wind whistle, no music, no people",
   "yazar": "ElevenLabs eleven_text_to_sound_v2, Kronikler için üretildi (plan: scripts/ses/efekt_plan.json, kayıt: uretim.json)",
   "baslik": "bahar_kus",
@@ -396,9 +396,9 @@
   "dosya": "assets/ses/ortam/yaz_gece.m4a",
   "kaynak": "elevenlabs:sound-generation",
   "kanal": 2,
-  "sure": 30.0,
+  "sure": 18.48,
   "lufs": -27,
-  "bayt": 368081,
+  "bayt": 226039,
   "not": "warm summer night outside a village, soft crickets, a distant owl now and then, calm, no music",
   "yazar": "ElevenLabs eleven_text_to_sound_v2, Kronikler için üretildi (plan: scripts/ses/efekt_plan.json, kayıt: uretim.json)",
   "baslik": "yaz_gece",
@@ -430,9 +430,9 @@
   "dosya": "assets/ses/ortam/kis_ruzgar.m4a",
   "kaynak": "elevenlabs:sound-generation",
   "kanal": 2,
-  "sure": 26.0,
+  "sure": 17.48,
   "lufs": -27.0,
-  "bayt": 317679,
+  "bayt": 213764,
   "not": "Kış rüzgârı, içeriden; tonsuz, dikişsiz döngü (eski kayıttaki ıslık/çınlama giderildi)",
   "yazar": "ElevenLabs eleven_text_to_sound_v2, Kronikler için üretildi (uretim.json: kis_taban_1)",
   "baslik": "kis_taban_1",
@@ -498,9 +498,9 @@
   "dosya": "assets/ses/ortam/dokuma.m4a",
   "kaynak": "elevenlabs:sound-generation",
   "kanal": 2,
-  "sure": 30.0,
+  "sure": 18.48,
   "lufs": -27,
-  "bayt": 367362,
+  "bayt": 226414,
   "not": "a wooden hand loom weaving a carpet in a quiet room, rhythmic shuttle and beater sounds, no music",
   "yazar": "ElevenLabs eleven_text_to_sound_v2, Kronikler için üretildi (plan: scripts/ses/efekt_plan.json, kayıt: uretim.json)",
   "baslik": "dokuma",
@@ -549,9 +549,9 @@
   "dosya": "assets/ses/ortam/suru.m4a",
   "kaynak": "elevenlabs:sound-generation",
   "kanal": 2,
-  "sure": 30.0,
+  "sure": 18.48,
   "lufs": -27,
-  "bayt": 367443,
+  "bayt": 227748,
   "not": "a flock of sheep grazing at dusk on a hillside, occasional soft bleats, soft wind, no whistling, no music",
   "yazar": "ElevenLabs eleven_text_to_sound_v2, Kronikler için üretildi (plan: scripts/ses/efekt_plan.json, kayıt: uretim.json)",
   "baslik": "suru",
@@ -583,9 +583,9 @@
   "dosya": "assets/ses/ortam/bozkir.m4a",
   "kaynak": "elevenlabs:sound-generation",
   "kanal": 2,
-  "sure": 30.0,
+  "sure": 18.48,
   "lufs": -27,
-  "bayt": 367286,
+  "bayt": 226212,
   "not": "the open Anatolian steppe, wide low wind over dry grass, vast and empty, no whistling, no music",
   "yazar": "ElevenLabs eleven_text_to_sound_v2, Kronikler için üretildi (plan: scripts/ses/efekt_plan.json, kayıt: uretim.json)",
   "baslik": "bozkir",
@@ -1233,7 +1233,7 @@
   "site": "ElevenLabs",
   "aciklama": "Quiet medieval tavern interior, low indistinct murmur of a few patrons, soft crackling hearth, calm and distant"
  },
-{
+ {
   "id": "muhur",
   "tur": "efekt",
   "dosya": "assets/ses/efekt/muhur.m4a",
@@ -1250,7 +1250,7 @@
   "site": "ElevenLabs",
   "aciklama": "Wax seal stamp pressed firmly onto thick parchment, soft muted low thud, close-mic, dry room"
  },
-{
+ {
   "id": "icazet",
   "tur": "efekt",
   "dosya": "assets/ses/efekt/icazet.m4a",
@@ -1267,7 +1267,7 @@
   "site": "ElevenLabs",
   "aciklama": "Old parchment scroll unrolled gently on a wooden desk, soft paper rustle, low and warm, close-mic"
  },
-{
+ {
   "id": "pestamal",
   "tur": "efekt",
   "dosya": "assets/ses/efekt/pestamal.m4a",
@@ -1284,7 +1284,7 @@
   "site": "ElevenLabs",
   "aciklama": "Heavy linen cloth sash shaken once and tied around the waist, soft fabric whoosh, close-mic"
  },
-{
+ {
   "id": "basari",
   "tur": "efekt",
   "dosya": "assets/ses/efekt/basari.m4a",
@@ -1301,7 +1301,7 @@
   "site": "ElevenLabs",
   "aciklama": "Two soft warm plucked notes on a Turkish baglama, gentle rising interval, mellow low-mid register, short"
  },
-{
+ {
   "id": "basari_2",
   "tur": "efekt",
   "dosya": "assets/ses/efekt/basari_2.m4a",
@@ -1318,7 +1318,7 @@
   "site": "ElevenLabs",
   "aciklama": "Two soft warm plucked notes on a Turkish baglama, gentle rising interval, mellow low-mid register, short"
  },
-{
+ {
   "id": "basarisiz",
   "tur": "efekt",
   "dosya": "assets/ses/efekt/basarisiz.m4a",
@@ -1335,7 +1335,7 @@
   "site": "ElevenLabs",
   "aciklama": "Single soft muted thump on a low frame drum, gentle and dull, short, no ring"
  },
-{
+ {
   "id": "basarisiz_2",
   "tur": "efekt",
   "dosya": "assets/ses/efekt/basarisiz_2.m4a",
@@ -1352,7 +1352,7 @@
   "site": "ElevenLabs",
   "aciklama": "Single soft muted thump on a low frame drum, gentle and dull, short, no ring"
  },
-{
+ {
   "id": "fisilti",
   "tur": "efekt",
   "dosya": "assets/ses/efekt/fisilti.m4a",
@@ -1369,7 +1369,7 @@
   "site": "ElevenLabs",
   "aciklama": "A few people murmuring softly in a quiet stone room, low indistinct calm voices, brief"
  },
-{
+ {
   "id": "tehlike",
   "tur": "efekt",
   "dosya": "assets/ses/efekt/tehlike.m4a",
@@ -1386,7 +1386,7 @@
   "site": "ElevenLabs",
   "aciklama": "Two slow soft low thumps on a large frame drum like a distant heartbeat, muted, dark"
  },
-{
+ {
   "id": "vakif",
   "tur": "efekt",
   "dosya": "assets/ses/efekt/vakif.m4a",
@@ -1403,7 +1403,7 @@
   "site": "ElevenLabs",
   "aciklama": "Heavy wooden chest lid closed gently, deep soft wooden thud, warm room"
  },
-{
+ {
   "id": "defter",
   "tur": "efekt",
   "dosya": "assets/ses/efekt/defter.m4a",
@@ -1420,7 +1420,7 @@
   "site": "ElevenLabs",
   "aciklama": "Pages of a thick ledger book turned quickly, soft paper flutter, close-mic"
  },
-{
+ {
   "id": "unvan",
   "tur": "efekt",
   "dosya": "assets/ses/efekt/unvan.m4a",
@@ -1437,7 +1437,7 @@
   "site": "ElevenLabs",
   "aciklama": "Two soft warm strokes on small kudum kettle drums, gentle, dry, short"
  },
-{
+ {
   "id": "gazi",
   "tur": "efekt",
   "dosya": "assets/ses/efekt/gazi.m4a",
@@ -1454,7 +1454,7 @@
   "site": "ElevenLabs",
   "aciklama": "Sword slid slowly into a leather scabbard, soft low whoosh ending in a muted click"
  },
-{
+ {
   "id": "sehit",
   "tur": "efekt",
   "dosya": "assets/ses/efekt/sehit.m4a",
@@ -1471,7 +1471,7 @@
   "site": "ElevenLabs",
   "aciklama": "One deep soft stroke on a large davul drum muffled with cloth, dark and gentle"
  },
-{
+ {
   "id": "zar_canak",
   "tur": "efekt",
   "dosya": "assets/ses/efekt/zar_canak.m4a",
@@ -1488,7 +1488,7 @@
   "site": "ElevenLabs",
   "aciklama": "Three small bone dice shaken briefly in a wooden cup, soft muted rattle, close-mic"
  },
-{
+ {
   "id": "zar_canak_2",
   "tur": "efekt",
   "dosya": "assets/ses/efekt/zar_canak_2.m4a",
@@ -1505,7 +1505,7 @@
   "site": "ElevenLabs",
   "aciklama": "Three small bone dice shaken briefly in a wooden cup, soft muted rattle, close-mic"
  },
-{
+ {
   "id": "tas_koy",
   "tur": "efekt",
   "dosya": "assets/ses/efekt/tas_koy.m4a",
@@ -1522,7 +1522,7 @@
   "site": "ElevenLabs",
   "aciklama": "Smooth stone game piece placed gently on a wooden board, soft single low click"
  },
-{
+ {
   "id": "tas_koy_2",
   "tur": "efekt",
   "dosya": "assets/ses/efekt/tas_koy_2.m4a",
@@ -1539,7 +1539,7 @@
   "site": "ElevenLabs",
   "aciklama": "Smooth stone game piece placed gently on a wooden board, soft single low click"
  },
-{
+ {
   "id": "tas_al",
   "tur": "efekt",
   "dosya": "assets/ses/efekt/tas_al.m4a",
@@ -1556,7 +1556,7 @@
   "site": "ElevenLabs",
   "aciklama": "Stone game piece slid across a wooden board and lifted away, soft short scrape"
  },
-{
+ {
   "id": "zanaat",
   "tur": "efekt",
   "dosya": "assets/ses/efekt/zanaat.m4a",
@@ -1691,5 +1691,90 @@
   "lisans_url": "https://creativecommons.org/publicdomain/zero/1.0/",
   "site": "Kronikler",
   "aciklama": "Tutulup bırakılan soluk"
+ },
+ {
+  "id": "cenk_alani",
+  "tur": "ortam",
+  "dosya": "assets/ses/ortam/cenk_alani.m4a",
+  "kaynak": "elevenlabs:sound-generation",
+  "kanal": 1,
+  "sure": 18.5,
+  "lufs": -23.1,
+  "bayt": 152671,
+  "not": "Uzak cenk uğultusu, dikişsiz döngü",
+  "yazar": "ElevenLabs, Kronikler için üretildi (kayıt: uretim.json, cenk_alani_0.mp3)",
+  "baslik": "cenk_alani",
+  "lisans": "ElevenLabs ücretli plan — ticari kullanım",
+  "lisans_url": "https://elevenlabs.io/terms-of-use",
+  "site": "ElevenLabs",
+  "aciklama": "Uzak cenk uğultusu, dikişsiz döngü"
+ },
+ {
+  "id": "yagmur",
+  "tur": "ortam",
+  "dosya": "assets/ses/ortam/yagmur.m4a",
+  "kaynak": "elevenlabs:sound-generation",
+  "kanal": 1,
+  "sure": 18.5,
+  "lufs": -26.0,
+  "bayt": 152669,
+  "not": "Dama vuran yağmur, dikişsiz döngü",
+  "yazar": "ElevenLabs, Kronikler için üretildi (kayıt: uretim.json, yagmur_0.mp3)",
+  "baslik": "yagmur",
+  "lisans": "ElevenLabs ücretli plan — ticari kullanım",
+  "lisans_url": "https://elevenlabs.io/terms-of-use",
+  "site": "ElevenLabs",
+  "aciklama": "Dama vuran yağmur, dikişsiz döngü"
+ },
+ {
+  "id": "han_duvar",
+  "tur": "ortam",
+  "dosya": "assets/ses/ortam/han_duvar.m4a",
+  "kaynak": "elevenlabs:sound-generation",
+  "kanal": 1,
+  "sure": 18.02,
+  "lufs": -30.0,
+  "bayt": 149213,
+  "not": "Duvar arkasından han salonu",
+  "yazar": "ElevenLabs, Kronikler için üretildi (ortam/han.m4a kaydından süzüldü)",
+  "baslik": "han_duvar",
+  "lisans": "ElevenLabs ücretli plan — ticari kullanım",
+  "lisans_url": "https://elevenlabs.io/terms-of-use",
+  "site": "ElevenLabs",
+  "aciklama": "Duvar arkasından han salonu"
+ },
+ {
+  "id": "muhur_2",
+  "tur": "efekt",
+  "dosya": "assets/ses/efekt/muhur_2.m4a",
+  "kaynak": "elevenlabs:sound-generation",
+  "kanal": 1,
+  "sure": 0.66,
+  "lufs": -23.3,
+  "bayt": 6532,
+  "not": "Hafif mektup mührü",
+  "yazar": "ElevenLabs, Kronikler için üretildi (muhur.m4a kaydından türetildi)",
+  "baslik": "muhur_2",
+  "lisans": "ElevenLabs ücretli plan — ticari kullanım",
+  "lisans_url": "https://elevenlabs.io/terms-of-use",
+  "site": "ElevenLabs",
+  "aciklama": "Hafif mektup mührü"
+ },
+ {
+  "id": "muhur_3",
+  "tur": "efekt",
+  "dosya": "assets/ses/efekt/muhur_3.m4a",
+  "kaynak": "elevenlabs:sound-generation",
+  "kanal": 1,
+  "sure": 0.78,
+  "lufs": -22.1,
+  "bayt": 7536,
+  "not": "Ağır mühür",
+  "yazar": "ElevenLabs, Kronikler için üretildi (muhur.m4a kaydından türetildi)",
+  "baslik": "muhur_3",
+  "lisans": "ElevenLabs ücretli plan — ticari kullanım",
+  "lisans_url": "https://elevenlabs.io/terms-of-use",
+  "site": "ElevenLabs",
+  "aciklama": "Ağır mühür"
  }
 ]
