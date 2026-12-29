@@ -32,8 +32,8 @@ shader deri(vector Yer=0,vector Eklem=0,vector El=0,vector Bog=0,float Bog4=0,fl
   // kir: kırışığa ve ağa oturur, elin iç kenarında ve parmak ucunda çoğalır
   float kr=clamp(cukur*.55+(1-ag)*.35,0,1)*(.45+.55*smoothstep(.35,.7,noise("noise",mm/9.+11)))+.22*smoothstep(.52,.75,noise("noise",mm/6.+21))*(.4+.6*uc); c=mix(c,c*color(.42,.34,.28),clamp(kr*mix(.80,.62,gen),0,.85));
   color tr=mix(Ten*color(1.12,.94,.90),color(.52,.36,.30),.38)*(1-.10*noise("perlin",mm/.5)); float ay=smoothstep(.0094,.0100,Uc), kn=1-smoothstep(.0018,.0032,Uc+.0005*noise("perlin",mm/2)); // tırnak ayı; serbest kenarın altı kirli
-  tr=mix(tr,color(.58,.44,.37),ay*.40); tr=mix(tr,color(.17,.12,.09),kn*(.72+.2*noise("perlin",mm/.8)));
-  Renk=mix(c,tr,t); Renk=mix(Renk,Renk*color(.50,.38,.33),dip*.75); Yuk=mix(h,.10*noise("perlin",mm*vector(1,1,1)/1.4)+.5,t)*(1-dip*.3)-dip*1.1;
+  tr=mix(tr,color(.58,.44,.37),ay*.40); tr=mix(tr,color(.17,.12,.09),kn*(.42+.2*noise("perlin",mm/.8)));
+  Renk=mix(c,tr,t); Renk=mix(Renk,Renk*color(.55,.42,.36),dip*.6); Yuk=mix(h,.10*noise("perlin",mm*vector(1,1,1)/1.4)+.5,t)*(1-dip*.3)-dip*1.1;
   Puruz=mix(.56+.10*alaca+.08*kr-.05*uc+.05*yasli,.38,t); Sss=mix(mix(.13,.22,gen),.05,t);
 }"""
 DOKUMA2="""

@@ -38,6 +38,7 @@ def kese_koy(T,elo=None,hal='yer'):
     M=np.array(T@Matrix.Scale(KB,4)); en_,boy_=dict(yer=(1.05,.95),asili=(.93,1.09),avuc=(1.02,.95))[hal]; P_=[]
     for h in HAM:
         h=h.copy(); b=np.clip((.112-h[:,2])/.05,0,1)[:,None]; h[:,:2]*=1+(en_-1)*b; h[:,2]=.1105+(h[:,2]-.1105)*boy_
+        if hal=='asili': a_=np.clip((h[:,2]-.112)/.028,0,1)[:,None]; h[:,:2]*=1-.42*a_; h[:,0]-=.016*a_[:,0]; h[:,2]-=.006*a_[:,0] # ağzı avucun altında büzülür
         if hal=='yer': y=.1105*(1-boy_); h[:,2]=np.maximum(h[:,2],y+.006+.25*(h[:,2]-y-.006))
         P_.append(h@M[:3,:3].T+M[:3,3])
     orta=Vector((M@np.array((0,0,.062,1)))[:3])
@@ -92,14 +93,14 @@ def oturt(R,X,d,o_,Xh,dh,yer):                            # elin çerçevesini (
 lp=lambda p,q,t:[x+(y-x)*t for x,y in zip(p,q)]
 def uzan(ad,t):                                           # 0 açık, 1 kavramış
     R=bpy.data.objects[ad+'_rig']; R.matrix_world=R0[ad]; vl.update()
-    AC0=E_('AC0',{'index':(4,16,8),'middle':(10,20,10),'ring':(14,22,12),'pinky':(16,26,14)}); AC1=E_('AC1',{'index':(38,46,26),'middle':(46,50,28),'ring':(50,52,30),'pinky':(50,54,30)}); B0=E_('B0',[(-8,8,0),(0,0,0),(4,0,0)]); B1=E_('B1',[(27,-15,0),(24,0,0),(22,0,0)])
+    AC0=E_('AC0',{'index':(4,16,8),'middle':(10,20,10),'ring':(14,22,12),'pinky':(16,26,14)}); AC1=E_('AC1',{'index':(38,46,26),'middle':(46,50,28),'ring':(50,52,30),'pinky':(50,54,30)}); B0=E_('B0',[(-8,8,0),(0,0,0),(4,0,0)]); B1=E_('B1',[(32,-15,0),(26,0,0),(20,0,0)])
     X,d,n,c=kavra(R,{f:lp(AC0[f],AC1[f],t) for f in F},[lp(p,q,t) for p,q in zip(B0,B1)],E_('BIL',(6,10)),lp((9,2,-5,-12),(5,1,-3,-7),t)); s=(c-w(R,'hand_'+el)).length/.095
     y=E_('YER',(0.0,.022,.046)); o_=c+X*y[0]*s+d*y[1]*s+n*y[2]*s                      # avucun içindeki kavrama merkezi: parmak kapanırken yerinde kalır
-    oturt(R,X,d,o_,Vector(E_('XH',(-.42,-.62,.60))).normalized(),Vector(E_('DH',(-.60,.74,.05))),Vector(E_('KM',(0,.009,-.013)))); yen(R,KISI[ad][1],.020)
+    oturt(R,X,d,o_,Vector(E_('XH',(-.42,-.62,.60))).normalized(),Vector(E_('DH',(-.60,.74,.05))),Vector(E_('KM',(0,.016,-.013) if ad!='cocuk' else (.004,.010,-.004)))); yen(R,KISI[ad][1],.020)
 def avuc(ad,t):
     R=bpy.data.objects[ad+'_rig']; R.matrix_world=R0[ad]; vl.update(); AC={f:lp((9+3*i,14+2*i,9),(26+2*i,30,18),t) for i,f in enumerate(F)}
     X,d,n,c=kavra(R,AC,[lp((-8,6,0),(10,24,0),t),lp((2,0,0),(12,4,0),t),(8,0,0)],E_('ABIL',(-34,0)),(7,2,-4,-10)); o_=c+d*.018+n*.012
-    oturt(R,X,d,o_,Vector(E_('AXH',(-.80,-.55,.10))).normalized(),Vector(E_('ADH',(.58,-.78,-.10))),Vector(E_('AYR',(.004,0,-.097)))); yen(R,(.17,.135,.10),.026); print('avuc yonu',[round(q,2) for q in cerceve(R,el)[2]])
+    oturt(R,X,d,o_,Vector(E_('AXH',(-.80,-.55,.10))).normalized(),Vector(E_('ADH',(.58,-.78,-.10))),Vector(E_('AYR',(.004,0,-.097)))); yen(R,(.14,.14,.14),.026); print('avuc yonu',[round(q,2) for q in cerceve(R,el)[2]])
 # ── kamera, ışık: göz hizası biraz üstten. Kışın yatık güneşi arkadan sağdan kenarı çizer, gök üstten yumuşak dolar, önden zayıf dolgu ──
 cycles(W,W,ORN); S.cycles.max_bounces=6; S.render.film_transparent=True; S.render.image_settings.color_mode='RGBA'; S.view_settings.look='AgX - Medium High Contrast'
 c=bpy.data.cameras.new('k'); c.lens=E_('LENS',150); k=bpy.data.objects.new('k',c); S.collection.objects.link(k); S.camera=k; c.clip_start=.01; KY=Vector(E_('KAM',(-.50,-1.42,.52))); HD=Vector(E_('HD',(.035,0,-.045))); k.location=KY; k.rotation_euler=(HD-KY).to_track_quat('-Z','Y').to_euler()
