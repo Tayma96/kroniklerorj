@@ -1,9 +1,10 @@
-# Kronikler — güncel çalışma özeti (23 Aralık 2026)
+# Kronikler — güncel çalışma özeti (29 Aralık 2026)
 
 ## Kurallar (Berkay, bağlayıcı)
 - Ana dal `apk`. Commit Türkçe tek satır, ek satır yok. Her push'tan önce fetch; öbür hesabın commit'leri korunur. `git stash` yasak.
 - Hedef 1 milyon indirme, her alanda en üst kalite. ElevenLabs görsel/video/ses üretimi onaylı, sorulmaz (yalnız paket içi kredi; aşım, abonelik, kredi alımı yok); kalan her şey ücretsiz. Sır okunmaz/yazdırılmaz; Cloudflare'e kart eklenmez. "Onay bekleme, en iyisini yap"; istisna: üretim dağıtımı, silme, gerçek para.
-- Büyük iş yeni oturumda; aynı anda tek Opus ajanı (+bir Sonnet); ajan ara kaydı oturum dalına iter.
+- Büyük iş yeni oturumda; ajan işi incelenmeden birleşmez.
+- Kendiliğinden açılan pencere yok; sahne başına 1–2 kısa cümle. Paralı hediye gösterişli. Çanak Zarı'na dokunulmaz.
 - Debdebe ile süre satın alma ve uzun yoklukta kayıp BİLİNÇLİ gelir tasarımıdır; TASARIM_PUSULASI ilke 6 ile itiraz etme.
 - Yaş/doğum yılı beyanı yok; sesli sohbet herkese serbest; metinlerde "13 yaş ve üstü içindir".
 - Kurucuya hiçbir sınır uygulanmaz. Yeni hikâye yayı yok. Sesler kısa ve yumuşak.
@@ -12,13 +13,13 @@
 - Hareket yalnız `lib/online/ui.tsx` sabitleriyle. Hiçbir meslek/beceri kancası boşta kalmaz.
 
 ## Durum
-- Tek depo, iki uygulama: `KRONIKLER_OYUN=tek|cevrimici` (`mobile/YAYIN.md`, `MAGAZA.md`).
-- Yayın hazırlığının kod kısmı bitti. 23 Aralık ikinci tur: yeni simge ve açılış (`lib/acilis.tsx`, közden yanan taş mühür; `scripts/gorsel/muhur.py`), 12 hareketli çekimlik sinematik (`assets/sinematik/KAYNAK.md`), yaşayan sahneler (`lib/yasayan-sahne.tsx`), tek oyunculu yeraltı ağacı ve çevrimiçi Arka Sokak (suç, iz sürme, kadı).
-- Bağımsız oyun testleri: tek oyunculu 4, çevrimiçi 4 tur; bulgular kapatıldı. Sayfa resimleri `lib/screen-design.ts` ve `lib/online/sayfa-gorsel.ts`te (27 sahne, `assets/arka/KAYNAK.json`).
-- Son kurallar: oyuncu evliliği; kişi çifti ayda 60, kişi başı toplam 300 akçe serbest aktarma; eş payı ve ortak çocuk emaneti aynı sınırda; mülk yarı değerine satılır; darbeci vali 12 ay dönemez; teveccüh yalnız uygulanan etkiyi gösterir.
-- Raporlar `docs/yayin/`. Çevrimiçi: `docs/online/ONLINE_DURUM.md`, `ETKINLIKLER.md`; tek oyunculu: `docs/tek-oyunculu/TASARIM.md`.
-- Gerçek cihazda henüz hiçbir yeni ekran görülmedi (yalnız tarayıcı önizlemesi).
-- Üretim Worker'ı `kronikler-online` açık (yayından önce veri sıfırlanır, `TEST_GIRIS_ACIK="0"`). E-posta girişi taslağı `eposta-giris-taslak` dalında.
+- **İki ayrı oyun:** tek oyunculu ücretli (30 TL / 1 dolar), Kronikler Online ücretsiz. `KRONIKLER_OYUN=tek|cevrimici` (`mobile/YAYIN.md`, `MAGAZA.md`).
+- Bitti: iki kompakt ana sayfa (hayat akışı), 3D harita (`lib/uc/`), yaşayan han, Total War tarzı savaş ve sonuçları (ganimet, esaret), törenler, yaşayan sahnelerin ilk ikisi (kapı, düşen kese; `lib/canli/yasayan/`), ses dalgası.
+- **Bekleyen karar, dövüş:** yeni 3D dövüş hazır, henüz depoda değil (kod + model yedeği `dovus-yedek.zip` Berkay'da); Berkay onaylamadan eski kod silinmez, `KAYNAK` null kalır. Bu yüzden `yayin-check` 21 figür satırında bilerek kırmızıdır.
+- Beğenilirse sıradaki 10 yaşayan sahne (pazardan başlar).
+- Kurallar: kişi çifti ayda 60, kişi başı toplam 300 akçe serbest aktarma; mülk yarı değerine satılır; darbeci vali 12 ay dönemez; işe alım 13, yönetici 16 yaş; özel masa payı han sahibine gider.
+- Raporlar `docs/yayin/`; çevrimiçi `docs/online/ONLINE_DURUM.md`; tek oyunculu `docs/tek-oyunculu/TASARIM.md`.
+- Gerçek cihazda henüz hiçbir yeni ekran görülmedi. Üretim Worker'ı açık (yayından önce veri sıfırlanır, `TEST_GIRIS_ACIK="0"`).
 
 ## Yayın sonrası
 F7 Ocak, 5 sekmeli gezinme, pazarlık, meslek kimlikleri (savas-dovus/meslekler §6b), 30 yaş sonrası meslek basamağı, çevrimiçi 24. ay sonrası içerik, gerçek oyuncu verisiyle gelir dengesi.
