@@ -1,5 +1,7 @@
 # Google Play hazırlık kontrol listesi (16 Aralık 2026)
 
+> 29 Aralık: oyun iki ayrı uygulamaya ayrıldı; "Yol A/Yol B" ayrımı ve `EXPO_PUBLIC_ONLINE_GELISTIRME` artık geçerli değil. Güncel bilgi: `mobile/MAGAZA.md`, `mobile/YAYIN.md`.
+
 Kapsam: `com.kronikler.app` için Play'e **ilk kapalı test** yüklemesine giden yol. Salt okuma denetimi; kod değişmedi.
 Durum etiketleri: **HAZIR** · **EKSİK** (kod/belge işi, ajan yapabilir) · **BERKAY** (hesap, konsol, sır, para) · **ENGEL** = çözülmeden yükleme/inceleme geçmez.
 

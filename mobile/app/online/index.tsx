@@ -112,16 +112,19 @@ function GirisEkran() {
 
       <Animated.Text entering={giris(160)} style={[{ fontFamily: F.display, fontSize: dar ? 21 : 24, lineHeight: dar ? 28 : 32, color: C.parchment, textAlign: "center" }, LOGO_GOLGE]}>{t("onl.g.baslik")}</Animated.Text>
       <Animated.View entering={giris(220)} style={{ alignItems: "center", marginVertical: 8 }}><Ornament size={16} /></Animated.View>
-      <Animated.Text entering={giris(280)} style={{ fontFamily: F.serif, fontSize: 16, lineHeight: 23, color: C.parchmentDim, textAlign: "center", marginBottom: 16 }}>{t("onl.g.metin")}</Animated.Text>
+      {/* Tanıtım yalnız yeni gelene: oturumu olan oyuncu "Devam et"i kaydırmadan görür */}
+      {o.oturum ? <View style={{ height: 8 }} /> : <>
+        <Animated.Text entering={giris(280)} style={{ fontFamily: F.serif, fontSize: 16, lineHeight: 23, color: C.parchmentDim, textAlign: "center", marginBottom: 16 }}>{t("onl.g.metin")}</Animated.Text>
 
-      <Animated.View entering={giris(360)} style={{ flexDirection: yon(rtl), gap: 8, marginBottom: 16 }}>
-        {VAATLER.map((v) => (
-          <Cerceve key={v.key} radius={9} style={{ flex: 1 }} ic={{ alignItems: "center", paddingVertical: 11, paddingHorizontal: 6, gap: 7 }}>
-            <Madalyon icon={v.icon} size={dar ? 32 : 36} />
-            <Text style={{ fontFamily: F.serif, fontSize: dar ? 13 : 14, lineHeight: dar ? 17 : 18, color: C.parchment, textAlign: "center" }}>{t(v.key)}</Text>
-          </Cerceve>
-        ))}
-      </Animated.View>
+        <Animated.View entering={giris(360)} style={{ flexDirection: yon(rtl), gap: 8, marginBottom: 16 }}>
+          {VAATLER.map((v) => (
+            <Cerceve key={v.key} radius={9} style={{ flex: 1 }} ic={{ alignItems: "center", paddingVertical: 11, paddingHorizontal: 6, gap: 7 }}>
+              <Madalyon icon={v.icon} size={dar ? 32 : 36} />
+              <Text style={{ fontFamily: F.serif, fontSize: dar ? 13 : 14, lineHeight: dar ? 17 : 18, color: C.parchment, textAlign: "center" }}>{t(v.key)}</Text>
+            </Cerceve>
+          ))}
+        </Animated.View>
+      </>}
 
       <Animated.View entering={giris(440)} style={{ gap: 10 }}>
         {o.hazir && !o.oturum && o.oturumNotu ? <Bant tur="bilgi" rtl={rtl} metin={t(o.oturumNotu === "kapatildi" ? "onl.hs.notKapatildi" : "onl.hs.notGecersiz")} /> : null}
