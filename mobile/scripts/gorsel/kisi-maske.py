@@ -9,7 +9,9 @@ def tam(k, ev):
     if ev != 'ergen': return Image.open(f'{D}{k}_{ev}.webp').convert('RGB'), (0, 0)
     i = int(k[2]) - 1; p = Image.open(f"{D}{k[0]}0{1 if i < 4 else 5}-0{4 if i < 4 else 8}_yas-atlas-v1.webp").convert('RGB'); w, h = p.size[0] / 4, p.size[1] / 2; c = (i % 4 % 2) * 2 + 1; r = (i % 4) // 2
     return p.crop((int(c * w) + 1, int(r * h) + 1, int((c + 1) * w) - 1, int((r + 1) * h) - 1)), None
-if MD != '-':
+IFADE = os.environ.get('IFADE') # 1: yalnız ifade ölçüsü yenilenir, maskeler olduğu gibi kalır
+ESKI = json.load(open(JS)) if os.path.exists(JS) else {}
+if MD != '-' and not IFADE:
     import cv2, onnxruntime as ort, mediapipe as mp
     from mediapipe.tasks import python as P
     from mediapipe.tasks.python import vision as V
@@ -42,5 +44,16 @@ for x, k in enumerate(KM):
     for y, ev in enumerate(EV):
         im, _ = tam(k, ev); n = T[f'{k}_{ev}']; w, h = im.size; b = min(w, h); a = np.array(im.crop((int(n[0] * w), 0, int(n[0] * w) + b, b)).resize((H, H), Image.LANCZOS)).astype(np.float32); m = A[y * H:(y + 1) * H, x * H:(x + 1) * H] > 150
         q = np.mgrid[0:H, 0:H] / H; R = np.hypot(n[19] - n[21], n[20] - n[22]); f = np.hypot(q[1] - (n[19] + n[21]) / 2, q[0] - (n[20] + n[22]) / 2) < R * .36; g = m & (q[0] > min(.88, n[22] + .5 * R)); g = g if g.sum() > 60 else m & (q[0] > .9)
-        c = np.median(a[g], 0) / 255.; l = float(c @ (.3, .59, .11)); T[f'{k}_{ev}'] = n[:25] + [round(float((lin(a[f]) @ (.3, .59, .11)).mean()), 4)] + [round(float(v), 3) for v in np.clip(c / max(l, .04), .4, 2.2) * (.30 + .9 * l) / 2.6] + [int((m[1:4].mean(0) > .5).sum() > .24 * H), int((m[:, 1:4].mean(1) > .5).sum() > 3), int((m[:, -4:-1].mean(1) > .5).sum() > 3)] + tepe(m)
+        c = np.median(a[g], 0) / 255.; l = float(c @ (.3, .59, .11)); T[f'{k}_{ev}'] = n[:25] + [round(float((lin(a[f]) @ (.3, .59, .11)).mean()), 4)] + [round(float(v), 3) for v in np.clip(c / max(l, .04), .4, 2.2) * (.30 + .9 * l) / 2.6] + [int((m[1:4].mean(0) > .5).sum() > .24 * H), int((m[:, 1:4].mean(1) > .5).sum() > 3), int((m[:, -4:-1].mean(1) > .5).sum() > 3)] + tepe(m) + ESKI.get(f'{k}_{ev}', [])[35:39]
+# 35–38: portredeki gülüş (0…1), iç dudakların ortası (üst, alt), ağız köşesinin durgun yüze göre fazlalığı (yüz boyu). Borç isterken sahne bu gülüşü geri alır
+if MD != '-':
+    import mediapipe as mp
+    from mediapipe.tasks import python as P
+    from mediapipe.tasks.python import vision as V
+    L = V.FaceLandmarker.create_from_options(V.FaceLandmarkerOptions(base_options=P.BaseOptions(model_asset_path=MD + '/face_landmarker.task'), num_faces=1, min_face_detection_confidence=.2, min_face_presence_confidence=.2, output_face_blendshapes=True))
+    for k in KM:
+        for ev in EV:
+            im, _ = tam(k, ev); n = T[f'{k}_{ev}'][:35]; w, h = im.size; b = min(w, h); r = L.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=np.array(im.crop((int(n[0] * w), 0, int(n[0] * w) + b, b)).resize((B, B), Image.LANCZOS)).copy())); q = r.face_landmarks[0]
+            g = {c.category_name: c.score for c in r.face_blendshapes[0]}; g = (g['mouthSmileLeft'] + g['mouthSmileRight']) / 2; R = np.hypot(n[19] - n[21], n[20] - n[22]); fz = .018 + ((q[13].y + q[14].y) - (q[61].y + q[291].y)) / 2 / R
+            T[f'{k}_{ev}'] = n + ([round(float(g), 2), round(q[13].y, 4), round(q[14].y, 4), round(float(np.clip(fz, 0, .09)), 3)] if g > .15 else [0, 0, 0, 0])
 open(JS, 'w').write(json.dumps(T, separators=(',', ':')).replace('],"', '],\n"')); print('TAMAM', len(T))
